@@ -2,6 +2,8 @@
 
 #include "FastFrames/DefineHelpers.h"
 #include "FastFrames/UniqueSampleID.h"
+#include "MyFrame/SelectionCuts.h"
+#include "MyFrame/Variables.h"
 
 ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                               const UniqueSampleID& /*id*/) {
@@ -13,13 +15,6 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   //   id.simulation() return simulation flavour
   // You can use it in your functions to apply only per sample define
 
-  auto LeadingJetPt = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& jets,
-                         const std::vector<char>& passed) {
-    auto sortedJets = DefineHelpers::sortedPassedVector(jets, passed);
-    if (sortedJets.empty()) return -1.;
-    return sortedJets.at(0).pt();    
-  };
-
   // we just wrap around the function into a lambda
   auto Select = [this](const std::vector<ROOT::Math::PtEtaPhiEVector>& fourVec,
                        const std::vector<char>& selected,
@@ -29,61 +24,7 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
 
   }; 
 
-  auto nGoodLeptons = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& fourVec,
-                       const std::vector<char>& selected){
-    return DefineHelpers::numberOfObjects(fourVec,25000,selected);
-  };
-
-  auto nGoodJets = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& fourVec,
-                       const std::vector<char>& selected1,
-                       const std::vector<char>& selected2){
-    return DefineHelpers::numberOfObjects(fourVec,25000,selected1,selected2);
-  };
-
-  auto indexPtOrderedGoodOneSelec = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& fourVec,
-                                    const std::vector<char>& selection){
-    return DefineHelpers::sortedPassedIndices(fourVec,selection);
-  };
-
-  auto indexPtOrderedGoodTwoSelec = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& fourVec,
-                                    const std::vector<char>& selection1,
-                                    const std::vector<char>& selection2){
-    return DefineHelpers::sortedPassedIndices(fourVec,selection1,selection2);
-  };
-
-  auto transverseMass = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& fourVec,
-                         const float met_pt,
-                         const float met_phi){
-    
-    std::vector<float> transverseMassVector{};
-    for (auto& particle : fourVec){
-      float particle_pt = particle.Pt();
-      float particle_phi = particle.Phi();
-      float deltaPhi = met_phi - particle_phi;
-      float transverseMass = sqrt(2.0*particle_pt*met_pt*cos(1.0-deltaPhi));
-      transverseMassVector.push_back(transverseMass);
-    }
-
-    return transverseMassVector;
-  };
-
-  auto sizeOfObjectPtVector = [](const std::vector<float>& ptVec,
-                                 const std::vector<char>& selection){
-    if (ptVec.size()==2) {
-      std::cout<<"pt(0) = "<< ptVec[0] <<" pt(1) = "<< ptVec[1] <<std::endl;
-      bool oneSelected = selection[0]==1;
-      bool twoSelected = selection[1]==1;
-      std::cout<<"selected(0) = "<< oneSelected <<" selected(1) = "<< twoSelected <<std::endl;
-    }
-    return ptVec.size();
-  };
-
-  LOG(INFO) << "Adding variable: leading_jet_pt_NOSYS\n";
-  // add leading jet pT
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "leading_jet_pt_NOSYS", // name of the new column
-                                         LeadingJetPt, // functor (function that is called)
-                                         {"jet_TLV_NOSYS", "jet_select_or_NOSYS"}); // what it depends on
+  // Add all the variables needed for the analysisx
 
   LOG(INFO) << "Adding variable: nElectrons_tight_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
@@ -132,12 +73,6 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          "mu_ptOrderIndex_NOSYS",
                                          indexPtOrderedGoodOneSelec,
                                          {"mu_TLV_NOSYS", "mu_select_tight_NOSYS"});                                       
-                                        
-  LOG(INFO) << "Adding variable: el_vecSize_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "el_vecSize_NOSYS",
-                                         sizeOfObjectPtVector,
-                                         {"el_pt_NOSYS","el_select_tight_NOSYS"});  
 
   LOG(INFO) << "Adding variable: passed_4j50GeV_1btag_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
@@ -145,6 +80,84 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          Select,
                                          {"jet_TLV_NOSYS", "jet_select_or_NOSYS", "jet_GN2v01_FixedCutBEff_85_select"});
 
+  // Define the electron selection cuts
+
+  LOG(INFO) << "Adding variable: Electron_pass_triggers_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Electron_pass_triggers_NOSYS",
+                                         ElectronSelection::triggers,
+                                         {"trigPassed_HLT_e60_lhmedium_L1EM22VHI", "trigPassed_HLT_e140_lhloose_L1EM22VHI","trigPassed_HLT_e26_lhtight_ivarloose_L1EM22VHI",
+                                         "trigPassed_HLT_e26_lhtight_nod0_ivarloose","trigPassed_HLT_e140_lhloose_nod0","trigPassed_HLT_e60_lhmedium_nod0"});
+
+  LOG(INFO) << "Adding variable: Electron_pass_basic_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Electron_pass_basic_NOSYS",
+                                         ElectronSelection::basic,
+                                         {"pass_ejets_NOSYS", "nElectrons_tight_NOSYS","nJets_good_NOSYS","Electron_pass_triggers_NOSYS","globalTriggerMatch"});
+
+  LOG(INFO) << "Adding variable: Electron_pass_transverseMass_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Electron_pass_transverseMass_NOSYS",
+                                         ElectronSelection::transverseMass40,
+                                         {"el_transMass_NOSYS", "el_ptOrderIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Electron_pass_pt_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Electron_pass_pt_NOSYS",
+                                         ElectronSelection::electronPt30,
+                                         {"el_pt_NOSYS", "el_ptOrderIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Electron_pass_met_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Electron_pass_met_NOSYS",
+                                         ElectronSelection::met20,
+                                         {"met_met_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Electron_pass_btag_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Electron_pass_btag_NOSYS",
+                                         ElectronSelection::leadingJetBtag,
+                                         {"jet_GN2v01_FixedCutBEff_85_select","jets_ptOrderIndex_NOSYS"});
+
+  // Define the muon selection cuts
+
+  LOG(INFO) << "Adding variabMuon_pass_triggers_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_triggers_NOSYS",
+                                         MuonSelection::triggers,
+                                         {"trigPassed_HLT_mu24_ivarmedium_L1MU14FCH", "trigPassed_HLT_mu50_L1MU14FCH",
+                                         "trigPassed_HLT_mu50","trigPassed_HLT_mu26_ivarmedium"});
+
+  LOG(INFO) << "Adding variabMuon_pass_basic_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_basic_NOSYS",
+                                         MuonSelection::basic,
+                                         {"pass_mujets_NOSYS", "nMuons_tight_NOSYS","nJets_good_NOSYS","Muon_pass_triggers_NOSYS","globalTriggerMatch"});
+
+  LOG(INFO) << "Adding variabMuon_pass_transverseMass_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_transverseMass_NOSYS",
+                                         MuonSelection::transverseMass40,
+                                         {"mu_transMass_NOSYS", "mu_ptOrderIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variabMuon_pass_pt_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_pt_NOSYS",
+                                         MuonSelection::muonPt30,
+                                         {"mu_pt_NOSYS", "mu_ptOrderIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variabMuon_pass_met_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_met_NOSYS",
+                                         MuonSelection::met20,
+                                         {"met_met_NOSYS"});
+
+  LOG(INFO) << "Adding variabMuon_pass_btag_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_btag_NOSYS",
+                                         MuonSelection::leadingJetBtag,
+                                         {"jet_GN2v01_FixedCutBEff_85_select","jets_ptOrderIndex_NOSYS"});
+  
   return mainNode;
 }
 
