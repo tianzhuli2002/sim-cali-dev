@@ -1,12 +1,13 @@
 #pragma once
 #include<vector>
 
+// This functions are used frequently in the selection cuts
 namespace CommonCuts {
     // Function to see if certain vector variable is greater than a value.
     bool greaterThan(const std::vector<float>& vec, std::size_t index, float value){
         return vec[index] > value;
     }
-
+    // See if the object located at index is selected by the algorithm
     bool indexSelectedByAlgorithm(const std::vector<char>& algorithm, std::size_t index){
         return algorithm[index];
     }
@@ -73,7 +74,7 @@ namespace MuonSelection {
         return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],40000);
     }
 
-    // Electron pT cut
+    // Muon pT cut
     bool muonPt30(const std::vector<float>& ptVec,const std::vector<std::size_t>& ptIndex){
         if (ptIndex.size() == 0) return false;
         return CommonCuts::greaterThan(ptVec,ptIndex[0],30000);

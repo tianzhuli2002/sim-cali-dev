@@ -1,0 +1,490 @@
+general:
+  debug_level: DEBUG
+  input_filelist_path: "../../metadata/filelist.txt"
+  input_sumweights_path: "../../metadata/sum_of_weights.txt"
+  output_path_histograms: "../../results/"
+  output_path_ntuples: "../../results/"
+  default_sumweights: "NOSYS"
+  default_event_weights: "weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS"
+  default_reco_tree_name: "reco"
+  xsection_files: ["../data/XSection-MC21-13p6TeV.data","../data/XSection-MC16-13TeV.data"]
+  custom_frame_name: "MyFrame"
+  automatic_systematics: False
+  nominal_only: True
+  create_tlorentz_vectors_for: ["jet", "el", "mu"]
+  number_of_cpus: 10
+  luminosity:
+    mc23a: 29049.3
+  config_define_after_custom_class : True
+  define_custom_columns:
+    #  JET VARIABLES
+    - name: "SVMass_j1_NOSYS"
+      definition: "jet_SVMass_NOSYS[jets_ptOrderIndex_NOSYS[0]]"
+    - name: "SVMass_j2_NOSYS"
+      definition: "jet_SVMass_NOSYS[jets_ptOrderIndex_NOSYS[1]]"
+    - name: "SVMass_j3_NOSYS"
+      definition: "jet_SVMass_NOSYS[jets_ptOrderIndex_NOSYS[2]]"
+    - name: "SVMass_j4_NOSYS"
+      definition: "jet_SVMass_NOSYS[jets_ptOrderIndex_NOSYS[3]]"
+
+    - name: "jet1_pt_NOSYS"
+      definition: "jet_pt_NOSYS[jets_ptOrderIndex_NOSYS[0]]/1e3"
+    - name: "jet2_pt_NOSYS"
+      definition: "jet_pt_NOSYS[jets_ptOrderIndex_NOSYS[1]]/1e3"
+    - name: "jet3_pt_NOSYS"
+      definition: "jet_pt_NOSYS[jets_ptOrderIndex_NOSYS[2]]/1e3"
+    - name: "jet4_pt_NOSYS"
+      definition: "jet_pt_NOSYS[jets_ptOrderIndex_NOSYS[3]]/1e3"
+
+    - name: "jet1_eta_NOSYS"
+      definition: "jet_eta[jets_ptOrderIndex_NOSYS[0]]"
+    - name: "jet2_eta_NOSYS"
+      definition: "jet_eta[jets_ptOrderIndex_NOSYS[1]]"
+    - name: "jet3_eta_NOSYS"
+      definition: "jet_eta[jets_ptOrderIndex_NOSYS[2]]"
+    - name: "jet4_eta_NOSYS"
+      definition: "jet_eta[jets_ptOrderIndex_NOSYS[3]]"
+    
+    - name: "jet1_phi_NOSYS"
+      definition: "jet_phi[jets_ptOrderIndex_NOSYS[0]]"
+    - name: "jet2_phi_NOSYS"
+      definition: "jet_phi[jets_ptOrderIndex_NOSYS[1]]"
+    - name: "jet3_phi_NOSYS"
+      definition: "jet_phi[jets_ptOrderIndex_NOSYS[2]]"
+    - name: "jet4_phi_NOSYS"
+      definition: "jet_phi[jets_ptOrderIndex_NOSYS[3]]"
+
+    - name: "jet1_GN2Score_NOSYS"
+      definition: "jet_btagScore_GN2v01_NOSYS[jets_ptOrderIndex_NOSYS[0]]"
+    - name: "jet2_GN2Score_NOSYS"
+      definition: "jet_btagScore_GN2v01_NOSYS[jets_ptOrderIndex_NOSYS[1]]"
+  
+    
+    # ELECTRON VARIABLES
+    - name: "el1_phi_NOSYS"
+      definition: el_phi[el_ptOrderIndex_NOSYS[0]]
+    - name: "el1_eta_NOSYS"
+      definition: el_eta[el_ptOrderIndex_NOSYS[0]]
+    - name: "el1_pt_NOSYS"
+      definition: el_pt_NOSYS[el_ptOrderIndex_NOSYS[0]]/1e3
+
+    # MUON VARIABLES
+    - name: "mu1_phi_NOSYS"
+      definition: mu_phi[mu_ptOrderIndex_NOSYS[0]]
+    - name: "mu1_eta_NOSYS"
+      definition: mu_eta[mu_ptOrderIndex_NOSYS[0]]
+    - name: "mu1_pt_NOSYS"
+      definition: mu_pt_NOSYS[mu_ptOrderIndex_NOSYS[0]]/1e3
+    
+    - name: "deltaPhi_el_met_NOSYS"
+      definition: "abs(met_phi_NOSYS - el1_phi_NOSYS) > 3.141596 ? 2*3.141596 - abs(met_phi_NOSYS - el1_phi_NOSYS) : abs(met_phi_NOSYS - el1_phi_NOSYS)"
+
+ntuples:
+  selection: "el_pt_NOSYS[0] > 30000" # optional
+  branches: ["weight_total_.*", "jet_pt_.*"] # optional, if not provided, use all branches
+  copy_trees: ["truth"]
+
+regions:
+  - name: "Electron_basic"
+    selection: "Electron_pass_basic_NOSYS"
+    variables: &variables_electron
+    # JET HISTOGRAMS 
+      - name: "SV_mass"
+        title : "Secondary vertex mass all-jets ;SV Mass [MeV]; Events"
+        definition: "jet_SVMass_NOSYS"
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: "j1_SV_mass"
+        title : "Secondary vertex mass jet 1 ;SV Mass [MeV]; Events"
+        definition: "SVMass_j1_NOSYS"
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: "j2_SV_mass"
+        title : "Secondary vertex mass jet 2 ;SV Mass [MeV]; Events"
+        definition: "SVMass_j2_NOSYS"
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: "j3_SV_mass"
+        title : "Secondary vertex mass jet 3 ;SV Mass [MeV]; Events"
+        definition: "SVMass_j3_NOSYS"
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: "j4_SV_mass"
+        title : "Secondary vertex mass jet 4 ;SV Mass [MeV]; Events"
+        definition: "SVMass_j4_NOSYS"
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: "j1_pt"
+        title : "jet 1 transverse momentum ; j1 pT [GeV]; Events"
+        definition: "jet1_pt_NOSYS"
+        binning:
+          min: 0
+          max: 300
+          number_of_bins: 60
+      - name: "j2_pt"
+        title : "jet 2 transverse momentum ; j2 pT [GeV]; Events"
+        definition: "jet2_pt_NOSYS"
+        binning:
+          min: 0
+          max: 300
+          number_of_bins: 60
+      - name: "j3_pt"
+        title : "jet 3 transverse momentum ; j3 pT [GeV]; Events"
+        definition: "jet3_pt_NOSYS"
+        binning:
+          min: 0
+          max: 300
+          number_of_bins: 60
+      - name: "j4_pt"
+        title : "jet 4 transverse momentum ; j4 pT [GeV]; Events"
+        definition: "jet4_pt_NOSYS"
+        binning:
+          min: 0
+          max: 300
+          number_of_bins: 60
+      - name: "j1_eta"
+        title : "jet 1 pseudorapidity ; j1(eta); Events"
+        definition: "jet1_eta_NOSYS"
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: "j2_eta"
+        title : "jet 2 pseudorapidity ; j2(eta); Events"
+        definition: "jet2_eta_NOSYS"
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: "j3_eta"
+        title : "jet 3 pseudorapidity ; j3(eta); Events"
+        definition: "jet3_eta_NOSYS"
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: "j4_eta"
+        title : "jet 4 pseudorapidity ; j4(eta); Events"
+        definition: "jet4_eta_NOSYS"
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: "j1_phi"
+        title : "jet 1 azimutal angle ; j1(phi); Events"
+        definition: "jet1_phi_NOSYS"
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 64
+      - name: "j2_phi"
+        title : "jet 2 azimutal angle ; j2(phi); Events"
+        definition: "jet2_phi_NOSYS"
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 64
+      - name: "j3_phi"
+        title : "jet 3 azimutal angle ; j3(phi); Events"
+        definition: "jet3_phi_NOSYS"
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 64
+      - name: "j4_phi" 
+        title : "jet 4 azimutal angle ; j4(phi); Events"
+        definition: "jet4_phi_NOSYS"
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 64
+      - name: "j1_GN2Score"
+        title : "jet 1 GN2Score ; j1(GN2Score); Events"
+        definition: "jet1_GN2Score_NOSYS"
+        binning:
+          min: -15
+          max: 15
+          number_of_bins: 150
+      - name: "j2_GN2Score"
+        title : "jet 2 GN2Score ; j2(GN2Score); Events"
+        definition: "jet2_GN2Score_NOSYS"
+        binning:
+          min: -15
+          max: 15
+          number_of_bins: 150
+      - name: "jet_GN2Score"
+        title : "all jets GN2Score ; GN2Score; Events"
+        definition: "jet_btagScore_GN2v01_NOSYS"
+        binning:
+          min: -15
+          max: 15
+          number_of_bins: 150
+
+
+     # MET HISTOGRAMS     
+      - name: "met_met"
+        title : "Missing transverse energy;MET [GeV]; Events"
+        definition: "met_met_NOSYS"
+        binning:
+          #min: 0
+          #max: 250000
+          #number_of_bins: 100
+          bin_edges: [0,20000,40000,60000,80000,140000,250000]
+      - name: "met_phi"
+        title : "histo title;X axis title;Y axis title"
+        definition: "met_phi_NOSYS"
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 32
+
+    # ELECTRON HISTOGRAMS
+      - name: "el_pt"
+        title : "Electron transverse momentum; e1 pT [GeV];Events"
+        definition: "el1_pt_NOSYS"
+        binning:
+          min: 0
+          max: 200
+          number_of_bins: 40
+      - name: "el_eta"
+        title : "Electron pseudorapidity; e1(eta);Events"
+        definition: "el1_eta_NOSYS"
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: "el_phi"
+        title : "Electron azimutal angle; e1(phi);Events"
+        definition: "el1_phi_NOSYS"
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 32
+      - name: "deltaPhi_el_met"
+        title : "histo title;X axis title;Y axis title"
+        definition: "deltaPhi_el_met_NOSYS"
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 32
+
+  - name: "Electron_basic_final"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_pt_NOSYS && Electron_pass_met_NOSYS && Electron_pass_btag_NOSYS"
+    variables: *variables_electron
+
+#"pass_mujets_NOSYS && mu_pt_NOSYS[mu_ptOrderIndex_NOSYS[0]] > 30000 && met_met_NOSYS > 20000 && passed_mu_triggers_NOSYS && globalTriggerMatch && nMuons_tight_NOSYS==1 && nJets_good_NOSYS==4 && mu_transMass_NOSYS[mu_ptOrderIndex_NOSYS[0]] >= 40000 && jet_GN2v01_FixedCutBEff_85_select[jets_ptOrderIndex_NOSYS[0]] == 1"
+
+  - name: "Muon_basic"
+    selection: "Muon_pass_basic_NOSYS"
+    variables: &variables_muon
+      # JET HISTOGRAMS 
+      - name: "SV_mass"
+        title : "Secondary vertex mass all-jets ;SV Mass [MeV]; Events"
+        definition: "jet_SVMass_NOSYS"
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: "j1_SV_mass"
+        title : "Secondary vertex mass jet 1 ;SV Mass [MeV]; Events"
+        definition: "SVMass_j1_NOSYS"
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: "j2_SV_mass"
+        title : "Secondary vertex mass jet 2 ;SV Mass [MeV]; Events"
+        definition: "SVMass_j2_NOSYS"
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: "j3_SV_mass"
+        title : "Secondary vertex mass jet 3 ;SV Mass [MeV]; Events"
+        definition: "SVMass_j3_NOSYS"
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: "j4_SV_mass"
+        title : "Secondary vertex mass jet 4 ;SV Mass [MeV]; Events"
+        definition: "SVMass_j4_NOSYS"
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: "j1_pt"
+        title : "jet 1 transverse momentum ; j1 pT [GeV]; Events"
+        definition: "jet1_pt_NOSYS"
+        binning:
+          min: 0
+          max: 300
+          number_of_bins: 60
+      - name: "j2_pt"
+        title : "jet 2 transverse momentum ; j2 pT [GeV]; Events"
+        definition: "jet2_pt_NOSYS"
+        binning:
+          min: 0
+          max: 300
+          number_of_bins: 60
+      - name: "j3_pt"
+        title : "jet 3 transverse momentum ; j3 pT [GeV]; Events"
+        definition: "jet3_pt_NOSYS"
+        binning:
+          min: 0
+          max: 300
+          number_of_bins: 60
+      - name: "j4_pt"
+        title : "jet 4 transverse momentum ; j4 pT [GeV]; Events"
+        definition: "jet4_pt_NOSYS"
+        binning:
+          min: 0
+          max: 300
+          number_of_bins: 60
+      - name: "j1_eta"
+        title : "jet 1 pseudorapidity ; j1(eta); Events"
+        definition: "jet1_eta_NOSYS"
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: "j2_eta"
+        title : "jet 2 pseudorapidity ; j2(eta); Events"
+        definition: "jet2_eta_NOSYS"
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: "j3_eta"
+        title : "jet 3 pseudorapidity ; j3(eta); Events"
+        definition: "jet3_eta_NOSYS"
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: "j4_eta"
+        title : "jet 4 pseudorapidity ; j4(eta); Events"
+        definition: "jet4_eta_NOSYS"
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: "j1_phi"
+        title : "jet 1 azimutal angle ; j1(phi); Events"
+        definition: "jet1_phi_NOSYS"
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 64
+      - name: "j2_phi"
+        title : "jet 2 azimutal angle ; j2(phi); Events"
+        definition: "jet2_phi_NOSYS"
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 64
+      - name: "j3_phi"
+        title : "jet 3 azimutal angle ; j3(phi); Events"
+        definition: "jet3_phi_NOSYS"
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 64
+      - name: "j4_phi" 
+        title : "jet 4 azimutal angle ; j4(phi); Events"
+        definition: "jet4_phi_NOSYS"
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 64
+      - name: "j1_GN2Score"
+        title : "jet 1 GN2Score ; j1(GN2Score); Events"
+        definition: "jet1_GN2Score_NOSYS"
+        binning:
+          min: -15
+          max: 15
+          number_of_bins: 150
+      - name: "j2_GN2Score"
+        title : "jet 2 GN2Score ; j2(GN2Score); Events"
+        definition: "jet2_GN2Score_NOSYS"
+        binning:
+          min: -15
+          max: 15
+          number_of_bins: 150
+      - name: "jet_GN2Score"
+        title : "all jets GN2Score ; GN2Score; Events"
+        definition: "jet_btagScore_GN2v01_NOSYS"
+        binning:
+          min: -15
+          max: 15
+          number_of_bins: 150
+
+
+     # MET HISTOGRAMS     
+      - name: "met_met"
+        title : "Missing transverse energy;MET [GeV]; Events"
+        definition: "met_met_NOSYS"
+        binning:
+          #min: 0
+          #max: 250000
+          #number_of_bins: 100
+          bin_edges: [0,20000,40000,60000,80000,140000,250000]
+      - name: "met_phi"
+        title : "histo title;X axis title;Y axis title"
+        definition: "met_phi_NOSYS"
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 32
+
+    # MUON HISTOGRAMS
+      - name: "mu_pt"
+        title : "Muon transverse momentum; mu1 pT [GeV];Events"
+        definition: "mu1_pt_NOSYS"
+        binning:
+          min: 0
+          max: 200
+          number_of_bins: 40
+      - name: "mu_eta"
+        title : "Muon pseudorapidity; mu1(eta);Events"
+        definition: "mu1_eta_NOSYS"
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: "mu_phi"
+        title : "Muon azimutal angle; mu(phi);Events"
+        definition: "mu1_phi_NOSYS"
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 32
+
+  - name: "Muon_basic_final"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_pt_NOSYS && Muon_pass_met_NOSYS && Muon_pass_btag_NOSYS"
+    variables: *variables_muon
+
+samples:
+  - name: "ttbar_2023"
+    dsids: [601229]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim" # mc is full sim
+    #exclude_variables: ["met_phi"]
+
+  - name: "ttbar_2018"
+    dsids: [410470]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim" # mc is full sim
+    #exclude_variables: ["met_phi"]
+
+
