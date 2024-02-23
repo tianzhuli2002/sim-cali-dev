@@ -18,13 +18,13 @@ general:
   config_define_after_custom_class : True
   define_custom_columns:
     #  JET VARIABLES
-    - name: "SVMass_j1_NOSYS"
+    - name: "jet1_SVMass_NOSYS"
       definition: "jet_SVMass_NOSYS[jets_ptOrderIndex_NOSYS[0]]"
-    - name: "SVMass_j2_NOSYS"
+    - name: "jet2_SVMass_NOSYS"
       definition: "jet_SVMass_NOSYS[jets_ptOrderIndex_NOSYS[1]]"
-    - name: "SVMass_j3_NOSYS"
+    - name: "jet3_SVMass_NOSYS"
       definition: "jet_SVMass_NOSYS[jets_ptOrderIndex_NOSYS[2]]"
-    - name: "SVMass_j4_NOSYS"
+    - name: "jet4_SVMass_NOSYS"
       definition: "jet_SVMass_NOSYS[jets_ptOrderIndex_NOSYS[3]]"
 
     - name: "jet1_pt_NOSYS"
@@ -54,11 +54,21 @@ general:
     - name: "jet4_phi_NOSYS"
       definition: "jet_phi[jets_ptOrderIndex_NOSYS[3]]"
 
-    - name: "jet1_GN2Score_NOSYS"
+    - name: "jet1_btagScore_GN2v01_NOSYS"
       definition: "jet_btagScore_GN2v01_NOSYS[jets_ptOrderIndex_NOSYS[0]]"
-    - name: "jet2_GN2Score_NOSYS"
+    - name: "jet2_btagScore_GN2v01_NOSYS"
       definition: "jet_btagScore_GN2v01_NOSYS[jets_ptOrderIndex_NOSYS[1]]"
-  
+    - name: "jet3_btagScore_GN2v01_NOSYS"
+      definition: "jet_btagScore_GN2v01_NOSYS[jets_ptOrderIndex_NOSYS[2]]"
+    - name: "jet4_btagScore_GN2v01_NOSYS"
+      definition: "jet_btagScore_GN2v01_NOSYS[jets_ptOrderIndex_NOSYS[3]]"
+
+    # JET WITH FLAVOUR / EVENT-RECONTRUCTOR TAGS
+
+    - name: "b_from_tophad_pt_NOSYS"
+      definition: "jet_pt_NOSYS[b_from_tophad_jetIndex_NOSYS]/1e3"
+    - name: "b_from_toplep_pt_NOSYS"
+      definition: "jet_pt_NOSYS[b_from_toplep_jetIndex_NOSYS]/1e3"
     
     # ELECTRON VARIABLES
     - name: "el1_phi_NOSYS"
@@ -82,154 +92,188 @@ general:
 ntuples:
   selection: "el_pt_NOSYS[0] > 30000" # optional
   branches: ["weight_total_.*", "jet_pt_.*"] # optional, if not provided, use all branches
-  copy_trees: ["truth"]
+  copy_trees: ["truth"]  
 
 regions:
   - name: "Electron_basic"
     selection: "Electron_pass_basic_NOSYS"
     variables: &variables_electron
     # JET HISTOGRAMS 
-      - name: "SV_mass"
-        title : "Secondary vertex mass all-jets ;SV Mass [MeV]; Events"
-        definition: "jet_SVMass_NOSYS"
+      - name: jet_SV_mass
+        title: Secondary vertex mass all-jets;SV mass jets [MeV];Events
+        definition: jet_SVMass_NOSYS
         binning:
           min: 0
           max: 6000
           number_of_bins: 24
-      - name: "j1_SV_mass"
-        title : "Secondary vertex mass jet 1 ;SV Mass [MeV]; Events"
-        definition: "SVMass_j1_NOSYS"
+      - name: jet1_SV_mass
+        title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
+        definition: jet1_SVMass_NOSYS
         binning:
           min: 0
           max: 6000
           number_of_bins: 24
-      - name: "j2_SV_mass"
-        title : "Secondary vertex mass jet 2 ;SV Mass [MeV]; Events"
-        definition: "SVMass_j2_NOSYS"
+      - name: jet2_SV_mass
+        title: Secondary vertex mass jet2;SV mass jet2 [MeV];Events
+        definition: jet2_SVMass_NOSYS
         binning:
           min: 0
           max: 6000
           number_of_bins: 24
-      - name: "j3_SV_mass"
-        title : "Secondary vertex mass jet 3 ;SV Mass [MeV]; Events"
-        definition: "SVMass_j3_NOSYS"
+      - name: jet3_SV_mass
+        title: Secondary vertex mass jet3;SV mass jet3 [MeV];Events
+        definition: jet3_SVMass_NOSYS
         binning:
           min: 0
           max: 6000
           number_of_bins: 24
-      - name: "j4_SV_mass"
-        title : "Secondary vertex mass jet 4 ;SV Mass [MeV]; Events"
-        definition: "SVMass_j4_NOSYS"
+      - name: jet4_SV_mass
+        title: Secondary vertex mass jet4;SV mass jet4 [MeV];Events
+        definition: jet4_SVMass_NOSYS
         binning:
           min: 0
           max: 6000
           number_of_bins: 24
-      - name: "j1_pt"
-        title : "jet 1 transverse momentum ; j1 pT [GeV]; Events"
-        definition: "jet1_pt_NOSYS"
+      - name: jet_pt
+        title: Transverse momentum all-jets;p_{T} jets [GeV];Events
+        definition: jet_pt_NOSYS
         binning:
           min: 0
           max: 300
           number_of_bins: 60
-      - name: "j2_pt"
-        title : "jet 2 transverse momentum ; j2 pT [GeV]; Events"
-        definition: "jet2_pt_NOSYS"
+      - name: jet1_pt
+        title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
+        definition: jet1_pt_NOSYS
         binning:
           min: 0
           max: 300
           number_of_bins: 60
-      - name: "j3_pt"
-        title : "jet 3 transverse momentum ; j3 pT [GeV]; Events"
-        definition: "jet3_pt_NOSYS"
+      - name: jet2_pt
+        title: Transverse momentum jet2;p_{T} jet2 [GeV];Events
+        definition: jet2_pt_NOSYS
         binning:
           min: 0
           max: 300
           number_of_bins: 60
-      - name: "j4_pt"
-        title : "jet 4 transverse momentum ; j4 pT [GeV]; Events"
-        definition: "jet4_pt_NOSYS"
+      - name: jet3_pt
+        title: Transverse momentum jet3;p_{T} jet3 [GeV];Events
+        definition: jet3_pt_NOSYS
         binning:
           min: 0
           max: 300
           number_of_bins: 60
-      - name: "j1_eta"
-        title : "jet 1 pseudorapidity ; j1(eta); Events"
-        definition: "jet1_eta_NOSYS"
+      - name: jet4_pt
+        title: Transverse momentum jet4;p_{T} jet4 [GeV];Events
+        definition: jet4_pt_NOSYS
+        binning:
+          min: 0
+          max: 300
+          number_of_bins: 60
+      - name: jet_eta
+        title: Pseudorapidity all-jets;#eta jets ;Events
+        definition: jet_eta
         binning:
           min: -3
           max: 3
           number_of_bins: 60
-      - name: "j2_eta"
-        title : "jet 2 pseudorapidity ; j2(eta); Events"
-        definition: "jet2_eta_NOSYS"
+      - name: jet1_eta
+        title: Pseudorapidity jet1;#eta jet1 ;Events
+        definition: jet1_eta_NOSYS
         binning:
           min: -3
           max: 3
           number_of_bins: 60
-      - name: "j3_eta"
-        title : "jet 3 pseudorapidity ; j3(eta); Events"
-        definition: "jet3_eta_NOSYS"
+      - name: jet2_eta
+        title: Pseudorapidity jet2;#eta jet2 ;Events
+        definition: jet2_eta_NOSYS
         binning:
           min: -3
           max: 3
           number_of_bins: 60
-      - name: "j4_eta"
-        title : "jet 4 pseudorapidity ; j4(eta); Events"
-        definition: "jet4_eta_NOSYS"
+      - name: jet3_eta
+        title: Pseudorapidity jet3;#eta jet3 ;Events
+        definition: jet3_eta_NOSYS
         binning:
           min: -3
           max: 3
           number_of_bins: 60
-      - name: "j1_phi"
-        title : "jet 1 azimutal angle ; j1(phi); Events"
-        definition: "jet1_phi_NOSYS"
+      - name: jet4_eta
+        title: Pseudorapidity jet4;#eta jet4 ;Events
+        definition: jet4_eta_NOSYS
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: jet_phi
+        title: Azimuthal angle all-jets;#phi jets ;Events
+        definition: jet_phi
         binning:
           min: -3.2
           max: 3.2
           number_of_bins: 64
-      - name: "j2_phi"
-        title : "jet 2 azimutal angle ; j2(phi); Events"
-        definition: "jet2_phi_NOSYS"
+      - name: jet1_phi
+        title: Azimuthal angle jet1;#phi jet1 ;Events
+        definition: jet1_phi_NOSYS
         binning:
           min: -3.2
           max: 3.2
           number_of_bins: 64
-      - name: "j3_phi"
-        title : "jet 3 azimutal angle ; j3(phi); Events"
-        definition: "jet3_phi_NOSYS"
+      - name: jet2_phi
+        title: Azimuthal angle jet2;#phi jet2 ;Events
+        definition: jet2_phi_NOSYS
         binning:
           min: -3.2
           max: 3.2
           number_of_bins: 64
-      - name: "j4_phi" 
-        title : "jet 4 azimutal angle ; j4(phi); Events"
-        definition: "jet4_phi_NOSYS"
+      - name: jet3_phi
+        title: Azimuthal angle jet3;#phi jet3 ;Events
+        definition: jet3_phi_NOSYS
         binning:
           min: -3.2
           max: 3.2
           number_of_bins: 64
-      - name: "j1_GN2Score"
-        title : "jet 1 GN2Score ; j1(GN2Score); Events"
-        definition: "jet1_GN2Score_NOSYS"
+      - name: jet4_phi
+        title: Azimuthal angle jet4;#phi jet4 ;Events
+        definition: jet4_phi_NOSYS
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 64
+      - name: jet_GN2Score
+        title: GN2v01 b-tag score all-jets;GN2Score jets ;Events
+        definition: jet_btagScore_GN2v01_NOSYS
         binning:
           min: -15
           max: 15
           number_of_bins: 150
-      - name: "j2_GN2Score"
-        title : "jet 2 GN2Score ; j2(GN2Score); Events"
-        definition: "jet2_GN2Score_NOSYS"
+      - name: jet1_GN2Score
+        title: GN2v01 b-tag score jet1;GN2Score jet1 ;Events
+        definition: jet1_btagScore_GN2v01_NOSYS
         binning:
           min: -15
           max: 15
           number_of_bins: 150
-      - name: "jet_GN2Score"
-        title : "all jets GN2Score ; GN2Score; Events"
-        definition: "jet_btagScore_GN2v01_NOSYS"
+      - name: jet2_GN2Score
+        title: GN2v01 b-tag score jet2;GN2Score jet2 ;Events
+        definition: jet2_btagScore_GN2v01_NOSYS
         binning:
           min: -15
           max: 15
           number_of_bins: 150
-
+      - name: jet3_GN2Score
+        title: GN2v01 b-tag score jet3;GN2Score jet3 ;Events
+        definition: jet3_btagScore_GN2v01_NOSYS
+        binning:
+          min: -15
+          max: 15
+          number_of_bins: 150
+      - name: jet4_GN2Score
+        title: GN2v01 b-tag score jet4;GN2Score jet4 ;Events
+        definition: jet4_btagScore_GN2v01_NOSYS
+        binning:
+          min: -15
+          max: 15
+          number_of_bins: 150
 
      # MET HISTOGRAMS     
       - name: "met_met"
@@ -277,160 +321,223 @@ regions:
           min: -3.2
           max: 3.2
           number_of_bins: 32
+    
+    # KLFITTER HISTOGRAMS
 
-  - name: "Electron_basic_final"
-    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_pt_NOSYS && Electron_pass_met_NOSYS && Electron_pass_btag_NOSYS"
+  - name: "Electron_basic_mtl"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS"
     variables: *variables_electron
 
-#"pass_mujets_NOSYS && mu_pt_NOSYS[mu_ptOrderIndex_NOSYS[0]] > 30000 && met_met_NOSYS > 20000 && passed_mu_triggers_NOSYS && globalTriggerMatch && nMuons_tight_NOSYS==1 && nJets_good_NOSYS==4 && mu_transMass_NOSYS[mu_ptOrderIndex_NOSYS[0]] >= 40000 && jet_GN2v01_FixedCutBEff_85_select[jets_ptOrderIndex_NOSYS[0]] == 1"
+  - name: "Electron_basic_met"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_klf_NOSYS"
+    variables: *variables_electron
+
+  - name: "Electron_basic_final_klf"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_met_NOSYS &&Electron_pass_transverseMass_NOSYS"
+    variables: *variables_electron
+
+  - name: "Electron_basic_final"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && passed_atLeastOneBFromTopTagged_NOSYS"
+    variables: 
+      - *variables_electron
+      - name: tagJet_SV_mass
+          title: Secondary vertex mass jet from top tagged;SV mass taggedJet [MeV];Events
+          definition: tagJet_SVMass_NOSYS
+          binning:
+            min: 0
+            max: 6000
+            number_of_bins: 24
+
+      - name: testJet_SV_mass
+          title: Secondary vertex mass jet from top test;SV mass testJet [MeV];Events
+          definition: testJet_SVMass_NOSYS
+          binning:
+            min: 0
+            max: 6000
+            number_of_bins: 24
 
   - name: "Muon_basic"
     selection: "Muon_pass_basic_NOSYS"
     variables: &variables_muon
       # JET HISTOGRAMS 
-      - name: "SV_mass"
-        title : "Secondary vertex mass all-jets ;SV Mass [MeV]; Events"
-        definition: "jet_SVMass_NOSYS"
+      - name: jet_SV_mass
+        title: Secondary vertex mass all-jets;SV mass jets [MeV];Events
+        definition: jet_SVMass_NOSYS
         binning:
           min: 0
           max: 6000
           number_of_bins: 24
-      - name: "j1_SV_mass"
-        title : "Secondary vertex mass jet 1 ;SV Mass [MeV]; Events"
-        definition: "SVMass_j1_NOSYS"
+      - name: jet1_SV_mass
+        title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
+        definition: jet1_SVMass_NOSYS
         binning:
           min: 0
           max: 6000
           number_of_bins: 24
-      - name: "j2_SV_mass"
-        title : "Secondary vertex mass jet 2 ;SV Mass [MeV]; Events"
-        definition: "SVMass_j2_NOSYS"
+      - name: jet2_SV_mass
+        title: Secondary vertex mass jet2;SV mass jet2 [MeV];Events
+        definition: jet2_SVMass_NOSYS
         binning:
           min: 0
           max: 6000
           number_of_bins: 24
-      - name: "j3_SV_mass"
-        title : "Secondary vertex mass jet 3 ;SV Mass [MeV]; Events"
-        definition: "SVMass_j3_NOSYS"
+      - name: jet3_SV_mass
+        title: Secondary vertex mass jet3;SV mass jet3 [MeV];Events
+        definition: jet3_SVMass_NOSYS
         binning:
           min: 0
           max: 6000
           number_of_bins: 24
-      - name: "j4_SV_mass"
-        title : "Secondary vertex mass jet 4 ;SV Mass [MeV]; Events"
-        definition: "SVMass_j4_NOSYS"
+      - name: jet4_SV_mass
+        title: Secondary vertex mass jet4;SV mass jet4 [MeV];Events
+        definition: jet4_SVMass_NOSYS
         binning:
           min: 0
           max: 6000
           number_of_bins: 24
-      - name: "j1_pt"
-        title : "jet 1 transverse momentum ; j1 pT [GeV]; Events"
-        definition: "jet1_pt_NOSYS"
+      - name: jet_pt
+        title: Transverse momentum all-jets;p_{T} jets [GeV];Events
+        definition: jet_pt_NOSYS
         binning:
           min: 0
           max: 300
           number_of_bins: 60
-      - name: "j2_pt"
-        title : "jet 2 transverse momentum ; j2 pT [GeV]; Events"
-        definition: "jet2_pt_NOSYS"
+      - name: jet1_pt
+        title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
+        definition: jet1_pt_NOSYS
         binning:
           min: 0
           max: 300
           number_of_bins: 60
-      - name: "j3_pt"
-        title : "jet 3 transverse momentum ; j3 pT [GeV]; Events"
-        definition: "jet3_pt_NOSYS"
+      - name: jet2_pt
+        title: Transverse momentum jet2;p_{T} jet2 [GeV];Events
+        definition: jet2_pt_NOSYS
         binning:
           min: 0
           max: 300
           number_of_bins: 60
-      - name: "j4_pt"
-        title : "jet 4 transverse momentum ; j4 pT [GeV]; Events"
-        definition: "jet4_pt_NOSYS"
+      - name: jet3_pt
+        title: Transverse momentum jet3;p_{T} jet3 [GeV];Events
+        definition: jet3_pt_NOSYS
         binning:
           min: 0
           max: 300
           number_of_bins: 60
-      - name: "j1_eta"
-        title : "jet 1 pseudorapidity ; j1(eta); Events"
-        definition: "jet1_eta_NOSYS"
+      - name: jet4_pt
+        title: Transverse momentum jet4;p_{T} jet4 [GeV];Events
+        definition: jet4_pt_NOSYS
+        binning:
+          min: 0
+          max: 300
+          number_of_bins: 60
+      - name: jet_eta
+        title: Pseudorapidity all-jets;#eta jets ;Events
+        definition: jet_eta
         binning:
           min: -3
           max: 3
           number_of_bins: 60
-      - name: "j2_eta"
-        title : "jet 2 pseudorapidity ; j2(eta); Events"
-        definition: "jet2_eta_NOSYS"
+      - name: jet1_eta
+        title: Pseudorapidity jet1;#eta jet1 ;Events
+        definition: jet1_eta_NOSYS
         binning:
           min: -3
           max: 3
           number_of_bins: 60
-      - name: "j3_eta"
-        title : "jet 3 pseudorapidity ; j3(eta); Events"
-        definition: "jet3_eta_NOSYS"
+      - name: jet2_eta
+        title: Pseudorapidity jet2;#eta jet2 ;Events
+        definition: jet2_eta_NOSYS
         binning:
           min: -3
           max: 3
           number_of_bins: 60
-      - name: "j4_eta"
-        title : "jet 4 pseudorapidity ; j4(eta); Events"
-        definition: "jet4_eta_NOSYS"
+      - name: jet3_eta
+        title: Pseudorapidity jet3;#eta jet3 ;Events
+        definition: jet3_eta_NOSYS
         binning:
           min: -3
           max: 3
           number_of_bins: 60
-      - name: "j1_phi"
-        title : "jet 1 azimutal angle ; j1(phi); Events"
-        definition: "jet1_phi_NOSYS"
+      - name: jet4_eta
+        title: Pseudorapidity jet4;#eta jet4 ;Events
+        definition: jet4_eta_NOSYS
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: jet_phi
+        title: Azimuthal angle all-jets;#phi jets ;Events
+        definition: jet_phi
         binning:
           min: -3.2
           max: 3.2
           number_of_bins: 64
-      - name: "j2_phi"
-        title : "jet 2 azimutal angle ; j2(phi); Events"
-        definition: "jet2_phi_NOSYS"
+      - name: jet1_phi
+        title: Azimuthal angle jet1;#phi jet1 ;Events
+        definition: jet1_phi_NOSYS
         binning:
           min: -3.2
           max: 3.2
           number_of_bins: 64
-      - name: "j3_phi"
-        title : "jet 3 azimutal angle ; j3(phi); Events"
-        definition: "jet3_phi_NOSYS"
+      - name: jet2_phi
+        title: Azimuthal angle jet2;#phi jet2 ;Events
+        definition: jet2_phi_NOSYS
         binning:
           min: -3.2
           max: 3.2
           number_of_bins: 64
-      - name: "j4_phi" 
-        title : "jet 4 azimutal angle ; j4(phi); Events"
-        definition: "jet4_phi_NOSYS"
+      - name: jet3_phi
+        title: Azimuthal angle jet3;#phi jet3 ;Events
+        definition: jet3_phi_NOSYS
         binning:
           min: -3.2
           max: 3.2
           number_of_bins: 64
-      - name: "j1_GN2Score"
-        title : "jet 1 GN2Score ; j1(GN2Score); Events"
-        definition: "jet1_GN2Score_NOSYS"
+      - name: jet4_phi
+        title: Azimuthal angle jet4;#phi jet4 ;Events
+        definition: jet4_phi_NOSYS
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 64
+      - name: jet_GN2Score
+        title: GN2v01 b-tag score all-jets;GN2Score jets ;Events
+        definition: jet_btagScore_GN2v01_NOSYS
         binning:
           min: -15
           max: 15
           number_of_bins: 150
-      - name: "j2_GN2Score"
-        title : "jet 2 GN2Score ; j2(GN2Score); Events"
-        definition: "jet2_GN2Score_NOSYS"
+      - name: jet1_GN2Score
+        title: GN2v01 b-tag score jet1;GN2Score jet1 ;Events
+        definition: jet1_btagScore_GN2v01_NOSYS
         binning:
           min: -15
           max: 15
           number_of_bins: 150
-      - name: "jet_GN2Score"
-        title : "all jets GN2Score ; GN2Score; Events"
-        definition: "jet_btagScore_GN2v01_NOSYS"
+      - name: jet2_GN2Score
+        title: GN2v01 b-tag score jet2;GN2Score jet2 ;Events
+        definition: jet2_btagScore_GN2v01_NOSYS
+        binning:
+          min: -15
+          max: 15
+          number_of_bins: 150
+      - name: jet3_GN2Score
+        title: GN2v01 b-tag score jet3;GN2Score jet3 ;Events
+        definition: jet3_btagScore_GN2v01_NOSYS
+        binning:
+          min: -15
+          max: 15
+          number_of_bins: 150
+      - name: jet4_GN2Score
+        title: GN2v01 b-tag score jet4;GN2Score jet4 ;Events
+        definition: jet4_btagScore_GN2v01_NOSYS
         binning:
           min: -15
           max: 15
           number_of_bins: 150
 
 
-     # MET HISTOGRAMS     
+    # MET HISTOGRAMS     
       - name: "met_met"
         title : "Missing transverse energy;MET [GeV]; Events"
         definition: "met_met_NOSYS"
@@ -470,8 +577,20 @@ regions:
           max: 3.2
           number_of_bins: 32
 
+  - name: "Muon_basic_final_mtl"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS"
+    variables: *variables_muon
+
+  - name: "Muon_basic_final_met"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_klf_NOSYS"
+    variables: *variables_muon
+
+  - name: "Muon_basic_final_klf"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS"
+    variables: *variables_muon
+
   - name: "Muon_basic_final"
-    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_pt_NOSYS && Muon_pass_met_NOSYS && Muon_pass_btag_NOSYS"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS && passed_atLeastOneBFromTopTagged_NOSYS"
     variables: *variables_muon
 
 samples:
@@ -481,10 +600,8 @@ samples:
     simulation_type: "fullsim" # mc is full sim
     #exclude_variables: ["met_phi"]
 
-  - name: "ttbar_2018"
-    dsids: [410470]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim" # mc is full sim
-    #exclude_variables: ["met_phi"]
-
-
+  #- name: "ttbar_2018"
+  #  dsids: [410470]
+  #  campaigns: ["mc20e"]
+  #  simulation_type: "fullsim" # mc is full sim
+  #  #exclude_variables: ["met_phi"]
