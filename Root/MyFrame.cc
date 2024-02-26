@@ -78,20 +78,35 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "passed_atLeastOneBFromTopTagged_NOSYS",
                                          ElectronSelection::atLeastOneBFromTopTagged,
-                                         {"b_from_tophad_jetIndex_NOSYS", "b_from_toplep_jetIndex_NOSYS", "jet_GN2v01_FixedCutBEff_65_select"});
+                                         {"b_from_tophad_jetIndex_NOSYS", "b_from_toplep_jetIndex_NOSYS","jets_ptOrderIndex_NOSYS",
+                                         "jet_GN2v01_FixedCutBEff_65_select"});
+
+  LOG(INFO) << "Adding variable: passed_atLeastOneBFromTopTaggedAlternative_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "passed_atLeastOneBFromTopTaggedAlternative_NOSYS",
+                                         ElectronSelection::atLeastOneBFromTopTaggedAlternative,
+                                         {"b_from_tophad_jetIndex_NOSYS", "b_from_toplep_jetIndex_NOSYS",
+                                         "jet_GN2v01_FixedCutBEff_65_select"});
 
   LOG(INFO) << "Adding variable: tagJet_SVMass_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "tagJet_SVMass_NOSYS",
                                          ElectronVariables::SVMassTaggedJet,
-                                         {"passed_atLeastOneBFromTopTagged_NOSYS", "b_from_tophad_jetIndex_NOSYS", "b_from_toplep_jetIndex_NOSYS",
+                                         {"passed_atLeastOneBFromTopTagged_NOSYS", "b_from_tophad_jetIndex_NOSYS", "b_from_toplep_jetIndex_NOSYS","jets_ptOrderIndex_NOSYS",
                                          "jet_GN2v01_FixedCutBEff_65_select","jet_SVMass_NOSYS"}); 
 
   LOG(INFO) << "Adding variable: testJet_SVMass_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "testJet_SVMass_NOSYS",
                                          ElectronVariables::SVMassTestJet,
-                                         {"passed_atLeastOneBFromTopTagged_NOSYS", "b_from_tophad_jetIndex_NOSYS", "b_from_toplep_jetIndex_NOSYS",
+                                         {"passed_atLeastOneBFromTopTagged_NOSYS", "b_from_tophad_jetIndex_NOSYS", "b_from_toplep_jetIndex_NOSYS","jets_ptOrderIndex_NOSYS",
+                                         "jet_GN2v01_FixedCutBEff_65_select","jet_SVMass_NOSYS"}); 
+
+  LOG(INFO) << "Adding variable: testJetAlternative_SVMass_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "testJetAlternative_SVMass_NOSYS",
+                                         ElectronVariables::SVMassTestJetFromNtuple,
+                                         {"passed_atLeastOneBFromTopTaggedAlternative_NOSYS", "b_from_tophad_jetIndex_NOSYS", "b_from_toplep_jetIndex_NOSYS",
                                          "jet_GN2v01_FixedCutBEff_65_select","jet_SVMass_NOSYS"});                                       
 
   LOG(INFO) << "Adding variable: passed_4j50GeV_1btag_NOSYS\n";

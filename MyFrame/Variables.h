@@ -4,6 +4,7 @@
 #include<vector>
 #include "Math/Vector4D.h"
 #include "ROOT/RDataFrame.hxx"
+#include "SelectionCuts.h"
 
 // Variables used in both channels
 
@@ -56,24 +57,59 @@ namespace CommonVariables{
 namespace ElectronVariables{
 
     // IMPORTANT: If both jets are tagged we test the SVMass of the leptonic top
-    float SVMassTaggedJet(bool passedSelection, const std::vector<unsigned int>& bFromHadIndexVec, const std::vector<unsigned int> bFromLepIndexVec,
+    float SVMassTaggedJet(bool passedSelection, const std::vector<unsigned int>& bFromHadIndexVec, const std::vector<unsigned int> bFromLepIndexVec, std::vector<std::size_t>& ptOrderedIndices,
                          const std::vector<char>& bTagDecision, const std::vector<float>& SVMassVec){
         if (!passedSelection) return -1000; // This will be a marker of a bad event.
+
+        // We need to convert the indices from the KLFitter results to the ntuple indices
+        std::size_t bFromHadIndex = ptOrderedIndices[bFromHadIndexVec[0]];
+        std::size_t bFromLepIndex = ptOrderedIndices[bFromLepIndexVec[0]];
+
         // If the hadrinic top is tagged we return the mass of the hadronic top
-        bool hadronicTopTagged = bTagDecision[bFromHadIndexVec[0]];
-        bool leptonicTopTagged = bTagDecision[bFromLepIndexVec[0]];
-        if (hadronicTopTagged && leptonicTopTagged) return SVMassVec[bFromHadIndexVec[0]];
-        if (hadronicTopTagged) return SVMassVec[bFromHadIndexVec[0]];
-        if (leptonicTopTagged) return SVMassVec[bFromLepIndexVec[0]];
+        bool hadronicTopTagged = bTagDecision[bFromHadIndex];
+        bool leptonicTopTagged = bTagDecision[bFromLepIndex];
+        if (hadronicTopTagged && leptonicTopTagged) return SVMassVec[bFromHadIndex];
+        if (hadronicTopTagged) return SVMassVec[bFromHadIndex];
+        if (leptonicTopTagged) return SVMassVec[bFromLepIndex];
+        // This should never happen but this turns off compiler warnings
+        LOG(ERROR) << "Event passed the selection but no jet from top was tagged! THIS SHOULD NOT HAPPEN!\n";
+        return -1000;
     }
-    float SVMassTestJet(bool passedSelection, const std::vector<unsigned int>& bFromHadIndexVec, const std::vector<unsigned int> bFromLepIndexVec,
+    float SVMassTestJet(bool passedSelection, const std::vector<unsigned int>& bFromHadIndexVec, const std::vector<unsigned int> bFromLepIndexVec, std::vector<std::size_t>& ptOrderedIndices,
                          const std::vector<char>& bTagDecision, const std::vector<float>& SVMassVec){
         if (!passedSelection) return -1000; // This will be a marker of a bad event.
+
+        // We need to convert the indices from the KLFitter results to the ntuple indices
+        std::size_t bFromHadIndex = ptOrderedIndices[bFromHadIndexVec[0]];
+        std::size_t bFromLepIndex = ptOrderedIndices[bFromLepIndexVec[0]];
+
         // If the hadrinic top is tagged we return the mass of the hadronic top
-        bool hadronicTopTagged = bTagDecision[bFromHadIndexVec[0]];
-        bool leptonicTopTagged = bTagDecision[bFromLepIndexVec[0]];
-        if (hadronicTopTagged && leptonicTopTagged) return SVMassVec[bFromLepIndexVec[0]];
-        if (hadronicTopTagged) return SVMassVec[bFromLepIndexVec[0]];
-        if (leptonicTopTagged) return SVMassVec[bFromHadIndexVec[0]];
+        bool hadronicTopTagged = bTagDecision[bFromHadIndex];
+        bool leptonicTopTagged = bTagDecision[bFromLepIndex];
+        if (hadronicTopTagged && leptonicTopTagged) return SVMassVec[bFromLepIndex];
+        if (hadronicTopTagged) return SVMassVec[bFromLepIndex];
+        if (leptonicTopTagged) return SVMassVec[bFromHadIndex];
+        // This should never happen but this turns off compiler warnings
+        LOG(ERROR) << "Event passed the selection but no jet from top was tagged! THIS SHOULD NOT HAPPEN!\n";
+        return -1000;
+    }
+
+    float SVMassTestJetFromNtuple(bool passedSelection, const std::vector<unsigned int>& bFromHadIndexVec, const std::vector<unsigned int> bFromLepIndexVec,
+                                  const std::vector<char>& bTagDecision, const std::vector<float>& SVMassVec){
+        if (!passedSelection) return -1000; // This will be a marker of a bad event.
+        
+        // We need to convert the indices from the KLFitter results to the ntuple indices
+        std::size_t bFromHadIndex = bFromHadIndexVec[0];
+        std::size_t bFromLepIndex = bFromLepIndexVec[0];
+
+        // If the hadrinic top is tagged we return the mass of the hadronic top
+        bool hadronicTopTagged = bTagDecision[bFromHadIndex];
+        bool leptonicTopTagged = bTagDecision[bFromLepIndex];
+        if (hadronicTopTagged && leptonicTopTagged) return SVMassVec[bFromLepIndex];
+        if (hadronicTopTagged) return SVMassVec[bFromLepIndex];
+        if (leptonicTopTagged) return SVMassVec[bFromHadIndex];
+        // This should never happen but this turns off compiler warnings
+        LOG(ERROR) << "Event passed the selection but no jet from top was tagged! THIS SHOULD NOT HAPPEN!\n";
+        return -1000;
     }
 }

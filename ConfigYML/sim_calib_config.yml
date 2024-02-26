@@ -63,6 +63,9 @@ general:
     - name: "jet4_btagScore_GN2v01_NOSYS"
       definition: "jet_btagScore_GN2v01_NOSYS[jets_ptOrderIndex_NOSYS[3]]"
 
+    - name: "number_of_jets_NOSYS"
+      definition: "jets_ptOrderIndex_NOSYS.size()"
+
     # JET WITH FLAVOUR / EVENT-RECONTRUCTOR TAGS
 
     - name: "b_from_tophad_pt_NOSYS"
@@ -341,20 +344,44 @@ regions:
     variables: 
       - *variables_electron
       - name: tagJet_SV_mass
-          title: Secondary vertex mass jet from top tagged;SV mass taggedJet [MeV];Events
-          definition: tagJet_SVMass_NOSYS
-          binning:
-            min: 0
-            max: 6000
-            number_of_bins: 24
+        title: Secondary vertex mass jet from top tagged;SV mass taggedJet [MeV];Events
+        definition: tagJet_SVMass_NOSYS
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: testJet_SV_mass_usingPt_order
+        title: Secondary vertex mass jet from top test;SV mass testJet [MeV];Events
+        definition: testJet_SVMass_NOSYS
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: nJets
+        title: Number of jets;Number of jets;Events
+        definition: nJets_good_NOSYS
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
 
-      - name: testJet_SV_mass
-          title: Secondary vertex mass jet from top test;SV mass testJet [MeV];Events
-          definition: testJet_SVMass_NOSYS
-          binning:
-            min: 0
-            max: 6000
-            number_of_bins: 24
+  - name: "Electron_basic_final_ALTERNATIVE"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && passed_atLeastOneBFromTopTaggedAlternative_NOSYS"
+    variables: 
+      - name: testJet_SV_mass_usingNtuple_order
+        title: Secondary vertex mass jet from top test;SV mass testJet [MeV];Events
+        definition: testJetAlternative_SVMass_NOSYS
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: nJets
+        title: Number of jets;Number of jets;Events
+        definition: nJets_good_NOSYS
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
 
   - name: "Muon_basic"
     selection: "Muon_pass_basic_NOSYS"
