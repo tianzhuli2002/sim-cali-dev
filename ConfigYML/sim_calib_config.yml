@@ -63,8 +63,25 @@ general:
     - name: "jet4_btagScore_GN2v01_NOSYS"
       definition: "jet_btagScore_GN2v01_NOSYS[jets_ptOrderIndex_NOSYS[3]]"
 
+    - name: "jet_topHad_SVMass_NOSYS"
+      definition: "b_from_tophad_jetIndex_NOSYS.size() > 0 ? jet_SVMass_NOSYS[b_from_tophad_jetIndex_NOSYS[0]] : -1000.0f"
+    - name: "jet_topLep_SVMass_NOSYS"
+      definition: "b_from_toplep_jetIndex_NOSYS.size() > 0 ? jet_SVMass_NOSYS[b_from_toplep_jetIndex_NOSYS[0]] : -1000.0f"
+    - name: "jet_W1_SVMass_NOSYS"
+      definition: "jet1_from_W_jetIndex_NOSYS.size() > 0 ? jet_SVMass_NOSYS[jet1_from_W_jetIndex_NOSYS[0]] : -1000.0f"
+    - name: "jet_W2_SVMass_NOSYS"
+      definition: "jet2_from_W_jetIndex_NOSYS.size() > 0 ? jet_SVMass_NOSYS[jet2_from_W_jetIndex_NOSYS[0]] : -1000.0f"
+
+    - name: "jet1_index_NOSYS"
+      definition: jets_ptOrderIndex_NOSYS[0]
+    - name: "jet2_index_NOSYS"
+      definition: jets_ptOrderIndex_NOSYS[1]
+
     - name: "number_of_jets_NOSYS"
       definition: "jets_ptOrderIndex_NOSYS.size()"
+
+    - name: "KLFitter_llh_NOSYS"
+      definition: "klfitter_logLikelihood_NOSYS.size() > 0 ? klfitter_logLikelihood_NOSYS[0] : 1.0f"
 
     # JET WITH FLAVOUR / EVENT-RECONTRUCTOR TAGS
 
@@ -98,6 +115,86 @@ ntuples:
   copy_trees: ["truth"]  
 
 regions:
+  - name: "Electron_total"
+    selection: "pass_ejets_NOSYS"
+    variables: 
+      # CUTS HISTOGRAMS
+      - name: passed_ejets
+        title: "histo title;X axis title;Y axis title"
+        definition: pass_ejets_NOSYS
+        binning:
+          min: 0
+          max: 2
+          number_of_bins: 2
+      - name: passed_triggers
+        title: "histo title;X axis title;Y axis title"
+        definition: Electron_pass_triggers_NOSYS
+        binning:
+          min: 0
+          max: 2
+          number_of_bins: 2
+      - name: passed_triggerMatch
+        title: "histo title;X axis title;Y axis title"
+        definition: globalTriggerMatch
+        binning:
+          min: 0
+          max: 2
+          number_of_bins: 2
+      - name: nElectrons
+        title: "histo title;X axis title;Y axis title"
+        definition: nElectrons_tight_NOSYS
+        binning:
+          min: 0
+          max: 4
+          number_of_bins: 4
+      - name: nJets
+        title: "histo title;X axis title;Y axis title"
+        definition: nJets_good_NOSYS
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+  
+  - name: "Muon_total"
+    selection: "pass_mujets_NOSYS"
+    variables: 
+      # CUTS HISTOGRAMS
+      - name: passed_mujets
+        title: "histo title;X axis title;Y axis title"
+        definition: pass_mujets_NOSYS
+        binning:
+          min: 0
+          max: 2
+          number_of_bins: 2
+      - name: passed_triggers
+        title: "histo title;X axis title;Y axis title"
+        definition: Muon_pass_triggers_NOSYS
+        binning:
+          min: 0
+          max: 2
+          number_of_bins: 2
+      - name: passed_triggerMatch
+        title: "histo title;X axis title;Y axis title"
+        definition: globalTriggerMatch
+        binning:
+          min: 0
+          max: 2
+          number_of_bins: 2
+      - name: nMuons
+        title: "histo title;X axis title;Y axis title"
+        definition: nMuons_tight_NOSYS
+        binning:
+          min: 0
+          max: 4
+          number_of_bins: 4
+      - name: nJets
+        title: "histo title;X axis title;Y axis title"
+        definition: nJets_good_NOSYS
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+
   - name: "Electron_basic"
     selection: "Electron_pass_basic_NOSYS"
     variables: &variables_electron
@@ -277,6 +374,20 @@ regions:
           min: -15
           max: 15
           number_of_bins: 150
+      - name: index_jet1
+        title : "Index leading jet;Index j1; Events"
+        definition: jet1_index_NOSYS
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: index_jet2
+        title : "Index sub-leading jet;Index j2; Events"
+        definition: jet2_index_NOSYS
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
 
      # MET HISTOGRAMS     
       - name: "met_met"
@@ -317,15 +428,58 @@ regions:
           min: -3.2
           max: 3.2
           number_of_bins: 32
+      - name: "el_transMass"
+        title: "Transverse mass electron; mT(e) [GeV]"
+        definition: el_transMass_NOSYS
+        binning:
+          min: 0
+          max: 150
+          number_of_bins: 30
       - name: "deltaPhi_el_met"
         title : "histo title;X axis title;Y axis title"
         definition: "deltaPhi_el_met_NOSYS"
         binning:
           min: -3.2
           max: 3.2
-          number_of_bins: 32
-    
+          number_of_bins: 32      
+
     # KLFITTER HISTOGRAMS
+      - name: "KLFitter_llh"
+        title : "KLFitter LogLikelihood;KLF LH;Events"
+        definition: "KLFitter_llh_NOSYS"
+        binning:
+          min: -100
+          max: 1
+          number_of_bins: 101
+      - name: index_topHad
+        title : "Index top had;Index topHad; Events"
+        definition: b_from_tophad_jetIndex_NOSYS
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: index_topLep
+        title : "Index top lep;Index topLep; Events"
+        definition: b_from_toplep_jetIndex_NOSYS
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: index_W1
+        title : "Index jet W1;Index W1; Events"
+        definition: jet1_from_W_jetIndex_NOSYS
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: index_W2
+        title : "Index jet W2;Index W2; Events"
+        definition: jet2_from_W_jetIndex_NOSYS
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+
 
   - name: "Electron_basic_mtl"
     selection: "Electron_pass_basic_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS"
@@ -335,12 +489,12 @@ regions:
     selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_klf_NOSYS"
     variables: *variables_electron
 
-  - name: "Electron_basic_final_klf"
+  - name: "Electron_basic_klf"
     selection: "Electron_pass_basic_NOSYS && Electron_pass_met_NOSYS &&Electron_pass_transverseMass_NOSYS"
     variables: *variables_electron
 
   - name: "Electron_basic_final"
-    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && passed_atLeastOneBFromTopTagged_NOSYS"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS"
     variables: 
       - *variables_electron
       - name: tagJet_SV_mass
@@ -364,6 +518,34 @@ regions:
           min: 0
           max: 10
           number_of_bins: 10
+      - name: jet_topHad_SV_mass
+        title: Secondary vertex mass jet from top had;SV mass taggedJet [MeV];Events
+        definition: jet_topHad_SVMass_NOSYS
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: jet_topLep_SV_mass
+        title: Secondary vertex mass jet from top lep;SV mass taggedJet [MeV];Events
+        definition: jet_topLep_SVMass_NOSYS
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: jet_W1_SV_mass
+        title: Secondary vertex mass jet from W leading;SV mass taggedJet [MeV];Events
+        definition: jet_W1_SVMass_NOSYS
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: jet_W2_SV_mass
+        title: Secondary vertex mass jet from W sub-leading;SV mass taggedJet [MeV];Events
+        definition: jet_W2_SVMass_NOSYS
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
 
   - name: "Electron_basic_final_ALTERNATIVE"
     selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && passed_atLeastOneBFromTopTaggedAlternative_NOSYS"
@@ -562,6 +744,20 @@ regions:
           min: -15
           max: 15
           number_of_bins: 150
+      - name: index_jet1
+        title : "Index leading jet;Index j1; Events"
+        definition: jet1_index_NOSYS
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: index_jet2
+        title : "Index sub-leading jet;Index j2; Events"
+        definition: jet2_index_NOSYS
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
 
 
     # MET HISTOGRAMS     
@@ -603,6 +799,50 @@ regions:
           min: -3.2
           max: 3.2
           number_of_bins: 32
+      - name: "mu_transMass"
+        title: "Transverse mass muon; mT(#mu) [GeV]"
+        definition: mu_transMass_NOSYS
+        binning:
+          min: 0
+          max: 150
+          number_of_bins: 30
+          
+      # KLFITTER HISTOGRAMS
+      - name: "KLFitter_llh"
+        title : "KLFitter LogLikelihood;KLF LH;Events"
+        definition: "KLFitter_llh_NOSYS"
+        binning:
+          min: -100
+          max: 1
+          number_of_bins: 101
+      - name: index_topHad
+        title : "Index top had;Index topHad; Events"
+        definition: b_from_tophad_jetIndex_NOSYS
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: index_topLep
+        title : "Index top lep;Index topLep; Events"
+        definition: b_from_toplep_jetIndex_NOSYS
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: index_W1
+        title : "Index jet W1;Index W1; Events"
+        definition: jet1_from_W_jetIndex_NOSYS
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: index_W2
+        title : "Index jet W2;Index W2; Events"
+        definition: jet2_from_W_jetIndex_NOSYS
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
 
   - name: "Muon_basic_final_mtl"
     selection: "Muon_pass_basic_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS"
@@ -617,8 +857,44 @@ regions:
     variables: *variables_muon
 
   - name: "Muon_basic_final"
-    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS && passed_atLeastOneBFromTopTagged_NOSYS"
-    variables: *variables_muon
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS"
+    variables: 
+      - *variables_muon
+      - name: jet_topHad_SV_mass
+        title: Secondary vertex mass jet from top had;SV mass taggedJet [MeV];Events
+        definition: jet_topHad_SVMass_NOSYS
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: jet_topLep_SV_mass
+        title: Secondary vertex mass jet from top lep;SV mass taggedJet [MeV];Events
+        definition: jet_topLep_SVMass_NOSYS
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: jet_W1_SV_mass
+        title: Secondary vertex mass jet from W leading;SV mass taggedJet [MeV];Events
+        definition: jet_W1_SVMass_NOSYS
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: jet_W2_SV_mass
+        title: Secondary vertex mass jet from W sub-leading;SV mass taggedJet [MeV];Events
+        definition: jet_W2_SVMass_NOSYS
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: nJets
+        title: Number of jets;Number of jets;Events
+        definition: nJets_good_NOSYS
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
 
 samples:
   - name: "ttbar_2023"
@@ -627,8 +903,8 @@ samples:
     simulation_type: "fullsim" # mc is full sim
     #exclude_variables: ["met_phi"]
 
-  #- name: "ttbar_2018"
-  #  dsids: [410470]
-  #  campaigns: ["mc20e"]
-  #  simulation_type: "fullsim" # mc is full sim
-  #  #exclude_variables: ["met_phi"]
+  - name: "ttbar_2018"
+    dsids: [410470]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim" # mc is full sim
+    #exclude_variables: ["met_phi"]

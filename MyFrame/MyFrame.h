@@ -34,16 +34,7 @@ public:
   virtual ROOT::RDF::RNode defineVariablesTruth(ROOT::RDF::RNode node,
                                                 const std::shared_ptr<Truth>& truth,
                                                 const UniqueSampleID& sampleID) override final;
-private:
-
-  bool passes4Jets50GeV1Btag(const std::vector<ROOT::Math::PtEtaPhiEVector>& fourVec,
-                             const std::vector<char>& selected,
-                             const std::vector<char>& btagged) const;
-
-  void nOfElectronsPtMin(const std::vector<ROOT::Math::PtEtaPhiEVector>& fourVec,
-                         const std::vector<char>& selected,
-                         const double minPt) const;
-                             
+private:                             
 
   ClassDefOverride(MyFrame, 1);
 

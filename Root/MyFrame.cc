@@ -15,15 +15,6 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   //   id.simulation() return simulation flavour
   // You can use it in your functions to apply only per sample define
 
-  // we just wrap around the function into a lambda
-  auto Select = [this](const std::vector<ROOT::Math::PtEtaPhiEVector>& fourVec,
-                       const std::vector<char>& selected,
-                       const std::vector<char>& btagged) {
-
-    return this->passes4Jets50GeV1Btag(fourVec, selected, btagged);
-
-  }; 
-
   // Add all the variables needed for the analysisx
 
   LOG(INFO) << "Adding variable: nElectrons_tight_NOSYS\n";
@@ -42,7 +33,7 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "nJets_good_NOSYS",
                                          CommonVariables::nGoodJets,
-                                         {"jet_TLV_NOSYS", "jet_select_jvt_NOSYS","jet_select_or_NOSYS"});
+                                         {"jet_TLV_NOSYS", "jet_select_jvt_NOSYS"});
 
   LOG(INFO) << "Adding variable: el_transMass_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
@@ -59,8 +50,8 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   LOG(INFO) << "Adding variable: jets_ptOrderIndex_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "jets_ptOrderIndex_NOSYS",
-                                         CommonVariables::indexPtOrderedGoodTwoSelec,
-                                         {"jet_TLV_NOSYS", "jet_select_jvt_NOSYS","jet_select_or_NOSYS"});  
+                                         CommonVariables::indexPtOrderedGoodOneSelec,
+                                         {"jet_TLV_NOSYS", "jet_select_jvt_NOSYS"});  
   
   LOG(INFO) << "Adding variable: el_ptOrderIndex_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
@@ -108,12 +99,6 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          ElectronVariables::SVMassTestJetFromNtuple,
                                          {"passed_atLeastOneBFromTopTaggedAlternative_NOSYS", "b_from_tophad_jetIndex_NOSYS", "b_from_toplep_jetIndex_NOSYS",
                                          "jet_GN2v01_FixedCutBEff_65_select","jet_SVMass_NOSYS"});                                       
-
-  LOG(INFO) << "Adding variable: passed_4j50GeV_1btag_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "passed_4j50GeV_1btag_NOSYS",
-                                         Select,
-                                         {"jet_TLV_NOSYS", "jet_select_or_NOSYS", "jet_GN2v01_FixedCutBEff_85_select"});
 
   // Define the electron selection cuts
 
@@ -241,33 +226,6 @@ ROOT::RDF::RNode MyFrame::defineVariablesTruth(ROOT::RDF::RNode node,
   node = node.Define("Ttbar_MC_ttbar_beforeFSR_pt_GeV", "Ttbar_MC_ttbar_beforeFSR_pt/1e3");
 
   return node;
-}
-
-bool MyFrame::passes4Jets50GeV1Btag(const std::vector<ROOT::Math::PtEtaPhiEVector>& fourVec,
-                                        const std::vector<char>& selected,
-                                        const std::vector<char>& btagged) const {
-
-  // we only want to select events where we have at least 4 jets, each with 50 GeV and at least one btag
-
-  // first get the ordered indices of the selected jets (that passed the current selection)
-
-  std::vector<std::size_t> sortedIndices = DefineHelpers::sortedPassedIndices(fourVec, selected);
-
-  // now get the ordered vectors for four momentum and btagging
-  std::vector<ROOT::Math::PtEtaPhiEVector> sortedTLV = DefineHelpers::vectorFromIndices(fourVec, sortedIndices);
-  std::vector<char> sortedTag = DefineHelpers::vectorFromIndices(btagged, sortedIndices);
-
-  // now we can loop over them and count number of correct indices
-  std::size_t nJets(0);
-  std::size_t nTags(0);
-  for (std::size_t i = 0; i < sortedTLV.size(); ++i) {
-    if (sortedTLV.at(i).pt() < 50e3) continue;
-  
-    nJets++;
-    if (sortedTag.at(i)) nTags++;
-  }
-
-  return (nJets >= 4) && (nTags > 0);
 }
 
 // Custom functions and variables

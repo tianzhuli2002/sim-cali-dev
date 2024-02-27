@@ -22,10 +22,10 @@ namespace CommonVariables{
             float particle_pt = particle.Pt();
             float particle_phi = particle.Phi();
             float deltaPhi = DeltaPhi(particle_phi,met_phi);
-            float transverseMass = sqrt(2.0*particle_pt*met_pt*(1.0-cos(deltaPhi)));
+            float transverseMass = sqrt(2.0*particle_pt*met_pt*(1.0-cos(deltaPhi)))/1000.0f; // Return in GeV
             transverseMassVector.push_back(transverseMass);
         }
-        return transverseMassVector;
+        return transverseMassVector; 
     }
 
     int nGoodLeptons(const std::vector<ROOT::Math::PtEtaPhiEVector>& fourVec,
@@ -34,9 +34,8 @@ namespace CommonVariables{
     }
 
     int nGoodJets(const std::vector<ROOT::Math::PtEtaPhiEVector>& fourVec,
-                        const std::vector<char>& selected1,
                         const std::vector<char>& selected2){
-        return DefineHelpers::numberOfObjects(fourVec,25000,selected1,selected2);
+        return DefineHelpers::numberOfObjects(fourVec,25000,selected2);
     }
 
     std::vector<std::size_t> indexPtOrderedGoodOneSelec(const std::vector<ROOT::Math::PtEtaPhiEVector>& fourVec,

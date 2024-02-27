@@ -46,7 +46,7 @@ namespace ElectronSelection {
     // Transverse mass cut
     bool transverseMass40(const std::vector<float>& transverseMassVec,const std::vector<std::size_t>& ptIndex){
         if (ptIndex.size() == 0) return false;
-        return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],40000);
+        return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],40);
     }
 
     // Electron pT cut
@@ -67,7 +67,7 @@ namespace ElectronSelection {
     // Pass a certain KLFitterScore
     bool klfitterLH(const std::vector<float>& klfitterLH){
         if (klfitterLH.size()==0) return false;
-        return CommonCuts::greaterThan(klfitterLH,0,-48);
+        return CommonCuts::greaterThan(klfitterLH,0,-58);
     }
 
     // Either the b-from-top or the b-from-Lep or both pass the given b-taggingWP
@@ -126,7 +126,7 @@ namespace MuonSelection {
     // Transverse mass cut
     bool transverseMass40(const std::vector<float>& transverseMassVec,const std::vector<std::size_t>& ptIndex){
         if (ptIndex.size() == 0) return false;
-        return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],40000);
+        return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],40);
     }
 
     // Muon pT cut
@@ -146,11 +146,11 @@ namespace MuonSelection {
     // Pass a certain KLFitterScore
     bool klfitterLH(const std::vector<float>& klfitterLH){
         if (klfitterLH.size()==0) return false;
-        return CommonCuts::greaterThan(klfitterLH,0,-48);
+        return CommonCuts::greaterThan(klfitterLH,0,-58);
     }
 
     // Both b-from-top and b-from-Lep pass the given b-taggingWP
-    bool bothBFromTopTagged(const std::vector<unsigned int>& bFromHadIndex, const std::vector<unsigned int>& bFromLepIndex, std::vector<std::size_t>& ptOrderedIndices,
+    bool bothBFromTopTagged(const std::vector<unsigned int>& bFromHadIndex, const std::vector<unsigned int>& bFromLepIndex, //std::vector<std::size_t>& ptOrderedIndices,
                             const std::vector<char>& bTagDecision){
         return  CommonCuts::indexSelectedByAlgorithm(bTagDecision,bFromHadIndex[0]) && CommonCuts::indexSelectedByAlgorithm(bTagDecision,bFromLepIndex[0]);
     }
