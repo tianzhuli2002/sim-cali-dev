@@ -1,5 +1,5 @@
 general:
-  debug_level: DEBUG
+  debug_level: WARNING
   input_filelist_path: "../../metadata/filelist.txt"
   input_sumweights_path: "../../metadata/sum_of_weights.txt"
   output_path_histograms: "../../results/"
@@ -16,53 +16,7 @@ general:
   luminosity:
     mc23a: 29049.3
   config_define_after_custom_class : True
-  define_custom_columns:
-    #  JET VARIABLES
-    - name: "jet1_SVMass_NOSYS"
-      definition: "jet_SVMass_NOSYS[jets_ptOrderIndex_NOSYS[0]]"
-    - name: "jet2_SVMass_NOSYS"
-      definition: "jet_SVMass_NOSYS[jets_ptOrderIndex_NOSYS[1]]"
-    - name: "jet3_SVMass_NOSYS"
-      definition: "jet_SVMass_NOSYS[jets_ptOrderIndex_NOSYS[2]]"
-    - name: "jet4_SVMass_NOSYS"
-      definition: "jet_SVMass_NOSYS[jets_ptOrderIndex_NOSYS[3]]"
-
-    - name: "jet1_pt_NOSYS"
-      definition: "jet_pt_NOSYS[jets_ptOrderIndex_NOSYS[0]]/1e3"
-    - name: "jet2_pt_NOSYS"
-      definition: "jet_pt_NOSYS[jets_ptOrderIndex_NOSYS[1]]/1e3"
-    - name: "jet3_pt_NOSYS"
-      definition: "jet_pt_NOSYS[jets_ptOrderIndex_NOSYS[2]]/1e3"
-    - name: "jet4_pt_NOSYS"
-      definition: "jet_pt_NOSYS[jets_ptOrderIndex_NOSYS[3]]/1e3"
-
-    - name: "jet1_eta_NOSYS"
-      definition: "jet_eta[jets_ptOrderIndex_NOSYS[0]]"
-    - name: "jet2_eta_NOSYS"
-      definition: "jet_eta[jets_ptOrderIndex_NOSYS[1]]"
-    - name: "jet3_eta_NOSYS"
-      definition: "jet_eta[jets_ptOrderIndex_NOSYS[2]]"
-    - name: "jet4_eta_NOSYS"
-      definition: "jet_eta[jets_ptOrderIndex_NOSYS[3]]"
-    
-    - name: "jet1_phi_NOSYS"
-      definition: "jet_phi[jets_ptOrderIndex_NOSYS[0]]"
-    - name: "jet2_phi_NOSYS"
-      definition: "jet_phi[jets_ptOrderIndex_NOSYS[1]]"
-    - name: "jet3_phi_NOSYS"
-      definition: "jet_phi[jets_ptOrderIndex_NOSYS[2]]"
-    - name: "jet4_phi_NOSYS"
-      definition: "jet_phi[jets_ptOrderIndex_NOSYS[3]]"
-
-    - name: "jet1_btagScore_GN2v01_NOSYS"
-      definition: "jet_btagScore_GN2v01_NOSYS[jets_ptOrderIndex_NOSYS[0]]"
-    - name: "jet2_btagScore_GN2v01_NOSYS"
-      definition: "jet_btagScore_GN2v01_NOSYS[jets_ptOrderIndex_NOSYS[1]]"
-    - name: "jet3_btagScore_GN2v01_NOSYS"
-      definition: "jet_btagScore_GN2v01_NOSYS[jets_ptOrderIndex_NOSYS[2]]"
-    - name: "jet4_btagScore_GN2v01_NOSYS"
-      definition: "jet_btagScore_GN2v01_NOSYS[jets_ptOrderIndex_NOSYS[3]]"
-
+  define_custom_columns:    
     - name: "jet_topHad_SVMass_NOSYS"
       definition: "b_from_tophad_jetIndex_NOSYS.size() > 0 ? jet_SVMass_NOSYS[b_from_tophad_jetIndex_NOSYS[0]] : -1000.0f"
     - name: "jet_topLep_SVMass_NOSYS"
@@ -107,7 +61,7 @@ general:
       definition: mu_pt_NOSYS[mu_ptOrderIndex_NOSYS[0]]/1e3
     
     - name: "deltaPhi_el_met_NOSYS"
-      definition: "abs(met_phi_NOSYS - el1_phi_NOSYS) > 3.141596 ? 2*3.141596 - abs(met_phi_NOSYS - el1_phi_NOSYS) : abs(met_phi_NOSYS - el1_phi_NOSYS)"
+      definition: "abs(met_phi_NOSYS - el1_phi_NOSYS) > 3.141596f ? 2.f*3.141596f - abs(met_phi_NOSYS - el1_phi_NOSYS) : abs(met_phi_NOSYS - el1_phi_NOSYS)"
 
 ntuples:
   selection: "el_pt_NOSYS[0] > 30000" # optional
@@ -122,6 +76,15 @@ regions:
       - name: passed_ejets
         title: "histo title;X axis title;Y axis title"
         definition: pass_ejets_NOSYS
+        type: char
+        binning:
+          min: 0
+          max: 2
+          number_of_bins: 2
+      - name: passed_basic
+        title: "histo title;X axis title;Y axis title"
+        definition: Electron_pass_basic_NOSYS
+        type: bool
         binning:
           min: 0
           max: 2
@@ -129,6 +92,7 @@ regions:
       - name: passed_triggers
         title: "histo title;X axis title;Y axis title"
         definition: Electron_pass_triggers_NOSYS
+        type: bool
         binning:
           min: 0
           max: 2
@@ -136,6 +100,7 @@ regions:
       - name: passed_triggerMatch
         title: "histo title;X axis title;Y axis title"
         definition: globalTriggerMatch
+        type: bool
         binning:
           min: 0
           max: 2
@@ -143,6 +108,7 @@ regions:
       - name: nElectrons
         title: "histo title;X axis title;Y axis title"
         definition: nElectrons_tight_NOSYS
+        type: int
         binning:
           min: 0
           max: 4
@@ -150,6 +116,7 @@ regions:
       - name: nJets
         title: "histo title;X axis title;Y axis title"
         definition: nJets_good_NOSYS
+        type: int
         binning:
           min: 0
           max: 10
@@ -162,6 +129,15 @@ regions:
       - name: passed_mujets
         title: "histo title;X axis title;Y axis title"
         definition: pass_mujets_NOSYS
+        type: char
+        binning:
+          min: 0
+          max: 2
+          number_of_bins: 2
+      - name: passed_basic
+        title: "histo title;X axis title;Y axis title"
+        definition: Muon_pass_basic_NOSYS
+        type: bool
         binning:
           min: 0
           max: 2
@@ -169,6 +145,7 @@ regions:
       - name: passed_triggers
         title: "histo title;X axis title;Y axis title"
         definition: Muon_pass_triggers_NOSYS
+        type: bool
         binning:
           min: 0
           max: 2
@@ -176,6 +153,7 @@ regions:
       - name: passed_triggerMatch
         title: "histo title;X axis title;Y axis title"
         definition: globalTriggerMatch
+        type: bool
         binning:
           min: 0
           max: 2
@@ -183,6 +161,7 @@ regions:
       - name: nMuons
         title: "histo title;X axis title;Y axis title"
         definition: nMuons_tight_NOSYS
+        type: int
         binning:
           min: 0
           max: 4
@@ -190,6 +169,7 @@ regions:
       - name: nJets
         title: "histo title;X axis title;Y axis title"
         definition: nJets_good_NOSYS
+        type: int
         binning:
           min: 0
           max: 10
@@ -209,6 +189,7 @@ regions:
       - name: jet1_SV_mass
         title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
         definition: jet1_SVMass_NOSYS
+        type: float
         binning:
           min: 0
           max: 6000
@@ -216,6 +197,7 @@ regions:
       - name: jet2_SV_mass
         title: Secondary vertex mass jet2;SV mass jet2 [MeV];Events
         definition: jet2_SVMass_NOSYS
+        type: float
         binning:
           min: 0
           max: 6000
@@ -223,6 +205,7 @@ regions:
       - name: jet3_SV_mass
         title: Secondary vertex mass jet3;SV mass jet3 [MeV];Events
         definition: jet3_SVMass_NOSYS
+        type: float
         binning:
           min: 0
           max: 6000
@@ -230,6 +213,7 @@ regions:
       - name: jet4_SV_mass
         title: Secondary vertex mass jet4;SV mass jet4 [MeV];Events
         definition: jet4_SVMass_NOSYS
+        type: float
         binning:
           min: 0
           max: 6000
@@ -244,6 +228,7 @@ regions:
       - name: jet1_pt
         title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
         definition: jet1_pt_NOSYS
+        type: float
         binning:
           min: 0
           max: 300
@@ -251,6 +236,7 @@ regions:
       - name: jet2_pt
         title: Transverse momentum jet2;p_{T} jet2 [GeV];Events
         definition: jet2_pt_NOSYS
+        type: float
         binning:
           min: 0
           max: 300
@@ -258,6 +244,7 @@ regions:
       - name: jet3_pt
         title: Transverse momentum jet3;p_{T} jet3 [GeV];Events
         definition: jet3_pt_NOSYS
+        type: float
         binning:
           min: 0
           max: 300
@@ -265,6 +252,7 @@ regions:
       - name: jet4_pt
         title: Transverse momentum jet4;p_{T} jet4 [GeV];Events
         definition: jet4_pt_NOSYS
+        type: float
         binning:
           min: 0
           max: 300
@@ -279,6 +267,7 @@ regions:
       - name: jet1_eta
         title: Pseudorapidity jet1;#eta jet1 ;Events
         definition: jet1_eta_NOSYS
+        type: float
         binning:
           min: -3
           max: 3
@@ -286,6 +275,7 @@ regions:
       - name: jet2_eta
         title: Pseudorapidity jet2;#eta jet2 ;Events
         definition: jet2_eta_NOSYS
+        type: float
         binning:
           min: -3
           max: 3
@@ -293,6 +283,7 @@ regions:
       - name: jet3_eta
         title: Pseudorapidity jet3;#eta jet3 ;Events
         definition: jet3_eta_NOSYS
+        type: float
         binning:
           min: -3
           max: 3
@@ -300,6 +291,7 @@ regions:
       - name: jet4_eta
         title: Pseudorapidity jet4;#eta jet4 ;Events
         definition: jet4_eta_NOSYS
+        type: float
         binning:
           min: -3
           max: 3
@@ -314,6 +306,7 @@ regions:
       - name: jet1_phi
         title: Azimuthal angle jet1;#phi jet1 ;Events
         definition: jet1_phi_NOSYS
+        type: float
         binning:
           min: -3.2
           max: 3.2
@@ -321,6 +314,7 @@ regions:
       - name: jet2_phi
         title: Azimuthal angle jet2;#phi jet2 ;Events
         definition: jet2_phi_NOSYS
+        type: float
         binning:
           min: -3.2
           max: 3.2
@@ -328,6 +322,7 @@ regions:
       - name: jet3_phi
         title: Azimuthal angle jet3;#phi jet3 ;Events
         definition: jet3_phi_NOSYS
+        type: float
         binning:
           min: -3.2
           max: 3.2
@@ -335,6 +330,7 @@ regions:
       - name: jet4_phi
         title: Azimuthal angle jet4;#phi jet4 ;Events
         definition: jet4_phi_NOSYS
+        type: float
         binning:
           min: -3.2
           max: 3.2
@@ -349,6 +345,7 @@ regions:
       - name: jet1_GN2Score
         title: GN2v01 b-tag score jet1;GN2Score jet1 ;Events
         definition: jet1_btagScore_GN2v01_NOSYS
+        type: double
         binning:
           min: -15
           max: 15
@@ -356,6 +353,7 @@ regions:
       - name: jet2_GN2Score
         title: GN2v01 b-tag score jet2;GN2Score jet2 ;Events
         definition: jet2_btagScore_GN2v01_NOSYS
+        type: double
         binning:
           min: -15
           max: 15
@@ -363,6 +361,7 @@ regions:
       - name: jet3_GN2Score
         title: GN2v01 b-tag score jet3;GN2Score jet3 ;Events
         definition: jet3_btagScore_GN2v01_NOSYS
+        type: double
         binning:
           min: -15
           max: 15
@@ -370,6 +369,7 @@ regions:
       - name: jet4_GN2Score
         title: GN2v01 b-tag score jet4;GN2Score jet4 ;Events
         definition: jet4_btagScore_GN2v01_NOSYS
+        type: double
         binning:
           min: -15
           max: 15
@@ -393,6 +393,7 @@ regions:
       - name: "met_met"
         title : "Missing transverse energy;MET [GeV]; Events"
         definition: "met_met_NOSYS"
+        type: float
         binning:
           #min: 0
           #max: 250000
@@ -401,6 +402,7 @@ regions:
       - name: "met_phi"
         title : "histo title;X axis title;Y axis title"
         definition: "met_phi_NOSYS"
+        type: float
         binning:
           min: -3.2
           max: 3.2
@@ -438,6 +440,7 @@ regions:
       - name: "deltaPhi_el_met"
         title : "histo title;X axis title;Y axis title"
         definition: "deltaPhi_el_met_NOSYS"
+        type: float
         binning:
           min: -3.2
           max: 3.2
@@ -447,6 +450,7 @@ regions:
       - name: "KLFitter_llh"
         title : "KLFitter LogLikelihood;KLF LH;Events"
         definition: "KLFitter_llh_NOSYS"
+        type: float
         binning:
           min: -100
           max: 1
@@ -500,6 +504,7 @@ regions:
       - name: tagJet_SV_mass
         title: Secondary vertex mass jet from top tagged;SV mass taggedJet [MeV];Events
         definition: tagJet_SVMass_NOSYS
+        type: float 
         binning:
           min: 0
           max: 6000
@@ -507,6 +512,7 @@ regions:
       - name: testJet_SV_mass_usingPt_order
         title: Secondary vertex mass jet from top test;SV mass testJet [MeV];Events
         definition: testJet_SVMass_NOSYS
+        type: float 
         binning:
           min: 0
           max: 6000
@@ -514,6 +520,7 @@ regions:
       - name: nJets
         title: Number of jets;Number of jets;Events
         definition: nJets_good_NOSYS
+        type: int
         binning:
           min: 0
           max: 10
@@ -553,6 +560,7 @@ regions:
       - name: testJet_SV_mass_usingNtuple_order
         title: Secondary vertex mass jet from top test;SV mass testJet [MeV];Events
         definition: testJetAlternative_SVMass_NOSYS
+        type: float
         binning:
           min: 0
           max: 6000
@@ -560,6 +568,7 @@ regions:
       - name: nJets
         title: Number of jets;Number of jets;Events
         definition: nJets_good_NOSYS
+        type: int
         binning:
           min: 0
           max: 10
@@ -579,6 +588,7 @@ regions:
       - name: jet1_SV_mass
         title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
         definition: jet1_SVMass_NOSYS
+        type: float
         binning:
           min: 0
           max: 6000
@@ -586,6 +596,7 @@ regions:
       - name: jet2_SV_mass
         title: Secondary vertex mass jet2;SV mass jet2 [MeV];Events
         definition: jet2_SVMass_NOSYS
+        type: float
         binning:
           min: 0
           max: 6000
@@ -593,6 +604,7 @@ regions:
       - name: jet3_SV_mass
         title: Secondary vertex mass jet3;SV mass jet3 [MeV];Events
         definition: jet3_SVMass_NOSYS
+        type: float
         binning:
           min: 0
           max: 6000
@@ -600,6 +612,7 @@ regions:
       - name: jet4_SV_mass
         title: Secondary vertex mass jet4;SV mass jet4 [MeV];Events
         definition: jet4_SVMass_NOSYS
+        type: float
         binning:
           min: 0
           max: 6000
@@ -614,6 +627,7 @@ regions:
       - name: jet1_pt
         title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
         definition: jet1_pt_NOSYS
+        type: float
         binning:
           min: 0
           max: 300
@@ -621,6 +635,7 @@ regions:
       - name: jet2_pt
         title: Transverse momentum jet2;p_{T} jet2 [GeV];Events
         definition: jet2_pt_NOSYS
+        type: float
         binning:
           min: 0
           max: 300
@@ -628,6 +643,7 @@ regions:
       - name: jet3_pt
         title: Transverse momentum jet3;p_{T} jet3 [GeV];Events
         definition: jet3_pt_NOSYS
+        type: float
         binning:
           min: 0
           max: 300
@@ -635,6 +651,7 @@ regions:
       - name: jet4_pt
         title: Transverse momentum jet4;p_{T} jet4 [GeV];Events
         definition: jet4_pt_NOSYS
+        type: float
         binning:
           min: 0
           max: 300
@@ -649,6 +666,7 @@ regions:
       - name: jet1_eta
         title: Pseudorapidity jet1;#eta jet1 ;Events
         definition: jet1_eta_NOSYS
+        type: float
         binning:
           min: -3
           max: 3
@@ -656,6 +674,7 @@ regions:
       - name: jet2_eta
         title: Pseudorapidity jet2;#eta jet2 ;Events
         definition: jet2_eta_NOSYS
+        type: float
         binning:
           min: -3
           max: 3
@@ -663,6 +682,7 @@ regions:
       - name: jet3_eta
         title: Pseudorapidity jet3;#eta jet3 ;Events
         definition: jet3_eta_NOSYS
+        type: float
         binning:
           min: -3
           max: 3
@@ -670,6 +690,7 @@ regions:
       - name: jet4_eta
         title: Pseudorapidity jet4;#eta jet4 ;Events
         definition: jet4_eta_NOSYS
+        type: float
         binning:
           min: -3
           max: 3
@@ -684,6 +705,7 @@ regions:
       - name: jet1_phi
         title: Azimuthal angle jet1;#phi jet1 ;Events
         definition: jet1_phi_NOSYS
+        type: float
         binning:
           min: -3.2
           max: 3.2
@@ -691,6 +713,7 @@ regions:
       - name: jet2_phi
         title: Azimuthal angle jet2;#phi jet2 ;Events
         definition: jet2_phi_NOSYS
+        type: float
         binning:
           min: -3.2
           max: 3.2
@@ -698,6 +721,7 @@ regions:
       - name: jet3_phi
         title: Azimuthal angle jet3;#phi jet3 ;Events
         definition: jet3_phi_NOSYS
+        type: float
         binning:
           min: -3.2
           max: 3.2
@@ -705,6 +729,7 @@ regions:
       - name: jet4_phi
         title: Azimuthal angle jet4;#phi jet4 ;Events
         definition: jet4_phi_NOSYS
+        type: float
         binning:
           min: -3.2
           max: 3.2
@@ -719,6 +744,7 @@ regions:
       - name: jet1_GN2Score
         title: GN2v01 b-tag score jet1;GN2Score jet1 ;Events
         definition: jet1_btagScore_GN2v01_NOSYS
+        type: double
         binning:
           min: -15
           max: 15
@@ -726,6 +752,7 @@ regions:
       - name: jet2_GN2Score
         title: GN2v01 b-tag score jet2;GN2Score jet2 ;Events
         definition: jet2_btagScore_GN2v01_NOSYS
+        type: double
         binning:
           min: -15
           max: 15
@@ -733,6 +760,7 @@ regions:
       - name: jet3_GN2Score
         title: GN2v01 b-tag score jet3;GN2Score jet3 ;Events
         definition: jet3_btagScore_GN2v01_NOSYS
+        type: double
         binning:
           min: -15
           max: 15
@@ -740,6 +768,7 @@ regions:
       - name: jet4_GN2Score
         title: GN2v01 b-tag score jet4;GN2Score jet4 ;Events
         definition: jet4_btagScore_GN2v01_NOSYS
+        type: double
         binning:
           min: -15
           max: 15
@@ -764,6 +793,7 @@ regions:
       - name: "met_met"
         title : "Missing transverse energy;MET [GeV]; Events"
         definition: "met_met_NOSYS"
+        type: float
         binning:
           #min: 0
           #max: 250000
@@ -772,6 +802,7 @@ regions:
       - name: "met_phi"
         title : "histo title;X axis title;Y axis title"
         definition: "met_phi_NOSYS"
+        type: float
         binning:
           min: -3.2
           max: 3.2
@@ -811,6 +842,7 @@ regions:
       - name: "KLFitter_llh"
         title : "KLFitter LogLikelihood;KLF LH;Events"
         definition: "KLFitter_llh_NOSYS"
+        type: float
         binning:
           min: -100
           max: 1
@@ -891,6 +923,7 @@ regions:
       - name: nJets
         title: Number of jets;Number of jets;Events
         definition: nJets_good_NOSYS
+        type: int
         binning:
           min: 0
           max: 10

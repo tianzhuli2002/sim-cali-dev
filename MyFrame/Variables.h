@@ -47,7 +47,34 @@ namespace CommonVariables{
                                         const std::vector<char>& selection1,
                                         const std::vector<char>& selection2){
         return DefineHelpers::sortedPassedIndices(fourVec,selection1,selection2);
-}
+    }
+
+
+    /**
+     * @brief Template functor class to get the value of a variable ordered in pT at a given index.
+     * The leading object should be retrieved with index 0.
+     * @param index The position of the object in the pT ordered list
+     * @param referenceValue The value to return if the index is out of range
+     * @param scale The scale to apply to the variable
+     * @return T The value of the variable at the given index
+     */
+
+    template <typename T>
+    class variableAtPtIndex {
+        public:
+        variableAtPtIndex(std::size_t index,const T referenceValue, const T scale) : m_index(index), m_referenceValue(referenceValue),
+        m_scale(scale) {}
+        // Overload operator ()
+        T operator()(const std::vector<T>& vec, const std::vector<std::size_t> ptIndices){
+            if (ptIndices.size() <= m_index) return m_referenceValue;
+            return vec[ptIndices[m_index]]/m_scale;
+        }
+
+        private:
+        std::size_t m_index;
+        T m_referenceValue;
+        T m_scale;
+    };
 
 }
 
@@ -110,5 +137,45 @@ namespace ElectronVariables{
         // This should never happen but this turns off compiler warnings
         LOG(ERROR) << "Event passed the selection but no jet from top was tagged! THIS SHOULD NOT HAPPEN!\n";
         return -1000;
+    }
+}
+
+// These functions add multiple variables at the same time.
+namespace MultipleVariables{
+    /**
+     * @brief Add the same variable for a defined number of objects ordered in pT.
+     * The leading object should be retrieved with index 1.
+     * @param mainFrame The MainFrame object
+     * @param mainNode The main RNode
+     * @param baseVariableName The name of the variable container
+     * @param indicesContainerName The name of the container with the indices of the pT ordered objects
+     * @param referenceValue The value to return if the index is out of range
+     * @param scale The scale to apply to the variable
+     * @param nObjects The number of objects to register
+     * @return T The type of the variables to register.
+     */
+    template <typename T>
+    void addVariableForNObjectsOrderedPt(MainFrame* mainFrame,ROOT::RDF::RNode& mainNode, const char* baseVariableName, const char* indicesContainerName,
+                                        T referenceValue, T scale ,std::size_t nObjects){
+        // First set up the sub-variable names
+        std::string originalVariableName = baseVariableName;
+        std::size_t index = originalVariableName.find("_");
+        // Check the "_" is present, if not throw an error
+        if (index == std::string::npos) throw std::runtime_error("The variable name should contain an underscore to be able to add the index");
+        std::string prefix = originalVariableName.substr(0,index);
+        std::string postfix = originalVariableName.substr(index+1, originalVariableName.size());
+
+        // Handle cases where base variable does not have NOSYS in the name and add it at the end.
+        if (postfix.find("NOSYS") == std::string::npos) postfix += "_NOSYS";
+
+        // Register the variables
+        for(std::size_t i{0}; i < nObjects; i++){
+            std::string subVariableName = prefix+std::to_string(i+1)+"_"+postfix;
+            LOG(INFO) << "Adding variable: "<<subVariableName<<"\n";
+            mainNode = mainFrame->systematicDefine(mainNode,
+                                         subVariableName,
+                                         CommonVariables::variableAtPtIndex<T>(i,referenceValue,scale),
+                                         {baseVariableName, indicesContainerName}); 
+        }
     }
 }

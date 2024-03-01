@@ -1,5 +1,4 @@
 #include "MyFrame/MyFrame.h"
-
 #include "FastFrames/DefineHelpers.h"
 #include "FastFrames/UniqueSampleID.h"
 #include "MyFrame/SelectionCuts.h"
@@ -98,7 +97,15 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          "testJetAlternative_SVMass_NOSYS",
                                          ElectronVariables::SVMassTestJetFromNtuple,
                                          {"passed_atLeastOneBFromTopTaggedAlternative_NOSYS", "b_from_tophad_jetIndex_NOSYS", "b_from_toplep_jetIndex_NOSYS",
-                                         "jet_GN2v01_FixedCutBEff_65_select","jet_SVMass_NOSYS"});                                       
+                                         "jet_GN2v01_FixedCutBEff_65_select","jet_SVMass_NOSYS"});
+
+  MultipleVariables::addVariableForNObjectsOrderedPt<float>(this,mainNode,"jet_SVMass_NOSYS","jets_ptOrderIndex_NOSYS",-1.f,1.0f,4);
+  MultipleVariables::addVariableForNObjectsOrderedPt<float>(this,mainNode,"jet_pt_NOSYS","jets_ptOrderIndex_NOSYS",-1.f,1000.0f,4);
+  MultipleVariables::addVariableForNObjectsOrderedPt<float>(this,mainNode,"jet_eta","jets_ptOrderIndex_NOSYS",-10.f,1.0f,4);
+  MultipleVariables::addVariableForNObjectsOrderedPt<float>(this,mainNode,"jet_phi","jets_ptOrderIndex_NOSYS",4.f,1.0f,4);
+  MultipleVariables::addVariableForNObjectsOrderedPt<double>(this,mainNode,"jet_btagScore_GN2v01_NOSYS","jets_ptOrderIndex_NOSYS",-30.f,1.0f,4);
+
+
 
   // Define the electron selection cuts
 
