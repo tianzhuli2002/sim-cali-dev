@@ -29,13 +29,15 @@ namespace CommonVariables{
     }
 
     int nGoodLeptons(const std::vector<ROOT::Math::PtEtaPhiEVector>& fourVec,
-                        const std::vector<char>& selected){
-        return DefineHelpers::numberOfObjects(fourVec,25000,selected);
+                        const std::vector<char>& selected1,
+                        const std::vector<char>& selected2){
+        return DefineHelpers::numberOfObjects(fourVec,25000,selected1,selected2);
     }
 
     int nGoodJets(const std::vector<ROOT::Math::PtEtaPhiEVector>& fourVec,
+                        const std::vector<char>& selected1,
                         const std::vector<char>& selected2){
-        return DefineHelpers::numberOfObjects(fourVec,25000,selected2);
+        return DefineHelpers::numberOfObjects(fourVec,25000,selected1,selected2);
     }
 
     std::vector<std::size_t> indexPtOrderedGoodOneSelec(const std::vector<ROOT::Math::PtEtaPhiEVector>& fourVec,
@@ -49,6 +51,28 @@ namespace CommonVariables{
         return DefineHelpers::sortedPassedIndices(fourVec,selection1,selection2);
     }
 
+    /**
+     * @brief Template functor class to get the value of a variable at a particular index.
+     * @param index The position of the object in the in the index column.
+     * @param referenceValue The value to return if the index is out of range
+     * @param scale The scale to apply to the variable
+     * @param T The type of of the variable at the given index
+     */
+    template <typename T>
+    class variableAtIndex {
+        public:
+        variableAtIndex(std::size_t index,const T referenceValue, const T scale) : m_index(index), m_referenceValue(referenceValue),
+        m_scale(scale) {}
+        // Overload operator ()
+        T operator()(const std::vector<T>& vec){
+            if (vec.size() <= m_index) return m_referenceValue;
+            return vec[m_index]/m_scale;
+        }
+        private:
+        std::size_t m_index;
+        T m_referenceValue;
+        T m_scale;
+    };
 
     /**
      * @brief Template functor class to get the value of a variable ordered in pT at a given index.
@@ -58,7 +82,6 @@ namespace CommonVariables{
      * @param scale The scale to apply to the variable
      * @return T The value of the variable at the given index
      */
-
     template <typename T>
     class variableAtPtIndex {
         public:
@@ -69,7 +92,30 @@ namespace CommonVariables{
             if (ptIndices.size() <= m_index) return m_referenceValue;
             return vec[ptIndices[m_index]]/m_scale;
         }
+        private:
+        std::size_t m_index;
+        T m_referenceValue;
+        T m_scale;
+    };
 
+    /**
+     * @brief Template functor class to get the value of a variable at a particular index given by another column.
+     * @param index The position of the object in the in the index column.
+     * @param referenceValue The value to return if the index is out of range
+     * @param scale The scale to apply to the variable
+     * @param T The value of the variable at the given index
+     * @param V The type of the index column
+     */
+    template <typename T, typename V>
+    class variableAtIndexFromColumn {
+        public:
+        variableAtIndexFromColumn(std::size_t index,const T referenceValue, const T scale) : m_index(index), m_referenceValue(referenceValue),
+        m_scale(scale) {}
+        // Overload operator ()
+        T operator()(const std::vector<T>& vec, const std::vector<V> indexVec){
+            if (indexVec.size() <= m_index) return m_referenceValue;
+            return vec[indexVec[m_index]]/m_scale;
+        }
         private:
         std::size_t m_index;
         T m_referenceValue;

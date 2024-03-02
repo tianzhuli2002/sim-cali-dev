@@ -17,49 +17,8 @@ general:
     mc23a: 29049.3
   config_define_after_custom_class : True
   define_custom_columns:    
-    - name: "jet_topHad_SVMass_NOSYS"
-      definition: "b_from_tophad_jetIndex_NOSYS.size() > 0 ? jet_SVMass_NOSYS[b_from_tophad_jetIndex_NOSYS[0]] : -1000.0f"
-    - name: "jet_topLep_SVMass_NOSYS"
-      definition: "b_from_toplep_jetIndex_NOSYS.size() > 0 ? jet_SVMass_NOSYS[b_from_toplep_jetIndex_NOSYS[0]] : -1000.0f"
-    - name: "jet_W1_SVMass_NOSYS"
-      definition: "jet1_from_W_jetIndex_NOSYS.size() > 0 ? jet_SVMass_NOSYS[jet1_from_W_jetIndex_NOSYS[0]] : -1000.0f"
-    - name: "jet_W2_SVMass_NOSYS"
-      definition: "jet2_from_W_jetIndex_NOSYS.size() > 0 ? jet_SVMass_NOSYS[jet2_from_W_jetIndex_NOSYS[0]] : -1000.0f"
-
-    - name: "jet1_index_NOSYS"
-      definition: jets_ptOrderIndex_NOSYS[0]
-    - name: "jet2_index_NOSYS"
-      definition: jets_ptOrderIndex_NOSYS[1]
-
     - name: "number_of_jets_NOSYS"
       definition: "jets_ptOrderIndex_NOSYS.size()"
-
-    - name: "KLFitter_llh_NOSYS"
-      definition: "klfitter_logLikelihood_NOSYS.size() > 0 ? klfitter_logLikelihood_NOSYS[0] : 1.0f"
-
-    # JET WITH FLAVOUR / EVENT-RECONTRUCTOR TAGS
-
-    - name: "b_from_tophad_pt_NOSYS"
-      definition: "jet_pt_NOSYS[b_from_tophad_jetIndex_NOSYS]/1e3"
-    - name: "b_from_toplep_pt_NOSYS"
-      definition: "jet_pt_NOSYS[b_from_toplep_jetIndex_NOSYS]/1e3"
-    
-    # ELECTRON VARIABLES
-    - name: "el1_phi_NOSYS"
-      definition: el_phi[el_ptOrderIndex_NOSYS[0]]
-    - name: "el1_eta_NOSYS"
-      definition: el_eta[el_ptOrderIndex_NOSYS[0]]
-    - name: "el1_pt_NOSYS"
-      definition: el_pt_NOSYS[el_ptOrderIndex_NOSYS[0]]/1e3
-
-    # MUON VARIABLES
-    - name: "mu1_phi_NOSYS"
-      definition: mu_phi[mu_ptOrderIndex_NOSYS[0]]
-    - name: "mu1_eta_NOSYS"
-      definition: mu_eta[mu_ptOrderIndex_NOSYS[0]]
-    - name: "mu1_pt_NOSYS"
-      definition: mu_pt_NOSYS[mu_ptOrderIndex_NOSYS[0]]/1e3
-    
     - name: "deltaPhi_el_met_NOSYS"
       definition: "abs(met_phi_NOSYS - el1_phi_NOSYS) > 3.141596f ? 2.f*3.141596f - abs(met_phi_NOSYS - el1_phi_NOSYS) : abs(met_phi_NOSYS - el1_phi_NOSYS)"
 
@@ -179,13 +138,6 @@ regions:
     selection: "Electron_pass_basic_NOSYS"
     variables: &variables_electron
     # JET HISTOGRAMS 
-      - name: jet_SV_mass
-        title: Secondary vertex mass all-jets;SV mass jets [MeV];Events
-        definition: jet_SVMass_NOSYS
-        binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
       - name: jet1_SV_mass
         title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
         definition: jet1_SVMass_NOSYS
@@ -218,13 +170,6 @@ regions:
           min: 0
           max: 6000
           number_of_bins: 24
-      - name: jet_pt
-        title: Transverse momentum all-jets;p_{T} jets [GeV];Events
-        definition: jet_pt_NOSYS
-        binning:
-          min: 0
-          max: 300
-          number_of_bins: 60
       - name: jet1_pt
         title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
         definition: jet1_pt_NOSYS
@@ -256,13 +201,6 @@ regions:
         binning:
           min: 0
           max: 300
-          number_of_bins: 60
-      - name: jet_eta
-        title: Pseudorapidity all-jets;#eta jets ;Events
-        definition: jet_eta
-        binning:
-          min: -3
-          max: 3
           number_of_bins: 60
       - name: jet1_eta
         title: Pseudorapidity jet1;#eta jet1 ;Events
@@ -296,13 +234,6 @@ regions:
           min: -3
           max: 3
           number_of_bins: 60
-      - name: jet_phi
-        title: Azimuthal angle all-jets;#phi jets ;Events
-        definition: jet_phi
-        binning:
-          min: -3.2
-          max: 3.2
-          number_of_bins: 64
       - name: jet1_phi
         title: Azimuthal angle jet1;#phi jet1 ;Events
         definition: jet1_phi_NOSYS
@@ -335,13 +266,6 @@ regions:
           min: -3.2
           max: 3.2
           number_of_bins: 64
-      - name: jet_GN2Score
-        title: GN2v01 b-tag score all-jets;GN2Score jets ;Events
-        definition: jet_btagScore_GN2v01_NOSYS
-        binning:
-          min: -15
-          max: 15
-          number_of_bins: 150
       - name: jet1_GN2Score
         title: GN2v01 b-tag score jet1;GN2Score jet1 ;Events
         definition: jet1_btagScore_GN2v01_NOSYS
@@ -374,20 +298,6 @@ regions:
           min: -15
           max: 15
           number_of_bins: 150
-      - name: index_jet1
-        title : "Index leading jet;Index j1; Events"
-        definition: jet1_index_NOSYS
-        binning:
-          min: 0
-          max: 10
-          number_of_bins: 10
-      - name: index_jet2
-        title : "Index sub-leading jet;Index j2; Events"
-        definition: jet2_index_NOSYS
-        binning:
-          min: 0
-          max: 10
-          number_of_bins: 10
 
      # MET HISTOGRAMS     
       - name: "met_met"
@@ -412,6 +322,7 @@ regions:
       - name: "el_pt"
         title : "Electron transverse momentum; e1 pT [GeV];Events"
         definition: "el1_pt_NOSYS"
+        type: float
         binning:
           min: 0
           max: 200
@@ -419,6 +330,7 @@ regions:
       - name: "el_eta"
         title : "Electron pseudorapidity; e1(eta);Events"
         definition: "el1_eta_NOSYS"
+        type: float
         binning:
           min: -3
           max: 3
@@ -426,13 +338,15 @@ regions:
       - name: "el_phi"
         title : "Electron azimutal angle; e1(phi);Events"
         definition: "el1_phi_NOSYS"
+        type: float
         binning:
           min: -3.2
           max: 3.2
           number_of_bins: 32
       - name: "el_transMass"
         title: "Transverse mass electron; mT(e) [GeV]"
-        definition: el_transMass_NOSYS
+        definition: el1_transMass_NOSYS
+        type: float
         binning:
           min: 0
           max: 150
@@ -452,9 +366,9 @@ regions:
         definition: "KLFitter_llh_NOSYS"
         type: float
         binning:
-          min: -100
-          max: 1
-          number_of_bins: 101
+          min: -80
+          max: -40
+          number_of_bins: 40
       - name: index_topHad
         title : "Index top had;Index topHad; Events"
         definition: b_from_tophad_jetIndex_NOSYS
@@ -528,6 +442,7 @@ regions:
       - name: jet_topHad_SV_mass
         title: Secondary vertex mass jet from top had;SV mass taggedJet [MeV];Events
         definition: jet_topHad_SVMass_NOSYS
+        type: float 
         binning:
           min: 0
           max: 6000
@@ -535,6 +450,7 @@ regions:
       - name: jet_topLep_SV_mass
         title: Secondary vertex mass jet from top lep;SV mass taggedJet [MeV];Events
         definition: jet_topLep_SVMass_NOSYS
+        type: float 
         binning:
           min: 0
           max: 6000
@@ -542,6 +458,7 @@ regions:
       - name: jet_W1_SV_mass
         title: Secondary vertex mass jet from W leading;SV mass taggedJet [MeV];Events
         definition: jet_W1_SVMass_NOSYS
+        type: float 
         binning:
           min: 0
           max: 6000
@@ -549,42 +466,16 @@ regions:
       - name: jet_W2_SV_mass
         title: Secondary vertex mass jet from W sub-leading;SV mass taggedJet [MeV];Events
         definition: jet_W2_SVMass_NOSYS
+        type: float 
         binning:
           min: 0
           max: 6000
           number_of_bins: 24
-
-  - name: "Electron_basic_final_ALTERNATIVE"
-    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && passed_atLeastOneBFromTopTaggedAlternative_NOSYS"
-    variables: 
-      - name: testJet_SV_mass_usingNtuple_order
-        title: Secondary vertex mass jet from top test;SV mass testJet [MeV];Events
-        definition: testJetAlternative_SVMass_NOSYS
-        type: float
-        binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
-      - name: nJets
-        title: Number of jets;Number of jets;Events
-        definition: nJets_good_NOSYS
-        type: int
-        binning:
-          min: 0
-          max: 10
-          number_of_bins: 10
 
   - name: "Muon_basic"
     selection: "Muon_pass_basic_NOSYS"
     variables: &variables_muon
       # JET HISTOGRAMS 
-      - name: jet_SV_mass
-        title: Secondary vertex mass all-jets;SV mass jets [MeV];Events
-        definition: jet_SVMass_NOSYS
-        binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
       - name: jet1_SV_mass
         title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
         definition: jet1_SVMass_NOSYS
@@ -617,13 +508,6 @@ regions:
           min: 0
           max: 6000
           number_of_bins: 24
-      - name: jet_pt
-        title: Transverse momentum all-jets;p_{T} jets [GeV];Events
-        definition: jet_pt_NOSYS
-        binning:
-          min: 0
-          max: 300
-          number_of_bins: 60
       - name: jet1_pt
         title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
         definition: jet1_pt_NOSYS
@@ -655,13 +539,6 @@ regions:
         binning:
           min: 0
           max: 300
-          number_of_bins: 60
-      - name: jet_eta
-        title: Pseudorapidity all-jets;#eta jets ;Events
-        definition: jet_eta
-        binning:
-          min: -3
-          max: 3
           number_of_bins: 60
       - name: jet1_eta
         title: Pseudorapidity jet1;#eta jet1 ;Events
@@ -695,13 +572,6 @@ regions:
           min: -3
           max: 3
           number_of_bins: 60
-      - name: jet_phi
-        title: Azimuthal angle all-jets;#phi jets ;Events
-        definition: jet_phi
-        binning:
-          min: -3.2
-          max: 3.2
-          number_of_bins: 64
       - name: jet1_phi
         title: Azimuthal angle jet1;#phi jet1 ;Events
         definition: jet1_phi_NOSYS
@@ -734,13 +604,6 @@ regions:
           min: -3.2
           max: 3.2
           number_of_bins: 64
-      - name: jet_GN2Score
-        title: GN2v01 b-tag score all-jets;GN2Score jets ;Events
-        definition: jet_btagScore_GN2v01_NOSYS
-        binning:
-          min: -15
-          max: 15
-          number_of_bins: 150
       - name: jet1_GN2Score
         title: GN2v01 b-tag score jet1;GN2Score jet1 ;Events
         definition: jet1_btagScore_GN2v01_NOSYS
@@ -773,21 +636,6 @@ regions:
           min: -15
           max: 15
           number_of_bins: 150
-      - name: index_jet1
-        title : "Index leading jet;Index j1; Events"
-        definition: jet1_index_NOSYS
-        binning:
-          min: 0
-          max: 10
-          number_of_bins: 10
-      - name: index_jet2
-        title : "Index sub-leading jet;Index j2; Events"
-        definition: jet2_index_NOSYS
-        binning:
-          min: 0
-          max: 10
-          number_of_bins: 10
-
 
     # MET HISTOGRAMS     
       - name: "met_met"
@@ -812,6 +660,7 @@ regions:
       - name: "mu_pt"
         title : "Muon transverse momentum; mu1 pT [GeV];Events"
         definition: "mu1_pt_NOSYS"
+        type: float
         binning:
           min: 0
           max: 200
@@ -819,6 +668,7 @@ regions:
       - name: "mu_eta"
         title : "Muon pseudorapidity; mu1(eta);Events"
         definition: "mu1_eta_NOSYS"
+        type: float
         binning:
           min: -3
           max: 3
@@ -826,13 +676,15 @@ regions:
       - name: "mu_phi"
         title : "Muon azimutal angle; mu(phi);Events"
         definition: "mu1_phi_NOSYS"
+        type: float
         binning:
           min: -3.2
           max: 3.2
           number_of_bins: 32
       - name: "mu_transMass"
         title: "Transverse mass muon; mT(#mu) [GeV]"
-        definition: mu_transMass_NOSYS
+        definition: mu1_transMass_NOSYS
+        type: float
         binning:
           min: 0
           max: 150
@@ -844,9 +696,9 @@ regions:
         definition: "KLFitter_llh_NOSYS"
         type: float
         binning:
-          min: -100
-          max: 1
-          number_of_bins: 101
+          min: -80
+          max: -40
+          number_of_bins: 40
       - name: index_topHad
         title : "Index top had;Index topHad; Events"
         definition: b_from_tophad_jetIndex_NOSYS
@@ -895,6 +747,7 @@ regions:
       - name: jet_topHad_SV_mass
         title: Secondary vertex mass jet from top had;SV mass taggedJet [MeV];Events
         definition: jet_topHad_SVMass_NOSYS
+        type: float 
         binning:
           min: 0
           max: 6000
@@ -902,6 +755,7 @@ regions:
       - name: jet_topLep_SV_mass
         title: Secondary vertex mass jet from top lep;SV mass taggedJet [MeV];Events
         definition: jet_topLep_SVMass_NOSYS
+        type: float 
         binning:
           min: 0
           max: 6000
@@ -909,6 +763,7 @@ regions:
       - name: jet_W1_SV_mass
         title: Secondary vertex mass jet from W leading;SV mass taggedJet [MeV];Events
         definition: jet_W1_SVMass_NOSYS
+        type: float 
         binning:
           min: 0
           max: 6000
@@ -916,6 +771,7 @@ regions:
       - name: jet_W2_SV_mass
         title: Secondary vertex mass jet from W sub-leading;SV mass taggedJet [MeV];Events
         definition: jet_W2_SVMass_NOSYS
+        type: float 
         binning:
           min: 0
           max: 6000

@@ -67,7 +67,7 @@ namespace ElectronSelection {
     // Pass a certain KLFitterScore
     bool klfitterLH(const std::vector<float>& klfitterLH){
         if (klfitterLH.size()==0) return false;
-        return CommonCuts::greaterThan(klfitterLH,0,-58);
+        return CommonCuts::greaterThan(klfitterLH,0,-53);
     }
 
     // Either the b-from-top or the b-from-Lep or both pass the given b-taggingWP
@@ -146,7 +146,7 @@ namespace MuonSelection {
     // Pass a certain KLFitterScore
     bool klfitterLH(const std::vector<float>& klfitterLH){
         if (klfitterLH.size()==0) return false;
-        return CommonCuts::greaterThan(klfitterLH,0,-58);
+        return CommonCuts::greaterThan(klfitterLH,0,-53);
     }
 
     // Both b-from-top and b-from-Lep pass the given b-taggingWP

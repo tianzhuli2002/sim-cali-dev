@@ -20,19 +20,19 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "nElectrons_tight_NOSYS",
                                          CommonVariables::nGoodLeptons,
-                                         {"el_TLV_NOSYS", "el_select_tight_NOSYS"});
+                                         {"el_TLV_NOSYS", "el_select_tight_NOSYS","el_select_or_NOSYS"});
 
   LOG(INFO) << "Adding variable: nMuons_tight_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "nMuons_tight_NOSYS",
                                          CommonVariables::nGoodLeptons,
-                                         {"mu_TLV_NOSYS", "mu_select_tight_NOSYS"});
+                                         {"mu_TLV_NOSYS", "mu_select_tight_NOSYS","mu_select_or_NOSYS"});
 
   LOG(INFO) << "Adding variable: nJets_good_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "nJets_good_NOSYS",
                                          CommonVariables::nGoodJets,
-                                         {"jet_TLV_NOSYS", "jet_select_jvt_NOSYS"});
+                                         {"jet_TLV_NOSYS", "jet_select_jvt_NOSYS","jet_select_or_NOSYS"});
 
   LOG(INFO) << "Adding variable: el_transMass_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
@@ -49,20 +49,20 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   LOG(INFO) << "Adding variable: jets_ptOrderIndex_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "jets_ptOrderIndex_NOSYS",
-                                         CommonVariables::indexPtOrderedGoodOneSelec,
-                                         {"jet_TLV_NOSYS", "jet_select_jvt_NOSYS"});  
+                                         CommonVariables::indexPtOrderedGoodTwoSelec,
+                                         {"jet_TLV_NOSYS", "jet_select_jvt_NOSYS","jet_select_or_NOSYS"});  
   
   LOG(INFO) << "Adding variable: el_ptOrderIndex_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "el_ptOrderIndex_NOSYS",
-                                         CommonVariables::indexPtOrderedGoodOneSelec,
-                                         {"el_TLV_NOSYS", "el_select_tight_NOSYS"});
+                                         CommonVariables::indexPtOrderedGoodTwoSelec,
+                                         {"el_TLV_NOSYS", "el_select_tight_NOSYS","el_select_or_NOSYS"});
 
   LOG(INFO) << "Adding variable: mu_ptOrderIndex_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "mu_ptOrderIndex_NOSYS",
-                                         CommonVariables::indexPtOrderedGoodOneSelec,
-                                         {"mu_TLV_NOSYS", "mu_select_tight_NOSYS"});
+                                         CommonVariables::indexPtOrderedGoodTwoSelec,
+                                         {"mu_TLV_NOSYS", "mu_select_tight_NOSYS","mu_select_or_NOSYS"});
 
   LOG(INFO) << "Adding variable: passed_atLeastOneBFromTopTagged_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
@@ -99,13 +99,95 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          {"passed_atLeastOneBFromTopTaggedAlternative_NOSYS", "b_from_tophad_jetIndex_NOSYS", "b_from_toplep_jetIndex_NOSYS",
                                          "jet_GN2v01_FixedCutBEff_65_select","jet_SVMass_NOSYS"});
 
+  LOG(INFO) << "Adding variable: el1_pt_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "el1_pt_NOSYS",
+                                         CommonVariables::variableAtPtIndex<float>(0,-1.f,1000.0f),
+                                         {"el_pt_NOSYS", "el_ptOrderIndex_NOSYS"});
+  
+  LOG(INFO) << "Adding variable: el1_eta_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "el1_eta_NOSYS",
+                                         CommonVariables::variableAtPtIndex<float>(0,-10.f,1.0f),
+                                         {"el_eta", "el_ptOrderIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variable: el1_phi_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "el1_phi_NOSYS",
+                                         CommonVariables::variableAtPtIndex<float>(0,4.f,1.0f),
+                                         {"el_phi", "el_ptOrderIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variable: el1_transMass_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "el1_transMass_NOSYS",
+                                         CommonVariables::variableAtPtIndex<float>(0,-1.f,1.0f),
+                                         {"el_transMass_NOSYS", "el_ptOrderIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variable: el1_passOR_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "el1_passOR_NOSYS",
+                                         CommonVariables::variableAtPtIndex<char>(0,2,1),
+                                         {"el_select_or_NOSYS", "el_ptOrderIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variable: mu1_pt_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "mu1_pt_NOSYS",
+                                         CommonVariables::variableAtPtIndex<float>(0,-1.f,1000.0f),
+                                         {"mu_pt_NOSYS", "mu_ptOrderIndex_NOSYS"});
+  
+  LOG(INFO) << "Adding variable: mu1_eta_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "mu1_eta_NOSYS",
+                                         CommonVariables::variableAtPtIndex<float>(0,-10.f,1.0f),
+                                         {"mu_eta", "mu_ptOrderIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variable: mu1_phi_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "mu1_phi_NOSYS",
+                                         CommonVariables::variableAtPtIndex<float>(0,4.f,1.0f),
+                                         {"mu_phi", "mu_ptOrderIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variable: mu1_transMass_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "mu1_transMass_NOSYS",
+                                         CommonVariables::variableAtPtIndex<float>(0,-1.f,1.0f),
+                                         {"mu_transMass_NOSYS", "mu_ptOrderIndex_NOSYS"});
+      
   MultipleVariables::addVariableForNObjectsOrderedPt<float>(this,mainNode,"jet_SVMass_NOSYS","jets_ptOrderIndex_NOSYS",-1.f,1.0f,4);
   MultipleVariables::addVariableForNObjectsOrderedPt<float>(this,mainNode,"jet_pt_NOSYS","jets_ptOrderIndex_NOSYS",-1.f,1000.0f,4);
   MultipleVariables::addVariableForNObjectsOrderedPt<float>(this,mainNode,"jet_eta","jets_ptOrderIndex_NOSYS",-10.f,1.0f,4);
   MultipleVariables::addVariableForNObjectsOrderedPt<float>(this,mainNode,"jet_phi","jets_ptOrderIndex_NOSYS",4.f,1.0f,4);
   MultipleVariables::addVariableForNObjectsOrderedPt<double>(this,mainNode,"jet_btagScore_GN2v01_NOSYS","jets_ptOrderIndex_NOSYS",-30.f,1.0f,4);
 
+  LOG(INFO) << "Adding variable: jet_topHad_SVMass_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "jet_topHad_SVMass_NOSYS",
+                                         CommonVariables::variableAtIndexFromColumn<float,unsigned int>(0,-1000.f,1.0f),
+                                         {"jet_SVMass_NOSYS", "b_from_tophad_jetIndex_NOSYS"});
 
+  LOG(INFO) << "Adding variable: jet_topLep_SVMass_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "jet_topLep_SVMass_NOSYS",
+                                         CommonVariables::variableAtIndexFromColumn<float,unsigned int>(0,-1000.f,1.0f),
+                                         {"jet_SVMass_NOSYS", "b_from_toplep_jetIndex_NOSYS"});
+                                         
+  LOG(INFO) << "Adding variable: jet_W1_SVMass_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "jet_W1_SVMass_NOSYS",
+                                         CommonVariables::variableAtIndexFromColumn<float,unsigned int>(0,-1000.f,1.0f),
+                                         {"jet_SVMass_NOSYS", "jet1_from_W_jetIndex_NOSYS"});    
+
+  LOG(INFO) << "Adding variable: jet_W2_SVMass_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "jet_W2_SVMass_NOSYS",
+                                         CommonVariables::variableAtIndexFromColumn<float,unsigned int>(0,-1000.f,1.0f),
+                                         {"jet_SVMass_NOSYS", "jet2_from_W_jetIndex_NOSYS"}); 
+
+  LOG(INFO) << "Adding variable: KLFitter_llh_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "KLFitter_llh_NOSYS",
+                                         CommonVariables::variableAtIndex<float>(0,1.f,1.0f),
+                                         {"klfitter_logLikelihood_NOSYS"});                                                                                                                
 
   // Define the electron selection cuts
 
