@@ -372,6 +372,7 @@ regions:
       - name: index_topHad
         title : "Index top had;Index topHad; Events"
         definition: b_from_tophad_jetIndex_NOSYS
+        type: vector<unsigned int>
         binning:
           min: 0
           max: 10
@@ -379,6 +380,7 @@ regions:
       - name: index_topLep
         title : "Index top lep;Index topLep; Events"
         definition: b_from_toplep_jetIndex_NOSYS
+        type: vector<unsigned int>
         binning:
           min: 0
           max: 10
@@ -386,6 +388,7 @@ regions:
       - name: index_W1
         title : "Index jet W1;Index W1; Events"
         definition: jet1_from_W_jetIndex_NOSYS
+        type: vector<unsigned int>
         binning:
           min: 0
           max: 10
@@ -393,6 +396,7 @@ regions:
       - name: index_W2
         title : "Index jet W2;Index W2; Events"
         definition: jet2_from_W_jetIndex_NOSYS
+        type: vector<unsigned int>
         binning:
           min: 0
           max: 10
@@ -413,24 +417,26 @@ regions:
 
   - name: "Electron_basic_final"
     selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS"
-    variables: 
+    histograms_2d:
+      - x: "jet1_SV_mass"
+        y: "jet1_Flavour"
+      - x: "jet2_SV_mass"
+        y: "jet2_Flavour"
+      - x: "jet3_SV_mass"
+        y: "jet3_Flavour"
+      - x: "jet4_SV_mass"
+        y: "jet4_Flavour"
+      - x: "jet_topHad_SV_mass_fromPtOrder"
+        y: "jet_topHad_Flavour"
+      - x: "jet_topLep_SV_mass_fromPtOrder"
+        y: "jet_topLep_Flavour"
+      - x: "jet_W1_SV_mass_fromPtOrder"
+        y: "jet_W1_Flavour"
+      - x: "jet_W2_SV_mass_fromPtOrder"
+        y: "jet_W2_Flavour"
+        
+    variables: &final_selec_variables
       - *variables_electron
-      - name: tagJet_SV_mass
-        title: Secondary vertex mass jet from top tagged;SV mass taggedJet [MeV];Events
-        definition: tagJet_SVMass_NOSYS
-        type: float 
-        binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
-      - name: testJet_SV_mass_usingPt_order
-        title: Secondary vertex mass jet from top test;SV mass testJet [MeV];Events
-        definition: testJet_SVMass_NOSYS
-        type: float 
-        binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
       - name: nJets
         title: Number of jets;Number of jets;Events
         definition: nJets_good_NOSYS
@@ -471,6 +477,198 @@ regions:
           min: 0
           max: 6000
           number_of_bins: 24
+      - name: jet_topHad_SV_mass_fromPtOrder
+        title: Secondary vertex mass jet from top had;SV mass taggedJet [MeV];Events
+        definition: jet_topHad_SVMass_fromPtOrder_NOSYS
+        type: float 
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: jet_topLep_SV_mass_fromPtOrder
+        title: Secondary vertex mass jet from top lep;SV mass taggedJet [MeV];Events
+        definition: jet_topLep_SVMass_fromPtOrder_NOSYS
+        type: float 
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: jet_W1_SV_mass_fromPtOrder
+        title: Secondary vertex mass jet from W leading;SV mass taggedJet [MeV];Events
+        definition: jet_W1_SVMass_fromPtOrder_NOSYS
+        type: float 
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: jet_W2_SV_mass_fromPtOrder
+        title: Secondary vertex mass jet from W sub-leading;SV mass taggedJet [MeV];Events
+        definition: jet_W2_SVMass_fromPtOrder_NOSYS
+        type: float 
+        binning:
+          min: 0
+          max: 6000
+          number_of_bins: 24
+      - name: jet1_Flavour
+        title: truth flavour jet1; TruthFlavourCode; Events
+        definition: jet1_Flavour_NOSYS
+        type: int
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: jet2_Flavour
+        title: truth flavour jet2; TruthFlavourCode; Events
+        definition: jet2_Flavour_NOSYS
+        type: int
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: jet3_Flavour
+        title: truth flavour jet3; TruthFlavourCode; Events
+        definition: jet3_Flavour_NOSYS
+        type: int
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: jet4_Flavour
+        title: truth flavour jet4; TruthFlavourCode; Events
+        definition: jet4_Flavour_NOSYS
+        type: int
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: jet_topHad_Flavour
+        title: truth flavour jet from tHad; TruthFlavourCode; Events
+        definition: jet_topHad_Flavour_NOSYS
+        type: int
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: jet_topLep_Flavour
+        title: truth flavour jet from tLep; TruthFlavourCode; Events
+        definition: jet_topLep_Flavour_NOSYS
+        type: int
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: jet_W1_Flavour
+        title: truth flavour jet from W1; TruthFlavourCode; Events
+        definition: jet_W1_Flavour_NOSYS
+        type: int
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: jet_W2_Flavour
+        title: truth flavour jet from W2; TruthFlavourCode; Events
+        definition: jet_W2_Flavour_NOSYS
+        type: int
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: jet_topHad_pt
+        title: Transverse momentum jet from topHad;p_{T} jet-topHad [GeV];Events
+        definition: jet_topHad_pt_NOSYS
+        type: float
+        binning:
+          min: 0
+          max: 300
+          number_of_bins: 60
+      - name: jet_topHad_eta
+        title: Pseudorapidity jet from topHad;#eta jet-topHad ;Events
+        definition: jet_topHad_eta_NOSYS
+        type: float
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: jet_topHad_phi
+        title: Azimuthal angle jet from topHad;#phi jet-topHad ;Events
+        definition: jet_topHad_phi_NOSYS
+        type: float
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 64
+      - name: jet_topLep_pt
+        title: Transverse momentum jet from topLep;p_{T} jet-topLep [GeV];Events
+        definition: jet_topLep_pt_NOSYS
+        type: float
+        binning:
+          min: 0
+          max: 300
+          number_of_bins: 60
+      - name: jet_topLep_eta
+        title: Pseudorapidity jet from topLep;#eta jet-topLep ;Events
+        definition: jet_topLep_eta_NOSYS
+        type: float
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: jet_topLep_phi
+        title: Azimuthal angle jet from topLep;#phi jet-topLep ;Events
+        definition: jet_topLep_phi_NOSYS
+        type: float
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 64
+      - name: jet_W1_pt
+        title: Transverse momentum jet from W1;p_{T} jet-W1 [GeV];Events
+        definition: jet_W1_pt_NOSYS
+        type: float
+        binning:
+          min: 0
+          max: 300
+          number_of_bins: 60
+      - name: jet_W1_eta
+        title: Pseudorapidity jet from W1;#eta jet-W1 ;Events
+        definition: jet_W1_eta_NOSYS
+        type: float
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: jet_W1_phi
+        title: Azimuthal angle jet from W1;#phi jet-W1 ;Events
+        definition: jet_W1_phi_NOSYS
+        type: float
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 64
+      - name: jet_W2_pt
+        title: Transverse momentum jet from W2;p_{T} jet-W2 [GeV];Events
+        definition: jet_W2_pt_NOSYS
+        type: float
+        binning:
+          min: 0
+          max: 300
+          number_of_bins: 60
+      - name: jet_W2_eta
+        title: Pseudorapidity jet from W2;#eta jet-W2 ;Events
+        definition: jet_W2_eta_NOSYS
+        type: float
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: jet_W2_phi
+        title: Azimuthal angle jet from W2;#phi jet-W2 ;Events
+        definition: jet_W2_phi_NOSYS
+        type: float
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 64
 
   - name: "Muon_basic"
     selection: "Muon_pass_basic_NOSYS"
@@ -702,6 +900,7 @@ regions:
       - name: index_topHad
         title : "Index top had;Index topHad; Events"
         definition: b_from_tophad_jetIndex_NOSYS
+        type: vector<unsigned int>
         binning:
           min: 0
           max: 10
@@ -709,6 +908,7 @@ regions:
       - name: index_topLep
         title : "Index top lep;Index topLep; Events"
         definition: b_from_toplep_jetIndex_NOSYS
+        type: vector<unsigned int>
         binning:
           min: 0
           max: 10
@@ -716,6 +916,7 @@ regions:
       - name: index_W1
         title : "Index jet W1;Index W1; Events"
         definition: jet1_from_W_jetIndex_NOSYS
+        type: vector<unsigned int>
         binning:
           min: 0
           max: 10
@@ -723,6 +924,7 @@ regions:
       - name: index_W2
         title : "Index jet W2;Index W2; Events"
         definition: jet2_from_W_jetIndex_NOSYS
+        type: vector<unsigned int>
         binning:
           min: 0
           max: 10
@@ -742,48 +944,26 @@ regions:
 
   - name: "Muon_basic_final"
     selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS"
+    histograms_2d:
+      - x: "jet1_SV_mass"
+        y: "jet1_Flavour"
+      - x: "jet2_SV_mass"
+        y: "jet2_Flavour"
+      - x: "jet3_SV_mass"
+        y: "jet3_Flavour"
+      - x: "jet4_SV_mass"
+        y: "jet4_Flavour"
+      - x: "jet_topHad_SV_mass_fromPtOrder"
+        y: "jet_topHad_Flavour"
+      - x: "jet_topLep_SV_mass_fromPtOrder"
+        y: "jet_topLep_Flavour"
+      - x: "jet_W1_SV_mass_fromPtOrder"
+        y: "jet_W1_Flavour"
+      - x: "jet_W2_SV_mass_fromPtOrder"
+        y: "jet_W2_Flavour"
     variables: 
       - *variables_muon
-      - name: jet_topHad_SV_mass
-        title: Secondary vertex mass jet from top had;SV mass taggedJet [MeV];Events
-        definition: jet_topHad_SVMass_NOSYS
-        type: float 
-        binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
-      - name: jet_topLep_SV_mass
-        title: Secondary vertex mass jet from top lep;SV mass taggedJet [MeV];Events
-        definition: jet_topLep_SVMass_NOSYS
-        type: float 
-        binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
-      - name: jet_W1_SV_mass
-        title: Secondary vertex mass jet from W leading;SV mass taggedJet [MeV];Events
-        definition: jet_W1_SVMass_NOSYS
-        type: float 
-        binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
-      - name: jet_W2_SV_mass
-        title: Secondary vertex mass jet from W sub-leading;SV mass taggedJet [MeV];Events
-        definition: jet_W2_SVMass_NOSYS
-        type: float 
-        binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
-      - name: nJets
-        title: Number of jets;Number of jets;Events
-        definition: nJets_good_NOSYS
-        type: int
-        binning:
-          min: 0
-          max: 10
-          number_of_bins: 10
+      - *final_selec_variables
 
 samples:
   - name: "ttbar_2023"

@@ -46,7 +46,7 @@ namespace ElectronSelection {
     // Transverse mass cut
     bool transverseMass40(const std::vector<float>& transverseMassVec,const std::vector<std::size_t>& ptIndex){
         if (ptIndex.size() == 0) return false;
-        return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],40);
+        return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],30);
     }
 
     // Electron pT cut
@@ -126,7 +126,7 @@ namespace MuonSelection {
     // Transverse mass cut
     bool transverseMass40(const std::vector<float>& transverseMassVec,const std::vector<std::size_t>& ptIndex){
         if (ptIndex.size() == 0) return false;
-        return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],40);
+        return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],30);
     }
 
     // Muon pT cut
