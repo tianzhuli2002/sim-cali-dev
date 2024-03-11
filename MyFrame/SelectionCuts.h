@@ -21,8 +21,14 @@ namespace CommonCuts {
         return vec[index] > value;
     }
     // See if the object located at index is selected by the algorithm
-    bool indexSelectedByAlgorithm(const std::vector<char>& algorithm, std::size_t index){
+    bool selectedByAlgorithmAtIndex(const std::vector<char>& algorithm, std::size_t index){
         return algorithm[index];
+    }
+    // See if the object located at index is selected by the algorithm.
+    // The index is given by another column that contains the index of the object in the pt-ordered list.
+    bool selectedByAlgorithmAtPtIndexFromColumn(const std::vector<char>& algorithm, const std::vector<std::size_t>& pTIndexVec, const std::vector<unsigned int>& columnIndex){
+        if (columnIndex.size() == 0) return false;
+        return algorithm[pTIndexVec[columnIndex[0]]];
     }
 }
 
@@ -61,49 +67,13 @@ namespace ElectronSelection {
     // Leading jet passing the b-tagging
     bool leadingJetBtag(const std::vector<char>& btagged,const std::vector<std::size_t>& ptIndex){
         if (ptIndex.size() == 0) return false;
-        return CommonCuts::indexSelectedByAlgorithm(btagged,ptIndex[0]);
+        return CommonCuts::selectedByAlgorithmAtIndex(btagged,ptIndex[0]);
     }
 
     // Pass a certain KLFitterScore
     bool klfitterLH(const std::vector<float>& klfitterLH){
         if (klfitterLH.size()==0) return false;
         return CommonCuts::greaterThan(klfitterLH,0,-53);
-    }
-
-    // Either the b-from-top or the b-from-Lep or both pass the given b-taggingWP
-    // Note the indices present in KLFitter results correspond to the indices of pT ordered jets.
-    // Then, we need to convert back to the ntuple indices. This is why we need also the jetPtOderedIndex vector.
-    bool atLeastOneBFromTopTagged(const std::vector<unsigned int>& bFromHadIndexVec, const std::vector<unsigned int>&bFromLepIndexVec, std::vector<std::size_t>& ptOrderedIndices,
-                                  const std::vector<char>& bTagDecision){
-        // If no KLFitter results are present return false
-        if (bFromHadIndexVec.size() == 0 || bFromLepIndexVec.size() == 0 || ptOrderedIndices.size() != 4) return false;
-
-        //printVector(ptOrderedIndices,"ptOrdered");
-        //printVector(bFromHadIndexVec,"bFromHad");
-        //printVector(bFromLepIndexVec,"bFromLep");
-        // Otherwise, we need to convert the indices from the KLFitter results to the ntuple indices
-        std::size_t bFromHadIndex = ptOrderedIndices[bFromHadIndexVec[0]];
-        std::size_t bFromLepIndex = ptOrderedIndices[bFromLepIndexVec[0]];
-
-        //std::cout << "bFromHadIndex = " << bFromHadIndex  << " bFromLepIndex = " << bFromLepIndex << std::endl;
-
-        return  CommonCuts::indexSelectedByAlgorithm(bTagDecision,bFromHadIndex) || CommonCuts::indexSelectedByAlgorithm(bTagDecision,bFromLepIndex);
-    }
-
-    bool atLeastOneBFromTopTaggedAlternative(const std::vector<unsigned int>& bFromHadIndexVec, const std::vector<unsigned int>&bFromLepIndexVec,
-                                  const std::vector<char>& bTagDecision){
-        // If no KLFitter results are present return false
-        if (bFromHadIndexVec.size() == 0 || bFromLepIndexVec.size() == 0) return false;
-
-        //printVector(bFromHadIndexVec,"bFromHad");
-        //printVector(bFromLepIndexVec,"bFromLep");
-        // Otherwise, we need to convert the indices from the KLFitter results to the ntuple indices
-        std::size_t bFromHadIndex = bFromHadIndexVec[0];
-        std::size_t bFromLepIndex = bFromLepIndexVec[0];
-
-        //std::cout << "bFromHadIndex = " << bFromHadIndex  << " bFromLepIndex = " << bFromLepIndex << std::endl;
-
-        return  CommonCuts::indexSelectedByAlgorithm(bTagDecision,bFromHadIndex) || CommonCuts::indexSelectedByAlgorithm(bTagDecision,bFromLepIndex);
     }
 }
 
@@ -152,7 +122,7 @@ namespace MuonSelection {
     // Both b-from-top and b-from-Lep pass the given b-taggingWP
     bool bothBFromTopTagged(const std::vector<unsigned int>& bFromHadIndex, const std::vector<unsigned int>& bFromLepIndex, //std::vector<std::size_t>& ptOrderedIndices,
                             const std::vector<char>& bTagDecision){
-        return  CommonCuts::indexSelectedByAlgorithm(bTagDecision,bFromHadIndex[0]) && CommonCuts::indexSelectedByAlgorithm(bTagDecision,bFromLepIndex[0]);
+        return  CommonCuts::selectedByAlgorithmAtIndex(bTagDecision,bFromHadIndex[0]) && CommonCuts::selectedByAlgorithmAtIndex(bTagDecision,bFromLepIndex[0]);
     }
 }
 

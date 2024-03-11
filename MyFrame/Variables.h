@@ -134,7 +134,7 @@ namespace CommonVariables{
         public:
         variableAtPtIndexFromColumn(const T referenceValue, const T scale) : m_referenceValue(referenceValue), m_scale(scale) {}
         // Overload operator ()
-        T operator()(const std::vector<T>& variableVec, const std::vector<std::size_t> ptIndices, const std::vector<V> indexVec){
+        T operator()(const std::vector<T>& variableVec, const std::vector<std::size_t>& ptIndices, const std::vector<V>& indexVec){
             if (indexVec.size() == 0) return m_referenceValue;
             std::size_t index = static_cast<std::size_t>(ptIndices[indexVec[0]]);
             return variableVec[index]/m_scale;
@@ -153,7 +153,7 @@ namespace CommonVariables{
         public:
         SVMassFromPtOrderAndKLFitterIndex(const float referenceValue, const float scale) : m_referenceValue(referenceValue), m_scale(scale) {}
         // Overload operator ()
-        float operator()(const std::vector<float>& svMassVec, const std::vector<std::size_t> pTIndexVec, const std::vector<unsigned int> klfIndexVec){
+        float operator()(const std::vector<float>& svMassVec, const std::vector<std::size_t>& pTIndexVec, const std::vector<unsigned int>& klfIndexVec){
             if (klfIndexVec.size() == 0) return m_referenceValue;
             std::size_t index = static_cast<std::size_t>(pTIndexVec[klfIndexVec[0]]);
             return svMassVec[index]/m_scale;

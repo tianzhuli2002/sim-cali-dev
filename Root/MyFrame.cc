@@ -64,41 +64,6 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          CommonVariables::indexPtOrderedGoodTwoSelec,
                                          {"mu_TLV_NOSYS", "mu_select_tight_NOSYS","mu_select_or_NOSYS"});
 
-  LOG(INFO) << "Adding variable: passed_atLeastOneBFromTopTagged_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "passed_atLeastOneBFromTopTagged_NOSYS",
-                                         ElectronSelection::atLeastOneBFromTopTagged,
-                                         {"b_from_tophad_jetIndex_NOSYS", "b_from_toplep_jetIndex_NOSYS","jets_ptOrderIndex_NOSYS",
-                                         "jet_GN2v01_FixedCutBEff_65_select"});
-
-  LOG(INFO) << "Adding variable: passed_atLeastOneBFromTopTaggedAlternative_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "passed_atLeastOneBFromTopTaggedAlternative_NOSYS",
-                                         ElectronSelection::atLeastOneBFromTopTaggedAlternative,
-                                         {"b_from_tophad_jetIndex_NOSYS", "b_from_toplep_jetIndex_NOSYS",
-                                         "jet_GN2v01_FixedCutBEff_65_select"});
-
-  LOG(INFO) << "Adding variable: tagJet_SVMass_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "tagJet_SVMass_NOSYS",
-                                         ElectronVariables::SVMassTaggedJet,
-                                         {"passed_atLeastOneBFromTopTagged_NOSYS", "b_from_tophad_jetIndex_NOSYS", "b_from_toplep_jetIndex_NOSYS","jets_ptOrderIndex_NOSYS",
-                                         "jet_GN2v01_FixedCutBEff_65_select","jet_SVMass_NOSYS"}); 
-
-  LOG(INFO) << "Adding variable: testJet_SVMass_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "testJet_SVMass_NOSYS",
-                                         ElectronVariables::SVMassTestJet,
-                                         {"passed_atLeastOneBFromTopTagged_NOSYS", "b_from_tophad_jetIndex_NOSYS", "b_from_toplep_jetIndex_NOSYS","jets_ptOrderIndex_NOSYS",
-                                         "jet_GN2v01_FixedCutBEff_65_select","jet_SVMass_NOSYS"}); 
-
-  LOG(INFO) << "Adding variable: testJetAlternative_SVMass_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "testJetAlternative_SVMass_NOSYS",
-                                         ElectronVariables::SVMassTestJetFromNtuple,
-                                         {"passed_atLeastOneBFromTopTaggedAlternative_NOSYS", "b_from_tophad_jetIndex_NOSYS", "b_from_toplep_jetIndex_NOSYS",
-                                         "jet_GN2v01_FixedCutBEff_65_select","jet_SVMass_NOSYS"});
-
   LOG(INFO) << "Adding variable: el1_pt_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "el1_pt_NOSYS",
@@ -325,7 +290,18 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          ElectronSelection::klfitterLH,
                                          {"klfitter_logLikelihood_NOSYS"});
 
-  
+  LOG(INFO) << "Adding variable: Electron_pass_bleptag_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Electron_pass_bleptag_NOSYS",
+                                         CommonCuts::selectedByAlgorithmAtPtIndexFromColumn,
+                                         {"jet_GN2v01_FixedCutBEff_65_select","jets_ptOrderIndex_NOSYS","b_from_toplep_jetIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Electron_pass_bhadtag_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Electron_pass_bhadtag_NOSYS",
+                                         CommonCuts::selectedByAlgorithmAtPtIndexFromColumn,
+                                         {"jet_GN2v01_FixedCutBEff_65_select","jets_ptOrderIndex_NOSYS","b_from_tophad_jetIndex_NOSYS"});
+
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Define the muon selection cuts ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -372,6 +348,30 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          "Muon_pass_klf_NOSYS",
                                          MuonSelection::klfitterLH,
                                          {"klfitter_logLikelihood_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_bleptag_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_bleptag_NOSYS",
+                                         CommonCuts::selectedByAlgorithmAtPtIndexFromColumn,
+                                         {"jet_GN2v01_FixedCutBEff_65_select","jets_ptOrderIndex_NOSYS","b_from_toplep_jetIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_bhadtag_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_bhadtag_NOSYS",
+                                         CommonCuts::selectedByAlgorithmAtPtIndexFromColumn,
+                                         {"jet_GN2v01_FixedCutBEff_65_select","jets_ptOrderIndex_NOSYS","b_from_tophad_jetIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_bleptagloose_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_bleptagloose_NOSYS",
+                                         CommonCuts::selectedByAlgorithmAtPtIndexFromColumn,
+                                         {"jet_GN2v01_FixedCutBEff_70_select","jets_ptOrderIndex_NOSYS","b_from_toplep_jetIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_bhadtagloose_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_bhadtagloose_NOSYS",
+                                         CommonCuts::selectedByAlgorithmAtPtIndexFromColumn,
+                                         {"jet_GN2v01_FixedCutBEff_70_select","jets_ptOrderIndex_NOSYS","b_from_tophad_jetIndex_NOSYS"});
   
   return mainNode;
 }

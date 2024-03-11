@@ -417,7 +417,7 @@ regions:
 
   - name: "Electron_basic_final"
     selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS"
-    histograms_2d:
+    histograms_2d: &2d_variables
       - x: "jet1_SV_mass"
         y: "jet1_Flavour"
       - x: "jet2_SV_mass"
@@ -669,6 +669,16 @@ regions:
           min: -3.2
           max: 3.2
           number_of_bins: 64
+
+  - name: "Electron_basic_final_A"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bleptag_NOSYS"
+    variables: *final_selec_variables
+    histograms_2d: *2d_variables
+
+  - name: "Electron_basic_final_B"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS"
+    variables: *final_selec_variables
+    histograms_2d: *2d_variables
 
   - name: "Muon_basic"
     selection: "Muon_pass_basic_NOSYS"
@@ -944,26 +954,26 @@ regions:
 
   - name: "Muon_basic_final"
     selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS"
-    histograms_2d:
-      - x: "jet1_SV_mass"
-        y: "jet1_Flavour"
-      - x: "jet2_SV_mass"
-        y: "jet2_Flavour"
-      - x: "jet3_SV_mass"
-        y: "jet3_Flavour"
-      - x: "jet4_SV_mass"
-        y: "jet4_Flavour"
-      - x: "jet_topHad_SV_mass_fromPtOrder"
-        y: "jet_topHad_Flavour"
-      - x: "jet_topLep_SV_mass_fromPtOrder"
-        y: "jet_topLep_Flavour"
-      - x: "jet_W1_SV_mass_fromPtOrder"
-        y: "jet_W1_Flavour"
-      - x: "jet_W2_SV_mass_fromPtOrder"
-        y: "jet_W2_Flavour"
+    histograms_2d: *2d_variables
     variables: 
       - *variables_muon
       - *final_selec_variables
+
+  - name: "Muon_basic_final_A"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS && Muon_pass_bleptag_NOSYS && Muon_pass_bhadtag_NOSYS"
+    histograms_2d: *2d_variables
+    variables: 
+      - *variables_muon
+      - *final_selec_variables
+
+  - name: "Muon_basic_final_B"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS & Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS"
+    histograms_2d: *2d_variables
+    variables: 
+      - *variables_muon
+      - *final_selec_variables
+
+  
 
 samples:
   - name: "ttbar_2023"
