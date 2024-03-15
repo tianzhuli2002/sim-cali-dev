@@ -426,13 +426,13 @@ regions:
         y: "jet3_Flavour"
       - x: "jet4_SV_mass"
         y: "jet4_Flavour"
-      - x: "jet_topHad_SV_mass_fromPtOrder"
+      - x: "jet_topHad_SV_mass"
         y: "jet_topHad_Flavour"
-      - x: "jet_topLep_SV_mass_fromPtOrder"
+      - x: "jet_topLep_SV_mass"
         y: "jet_topLep_Flavour"
-      - x: "jet_W1_SV_mass_fromPtOrder"
+      - x: "jet_W1_SV_mass"
         y: "jet_W1_Flavour"
-      - x: "jet_W2_SV_mass_fromPtOrder"
+      - x: "jet_W2_SV_mass"
         y: "jet_W2_Flavour"
         
     variables: &final_selec_variables
@@ -476,39 +476,7 @@ regions:
         binning:
           min: 0
           max: 6000
-          number_of_bins: 24
-      - name: jet_topHad_SV_mass_fromPtOrder
-        title: Secondary vertex mass jet from top had;SV mass taggedJet [MeV];Events
-        definition: jet_topHad_SVMass_fromPtOrder_NOSYS
-        type: float 
-        binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
-      - name: jet_topLep_SV_mass_fromPtOrder
-        title: Secondary vertex mass jet from top lep;SV mass taggedJet [MeV];Events
-        definition: jet_topLep_SVMass_fromPtOrder_NOSYS
-        type: float 
-        binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
-      - name: jet_W1_SV_mass_fromPtOrder
-        title: Secondary vertex mass jet from W leading;SV mass taggedJet [MeV];Events
-        definition: jet_W1_SVMass_fromPtOrder_NOSYS
-        type: float 
-        binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
-      - name: jet_W2_SV_mass_fromPtOrder
-        title: Secondary vertex mass jet from W sub-leading;SV mass taggedJet [MeV];Events
-        definition: jet_W2_SVMass_fromPtOrder_NOSYS
-        type: float 
-        binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
+          number_of_bins: 24 
       - name: jet1_Flavour
         title: truth flavour jet1; TruthFlavourCode; Events
         definition: jet1_Flavour_NOSYS
