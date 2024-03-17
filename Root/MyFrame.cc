@@ -205,7 +205,7 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   LOG(INFO) << "Adding variable: KLFitter_llh_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "KLFitter_llh_NOSYS",
-                                         CommonVariables::variableAtIndex<float>(0,1.f,1.0f),
+                                         CommonVariables::variableFromStaticIndex<float>(0,1.f,1.0f),
                                          {"klfitter_logLikelihood_NOSYS"});                                                                                                                
 
   LOG(INFO) << "Adding variable: jet1_Flavour_NOSYS\n";

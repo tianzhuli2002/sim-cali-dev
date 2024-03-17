@@ -79,16 +79,16 @@ namespace CommonVariables{
     };
 
     /**
-     * @brief Template functor class to get the value of a variable at a particular index.
-     * @param index The position of the object in the in the index column.
+     * @brief Template functor class to get the value of a variable at a particular index defined at compile time.
+     * @param index The index given at compile time.
      * @param referenceValue The value to return if the index is out of range
      * @param scale The scale to apply to the variable
      * @param T The type of of the variable at the given index
      */
     template <typename T>
-    class variableAtIndex {
+    class variableFromStaticIndex {
         public:
-        variableAtIndex(std::size_t index,const T referenceValue, const T scale) : m_index(index), m_referenceValue(referenceValue),
+        variableFromStaticIndex(std::size_t index,const T referenceValue, const T scale) : m_index(index), m_referenceValue(referenceValue),
         m_scale(scale) {}
         // Overload operator ()
         T operator()(const std::vector<T>& vec){
@@ -102,12 +102,12 @@ namespace CommonVariables{
     };
 
     /**
-     * @brief Template functor class to get the value of a variable at the index of objects ordered in pT.
+     * @brief Template functor class to get the value of a variable at the index defined at compile time in the pT ordered vector of indices.
      * The leading object should be retrieved with index 0.
-     * @param index The position of the object in the pT ordered list
-     * @param referenceValue The value to return if the index is out of range
-     * @param scale The scale to apply to the variable
-     * @return T The type of the variable at the given index
+     * @param index The position of the object in the pT ordered list.
+     * @param referenceValue The value to return if the index is out of range.
+     * @param scale The scale to apply to the variable.
+     * @return T The type of the variable at the given index.
      */
     template <typename T>
     class variableAtPtIndex {
@@ -126,22 +126,25 @@ namespace CommonVariables{
     };
 
     /**
-     * @brief Template functor class to get the value of a variable at a particular index given by another column.
-     * @param index The position of the object in the in the index column.
+     * @brief Template functor class to get the value of a variable at an index defined at compile time.
+     * The index in the column storing the , and the column holds a vector.
+     * @param index The index in the column that holds the final index. 
      * @param referenceValue The value to return if the index is out of range
      * @param scale The scale to apply to the variable
      * @param T The type of the variable at the given index
      * @param V The type of the index column
      */
     template <typename T, typename V>
-    class variableAtIndexFromColumn {
+    class variableFromIndexStoredInVectorColumn {
         public:
-        variableAtIndexFromColumn(std::size_t index,const T referenceValue, const T scale) : m_index(index), m_referenceValue(referenceValue),
+        variableFromIndexStoredInVectorColumn(std::size_t index,const T referenceValue, const T scale) : m_index(index), m_referenceValue(referenceValue),
         m_scale(scale) {}
         // Overload operator ()
-        T operator()(const std::vector<T>& vec, const std::vector<V> indexVec){
-            if (indexVec.size() <= m_index) return m_referenceValue;
-            return vec[indexVec[m_index]]/m_scale;
+        T operator()(const std::vector<T>& vec, const std::vector<V>& indexVec){
+            if (indexVec.size()<=static_cast<std::size_t>(m_index)) return m_referenceValue;
+            std::size_t indexInColumn = indexVec[m_index];
+            if (vec.size() <= indexInColumn) return m_referenceValue;
+            return vec[indexInColumn]/m_scale;
         }
         private:
         std::size_t m_index;
@@ -190,6 +193,16 @@ namespace MultipleVariables{
         }
     }
 
+    /**
+     * @brief Registers the kinematic variables for a particle given an index stored in a column.
+     * @param mainFrame The MainFrame object
+     * @param mainNode The main RNode
+     * @param baseVariableName The name to be given to the decorated object.
+     * @param objectIndex The column that holds the index where to look for the object.
+     * @param pTContainer The containers storing the kinematics.
+     * @param etaContainer 
+     * @param phiContainer
+     */ 
     void addKinematics(MainFrame* mainFrame,ROOT::RDF::RNode& mainNode, const char* baseVariableName,
                         const char* objectIndex,
                         const char* pTContainer, const char* etaContainer, const char* phiContainer){
