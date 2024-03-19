@@ -25,19 +25,19 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "nElectrons_tight_NOSYS",
                                          CommonVariables::nGoodLeptons,
-                                         {"el_TLV_NOSYS", "el_select_tight_NOSYS","el_select_or_NOSYS"});
+                                         {"el_pt_NOSYS", "el_select_tight_NOSYS","el_select_or_NOSYS"});
 
   LOG(INFO) << "Adding variable: nMuons_tight_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "nMuons_tight_NOSYS",
                                          CommonVariables::nGoodLeptons,
-                                         {"mu_TLV_NOSYS", "mu_select_tight_NOSYS","mu_select_or_NOSYS"});
+                                         {"mu_pt_NOSYS", "mu_select_tight_NOSYS","mu_select_or_NOSYS"});
 
   LOG(INFO) << "Adding variable: nJets_good_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "nJets_good_NOSYS",
                                          CommonVariables::nGoodJets,
-                                         {"jet_TLV_NOSYS", "jet_select_jvt_NOSYS","jet_select_or_NOSYS"});
+                                         {"jet_pt_NOSYS", "jet_select_jvt_NOSYS","jet_select_or_NOSYS"});
 
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Transverse mass of leptons ////////////////////////////////////////////////////
@@ -48,13 +48,13 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "el_transMass_NOSYS",
                                          CommonVariables::transverseMass,
-                                         {"el_TLV_NOSYS", "met_met_NOSYS","met_phi_NOSYS"});           
+                                         {"el_pt_NOSYS", "el_phi","met_met_NOSYS","met_phi_NOSYS"});           
 
   LOG(INFO) << "Adding variable: mu_transMass_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "mu_transMass_NOSYS",
                                          CommonVariables::transverseMass,
-                                         {"mu_TLV_NOSYS", "met_met_NOSYS","met_phi_NOSYS"});  
+                                         {"mu_pt_NOSYS", "mu_phi", "met_met_NOSYS","met_phi_NOSYS"});  
 
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Pt indices ////////////////////////////////////////////////////
@@ -65,19 +65,19 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "jets_ptOrderIndex_NOSYS",
                                          CommonVariables::indexPtOrderedGoodTwoSelec,
-                                         {"jet_TLV_NOSYS", "jet_select_jvt_NOSYS","jet_select_or_NOSYS"});  
+                                         {"jet_pt_NOSYS", "jet_select_jvt_NOSYS","jet_select_or_NOSYS"});  
   
   LOG(INFO) << "Adding variable: el_ptOrderIndex_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "el_ptOrderIndex_NOSYS",
                                          CommonVariables::indexPtOrderedGoodTwoSelec,
-                                         {"el_TLV_NOSYS", "el_select_tight_NOSYS","el_select_or_NOSYS"});
+                                         {"el_pt_NOSYS", "el_select_tight_NOSYS","el_select_or_NOSYS"});
 
   LOG(INFO) << "Adding variable: mu_ptOrderIndex_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "mu_ptOrderIndex_NOSYS",
                                          CommonVariables::indexPtOrderedGoodTwoSelec,
-                                         {"mu_TLV_NOSYS", "mu_select_tight_NOSYS","mu_select_or_NOSYS"});
+                                         {"mu_pt_NOSYS", "mu_select_tight_NOSYS","mu_select_or_NOSYS"});
 
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Jet KLFitter indices ////////////////////////////////////////////////////
@@ -325,6 +325,30 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
                                          {"jet_GN2v01_FixedCutBEff_65_select","topHad_indexKLF_NOSYS"});
 
+  LOG(INFO) << "Adding variable: Electron_pass_probetag_WP65_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Electron_pass_probetag_WP65_NOSYS",
+                                         CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
+                                         {"jet_GN2v01_FixedCutBEff_65_select","topLep_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Electron_pass_probetag_WP70_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Electron_pass_probetag_WP70_NOSYS",
+                                         CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
+                                         {"jet_GN2v01_FixedCutBEff_70_select","topLep_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Electron_pass_probetag_WP77_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Electron_pass_probetag_WP77_NOSYS",
+                                         CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
+                                         {"jet_GN2v01_FixedCutBEff_77_select","topLep_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Electron_pass_probetag_WP85_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Electron_pass_probetag_WP85_NOSYS",
+                                         CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
+                                         {"jet_GN2v01_FixedCutBEff_85_select","topLep_indexKLF_NOSYS"});
+
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Define the muon selection cuts ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -389,27 +413,38 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          "Muon_pass_bhadtagloose_NOSYS",
                                          CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
                                          {"jet_GN2v01_FixedCutBEff_70_select","topHad_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_probetag_WP65_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_probetag_WP65_NOSYS",
+                                         CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
+                                         {"jet_GN2v01_FixedCutBEff_65_select","W1_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_probetag_WP70_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_probetag_WP70_NOSYS",
+                                         CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
+                                         {"jet_GN2v01_FixedCutBEff_70_select","W1_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_probetag_WP77_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_probetag_WP77_NOSYS",
+                                         CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
+                                         {"jet_GN2v01_FixedCutBEff_77_select","W1_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_probetag_WP85_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_probetag_WP85_NOSYS",
+                                         CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
+                                         {"jet_GN2v01_FixedCutBEff_85_select","W1_indexKLF_NOSYS"});
+
+  
   
   return mainNode;
 }
 
 ROOT::RDF::RNode MyFrame::defineVariablesNtuple(ROOT::RDF::RNode mainNode,
                                                     const UniqueSampleID& /*id*/) {
-
-  auto LeadingElectronPtTight = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
-                                   const std::vector<char>& passed,
-                                   const std::vector<char>& passedTight) {
-    
-    auto sortedElectrons = DefineHelpers::sortedPassedVector(electrons, passed, passedTight);
-    if (sortedElectrons.empty()) return -1.;
-    return sortedElectrons.at(0).pt();    
-  };
-
-  LOG(INFO) << "Adding variable: leading_tight_electron_pt_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "leading_tight_electron_pt_NOSYS", // name of the new column
-                                         LeadingElectronPtTight, // functor (function that is called)
-                                         {"el_TLV_NOSYS", "el_select_or_NOSYS", "el_select_tight_NOSYS"}); // what it depends on
 
   return mainNode;
 }
@@ -420,9 +455,6 @@ ROOT::RDF::RNode MyFrame::defineVariablesTruth(ROOT::RDF::RNode node,
 
   if (truth->name() != "parton") return node; // do not do anything for other trees ("truth" = parton truth)
   // no systematics for truth
-  // as i nany Define, we can pass as a simple string that will be Just-In-Time compiled
-  LOG(INFO) << "Adding truth variable: Ttbar_MC_ttbar_beforeFSR_pt_GeV\n"; 
-  node = node.Define("Ttbar_MC_ttbar_beforeFSR_pt_GeV", "Ttbar_MC_ttbar_beforeFSR_pt/1e3");
 
   return node;
 }

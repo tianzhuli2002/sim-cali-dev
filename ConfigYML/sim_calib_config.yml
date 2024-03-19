@@ -11,7 +11,7 @@ general:
   custom_frame_name: "MyFrame"
   automatic_systematics: False
   nominal_only: True
-  create_tlorentz_vectors_for: ["jet", "el", "mu"]
+  #create_tlorentz_vectors_for: ["jet", "el", "mu"]
   number_of_cpus: 10
   luminosity:
     mc23a: 29049.3
@@ -402,7 +402,6 @@ regions:
           max: 10
           number_of_bins: 10
 
-
   - name: "Electron_basic_mtl"
     selection: "Electron_pass_basic_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS"
     variables: *variables_electron
@@ -647,6 +646,47 @@ regions:
     selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS"
     variables: *final_selec_variables
     histograms_2d: *2d_variables
+
+  - name: "Electron_basic_final_B_probePassWP65"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP65_NOSYS"
+    variables: *final_selec_variables
+    histograms_2d: *2d_variables
+
+  - name: "Electron_basic_final_B_probeFailWP65"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP65_NOSYS"
+    variables: *final_selec_variables
+    histograms_2d: *2d_variables
+
+  - name: "Electron_basic_final_B_probePassWP70"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP70_NOSYS"
+    variables: *final_selec_variables
+    histograms_2d: *2d_variables
+
+  - name: "Electron_basic_final_B_probeFailWP70"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP70_NOSYS"
+    variables: *final_selec_variables
+    histograms_2d: *2d_variables
+
+  - name: "Electron_basic_final_B_probePassWP77"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP77_NOSYS"
+    variables: *final_selec_variables
+    histograms_2d: *2d_variables
+
+  - name: "Electron_basic_final_B_probeFailWP77"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP77_NOSYS"
+    variables: *final_selec_variables
+    histograms_2d: *2d_variables
+
+  - name: "Electron_basic_final_B_probePassWP85"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP85_NOSYS"
+    variables: *final_selec_variables
+    histograms_2d: *2d_variables
+
+  - name: "Electron_basic_final_B_probeFailWP85"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP85_NOSYS"
+    variables: *final_selec_variables
+    histograms_2d: *2d_variables
+  
 
   - name: "Muon_basic"
     selection: "Muon_pass_basic_NOSYS"
@@ -936,6 +976,20 @@ regions:
 
   - name: "Muon_basic_final_B"
     selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS & Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS"
+    histograms_2d: *2d_variables
+    variables: 
+      - *variables_muon
+      - *final_selec_variables
+
+  - name: "Muon_basic_final_B_probePassWP85"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS & Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS && Muon_pass_probetag_WP85_NOSYS"
+    histograms_2d: *2d_variables
+    variables: 
+      - *variables_muon
+      - *final_selec_variables
+
+  - name: "Muon_basic_final_B_probeFailWP85"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS & Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS  && !Muon_pass_probetag_WP85_NOSYS"
     histograms_2d: *2d_variables
     variables: 
       - *variables_muon
