@@ -239,3 +239,30 @@ namespace MultipleVariables{
 
     }
 }
+
+namespace MuonVariables{
+    int tagJetIndex(const std::vector<char>& algorithm, int indexJet1, int indexJet2){
+        bool tagged1 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet1);
+        bool tagged2 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet2);
+        if (tagged1 && tagged2) {
+            LOG(ERROR) << "Both jets are tagged, do not call this function when this can happen\n";
+        }
+        if (tagged1) return indexJet1;
+        if (tagged2) return indexJet2;
+        LOG(ERROR) << "No jet is tagged, do not call this function when this can happen\n";
+        return -1;
+    }
+
+    int untagJetIndex(const std::vector<char>& algorithm, int indexJet1, int indexJet2){
+        bool tagged1 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet1);
+        bool tagged2 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet2);
+        if (tagged1 && tagged2) {
+            LOG(ERROR) << "Both jets are tagged, do not call this function when this can happen\n";
+        }
+        if (tagged1) return indexJet2;
+        if (tagged2) return indexJet1;
+        LOG(ERROR) << "No jet is tagged, do not call this function when this can happen\n";
+        return -1;
+    }
+
+}

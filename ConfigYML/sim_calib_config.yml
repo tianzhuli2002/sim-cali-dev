@@ -981,19 +981,62 @@ regions:
       - *variables_muon
       - *final_selec_variables
 
-  - name: "Muon_basic_final_B_probePassWP85"
-    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS & Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS && Muon_pass_probetag_WP85_NOSYS"
+  - name: "Muon_basic_final_B_bothJetsTaggedWP65"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS & Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS && Muon_pass_bothLightTagged_WP65_NOSYS"
     histograms_2d: *2d_variables
     variables: 
       - *variables_muon
       - *final_selec_variables
 
-  - name: "Muon_basic_final_B_probeFailWP85"
-    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS & Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS  && !Muon_pass_probetag_WP85_NOSYS"
+  - name: "Muon_basic_final_B_bothJetsTaggedWP70"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS & Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS && Muon_pass_bothLightTagged_WP70_NOSYS"
     histograms_2d: *2d_variables
     variables: 
       - *variables_muon
       - *final_selec_variables
+
+  - name: "Muon_basic_final_B_bothJetsTaggedWP77"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS & Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS && Muon_pass_bothLightTagged_WP77_NOSYS"
+    histograms_2d: *2d_variables
+    variables: 
+      - *variables_muon
+      - *final_selec_variables
+
+  - name: "Muon_basic_final_B_bothJetsTaggedWP85"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS & Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS && Muon_pass_bothLightTagged_WP85_NOSYS"
+    histograms_2d: *2d_variables
+    variables: 
+      - *variables_muon
+      - *final_selec_variables
+
+  - name: "Muon_basic_final_B_exactlyOneTaggedWP65"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS & Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS && !Muon_pass_bothLightTagged_WP65_NOSYS && Muon_pass_exactlyOneLightTagged_WP65_NOSYS"
+    histograms_2d: *2d_variables
+    variables: 
+      - *variables_muon
+      - *final_selec_variables
+
+  - name: "Muon_basic_final_B_exactlyOneTaggedWP70"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS & Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS && !Muon_pass_bothLightTagged_WP70_NOSYS && Muon_pass_exactlyOneLightTagged_WP70_NOSYS"
+    histograms_2d: *2d_variables
+    variables: 
+      - *variables_muon
+      - *final_selec_variables
+
+  - name: "Muon_basic_final_B_exactlyOneTaggedWP77"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS & Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS && !Muon_pass_bothLightTagged_WP77_NOSYS && Muon_pass_exactlyOneLightTagged_WP77_NOSYS"
+    histograms_2d: *2d_variables
+    variables: 
+      - *variables_muon
+      - *final_selec_variables
+  
+  - name: "Muon_basic_final_B_exactlyOneTaggedWP85"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS & Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS && !Muon_pass_bothLightTagged_WP85_NOSYS && Muon_pass_exactlyOneLightTagged_WP85_NOSYS"
+    histograms_2d: *2d_variables
+    variables: 
+      - *variables_muon
+      - *final_selec_variables
+
 
   
 

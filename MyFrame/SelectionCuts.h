@@ -28,7 +28,7 @@ namespace CommonCuts {
     // The index is given by another column that contains the index of the object.
     bool selectedByAlgorithmFromIndexStoredInColumn(const std::vector<char>& algorithm, int indexInColumn){
         if (algorithm.size() <= static_cast<std::size_t>(indexInColumn)) return false;
-        return algorithm[indexInColumn];
+        return static_cast<bool>(algorithm[indexInColumn]);
     }
 }
 
@@ -106,6 +106,18 @@ namespace MuonSelection {
     bool klfitterLH(const std::vector<float>& klfitterLH){
         if (klfitterLH.size()==0) return false;
         return CommonCuts::greaterThan(klfitterLH,0,-53);
+    }
+
+    bool bothLightJetsTagged(const std::vector<char>& algorithm, int indexJet1, int indexJet2){
+        bool tagged1 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet1);
+        bool tagged2 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet2);
+        return tagged1 && tagged2;
+    }
+
+    bool exactlyOneLightJetTagged(const std::vector<char>& algorithm, int indexJet1, int indexJet2){
+        bool tagged1 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet1);
+        bool tagged2 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet2);
+        return tagged1 != tagged2;
     }
 }
 
