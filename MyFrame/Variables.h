@@ -186,7 +186,7 @@ namespace MultipleVariables{
         // Register the variables
         for(std::size_t i{0}; i < nObjects; i++){
             std::string subVariableName = prefix+std::to_string(i+1)+"_"+postfix;
-            LOG(INFO) << "Adding variable: "<<subVariableName<<"\n";
+            LOG(INFO) << "Adding variable: "<<subVariableName<<std::endl;
             mainNode = mainFrame->systematicDefine(mainNode,
                                          subVariableName,
                                          CommonVariables::variableAtPtIndex<T>(i,referenceValue,scale),
@@ -215,7 +215,7 @@ namespace MultipleVariables{
         // pT
         std::string label = "_pt_";
         std::string variableName = originalVariableName+label+postfix;
-        LOG(INFO) << "Adding variable: "<<variableName<<"\n";
+        LOG(INFO) << "Adding variable: "<<variableName<<std::endl;
             mainNode = mainFrame->systematicDefine(mainNode,
                                          variableName,
                                          CommonVariables::variableFromIndexStoredInColumn<float,int>(-100.0f,1000.0f),
@@ -223,7 +223,7 @@ namespace MultipleVariables{
         // eta
         label = "_eta_";
         variableName = originalVariableName+label+postfix;
-        LOG(INFO) << "Adding variable: "<<variableName<<"\n";
+        LOG(INFO) << "Adding variable: "<<variableName<<std::endl;
             mainNode = mainFrame->systematicDefine(mainNode,
                                          variableName,
                                          CommonVariables::variableFromIndexStoredInColumn<float,int>(-10.0f,1.0f),
@@ -231,7 +231,7 @@ namespace MultipleVariables{
         // 
         label = "_phi_";
         variableName = originalVariableName+label+postfix;
-        LOG(INFO) << "Adding variable: "<<variableName<<"\n";
+        LOG(INFO) << "Adding variable: "<<variableName<<std::endl;
             mainNode = mainFrame->systematicDefine(mainNode,
                                          variableName,
                                          CommonVariables::variableFromIndexStoredInColumn<float,int>(4.0f,1.0f),
@@ -245,11 +245,11 @@ namespace MuonVariables{
         bool tagged1 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet1);
         bool tagged2 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet2);
         if (tagged1 && tagged2) {
-            LOG(ERROR) << "Both jets are tagged, do not call this function when this can happen\n";
+            LOG(ERROR) << "Both jets are tagged, do not call this function when this can happen"<<std::endl;
         }
         if (tagged1) return indexJet1;
         if (tagged2) return indexJet2;
-        LOG(ERROR) << "No jet is tagged, do not call this function when this can happen\n";
+        LOG(ERROR) << "No jet is tagged, do not call this function when this can happen"<<std::endl;
         return -1;
     }
 
@@ -257,11 +257,11 @@ namespace MuonVariables{
         bool tagged1 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet1);
         bool tagged2 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet2);
         if (tagged1 && tagged2) {
-            LOG(ERROR) << "Both jets are tagged, do not call this function when this can happen\n";
+            LOG(ERROR) << "Both jets are tagged, do not call this function when this can happen"<<std::endl;
         }
         if (tagged1) return indexJet2;
         if (tagged2) return indexJet1;
-        LOG(ERROR) << "No jet is tagged, do not call this function when this can happen\n";
+        LOG(ERROR) << "No jet is tagged, do not call this function when this can happen"<<std::endl;
         return -1;
     }
 
