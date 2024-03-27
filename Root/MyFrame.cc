@@ -272,6 +272,12 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   MultipleVariables::addKinematics(this, mainNode, "jet_W2",
                         "W2_indexKLF_NOSYS",
                         "jet_pt_NOSYS", "jet_eta", "jet_phi");
+
+  LOG(INFO) << "Adding variable: ljets_SV_Mass_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "ljets_SV_Mass_NOSYS",
+                                         MuonVariables::lightJetsSVMass,
+                                         {"jet_SVMass_NOSYS","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
         
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Define the electron selection cuts ////////////////////////////////////////////////////
@@ -415,54 +421,150 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
                                          {"jet_GN2v01_FixedCutBEff_70_select","topHad_indexKLF_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_bothLightTagged_WP65_NOSYS\n";
+  LOG(INFO) << "Adding variable: Muon_pass_2bT_WP65_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_bothLightTagged_WP65_NOSYS",
+                                         "Muon_pass_2bT_WP65_NOSYS",
                                          MuonSelection::bothLightJetsTagged,
                                          {"jet_GN2v01_FixedCutBEff_65_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_bothLightTagged_WP70_NOSYS\n";
+  LOG(INFO) << "Adding variable: Muon_pass_2bT_WP70_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_bothLightTagged_WP70_NOSYS",
+                                         "Muon_pass_2bT_WP70_NOSYS",
                                          MuonSelection::bothLightJetsTagged,
                                          {"jet_GN2v01_FixedCutBEff_70_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_bothLightTagged_WP77_NOSYS\n";
+  LOG(INFO) << "Adding variable: Muon_pass_2bT_WP77_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_bothLightTagged_WP77_NOSYS",
+                                         "Muon_pass_2bT_WP77_NOSYS",
                                          MuonSelection::bothLightJetsTagged,
                                          {"jet_GN2v01_FixedCutBEff_77_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_bothLightTagged_WP85_NOSYS\n";
+  LOG(INFO) << "Adding variable: Muon_pass_2bT_WP85_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_bothLightTagged_WP85_NOSYS",
+                                         "Muon_pass_2bT_WP85_NOSYS",
                                          MuonSelection::bothLightJetsTagged,
                                          {"jet_GN2v01_FixedCutBEff_85_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_exactlyOneLightTagged_WP65_NOSYS\n";
+  LOG(INFO) << "Adding variable: Muon_pass_1bT_WP65_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_exactlyOneLightTagged_WP65_NOSYS",
+                                         "Muon_pass_1bT_WP65_NOSYS",
                                          MuonSelection::exactlyOneLightJetTagged,
                                          {"jet_GN2v01_FixedCutBEff_65_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_exactlyOneLightTagged_WP70_NOSYS\n";
+  LOG(INFO) << "Adding variable: Muon_pass_1bT_WP70_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_exactlyOneLightTagged_WP70_NOSYS",
+                                         "Muon_pass_1bT_WP70_NOSYS",
                                          MuonSelection::exactlyOneLightJetTagged,
                                          {"jet_GN2v01_FixedCutBEff_70_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_exactlyOneLightTagged_WP77_NOSYS\n";
+  LOG(INFO) << "Adding variable: Muon_pass_1bT_WP77_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_exactlyOneLightTagged_WP77_NOSYS",
+                                         "Muon_pass_1bT_WP77_NOSYS",
                                          MuonSelection::exactlyOneLightJetTagged,
                                          {"jet_GN2v01_FixedCutBEff_77_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_exactlyOneLightTagged_WP85_NOSYS\n";
+  LOG(INFO) << "Adding variable: Muon_pass_1bT_WP85_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_exactlyOneLightTagged_WP85_NOSYS",
+                                         "Muon_pass_1bT_WP85_NOSYS",
                                          MuonSelection::exactlyOneLightJetTagged,
                                          {"jet_GN2v01_FixedCutBEff_85_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
-  
+                                         
+  LOG(INFO) << "Adding variable: Muon_pass_0bT_WP65_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_0bT_WP65_NOSYS",
+                                         MuonSelection::noLightJetsTagged,
+                                         {"jet_GN2v01_FixedCutBEff_65_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_0bT_WP70_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_0bT_WP70_NOSYS",
+                                         MuonSelection::noLightJetsTagged,
+                                         {"jet_GN2v01_FixedCutBEff_70_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_0bT_WP77_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_0bT_WP77_NOSYS",
+                                         MuonSelection::noLightJetsTagged,
+                                         {"jet_GN2v01_FixedCutBEff_77_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_0bT_WP85_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_0bT_WP85_NOSYS",
+                                         MuonSelection::noLightJetsTagged,
+                                         {"jet_GN2v01_FixedCutBEff_85_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_llFlavour_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_llFlavour_NOSYS",
+                                         MuonSelection::llFlavour,
+                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_lcFlavour_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_lcFlavour_NOSYS",
+                                         MuonSelection::lcFlavour,
+                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});      
+
+  LOG(INFO) << "Adding variable: Muon_pass_clFlavour_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_clFlavour_NOSYS",
+                                         MuonSelection::clFlavour,
+                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_otherFlavour_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_otherFlavour_NOSYS",
+                                         MuonSelection::otherFlavour,
+                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_W1Tag_WP65_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_W1Tag_WP65_NOSYS",
+                                         MuonSelection::lightJetTagged,
+                                         {"jet_GN2v01_FixedCutBEff_65_select","W1_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_W2Tag_WP65_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_W2Tag_WP65_NOSYS",
+                                         MuonSelection::lightJetTagged,
+                                         {"jet_GN2v01_FixedCutBEff_65_select","W2_indexKLF_NOSYS"});           
+
+  LOG(INFO) << "Adding variable: Muon_pass_W1Tag_WP70_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_W1Tag_WP70_NOSYS",
+                                         MuonSelection::lightJetTagged,
+                                         {"jet_GN2v01_FixedCutBEff_70_select","W1_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_W2Tag_WP70_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_W2Tag_WP70_NOSYS",
+                                         MuonSelection::lightJetTagged,
+                                         {"jet_GN2v01_FixedCutBEff_70_select","W2_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_W1Tag_WP77_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_W1Tag_WP77_NOSYS",
+                                         MuonSelection::lightJetTagged,
+                                         {"jet_GN2v01_FixedCutBEff_77_select","W1_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_W2Tag_WP77_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_W2Tag_WP77_NOSYS",
+                                         MuonSelection::lightJetTagged,
+                                         {"jet_GN2v01_FixedCutBEff_77_select","W2_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_W1Tag_WP85_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_W1Tag_WP85_NOSYS",
+                                         MuonSelection::lightJetTagged,
+                                         {"jet_GN2v01_FixedCutBEff_85_select","W1_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_W2Tag_WP85_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_W2Tag_WP85_NOSYS",
+                                         MuonSelection::lightJetTagged,
+                                         {"jet_GN2v01_FixedCutBEff_85_select","W2_indexKLF_NOSYS"});
+
   return mainNode;
 }
 

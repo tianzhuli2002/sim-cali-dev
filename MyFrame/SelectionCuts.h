@@ -119,5 +119,35 @@ namespace MuonSelection {
         bool tagged2 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet2);
         return tagged1 != tagged2;
     }
+
+    bool lightJetTagged(const std::vector<char>& algorithm, int indexJet){
+        bool tagged = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet);
+        return tagged;
+    }
+
+    bool noLightJetsTagged(const std::vector<char>& algorithm, int indexJet1, int indexJet2){
+        bool tagged1 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet1);
+        bool tagged2 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet2);
+        return !tagged1 && !tagged2;
+    }
+
+    bool llFlavour(int jetFlavour1, int jetFlavour2){
+        return jetFlavour1 == 0 && jetFlavour2 == 0;
+    }
+
+    bool lcFlavour(int jetFlavour1, int jetFlavour2){
+        return jetFlavour1 == 0 && jetFlavour2 == 4;
+    }
+
+    bool clFlavour(int jetFlavour1, int jetFlavour2){
+        return jetFlavour1 == 4 && jetFlavour2 == 0;
+    }
+
+    bool otherFlavour(int jetFlavour1, int jetFlavour2){
+        bool ll = llFlavour(jetFlavour1,jetFlavour2);
+        bool lc = lcFlavour(jetFlavour1,jetFlavour2);
+        bool cl = clFlavour(jetFlavour1,jetFlavour2);
+        return !ll && !lc && !cl;
+    }
 }
 

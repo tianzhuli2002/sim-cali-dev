@@ -265,4 +265,11 @@ namespace MuonVariables{
         return -1;
     }
 
+    std::vector<float> lightJetsSVMass(const std::vector<float>& SVMassVec, int indexJet1, int indexJet2){
+        std::vector<float> SVMass{};
+        if (SVMassVec.size() < static_cast<std::size_t>(indexJet1)) SVMass.push_back(SVMassVec[indexJet1]);
+        if (SVMassVec.size() < static_cast<std::size_t>(indexJet2)) SVMass.push_back(SVMassVec[indexJet2]);
+        if (SVMass.size() < 2) LOG(ERROR) << "The SV Mass of one of the light jets was not found." << std::endl;
+        return SVMass;
+    }
 }
