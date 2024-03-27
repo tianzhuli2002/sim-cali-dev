@@ -1,0 +1,106 @@
+# Description: This script creates a YML file with the regions for the analysis
+import yaml
+
+# Define a region object
+class Region:
+    def __init__(self,name,selectionString,histograms2D_anchor,variables_list):
+        self.name = name
+        self.selectionString = selectionString
+        self.histograms2D_anchor = histograms2D_anchor
+        self.variables_list = variables_list
+
+    def toDict(self):
+        return {
+            'name': self.name,
+            'selection': self.selectionString,
+            'histograms_2d': self.histograms2D_anchor,
+            'variables': self.variables_list
+        }
+    
+# This dictionary contains the mapping between the name of the region and the variable used to indicate the number of b-tags.
+# Like: {'2bTWP65' : 'Muon_pass_2bT_WP65_NOSYS'}
+WPs = ['WP65','WP70','WP77','WP85']
+numberOfBTagsDictionary={}
+for wp in WPs:
+    numberOfBTagsDictionary['2bT'+wp] = 'Muon_pass_2bT_'+wp+'_NOSYS'
+    numberOfBTagsDictionary['1bT'+wp] = 'Muon_pass_1bT_'+wp+'_NOSYS'
+    numberOfBTagsDictionary['0bT'+wp] = 'Muon_pass_0bT_'+wp+'_NOSYS'
+
+# This dictionary contains the mapping between the name of the region and the flavour of the light jets.
+# Like: {'ll' : 'Muon_pass_llFlavour_NOSYS'}
+flavourOfLightJetsDictionary = {
+    'll' :'Muon_pass_llFlavour_NOSYS',
+    'lc' :'Muon_pass_lcFlavour_NOSYS',
+    'cl' :'Muon_pass_clFlavour_NOSYS',
+    'lxl':'Muon_pass_llFlavour_NOSYS && Muon_pass_W1Tag_WP85_NOSYS',
+    'llx':'Muon_pass_llFlavour_NOSYS && Muon_pass_W2Tag_WP85_NOSYS',
+    'lxc':'Muon_pass_lcFlavour_NOSYS && Muon_pass_W1Tag_WP85_NOSYS',
+    'lcx':'Muon_pass_lcFlavour_NOSYS && Muon_pass_W2Tag_WP85_NOSYS',
+    'cxl':'Muon_pass_clFlavour_NOSYS && Muon_pass_W1Tag_WP85_NOSYS',
+    'clx':'Muon_pass_clFlavour_NOSYS && Muon_pass_W2Tag_WP85_NOSYS',
+}
+
+# Define a type for a list of regions
+type ListOfRegions = list[Region]
+
+def splitByNumberOfBTags(regions : ListOfRegions, nBTagsDictionary : dict):
+    resultRegions = []
+    for region in regions: # Append to the name of the regions and the selection criteria defining each region
+        for key,values in nBTagsDictionary.items():
+            newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,region.histograms2D_anchor,region.variables_list)
+            resultRegions.append(newRegion)
+
+    return resultRegions
+
+def splitByFlavourOfJets(regions : ListOfRegions, nBTagsDictionary : dict):
+    resultRegions = []
+    for region in regions:
+        # We have different cases for the number of b-tags regions. We need to check this info.
+        is2Tag = '0bT' in region.name
+        is1Tag = '1bT' in region.name
+        is0Tag = '2bT' in region.name
+        # Check that a region is only assigned to one of the three cases
+        if (is2Tag + is1Tag + is0Tag) != 1:
+            raise ValueError('Your naming scheme does not make sense, check!')
+        
+        # Separate the dictionary for the 2-tag and 0-tag cases
+        zeroOrTwoTagDict = {k:v for k,v in nBTagsDictionary.items() if 'x' not in k}
+        oneTagDict = {k:v for k,v in nBTagsDictionary.items() if 'x' in k}
+
+        # We have to match the 2-tags or 0-tag cases with the first three dict entries
+        if is2Tag or is0Tag:
+            for key,values in zeroOrTwoTagDict.items():
+                newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,region.histograms2D_anchor,region.variables_list)
+                resultRegions.append(newRegion)
+        # We have to match the 1-tag cases with the last six dict entries
+        else:
+            for key,values in oneTagDict.items():
+                newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,region.histograms2D_anchor,region.variables_list)
+                resultRegions.append(newRegion)
+
+    return resultRegions
+
+if __name__ == '__main__':
+    # Create the base region
+    baseRegion = Region('Muon_basic_final_B',
+                        'Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS & Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS',
+                        '*histograms_final',
+                        ['*variables','*varialbes2'])
+    # Create a list with the base region, this is expected by the next function.
+    baseRegionList = [baseRegion]
+    # Split the base region by the number of b-tags
+    outputRegions = splitByNumberOfBTags(baseRegionList,numberOfBTagsDictionary)
+    # Split the regions by the flavour of the light jets.
+    outputRegions = splitByFlavourOfJets(outputRegions,flavourOfLightJetsDictionary)
+
+    # Open a file in write mode
+    with open('LightCharmEnhancedRegions.yml', 'w') as file:
+        for region in outputRegions:
+            yaml.dump([region.toDict()], file, sort_keys=False,default_style=None, default_flow_style=False)
+
+    # Open the file and remove all single quotes from output and write the output to the same file
+    with open('LightCharmEnhancedRegions.yml', 'r') as file:
+        data = file.read()
+        data = data.replace("'", "")
+    with open('LightCharmEnhancedRegions.yml', 'w') as file:
+        file.write(data)
