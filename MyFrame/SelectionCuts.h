@@ -69,6 +69,23 @@ namespace ElectronSelection {
         if (klfitterLH.size()==0) return false;
         return CommonCuts::greaterThan(klfitterLH,0,-53);
     }
+
+    // Flavour selectors
+     bool lFlavour(int jetFlavour){
+        return jetFlavour == 0;
+    }
+    bool cFlavour(int jetFlavour){
+        return jetFlavour == 4;
+    }
+    bool bFlavour(int jetFlavour){
+        return jetFlavour == 5;
+    }
+    bool otherFlavour(int jetFlavour){
+        bool l = lFlavour(jetFlavour);
+        bool c = cFlavour(jetFlavour);
+        bool b = bFlavour(jetFlavour);
+        return !l && !c && !b;
+    }
 }
 
 // Selection cuts for the electron channel
@@ -130,19 +147,17 @@ namespace MuonSelection {
         bool tagged2 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet2);
         return !tagged1 && !tagged2;
     }
-
+    
+    // Flavour selectors
     bool llFlavour(int jetFlavour1, int jetFlavour2){
         return jetFlavour1 == 0 && jetFlavour2 == 0;
     }
-
     bool lcFlavour(int jetFlavour1, int jetFlavour2){
         return jetFlavour1 == 0 && jetFlavour2 == 4;
     }
-
     bool clFlavour(int jetFlavour1, int jetFlavour2){
         return jetFlavour1 == 4 && jetFlavour2 == 0;
     }
-
     bool otherFlavour(int jetFlavour1, int jetFlavour2){
         bool ll = llFlavour(jetFlavour1,jetFlavour2);
         bool lc = lcFlavour(jetFlavour1,jetFlavour2);

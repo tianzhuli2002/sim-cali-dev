@@ -356,6 +356,30 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
                                          {"jet_GN2v01_FixedCutBEff_85_select","topLep_indexKLF_NOSYS"});
 
+  LOG(INFO) << "Adding variable: Electron_pass_lFlavour_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Electron_pass_lFlavour_NOSYS",
+                                         ElectronSelection::lFlavour,
+                                         {"jet_topLep_Flavour_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Electron_pass_cFlavour_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Electron_pass_cFlavour_NOSYS",
+                                         ElectronSelection::cFlavour,
+                                         {"jet_topLep_Flavour_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Electron_pass_bFlavour_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Electron_pass_bFlavour_NOSYS",
+                                         ElectronSelection::bFlavour,
+                                         {"jet_topLep_Flavour_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Electron_pass_otherFlavour_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Electron_pass_otherFlavour_NOSYS",
+                                         ElectronSelection::otherFlavour,
+                                         {"jet_topLep_Flavour_NOSYS"});
+
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Define the muon selection cuts ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

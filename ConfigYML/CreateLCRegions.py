@@ -1,5 +1,10 @@
-# Description: This script creates a YML file with the regions for the analysis
+# Description: This script creates a YML file with the light/charm-enhanced regions for the analysis
 import yaml
+# To increase indentation of lists in the YML file
+class MyDumper(yaml.Dumper):
+
+    def increase_indent(self, flow=False, indentless=False):
+        return super(MyDumper, self).increase_indent(flow, False)
 
 # Define a region object
 class Region:
@@ -38,6 +43,7 @@ flavourOfLightJetsDictionary = {
     'lcx':'Muon_pass_lcFlavour_NOSYS && Muon_pass_W2Tag_WP85_NOSYS',
     'cxl':'Muon_pass_clFlavour_NOSYS && Muon_pass_W1Tag_WP85_NOSYS',
     'clx':'Muon_pass_clFlavour_NOSYS && Muon_pass_W2Tag_WP85_NOSYS',
+    'other':'Muon_pass_otherFlavour_NOSYS'
 }
 
 # Define a type for a list of regions
@@ -64,8 +70,8 @@ def splitByFlavourOfJets(regions : ListOfRegions, nBTagsDictionary : dict):
             raise ValueError('Your naming scheme does not make sense, check!')
         
         # Separate the dictionary for the 2-tag and 0-tag cases
-        zeroOrTwoTagDict = {k:v for k,v in nBTagsDictionary.items() if 'x' not in k}
-        oneTagDict = {k:v for k,v in nBTagsDictionary.items() if 'x' in k}
+        zeroOrTwoTagDict = {k:v for k,v in nBTagsDictionary.items() if ('x' not in k or 'other' in k)} 
+        oneTagDict = {k:v for k,v in nBTagsDictionary.items() if ('x' in k or 'other' in k)}
 
         # We have to match the 2-tags or 0-tag cases with the first three dict entries
         if is2Tag or is0Tag:
@@ -82,10 +88,12 @@ def splitByFlavourOfJets(regions : ListOfRegions, nBTagsDictionary : dict):
 
 if __name__ == '__main__':
     # Create the base region
-    baseRegion = Region('Muon_basic_final_B',
-                        'Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS & Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS',
-                        '*histograms_final',
-                        ['*variables','*varialbes2'])
+    baseSelectionName = 'Muon_basic_final_B'
+    baseSelection = 'Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS'
+    TwoDHistogramAnchor = '*2d_variables'
+    OneDHistogramAnchor = ['*variables_muon','*final_selec_variables']
+
+    baseRegion = Region(baseSelectionName,baseSelection,TwoDHistogramAnchor,OneDHistogramAnchor)
     # Create a list with the base region, this is expected by the next function.
     baseRegionList = [baseRegion]
     # Split the base region by the number of b-tags
@@ -96,7 +104,7 @@ if __name__ == '__main__':
     # Open a file in write mode
     with open('LightCharmEnhancedRegions.yml', 'w') as file:
         for region in outputRegions:
-            yaml.dump([region.toDict()], file, sort_keys=False,default_style=None, default_flow_style=False)
+            yaml.dump([region.toDict()], file,Dumper=MyDumper, sort_keys=False,default_style=None, default_flow_style=False)
 
     # Open the file and remove all single quotes from output and write the output to the same file
     with open('LightCharmEnhancedRegions.yml', 'r') as file:
