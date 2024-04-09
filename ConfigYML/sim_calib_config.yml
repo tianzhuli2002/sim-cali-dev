@@ -415,25 +415,7 @@ regions:
     variables: *variables_electron
 
   - name: "Electron_basic_final"
-    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS"
-    histograms_2d: &2d_variables
-      - x: "jet1_SV_mass"
-        y: "jet1_Flavour"
-      - x: "jet2_SV_mass"
-        y: "jet2_Flavour"
-      - x: "jet3_SV_mass"
-        y: "jet3_Flavour"
-      - x: "jet4_SV_mass"
-        y: "jet4_Flavour"
-      - x: "jet_topHad_SV_mass"
-        y: "jet_topHad_Flavour"
-      - x: "jet_topLep_SV_mass"
-        y: "jet_topLep_Flavour"
-      - x: "jet_W1_SV_mass"
-        y: "jet_W1_Flavour"
-      - x: "jet_W2_SV_mass"
-        y: "jet_W2_Flavour"
-        
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS"        
     variables: &final_selec_variables
       - *variables_electron
       - name: nJets
@@ -644,7 +626,15 @@ regions:
   - name: "Electron_basic_final_A"
     selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bleptag_NOSYS"
     variables: *final_selec_variables
-    histograms_2d: *2d_variables
+    histograms_2d: &2d_variables
+      - x: "jet_topHad_SV_mass"
+        y: "jet_topHad_pt"
+      - x: "jet_topLep_SV_mass"
+        y: "jet_topLep_pt"
+      - x: "jet_W1_SV_mass"
+        y: "jet_W1_pt"
+      - x: "jet_W2_SV_mass"
+        y: "jet_W2_pt"
 
   - name: "Electron_basic_final_B"
     selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS"
