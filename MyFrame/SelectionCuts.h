@@ -30,6 +30,13 @@ namespace CommonCuts {
         if (algorithm.size() <= static_cast<std::size_t>(indexInColumn)) return false;
         return static_cast<bool>(algorithm[indexInColumn]);
     }
+
+    bool lOrOtherlavour(int jetFlavour){
+        bool isC = jetFlavour == 4;
+        bool isB = jetFlavour == 5;
+        bool isBorC = isC || isB;
+        return !isBorC; // If jet is light this also returns true
+    }
 }
 
 
@@ -72,19 +79,13 @@ namespace ElectronSelection {
 
     // Flavour selectors
      bool lFlavour(int jetFlavour){
-        return jetFlavour == 0;
+        return CommonCuts::lOrOtherlavour(jetFlavour);
     }
     bool cFlavour(int jetFlavour){
         return jetFlavour == 4;
     }
     bool bFlavour(int jetFlavour){
         return jetFlavour == 5;
-    }
-    bool otherFlavour(int jetFlavour){
-        bool l = lFlavour(jetFlavour);
-        bool c = cFlavour(jetFlavour);
-        bool b = bFlavour(jetFlavour);
-        return !l && !c && !b;
     }
 }
 
@@ -150,19 +151,30 @@ namespace MuonSelection {
     
     // Flavour selectors
     bool llFlavour(int jetFlavour1, int jetFlavour2){
-        return jetFlavour1 == 0 && jetFlavour2 == 0;
+        return CommonCuts::lOrOtherlavour(jetFlavour1) && CommonCuts::lOrOtherlavour(jetFlavour2);
     }
     bool lcFlavour(int jetFlavour1, int jetFlavour2){
-        return jetFlavour1 == 0 && jetFlavour2 == 4;
+        return CommonCuts::lOrOtherlavour(jetFlavour1) && jetFlavour2 == 4;
     }
+
+    bool lbFlavour(int jetFlavour1, int jetFlavour2){
+        return CommonCuts::lOrOtherlavour(jetFlavour1) && jetFlavour2 == 5;
+    }
+
+    bool blFlavour(int jetFlavour1, int jetFlavour2){
+        return jetFlavour1 == 5 && CommonCuts::lOrOtherlavour(jetFlavour2);
+    }
+
     bool clFlavour(int jetFlavour1, int jetFlavour2){
-        return jetFlavour1 == 4 && jetFlavour2 == 0;
+        return jetFlavour1 == 4 && CommonCuts::lOrOtherlavour(jetFlavour2);
     }
-    bool otherFlavour(int jetFlavour1, int jetFlavour2){
-        bool ll = llFlavour(jetFlavour1,jetFlavour2);
-        bool lc = lcFlavour(jetFlavour1,jetFlavour2);
-        bool cl = clFlavour(jetFlavour1,jetFlavour2);
-        return !ll && !lc && !cl;
+
+    bool cbFlavour(int jetFlavour1, int jetFlavour2){
+        return jetFlavour1 == 4 && jetFlavour2 == 5;
+    }
+
+    bool bcFlavour(int jetFlavour1, int jetFlavour2){
+        return jetFlavour1 == 5 && jetFlavour2 == 4;
     }
 }
 

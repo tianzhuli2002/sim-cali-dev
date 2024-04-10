@@ -37,13 +37,25 @@ flavourOfLightJetsDictionary = {
     'll' :'Muon_pass_llFlavour_NOSYS',
     'lc' :'Muon_pass_lcFlavour_NOSYS',
     'cl' :'Muon_pass_clFlavour_NOSYS',
-    'lxl':'Muon_pass_llFlavour_NOSYS && Muon_pass_W1Tag_WP85_NOSYS',
-    'llx':'Muon_pass_llFlavour_NOSYS && Muon_pass_W2Tag_WP85_NOSYS',
-    'lxc':'Muon_pass_lcFlavour_NOSYS && Muon_pass_W1Tag_WP85_NOSYS',
-    'lcx':'Muon_pass_lcFlavour_NOSYS && Muon_pass_W2Tag_WP85_NOSYS',
-    'cxl':'Muon_pass_clFlavour_NOSYS && Muon_pass_W1Tag_WP85_NOSYS',
-    'clx':'Muon_pass_clFlavour_NOSYS && Muon_pass_W2Tag_WP85_NOSYS',
-    'other':'Muon_pass_otherFlavour_NOSYS'
+    'lb' :'Muon_pass_lbFlavour_NOSYS',
+    'bl' :'Muon_pass_blFlavour_NOSYS',
+    'cb' :'Muon_pass_cbFlavour_NOSYS',
+    'bc' :'Muon_pass_bcFlavour_NOSYS',
+    'lxl':'Muon_pass_llFlavour_NOSYS && Muon_pass_W1Tag_',
+    'llx':'Muon_pass_llFlavour_NOSYS && Muon_pass_W2Tag_',
+    'lxc':'Muon_pass_lcFlavour_NOSYS && Muon_pass_W1Tag_',
+    'lcx':'Muon_pass_lcFlavour_NOSYS && Muon_pass_W2Tag_',
+    'cxl':'Muon_pass_clFlavour_NOSYS && Muon_pass_W1Tag_',
+    'clx':'Muon_pass_clFlavour_NOSYS && Muon_pass_W2Tag_',
+    'lxb':'Muon_pass_lbFlavour_NOSYS && Muon_pass_W1Tag_',
+    'lbx':'Muon_pass_lbFlavour_NOSYS && Muon_pass_W2Tag_',
+    'bxl':'Muon_pass_blFlavour_NOSYS && Muon_pass_W1Tag_',
+    'blx':'Muon_pass_blFlavour_NOSYS && Muon_pass_W2Tag_',
+    'cxb':'Muon_pass_cbFlavour_NOSYS && Muon_pass_W1Tag_',
+    'cbx':'Muon_pass_cbFlavour_NOSYS && Muon_pass_W2Tag_',
+    'bxc':'Muon_pass_bcFlavour_NOSYS && Muon_pass_W1Tag_',
+    'bcx':'Muon_pass_bcFlavour_NOSYS && Muon_pass_W2Tag_',
+    #'other':'Muon_pass_otherFlavour_NOSYS'
 }
 
 # Define a type for a list of regions
@@ -72,16 +84,18 @@ def splitByFlavourOfJets(regions : ListOfRegions, nBTagsDictionary : dict):
         # Separate the dictionary for the 2-tag and 0-tag cases
         zeroOrTwoTagDict = {k:v for k,v in nBTagsDictionary.items() if ('x' not in k or 'other' in k)} 
         oneTagDict = {k:v for k,v in nBTagsDictionary.items() if ('x' in k or 'other' in k)}
-
-        # We have to match the 2-tags or 0-tag cases with the first three dict entries
+        
+        # We have to match the 2-tags or 0-tag cases with the first seven dict entries
         if is2Tag or is0Tag:
             for key,values in zeroOrTwoTagDict.items():
                 newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,region.histograms2D_anchor,region.variables_list)
                 resultRegions.append(newRegion)
-        # We have to match the 1-tag cases with the last six dict entries
+        # We have to match the 1-tag cases with the last fourteen dict entries
         else:
             for key,values in oneTagDict.items():
-                newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,region.histograms2D_anchor,region.variables_list)
+                # Extract WP from the region name
+                WPstring = region.name.split('_')[-1][-4:]+'_NOSYS'
+                newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values+WPstring,region.histograms2D_anchor,region.variables_list)
                 resultRegions.append(newRegion)
 
     return resultRegions
@@ -91,7 +105,7 @@ if __name__ == '__main__':
     baseSelectionName = 'Muon_basic_final_B'
     baseSelection = 'Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS'
     TwoDHistogramAnchor = '*2d_variables'
-    OneDHistogramAnchor = ['*variables_muon','*final_selec_variables']
+    OneDHistogramAnchor = ['*fit_variablesLC']
 
     baseRegion = Region(baseSelectionName,baseSelection,TwoDHistogramAnchor,OneDHistogramAnchor)
     # Create a list with the base region, this is expected by the next function.

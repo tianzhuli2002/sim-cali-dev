@@ -7,7 +7,6 @@
 #include "SelectionCuts.h"
 
 // Variables used in both channels
-
 namespace CommonVariables{
 
     float DeltaPhi(const float phi1, const float phi2){
@@ -240,6 +239,7 @@ namespace MultipleVariables{
     }
 }
 
+// Variables used in the muon channel
 namespace MuonVariables{
     int tagJetIndex(const std::vector<char>& algorithm, int indexJet1, int indexJet2){
         bool tagged1 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet1);
@@ -265,11 +265,10 @@ namespace MuonVariables{
         return -1;
     }
 
-    std::vector<float> lightJetsSVMass(const std::vector<float>& SVMassVec, int indexJet1, int indexJet2){
-        std::vector<float> SVMass{};
-        if (SVMassVec.size() < static_cast<std::size_t>(indexJet1)) SVMass.push_back(SVMassVec[indexJet1]);
-        if (SVMassVec.size() < static_cast<std::size_t>(indexJet2)) SVMass.push_back(SVMassVec[indexJet2]);
-        if (SVMass.size() < 2) LOG(ERROR) << "The SV Mass of one of the light jets was not found." << std::endl;
+    float averageLightJetsSVMass(const std::vector<float>& SVMassVec, int indexJet1, int indexJet2){
+        if (SVMassVec.size() <= static_cast<std::size_t>(indexJet1)) LOG(ERROR) << "The SV Mass jet1 is badly defined." << std::endl;
+        if (SVMassVec.size() <= static_cast<std::size_t>(indexJet2)) LOG(ERROR) << "The SV Mass jet2 is badly defined." << std::endl;
+        float SVMass = (SVMassVec[indexJet1]+SVMassVec[indexJet2])/2.0;
         return SVMass;
     }
 }

@@ -273,10 +273,10 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                         "W2_indexKLF_NOSYS",
                         "jet_pt_NOSYS", "jet_eta", "jet_phi");
 
-  LOG(INFO) << "Adding variable: ljets_SV_Mass_NOSYS\n";
+  LOG(INFO) << "Adding variable: ljets_SV_Mass_average_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
-                                         "ljets_SV_Mass_NOSYS",
-                                         MuonVariables::lightJetsSVMass,
+                                         "ljets_SV_Mass_average_NOSYS",
+                                         MuonVariables::averageLightJetsSVMass,
                                          {"jet_SVMass_NOSYS","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
         
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -372,12 +372,6 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "Electron_pass_bFlavour_NOSYS",
                                          ElectronSelection::bFlavour,
-                                         {"jet_topLep_Flavour_NOSYS"});
-
-  LOG(INFO) << "Adding variable: Electron_pass_otherFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Electron_pass_otherFlavour_NOSYS",
-                                         ElectronSelection::otherFlavour,
                                          {"jet_topLep_Flavour_NOSYS"});
 
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -527,7 +521,7 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "Muon_pass_lcFlavour_NOSYS",
                                          MuonSelection::lcFlavour,
-                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});      
+                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
 
   LOG(INFO) << "Adding variable: Muon_pass_clFlavour_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
@@ -535,10 +529,28 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          MuonSelection::clFlavour,
                                          {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_otherFlavour_NOSYS\n";
+  LOG(INFO) << "Adding variable: Muon_pass_lbFlavour_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_otherFlavour_NOSYS",
-                                         MuonSelection::otherFlavour,
+                                         "Muon_pass_lbFlavour_NOSYS",
+                                         MuonSelection::lbFlavour,
+                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"}); 
+
+  LOG(INFO) << "Adding variable: Muon_pass_blFlavour_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_blFlavour_NOSYS",
+                                         MuonSelection::blFlavour,
+                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});      
+
+  LOG(INFO) << "Adding variable: Muon_pass_bcFlavour_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_bcFlavour_NOSYS",
+                                         MuonSelection::bcFlavour,
+                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_cbFlavour_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_cbFlavour_NOSYS",
+                                         MuonSelection::cbFlavour,
                                          {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
 
   LOG(INFO) << "Adding variable: Muon_pass_W1Tag_WP65_NOSYS\n";

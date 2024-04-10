@@ -4,221 +4,165 @@
     && Electron_pass_lFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_passWP65_c
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP65_NOSYS
     && Electron_pass_cFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_passWP65_b
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP65_NOSYS
     && Electron_pass_bFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
-- name: Electron_basic_final_B_passWP65_other
-  selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
-    && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP65_NOSYS
-    && Electron_pass_otherFlavour_NOSYS
-  histograms_2d: *2d_variables
-  variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_failWP65_l
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP65_NOSYS
     && Electron_pass_lFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_failWP65_c
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP65_NOSYS
     && Electron_pass_cFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_failWP65_b
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP65_NOSYS
     && Electron_pass_bFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
-- name: Electron_basic_final_B_failWP65_other
-  selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
-    && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP65_NOSYS
-    && Electron_pass_otherFlavour_NOSYS
-  histograms_2d: *2d_variables
-  variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_passWP70_l
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP70_NOSYS
     && Electron_pass_lFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_passWP70_c
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP70_NOSYS
     && Electron_pass_cFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_passWP70_b
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP70_NOSYS
     && Electron_pass_bFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
-- name: Electron_basic_final_B_passWP70_other
-  selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
-    && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP70_NOSYS
-    && Electron_pass_otherFlavour_NOSYS
-  histograms_2d: *2d_variables
-  variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_failWP70_l
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP70_NOSYS
     && Electron_pass_lFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_failWP70_c
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP70_NOSYS
     && Electron_pass_cFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_failWP70_b
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP70_NOSYS
     && Electron_pass_bFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
-- name: Electron_basic_final_B_failWP70_other
-  selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
-    && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP70_NOSYS
-    && Electron_pass_otherFlavour_NOSYS
-  histograms_2d: *2d_variables
-  variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_passWP77_l
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP77_NOSYS
     && Electron_pass_lFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_passWP77_c
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP77_NOSYS
     && Electron_pass_cFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_passWP77_b
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP77_NOSYS
     && Electron_pass_bFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
-- name: Electron_basic_final_B_passWP77_other
-  selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
-    && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP77_NOSYS
-    && Electron_pass_otherFlavour_NOSYS
-  histograms_2d: *2d_variables
-  variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_failWP77_l
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP77_NOSYS
     && Electron_pass_lFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_failWP77_c
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP77_NOSYS
     && Electron_pass_cFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_failWP77_b
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP77_NOSYS
     && Electron_pass_bFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
-- name: Electron_basic_final_B_failWP77_other
-  selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
-    && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP77_NOSYS
-    && Electron_pass_otherFlavour_NOSYS
-  histograms_2d: *2d_variables
-  variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_passWP85_l
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP85_NOSYS
     && Electron_pass_lFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_passWP85_c
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP85_NOSYS
     && Electron_pass_cFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_passWP85_b
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP85_NOSYS
     && Electron_pass_bFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
-- name: Electron_basic_final_B_passWP85_other
-  selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
-    && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_probetag_WP85_NOSYS
-    && Electron_pass_otherFlavour_NOSYS
-  histograms_2d: *2d_variables
-  variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_failWP85_l
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP85_NOSYS
     && Electron_pass_lFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_failWP85_c
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP85_NOSYS
     && Electron_pass_cFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
+    - *fit_variables
 - name: Electron_basic_final_B_failWP85_b
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
     && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP85_NOSYS
     && Electron_pass_bFlavour_NOSYS
   histograms_2d: *2d_variables
   variables:
-    - *final_selec_variables
-- name: Electron_basic_final_B_failWP85_other
-  selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS
-    && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS && !Electron_pass_probetag_WP85_NOSYS
-    && Electron_pass_otherFlavour_NOSYS
-  histograms_2d: *2d_variables
-  variables:
-    - *final_selec_variables
+    - *fit_variables

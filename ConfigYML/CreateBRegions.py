@@ -16,7 +16,7 @@ flavourOfProbeJetDictionary = {
     'l' :'Electron_pass_lFlavour_NOSYS',
     'c' :'Electron_pass_cFlavour_NOSYS',
     'b' :'Electron_pass_bFlavour_NOSYS',
-    'other':'Electron_pass_otherFlavour_NOSYS'
+    #'other':'Electron_pass_otherFlavour_NOSYS'
 }
 
 # Define a type for a list of regions
@@ -45,7 +45,7 @@ if __name__ == '__main__':
     baseSelectionName = 'Electron_basic_final_B'
     baseSelection = 'Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS'
     TwoDHistogramAnchor = '*2d_variables'
-    OneDHistogramAnchor = ['*final_selec_variables']
+    OneDHistogramAnchor = ['*fit_variables']
 
     baseRegion = Region(baseSelectionName,baseSelection,TwoDHistogramAnchor,OneDHistogramAnchor)
     # Create a list with the base region, this is expected by the next function.
