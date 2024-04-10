@@ -1203,10 +1203,10 @@ regions:
       - *variables_muon
       - *final_selec_variables
 
-  - name: Muon_basic_final_B_2bTWP65_ll
+  - name: Muon_basic_final_B_2bTWP65
     selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS
       && Muon_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS
-      && Muon_pass_2bT_WP65_NOSYS && Muon_pass_llFlavour_NOSYS
+      && Muon_pass_2bT_WP65_NOSYS
     histograms_2d: *2d_variables
     variables: &fit_variablesLC
       - name: average_SV_mass_Wjets
@@ -1219,6 +1219,91 @@ regions:
           number_of_bins: 24
       - *fit_variables
 
+  - name: Muon_basic_final_B_1bTWP65
+    selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS
+      && Muon_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS
+      && Muon_pass_1bT_WP65_NOSYS
+    histograms_2d: *2d_variables
+    variables:
+      - *fit_variablesLC
+  - name: Muon_basic_final_B_0bTWP65
+    selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS
+      && Muon_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS
+      && Muon_pass_0bT_WP65_NOSYS
+    histograms_2d: *2d_variables
+    variables:
+      - *fit_variablesLC
+  - name: Muon_basic_final_B_2bTWP70
+    selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS
+      && Muon_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS
+      && Muon_pass_2bT_WP70_NOSYS
+    histograms_2d: *2d_variables
+    variables:
+      - *fit_variablesLC
+  - name: Muon_basic_final_B_1bTWP70
+    selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS
+      && Muon_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS
+      && Muon_pass_1bT_WP70_NOSYS
+    histograms_2d: *2d_variables
+    variables:
+      - *fit_variablesLC
+  - name: Muon_basic_final_B_0bTWP70
+    selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS
+      && Muon_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS
+      && Muon_pass_0bT_WP70_NOSYS
+    histograms_2d: *2d_variables
+    variables:
+      - *fit_variablesLC
+  - name: Muon_basic_final_B_2bTWP77
+    selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS
+      && Muon_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS
+      && Muon_pass_2bT_WP77_NOSYS
+    histograms_2d: *2d_variables
+    variables:
+      - *fit_variablesLC
+  - name: Muon_basic_final_B_1bTWP77
+    selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS
+      && Muon_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS
+      && Muon_pass_1bT_WP77_NOSYS
+    histograms_2d: *2d_variables
+    variables:
+      - *fit_variablesLC
+  - name: Muon_basic_final_B_0bTWP77
+    selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS
+      && Muon_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS
+      && Muon_pass_0bT_WP77_NOSYS
+    histograms_2d: *2d_variables
+    variables:
+      - *fit_variablesLC
+  - name: Muon_basic_final_B_2bTWP85
+    selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS
+      && Muon_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS
+      && Muon_pass_2bT_WP85_NOSYS
+    histograms_2d: *2d_variables
+    variables:
+      - *fit_variablesLC
+  - name: Muon_basic_final_B_1bTWP85
+    selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS
+      && Muon_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS
+      && Muon_pass_1bT_WP85_NOSYS
+    histograms_2d: *2d_variables
+    variables:
+      - *fit_variablesLC
+  - name: Muon_basic_final_B_0bTWP85
+    selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS
+      && Muon_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS
+      && Muon_pass_0bT_WP85_NOSYS
+    histograms_2d: *2d_variables
+    variables:
+      - *fit_variablesLC
+
+  - name: Muon_basic_final_B_2bTWP65_ll
+    selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS
+      && Muon_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS
+      && Muon_pass_2bT_WP65_NOSYS && Muon_pass_llFlavour_NOSYS
+    histograms_2d: *2d_variables
+    variables:
+      - *fit_variablesLC
   - name: Muon_basic_final_B_2bTWP65_lc
     selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS
       && Muon_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS

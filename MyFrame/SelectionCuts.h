@@ -31,7 +31,7 @@ namespace CommonCuts {
         return static_cast<bool>(algorithm[indexInColumn]);
     }
 
-        // Flavour selectors
+    // Flavour selectors
     bool lOrOtherlavour(int jetFlavour){
         bool isC = jetFlavour == 4;
         bool isB = jetFlavour == 5;
@@ -150,7 +150,10 @@ namespace MuonSelection {
     
     // Flavour selectors
     bool llFlavour(int jetFlavour1, int jetFlavour2){
-        return CommonCuts::lOrOtherlavour(jetFlavour1) && CommonCuts::lOrOtherlavour(jetFlavour2);
+        bool isLL = CommonCuts::lOrOtherlavour(jetFlavour1) && CommonCuts::lOrOtherlavour(jetFlavour2);
+        bool isCC = jetFlavour1 == 4 && jetFlavour2 == 4;
+        bool isBB = jetFlavour1 == 5 && jetFlavour2 == 5;
+        return isLL || isCC || isBB;
     }
     bool lcFlavour(int jetFlavour1, int jetFlavour2){
         return CommonCuts::lOrOtherlavour(jetFlavour1) && jetFlavour2 == 4;

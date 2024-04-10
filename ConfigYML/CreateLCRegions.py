@@ -153,9 +153,9 @@ if __name__ == '__main__':
     # Create a list with the base region, this is expected by the next function.
     baseRegionList = [baseRegion]
     # Split the base region by the number of b-tags
-    outputRegions = splitByNumberOfBTags(baseRegionList,numberOfBTagsDictionary)
+    outputRegionsByNtags = splitByNumberOfBTags(baseRegionList,numberOfBTagsDictionary)
     # Split the regions by the flavour of the light jets.
-    outputRegions = splitByFlavourOfJets(outputRegions,flavourOfLightJetsDictionary)
+    outputRegions = splitByFlavourOfJets(outputRegionsByNtags,flavourOfLightJetsDictionary)
 
     # Create efficiency regions
     baseEffRegion = Region(baseSelectionName,baseSelection,'',['*eff_variablesLC'])
@@ -165,7 +165,7 @@ if __name__ == '__main__':
     outputEffRegions = splitByTaggingAndFlavour(baseEffRegionList,tagDecisionDictionary,flavourOfProbeJetDictionary)
 
     # Append the efficiency regions to the output regions
-    outputRegions = outputEffRegions + outputRegions
+    outputRegions = outputEffRegions + outputRegionsByNtags + outputRegions
 
     # Open a file in write mode
     with open('LightCharmEnhancedRegions.yml', 'w') as file:
