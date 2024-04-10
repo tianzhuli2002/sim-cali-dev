@@ -31,11 +31,21 @@ namespace CommonCuts {
         return static_cast<bool>(algorithm[indexInColumn]);
     }
 
+        // Flavour selectors
     bool lOrOtherlavour(int jetFlavour){
         bool isC = jetFlavour == 4;
         bool isB = jetFlavour == 5;
         bool isBorC = isC || isB;
         return !isBorC; // If jet is light this also returns true
+    }
+    bool lFlavour(int jetFlavour){
+        return CommonCuts::lOrOtherlavour(jetFlavour);
+    }
+    bool cFlavour(int jetFlavour){
+        return jetFlavour == 4;
+    }
+    bool bFlavour(int jetFlavour){
+        return jetFlavour == 5;
     }
 }
 
@@ -75,17 +85,6 @@ namespace ElectronSelection {
     bool klfitterLH(const std::vector<float>& klfitterLH){
         if (klfitterLH.size()==0) return false;
         return CommonCuts::greaterThan(klfitterLH,0,-53);
-    }
-
-    // Flavour selectors
-     bool lFlavour(int jetFlavour){
-        return CommonCuts::lOrOtherlavour(jetFlavour);
-    }
-    bool cFlavour(int jetFlavour){
-        return jetFlavour == 4;
-    }
-    bool bFlavour(int jetFlavour){
-        return jetFlavour == 5;
     }
 }
 

@@ -11,7 +11,7 @@ for wp in WPs:
     tagDecisionDictionary['fail'+wp] = '!Electron_pass_probetag_'+ wp +'_NOSYS'
 
 # This dictionary contains the mapping between the name of the region and the flavour of the jet.
-# Like: {'l' : 'Muon_pass_lFlavour_NOSYS'}
+# Like: {'l' : 'Electron_pass_lFlavour_NOSYS'}
 flavourOfProbeJetDictionary = {
     'l' :'Electron_pass_lFlavour_NOSYS',
     'c' :'Electron_pass_cFlavour_NOSYS',

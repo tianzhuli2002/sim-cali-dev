@@ -15,12 +15,19 @@ class Region:
         self.variables_list = variables_list
 
     def toDict(self):
-        return {
-            'name': self.name,
-            'selection': self.selectionString,
-            'histograms_2d': self.histograms2D_anchor,
-            'variables': self.variables_list
-        }
+        if self.histograms2D_anchor != '':
+            return {
+                'name': self.name,
+                'selection': self.selectionString,
+                'histograms_2d': self.histograms2D_anchor,
+                'variables': self.variables_list
+            }
+        else:
+            return {
+                'name': self.name,
+                'selection': self.selectionString,
+                'variables': self.variables_list
+            }
     
 # This dictionary contains the mapping between the name of the region and the variable used to indicate the number of b-tags.
 # Like: {'2bTWP65' : 'Muon_pass_2bT_WP65_NOSYS'}
@@ -100,6 +107,41 @@ def splitByFlavourOfJets(regions : ListOfRegions, nBTagsDictionary : dict):
 
     return resultRegions
 
+# This dictionary contains the mapping between the name of the region and the variable used to select if the probe W jet passed or failed the b-tagging WP.
+tagDecisionDictionary={}
+for wp in WPs:
+    tagDecisionDictionary['W1pass'+wp] = 'Muon_pass_W1Tag_'+ wp +'_NOSYS'
+    tagDecisionDictionary['W1fail'+wp] = '!Muon_pass_W1Tag_'+ wp +'_NOSYS'
+    tagDecisionDictionary['W2pass'+wp] = 'Muon_pass_W2Tag_'+ wp +'_NOSYS'
+    tagDecisionDictionary['W2fail'+wp] = '!Muon_pass_W2Tag_'+ wp +'_NOSYS'
+
+# This dictionary contains the mapping between the name of the region and the flavour of the jet.
+# Like: {'l' : 'Muon_pass_lFlavour_NOSYS'}
+flavourOfProbeJetDictionary = {
+    'W1l' :'Muon_pass_jetW1_lFlavour_NOSYS',
+    'W1c' :'Muon_pass_jetW1_cFlavour_NOSYS',
+    'W1b' :'Muon_pass_jetW1_bFlavour_NOSYS',
+    'W2l' :'Muon_pass_jetW2_lFlavour_NOSYS',
+    'W2c' :'Muon_pass_jetW2_cFlavour_NOSYS',
+    'W2b' :'Muon_pass_jetW2_bFlavour_NOSYS',
+    #'other':'Muon_pass_otherFlavour_NOSYS'
+}
+
+def splitByTaggingAndFlavour(regions : ListOfRegions, tagDecisionDict : dict, flavourDict : dict):
+    resultRegions = []
+    for region in regions: # Append to the name of the regions and the selection criteria defining each region
+        for key,values in tagDecisionDict.items():
+            for key2,values2 in flavourDict.items():
+                # Only match same W jets
+                if ('W1' in values and 'W2' in values2) or ('W2' in values and 'W1' in values2):
+                    continue
+                else :
+                    # key[2:] to remove the 'W1' or 'W2' from the key and avoid redundancy
+                    newRegion = Region(region.name+'_'+key[2:]+'_'+key2,region.selectionString+' && '+values+' && '+values2,region.histograms2D_anchor,region.variables_list)
+                    resultRegions.append(newRegion)
+
+    return resultRegions
+
 if __name__ == '__main__':
     # Create the base region
     baseSelectionName = 'Muon_basic_final_B'
@@ -114,6 +156,16 @@ if __name__ == '__main__':
     outputRegions = splitByNumberOfBTags(baseRegionList,numberOfBTagsDictionary)
     # Split the regions by the flavour of the light jets.
     outputRegions = splitByFlavourOfJets(outputRegions,flavourOfLightJetsDictionary)
+
+    # Create efficiency regions
+    baseEffRegion = Region(baseSelectionName,baseSelection,'',['*eff_variablesLC'])
+    # Create a list with the base region, this is expected by the next function.
+    baseEffRegionList = [baseEffRegion]
+    # Split the efficiency regions
+    outputEffRegions = splitByTaggingAndFlavour(baseEffRegionList,tagDecisionDictionary,flavourOfProbeJetDictionary)
+
+    # Append the efficiency regions to the output regions
+    outputRegions = outputEffRegions + outputRegions
 
     # Open a file in write mode
     with open('LightCharmEnhancedRegions.yml', 'w') as file:
