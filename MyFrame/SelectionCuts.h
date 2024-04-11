@@ -150,10 +150,7 @@ namespace MuonSelection {
     
     // Flavour selectors
     bool llFlavour(int jetFlavour1, int jetFlavour2){
-        bool isLL = CommonCuts::lOrOtherlavour(jetFlavour1) && CommonCuts::lOrOtherlavour(jetFlavour2);
-        bool isCC = jetFlavour1 == 4 && jetFlavour2 == 4;
-        bool isBB = jetFlavour1 == 5 && jetFlavour2 == 5;
-        return isLL || isCC || isBB;
+        return CommonCuts::lOrOtherlavour(jetFlavour1) && CommonCuts::lOrOtherlavour(jetFlavour2);
     }
     bool lcFlavour(int jetFlavour1, int jetFlavour2){
         return CommonCuts::lOrOtherlavour(jetFlavour1) && jetFlavour2 == 4;
@@ -170,13 +167,17 @@ namespace MuonSelection {
     bool clFlavour(int jetFlavour1, int jetFlavour2){
         return jetFlavour1 == 4 && CommonCuts::lOrOtherlavour(jetFlavour2);
     }
-
     bool cbFlavour(int jetFlavour1, int jetFlavour2){
         return jetFlavour1 == 4 && jetFlavour2 == 5;
     }
-
     bool bcFlavour(int jetFlavour1, int jetFlavour2){
         return jetFlavour1 == 5 && jetFlavour2 == 4;
+    }
+    bool ccFlavour(int jetFlavour1, int jetFlavour2){
+        return jetFlavour1 == 4 && jetFlavour2 == 4;
+    }
+    bool bbFlavour(int jetFlavour1, int jetFlavour2){
+        return jetFlavour1 == 5 && jetFlavour2 == 5;
     }
 }
 

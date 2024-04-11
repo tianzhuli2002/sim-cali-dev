@@ -51,9 +51,12 @@ if __name__ == '__main__':
     # Create a list with the base region, this is expected by the next function.
     baseRegionList = [baseRegion]
     # Split the base region by fail and pass.
-    outputRegions = splitByTaggingDecision(baseRegionList,tagDecisionDictionary)
+    outputRegionsByFailPass = splitByTaggingDecision(baseRegionList,tagDecisionDictionary)
     # Split the regions by the flavour of the jet.
-    outputRegions = splitByFlavour(outputRegions,flavourOfProbeJetDictionary)
+    outputRegions = splitByFlavour(outputRegionsByFailPass,flavourOfProbeJetDictionary)
+
+    # Append the efficiency regions to the output regions
+    outputRegions = outputRegionsByFailPass + outputRegions
 
     # Open a file in write mode
     with open('BottomEnhancedRegions.yml', 'w') as file:

@@ -589,6 +589,18 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          MuonSelection::cbFlavour,
                                          {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
 
+  LOG(INFO) << "Adding variable: Muon_pass_ccFlavour_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_ccFlavour_NOSYS",
+                                         MuonSelection::ccFlavour,
+                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_bbFlavour_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_bbFlavour_NOSYS",
+                                         MuonSelection::bbFlavour,
+                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
+
   LOG(INFO) << "Adding variable: Muon_pass_W1Tag_WP65_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "Muon_pass_W1Tag_WP65_NOSYS",

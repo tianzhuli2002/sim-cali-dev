@@ -48,6 +48,8 @@ flavourOfLightJetsDictionary = {
     'bl' :'Muon_pass_blFlavour_NOSYS',
     'cb' :'Muon_pass_cbFlavour_NOSYS',
     'bc' :'Muon_pass_bcFlavour_NOSYS',
+    'cc' :'Muon_pass_ccFlavour_NOSYS',
+    'bb' :'Muon_pass_bbFlavour_NOSYS',
     'lxl':'Muon_pass_llFlavour_NOSYS && Muon_pass_W1Tag_',
     'llx':'Muon_pass_llFlavour_NOSYS && Muon_pass_W2Tag_',
     'lxc':'Muon_pass_lcFlavour_NOSYS && Muon_pass_W1Tag_',
@@ -62,6 +64,10 @@ flavourOfLightJetsDictionary = {
     'cbx':'Muon_pass_cbFlavour_NOSYS && Muon_pass_W2Tag_',
     'bxc':'Muon_pass_bcFlavour_NOSYS && Muon_pass_W1Tag_',
     'bcx':'Muon_pass_bcFlavour_NOSYS && Muon_pass_W2Tag_',
+    'cxc':'Muon_pass_ccFlavour_NOSYS && Muon_pass_W1Tag_',
+    'ccx':'Muon_pass_ccFlavour_NOSYS && Muon_pass_W2Tag_',
+    'bxb':'Muon_pass_bbFlavour_NOSYS && Muon_pass_W1Tag_',
+    'bbx':'Muon_pass_bbFlavour_NOSYS && Muon_pass_W2Tag_',
     #'other':'Muon_pass_otherFlavour_NOSYS'
 }
 
