@@ -2400,6 +2400,14 @@ regions:
           min: 0
           max: 300
           number_of_bins: 60
+      - name: jet_topHad_pt
+        title: Transverse momentum jet from W2;p_{T} jet-W2 [GeV];Events
+        definition: jet_W2_pt_NOSYS
+        type: float
+        binning:
+          min: 0
+          max: 300
+          number_of_bins: 60
 
   - name: Muon_basic_final_B_passWP65_W1c
     selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS
@@ -2683,6 +2691,10 @@ regions:
       && !Muon_pass_W2Tag_WP85_NOSYS && Muon_pass_jetW2_bFlavour_NOSYS
     variables:
       - *eff_variablesLC
+    histograms_3d:
+      - x: "jet_W1_pt"
+        y: "jet_W2_pt"
+        z: "jet_topHad_pt"
 
 samples:
   - name: "ttbar_2023"
