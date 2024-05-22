@@ -38,7 +38,7 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "nJets_good_NOSYS",
                                          CommonVariables::nGoodJets,
-                                         {"jet_pt_NOSYS", "jet_select_jvt_NOSYS","jet_select_or_NOSYS"});
+                                         {"jet_pt_NOSYS", "jet_select_baselineJvt_NOSYS","jet_select_or_NOSYS"});
 
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Transverse mass of leptons ////////////////////////////////////////////////////
@@ -66,7 +66,7 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "jets_ptOrderIndex_NOSYS",
                                          CommonVariables::indexPtOrderedGoodTwoSelec,
-                                         {"jet_pt_NOSYS", "jet_select_jvt_NOSYS","jet_select_or_NOSYS"});  
+                                         {"jet_pt_NOSYS", "jet_select_baselineJvt_NOSYS","jet_select_or_NOSYS"});  
   
   LOG(INFO) << "Adding variable: el_ptOrderIndex_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
@@ -88,25 +88,25 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "topHad_indexKLF_NOSYS",
                                          CommonVariables::fromKLFToNtupleIndex,
-                                         {"jets_ptOrderIndex_NOSYS", "b_from_tophad_jetIndex_NOSYS"});
+                                         {"b_from_tophad_jetIndex_NOSYS"});
     
   LOG(INFO) << "Adding variable: topLep_indexKLF_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "topLep_indexKLF_NOSYS",
                                          CommonVariables::fromKLFToNtupleIndex,
-                                         {"jets_ptOrderIndex_NOSYS", "b_from_toplep_jetIndex_NOSYS"});
+                                         {"b_from_toplep_jetIndex_NOSYS"});
 
   LOG(INFO) << "Adding variable: W1_indexKLF_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "W1_indexKLF_NOSYS",
                                          CommonVariables::fromKLFToNtupleIndex,
-                                         {"jets_ptOrderIndex_NOSYS", "jet1_from_W_jetIndex_NOSYS"});
+                                         {"jet1_from_W_jetIndex_NOSYS"});
 
   LOG(INFO) << "Adding variable: W2_indexKLF_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "W2_indexKLF_NOSYS",
                                          CommonVariables::fromKLFToNtupleIndex,
-                                         {"jets_ptOrderIndex_NOSYS", "jet2_from_W_jetIndex_NOSYS"});
+                                         {"jet2_from_W_jetIndex_NOSYS"});
 
 
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -659,11 +659,10 @@ ROOT::RDF::RNode MyFrame::defineVariablesNtuple(ROOT::RDF::RNode mainNode,
 }
 
 ROOT::RDF::RNode MyFrame::defineVariablesTruth(ROOT::RDF::RNode node,
-                                                   const std::shared_ptr<Truth>& truth,
+                                                   const std::string& treeName,
                                                    const UniqueSampleID& /*sampleID*/) {
 
-  if (truth->name() != "parton") return node; // do not do anything for other trees ("truth" = parton truth)
-  // no systematics for truth
+  if (treeName != "parton") return node; // do not do anything for other trees ("truth" = parton truth)
 
   return node;
 }

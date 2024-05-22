@@ -32,7 +32,7 @@ public:
                                                  const UniqueSampleID& id) override final;
 
   virtual ROOT::RDF::RNode defineVariablesTruth(ROOT::RDF::RNode node,
-                                                const std::shared_ptr<Truth>& truth,
+                                                const std::string& treeName,
                                                 const UniqueSampleID& sampleID) override final;
 private:                             
 

@@ -51,10 +51,16 @@ namespace CommonVariables{
         return DefineHelpers::sortedPassedIndices(ptVec,selection1,selection2);
     }
 
+    /* LEGACY CODE = When KLF was not sorted in pT 
     int fromKLFToNtupleIndex(const std::vector<std::size_t>& ptIndices, const std::vector<unsigned int>& klfIndex){
         if (klfIndex.size() == 0) return -1;
         if (ptIndices.size() <= klfIndex[0]) return -1;
         return ptIndices[klfIndex[0]];
+    }*/
+    
+    int fromKLFToNtupleIndex(const std::vector<unsigned int>& klfIndex){
+        if (klfIndex.size() == 0) return -1;
+        return klfIndex[0];
     }
 
     /**
