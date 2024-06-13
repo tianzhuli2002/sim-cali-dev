@@ -5,7 +5,7 @@
 #include "MyFrame/Variables.h"
 
 ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
-                                              const UniqueSampleID& /*id*/) {
+                                              const UniqueSampleID& id) {
 
   // You can also use the UniqueSampleID object to apply a custom define
   // based on the sample:
@@ -209,53 +209,55 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          CommonVariables::variableFromStaticIndex<float>(0,1.f,1.0f),
                                          {"klfitter_logLikelihood_NOSYS"});                                                                                                                
 
-  LOG(INFO) << "Adding variable: jet1_Flavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "jet1_Flavour_NOSYS",
-                                         CommonVariables::variableAtPtIndex<int>(0,-1,1),
-                                         {"jet_TruthFlavour", "jets_ptOrderIndex_NOSYS"});
+  if (!id.isData()){
+    LOG(INFO) << "Adding variable: jet1_Flavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "jet1_Flavour_NOSYS",
+                                          CommonVariables::variableAtPtIndex<int>(0,-1,1),
+                                          {"jet_TruthFlavour", "jets_ptOrderIndex_NOSYS"});
 
-  LOG(INFO) << "Adding variable: jet2_Flavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "jet2_Flavour_NOSYS",
-                                         CommonVariables::variableAtPtIndex<int>(1,-1,1),
-                                         {"jet_TruthFlavour", "jets_ptOrderIndex_NOSYS"});
+    LOG(INFO) << "Adding variable: jet2_Flavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "jet2_Flavour_NOSYS",
+                                          CommonVariables::variableAtPtIndex<int>(1,-1,1),
+                                          {"jet_TruthFlavour", "jets_ptOrderIndex_NOSYS"});
 
-  LOG(INFO) << "Adding variable: jet3_Flavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "jet3_Flavour_NOSYS",
-                                         CommonVariables::variableAtPtIndex<int>(2,-1,1),
-                                         {"jet_TruthFlavour", "jets_ptOrderIndex_NOSYS"});
+    LOG(INFO) << "Adding variable: jet3_Flavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "jet3_Flavour_NOSYS",
+                                          CommonVariables::variableAtPtIndex<int>(2,-1,1),
+                                          {"jet_TruthFlavour", "jets_ptOrderIndex_NOSYS"});
 
-  LOG(INFO) << "Adding variable: jet4_Flavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "jet4_Flavour_NOSYS",
-                                         CommonVariables::variableAtPtIndex<int>(3,-1,1),
-                                         {"jet_TruthFlavour", "jets_ptOrderIndex_NOSYS"}); 
+    LOG(INFO) << "Adding variable: jet4_Flavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "jet4_Flavour_NOSYS",
+                                          CommonVariables::variableAtPtIndex<int>(3,-1,1),
+                                          {"jet_TruthFlavour", "jets_ptOrderIndex_NOSYS"}); 
 
-  LOG(INFO) << "Adding variable: jet_topHad_Flavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "jet_topHad_Flavour_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<int,int>(-1,1),
-                                         {"jet_TruthFlavour","topHad_indexKLF_NOSYS"});
-  
-  LOG(INFO) << "Adding variable: jet_topLep_Flavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "jet_topLep_Flavour_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<int,int>(-1,1),
-                                         {"jet_TruthFlavour","topLep_indexKLF_NOSYS"});
+    LOG(INFO) << "Adding variable: jet_topHad_Flavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "jet_topHad_Flavour_NOSYS",
+                                          CommonVariables::variableFromIndexStoredInColumn<int,int>(-1,1),
+                                          {"jet_TruthFlavour","topHad_indexKLF_NOSYS"});
+    
+    LOG(INFO) << "Adding variable: jet_topLep_Flavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "jet_topLep_Flavour_NOSYS",
+                                          CommonVariables::variableFromIndexStoredInColumn<int,int>(-1,1),
+                                          {"jet_TruthFlavour","topLep_indexKLF_NOSYS"});
 
-  LOG(INFO) << "Adding variable: jet_W1_Flavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "jet_W1_Flavour_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<int,int>(-1,1),
-                                         {"jet_TruthFlavour","W1_indexKLF_NOSYS"});
+    LOG(INFO) << "Adding variable: jet_W1_Flavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "jet_W1_Flavour_NOSYS",
+                                          CommonVariables::variableFromIndexStoredInColumn<int,int>(-1,1),
+                                          {"jet_TruthFlavour","W1_indexKLF_NOSYS"});
 
-  LOG(INFO) << "Adding variable: jet_W2_Flavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "jet_W2_Flavour_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<int,int>(-1,1),
-                                         {"jet_TruthFlavour","W2_indexKLF_NOSYS"});
+    LOG(INFO) << "Adding variable: jet_W2_Flavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "jet_W2_Flavour_NOSYS",
+                                          CommonVariables::variableFromIndexStoredInColumn<int,int>(-1,1),
+                                          {"jet_TruthFlavour","W2_indexKLF_NOSYS"});
+    }
 
   MultipleVariables::addKinematics(this, mainNode, "jet_topHad",
                         "topHad_indexKLF_NOSYS",
@@ -356,23 +358,25 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
                                          {"jet_GN2v01_FixedCutBEff_85_select","topLep_indexKLF_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Electron_pass_lFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Electron_pass_lFlavour_NOSYS",
-                                         CommonCuts::lFlavour,
-                                         {"jet_topLep_Flavour_NOSYS"});
+  if (!id.isData()){
+    LOG(INFO) << "Adding variable: Electron_pass_lFlavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "Electron_pass_lFlavour_NOSYS",
+                                          CommonCuts::lFlavour,
+                                          {"jet_topLep_Flavour_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Electron_pass_cFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Electron_pass_cFlavour_NOSYS",
-                                         CommonCuts::cFlavour,
-                                         {"jet_topLep_Flavour_NOSYS"});
+    LOG(INFO) << "Adding variable: Electron_pass_cFlavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "Electron_pass_cFlavour_NOSYS",
+                                          CommonCuts::cFlavour,
+                                          {"jet_topLep_Flavour_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Electron_pass_bFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Electron_pass_bFlavour_NOSYS",
-                                         CommonCuts::bFlavour,
-                                         {"jet_topLep_Flavour_NOSYS"});
+    LOG(INFO) << "Adding variable: Electron_pass_bFlavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "Electron_pass_bFlavour_NOSYS",
+                                          CommonCuts::bFlavour,
+                                          {"jet_topLep_Flavour_NOSYS"});
+  }
 
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Define the muon selection cuts ////////////////////////////////////////////////////
@@ -510,97 +514,99 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          "Muon_pass_0bT_WP85_NOSYS",
                                          MuonSelection::noLightJetsTagged,
                                          {"jet_GN2v01_FixedCutBEff_85_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
+  if (!id.isData()){
 
-  LOG(INFO) << "Adding variable: Muon_pass_jetW1_lFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_jetW1_lFlavour_NOSYS",
-                                         CommonCuts::lFlavour,
-                                         {"jet_W1_Flavour_NOSYS"});
+    LOG(INFO) << "Adding variable: Muon_pass_jetW1_lFlavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "Muon_pass_jetW1_lFlavour_NOSYS",
+                                          CommonCuts::lFlavour,
+                                          {"jet_W1_Flavour_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_jetW1_cFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_jetW1_cFlavour_NOSYS",
-                                         CommonCuts::cFlavour,
-                                         {"jet_W1_Flavour_NOSYS"});
+    LOG(INFO) << "Adding variable: Muon_pass_jetW1_cFlavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "Muon_pass_jetW1_cFlavour_NOSYS",
+                                          CommonCuts::cFlavour,
+                                          {"jet_W1_Flavour_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_jetW1_bFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_jetW1_bFlavour_NOSYS",
-                                         CommonCuts::bFlavour,
-                                         {"jet_W1_Flavour_NOSYS"});
+    LOG(INFO) << "Adding variable: Muon_pass_jetW1_bFlavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "Muon_pass_jetW1_bFlavour_NOSYS",
+                                          CommonCuts::bFlavour,
+                                          {"jet_W1_Flavour_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_jetW2_lFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_jetW2_lFlavour_NOSYS",
-                                         CommonCuts::lFlavour,
-                                         {"jet_W2_Flavour_NOSYS"});
+    LOG(INFO) << "Adding variable: Muon_pass_jetW2_lFlavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "Muon_pass_jetW2_lFlavour_NOSYS",
+                                          CommonCuts::lFlavour,
+                                          {"jet_W2_Flavour_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_jetW2_cFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_jetW2_cFlavour_NOSYS",
-                                         CommonCuts::cFlavour,
-                                         {"jet_W2_Flavour_NOSYS"});
+    LOG(INFO) << "Adding variable: Muon_pass_jetW2_cFlavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "Muon_pass_jetW2_cFlavour_NOSYS",
+                                          CommonCuts::cFlavour,
+                                          {"jet_W2_Flavour_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_jetW2_bFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_jetW2_bFlavour_NOSYS",
-                                         CommonCuts::bFlavour,
-                                         {"jet_W2_Flavour_NOSYS"});
+    LOG(INFO) << "Adding variable: Muon_pass_jetW2_bFlavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "Muon_pass_jetW2_bFlavour_NOSYS",
+                                          CommonCuts::bFlavour,
+                                          {"jet_W2_Flavour_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_llFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_llFlavour_NOSYS",
-                                         MuonSelection::llFlavour,
-                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
+    LOG(INFO) << "Adding variable: Muon_pass_llFlavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "Muon_pass_llFlavour_NOSYS",
+                                          MuonSelection::llFlavour,
+                                          {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_lcFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_lcFlavour_NOSYS",
-                                         MuonSelection::lcFlavour,
-                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
+    LOG(INFO) << "Adding variable: Muon_pass_lcFlavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "Muon_pass_lcFlavour_NOSYS",
+                                          MuonSelection::lcFlavour,
+                                          {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_clFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_clFlavour_NOSYS",
-                                         MuonSelection::clFlavour,
-                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
+    LOG(INFO) << "Adding variable: Muon_pass_clFlavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "Muon_pass_clFlavour_NOSYS",
+                                          MuonSelection::clFlavour,
+                                          {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_lbFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_lbFlavour_NOSYS",
-                                         MuonSelection::lbFlavour,
-                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"}); 
+    LOG(INFO) << "Adding variable: Muon_pass_lbFlavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "Muon_pass_lbFlavour_NOSYS",
+                                          MuonSelection::lbFlavour,
+                                          {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"}); 
 
-  LOG(INFO) << "Adding variable: Muon_pass_blFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_blFlavour_NOSYS",
-                                         MuonSelection::blFlavour,
-                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});      
+    LOG(INFO) << "Adding variable: Muon_pass_blFlavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "Muon_pass_blFlavour_NOSYS",
+                                          MuonSelection::blFlavour,
+                                          {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});      
 
-  LOG(INFO) << "Adding variable: Muon_pass_bcFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_bcFlavour_NOSYS",
-                                         MuonSelection::bcFlavour,
-                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
+    LOG(INFO) << "Adding variable: Muon_pass_bcFlavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "Muon_pass_bcFlavour_NOSYS",
+                                          MuonSelection::bcFlavour,
+                                          {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_cbFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_cbFlavour_NOSYS",
-                                         MuonSelection::cbFlavour,
-                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
+    LOG(INFO) << "Adding variable: Muon_pass_cbFlavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "Muon_pass_cbFlavour_NOSYS",
+                                          MuonSelection::cbFlavour,
+                                          {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_ccFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_ccFlavour_NOSYS",
-                                         MuonSelection::ccFlavour,
-                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
+    LOG(INFO) << "Adding variable: Muon_pass_ccFlavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "Muon_pass_ccFlavour_NOSYS",
+                                          MuonSelection::ccFlavour,
+                                          {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_bbFlavour_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_bbFlavour_NOSYS",
-                                         MuonSelection::bbFlavour,
-                                         {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
-
+    LOG(INFO) << "Adding variable: Muon_pass_bbFlavour_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "Muon_pass_bbFlavour_NOSYS",
+                                          MuonSelection::bbFlavour,
+                                          {"jet_W1_Flavour_NOSYS","jet_W2_Flavour_NOSYS"});
+  }
+  
   LOG(INFO) << "Adding variable: Muon_pass_W1Tag_WP65_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "Muon_pass_W1Tag_WP65_NOSYS",
