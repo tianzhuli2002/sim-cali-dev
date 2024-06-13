@@ -2767,7 +2767,7 @@ samples:
     simulation_type: "fullsim"
   # Diboson
   - name: "diboson"
-    dsids: [701125,701085,701055,701115,701040,701060,70109,701105,701120,701045]
+    dsids: [701125,701085,701055,701115,701040,701060,701090,701105,701120,701045]
     campaigns: ["mc20a","mc20d","mc20e"]
     simulation_type: "fullsim"
 
