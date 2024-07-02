@@ -1,20 +1,19 @@
 general:
   debug_level: INFO
-  input_filelist_path: "../../metadata/filelist.txt"
-  input_sumweights_path: "../../metadata/sum_of_weights.txt"
+  input_filelist_path: "../../metadatav2.0.0/filelist.txt"
+  input_sumweights_path: "../../metadatav2.0.0/sum_of_weights.txt"
   output_path_histograms: "/home/dbaronmo/Work/results"
   output_path_ntuples: "./home/dbaronmo/Work/results"
   default_sumweights: "NOSYS"
-  default_event_weights: "weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS"
+  default_event_weights: "weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot * el1_idSF_NOSYS * el1_recoSF_NOSYS * el1_isolSF_NOSYS * mu1_recoSF_NOSYS * mu1_isolSF_NOSYS"
   default_reco_tree_name: "reco"
   xsection_files: ["../data/XSection-MC21-13p6TeV.data","../data/XSection-MC16-13TeV.data"]
   custom_frame_name: "MyFrame"
   automatic_systematics: False
   nominal_only: True
-  #create_tlorentz_vectors_for: ["jet", "el", "mu"]
+  #use_region_subfolders: True
+  create_tlorentz_vectors_for: ["jet", "el", "mu"]
   number_of_cpus: 50
-  luminosity:
-    mc23a: 29049.3
   config_define_after_custom_class : True
   define_custom_columns:    
     - name: "number_of_jets_NOSYS"
@@ -53,7 +52,7 @@ regions:
           number_of_bins: 2
       - name: passed_triggerMatch
         title: "histo title;X axis title;Y axis title"
-        definition: globalTriggerMatch
+        definition: globalTriggerMatch_NOSYS
         type: bool
         binning:
           min: 0
@@ -106,7 +105,7 @@ regions:
           number_of_bins: 2
       - name: passed_triggerMatch
         title: "histo title;X axis title;Y axis title"
-        definition: globalTriggerMatch
+        definition: globalTriggerMatch_NOSYS
         type: bool
         binning:
           min: 0
@@ -132,7 +131,7 @@ regions:
   - name: "Electron_basic"
     selection: "Electron_pass_basic_NOSYS"
     variables: &variables_electron
-    # JET HISTOGRAMS 
+      # JET HISTOGRAMS 
       - name: jet1_SV_mass
         title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
         definition: jet1_SVMass_NOSYS
@@ -293,6 +292,14 @@ regions:
           min: -15
           max: 15
           number_of_bins: 150
+      - name: three_jet_mass
+        title: Mass of the three jets farther away from lepton; m(j1,j2,j3) ;Events
+        definition: three_jet_Mass_NOSYS
+        type: float
+        binning:
+          min: 0
+          max: 300
+          number_of_bins: 60
 
      # MET HISTOGRAMS     
       - name: "met_met"
@@ -313,7 +320,7 @@ regions:
           max: 3.2
           number_of_bins: 32
 
-    # ELECTRON HISTOGRAMS
+      # ELECTRON HISTOGRAMS
       - name: "el_pt"
         title : "Electron transverse momentum; e1 pT [GeV];Events"
         definition: "el1_pt_NOSYS"
@@ -355,7 +362,7 @@ regions:
           max: 3.2
           number_of_bins: 32      
 
-    # KLFITTER HISTOGRAMS
+      # KLFITTER HISTOGRAMS
       - name: "KLFitter_llh"
         title : "KLFitter LogLikelihood;KLF LH;Events"
         definition: "KLFitter_llh_NOSYS"
@@ -398,19 +405,19 @@ regions:
           number_of_bins: 10
 
   - name: "Electron_basic_mtl"
-    selection: "Electron_pass_basic_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_met_NOSYS"
     variables: *variables_electron
 
   - name: "Electron_basic_met"
-    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_klf_NOSYS"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS"
     variables: *variables_electron
 
   - name: "Electron_basic_klf"
-    selection: "Electron_pass_basic_NOSYS && Electron_pass_met_NOSYS &&Electron_pass_transverseMass_NOSYS"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_met_NOSYS &&Electron_pass_transverseMass_NOSYS && Electron_pass_klf_NOSYS"
     variables: *variables_electron
 
   - name: "Electron_basic_final"
-    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS"        
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS"        
     variables: &final_selec_variables
       - *variables_electron
       - name: nJets
@@ -619,7 +626,7 @@ regions:
 #  //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
   - name: "Electron_basic_final_A"
-    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bleptag_NOSYS"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_bleptag_NOSYS"
     variables: *final_selec_variables
     histograms_2d: &2d_variables
       - x: "jet_topHad_SV_mass"
@@ -632,7 +639,7 @@ regions:
         y: "jet_W2_pt"
 
   - name: "Electron_basic_final_B"
-    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_bhadtag_NOSYS"
     variables: *final_selec_variables
     histograms_2d: *2d_variables
 
@@ -1128,6 +1135,14 @@ regions:
           min: -15
           max: 15
           number_of_bins: 150
+      - name: three_jet_mass
+        title: Mass of the three jets farther away from lepton; m(j1,j2,j3) ;Events
+        definition: three_jet_Mass_NOSYS
+        type: float
+        binning:
+          min: 0
+          max: 300
+          number_of_bins: 60
 
     # MET HISTOGRAMS     
       - name: "met_met"
@@ -1225,33 +1240,33 @@ regions:
           number_of_bins: 10
 
   - name: "Muon_basic_final_mtl"
-    selection: "Muon_pass_basic_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_met_NOSYS"
     variables: *variables_muon
 
   - name: "Muon_basic_final_met"
-    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_klf_NOSYS"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS"
     variables: *variables_muon
 
   - name: "Muon_basic_final_klf"
-    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS"
     variables: *variables_muon
 
   - name: "Muon_basic_final"
-    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS"
     histograms_2d: *2d_variables
     variables: 
       - *variables_muon
       - *final_selec_variables
 
   - name: "Muon_basic_final_A"
-    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS && Muon_pass_bleptag_NOSYS && Muon_pass_bhadtag_NOSYS"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_bleptag_NOSYS && Muon_pass_bhadtag_NOSYS"
     histograms_2d: *2d_variables
     variables: 
       - *variables_muon
       - *final_selec_variables
 
   - name: "Muon_basic_final_B"
-    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS & Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS  && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS"
     histograms_2d: *2d_variables
     variables: 
       - *variables_muon
@@ -2693,9 +2708,9 @@ regions:
 
 samples:
   # data
-  - name: "data_2016"
+  - name: "data_2015"
     dsids: [0]
-    campaigns: ["2016"]
+    campaigns: ["2015"]
     simulation_type: "data"
     exclude_variables: &mcOnlyVariables
      - jet1_Flavour
@@ -2714,7 +2729,12 @@ samples:
      - Muon_basic_final_B_2bTWP*_*
      - Muon_basic_final_B_failWP*
      - Muon_basic_final_B_passWP*
-
+  - name: "data_2016"
+    dsids: [0]
+    campaigns: ["2016"]
+    simulation_type: "data"
+    exclude_variables: *mcOnlyVariables
+    exclude_regions: *mcOnlyRegions
   - name: "data_2017"
     dsids: [0]
     campaigns: ["2017"]
@@ -2750,9 +2770,21 @@ samples:
     dsids: [410470]
     campaigns: ["mc20a"]
     simulation_type: "fullsim"
+  - name: "ttbar_other_2018"
+    dsids: [410471,410472]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  - name: "ttbar_other_2017"
+    dsids: [410471,410472]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "ttbar_other_2016"
+    dsids: [410471,410472]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
   # single top
   - name: "single_top"
-    dsids: [601353,601354,601352,601355,410644,410645,410658,410659]
+    dsids: [601352,601355,410644,410645,410658,410659]
     campaigns: ["mc20a","mc20d","mc20e"]
     simulation_type: "fullsim"
   # W + jets
@@ -2762,7 +2794,12 @@ samples:
     simulation_type: "fullsim"
   # Z + jets
   - name: "Z_jets"
-    dsids: [700320,700321,700322,700323,700324,700325,700335,700336,700337,700792,700793,700794]
+    dsids: [700320,700321,700322,700323,700324,700325,700792,700793,700794]
+    campaigns: ["mc20a","mc20d","mc20e"]
+    simulation_type: "fullsim"
+  # Z nunu
+  - name: "Z_nunu"
+    dsids: [700335,700336,700337]
     campaigns: ["mc20a","mc20d","mc20e"]
     simulation_type: "fullsim"
   # Diboson
@@ -2770,4 +2807,8 @@ samples:
     dsids: [701125,701085,701055,701115,701040,701060,701090,701105,701120,701045]
     campaigns: ["mc20a","mc20d","mc20e"]
     simulation_type: "fullsim"
-
+  # mc test
+  - name: "mc_test"
+    dsids: [701125]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"

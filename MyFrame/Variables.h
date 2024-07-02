@@ -2,9 +2,11 @@
 #pragma once
 // Inlcude the math library
 #include<vector>
+#include <algorithm>
 #include "Math/Vector4D.h"
 #include "ROOT/RDataFrame.hxx"
 #include "SelectionCuts.h"
+#include "Math/Vector4D.h"
 
 // Variables used in both channels
 namespace CommonVariables{
@@ -13,6 +15,16 @@ namespace CommonVariables{
         float deltaPhi = abs(phi1 - phi2);
         if (deltaPhi > ROOT::Math::Pi()) deltaPhi = 2*ROOT::Math::Pi()-deltaPhi;
         return deltaPhi;
+    }
+
+    float DeltaEta(const float eta1, const float eta2){
+        float deltaEta = abs(eta1 - eta2);
+        return deltaEta;
+    }
+
+    float DeltaR(const float DeltaEta, const float DeltaPhi){
+        float deltaR = sqrt(DeltaEta*DeltaEta + DeltaPhi*DeltaPhi);
+        return deltaR;
     }
 
     std::vector<float> transverseMass(const std::vector<float>& particlePt, const std::vector<float>& particlePhi, const float met_pt, const float met_phi){
@@ -158,6 +170,69 @@ namespace CommonVariables{
         T m_scale;
     };
 
+    /**
+     * @brief Template functor class to calculate the SFs for a lepton in a particular position of pT odering.
+     * @param index The pT index. 
+     * @param referenceValue The value to return if the index is out of range
+     * @param T The return type of the SF.     
+     * @param V The type of the colum holding the SF in the ntuples.
+     */
+    template <typename T, typename V>
+    class leptonSFAtPtIndex {
+        public:
+        leptonSFAtPtIndex(std::size_t index,const T referenceValue) : m_index(index), m_referenceValue(referenceValue) {}
+        // Overload operator ()
+        T operator()(const std::vector<V>& vecSF, const std::vector<std::size_t>& ptIndices){
+            if (ptIndices.size() <= m_index) return m_referenceValue;
+            return vecSF[ptIndices[m_index]];
+        }
+        private:
+        std::size_t m_index;
+        T m_referenceValue;
+    };    
+
+    /**
+     * @brief Template functor class to calculate the SFs for a lepton in a particular position of pT odering.
+     * @param jetContainer The collection of jets. 
+     * @param muonContainer The collection of muons.
+     * @param electronContainer The collection of electrons.
+     * @param isMuonEvent The boolean that tells if the event is a muon event.
+     * @param isElectronEvent The boolean that tells if the event is an electron event.
+     * @param jetPtIndices The indices of the jets in pT ordering.
+     * @param muonPtIndices The indices of the muons in pT ordering.
+     * @param electronPtIndices The indices of the electrons in pT ordering.
+     * @return float mass The mass of the 3-jet system.
+     */
+    using FourVector = ROOT::Math::PtEtaPhiEVector;
+    using FourVectorContainer = std::vector<FourVector>;
+    float threeJetMass(const FourVectorContainer& jetContainer, const FourVectorContainer& muonContainer, const FourVectorContainer& electronContainer,
+                       const char& isMuonEvent, const char& isElectronEvent){
+        // Check that the event makes sense
+        if (isMuonEvent && isElectronEvent) throw std::runtime_error("The event cannot be both muon and electron");
+        // If the event is not one of the two categories return -1
+        if (!isMuonEvent && !isElectronEvent) return -1;
+        
+        // Check we have the right number of jets
+        if (jetContainer.size() < 3) throw std::runtime_error("The event being passed has less than 3 jets!");
+
+        // Create correct reference to the lepton container
+        const FourVectorContainer& lepContainer = isMuonEvent ? muonContainer : electronContainer; 
+        // Check the same for the lepton
+        if (lepContainer.size() < 1) throw std::runtime_error("The event being passed has no leptons!");
+
+        // Sort the jets by delta R to the lepton using std::sort
+        // Make a copy of the jet container
+        FourVectorContainer sortedJets = jetContainer;
+        std::sort(sortedJets.begin(),sortedJets.end(),[&lepContainer](const FourVector& jet1, const FourVector& jet2){
+            float deltaR1 = DeltaR(DeltaEta(jet1.Eta(),lepContainer[0].Eta()),DeltaPhi(jet1.Phi(),lepContainer[0].Phi()));
+            float deltaR2 = DeltaR(DeltaEta(jet2.Eta(),lepContainer[0].Eta()),DeltaPhi(jet2.Phi(),lepContainer[0].Phi()));
+            return deltaR1 > deltaR2;
+        });
+
+        // Finally compute the three jet mass
+        FourVector threeJetSystem = sortedJets[0]+sortedJets[1]+sortedJets[2];
+        return threeJetSystem.M()/1000.0; // Return in GeV
+    }
 }
 
 // These functions add multiple variables at the same time.

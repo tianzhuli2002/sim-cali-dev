@@ -1,0 +1,853 @@
+Job: SIM_CAL_PREFIT_TOTAL
+  CmeLabel: 13 TeV
+  LumiLabel: 140 fb^{-1}
+  POI: SFb
+  ReadFrom: HIST
+  HistoPath: ../../results
+  DebugLevel: 1
+  SystControlPlots: TRUE
+  UseGammaPulls: TRUE
+  Label: "GN2v01 {WP}% OP"
+  MCstatThreshold: 0.0
+  SystErrorBars: TRUE
+  RatioYmax: 1.20
+  RatioYmin: 0.80
+  HistoChecks: NOCRASH
+  SuppressNegativeBinWarnings: TRUE
+  SystCategoryTables: TRUE
+  RankingMaxNP: 20
+  RankingPOIName: SF
+  DoTables: TRUE
+  ImageFormat: png
+  CorrelationThreshold: 0.20
+  PlotOptions: CHI2
+  OutputDir: TRexResults
+  SystPruningNorm: 0.005
+  SystPruningShape: 0.005
+  #LegendNColumns: 1
+
+Fit: SIMCALIB
+  FitType: SPLUSB
+  FitBlind: FALSE
+  FitRegion: CRSR
+  UseMinos: ALL
+
+##############      
+#  Regions    #
+##############      
+
+Region: B_ENHANCED_PASS_SV_TOPLEP
+  Type: SIGNAL
+  Label: b-enh. tagged
+  VariableTitle: SV Mass j-TopLep [MeV]
+
+Region: B_ENHANCED_PASS_SV_TOPHAD
+  Type: SIGNAL
+  Label: b-enh. tagged
+  VariableTitle: SV Mass j-TopHad [MeV]
+
+Region: B_ENHANCED_PASS_SV_W1
+  Type: SIGNAL
+  Label: b-enh. tagged
+  VariableTitle: SV Mass j-W1 [MeV]
+
+Region: B_ENHANCED_PASS_SV_W2
+  Type: SIGNAL
+  Label: b-enh. tagged
+  VariableTitle: SV Mass j-W2 [MeV]
+
+Region: B_ENHANCED_PASS_GN2_J1
+  Type: SIGNAL
+  Label: b-enh. tagged
+  VariableTitle: GN2 Score j1
+  Rebin: 5
+
+Region: B_ENHANCED_PASS_GN2_J2
+  Type: SIGNAL
+  Label: b-enh. tagged
+  VariableTitle: GN2 Score j2
+  Rebin: 5
+
+Region: B_ENHANCED_PASS_GN2_J3
+  Type: SIGNAL
+  Label: b-enh. tagged
+  VariableTitle: GN2 Score j3
+  Rebin: 5
+
+Region: B_ENHANCED_PASS_GN2_J4
+  Type: SIGNAL
+  Label: b-enh. tagged
+  VariableTitle: GN2 Score j4
+  Rebin: 5
+
+Region: B_ENHANCED_PASS_EL_PT
+  Type: SIGNAL
+  Label: b-enh. tagged
+  VariableTitle: pT(e) [GeV]
+
+Region: B_ENHANCED_PASS_EL_MT
+  Type: SIGNAL
+  Label: b-enh. tagged
+  VariableTitle: mT(e) [GeV]
+
+Region: B_ENHANCED_PASS_KLF_LLH
+  Type: SIGNAL
+  Label: b-enh. tagged
+  VariableTitle: KLF LLH
+
+Region: B_ENHANCED_PASS_MET
+  Type: SIGNAL
+  Label: b-enh. tagged
+  VariableTitle: MET [GeV]
+
+
+
+
+#Region: LC_ENHANCED_PASS
+#  Type: SIGNAL
+#  Label: lc-enh. tagged
+#  VariableTitle: SV Mass j1 [MeV]
+
+##############################
+#  Samples - B-ENHANCED PASS  #
+##############################
+
+##############################
+# SV_TOPLEP
+##############################
+
+Sample: data_SV_TOPLEP
+  Type: DATA
+  HistoFile: data
+  Title: Data
+  HistoName: NOSYS/jet_topLep_SV_mass_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_SV_TOPLEP
+
+Sample: ttbar_SV_TOPLEP
+  Type: SIGNAL
+  HistoFile: ttbar
+  Title: ttbar
+  HistoName: NOSYS/jet_topLep_SV_mass_Electron_basic_final
+  FillColor: 51
+  LineColor: 51
+  Regions: B_ENHANCED_PASS_SV_TOPLEP
+
+Sample: W_jets_SV_TOPLEP
+  Type: SIGNAL
+  HistoFile: W_jets
+  Title: W_jets
+  HistoName: NOSYS/jet_topLep_SV_mass_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_SV_TOPLEP
+
+Sample: Z_jets_SV_TOPLEP
+  Type: SIGNAL
+  HistoFile: Z_jets
+  Title: Z_jets
+  HistoName: NOSYS/jet_topLep_SV_mass_Electron_basic_final
+  FillColor: 31
+  LineColor: 31
+  Regions: B_ENHANCED_PASS_SV_TOPLEP
+
+Sample: diboson_SV_TOPLEP
+  Type: SIGNAL
+  HistoFile: diboson
+  Title: diboson
+  HistoName: NOSYS/jet_topLep_SV_mass_Electron_basic_final
+  FillColor: 21
+  LineColor: 21
+  Regions: B_ENHANCED_PASS_SV_TOPLEP
+
+Sample: single_top_SV_TOPLEP
+  Type: SIGNAL
+  HistoFile: single_top
+  Title: single_top
+  HistoName: NOSYS/jet_topLep_SV_mass_Electron_basic_final
+  FillColor: 11
+  LineColor: 11
+  Regions: B_ENHANCED_PASS_SV_TOPLEP
+
+##############################
+# SV_TOPHAD
+##############################
+
+Sample: data_SV_TOPHAD
+  Type: DATA
+  HistoFile: data
+  Title: Data
+  HistoName: NOSYS/jet_topHad_SV_mass_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_SV_TOPHAD
+
+Sample: ttbar_SV_TOPHAD
+  Type: SIGNAL
+  HistoFile: ttbar
+  Title: ttbar
+  HistoName: NOSYS/jet_topHad_SV_mass_Electron_basic_final
+  FillColor: 51
+  LineColor: 51
+  Regions: B_ENHANCED_PASS_SV_TOPHAD
+
+Sample: ttbar_other_SV_TOPHAD
+  Type: SIGNAL
+  Title: ttbar_other
+  HistoFile: ttbar_other
+  FillColor: 55
+  HistoName: NOSYS/jet_topHad_SV_mass_Electron_basic_final
+  LineColor: 55
+  Regions: B_ENHANCED_PASS_SV_TOPHAD
+
+Sample: W_jets_SV_TOPHAD
+  Type: SIGNAL
+  HistoFile: W_jets
+  Title: W_jets
+  HistoName: NOSYS/jet_topHad_SV_mass_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_SV_TOPHAD
+
+Sample: Z_jets_SV_TOPHAD
+  Type: SIGNAL
+  HistoFile: Z_jets
+  Title: Z_jets
+  HistoName: NOSYS/jet_topHad_SV_mass_Electron_basic_final
+  FillColor: 31
+  LineColor: 31
+  Regions: B_ENHANCED_PASS_SV_TOPHAD
+
+Sample: diboson_SV_TOPHAD
+  Type: SIGNAL
+  HistoFile: diboson
+  Title: diboson
+  HistoName: NOSYS/jet_topHad_SV_mass_Electron_basic_final
+  FillColor: 21
+  LineColor: 21
+  Regions: B_ENHANCED_PASS_SV_TOPHAD
+
+Sample: single_top_SV_TOPHAD
+  Type: SIGNAL
+  HistoFile: single_top
+  Title: single_top
+  HistoName: NOSYS/jet_topHad_SV_mass_Electron_basic_final
+  FillColor: 11
+  LineColor: 11
+  Regions: B_ENHANCED_PASS_SV_TOPHAD
+
+##############################
+# SV_W1
+##############################
+
+Sample: data_SV_W1
+  Type: DATA
+  HistoFile: data
+  Title: Data
+  HistoName: NOSYS/jet_W1_SV_mass_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_SV_W1
+
+Sample: ttbar_SV_W1
+  Type: SIGNAL
+  HistoFile: ttbar
+  Title: ttbar
+  HistoName: NOSYS/jet_W1_SV_mass_Electron_basic_final
+  FillColor: 51
+  LineColor: 51
+  Regions: B_ENHANCED_PASS_SV_W1
+
+Sample: W_jets_SV_W1
+  Type: SIGNAL
+  HistoFile: W_jets
+  Title: W_jets
+  HistoName: NOSYS/jet_W1_SV_mass_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_SV_W1
+
+Sample: Z_jets_SV_W1
+  Type: SIGNAL
+  HistoFile: Z_jets
+  Title: Z_jets
+  HistoName: NOSYS/jet_W1_SV_mass_Electron_basic_final
+  FillColor: 31
+  LineColor: 31
+  Regions: B_ENHANCED_PASS_SV_W1
+
+Sample: diboson_SV_W1
+  Type: SIGNAL
+  HistoFile: diboson
+  Title: diboson
+  HistoName: NOSYS/jet_W1_SV_mass_Electron_basic_final
+  FillColor: 21
+  LineColor: 21
+  Regions: B_ENHANCED_PASS_SV_W1
+
+Sample: single_top_SV_W1
+  Type: SIGNAL
+  HistoFile: single_top
+  Title: single_top
+  HistoName: NOSYS/jet_W1_SV_mass_Electron_basic_final
+  FillColor: 11
+  LineColor: 11
+  Regions: B_ENHANCED_PASS_SV_W1
+
+##############################
+# SV_W2
+##############################
+
+Sample: data_SV_W2
+  Type: DATA
+  HistoFile: data
+  Title: Data
+  HistoName: NOSYS/jet_W2_SV_mass_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_SV_W2
+
+Sample: ttbar_SV_W2
+  Type: SIGNAL
+  HistoFile: ttbar
+  Title: ttbar
+  HistoName: NOSYS/jet_W2_SV_mass_Electron_basic_final
+  FillColor: 51
+  LineColor: 51
+  Regions: B_ENHANCED_PASS_SV_W2
+
+Sample: W_jets_SV_W2
+  Type: SIGNAL
+  HistoFile: W_jets
+  Title: W_jets
+  HistoName: NOSYS/jet_W2_SV_mass_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_SV_W2
+
+Sample: Z_jets_SV_W2
+  Type: SIGNAL
+  HistoFile: Z_jets
+  Title: Z_jets
+  HistoName: NOSYS/jet_W2_SV_mass_Electron_basic_final
+  FillColor: 31
+  LineColor: 31
+  Regions: B_ENHANCED_PASS_SV_W2
+
+Sample: diboson_SV_W2
+  Type: SIGNAL
+  HistoFile: diboson
+  Title: diboson
+  HistoName: NOSYS/jet_W2_SV_mass_Electron_basic_final
+  FillColor: 21
+  LineColor: 21
+  Regions: B_ENHANCED_PASS_SV_W2
+
+Sample: single_top_SV_W2
+  Type: SIGNAL
+  HistoFile: single_top
+  Title: single_top
+  HistoName: NOSYS/jet_W2_SV_mass_Electron_basic_final
+  FillColor: 11
+  LineColor: 11
+  Regions: B_ENHANCED_PASS_SV_W2
+
+##############################
+# EL_PT
+##############################
+
+Sample: data_EL_PT
+  Type: DATA
+  HistoFile: data
+  Title: Data
+  HistoName: NOSYS/el_pt_Electron_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_EL_PT
+
+Sample: ttbar_EL_PT
+  Type: SIGNAL
+  HistoFile: ttbar
+  Title: ttbar
+  HistoName: NOSYS/el_pt_Electron_Electron_basic_final
+  FillColor: 51
+  LineColor: 51
+  Regions: B_ENHANCED_PASS_EL_PT
+
+Sample: ttbar_other_EL_PT
+  Type: SIGNAL
+  HistoFile: ttbar_other
+  Title: ttbar_other
+  HistoName: NOSYS/el_pt_Electron_Electron_basic_final
+  FillColor: 55
+  LineColor: 55
+  Regions: B_ENHANCED_PASS_EL_PT
+
+Sample: W_jets_EL_PT
+  Type: SIGNAL
+  HistoFile: W_jets
+  Title: W_jets
+  HistoName: NOSYS/el_pt_Electron_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_EL_PT
+
+Sample: Z_jets_EL_PT
+  Type: SIGNAL
+  HistoFile: Z_jets
+  Title: Z_jets
+  HistoName: NOSYS/el_pt_Electron_Electron_basic_final
+  FillColor: 31
+  LineColor: 31
+  Regions: B_ENHANCED_PASS_EL_PT
+
+Sample: diboson_EL_PT
+  Type: SIGNAL
+  HistoFile: diboson
+  Title: diboson
+  HistoName: NOSYS/el_pt_Electron_Electron_basic_final
+  FillColor: 21
+  LineColor: 21
+  Regions: B_ENHANCED_PASS_EL_PT
+
+Sample: single_top_EL_PT
+  Type: SIGNAL
+  HistoFile: single_top
+  Title: single_top
+  HistoName: NOSYS/el_pt_Electron_Electron_basic_final
+  FillColor: 11
+  LineColor: 11
+  Regions: B_ENHANCED_PASS_EL_PT
+
+##############################
+# EL_MT
+##############################
+
+Sample: data_EL_MT
+  Type: DATA
+  HistoFile: data
+  Title: Data
+  HistoName: NOSYS/el_transMass_Electron_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_EL_MT
+
+Sample: ttbar_EL_MT
+  Type: SIGNAL
+  HistoFile: ttbar
+  Title: ttbar
+  HistoName: NOSYS/el_transMass_Electron_Electron_basic_final
+  FillColor: 51
+  LineColor: 51
+  Regions: B_ENHANCED_PASS_EL_MT
+
+Sample: ttbar_other_EL_MT
+  Type: SIGNAL
+  HistoFile: ttbar_other
+  Title: ttbar_other
+  HistoName: NOSYS/el_transMass_Electron_Electron_basic_final
+  FillColor: 55
+  LineColor: 55
+  Regions: B_ENHANCED_PASS_EL_MT
+
+Sample: W_jets_EL_MT
+  Type: SIGNAL
+  HistoFile: W_jets
+  Title: W_jets
+  HistoName: NOSYS/el_transMass_Electron_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_EL_MT
+
+Sample: Z_jets_EL_MT
+  Type: SIGNAL
+  HistoFile: Z_jets
+  Title: Z_jets
+  HistoName: NOSYS/el_transMass_Electron_Electron_basic_final
+  FillColor: 31
+  LineColor: 31
+  Regions: B_ENHANCED_PASS_EL_MT
+
+Sample: diboson_EL_MT
+  Type: SIGNAL
+  HistoFile: diboson
+  Title: diboson
+  HistoName: NOSYS/el_transMass_Electron_Electron_basic_final
+  FillColor: 21
+  LineColor: 21
+  Regions: B_ENHANCED_PASS_EL_MT
+
+Sample: single_top_EL_MT
+  Type: SIGNAL
+  HistoFile: single_top
+  Title: single_top
+  HistoName: NOSYS/el_transMass_Electron_Electron_basic_final
+  FillColor: 11
+  LineColor: 11
+  Regions: B_ENHANCED_PASS_EL_MT
+
+##############################
+# KLF_LLH
+##############################
+
+Sample: data_KLF_LLH
+  Type: DATA
+  HistoFile: data
+  Title: Data
+  HistoName: NOSYS/KLFitter_llh_Electron_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_KLF_LLH
+
+Sample: ttbar_KLF_LLH
+  Type: SIGNAL
+  HistoFile: ttbar
+  Title: ttbar
+  HistoName: NOSYS/KLFitter_llh_Electron_Electron_basic_final
+  FillColor: 51
+  LineColor: 51
+  Regions: B_ENHANCED_PASS_KLF_LLH
+
+Sample: W_jets_KLF_LLH
+  Type: SIGNAL
+  HistoFile: W_jets
+  Title: W_jets
+  HistoName: NOSYS/KLFitter_llh_Electron_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_KLF_LLH
+
+Sample: Z_jets_KLF_LLH
+  Type: SIGNAL
+  HistoFile: Z_jets
+  Title: Z_jets
+  HistoName: NOSYS/KLFitter_llh_Electron_Electron_basic_final
+  FillColor: 31
+  LineColor: 31
+  Regions: B_ENHANCED_PASS_KLF_LLH
+
+Sample: diboson_KLF_LLH
+  Type: SIGNAL
+  HistoFile: diboson
+  Title: diboson
+  HistoName: NOSYS/KLFitter_llh_Electron_Electron_basic_final
+  FillColor: 21
+  LineColor: 21
+  Regions: B_ENHANCED_PASS_KLF_LLH
+
+Sample: single_top_KLF_LLH
+  Type: SIGNAL
+  HistoFile: single_top
+  Title: single_top
+  HistoName: NOSYS/KLFitter_llh_Electron_Electron_basic_final
+  FillColor: 11
+  LineColor: 11
+  Regions: B_ENHANCED_PASS_KLF_LLH
+
+##############################
+# MET
+##############################
+
+Sample: data_MET
+  Type: DATA
+  HistoFile: data
+  Title: Data
+  HistoName: NOSYS/met_met_Electron_basic_met
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_MET
+
+Sample: ttbar_MET
+  Type: SIGNAL
+  HistoFile: ttbar
+  Title: ttbar
+  HistoName: NOSYS/met_met_Electron_basic_met
+  FillColor: 51
+  LineColor: 51
+  Regions: B_ENHANCED_PASS_MET
+
+Sample: W_jets_MET
+  Type: SIGNAL
+  HistoFile: W_jets
+  Title: W_jets
+  HistoName: NOSYS/met_met_Electron_basic_met
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_MET
+
+Sample: Z_jets_MET
+  Type: SIGNAL
+  HistoFile: Z_jets
+  Title: Z_jets
+  HistoName: NOSYS/met_met_Electron_basic_met
+  FillColor: 31
+  LineColor: 31
+  Regions: B_ENHANCED_PASS_MET
+
+Sample: diboson_MET
+  Type: SIGNAL
+  HistoFile: diboson
+  Title: diboson
+  HistoName: NOSYS/met_met_Electron_basic_met
+  FillColor: 21
+  LineColor: 21
+  Regions: B_ENHANCED_PASS_MET
+
+Sample: single_top_MET
+  Type: SIGNAL
+  HistoFile: single_top
+  Title: single_top
+  HistoName: NOSYS/met_met_Electron_basic_met
+  FillColor: 11
+  LineColor: 11
+  Regions: B_ENHANCED_PASS_MET
+
+##############################
+# GN2_J1
+##############################
+
+Sample: data_GN2_J1
+  Type: DATA
+  HistoFile: data
+  Title: Data
+  HistoName: NOSYS/jet1_GN2Score_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_GN2_J1
+
+Sample: ttbar_GN2_J1
+  Type: SIGNAL
+  HistoFile: ttbar
+  Title: ttbar
+  HistoName: NOSYS/jet1_GN2Score_Electron_basic_final
+  FillColor: 51
+  LineColor: 51
+  Regions: B_ENHANCED_PASS_GN2_J1
+
+Sample: W_jets_GN2_J1
+  Type: SIGNAL
+  HistoFile: W_jets
+  Title: W_jets
+  HistoName: NOSYS/jet1_GN2Score_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_GN2_J1
+
+Sample: Z_jets_GN2_J1
+  Type: SIGNAL
+  HistoFile: Z_jets
+  Title: Z_jets
+  HistoName: NOSYS/jet1_GN2Score_Electron_basic_final
+  FillColor: 31
+  LineColor: 31
+  Regions: B_ENHANCED_PASS_GN2_J1
+
+Sample: diboson_GN2_J1
+  Type: SIGNAL
+  HistoFile: diboson
+  Title: diboson
+  HistoName: NOSYS/jet1_GN2Score_Electron_basic_final
+  FillColor: 21
+  LineColor: 21
+  Regions: B_ENHANCED_PASS_GN2_J1
+
+Sample: single_top_GN2_J1
+  Type: SIGNAL
+  HistoFile: single_top
+  Title: single_top
+  HistoName: NOSYS/jet1_GN2Score_Electron_basic_final
+  FillColor: 11
+  LineColor: 11
+  Regions: B_ENHANCED_PASS_GN2_J1
+
+##############################
+# GN2_J2
+##############################
+
+Sample: data_GN2_J2
+  Type: DATA
+  HistoFile: data
+  Title: Data
+  HistoName: NOSYS/jet2_GN2Score_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_GN2_J2
+
+Sample: ttbar_GN2_J2
+  Type: SIGNAL
+  HistoFile: ttbar
+  Title: ttbar
+  HistoName: NOSYS/jet2_GN2Score_Electron_basic_final
+  FillColor: 51
+  LineColor: 51
+  Regions: B_ENHANCED_PASS_GN2_J2
+
+Sample: W_jets_GN2_J2
+  Type: SIGNAL
+  HistoFile: W_jets
+  Title: W_jets
+  HistoName: NOSYS/jet2_GN2Score_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_GN2_J2
+
+Sample: Z_jets_GN2_J2
+  Type: SIGNAL
+  HistoFile: Z_jets
+  Title: Z_jets
+  HistoName: NOSYS/jet2_GN2Score_Electron_basic_final
+  FillColor: 31
+  LineColor: 31
+  Regions: B_ENHANCED_PASS_GN2_J2
+
+Sample: diboson_GN2_J2
+  Type: SIGNAL
+  HistoFile: diboson
+  Title: diboson
+  HistoName: NOSYS/jet2_GN2Score_Electron_basic_final
+  FillColor: 21
+  LineColor: 21
+  Regions: B_ENHANCED_PASS_GN2_J2
+
+Sample: single_top_GN2_J2
+  Type: SIGNAL
+  HistoFile: single_top
+  Title: single_top
+  HistoName: NOSYS/jet2_GN2Score_Electron_basic_final
+  FillColor: 11
+  LineColor: 11
+  Regions: B_ENHANCED_PASS_GN2_J2
+
+##############################
+# GN2_J3
+##############################
+
+Sample: data_GN2_J3
+  Type: DATA
+  HistoFile: data
+  Title: Data
+  HistoName: NOSYS/jet3_GN2Score_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_GN2_J3
+
+Sample: ttbar_GN2_J3
+  Type: SIGNAL
+  HistoFile: ttbar
+  Title: ttbar
+  HistoName: NOSYS/jet3_GN2Score_Electron_basic_final
+  FillColor: 51
+  LineColor: 51
+  Regions: B_ENHANCED_PASS_GN2_J3
+
+Sample: W_jets_GN2_J3
+  Type: SIGNAL
+  HistoFile: W_jets
+  Title: W_jets
+  HistoName: NOSYS/jet3_GN2Score_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_GN2_J3
+
+Sample: Z_jets_GN2_J3
+  Type: SIGNAL
+  HistoFile: Z_jets
+  Title: Z_jets
+  HistoName: NOSYS/jet3_GN2Score_Electron_basic_final
+  FillColor: 31
+  LineColor: 31
+  Regions: B_ENHANCED_PASS_GN2_J3
+
+Sample: diboson_GN2_J3
+  Type: SIGNAL
+  HistoFile: diboson
+  Title: diboson
+  HistoName: NOSYS/jet3_GN2Score_Electron_basic_final
+  FillColor: 21
+  LineColor: 21
+  Regions: B_ENHANCED_PASS_GN2_J3
+
+Sample: single_top_GN2_J3
+  Type: SIGNAL
+  HistoFile: single_top
+  Title: single_top
+  HistoName: NOSYS/jet3_GN2Score_Electron_basic_final
+  FillColor: 11
+  LineColor: 11
+  Regions: B_ENHANCED_PASS_GN2_J3
+
+##############################
+# GN2_J4
+##############################
+
+Sample: data_GN2_J4
+  Type: DATA
+  HistoFile: data
+  Title: Data
+  HistoName: NOSYS/jet4_GN2Score_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_GN2_J4
+
+Sample: ttbar_GN2_J4
+  Type: SIGNAL
+  HistoFile: ttbar
+  Title: ttbar
+  HistoName: NOSYS/jet4_GN2Score_Electron_basic_final
+  FillColor: 51
+  LineColor: 51
+  Regions: B_ENHANCED_PASS_GN2_J4
+
+Sample: W_jets_GN2_J4
+  Type: SIGNAL
+  HistoFile: W_jets
+  Title: W_jets
+  HistoName: NOSYS/jet4_GN2Score_Electron_basic_final
+  FillColor: 41
+  LineColor: 41
+  Regions: B_ENHANCED_PASS_GN2_J4
+
+Sample: Z_jets_GN2_J4
+  Type: SIGNAL
+  HistoFile: Z_jets
+  Title: Z_jets
+  HistoName: NOSYS/jet4_GN2Score_Electron_basic_final
+  FillColor: 31
+  LineColor: 31
+  Regions: B_ENHANCED_PASS_GN2_J4
+
+Sample: diboson_GN2_J4
+  Type: SIGNAL
+  HistoFile: diboson
+  Title: diboson
+  HistoName: NOSYS/jet4_GN2Score_Electron_basic_final
+  FillColor: 21
+  LineColor: 21
+  Regions: B_ENHANCED_PASS_GN2_J4
+
+Sample: single_top_GN2_J4
+  Type: SIGNAL
+  HistoFile: single_top
+  Title: single_top
+  HistoName: NOSYS/jet4_GN2Score_Electron_basic_final
+  FillColor: 11
+  LineColor: 11
+  Regions: B_ENHANCED_PASS_GN2_J4
+
+
+###################
+#   Norm Factor   #
+###################   
+
+###################
+#      b-jets     #
+###################   
+
+NormFactor: SFb
+  Nominal: 1.0
+  Min: 0
+  Max: 3
+  Samples: ttbar_SV_TOPLEP, ttbar_SV_TOPHAD, ttbar_SV_W1, ttbar_SV_W2, ttbar_EL_PT, ttbar_EL_MT, ttbar_KLF_LLH, ttbar_MET, ttbar_GN2_J1, ttbar_GN2_J2, ttbar_GN2_J3, ttbar_GN2_J4
+  Constant: True
+  Exclude: B_ENHANCED_PASS_SV_TOPLEP, B_ENHANCED_PASS_SV_W1, B_ENHANCED_PASS_SV_W2, B_ENHANCED_PASS_EL_PT, B_ENHANCED_PASS_EL_MT, B_ENHANCED_PASS_KLF_LLH, B_ENHANCED_PASS_MET, B_ENHANCED_PASS_GN2_J1, B_ENHANCED_PASS_GN2_J2, B_ENHANCED_PASS_GN2_J3, B_ENHANCED_PASS_GN2_J4
