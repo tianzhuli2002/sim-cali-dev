@@ -148,19 +148,19 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   LOG(INFO) << "Adding variable: el1_idSF_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "el1_idSF_NOSYS",
-                                         CommonVariables::leptonSFAtPtIndex<double, float>(0,1.0),
+                                         CommonVariables::leptonSFAtPtIndex<float, float>(0,1.0),
                                          {"el_id_effSF_tight_NOSYS", "el_ptOrderIndex_NOSYS"});
 
   LOG(INFO) << "Adding variable: el1_recoSF_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "el1_recoSF_NOSYS",
-                                         CommonVariables::leptonSFAtPtIndex<double, float>(0,1.0),
+                                         CommonVariables::leptonSFAtPtIndex<float, float>(0,1.0),
                                          {"el_reco_effSF_tight_NOSYS", "el_ptOrderIndex_NOSYS"});
 
   LOG(INFO) << "Adding variable: el1_isolSF_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "el1_isolSF_NOSYS",
-                                         CommonVariables::leptonSFAtPtIndex<double, float>(0,1.0),
+                                         CommonVariables::leptonSFAtPtIndex<float, float>(0,1.0),
                                          {"el_isol_effSF_tight_NOSYS", "el_ptOrderIndex_NOSYS"});   
   }                                   
 
@@ -192,14 +192,20 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   LOG(INFO) << "Adding variable: mu1_recoSF_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "mu1_recoSF_NOSYS",
-                                         CommonVariables::leptonSFAtPtIndex<double, float>(0,1.0),
+                                         CommonVariables::leptonSFAtPtIndex<float, float>(0,1.0),
                                          {"mu_reco_effSF_tight_NOSYS", "mu_ptOrderIndex_NOSYS"});
 
   LOG(INFO) << "Adding variable: mu1_isolSF_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "mu1_isolSF_NOSYS",
-                                         CommonVariables::leptonSFAtPtIndex<double, float>(0,1.0),
+                                         CommonVariables::leptonSFAtPtIndex<float, float>(0,1.0),
                                          {"mu_isol_effSF_tight_NOSYS", "mu_ptOrderIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variable: mu1_ttvaSF_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "mu1_ttvaSF_NOSYS",
+                                         CommonVariables::leptonSFAtPtIndex<float, float>(0,1.0),
+                                         {"mu_TTVA_effSF_tight_NOSYS", "mu_ptOrderIndex_NOSYS"});
   }
 
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -342,19 +348,19 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   LOG(INFO) << "Adding variable: Electron_pass_transverseMass_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "Electron_pass_transverseMass_NOSYS",
-                                         ElectronSelection::transverseMass40,
+                                         ElectronSelection::transverseMass,
                                          {"el_transMass_NOSYS", "el_ptOrderIndex_NOSYS"});
 
   LOG(INFO) << "Adding variable: Electron_pass_pt_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "Electron_pass_pt_NOSYS",
-                                         ElectronSelection::electronPt30,
+                                         ElectronSelection::electronPt,
                                          {"el_pt_NOSYS", "el_ptOrderIndex_NOSYS"});
 
   LOG(INFO) << "Adding variable: Electron_pass_met_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "Electron_pass_met_NOSYS",
-                                         ElectronSelection::met20,
+                                         ElectronSelection::met,
                                          {"met_met_NOSYS"});
   
   LOG(INFO) << "Adding variable: Electron_pass_klf_NOSYS\n";
@@ -423,35 +429,35 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   ////////////////////////////////////////////////////////////// Define the muon selection cuts ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-  LOG(INFO) << "Adding variabMuon_pass_triggers_NOSYS\n";
+  LOG(INFO) << "Adding variable: Muon_pass_triggers_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "Muon_pass_triggers_NOSYS",
                                          MuonSelection::triggers,
                                          {"trigPassed_HLT_mu24_ivarmedium_L1MU14FCH", "trigPassed_HLT_mu50_L1MU14FCH",
                                          "trigPassed_HLT_mu50","trigPassed_HLT_mu26_ivarmedium"});
 
-  LOG(INFO) << "Adding variabMuon_pass_basic_NOSYS\n";
+  LOG(INFO) << "Adding variable: Muon_pass_basic_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "Muon_pass_basic_NOSYS",
                                          MuonSelection::basic,
                                          {"pass_mujets_NOSYS", "nMuons_tight_NOSYS","nJets_good_NOSYS","Muon_pass_triggers_NOSYS","globalTriggerMatch_NOSYS"});
 
-  LOG(INFO) << "Adding variabMuon_pass_transverseMass_NOSYS\n";
+  LOG(INFO) << "Adding variable: Muon_pass_transverseMass_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "Muon_pass_transverseMass_NOSYS",
-                                         MuonSelection::transverseMass40,
+                                         MuonSelection::transverseMass,
                                          {"mu_transMass_NOSYS", "mu_ptOrderIndex_NOSYS"});
 
-  LOG(INFO) << "Adding variabMuon_pass_pt_NOSYS\n";
+  LOG(INFO) << "Adding variable: Muon_pass_pt_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "Muon_pass_pt_NOSYS",
-                                         MuonSelection::muonPt30,
+                                         MuonSelection::muonPt,
                                          {"mu_pt_NOSYS", "mu_ptOrderIndex_NOSYS"});
 
-  LOG(INFO) << "Adding variabMuon_pass_met_NOSYS\n";
+  LOG(INFO) << "Adding variable: Muon_pass_met_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "Muon_pass_met_NOSYS",
-                                         MuonSelection::met20,
+                                         MuonSelection::met,
                                          {"met_met_NOSYS"});
   
   LOG(INFO) << "Adding variable: Muon_pass_klf_NOSYS\n";

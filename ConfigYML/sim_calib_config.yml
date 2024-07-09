@@ -5,15 +5,14 @@ general:
   output_path_histograms: "/home/dbaronmo/Work/results"
   output_path_ntuples: "./home/dbaronmo/Work/results"
   default_sumweights: "NOSYS"
-  default_event_weights: "weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot * el1_idSF_NOSYS * el1_recoSF_NOSYS * el1_isolSF_NOSYS * mu1_recoSF_NOSYS * mu1_isolSF_NOSYS"
-  default_reco_tree_name: "reco"
+  default_event_weights: "weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot * weight_leptonSF_tight_NOSYS"
   xsection_files: ["../data/XSection-MC21-13p6TeV.data","../data/XSection-MC16-13TeV.data"]
   custom_frame_name: "MyFrame"
   automatic_systematics: False
   nominal_only: True
   #use_region_subfolders: True
   create_tlorentz_vectors_for: ["jet", "el", "mu"]
-  number_of_cpus: 30
+  number_of_cpus: 8
   config_define_after_custom_class : True
   define_custom_columns:    
     - name: "number_of_jets_NOSYS"
@@ -402,21 +401,93 @@ regions:
           min: 0
           max: 10
           number_of_bins: 10
+      
+      # SFs
+      - name: "totalLepSF"
+        title : "Total Lep SF; Total Lep SF; Events"
+        definition: "weight_leptonSF_tight_NOSYS"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+      - name: "recoSF"
+        title : "Reconstruction SF; Reco SF; Events"
+        definition: "el1_recoSF_NOSYS"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+      - name: "idSF"
+        title : "Identification SF; ID SF; Events"
+        definition: "el1_idSF_NOSYS"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+      - name: "isolSF"
+        title : "Isolation SF; Iso SF; Events"
+        definition: "el1_isolSF_NOSYS"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+      - name: "beamspotSF"
+        title : "Beamspot SF; Beamspot SF; Events"
+        definition: "weight_beamspot"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+      - name: "pileupSF"
+        title : "Pileup SF; Pileup SF; Events"
+        definition: "weight_pileup_NOSYS"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+      - name: "jvtSF"
+        title : "Jvt SF; Jvt SF; Events"
+        definition: "weight_jvt_effSF_NOSYS"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+      - name: "triggerSF"
+        title : "Trigger SF; Trigger SF; Events"
+        definition: "globalTriggerEffSF_NOSYS"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+      
+      
 
   - name: "Electron_basic_mtl"
-    selection: "Electron_pass_basic_NOSYS && Electron_pass_met_NOSYS"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_met_NOSYS && Electron_pass_pt_NOSYS"
     variables: *variables_electron
 
   - name: "Electron_basic_met"
-    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_pt_NOSYS"
+    variables: *variables_electron
+
+  - name: "Electron_basic_ptl"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS"
     variables: *variables_electron
 
   - name: "Electron_basic_klf"
-    selection: "Electron_pass_basic_NOSYS && Electron_pass_met_NOSYS &&Electron_pass_transverseMass_NOSYS && Electron_pass_klf_NOSYS"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_met_NOSYS &&Electron_pass_transverseMass_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_pt_NOSYS"
     variables: *variables_electron
 
   - name: "Electron_basic_final"
-    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS"        
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_pt_NOSYS"        
     variables: &final_selec_variables
       - *variables_electron
       - name: nJets
@@ -625,7 +696,7 @@ regions:
 #  //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
   - name: "Electron_basic_final_A"
-    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_bleptag_NOSYS"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_bleptag_NOSYS && Electron_pass_pt_NOSYS"
     variables: *final_selec_variables
     histograms_2d: &2d_variables
       - x: "jet_topHad_SV_mass"
@@ -638,7 +709,7 @@ regions:
         y: "jet_W2_pt"
 
   - name: "Electron_basic_final_B"
-    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_bhadtag_NOSYS"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_bhadtag_NOSYS && Electron_pass_pt_NOSYS"
     variables: *final_selec_variables
     histograms_2d: *2d_variables
 
@@ -1236,35 +1307,105 @@ regions:
           min: 0
           max: 10
           number_of_bins: 10
+      
+      # SFs
+      - name: "totalLepSF"
+        title : "Total Lep SF; Total Lep SF; Events"
+        definition: "weight_leptonSF_tight_NOSYS"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+      - name: "recoSF"
+        title : "Reconstruction SF; Reco SF; Events"
+        definition: "mu1_recoSF_NOSYS"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+      - name: "ttvaSF"
+        title : "TTVA SF; TTVA SF; Events"
+        definition: "mu1_ttvaSF_NOSYS"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+      - name: "isolSF"
+        title : "Isolation SF; Iso SF; Events"
+        definition: "mu1_isolSF_NOSYS"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+      - name: "beamspotSF"
+        title : "Beamspot SF; Beamspot SF; Events"
+        definition: "weight_beamspot"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+      - name: "pileupSF"
+        title : "Pileup SF; Pileup SF; Events"
+        definition: "weight_pileup_NOSYS"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+      - name: "jvtSF"
+        title : "Jvt SF; Jvt SF; Events"
+        definition: "weight_jvt_effSF_NOSYS"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+      - name: "triggerSF"
+        title : "Trigger SF; Trigger SF; Events"
+        definition: "globalTriggerEffSF_NOSYS"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
 
   - name: "Muon_basic_final_mtl"
-    selection: "Muon_pass_basic_NOSYS && Muon_pass_met_NOSYS"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_met_NOSYS && Muon_pass_pt_NOSYS"
     variables: *variables_muon
 
   - name: "Muon_basic_final_met"
-    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_pt_NOSYS"
+    variables: *variables_muon
+
+  - name: "Muon_basic_final_ptl"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS"
     variables: *variables_muon
 
   - name: "Muon_basic_final_klf"
-    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS && Muon_pass_pt_NOSYS"
     variables: *variables_muon
 
   - name: "Muon_basic_final"
-    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_pt_NOSYS"
     histograms_2d: *2d_variables
     variables: 
       - *variables_muon
       - *final_selec_variables
 
   - name: "Muon_basic_final_A"
-    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_bleptag_NOSYS && Muon_pass_bhadtag_NOSYS"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_bleptag_NOSYS && Muon_pass_bhadtag_NOSYS && Muon_pass_pt_NOSYS"
     histograms_2d: *2d_variables
     variables: 
       - *variables_muon
       - *final_selec_variables
 
   - name: "Muon_basic_final_B"
-    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS  && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS  && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS && Muon_pass_pt_NOSYS"
     histograms_2d: *2d_variables
     variables: 
       - *variables_muon
@@ -2719,6 +2860,15 @@ samples:
      - jet_topLep_Flavour
      - jet_W1_Flavour
      - jet_W2_Flavour
+     - totalLepSF
+     - recoSF
+     - idSF
+     - ttvaSF
+     - isolSF
+     - triggerSF
+     - jvtSF
+     - pileupSF
+     - beamspotSF
     exclude_regions: &mcOnlyRegions
      - Electron_basic_final_B_passWP*_*
      - Electron_basic_final_B_failWP*_*
@@ -2781,8 +2931,28 @@ samples:
     campaigns: ["mc20a"]
     simulation_type: "fullsim"
   # single top
-  - name: "single_top"
-    dsids: [601352,601355,410644,410645,410658,410659]
+  - name: "single_top_1"
+    dsids: [601352]
+    campaigns: ["mc20a","mc20d","mc20e"]
+    simulation_type: "fullsim"
+  - name: "single_top_2"
+    dsids: [601355]
+    campaigns: ["mc20a","mc20d","mc20e"]
+    simulation_type: "fullsim"
+  - name: "single_top_3"
+    dsids: [410644]
+    campaigns: ["mc20a","mc20d","mc20e"]
+    simulation_type: "fullsim"
+  - name: "single_top_4"
+    dsids: [410645]
+    campaigns: ["mc20a","mc20d","mc20e"]
+    simulation_type: "fullsim"
+  - name: "single_top_5"
+    dsids: [410658]
+    campaigns: ["mc20a","mc20d","mc20e"]
+    simulation_type: "fullsim"
+  - name: "single_top_6"
+    dsids: [410659]
     campaigns: ["mc20a","mc20d","mc20e"]
     simulation_type: "fullsim"
   # W->enu + jets
@@ -2837,6 +3007,6 @@ samples:
     simulation_type: "fullsim"
   # mc test
   - name: "mc_test"
-    dsids: [701125]
-    campaigns: ["mc20e"]
+    dsids: [410658]
+    campaigns: ["mc20d"]
     simulation_type: "fullsim"

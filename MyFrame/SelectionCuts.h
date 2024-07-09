@@ -67,19 +67,19 @@ namespace ElectronSelection {
     }
 
     // Transverse mass cut
-    bool transverseMass40(const std::vector<float>& transverseMassVec,const std::vector<std::size_t>& ptIndex){
+    bool transverseMass(const std::vector<float>& transverseMassVec,const std::vector<std::size_t>& ptIndex){
         if (ptIndex.size() == 0) return false;
-        return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],30);
+        return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],40);
     }
 
     // Electron pT cut
-    bool electronPt30(const std::vector<float>& ptVec,const std::vector<std::size_t>& ptIndex){
+    bool electronPt(const std::vector<float>& ptVec,const std::vector<std::size_t>& ptIndex){
         if (ptIndex.size() == 0) return false;
-        return CommonCuts::greaterThan(ptVec,ptIndex[0],30000);
+        return CommonCuts::greaterThan(ptVec,ptIndex[0],45000);
     }
 
     // MET cut
-    bool met20(const float met){ return met > 20000; }
+    bool met(const float met){ return met > 20000; }
 
     // Pass a certain KLFitterScore
     bool klfitterLH(const std::vector<float>& klfitterLH){
@@ -105,19 +105,19 @@ namespace MuonSelection {
     }
 
     // Transverse mass cut
-    bool transverseMass40(const std::vector<float>& transverseMassVec,const std::vector<std::size_t>& ptIndex){
+    bool transverseMass(const std::vector<float>& transverseMassVec,const std::vector<std::size_t>& ptIndex){
         if (ptIndex.size() == 0) return false;
-        return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],30);
+        return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],40);
     }
 
     // Muon pT cut
-    bool muonPt30(const std::vector<float>& ptVec,const std::vector<std::size_t>& ptIndex){
+    bool muonPt(const std::vector<float>& ptVec,const std::vector<std::size_t>& ptIndex){
         if (ptIndex.size() == 0) return false;
-        return CommonCuts::greaterThan(ptVec,ptIndex[0],30000);
+        return CommonCuts::greaterThan(ptVec,ptIndex[0],45000);
     }
 
     // MET cut
-    bool met20(const float met){ return met > 20000; }
+    bool met(const float met){ return met > 20000; }
 
     // Pass a certain KLFitterScore
     bool klfitterLH(const std::vector<float>& klfitterLH){
