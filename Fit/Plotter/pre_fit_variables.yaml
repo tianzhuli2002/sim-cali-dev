@@ -1,0 +1,51 @@
+Job: SIM_CAL_PREFIT_TOTAL_KLFCUT_3JETCUT_2018
+  CmeLabel: 13 TeV
+  LumiLabel: 140 fb^{-1}
+  POI: SFttbar
+  ReadFrom: HIST
+  HistoPath: ../../results
+  DebugLevel: 1
+  SystControlPlots: TRUE
+  UseGammaPulls: TRUE
+  Label: "GN2v01 {WP}% OP"
+  MCstatThreshold: 0.0
+  SystErrorBars: TRUE
+  RatioYmax: 1.2
+  RatioYmin: 0.8
+  HistoChecks: NOCRASH
+  SuppressNegativeBinWarnings: TRUE
+  SystCategoryTables: TRUE
+  RankingMaxNP: 20
+  RankingPOIName: SF
+  DoTables: TRUE
+  ImageFormat: png
+  CorrelationThreshold: 0.20
+  PlotOptions: CHI2
+  OutputDir: TRexResults
+  SystPruningNorm: 0.005
+  SystPruningShape: 0.005
+  #LegendNColumns: 1
+
+Fit: SIMCALIB
+  FitType: SPLUSB
+  FitBlind: FALSE
+  FitRegion: CRSR
+  UseMinos: ALL
+
+##############      
+#  Regions    #
+##############      
+
+INCLUDE: Regions.txt
+
+##############################
+#  Samples  #
+##############################
+
+INCLUDE: Variables.txt
+
+###################
+#   Norm Factor   #
+###################   
+
+INCLUDE: NormFactors.txt

@@ -1,7 +1,7 @@
 general:
   debug_level: INFO
-  input_filelist_path: "../../metadatav2.0.0/filelist.txt"
-  input_sumweights_path: "../../metadatav2.0.0/sum_of_weights.txt"
+  input_filelist_path: "../../metadata/filelist.txt"
+  input_sumweights_path: "../../metadata/sum_of_weights.txt"
   output_path_histograms: "/home/dbaronmo/Work/results"
   output_path_ntuples: "/home/dbaronmo/Work/results"
   default_sumweights: "NOSYS"

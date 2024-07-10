@@ -1,8 +1,10 @@
 build/*
 install/*
-*/__pycache__/*
+**/__pycache__/**
 *.pdf
 *.root
 *.venv
 *.asetup*
 *trex_output/
+Fit/TRexResults
+Fit/Plotter/*.txt
