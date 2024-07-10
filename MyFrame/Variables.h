@@ -52,6 +52,14 @@ namespace CommonVariables{
         return DefineHelpers::numberOfObjects(ptVec,25000,selected1,selected2);
     }
 
+    int nBJets(const std::vector<std::size_t>& ptIndices , const std::vector<char>& bTagDecisions){
+        int nBJets{0};
+        for (std::size_t index : ptIndices){
+            if (bTagDecisions.at(index)) nBJets++;
+        }
+        return nBJets;
+    }
+
     std::vector<std::size_t> indexPtOrderedGoodOneSelec(const std::vector<float>& ptVec,
                                         const std::vector<char>& selection){
         return DefineHelpers::sortedPassedIndices(ptVec,selection);

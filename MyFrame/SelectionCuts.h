@@ -16,6 +16,16 @@ void printVector(const std::vector<T>& vec, std::string name = ""){
 
 // This functions are used frequently in the selection cuts
 namespace CommonCuts {
+    // Functions to check if a certain variable is equal/greater to a cut value (T)
+    template <typename T, int cut>
+    bool isEqual(T variable){
+        return variable == cut;
+    }
+    template <typename T, int cut>
+    bool isGreater(T variable){
+        return variable > cut;
+    }
+
     // Function to see if certain vector variable is greater than a value.
     bool greaterThan(const std::vector<float>& vec, std::size_t index, float value){
         return vec[index] > value;
@@ -47,6 +57,21 @@ namespace CommonCuts {
     bool bFlavour(int jetFlavour){
         return jetFlavour == 5;
     }
+
+    // MET cut
+    bool met(const float met){ return met > 30000; }
+
+    // Transverse mass cut
+    bool transverseMass(const std::vector<float>& transverseMassVec,const std::vector<std::size_t>& ptIndex){
+        if (ptIndex.size() == 0) return false;
+        return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],40);
+    }
+
+    // Pass a certain KLFitterScore
+    bool klfitterLH(const std::vector<float>& klfitterLH){
+        if (klfitterLH.size()==0) return false;
+        return CommonCuts::greaterThan(klfitterLH,0,-53);
+    }
 }
 
 
@@ -66,25 +91,10 @@ namespace ElectronSelection {
         return nTupleFlag && numberOfElectrons == 1 && triggered && triggerMatched && numberOfJets == 4;
     }
 
-    // Transverse mass cut
-    bool transverseMass(const std::vector<float>& transverseMassVec,const std::vector<std::size_t>& ptIndex){
-        if (ptIndex.size() == 0) return false;
-        return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],40);
-    }
-
     // Electron pT cut
     bool electronPt(const std::vector<float>& ptVec,const std::vector<std::size_t>& ptIndex){
         if (ptIndex.size() == 0) return false;
-        return CommonCuts::greaterThan(ptVec,ptIndex[0],45000);
-    }
-
-    // MET cut
-    bool met(const float met){ return met > 20000; }
-
-    // Pass a certain KLFitterScore
-    bool klfitterLH(const std::vector<float>& klfitterLH){
-        if (klfitterLH.size()==0) return false;
-        return CommonCuts::greaterThan(klfitterLH,0,-53);
+        return CommonCuts::greaterThan(ptVec,ptIndex[0], 30000);
     }
 }
 
@@ -104,25 +114,10 @@ namespace MuonSelection {
         return nTupleFlag && numberOfMuons == 1 && triggered && triggerMatched && numberOfJets == 4;
     }
 
-    // Transverse mass cut
-    bool transverseMass(const std::vector<float>& transverseMassVec,const std::vector<std::size_t>& ptIndex){
-        if (ptIndex.size() == 0) return false;
-        return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],40);
-    }
-
     // Muon pT cut
     bool muonPt(const std::vector<float>& ptVec,const std::vector<std::size_t>& ptIndex){
         if (ptIndex.size() == 0) return false;
-        return CommonCuts::greaterThan(ptVec,ptIndex[0],45000);
-    }
-
-    // MET cut
-    bool met(const float met){ return met > 20000; }
-
-    // Pass a certain KLFitterScore
-    bool klfitterLH(const std::vector<float>& klfitterLH){
-        if (klfitterLH.size()==0) return false;
-        return CommonCuts::greaterThan(klfitterLH,0,-53);
+        return CommonCuts::greaterThan(ptVec,ptIndex[0], 30000);
     }
 
     bool bothLightJetsTagged(const std::vector<char>& algorithm, int indexJet1, int indexJet2){

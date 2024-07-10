@@ -326,7 +326,40 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          "three_jet_Mass_NOSYS",
                                          CommonVariables::threeJetMass,
                                          {"jet_TLV_NOSYS","mu_TLV_NOSYS","el_TLV_NOSYS","pass_mujets_NOSYS","pass_ejets_NOSYS"});
+
+  LOG(INFO) << "Adding variable: nJets_bTagDl1d77_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "nJets_bTagDl1d77_NOSYS",
+                                         CommonVariables::nBJets,
+                                         {"jets_ptOrderIndex_NOSYS", "jet_DL1dv01_FixedCutBEff_77_select"});
                                 
+  //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+  ////////////////////////////////////////////////////////////// Define the common selection cuts ////////////////////////////////////////////////////
+  //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+  LOG(INFO) << "Adding variable: Common_pass_3jet_mass_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Common_pass_3jet_mass_NOSYS",
+                                         CommonCuts::isGreater<float,120>,
+                                          {"three_jet_Mass_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Common_pass_met_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Common_pass_met_NOSYS",
+                                         CommonCuts::met,
+                                         {"met_met_NOSYS"});
+  
+  LOG(INFO) << "Adding variable: Common_pass_klf_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Common_pass_klf_NOSYS",
+                                         CommonCuts::klfitterLH,
+                                         {"klfitter_logLikelihood_NOSYS"});
+
+    LOG(INFO) << "Adding variable: Common_pass_nbjets_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Common_pass_nbjets_NOSYS",
+                                         CommonCuts::isEqual<int,2>,
+                                          {"nJets_bTagDl1d77_NOSYS"});
         
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Define the electron selection cuts ////////////////////////////////////////////////////
@@ -348,7 +381,7 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   LOG(INFO) << "Adding variable: Electron_pass_transverseMass_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "Electron_pass_transverseMass_NOSYS",
-                                         ElectronSelection::transverseMass,
+                                         CommonCuts::transverseMass,
                                          {"el_transMass_NOSYS", "el_ptOrderIndex_NOSYS"});
 
   LOG(INFO) << "Adding variable: Electron_pass_pt_NOSYS\n";
@@ -356,18 +389,6 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          "Electron_pass_pt_NOSYS",
                                          ElectronSelection::electronPt,
                                          {"el_pt_NOSYS", "el_ptOrderIndex_NOSYS"});
-
-  LOG(INFO) << "Adding variable: Electron_pass_met_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Electron_pass_met_NOSYS",
-                                         ElectronSelection::met,
-                                         {"met_met_NOSYS"});
-  
-  LOG(INFO) << "Adding variable: Electron_pass_klf_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Electron_pass_klf_NOSYS",
-                                         ElectronSelection::klfitterLH,
-                                         {"klfitter_logLikelihood_NOSYS"});
 
   LOG(INFO) << "Adding variable: Electron_pass_bleptag_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
@@ -445,7 +466,7 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   LOG(INFO) << "Adding variable: Muon_pass_transverseMass_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "Muon_pass_transverseMass_NOSYS",
-                                         MuonSelection::transverseMass,
+                                         CommonCuts::transverseMass,
                                          {"mu_transMass_NOSYS", "mu_ptOrderIndex_NOSYS"});
 
   LOG(INFO) << "Adding variable: Muon_pass_pt_NOSYS\n";
@@ -453,18 +474,6 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          "Muon_pass_pt_NOSYS",
                                          MuonSelection::muonPt,
                                          {"mu_pt_NOSYS", "mu_ptOrderIndex_NOSYS"});
-
-  LOG(INFO) << "Adding variable: Muon_pass_met_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_met_NOSYS",
-                                         MuonSelection::met,
-                                         {"met_met_NOSYS"});
-  
-  LOG(INFO) << "Adding variable: Muon_pass_klf_NOSYS\n";
-  mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_klf_NOSYS",
-                                         MuonSelection::klfitterLH,
-                                         {"klfitter_logLikelihood_NOSYS"});
 
   LOG(INFO) << "Adding variable: Muon_pass_bleptag_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
