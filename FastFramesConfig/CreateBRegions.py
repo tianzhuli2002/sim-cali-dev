@@ -20,7 +20,7 @@ flavourOfProbeJetDictionary = {
 }
 
 # Define a type for a list of regions
-type ListOfRegions = list[Region]
+ListOfRegions = list[Region]
 
 def splitByTaggingDecision(regions : ListOfRegions, tagDecisionDict : dict):
     resultRegions = []
@@ -43,7 +43,7 @@ def splitByFlavour(regions : ListOfRegions, flavourDict : dict):
 if __name__ == '__main__':
     # Create the base region
     baseSelectionName = 'Electron_basic_final_B'
-    baseSelection = 'Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS'
+    baseSelection = 'Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_pt_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS'
     TwoDHistogramAnchor = '*2d_variables'
     OneDHistogramAnchor = ['*fit_variables']
 

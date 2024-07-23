@@ -8,26 +8,26 @@ class MyDumper(yaml.Dumper):
 
 # Define a region object
 class Region:
-    def __init__(self,name,selectionString,histograms2D_anchor,variables_list):
+    def __init__(self,name,selectionString, histograms2D_anchor='' ,histograms3D_anchor='' ,variables_list=[]):
         self.name = name
         self.selectionString = selectionString
         self.histograms2D_anchor = histograms2D_anchor
+        self.histograms3D_anchor = histograms3D_anchor
         self.variables_list = variables_list
 
     def toDict(self):
-        if self.histograms2D_anchor != '':
-            return {
-                'name': self.name,
-                'selection': self.selectionString,
-                'histograms_2d': self.histograms2D_anchor,
-                'variables': self.variables_list
-            }
-        else:
-            return {
-                'name': self.name,
-                'selection': self.selectionString,
-                'variables': self.variables_list
-            }
+        outputDic = {
+            'name': self.name,
+            'selection': self.selectionString,
+            'histograms_2d': self.histograms2D_anchor,
+            'histograms_3d': self.histograms3D_anchor,
+            'variables': self.variables_list
+        }
+        if self.histograms2D_anchor == '':
+            outputDic.pop('histograms_2d')
+        if self.histograms3D_anchor == '':
+            outputDic.pop('histograms_3d')
+        return outputDic
     
 # This dictionary contains the mapping between the name of the region and the variable used to indicate the number of b-tags.
 # Like: {'2bTWP65' : 'Muon_pass_2bT_WP65_NOSYS'}
@@ -72,13 +72,13 @@ flavourOfLightJetsDictionary = {
 }
 
 # Define a type for a list of regions
-type ListOfRegions = list[Region]
+ListOfRegions = list[Region]
 
 def splitByNumberOfBTags(regions : ListOfRegions, nBTagsDictionary : dict):
     resultRegions = []
     for region in regions: # Append to the name of the regions and the selection criteria defining each region
         for key,values in nBTagsDictionary.items():
-            newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,region.histograms2D_anchor,region.variables_list)
+            newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
             resultRegions.append(newRegion)
 
     return resultRegions
@@ -101,14 +101,14 @@ def splitByFlavourOfJets(regions : ListOfRegions, nBTagsDictionary : dict):
         # We have to match the 2-tags or 0-tag cases with the first seven dict entries
         if is2Tag or is0Tag:
             for key,values in zeroOrTwoTagDict.items():
-                newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,region.histograms2D_anchor,region.variables_list)
+                newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
                 resultRegions.append(newRegion)
         # We have to match the 1-tag cases with the last fourteen dict entries
         else:
             for key,values in oneTagDict.items():
                 # Extract WP from the region name
                 WPstring = region.name.split('_')[-1][-4:]+'_NOSYS'
-                newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values+WPstring,region.histograms2D_anchor,region.variables_list)
+                newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values+WPstring,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
                 resultRegions.append(newRegion)
 
     return resultRegions
@@ -143,7 +143,7 @@ def splitByTaggingAndFlavour(regions : ListOfRegions, tagDecisionDict : dict, fl
                     continue
                 else :
                     # key[2:] to remove the 'W1' or 'W2' from the key and avoid redundancy
-                    newRegion = Region(region.name+'_'+key[2:]+'_'+key2,region.selectionString+' && '+values+' && '+values2,region.histograms2D_anchor,region.variables_list)
+                    newRegion = Region(region.name+'_'+key[2:]+'_'+key2,region.selectionString+' && '+values+' && '+values2,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
                     resultRegions.append(newRegion)
 
     return resultRegions
@@ -151,12 +151,13 @@ def splitByTaggingAndFlavour(regions : ListOfRegions, tagDecisionDict : dict, fl
 if __name__ == '__main__':
     # Create the base region
     baseSelectionName = 'Muon_basic_final_B'
-    baseSelection = 'Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_met_NOSYS && Muon_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS'
+    baseSelection = 'Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS'
     TwoDHistogramAnchor = '*2d_variables'
+    ThreeDHistogramAnchor = '*3d_variables'
     OneDHistogramAnchor = ['*fit_variablesLC']
 
-    baseRegion = Region(baseSelectionName,baseSelection,TwoDHistogramAnchor,OneDHistogramAnchor)
-    # Create a list with the base region, this is expected by the next function.
+    baseRegion = Region(baseSelectionName,baseSelection,histograms2D_anchor=TwoDHistogramAnchor,histograms3D_anchor=ThreeDHistogramAnchor,variables_list=['*fit_variablesLC'])
+    # Create a list with the base region, since this is expected by the next function.
     baseRegionList = [baseRegion]
     # Split the base region by the number of b-tags
     outputRegionsByNtags = splitByNumberOfBTags(baseRegionList,numberOfBTagsDictionary)
@@ -164,7 +165,7 @@ if __name__ == '__main__':
     outputRegions = splitByFlavourOfJets(outputRegionsByNtags,flavourOfLightJetsDictionary)
 
     # Create efficiency regions
-    baseEffRegion = Region(baseSelectionName,baseSelection,'',['*eff_variablesLC'])
+    baseEffRegion = Region(baseSelectionName,baseSelection,variables_list=['*eff_variablesLC'])
     # Create a list with the base region, this is expected by the next function.
     baseEffRegionList = [baseEffRegion]
     # Split the efficiency regions

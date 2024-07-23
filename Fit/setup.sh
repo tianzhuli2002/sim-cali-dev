@@ -9,4 +9,4 @@ else
     source .venv/bin/activate
 fi
 
-asetup StatAnalysis,0.3,latest
+asetup StatAnalysis,0.4.0

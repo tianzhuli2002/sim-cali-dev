@@ -83,7 +83,7 @@ def get_mc_eff(flavour, which_jet, args):
     """computes MC efficiency for different flavours
     in the b-enhanced region and c/l-enhanced region
     separately"""
-    ttbar_mc_file = root.TFile.Open(f"{args.input_dir}/ttbar_2018.root", "READ")
+    ttbar_mc_file = root.TFile.Open(f"{args.input_dir}/ttbar.root", "READ")
 
     region_prefix = ""
     if "topLep" in which_jet:
@@ -108,7 +108,7 @@ def get_mc_eff(flavour, which_jet, args):
 def get_mc_eff_sim(flavour, args):
     """computes MC efficiency for different flavours
     considering both b-enhanced and c/l-enhanced regions"""
-    ttbar_mc_file = root.TFile.Open(f"{args.input_dir}/ttbar_2018.root", "READ")
+    ttbar_mc_file = root.TFile.Open(f"{args.input_dir}/ttbar.root", "READ")
 
     region_prefix = "topLep_pt_Electron_basic_final_B"
     pass_hist_b, fail_hist_b = get_pass_fail_histos(

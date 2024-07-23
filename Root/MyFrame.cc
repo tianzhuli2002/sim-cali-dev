@@ -5,6 +5,7 @@
 #include "MyFrame/Variables.h"
 
 ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
+                                              const std::shared_ptr<Sample>& /*sample*/,
                                               const UniqueSampleID& id) {
 
   // You can also use the UniqueSampleID object to apply a custom define
@@ -715,13 +716,15 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
 }
 
 ROOT::RDF::RNode MyFrame::defineVariablesNtuple(ROOT::RDF::RNode mainNode,
-                                                    const UniqueSampleID& /*id*/) {
-
+                                                    const std::shared_ptr<Sample>& sample,
+                                                    const UniqueSampleID& id) {
+  mainNode = this->defineVariables(mainNode, sample, id);
   return mainNode;
 }
 
 ROOT::RDF::RNode MyFrame::defineVariablesTruth(ROOT::RDF::RNode node,
                                                    const std::string& treeName,
+                                                   const std::shared_ptr<Sample>& /*sample*/,
                                                    const UniqueSampleID& /*sampleID*/) {
 
   if (treeName != "parton") return node; // do not do anything for other trees ("truth" = parton truth)

@@ -1,4 +1,4 @@
-Job: SIM_CAL_PREFIT_TOTAL_KLFCUT_3JETCUT_2018
+Job: SIM_CAL_PREFIT_TOTAL_FINAL_B
   CmeLabel: 13 TeV
   LumiLabel: 140 fb^{-1}
   POI: SFttbar
@@ -8,7 +8,7 @@ Job: SIM_CAL_PREFIT_TOTAL_KLFCUT_3JETCUT_2018
   SystControlPlots: TRUE
   UseGammaPulls: TRUE
   Label: "GN2v01 {WP}% OP"
-  MCstatThreshold: 0.0
+  MCstatThreshold: 0.05
   SystErrorBars: TRUE
   RatioYmax: 1.2
   RatioYmin: 0.8

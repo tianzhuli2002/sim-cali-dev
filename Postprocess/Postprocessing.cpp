@@ -1,11 +1,13 @@
 // This file contains the class that serves as the main entry point for the postprocessing of the analysis results.
 #include<string>
 #include<vector>
+#include<iostream>
+#include<map>
 
 #include"Postprocessing.h"
 
 void Postprocess::Draw(const std::string& inputFile, const std::string& histogramName){
-    std::string absolutePath = m_externalResultsDirectory + inputFile;
+    std::string absolutePath = m_outputsPath + inputFile;
     // Open the input file
     TFile* file = TFile::Open(absolutePath.c_str());
     if(!file){
@@ -14,7 +16,7 @@ void Postprocess::Draw(const std::string& inputFile, const std::string& histogra
     }
 
     // Get the histogram
-    std::string internalPath = m_internalResultsDirectory + histogramName;
+    std::string internalPath = m_inputsPath + histogramName;
     TH1D* histogram = dynamic_cast<TH1D*>(file->Get(internalPath.c_str()));
     if(!histogram){
         std::cerr << "Error: could not retrieve the histogram " << histogramName << " from the file " << absolutePath << std::endl;
@@ -30,9 +32,9 @@ void Postprocess::Draw(const std::string& inputFile, const std::string& histogra
 }
     
 void Postprocess::calculateFlavourFractions(const std::string& inputFile,const std::string& channelName,const std::vector<std::string>& jetNames){
-    std::string absolutePath = m_externalResultsDirectory + inputFile;
+    std::string absolutePath = m_outputsPath + inputFile;
     // STEP 1: Open the input file
-    TFile* file = TFile::Open(absolutePath.c_str());
+    TFile* file = TFile::Open(absolutePath.c_str(),"READ");
     if(!file){
         std::cerr << "Error: could not open the file " << inputFile << std::endl;
         return;
@@ -56,7 +58,7 @@ void Postprocess::calculateFlavourFractions(const std::string& inputFile,const s
     for(const auto& jetName : jetNames){
         // First calculate the total number of events for each jet
         std::string histogramName = jetName + "_SV_mass_" + channelName;
-        std::string internalPath = m_internalResultsDirectory + histogramName;
+        std::string internalPath = m_inputsPath + histogramName;
         TH1D* svMassHistogram = dynamic_cast<TH1D*>(file->Get(internalPath.c_str()));
         if (!svMassHistogram){
             std::cerr << "Error: could not retrieve the histogram " << internalPath << " from the file " << absolutePath << std::endl;
@@ -67,44 +69,144 @@ void Postprocess::calculateFlavourFractions(const std::string& inputFile,const s
         histogram->SetTitle(title.c_str());
 
         // Now calculate the number of events for each flavour
-        std::string histogram2DName = m_internalResultsDirectory + jetName + "_SV_mass_" + "vs_" + jetName +"_Flavour_" + channelName;
-        TH2D* svMass2D = dynamic_cast<TH2D*>(file->Get(histogram2DName.c_str()));
-        if(!svMass2D){
-            std::cerr << "Error: could not retrieve the histogram " << histogram2DName << " from the file " << absolutePath << std::endl;
+        std::string histogramFlavoursName = m_inputsPath + jetName +"_Flavour_" + channelName;
+        TH1D* histogramFlavour = dynamic_cast<TH1D*>(file->Get(histogramFlavoursName.c_str()));
+        if(!histogramFlavour){
+            std::cerr << "Error: could not retrieve the histogram " << histogramFlavoursName << " from the file " << absolutePath << std::endl;
             return;
         }
-        TH1D* projectionHistogram = nullptr;
         // Light jets
-        projectionHistogram = svMass2D->ProjectionX("light_flav",1,1);
-        double lightIntegral = projectionHistogram->Integral(1,-1);
+        double lightIntegral = histogramFlavour->GetBinContent(1);
         histogram->SetBinContent(index,100.0*lightIntegral/integral);
         index++;  
         // Charm jets
-        projectionHistogram = svMass2D->ProjectionX("charm_flav",5,5);
-        double charmIntegral = projectionHistogram->Integral(1,-1);
+        double charmIntegral = histogramFlavour->GetBinContent(5);
         histogram->SetBinContent(index,100.0*charmIntegral/integral);
         index++;  
         // Bottom jets
-        projectionHistogram = svMass2D->ProjectionX("bottom_flav",6,6);
-        double bottomIntegral = projectionHistogram->Integral(1,-1);
+        double bottomIntegral = histogramFlavour->GetBinContent(6);
         histogram->SetBinContent(index,100.0*bottomIntegral/integral);
         index++;     
     }
-        gDirectory = m_outputFile;
-        histogram->SetDirectory(m_outputFile);
-        m_outputFile->Write();
-        delete histogram;
+  
+    TFile* outputFile = new TFile("output.root", "UPDATE");
+    gDirectory = outputFile;
+    histogram->SetDirectory(outputFile);
+    outputFile->Write();
+    outputFile->Close(); // THIS DELETES ALL OBJECTS IN MEMORY!
+    file->Close();
+}
+
+void Postprocess::splitByPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile){
+    std::string absolutePath = m_outputsPath + inputFileName;
+    // STEP 1: Open the input file
+    TFile* file = TFile::Open(absolutePath.c_str());
+    if(!file){
+        std::cerr << "Error: could not open the file " << inputFileName << std::endl;
+        return;
+    }
+
+    using StrStrMap = std::map<std::string, std::string>;
+
+    // STEP 2: Get the relevant histograms and extract the name of the regions
+    file->cd("NOSYS");
+    TList* list = gDirectory->GetListOfKeys();
+    StrStrMap histogramNameRegionNameMap{};
+    for (TObject* hist : *list) {
+        std::string histName = hist->GetName();
+        if (histName.find(baseNameMultiDHistogram) != std::string::npos) {
+            std::string regionName = histName.substr(baseNameMultiDHistogram.size(),histName.size());
+            histogramNameRegionNameMap[histName] = regionName;
+        }
+    }
+
+    // Step3: Create the histogram split by pT. 
+    // Define the result histograms
+    std::vector<TH1D*> resultHistograms;
+    for (const auto& [histogramName,regionName] : histogramNameRegionNameMap){
+        TH2D* twoDHistogram = nullptr;
+        TH3D* threeDHistogram = nullptr;
+        // Try to get either a 2d or 3d histogram
+        gDirectory->GetObject(histogramName.c_str(),twoDHistogram);
+        gDirectory->GetObject(histogramName.c_str(),threeDHistogram);
+
+        // Check for weird behaviour
+        if(!twoDHistogram && !threeDHistogram){
+            std::cerr << "Error: histogram " << histogramName << " is not a 2D or 3D double histogram." << std::endl;
+            return;
+        }
+
+        if(twoDHistogram && threeDHistogram){
+            std::cerr << "Error: histogram " << histogramName << " is both a 2D and 3D double histogram." << std::endl;
+            return;
+        }
+
+        // Processing 2D histograms
+        // We assume that the variable that is going to be split by pT is the x-axis
+        if(!threeDHistogram) {
+            // 2D for the electron channel only
+            if (histogramName.find("Muon") != std::string::npos) continue;
+            std::cout << "Processing 2D histogram " << histogramName << std::endl;
+            // Check that the y-axis is sliced in 5 GeV bins originally.
+            int nBinsY = twoDHistogram->GetNbinsY();
+            float rangeY = twoDHistogram->GetYaxis()->GetXmax() - twoDHistogram->GetYaxis()->GetXmin();
+            if (5*nBinsY != int(rangeY)) {
+                std::cerr << "Error: the y-axis of the histogram " << histogramName << " is not sliced in one GeV bins." << std::endl;
+                return;
+            }
+            // Get the bin numbers for each pT value, this is expected by the projection function applied in the next step.
+            VecInt binNumbers{};
+            for (const auto& ptValue : ptValues){
+                int binNumber = twoDHistogram->GetYaxis()->FindBin(ptValue);
+                binNumbers.push_back(binNumber);
+            }
+
+            // Store the histograms by projecting the 2D histogram
+            for(std::size_t i{0}; i < binNumbers.size()-1; i++){
+                std::string resultHistogramName = "jet_topLep_SV_mass"+regionName+"_pt_"+std::to_string(int(ptValues[i]))+"_to_"+std::to_string(int(ptValues[i+1]));
+                std::cout << resultHistogramName << std::endl;
+                TH1D* histogram = twoDHistogram->ProjectionX(resultHistogramName.c_str(),binNumbers[i],binNumbers[i+1]);
+                resultHistograms.push_back(histogram);
+            }
+        }
+
+        // Processing 3D histograms
+        // We assume that the variable that is going to be split by pT is the x-axis
+        if(!twoDHistogram) {
+            // 3D for the muon channel only
+            if (histogramName.find("Electron") != std::string::npos) continue;
+            std::cout << "Processing 3D histogram " << histogramName << std::endl;
+            // TODO
+        }
+
+    }
+
+    // Finally, write the histograms to a file
+    if (writeToNewFile){
+        std::string outputFileName = inputFileName.substr(0,inputFileName.size()-5)+"_splitByPt.root";
+        TFile* outputFile = new TFile(outputFileName.c_str(), "UPDATE");
+        gDirectory = outputFile;
+        std::cout << "Number of final histograms" << resultHistograms.size() << std::endl;
+        for(auto histogram : resultHistograms) histogram->SetDirectory(outputFile);
+        outputFile->Write();
+        outputFile->Close(); // THIS DELETES ALL OBJECTS IN MEMORY!
+        file->Close();
+    }
+
 }
 
 int Postprocessing(){
     std::string resultsDirectory = "../../results/";
     Postprocess process{resultsDirectory};
-    std::vector<std::string> jetNames = {"jet_topLep","jet_topHad","jet_W1","jet_W2"};
-    std::vector<std::string> channels = {"Electron_basic_final_A","Electron_basic_final_B","Muon_basic_final_A","Muon_basic_final_B"};
-
-    for (const std::string& channelName : channels) process.calculateFlavourFractions("ttbar_2023.root",channelName,jetNames);
+    VecStr jetNames = {"jet_topLep","jet_topHad","jet_W1","jet_W2"};
+    VecStr channels = {"Electron_basic_final_A","Electron_basic_final_B","Muon_basic_final_A","Muon_basic_final_B"};
 
 
-    process.Draw("ttbar_2023.root", "jet_topLep_SV_mass_Electron_basic_final_A");
+    for (const std::string& channelName : channels) process.calculateFlavourFractions("mc_test.root",channelName,jetNames);
+
+    process.splitByPt("ttbar.root", "jet_topLep_SV_mass_vs_jet_topLep_pt", {25, 35, 45, 60, 80, 100, 150,1000}, true);
+
+    //process.Draw("ttbar_2023.root", "jet_topLep_SV_mass_Electron_basic_final_A");
+    std::cout<< "Finished!" << std::endl; 
     return 0;
 }

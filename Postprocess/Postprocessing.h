@@ -1,18 +1,22 @@
 // This file contains the class that serves as the main entry point for the postprocessing of the analysis results.
+#include<string>
+#include<vector>
+
+using VecStr = std::vector<std::string>;
+using VecFloat = std::vector<float>;
+using VecInt = std::vector<int>;
 
 class Postprocess {
     public:
-    Postprocess(std::string& extResultsDirectory) : m_externalResultsDirectory(extResultsDirectory) {
-        m_outputFile = new TFile("output.root", "RECREATE");
-    };
-    ~Postprocess() {m_outputFile->Close();};
+    Postprocess(std::string& outputPath) : m_outputsPath(outputPath) {};
+    ~Postprocess() {};
 
     // Methods to do postprocessing
     void Draw(const std::string& inputFile, const std::string& histogramName);
-    void calculateFlavourFractions(const std::string& inputFile,const std::string& channelName,const std::vector<std::string>& jetNames);
+    void calculateFlavourFractions(const std::string& inputFile,const std::string& channelName,const VecStr& jetNames);
+    void splitByPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile = true);
 
     private:
-    std::string m_externalResultsDirectory;
-    std::string m_internalResultsDirectory = "NOSYS/";
-    TFile* m_outputFile;
+    std::string m_outputsPath;
+    std::string m_inputsPath = "NOSYS/";
 };

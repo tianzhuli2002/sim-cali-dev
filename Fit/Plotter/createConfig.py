@@ -79,7 +79,7 @@ def printRegions(listOfRegions : list[dict]):
 
 if __name__ == "__main__":
     # General options
-    year = '2018'
+    year = ''
     if year!='':
         samples = setYear(year,samples)
 
