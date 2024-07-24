@@ -8,7 +8,7 @@ using VecInt = std::vector<int>;
 
 class Postprocess {
     public:
-    Postprocess(std::string& outputPath) : m_outputsPath(outputPath) {};
+    Postprocess(std::string& outputPath) : m_inputFilesPath(outputPath) {};
     ~Postprocess() {};
 
     // Methods to do postprocessing
@@ -17,6 +17,6 @@ class Postprocess {
     void splitByPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile = true);
 
     private:
-    std::string m_outputsPath;
-    std::string m_inputsPath = "NOSYS/";
+    std::string m_inputFilesPath;
+    std::string m_systematicName = "NOSYS/";
 };
