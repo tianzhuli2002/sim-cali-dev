@@ -10,8 +10,8 @@ Job: SIM_CAL_GN2{WP}
   Label: "GN2v01 {WP}% OP"
   MCstatThreshold: 0.0
   SystErrorBars: TRUE
-  RatioYmax: 1.10
-  RatioYmin: 0.90
+  RatioYmax: 1.20
+  RatioYmin: 0.80
   HistoChecks: NOCRASH
   SuppressNegativeBinWarnings: TRUE
   SystCategoryTables: TRUE
@@ -39,35 +39,35 @@ Region: B_ENHANCED_PASS
   Type: SIGNAL
   Label: b-enh. tagged
   VariableTitle: SV Mass [a.u.]
-  #Rebin: {Rebin}
+  Rebin: 4
 
 Region: B_ENHANCED_FAIL
   Type: SIGNAL
   Label: b-enh. anti-tagged
   VariableTitle: SV Mass [a.u.]
   LogScale: TRUE
-  #Rebin: {Rebin}
+  Rebin: 4
 
 Region: CL_ENHANCED_2B
   Type: SIGNAL
   Label: c/l-enh. 2 b-tagged
   VariableTitle: mean(SV Mass) [a.u.]
   LogScale: TRUE
-  #Rebin: {Rebin}
+  Rebin: 4
 
 Region: CL_ENHANCED_1B
   Type: SIGNAL
   Label: c/l-enh. 1 b-tagged
   VariableTitle: mean(SV Mass) [a.u.]
   LogScale: TRUE
-  #Rebin: {Rebin}
+  Rebin: 4
 
 Region: CL_ENHANCED_0B
   Type: SIGNAL
   Label: c/l-enh. 0 b-tagged
   VariableTitle: mean(SV Mass) [a.u.]
   LogScale: TRUE
-  #Rebin: {Rebin}
+  Rebin: 4
 
 
 ##############################
@@ -76,27 +76,28 @@ Region: CL_ENHANCED_0B
 
 Sample: b_jets_pass
   Type: SIGNAL
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: b-jets
   HistoName: NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_passWP{WP}_b
   FillColor: 41
   LineColor: 41
   Regions: B_ENHANCED_PASS
   #Smooth: TRUE
-
+  
 Sample: c_jets_pass
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: c-jets
   HistoName: NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_passWP{WP}_c
   FillColor: 38
   LineColor: 38
   Regions: B_ENHANCED_PASS
   #Smooth: TRUE
+  
 
 Sample: light_jets_pass
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: light-jets
   HistoNames: NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_passWP{WP}_l
   FillColor: 50
@@ -106,7 +107,7 @@ Sample: light_jets_pass
 
 Sample: data_jets_pass
   Type: DATA
-  HistoFile: ttbar_2018
+  HistoFiles: {data}
   Title: data
   HistoNames: NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_passWP{WP}
   Regions: B_ENHANCED_PASS
@@ -117,48 +118,48 @@ Sample: data_jets_pass
 
 Sample: b_jets_fail
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: b-jets
   HistoName: NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_failWP{WP}_b
   FillColor: 41
   LineColor: 41
   Regions: B_ENHANCED_FAIL
   #Smooth: TRUE
-
+  
 Sample: c_jets_fail
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: c-jets
   HistoName: NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_failWP{WP}_c
   FillColor: 38
   LineColor: 38
   Regions: B_ENHANCED_FAIL
   #Smooth: TRUE
-
+  
 Sample: light_jets_fail
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: light-jets
   HistoNames: NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_failWP{WP}_l
   FillColor: 50
   LineColor: 50
   Regions: B_ENHANCED_FAIL
   #Smooth: TRUE
-
+  
 Sample: data_jets_fail
   Type: DATA
-  HistoFile: ttbar_2018
+  HistoFiles: {data}
   Title: data
   HistoNames: NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_failWP{WP}
   Regions: B_ENHANCED_FAIL
-
+  
 ##############################
 #  Samples - C/L-ENHANCED 2B #
 ##############################
 
 Sample: clenh_2B_bb
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: bb
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}_bb
   FillColor: 41
@@ -168,7 +169,7 @@ Sample: clenh_2B_bb
   
 Sample: clenh_2B_cc
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: cc
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}_cc
   FillColor: 38
@@ -178,27 +179,27 @@ Sample: clenh_2B_cc
 
 Sample: clenh_2B_cb
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: cb
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}_cb
   FillColor: 30
   LineColor: 30
   Regions: CL_ENHANCED_2B
   #Smooth: TRUE
-
+  
 Sample: clenh_2B_bc
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: bc
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}_bc
   FillColor: 29
   LineColor: 29
   Regions: CL_ENHANCED_2B
   #Smooth: TRUE
-
+  
 Sample: clenh_2B_lb
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: lb
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}_lb
   FillColor: 30
@@ -208,17 +209,17 @@ Sample: clenh_2B_lb
 
 Sample: clenh_2B_bl
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: bl
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}_bl
   FillColor: 29
   LineColor: 29
   Regions: CL_ENHANCED_2B
   #Smooth: TRUE
-
+  
 Sample: clenh_2B_ll
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: ll
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}_ll
   FillColor: 45
@@ -228,7 +229,7 @@ Sample: clenh_2B_ll
 
 Sample: clenh_2B_lc
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: lc
   HistoName: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}_lc
   FillColor: 40
@@ -238,22 +239,22 @@ Sample: clenh_2B_lc
 
 Sample: clenh_2B_cl
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: cl
   HistoName: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}_cl
   FillColor: 39
   LineColor: 39
   Regions: CL_ENHANCED_2B
   #Smooth: TRUE
-
+  
 Sample: clenh_2B_data
   Type: DATA
-  HistoFile: ttbar_2018
+  HistoFiles: {data}
   Title: data
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}
   Regions: CL_ENHANCED_2B
   #Smooth: TRUE
-
+  
 ##############################
 ##############################
 #  Samples - C/L-ENHANCED 1B #
@@ -261,7 +262,7 @@ Sample: clenh_2B_data
 
 Sample: clenh_1B_bxb
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: bxb
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_bxb
   FillColor: 41
@@ -271,17 +272,17 @@ Sample: clenh_1B_bxb
   
 Sample: clenh_1B_cxc
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: cxc
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_cxc
   FillColor: 38
   LineColor: 38
   Regions: CL_ENHANCED_1B
   #Smooth: TRUE
-
+  
 Sample: clenh_1B_bbx
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: bbx
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_bbx
   FillColor: 41
@@ -291,7 +292,7 @@ Sample: clenh_1B_bbx
   
 Sample: clenh_1B_ccx
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: ccx
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_ccx
   FillColor: 38
@@ -301,7 +302,7 @@ Sample: clenh_1B_ccx
 
 Sample: clenh_1B_cxb
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: cxb
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_cxb
   FillColor: 30
@@ -311,27 +312,27 @@ Sample: clenh_1B_cxb
 
 Sample: clenh_1B_cbx
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: cbx
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_cbx
   FillColor: 30
   LineColor: 30
   Regions: CL_ENHANCED_1B
   #Smooth: TRUE
-
+  
 Sample: clenh_1B_bcx
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: bcx
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_bcx
   FillColor: 29
   LineColor: 29
   Regions: CL_ENHANCED_1B
   #Smooth: TRUE
-
+  
 Sample: clenh_1B_bxc
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: bxc
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_bxc
   FillColor: 29
@@ -341,27 +342,27 @@ Sample: clenh_1B_bxc
 
 Sample: clenh_1B_lxb
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: lxb
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_lxb
   FillColor: 30
   LineColor: 30
   Regions: CL_ENHANCED_1B
   #Smooth: TRUE
-
+  
 Sample: clenh_1B_lbx
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: lbx
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_lbx
   FillColor: 30
   LineColor: 30
   Regions: CL_ENHANCED_1B
   #Smooth: TRUE
-
+  
 Sample: clenh_1B_blx
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: blx
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_blx
   FillColor: 29
@@ -371,17 +372,17 @@ Sample: clenh_1B_blx
 
 Sample: clenh_1B_bxl
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: bxl
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_bxl
   FillColor: 29
   LineColor: 29
   Regions: CL_ENHANCED_1B
   #Smooth: TRUE
-
+  
 Sample: clenh_1B_lxl
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: lxl
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_lxl
   FillColor: 45
@@ -391,57 +392,57 @@ Sample: clenh_1B_lxl
 
 Sample: clenh_1B_llx
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: llx
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_llx
   FillColor: 46
   LineColor: 46
   Regions: CL_ENHANCED_1B
   #Smooth: TRUE
-
+  
 Sample: clenh_1B_lxc
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: lxc
   HistoName: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_lxc
   FillColor: 40
   LineColor: 40
   Regions: CL_ENHANCED_1B
   #Smooth: TRUE
-
+  
 Sample: clenh_1B_lcx
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: lcx
   HistoName: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_lcx
   FillColor: 39
   LineColor: 39
   Regions: CL_ENHANCED_1B
   #Smooth: TRUE
-
+  
 Sample: clenh_1B_cxl
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: cxl
   HistoName: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_cxl
   FillColor: 36
   LineColor: 36
   Regions: CL_ENHANCED_1B
   #Smooth: TRUE
-
+  
 Sample: clenh_1B_clx
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: clx
   HistoName: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_clx
   FillColor: 34
   LineColor: 34
   Regions: CL_ENHANCED_1B
   #Smooth: TRUE
-
+  
 Sample: clenh_1B_data
   Type: DATA
-  HistoFile: ttbar_2018
+  HistoFiles: {data}
   Title: data
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}
   Regions: CL_ENHANCED_1B
@@ -454,7 +455,7 @@ Sample: clenh_1B_data
 
 Sample: clenh_0B_bb
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: bb
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}_bb
   FillColor: 41
@@ -464,7 +465,7 @@ Sample: clenh_0B_bb
   
 Sample: clenh_0B_cc
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: cc
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}_cc
   FillColor: 38
@@ -472,10 +473,9 @@ Sample: clenh_0B_cc
   Regions: CL_ENHANCED_0B
   #Smooth: TRUE
 
-
 Sample: clenh_0B_cb
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: cb
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}_cb
   FillColor: 30
@@ -485,7 +485,7 @@ Sample: clenh_0B_cb
 
 Sample: clenh_0B_bc
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: bc
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}_bc
   FillColor: 29
@@ -495,7 +495,7 @@ Sample: clenh_0B_bc
 
 Sample: clenh_0B_lb
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: lb
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}_lb
   FillColor: 30
@@ -505,7 +505,7 @@ Sample: clenh_0B_lb
 
 Sample: clenh_0B_bl
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: bl
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}_bl
   FillColor: 29
@@ -515,7 +515,7 @@ Sample: clenh_0B_bl
 
 Sample: clenh_0B_ll
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: ll
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}_ll
   FillColor: 45
@@ -525,7 +525,7 @@ Sample: clenh_0B_ll
 
 Sample: clenh_0B_lc
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: lc
   HistoName: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}_lc
   FillColor: 40
@@ -535,7 +535,7 @@ Sample: clenh_0B_lc
 
 Sample: clenh_0B_cl
   Type: BACKGROUND
-  HistoFile: ttbar_2018
+  HistoFiles: {MCsamples}
   Title: cl
   HistoName: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}_cl
   FillColor: 39
@@ -545,7 +545,7 @@ Sample: clenh_0B_cl
 
 Sample: clenh_0B_data
   Type: DATA
-  HistoFile: ttbar_2018
+  HistoFiles: {data}
   Title: data
   HistoNames: NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}
   Regions: CL_ENHANCED_0B
@@ -566,8 +566,8 @@ Sample: clenh_0B_data
 #  Samples: [b_jets,c_jets,b_jets_UnTag,c_jets_UnTag,bcontam_UnTag,ccontam_UnTag]
 #  Type: HISTO
 #  Category: Jet Detector
-#  HistoFileDown: Input_Fit_CategoryReduction_JET_BJES_Response__1down
-#  HistoFileUp: Input_Fit_CategoryReduction_JET_BJES_Response__1up
+#  HistoFilesDown: Input_Fit_CategoryReduction_JET_BJES_Response__1down
+#  HistoFilesUp: Input_Fit_CategoryReduction_JET_BJES_Response__1up
 #  Symmetrisation: TWOSIDED
 #  IsFreeParameter: FALSE
 #  Smoothing: 40
@@ -576,6 +576,12 @@ Sample: clenh_0B_data
 #   Norm Factor   #
 ###################   
 
+NormFactor: norm
+  Nominal: 1
+  Min: 0
+  Max: 2
+  Samples: *
+
 ###################
 #      b-jets     #
 ###################   
@@ -583,27 +589,27 @@ Sample: clenh_0B_data
 NormFactor: SFb
   Nominal: 1
   Min: 0
-  Max: 2
+  Max: 5
   Samples: b_jets_pass,clenh_2B_lb,clenh_2B_bl,clenh_2B_cb,clenh_2B_bc,clenh_1B_bxb,clenh_1B_bxc,clenh_1B_bbx,clenh_1B_cbx,clenh_1B_bxl,clenh_1B_lbx
 
 NormFactor: SquaredSFb
   Nominal: 1
   Min: 0
-  Max: 2
+  Max: 5
   Expression: SFb*SFb: SFb[1,0,2]
   Samples: clenh_2B_bb
 
 NormFactor: AntiSFb
   Nominal: 1
   Min: 0
-  Max: 2
+  Max: 5
   Expression: (1-{EFFMCB}*SFb)/(1-{EFFMCB}):SFb[1,0,2]
   Samples: b_jets_fail,clenh_1B_bxb,clenh_1B_bcx,clenh_1B_bbx,clenh_1B_cxb,clenh_1B_blx,clenh_1B_lxb
 
 NormFactor: SquaredAntiSFb
   Nominal: 1
   Min: 0
-  Max: 2
+  Max: 5
   Expression: ((1-{EFFMCB}*SFb)/(1-{EFFMCB}))*((1-{EFFMCB}*SFb)/(1-{EFFMCB})):SFb[1,0,2]
   Samples: clenh_0B_bb
 
@@ -614,27 +620,27 @@ NormFactor: SquaredAntiSFb
 NormFactor: SFc
   Nominal: 1
   Min: 0
-  Max: 2
+  Max: 5
   Samples: c_jets_pass,clenh_2B_lc,clenh_2B_cl,clenh_2B_bc,clenh_2B_cb,clenh_1B_cxb,clenh_1B_cxc,clenh_1B_bcx,clenh_1B_ccx,clenh_1B_cxl,clenh_1B_lcx
 
 NormFactor: SquaredSFc
   Nominal: 1
   Min: 0
-  Max: 2
+  Max: 5
   Expression: SFc*SFc: SFc[1,0,2]
   Samples: clenh_2B_cc
 
 NormFactor: AntiSFc
   Nominal: 1
   Min: 0
-  Max: 2
+  Max: 5
   Expression: (1-{EFFMCC}*SFc)/(1-{EFFMCC}):SFc[1,0,2]
   Samples: c_jets_fail,clenh_1B_cbx,clenh_1B_cxc,clenh_1B_bxc,clenh_1B_ccx,clenh_1B_clx,clenh_1B_lxc
 
 NormFactor: SquaredAntiSFc
   Nominal: 1
   Min: 0
-  Max: 2
+  Max: 5
   Expression: ((1-{EFFMCC}*SFc)/(1-{EFFMCC}))*((1-{EFFMCC}*SFc)/(1-{EFFMCC})):SFc[1,0,2]
   Samples: clenh_0B_cc
 
@@ -645,26 +651,26 @@ NormFactor: SquaredAntiSFc
 NormFactor: SFl
   Nominal: 1
   Min: 0
-  Max: 2
+  Max: 10
   Samples: light_jets_pass,clenh_2B_lb,clenh_2B_bl,clenh_2B_lc,clenh_2B_cl,clenh_1B_lxb,clenh_1B_lxc,clenh_1B_blx,clenh_1B_clx,clenh_1B_lxl,clenh_1B_llx
 
 NormFactor: SquaredSFl
   Nominal: 1
   Min: 0
-  Max: 2
+  Max: 10
   Expression: SFl*SFl: SFl[1,0,2]
   Samples: clenh_2B_ll
 
 NormFactor: AntiSFl
   Nominal: 1
   Min: 0
-  Max: 2
+  Max: 10
   Expression: (1-{EFFMCL}*SFl)/(1-{EFFMCL}):SFl[1,0,2]
   Samples: light_jets_fail,clenh_1B_lbx,clenh_1B_lcx,clenh_1B_bxl,clenh_1B_cxl,clenh_1B_lxl,clenh_1B_llx
 
 NormFactor: SquaredAntiSFl
   Nominal: 1
   Min: 0
-  Max: 2
+  Max: 10
   Expression: ((1-{EFFMCL}*SFl)/(1-{EFFMCL}))*((1-{EFFMCL}*SFl)/(1-{EFFMCL})):SFl[1,0,2]
   Samples: clenh_0B_ll

@@ -46,9 +46,65 @@ def main():
         metavar="trex_output",
         help="Name of directory that will contain TRExFitter output",
     )
+    parser.add_argument(
+        "--samples",
+        dest="samples",
+        type=str,
+        default="ttbar",
+        metavar="ttbar",
+        help="Comma separated list of samples to consider in the fit",
+    )
     args = parser.parse_args()
 
+    # Make some sanity checks about the samples passed
+    check_samples(args.samples)
+
     read_config(args.config_file, args)
+
+def extract_MC_samples(samples):
+    """extracts the MC samples from the list of samples"""
+    mc_samples = []
+    samples = samples.split(",")
+    for sample in samples:
+        if "data" not in sample:
+            mc_samples.append(sample)
+    return ','.join(mc_samples)
+
+def extract_data(samples):
+    """extracts the data sample from the list of samples"""
+    samples = samples.split(",")
+    for sample in samples:
+        if "data" in sample:
+            if "2015" in sample:
+                print("WARNING: 2015 data has to be combined with 2016 data. Make sure you have done this.")
+            return sample
+
+def check_samples(samples):
+    """checks if the samples are valid"""
+    samples = samples.split(",")
+
+    # 1. Check that the sample is one of the standard samples
+    valid_samples = ["data","ttbar", "W_jets", "Z_jets", "single_top", "diboson"]
+    for sample in samples:
+        if not any(s in sample for s in valid_samples):
+            print(f"Sample {sample} is not valid")
+            print(f"Valid samples are: {valid_samples}")
+            exit(1)
+    # 2. Check that the sample years are valid
+    valid_years = ["2016", "2017", "2018","2022","2023",""]
+    for sample in samples:
+        if not any(year in sample for year in valid_years):
+            print(f"Sample {sample} year is not valid")
+            print(f"Valid years are: {valid_years}")
+            exit(1)
+    # 3. Check that all samples are from the same year
+    for year in valid_years:
+        all_from_this_year = all(year in sample for sample in samples)
+        if all_from_this_year:
+            break
+    if not all_from_this_year:
+        print("All samples must be from the same year")
+        exit(1)
 
 
 def read_config(config_file, args):
@@ -75,6 +131,10 @@ def fill_line(line, args):
         line = line.replace("{EFFMCC}", get_mc_eff_sim("c", args))
     if "{EFFMCL}" in line:
         line = line.replace("{EFFMCL}", get_mc_eff_sim("l", args))
+    if "{MCsamples}" in line:
+        line = line.replace("{MCsamples}", extract_MC_samples(args.samples))
+    if "{data}" in line:
+        line = line.replace("{data}", extract_data(args.samples))
 
     return line
 
@@ -83,59 +143,71 @@ def get_mc_eff(flavour, which_jet, args):
     """computes MC efficiency for different flavours
     in the b-enhanced region and c/l-enhanced region
     separately"""
-    ttbar_mc_file = root.TFile.Open(f"{args.input_dir}/ttbar.root", "READ")
+    mc_samples = [i+'.root' for i in extract_MC_samples(args.samples).split(",")]
 
-    region_prefix = ""
-    if "topLep" in which_jet:
-        region_prefix = f"{which_jet}_pt_Electron_basic_final_B"
-    elif "W" in which_jet:
-        region_prefix = f"{which_jet}_pt_Muon_basic_final_B"
-    else:
-        print("Specify which jet to use in get_mc_eff")
+    pass_events = 0
+    total_events = 0
+    for sample_name in mc_samples:
+        mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
 
-    pass_hist_nm = f"NOSYS/jet_{region_prefix}_passWP{args.wp}_{flavour}"
-    fail_hist_nm = f"NOSYS/jet_{region_prefix}_failWP{args.wp}_{flavour}"
-    pass_hist = ttbar_mc_file.Get(pass_hist_nm)
-    fail_hist = ttbar_mc_file.Get(fail_hist_nm)
+        region_prefix = ""
+        if "topLep" in which_jet:
+            region_prefix = f"{which_jet}_pt_Electron_basic_final_B"
+        elif "W" in which_jet:
+            region_prefix = f"{which_jet}_pt_Muon_basic_final_B"
+        else:
+            print("Specify which jet to use in get_mc_eff")
 
-    tot_hist = pass_hist.Clone()
-    tot_hist.Add(fail_hist)
+        pass_hist_nm = f"NOSYS/jet_{region_prefix}_passWP{args.wp}_{flavour}"
+        fail_hist_nm = f"NOSYS/jet_{region_prefix}_failWP{args.wp}_{flavour}"
+        pass_hist = mc_file.Get(pass_hist_nm)
+        fail_hist = mc_file.Get(fail_hist_nm)
 
-    eff_mc = pass_hist.Integral() / tot_hist.Integral()
-    return str(eff_mc)
+        tot_hist = pass_hist.Clone()
+        tot_hist.Add(fail_hist)
+
+        pass_events += pass_hist.Integral()
+        total_events += tot_hist.Integral()
+    return str(pass_events/total_events)
 
 
 def get_mc_eff_sim(flavour, args):
     """computes MC efficiency for different flavours
     considering both b-enhanced and c/l-enhanced regions"""
-    ttbar_mc_file = root.TFile.Open(f"{args.input_dir}/ttbar.root", "READ")
+    mc_samples = [i+'.root' for i in extract_MC_samples(args.samples).split(",")]
 
-    region_prefix = "topLep_pt_Electron_basic_final_B"
-    pass_hist_b, fail_hist_b = get_pass_fail_histos(
-        region_prefix, ttbar_mc_file, args, flavour
-    )
-    region_prefix = "W1_pt_Muon_basic_final_B"
-    pass_hist_cl1, fail_hist_cl1 = get_pass_fail_histos(
-        region_prefix, ttbar_mc_file, args, flavour
-    )
-    region_prefix = "W2_pt_Muon_basic_final_B"
-    pass_hist_cl2, fail_hist_cl2 = get_pass_fail_histos(
-        region_prefix, ttbar_mc_file, args, flavour
-    )
+    pass_events = 0
+    total_events = 0
+    for sample_name in mc_samples:
+        mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
 
-    pass_hist = pass_hist_b.Clone()
-    pass_hist_b.Add(pass_hist_cl1)
-    pass_hist_b.Add(pass_hist_cl2)
+        region_prefix = "topLep_pt_Electron_basic_final_B"
+        pass_hist_b, fail_hist_b = get_pass_fail_histos(
+            region_prefix, mc_file, args, flavour
+        )
+        region_prefix = "W1_pt_Muon_basic_final_B"
+        pass_hist_cl1, fail_hist_cl1 = get_pass_fail_histos(
+            region_prefix, mc_file, args, flavour
+        )
+        region_prefix = "W2_pt_Muon_basic_final_B"
+        pass_hist_cl2, fail_hist_cl2 = get_pass_fail_histos(
+            region_prefix, mc_file, args, flavour
+        )
 
-    fail_hist = fail_hist_b.Clone()
-    fail_hist_b.Add(fail_hist_cl1)
-    fail_hist_b.Add(fail_hist_cl2)
+        pass_hist = pass_hist_b.Clone()
+        pass_hist_b.Add(pass_hist_cl1)
+        pass_hist_b.Add(pass_hist_cl2)
 
-    tot_hist = pass_hist.Clone()
-    tot_hist.Add(fail_hist)
+        fail_hist = fail_hist_b.Clone()
+        fail_hist_b.Add(fail_hist_cl1)
+        fail_hist_b.Add(fail_hist_cl2)
 
-    eff_mc = pass_hist.Integral() / tot_hist.Integral()
-    return str(eff_mc)
+        tot_hist = pass_hist.Clone()
+        tot_hist.Add(fail_hist)
+
+        pass_events += pass_hist.Integral()
+        total_events += tot_hist.Integral()
+    return str(pass_events/total_events)
 
 
 def get_pass_fail_histos(region_prefix, in_file, args, flavour):
