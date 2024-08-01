@@ -31,7 +31,7 @@ class Region:
     
 # This dictionary contains the mapping between the name of the region and the variable used to indicate the number of b-tags.
 # Like: {'2bTWP65' : 'Muon_pass_2bT_WP65_NOSYS'}
-WPs = ['WP65','WP70','WP77','WP85']
+WPs = ['WP65','WP70','WP77','WP85','WP90']
 numberOfBTagsDictionary={}
 for wp in WPs:
     numberOfBTagsDictionary['2bT'+wp] = 'Muon_pass_2bT_'+wp+'_NOSYS'
@@ -151,7 +151,7 @@ def splitByTaggingAndFlavour(regions : ListOfRegions, tagDecisionDict : dict, fl
 if __name__ == '__main__':
     # Create the base region
     baseSelectionName = 'Muon_basic_final_B'
-    baseSelection = 'Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptagloose_NOSYS && Muon_pass_bhadtagloose_NOSYS'
+    baseSelection = 'Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag85_NOSYS && Muon_pass_bhadtag77_NOSYS'
     TwoDHistogramAnchor = '*2d_variables'
     ThreeDHistogramAnchor = '*3d_variables'
     OneDHistogramAnchor = ['*fit_variablesLC']

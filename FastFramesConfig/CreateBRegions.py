@@ -26,7 +26,7 @@ def splitByTaggingDecision(regions : ListOfRegions, tagDecisionDict : dict):
     resultRegions = []
     for region in regions: # Append to the name of the regions and the selection criteria defining each region
         for key,values in tagDecisionDict.items():
-            newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,region.histograms2D_anchor,region.variables_list)
+            newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,histograms2D_anchor=region.histograms2D_anchor,variables_list=region.variables_list)
             resultRegions.append(newRegion)
 
     return resultRegions
@@ -35,7 +35,7 @@ def splitByFlavour(regions : ListOfRegions, flavourDict : dict):
     resultRegions = []
     for region in regions:
         for key,values in flavourDict.items():
-            newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,region.histograms2D_anchor,region.variables_list)
+            newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,histograms2D_anchor=region.histograms2D_anchor,variables_list=region.variables_list)
             resultRegions.append(newRegion)
 
     return resultRegions
@@ -43,11 +43,11 @@ def splitByFlavour(regions : ListOfRegions, flavourDict : dict):
 if __name__ == '__main__':
     # Create the base region
     baseSelectionName = 'Electron_basic_final_B'
-    baseSelection = 'Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_met_NOSYS && Electron_pass_pt_NOSYS && Electron_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS'
+    baseSelection = 'Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Electron_pass_pt_NOSYS && Common_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS'
     TwoDHistogramAnchor = '*2d_variables'
     OneDHistogramAnchor = ['*fit_variables']
 
-    baseRegion = Region(baseSelectionName,baseSelection,TwoDHistogramAnchor,OneDHistogramAnchor)
+    baseRegion = Region(baseSelectionName,baseSelection,histograms2D_anchor=TwoDHistogramAnchor,variables_list=OneDHistogramAnchor)
     # Create a list with the base region, this is expected by the next function.
     baseRegionList = [baseRegion]
     # Split the base region by fail and pass.

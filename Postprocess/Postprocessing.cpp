@@ -246,18 +246,19 @@ int Postprocessing(){
     std::string resultsDirectory = "../../results/";
     Postprocess process{resultsDirectory};
     VecStr jetNames = {"jet_topLep","jet_topHad","jet_W1","jet_W2"};
-    VecStr channels = {"Electron_basic_final_A","Electron_basic_final_B","Muon_basic_final_A","Muon_basic_final_B"};
+    VecStr channels = {"Electron_basic_final_A","Electron_basic_final_B","Muon_basic_final_A","Muon_basic_final_B","Muon_basic_final_C","Muon_basic_final_D","Muon_basic_final_E",
+                        "Muon_basic_final_F","Muon_basic_final_G","Muon_basic_final_H"};    
 
 
     for (const std::string& channelName : channels) process.calculateFlavourFractions("mc_test.root",channelName,jetNames);
-
-    VecStr rootFilesNames = {"mc_test.root"};//"data.root","ttbar.root","W_jets.root","Z_jets.root","single_top.root","diboson.root"};
+    /*
+    VecStr rootFilesNames = {"data.root","ttbar.root","ttbar_other.root","W_jets.root","Z_jets.root","single_top.root","diboson.root"};
 
     for (const auto& rootFileName : rootFilesNames){
-        process.splitByPt(rootFileName, "jet_topLep_SV_mass_vs_jet_topLep_pt", {25, 35, 45, 60, 80, 100, 150,1000}, false);
-        process.splitByPt(rootFileName, "average_SV_mass_Wjets_vs_jet_W1_pt_vs_jet_W2_pt", {25, 35, 45, 60, 80, 100, 150,1000}, false);
+        process.splitByPt(rootFileName, "jet_topLep_SV_mass_vs_jet_topLep_pt", {25, 35, 45, 60, 80, 100, 150,1000}, true);
+        process.splitByPt(rootFileName, "average_SV_mass_Wjets_vs_jet_W1_pt_vs_jet_W2_pt", {25, 35, 45, 60, 80, 100, 150,1000}, true);
     }
-
+    */
     std::cout<< "Finished!" << std::endl; 
     return 0;
 }

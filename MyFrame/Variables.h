@@ -49,7 +49,7 @@ namespace CommonVariables{
     int nGoodJets(const std::vector<float>& ptVec,
                         const std::vector<char>& selected1,
                         const std::vector<char>& selected2){
-        return DefineHelpers::numberOfObjects(ptVec,25000,selected1,selected2);
+        return DefineHelpers::numberOfObjects(ptVec,20000,selected1,selected2);
     }
 
     int nBJets(const std::vector<std::size_t>& ptIndices , const std::vector<char>& bTagDecisions){
@@ -197,7 +197,30 @@ namespace CommonVariables{
         private:
         std::size_t m_index;
         T m_referenceValue;
-    };    
+    }; 
+
+    /**
+     * @brief Template functor class to create a column with the WP of GN2 for a particular cut value.
+     * @param T The type of the GN2 cut value to define the WP. It should be castable to double.
+     * @param cutValue The value of the GN2 cut to define the WP.
+     * @param gN2ScoreVec The vector with the GN2 scores.
+     */
+    template <typename T>
+    class defineBTagWP {
+        public:
+        defineBTagWP(const T cutValue) : m_cutValue(cutValue){}
+        // Overload operator ()
+        std::vector<char> operator()(const std::vector<double>& gN2ScoreVec){
+            std::vector<char> bTagWPVec{};
+            for (double gN2Score : gN2ScoreVec){
+                if (gN2Score > static_cast<double>(m_cutValue)) bTagWPVec.push_back(true);
+                else bTagWPVec.push_back(false);
+            }
+            return bTagWPVec;
+        }
+        private:
+        T m_cutValue;
+    };   
 
     /**
      * @brief Template functor class to calculate the SFs for a lepton in a particular position of pT odering.

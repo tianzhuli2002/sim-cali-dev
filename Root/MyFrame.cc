@@ -210,10 +210,14 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   }
 
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-  ////////////////////////////////////////////////////////////// Jet kinematics ////////////////////////////////////////////////////
+  ////////////////////////////////////////////////////////////// Jet kinematics + additional WPs ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-      
+  LOG(INFO) << "Adding variable: jet_GN2v01_FixedCutBEff_90_select\n";
+  mainNode = mainNode.Define("jet_GN2v01_FixedCutBEff_90_select",
+                                         CommonVariables::defineBTagWP<double>(-1.351),
+                                         {"jet_btagScore_GN2v01_NOSYS"});
+
   MultipleVariables::addVariableForNObjectsOrderedPt<float>(this,mainNode,"jet_SVMass_NOSYS","jets_ptOrderIndex_NOSYS",-1.f,1.0f,4);
   MultipleVariables::addVariableForNObjectsOrderedPt<float>(this,mainNode,"jet_pt_NOSYS","jets_ptOrderIndex_NOSYS",-1.f,1000.0f,4);
   MultipleVariables::addVariableForNObjectsOrderedPt<float>(this,mainNode,"jet_eta","jets_ptOrderIndex_NOSYS",-10.f,1.0f,4);
@@ -427,6 +431,12 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
                                          {"jet_GN2v01_FixedCutBEff_85_select","topLep_indexKLF_NOSYS"});
 
+  LOG(INFO) << "Adding variable: Electron_pass_probetag_WP90_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Electron_pass_probetag_WP90_NOSYS",
+                                         CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
+                                         {"jet_GN2v01_FixedCutBEff_90_select","topLep_indexKLF_NOSYS"});
+
   if (!id.isData()){
     LOG(INFO) << "Adding variable: Electron_pass_lFlavour_NOSYS\n";
     mainNode = MainFrame::systematicDefine(mainNode,
@@ -488,17 +498,41 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
                                          {"jet_GN2v01_FixedCutBEff_65_select","topHad_indexKLF_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_bleptagloose_NOSYS\n";
+  LOG(INFO) << "Adding variable: Muon_pass_bleptag70_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_bleptagloose_NOSYS",
+                                         "Muon_pass_bleptag70_NOSYS",
                                          CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
                                          {"jet_GN2v01_FixedCutBEff_70_select","topLep_indexKLF_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_bhadtagloose_NOSYS\n";
+  LOG(INFO) << "Adding variable: Muon_pass_bhadtag70_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
-                                         "Muon_pass_bhadtagloose_NOSYS",
+                                         "Muon_pass_bhadtag70_NOSYS",
                                          CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
                                          {"jet_GN2v01_FixedCutBEff_70_select","topHad_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_bleptag77_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_bleptag77_NOSYS",
+                                         CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
+                                         {"jet_GN2v01_FixedCutBEff_77_select","topLep_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_bhadtag77_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_bhadtag77_NOSYS",
+                                         CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
+                                         {"jet_GN2v01_FixedCutBEff_77_select","topHad_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_bleptag85_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_bleptag85_NOSYS",
+                                         CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
+                                         {"jet_GN2v01_FixedCutBEff_85_select","topLep_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_bhadtag85_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_bhadtag85_NOSYS",
+                                         CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
+                                         {"jet_GN2v01_FixedCutBEff_85_select","topHad_indexKLF_NOSYS"});
 
   LOG(INFO) << "Adding variable: Muon_pass_2bT_WP65_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
@@ -524,6 +558,12 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          MuonSelection::bothLightJetsTagged,
                                          {"jet_GN2v01_FixedCutBEff_85_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
+  LOG(INFO) << "Adding variable: Muon_pass_2bT_WP90_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_2bT_WP90_NOSYS",
+                                         MuonSelection::bothLightJetsTagged,
+                                         {"jet_GN2v01_FixedCutBEff_90_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
+
   LOG(INFO) << "Adding variable: Muon_pass_1bT_WP65_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "Muon_pass_1bT_WP65_NOSYS",
@@ -547,6 +587,12 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          "Muon_pass_1bT_WP85_NOSYS",
                                          MuonSelection::exactlyOneLightJetTagged,
                                          {"jet_GN2v01_FixedCutBEff_85_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_1bT_WP90_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_1bT_WP90_NOSYS",
+                                         MuonSelection::exactlyOneLightJetTagged,
+                                         {"jet_GN2v01_FixedCutBEff_90_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
                                          
   LOG(INFO) << "Adding variable: Muon_pass_0bT_WP65_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
@@ -571,6 +617,12 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          "Muon_pass_0bT_WP85_NOSYS",
                                          MuonSelection::noLightJetsTagged,
                                          {"jet_GN2v01_FixedCutBEff_85_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_0bT_WP90_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_0bT_WP90_NOSYS",
+                                         MuonSelection::noLightJetsTagged,
+                                         {"jet_GN2v01_FixedCutBEff_90_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});                                       
   if (!id.isData()){
 
     LOG(INFO) << "Adding variable: Muon_pass_jetW1_lFlavour_NOSYS\n";
@@ -711,6 +763,18 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          "Muon_pass_W2Tag_WP85_NOSYS",
                                          MuonSelection::lightJetTagged,
                                          {"jet_GN2v01_FixedCutBEff_85_select","W2_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_W1Tag_WP90_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_W1Tag_WP90_NOSYS",
+                                         MuonSelection::lightJetTagged,
+                                         {"jet_GN2v01_FixedCutBEff_90_select","W1_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Muon_pass_W2Tag_WP90_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Muon_pass_W2Tag_WP90_NOSYS",
+                                         MuonSelection::lightJetTagged,
+                                         {"jet_GN2v01_FixedCutBEff_90_select","W2_indexKLF_NOSYS"});
 
   return mainNode;
 }

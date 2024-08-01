@@ -33,7 +33,7 @@ def createSampleCombosPerYear(year : str, combos : dict[str,list[str]]):
             if year in sample:
                 comboListPerYear.append(sample)
 
-        comboPerYear[comboName[:-5]+'_'+year] = comboListPerYear
+        comboPerYear[comboName[:-5]+'_'+year+'.root'] = comboListPerYear
     return comboPerYear
 
 
