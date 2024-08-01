@@ -1,237 +1,588 @@
-from __future__ import print_function, division
-import ROOT as root
-import argparse
+import samples_utils
+import arguments_utils
+import effmc_utils
 import os
+import yaml
+import itertools
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Process some integers.")
-    parser.add_argument(
-        "--config",
-        dest="config_file",
-        type=open,
-        required=True,
-        metavar="config.txt",
-        help="TXT file with config file structure",
-    )
-    parser.add_argument(
-        "--wp",
-        dest="wp",
-        type=str,
-        default="85",
-        metavar="85",
-        help="WP being calibrated",
-    )
-    parser.add_argument(
-        "--input_dir",
-        dest="input_dir",
-        type=str,
-        default="/eos/user/d/dbaronmo/FTAG/FastFramesOutputs/",
-        metavar="/path/to/input/histo/files",
-        help="Path to directory with input histograms",
-    )
-    parser.add_argument(
-        "--config_dir",
-        dest="config_dir",
-        type=str,
-        default="configs",
-        metavar="configs",
-        help="Name of directory that will contain the configs",
-    )
-    parser.add_argument(
-        "--fit_dir",
-        dest="fit_dir",
-        type=str,
-        default="trex_output",
-        metavar="trex_output",
-        help="Name of directory that will contain TRExFitter output",
-    )
-    parser.add_argument(
-        "--samples",
-        dest="samples",
-        type=str,
-        default="ttbar",
-        metavar="ttbar",
-        help="Comma separated list of samples to consider in the fit",
-    )
+    parser = arguments_utils.parser_arguments()
     args = parser.parse_args()
 
-    # Make some sanity checks about the samples passed
-    check_samples(args.samples)
-
-    read_config(args.config_file, args)
-
-def extract_MC_samples(samples):
-    """extracts the MC samples from the list of samples"""
-    mc_samples = []
-    samples = samples.split(",")
-    for sample in samples:
-        if "data" not in sample:
-            mc_samples.append(sample)
-    return ','.join(mc_samples)
-
-def extract_data(samples):
-    """extracts the data sample from the list of samples"""
-    samples = samples.split(",")
-    for sample in samples:
-        if "data" in sample:
-            if "2015" in sample:
-                print("WARNING: 2015 data has to be combined with 2016 data. Make sure you have done this.")
-            return sample
-
-def check_samples(samples):
-    """checks if the samples are valid"""
-    samples = samples.split(",")
-
-    # 1. Check that the sample is one of the standard samples
-    valid_samples = ["data","ttbar", "W_jets", "Z_jets", "single_top", "diboson"]
-    for sample in samples:
-        if not any(s in sample for s in valid_samples):
-            print(f"Sample {sample} is not valid")
-            print(f"Valid samples are: {valid_samples}")
-            exit(1)
-    # 2. Check that the sample years are valid
-    valid_years = ["2016", "2017", "2018","2022","2023",""]
-    for sample in samples:
-        if not any(year in sample for year in valid_years):
-            print(f"Sample {sample} year is not valid")
-            print(f"Valid years are: {valid_years}")
-            exit(1)
-    # 3. Check that all samples are from the same year
-    for year in valid_years:
-        all_from_this_year = all(year in sample for sample in samples)
-        if all_from_this_year:
-            break
-    if not all_from_this_year:
-        print("All samples must be from the same year")
+    # Set input paramters to values given by settings.ini
+    if args.settings_file:
+        args = arguments_utils.args_from_config(args, parser)
+    else:
+        print("Please, provide settings.ini file")
         exit(1)
 
+    if args.split is True:
+        args.input_dir = args.input_dir + "/splitByPt/"
+    else:
+        args.input_dir = args.input_dir + "/all/"
 
-def read_config(config_file, args):
-    """reads the input configuration file
-    modifies the parameters and creates a trexfitter configs"""
-    out_file_name = output_config(args)
-    with config_file as in_file, open(out_file_name, "w") as out_file:
-        for line in in_file:
-            line = fill_line(line, args)
+    # Make some sanity checks about the samples passed
+    samples_utils.check_samples(args.samples)
+
+    # Read config file template
+    dict_template = load_template(args.config_file, args)
+
+    # Generate new config for given WP and pt binning
+    wps = args.working_points["wp"]
+    for wp in wps:
+        print(f"=== Generating config for wp={wp}%...")
+        build_config(dict_template, args, wp)
+
+
+def load_template(config_file, args):
+    """load the template configuration file
+    and return a dictionary"""
+    if args.split is False:
+        config_file = config_file.replace("_pt_binned", "")
+
+    with open(config_file, "r") as yaml_file:
+        dict_template = yaml.load(yaml_file, Loader=yaml.FullLoader)
+    return dict_template
+
+
+def build_config(dict_template, args, wp):
+    """read the input configuration file template
+    modifies the parameters and creates a trexfitter config"""
+
+    job_block = fill_job_block(dict_template["JobBlock"][0], args, wp)
+    fit_block = fill_fit_block(dict_template["FitBlock"][0], args)
+    region_block_list = fill_region_block(dict_template["RegionsBlock"], args)
+    sample_block_list = fill_sample_block(dict_template["SamplesBlock"], args, wp)
+    normfa_block_list = fill_normfa_block(dict_template["NormFactorBlock"], args, wp)
+
+    out_file_name = output_config(args, wp)
+    write_out_config(
+        out_file_name,
+        job_block,
+        fit_block,
+        region_block_list,
+        sample_block_list,
+        normfa_block_list,
+    )
+
+
+def fill_job_block(jobdict, args, wp):
+    """read the job block settings and add the custom values
+    and write into the final config"""
+    job_block = jobdict.copy()
+
+    job_block["Job"] = fill_line(jobdict["Job"], args, wp)
+    if args.split is False:
+        job_block["Job"] = job_block["Job"] + "_inclusive"
+    job_block["HistoPath"] = fill_line(jobdict["HistoPath"], args, wp)
+    job_block["Label"] = fill_line(jobdict["Label"], args, wp)
+    job_block["OutputDir"] = fill_line(jobdict["OutputDir"], args, wp)
+    return job_block
+
+
+def fill_fit_block(fitdict, args):
+    """read the fit block settings and write to final config"""
+    return fitdict
+
+
+def fill_region_block(dict_list, args):
+    """read the region block settings
+    and fill fit parameter values"""
+
+    if args.split is False:
+        jet_pt = {"pt0": [0, 0]}
+    else:
+        jet_pt = args.jet_pt
+
+    b_enhanced_list = []
+    lc_enhanced_list = []
+    for reg_dic in dict_list:
+        if "B_ENHANCED" in reg_dic["Region"]:
+            b_enhanced_list.append(reg_dic)
+        else:
+            lc_enhanced_list.append(reg_dic)
+
+    regions_list = []
+    # b-enhanced loop
+    for key, value in jet_pt.items():
+        bin_lo = value[0]
+        bin_hi = value[1]
+        for reg_dic in b_enhanced_list:
+            filled_reg = reg_dic.copy()
+            filled_reg["Region"] = fill_pt_range(reg_dic["Region"], bin_lo, bin_hi)
+            filled_reg["Label"] = fill_pt_range(reg_dic["Label"], bin_lo, bin_hi)
+            regions_list.append(filled_reg)
+
+    # cl-enhanced permutations
+    for r in itertools.combinations_with_replacement(jet_pt.keys(), 2):
+        ptW1_lo = str(jet_pt[r[1]][0])
+        ptW1_hi = str(jet_pt[r[1]][1])
+        ptW2_lo = str(jet_pt[r[0]][0])
+        ptW2_hi = str(jet_pt[r[0]][1])
+        for reg_dic in lc_enhanced_list:
+            filled_reg = reg_dic.copy()
+            filled_reg["Region"] = (
+                f"{filled_reg['Region']}_{ptW1_lo}{ptW1_hi}_{ptW2_lo}{ptW2_hi}"
+            )
+            filled_reg["Label"] = (
+                f"{filled_reg['Label']}_{ptW1_lo}{ptW1_hi}_{ptW2_lo}{ptW2_hi}"
+            )
+            regions_list.append(filled_reg)
+    return regions_list
+
+
+def fill_sample_block(dict_list, args, wp):
+    """read the sample block settings and write to final config"""
+
+    if args.split is False:
+        jet_pt = {"pt0": [0, 0]}
+    else:
+        jet_pt = args.jet_pt
+
+    b_enhanced_list = []
+    lc_enhanced_list = []
+    for samp_dic in dict_list:
+        if "clenh_" in samp_dic["Sample"]:
+            lc_enhanced_list.append(samp_dic)
+        else:
+            b_enhanced_list.append(samp_dic)
+
+    samples_list = []
+    # b-enhanced loop
+    for key, value in jet_pt.items():
+        bin_lo = value[0]
+        bin_hi = value[1]
+        for samp_dic in b_enhanced_list:
+            filled_samp = samp_dic.copy()
+            filled_samp["Sample"] = fill_pt_range(samp_dic["Sample"], bin_lo, bin_hi)
+            filled_samp["Title"] = fill_pt_range(samp_dic["Title"], bin_lo, bin_hi)
+            filled_samp["Regions"] = fill_pt_range(samp_dic["Regions"], bin_lo, bin_hi)
+            filled_samp["HistoNames"] = fill_pt_range(
+                samp_dic["HistoNames"], bin_lo, bin_hi
+            )
+            filled_samp["HistoNames"] = fill_line(filled_samp["HistoNames"], args, wp)
+            filled_samp["HistoFiles"] = fill_line(samp_dic["HistoFiles"], args, wp)
+            samples_list.append(filled_samp)
+
+    # cl-enhanced permutations
+    for r in itertools.combinations_with_replacement(jet_pt.keys(), 2):
+        ptW1_lo = str(jet_pt[r[1]][0])
+        ptW1_hi = str(jet_pt[r[1]][1])
+        ptW2_lo = str(jet_pt[r[0]][0])
+        ptW2_hi = str(jet_pt[r[0]][1])
+        for samp_dic in lc_enhanced_list:
+            filled_samp = samp_dic.copy()
+            filled_samp["Sample"] = (
+                f"{filled_samp['Sample']}_{ptW1_lo}{ptW1_hi}_{ptW2_lo}{ptW2_hi}"
+            )
+            filled_samp["HistoFiles"] = fill_line(samp_dic["HistoFiles"], args, wp)
+            pt_suff = ""
+            if args.split is True:
+                pt_suff = f"_ptW1_{ptW1_lo}to{ptW1_hi}_ptW2_{ptW2_lo}to{ptW2_hi}"
+            filled_samp["HistoNames"] = f"{filled_samp['HistoNames']}{pt_suff}"
+            filled_samp["HistoNames"] = fill_line(filled_samp["HistoNames"], args, wp)
+            filled_samp["Regions"] = (
+                f"{filled_samp['Regions']}_{ptW1_lo}{ptW1_hi}_{ptW2_lo}{ptW2_hi}"
+            )
+            samples_list.append(filled_samp)
+    return samples_list
+
+
+def fill_normfa_block(dict_list, args, wp):
+    """read the norm factor block settings and write to final config"""
+
+    if args.split is False:
+        jet_pt = {"pt0": [0, 0]}
+    else:
+        jet_pt = args.jet_pt
+
+    SF_list = []
+    SquareSF_list = []
+    AntiSF_list = []
+    for norm_dic in dict_list:
+        if norm_dic["NormFactor"].startswith("SF"):
+            SF_list.append(norm_dic)
+        elif norm_dic["NormFactor"].startswith("Square"):
+            SquareSF_list.append(norm_dic)
+        elif norm_dic["NormFactor"].startswith("Anti"):
+            AntiSF_list.append(norm_dic)
+        else:
+            print(f"NormFactor named {norm_dic['NormFactor']} format not allowed")
+
+    normfa_list = []
+    # here we deal with the SF terms
+    for key, value in jet_pt.items():
+        bin_lo = value[0]
+        bin_hi = value[1]
+        for normfactor_dic in SF_list:
+            filled_normfactor = normfactor_dic.copy()
+            jet_flavour = filled_normfactor["NormFactor"].partition("SF")[2]
+            filled_normfactor["NormFactor"] = (
+                f"{filled_normfactor['NormFactor']}_{bin_lo}_{bin_hi}"
+            )
+            samples_list = filled_normfactor["Samples"]
+            filled_sample_list = pt_binned_samples_list(
+                "SF", jet_pt, samples_list, jet_flavour, bin_lo, bin_hi
+            )
+            filled_normfactor["Samples"] = filled_sample_list
+            normfa_list.append(filled_normfactor)
+
+    # here we deal with the Square and SquareAnti SF terms
+    for key, value in jet_pt.items():
+        bin_lo = value[0]
+        bin_hi = value[1]
+        for normfactor_dic in SquareSF_list:
+            filled_normfactor = normfactor_dic.copy()
+            jet_flavour = filled_normfactor["NormFactor"].partition("SquaredSF")[2]
+            filled_normfactor["NormFactor"] = (
+                f"{filled_normfactor['NormFactor']}_{bin_lo}_{bin_hi}"
+            )
+            samples_list = filled_normfactor["Samples"]
+            filled_sample_list = pt_binned_samples_list(
+                "SquaredSF", jet_pt, samples_list, jet_flavour, bin_lo, bin_hi
+            )
+            filled_normfactor["Samples"] = (
+                f"{filled_normfactor['Samples'][0]}_{bin_lo}{bin_hi}_{bin_lo}{bin_hi}"
+            )
+            filled_normfactor["Expression"] = fill_line(
+                filled_normfactor["Expression"], args, wp, bin_lo, bin_hi
+            )
+            filled_normfactor["Expression"] = filled_normfactor["Expression"].replace(
+                "SFb", f"SFb_{bin_lo}_{bin_hi}"
+            )
+            filled_normfactor["Expression"] = filled_normfactor["Expression"].replace(
+                "SFc", f"SFc_{bin_lo}_{bin_hi}"
+            )
+            filled_normfactor["Expression"] = filled_normfactor["Expression"].replace(
+                "SFl", f"SFl_{bin_lo}_{bin_hi}"
+            )
+            normfa_list.append(filled_normfactor)
+
+    # here we deal with the Anti SF terms
+    for key, value in jet_pt.items():
+        bin_lo = value[0]
+        bin_hi = value[1]
+        for normfactor_dic in AntiSF_list:
+            filled_normfactor = normfactor_dic.copy()
+            jet_flavour = filled_normfactor["NormFactor"].partition("AntiSF")[2]
+            filled_normfactor["NormFactor"] = (
+                f"{filled_normfactor['NormFactor']}_{bin_lo}_{bin_hi}"
+            )
+            samples_list = filled_normfactor["Samples"]
+            filled_sample_list = pt_binned_samples_list(
+                "AntiSF", jet_pt, samples_list, jet_flavour, bin_lo, bin_hi
+            )
+            filled_normfactor["Samples"] = filled_sample_list
+            filled_normfactor["Expression"] = fill_line(
+                filled_normfactor["Expression"], args, wp, bin_lo, bin_hi
+            )
+            filled_normfactor["Expression"] = filled_normfactor["Expression"].replace(
+                "SFb", f"SFb_{bin_lo}_{bin_hi}"
+            )
+            filled_normfactor["Expression"] = filled_normfactor["Expression"].replace(
+                "SFc", f"SFc_{bin_lo}_{bin_hi}"
+            )
+            filled_normfactor["Expression"] = filled_normfactor["Expression"].replace(
+                "SFl", f"SFl_{bin_lo}_{bin_hi}"
+            )
+            normfa_list.append(filled_normfactor)
+
+    overall_norm = {
+        "NormFactor": "Norm.",
+        "Min": 0,
+        "Max": 10,
+        "Nominal": 1,
+        "Samples": "*",
+    }
+
+    normfa_list.append(overall_norm)
+    return normfa_list
+
+
+def pt_binned_samples_list(which_sf, jet_pt, samples_list, jet_flavour, bin_lo, bin_hi):
+    """check sample list associated to a norm factor
+    return a list that accounts for flavour and pt of jet"""
+
+    filled_sample_list = ""
+    for samp in samples_list:
+        if samp.startswith("clenh_"):
+            if which_sf == "SF":
+                mod_samp = two_dimension_flavour_SF(
+                    samp, jet_pt, jet_flavour, bin_lo, bin_hi
+                )
+                filled_sample_list = filled_sample_list + f",{mod_samp}"
+            if which_sf == "AntiSF":
+                mod_samp = two_dimension_flavour_AntiSF(
+                    samp, jet_pt, jet_flavour, bin_lo, bin_hi
+                )
+                filled_sample_list = filled_sample_list + f",{mod_samp}"
+        else:
+            filled_sample_list = f"{samp}_{bin_lo}_{bin_hi}"
+    return filled_sample_list
+
+
+def two_dimension_flavour_SF(samp, jet_pt, jet_flavour, bin_lo, bin_hi):
+    """check is flavour couple is ff, fxf or ffx"""
+    samp_split = samp.split("_")
+    flav_couple = samp_split[2]
+    flav_match = [
+        index for index, character in enumerate(flav_couple) if character == jet_flavour
+    ]
+    perm_samples = ""
+
+    # this can be bl, bc, cb, cl, lb, lc
+    if len(flav_couple) == 2 and len(flav_match) == 1:
+        if flav_match[0] == 0:
+            for key, value in jet_pt.items():
+                if bin_lo < value[0]:
+                    continue
+                perm_samples = (
+                    perm_samples + f"{samp}_{bin_lo}{bin_hi}_{value[0]}{value[1]},"
+                )
+        if flav_match[0] == 1:
+            for key, value in jet_pt.items():
+                if value[0] < bin_lo:
+                    continue
+                perm_samples = (
+                    perm_samples + f"{samp}_{value[0]}{value[1]}_{bin_lo}{bin_hi},"
+                )
+
+    # these are non diagonal terms of bb, cc, ll
+    if len(flav_couple) == 2 and len(flav_match) == 2:
+        for key, value in jet_pt.items():
+            if bin_lo == value[0]:
+                continue
+            if bin_lo < value[0]:
+                continue
+            perm_samples = (
+                perm_samples + f"{samp}_{bin_lo}{bin_hi}_{value[0]}{value[1]},"
+            )
+
+    # these are non diagonal terms of bb, cc, ll
+    if len(flav_couple) == 2 and len(flav_match) == 2:
+        for key, value in jet_pt.items():
+            if bin_lo == value[0]:
+                continue
+            if value[0] < bin_lo:
+                continue
+            perm_samples = (
+                perm_samples + f"{samp}_{value[0]}{value[1]}_{bin_lo}{bin_hi},"
+            )
+
+    # this can be bxl, blx, bxc, bcx, cxb, cbx, cxl, clx, lxb, lbx, lxc, lcx
+    # position of x does not matter, only one solution
+    if len(flav_couple) == 3 and len(flav_match) == 1:
+        if flav_match[0] == 0:
+            for key, value in jet_pt.items():
+                if bin_lo < value[0]:
+                    continue
+                perm_samples = (
+                    perm_samples + f"{samp}_{bin_lo}{bin_hi}_{value[0]}{value[1]},"
+                )
+        if flav_match[0] == 1:
+            for key, value in jet_pt.items():
+                if value[0] < bin_lo:
+                    continue
+                perm_samples = (
+                    perm_samples + f"{samp}_{value[0]}{value[1]}_{bin_lo}{bin_hi},"
+                )
+
+    ##bxb, bbx, cxc, ccx, lxl, llx
+    # x position can either be 1 or 2
+    # moreover its position is targe flavour+1
+    if len(flav_couple) == 3 and len(flav_match) == 2:
+        x_position = flav_couple.index("x")
+        for match in flav_match:
+            if x_position == match + 1 and match == 0:
+                for key, value in jet_pt.items():
+                    if bin_lo < value[0]:
+                        continue
+                    perm_samples = (
+                        perm_samples + f"{samp}_{bin_lo}{bin_hi}_{value[0]}{value[1]},"
+                    )
+            if x_position == match + 1 and match == 1:
+                for key, value in jet_pt.items():
+                    if value[0] < bin_lo:
+                        continue
+                    perm_samples = (
+                        perm_samples + f"{samp}_{value[0]}{value[1]}_{bin_lo}{bin_hi},"
+                    )
+
+    return perm_samples
+
+
+def two_dimension_flavour_AntiSF(samp, jet_pt, jet_flavour, bin_lo, bin_hi):
+    """check is flavour couple is ff, fxf or ffx"""
+    samp_split = samp.split("_")
+    flav_couple = samp_split[2]
+    flav_match = [
+        index for index, character in enumerate(flav_couple) if character == jet_flavour
+    ]
+    perm_samples = ""
+
+    # these are non diagonal terms of bb, cc, ll
+    if len(flav_couple) == 2 and len(flav_match) == 2:
+        for key, value in jet_pt.items():
+            if bin_lo == value[0]:
+                continue
+            if bin_lo < value[0]:
+                continue
+            perm_samples = (
+                perm_samples + f"{samp}_{bin_lo}{bin_hi}_{value[0]}{value[1]},"
+            )
+
+    # these are non diagonal terms of bb, cc, ll
+    if len(flav_couple) == 2 and len(flav_match) == 2:
+        for key, value in jet_pt.items():
+            if bin_lo == value[0]:
+                continue
+            if value[0] < bin_lo:
+                continue
+            perm_samples = (
+                perm_samples + f"{samp}_{value[0]}{value[1]}_{bin_lo}{bin_hi},"
+            )
+
+    # this can be bxl, blx, bxc, bcx, cxb, cbx, cxl, clx, lxb, lbx, lxc, lcx
+    # position of jet that failed tagging is either 0 or 2
+    if len(flav_couple) == 3 and len(flav_match) == 1:
+        if flav_match[0] == 0:
+            for key, value in jet_pt.items():
+                if bin_lo < value[0]:
+                    continue
+                perm_samples = (
+                    perm_samples + f"{samp}_{bin_lo}{bin_hi}_{value[0]}{value[1]},"
+                )
+        if flav_match[0] == 2:
+            for key, value in jet_pt.items():
+                if value[0] < bin_lo:
+                    continue
+                perm_samples = (
+                    perm_samples + f"{samp}_{value[0]}{value[1]}_{bin_lo}{bin_hi},"
+                )
+
+    ##bxb, bbx, cxc, ccx, lxl, llx
+    # x position can either be 1 or 2
+    # moreover its position is targe flavour+1
+    if len(flav_couple) == 3 and len(flav_match) == 2:
+        x_position = flav_couple.index("x")
+        for match in flav_match:
+            if x_position != match + 1 and match == 0:
+                for key, value in jet_pt.items():
+                    if bin_lo < value[0]:
+                        continue
+                    perm_samples = (
+                        perm_samples + f"{samp}_{bin_lo}{bin_hi}_{value[0]}{value[1]},"
+                    )
+            if x_position != match + 1 and match == 2:
+                for key, value in jet_pt.items():
+                    if value[0] < bin_lo:
+                        continue
+                    perm_samples = (
+                        perm_samples + f"{samp}_{value[0]}{value[1]}_{bin_lo}{bin_hi},"
+                    )
+
+    return perm_samples
+
+
+def write_out_config(
+    out_file_name,
+    job_block,
+    fit_block,
+    region_block_list,
+    sample_block_list,
+    normfa_block_list,
+):
+    """take all the filled blocks and write them into output config"""
+    write_block(out_file_name, job_block, "Job")
+    write_block(out_file_name, fit_block, "Fit")
+    for reg in region_block_list:
+        write_block(out_file_name, reg, "Region")
+    for samp in sample_block_list:
+        write_block(out_file_name, samp, "Sample")
+    for nf in normfa_block_list:
+        write_block(out_file_name, nf, "NormFactor")
+
+
+def write_block(out_file_name, block_dict, first_block_line):
+    """write blocks into a trex-fitter config file"""
+
+    # Job block is the first to be written
+    # other block are appended to the file created
+    open_mode = "a"
+    if first_block_line == "Job":
+        open_mode = "w"
+
+    with open(out_file_name, open_mode) as out_file:
+        if first_block_line != "Job":
+            out_file.write("\n")
+        for keys, values in block_dict.items():
+            if keys == first_block_line:
+                line = f"{keys}: {values}\n"
+            else:
+                line = f"  {keys}: {values}\n"
             out_file.write(line)
 
 
-def fill_line(line, args):
+def fill_pt_range(line, bin_lo, bin_hi):
+    """replace low and hig pt values"""
+    if "{Bin_lo}" in line:
+        line = line.replace("{Bin_lo}", str(bin_lo))
+    if "{Bin_hi}" in line:
+        line = line.replace("{Bin_hi}", str(bin_hi))
+    return line
+
+
+def fill_line(line, args, wp, bin_lo=-99, bin_hi=-99):
     """replace WP, input and output dir with arguments values"""
     if "{WP}" in line:
-        line = line.replace("{WP}", args.wp)
+        line = line.replace("{WP}", wp)
     if "{input_dir}" in line:
         line = line.replace("{input_dir}", args.input_dir)
     if "{fit_dir}" in line:
         line = line.replace("{fit_dir}", args.fit_dir)
     if "{EFFMCB}" in line:
-        line = line.replace("{EFFMCB}", get_mc_eff_sim("b", args))
+        if args.split is True:
+            line = line.replace(
+                "{EFFMCB}", effmc_utils.get_mc_eff_pt_sim("b", args, wp, bin_lo, bin_hi)
+            )
+        else:
+            line = line.replace("{EFFMCB}", effmc_utils.get_mc_eff_sim("b", args, wp))
     if "{EFFMCC}" in line:
-        line = line.replace("{EFFMCC}", get_mc_eff_sim("c", args))
+        if args.split is True:
+            line = line.replace(
+                "{EFFMCC}", effmc_utils.get_mc_eff_pt_sim("c", args, wp, bin_lo, bin_hi)
+            )
+        else:
+            line = line.replace("{EFFMCC}", effmc_utils.get_mc_eff_sim("c", args, wp))
     if "{EFFMCL}" in line:
-        line = line.replace("{EFFMCL}", get_mc_eff_sim("l", args))
+        if args.split is True:
+            line = line.replace(
+                "{EFFMCL}", effmc_utils.get_mc_eff_pt_sim("l", args, wp, bin_lo, bin_hi)
+            )
+        else:
+            line = line.replace("{EFFMCL}", effmc_utils.get_mc_eff_sim("l", args, wp))
     if "{MCsamples}" in line:
-        line = line.replace("{MCsamples}", extract_MC_samples(args.samples))
+        line = line.replace(
+            "{MCsamples}", samples_utils.extract_MC_samples(args.samples, args.split)
+        )
     if "{data}" in line:
-        line = line.replace("{data}", extract_data(args.samples))
+        line = line.replace(
+            "{data}", samples_utils.extract_data(args.samples, args.split)
+        )
 
     return line
 
 
-def get_mc_eff(flavour, which_jet, args):
-    """computes MC efficiency for different flavours
-    in the b-enhanced region and c/l-enhanced region
-    separately"""
-    mc_samples = [i+'.root' for i in extract_MC_samples(args.samples).split(",")]
-
-    pass_events = 0
-    total_events = 0
-    for sample_name in mc_samples:
-        mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
-
-        region_prefix = ""
-        if "topLep" in which_jet:
-            region_prefix = f"{which_jet}_pt_Electron_basic_final_B"
-        elif "W" in which_jet:
-            region_prefix = f"{which_jet}_pt_Muon_basic_final_B"
-        else:
-            print("Specify which jet to use in get_mc_eff")
-
-        pass_hist_nm = f"NOSYS/jet_{region_prefix}_passWP{args.wp}_{flavour}"
-        fail_hist_nm = f"NOSYS/jet_{region_prefix}_failWP{args.wp}_{flavour}"
-        pass_hist = mc_file.Get(pass_hist_nm)
-        fail_hist = mc_file.Get(fail_hist_nm)
-
-        tot_hist = pass_hist.Clone()
-        tot_hist.Add(fail_hist)
-
-        pass_events += pass_hist.Integral()
-        total_events += tot_hist.Integral()
-    return str(pass_events/total_events)
-
-
-def get_mc_eff_sim(flavour, args):
-    """computes MC efficiency for different flavours
-    considering both b-enhanced and c/l-enhanced regions"""
-    mc_samples = [i+'.root' for i in extract_MC_samples(args.samples).split(",")]
-
-    pass_events = 0
-    total_events = 0
-    for sample_name in mc_samples:
-        mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
-
-        region_prefix = "topLep_pt_Electron_basic_final_B"
-        pass_hist_b, fail_hist_b = get_pass_fail_histos(
-            region_prefix, mc_file, args, flavour
-        )
-        region_prefix = "W1_pt_Muon_basic_final_B"
-        pass_hist_cl1, fail_hist_cl1 = get_pass_fail_histos(
-            region_prefix, mc_file, args, flavour
-        )
-        region_prefix = "W2_pt_Muon_basic_final_B"
-        pass_hist_cl2, fail_hist_cl2 = get_pass_fail_histos(
-            region_prefix, mc_file, args, flavour
-        )
-
-        pass_hist = pass_hist_b.Clone()
-        pass_hist_b.Add(pass_hist_cl1)
-        pass_hist_b.Add(pass_hist_cl2)
-
-        fail_hist = fail_hist_b.Clone()
-        fail_hist_b.Add(fail_hist_cl1)
-        fail_hist_b.Add(fail_hist_cl2)
-
-        tot_hist = pass_hist.Clone()
-        tot_hist.Add(fail_hist)
-
-        pass_events += pass_hist.Integral()
-        total_events += tot_hist.Integral()
-    return str(pass_events/total_events)
-
-
-def get_pass_fail_histos(region_prefix, in_file, args, flavour):
-    """returns pass and fail histograms depending on region, flavour and WP"""
-
-    if "W1" in region_prefix:
-        flavour = f"W1{flavour}"
-
-    if "W2" in region_prefix:
-        flavour = f"W2{flavour}"
-
-    pass_hist_nm = f"NOSYS/jet_{region_prefix}_passWP{args.wp}_{flavour}"
-    fail_hist_nm = f"NOSYS/jet_{region_prefix}_failWP{args.wp}_{flavour}"
-
-    pass_hist = in_file.Get(pass_hist_nm)
-    fail_hist = in_file.Get(fail_hist_nm)
-    return pass_hist, fail_hist
-
-
-def output_config(args):
+def output_config(args, wp):
     """create trexfitter config output dir and generates its name"""
     if not os.path.exists(args.config_dir):
         os.makedirs(args.config_dir)
-    out_file_name = f"{args.config_dir}/config_{args.wp}.config"
+    out_file_name = f"{args.config_dir}/config_{wp}.config"
+    fit_mode = ""
+    if args.split is False:
+        fit_mode = "_inclusive"
+    out_file_name = f"{args.config_dir}/config_{wp}{fit_mode}.config"
     return out_file_name
 
 
