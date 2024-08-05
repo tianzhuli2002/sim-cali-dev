@@ -218,7 +218,26 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          CommonVariables::defineBTagWP<double>(-1.351),
                                          {"jet_btagScore_GN2v01_NOSYS"});
 
-  MultipleVariables::addVariableForNObjectsOrderedPt<float>(this,mainNode,"jet_SVMass_NOSYS","jets_ptOrderIndex_NOSYS",-1.f,1.0f,4);
+  LOG(INFO) << "Adding variable: jet1_SVMass_NOSYS\n";
+  mainNode = mainNode.Define("jet1_SVMass_NOSYS",
+                                         CommonVariables::svMassAtPtIndex(0),
+                                         {"jet_SVMass_NOSYS","jets_ptOrderIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variable: jet2_SVMass_NOSYS\n";
+  mainNode = mainNode.Define("jet2_SVMass_NOSYS",
+                                         CommonVariables::svMassAtPtIndex(1),
+                                         {"jet_SVMass_NOSYS","jets_ptOrderIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variable: jet3_SVMass_NOSYS\n";
+  mainNode = mainNode.Define("jet3_SVMass_NOSYS",
+                                         CommonVariables::svMassAtPtIndex(2),
+                                         {"jet_SVMass_NOSYS","jets_ptOrderIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variable: jet4_SVMass_NOSYS\n";
+  mainNode = mainNode.Define("jet4_SVMass_NOSYS",
+                                         CommonVariables::svMassAtPtIndex(3),
+                                         {"jet_SVMass_NOSYS","jets_ptOrderIndex_NOSYS"});
+
   MultipleVariables::addVariableForNObjectsOrderedPt<float>(this,mainNode,"jet_pt_NOSYS","jets_ptOrderIndex_NOSYS",-1.f,1000.0f,4);
   MultipleVariables::addVariableForNObjectsOrderedPt<float>(this,mainNode,"jet_eta","jets_ptOrderIndex_NOSYS",-10.f,1.0f,4);
   MultipleVariables::addVariableForNObjectsOrderedPt<float>(this,mainNode,"jet_phi","jets_ptOrderIndex_NOSYS",4.f,1.0f,4);

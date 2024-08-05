@@ -133,12 +133,14 @@ namespace CommonVariables{
      * @param index The position of the object in the pT ordered list.
      * @param referenceValue The value to return if the index is out of range.
      * @param scale The scale to apply to the variable.
+     * @param T The type of the return variable.
      * @return T The type of the variable at the given index.
      */
     template <typename T>
     class variableAtPtIndex {
         public:
-        variableAtPtIndex(std::size_t index,const T referenceValue, const T scale) : m_index(index), m_referenceValue(referenceValue),
+        variableAtPtIndex(std::size_t index,const T referenceValue, const T scale) :
+        m_index(index), m_referenceValue(referenceValue),
         m_scale(scale) {}
         // Overload operator ()
         T operator()(const std::vector<T>& vec, const std::vector<std::size_t>& ptIndices){
@@ -149,6 +151,26 @@ namespace CommonVariables{
         std::size_t m_index;
         T m_referenceValue;
         T m_scale;
+    };
+    
+    float sVMass(const std::vector<float>& SVMassVec, std::size_t indexJet);
+
+    /**
+     * @brief Template functor class to get the value of the SV mass at the index defined at compile time in the pT ordered vector of indices.
+     * The leading object should be retrieved with index 0.
+     * @param index The position of the object in the pT ordered list.
+     */
+    class svMassAtPtIndex {
+        public:
+        svMassAtPtIndex(std::size_t index) : m_index(index) {}
+        // Overload operator ()
+        float operator()(const std::vector<float>& svMassVec, const std::vector<std::size_t>& ptIndices){
+            if (ptIndices.size() <= m_index) return -1000.0;
+            std::size_t index = ptIndices[m_index];
+            return sVMass(svMassVec,index);
+        }
+        private:
+        std::size_t m_index;
     };
 
     /**
@@ -264,6 +286,21 @@ namespace CommonVariables{
         FourVector threeJetSystem = sortedJets[0]+sortedJets[1]+sortedJets[2];
         return threeJetSystem.M()/1000.0; // Return in GeV
     }
+
+    float sVMass(const std::vector<float>& SVMassVec, std::size_t indexJet){
+        // Three cases:
+        // 1. The index is out of range.
+        // 2. The SV mass is greater than 0.
+        // 3. The SV mass is 0.
+        
+        //Case 1
+        if (SVMassVec.size() <= indexJet) return -1000.0;
+        //Case 2
+        if (SVMassVec[indexJet] > 0.0) return SVMassVec[indexJet];
+        //Case 3
+        return -1.0;
+    }
+
 }
 
 // These functions add multiple variables at the same time.
@@ -296,12 +333,12 @@ namespace MultipleVariables{
 
         // Register the variables
         for(std::size_t i{0}; i < nObjects; i++){
-            std::string subVariableName = prefix+std::to_string(i+1)+"_"+postfix;
+            std::string subVariableName = prefix+std::to_string(i+1)+"_"+postfix;            
             LOG(INFO) << "Adding variable: "<<subVariableName<<std::endl;
             mainNode = mainFrame->systematicDefine(mainNode,
-                                         subVariableName,
-                                         CommonVariables::variableAtPtIndex<T>(i,referenceValue,scale),
-                                         {baseVariableName, indicesContainerName}); 
+                                        subVariableName,
+                                        CommonVariables::variableAtPtIndex<T>(i,referenceValue,scale),
+                                        {baseVariableName, indicesContainerName});   
         }
     }
 
@@ -380,7 +417,37 @@ namespace MuonVariables{
     float averageLightJetsSVMass(const std::vector<float>& SVMassVec, int indexJet1, int indexJet2){
         if (SVMassVec.size() <= static_cast<std::size_t>(indexJet1)) LOG(ERROR) << "The SV Mass jet1 is badly defined." << std::endl;
         if (SVMassVec.size() <= static_cast<std::size_t>(indexJet2)) LOG(ERROR) << "The SV Mass jet2 is badly defined." << std::endl;
-        float SVMass = (SVMassVec[indexJet1]+SVMassVec[indexJet2])/2.0;
-        return SVMass;
+        // We will split the SV mass in various cases:
+        // 1. Both jets have SV mass > 0
+        // 2. Jet2 has SV mass == 0
+        // 3. Jet1 has SV mass == 0
+        // 4. Both jets have SV mass == 0
+        // Everytime we protect the calculation from being more than 10 GeV + starting point.
+        
+        float oneK = 1000.0;
+        // Case 1
+        if (SVMassVec[indexJet1] > 0.0 && SVMassVec[indexJet2] > 0.0){
+            float average = (SVMassVec[indexJet1]+SVMassVec[indexJet2])/2.0;
+            if (average > 10*oneK) return 9.9*oneK;
+            return average;
+        }
+        // Case 2
+        if (SVMassVec[indexJet1] > 0.0 && SVMassVec[indexJet2] == 0.0){
+            float result = 10*oneK + SVMassVec[indexJet1];
+            if (result > 20*oneK) return 19.9*oneK;
+            return result;
+        }
+        // Case 3
+        if (SVMassVec[indexJet1] == 0.0 && SVMassVec[indexJet2] > 0.0){
+            float result = 20*oneK + SVMassVec[indexJet2];
+            if (result > 30*oneK) return 29.9*oneK;
+            return result;
+        }
+        // Case 4
+        if (SVMassVec[indexJet1] == 0.0 && SVMassVec[indexJet2] == 0.0){
+            return -1.0;
+        }
+        // Otherwise something went wrong and put it on the histogram overflow.
+        return 35*oneK;
     }
 }

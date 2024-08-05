@@ -132,33 +132,25 @@ regions:
         definition: jet1_SVMass_NOSYS
         type: float
         binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
+          bin_edges: &SV_mass_bins [-10, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750, 4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000]
       - name: jet2_SV_mass
         title: Secondary vertex mass jet2;SV mass jet2 [MeV];Events
         definition: jet2_SVMass_NOSYS
         type: float
         binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
+          bin_edges: *SV_mass_bins
       - name: jet3_SV_mass
         title: Secondary vertex mass jet3;SV mass jet3 [MeV];Events
         definition: jet3_SVMass_NOSYS
         type: float
         binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
+          bin_edges: *SV_mass_bins
       - name: jet4_SV_mass
         title: Secondary vertex mass jet4;SV mass jet4 [MeV];Events
         definition: jet4_SVMass_NOSYS
         type: float
         binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
+          bin_edges: *SV_mass_bins
       - name: jet1_pt
         title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
         definition: jet1_pt_NOSYS
@@ -489,33 +481,25 @@ regions:
         definition: jet_topHad_SVMass_NOSYS
         type: float 
         binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
+          bin_edges: *SV_mass_bins
       - name: jet_topLep_SV_mass
         title: Secondary vertex mass jet from top lep;SV mass taggedJet [MeV];Events
         definition: jet_topLep_SVMass_NOSYS
         type: float 
         binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
+          bin_edges: *SV_mass_bins
       - name: jet_W1_SV_mass
         title: Secondary vertex mass jet from W leading;SV mass taggedJet [MeV];Events
         definition: jet_W1_SVMass_NOSYS
         type: float 
         binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
+          bin_edges: *SV_mass_bins
       - name: jet_W2_SV_mass
         title: Secondary vertex mass jet from W sub-leading;SV mass taggedJet [MeV];Events
         definition: jet_W2_SVMass_NOSYS
         type: float 
         binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24 
+          bin_edges: *SV_mass_bins
       - name: jet1_Flavour
         title: truth flavour jet1; TruthFlavourCode; Events
         definition: jet1_Flavour_NOSYS
@@ -714,33 +698,25 @@ regions:
         definition: jet_topHad_SVMass_NOSYS
         type: float 
         binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
+          bin_edges: *SV_mass_bins
       - name: jet_topLep_SV_mass
         title: Secondary vertex mass jet from top lep;SV mass taggedJet [MeV];Events
         definition: jet_topLep_SVMass_NOSYS
         type: float 
         binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
+          bin_edges: *SV_mass_bins
       - name: jet_W1_SV_mass
         title: Secondary vertex mass jet from W leading;SV mass taggedJet [MeV];Events
         definition: jet_W1_SVMass_NOSYS
         type: float 
         binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
+          bin_edges: *SV_mass_bins
       - name: jet_W2_SV_mass
         title: Secondary vertex mass jet from W sub-leading;SV mass taggedJet [MeV];Events
         definition: jet_W2_SVMass_NOSYS
         type: float 
         binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24 
+          bin_edges: *SV_mass_bins
       - name: jet_topHad_Flavour
         title: truth flavour jet from tHad; TruthFlavourCode; Events
         definition: jet_topHad_Flavour_NOSYS
@@ -1098,33 +1074,25 @@ regions:
         definition: jet1_SVMass_NOSYS
         type: float
         binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
+          bin_edges: *SV_mass_bins
       - name: jet2_SV_mass
         title: Secondary vertex mass jet2;SV mass jet2 [MeV];Events
         definition: jet2_SVMass_NOSYS
         type: float
         binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
+          bin_edges: *SV_mass_bins
       - name: jet3_SV_mass
         title: Secondary vertex mass jet3;SV mass jet3 [MeV];Events
         definition: jet3_SVMass_NOSYS
         type: float
         binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
+          bin_edges: *SV_mass_bins
       - name: jet4_SV_mass
         title: Secondary vertex mass jet4;SV mass jet4 [MeV];Events
         definition: jet4_SVMass_NOSYS
         type: float
         binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
+          bin_edges: *SV_mass_bins
       - name: jet1_pt
         title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
         definition: jet1_pt_NOSYS
@@ -1458,9 +1426,7 @@ regions:
         definition: ljets_SV_Mass_average_NOSYS
         type: float
         binning:
-          min: 0
-          max: 6000
-          number_of_bins: 24
+          bin_edges: [-10, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750, 4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000, 8000, 10000, 10000, 10250, 10500, 10750, 11000, 11250, 11500, 11750, 12000, 12250, 12500, 12750, 13000, 13250, 13500, 13750, 14000, 14250, 14500, 14750, 15000, 15250, 15500, 15750, 16000, 16000, 18000, 20000, 20000, 20250, 20500, 20750, 21000, 21250, 21500, 21750, 22000, 22250, 22500, 22750, 23000, 23250, 23500, 23750, 24000, 24250, 24500, 24750, 25000, 25250, 25500, 25750, 26000, 26000, 28000, 30000]
       - *fit_variables
       - *variables_muon
       - *final_selec_variables
