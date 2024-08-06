@@ -245,6 +245,50 @@ namespace CommonVariables{
     };   
 
     /**
+     * @brief Template functor class to create a column with the WP of GN2 for a particular cut value.
+     * @param T The type of the GN2 cut value to define the WP. It should be castable to double.
+     * @param cutValue The value of the GN2 cut to define the WP.
+     * @param gN2ScoreVec The vector with the GN2 scores.
+     */
+    template <typename T>
+    class definePCBTagWP {
+        public:
+        definePCBTagWP(const std::vector<T>& cutValuesVec, const char cutMode =' ') : m_cutValues(cutValuesVec) , m_cutMode(cutMode){
+            // Throw error if the vector size is not 1 or 2.
+            if (cutValuesVec.size() != 1 && cutValuesVec.size() != 2) throw std::runtime_error("The vector of cut values should have size 1 or 2.");
+            // Check that cut mode is valid if the vector size is 2.
+            if (cutValuesVec.size() == 2) {if (m_cutMode != ' ') throw std::runtime_error("When two cuts are provided cut mode should be empty.");}
+            if (cutValuesVec.size() == 1) {if (m_cutMode != 'G' and m_cutMode != 'L') throw std::runtime_error("When one cut is provided cut mode should be G or L.");}
+            // Finally check that if the user passes two cuts they should be in the right order.
+            if (cutValuesVec.size() == 2) {if (cutValuesVec[0] >= cutValuesVec[1]) throw std::runtime_error("The cuts should be in ascending order.");}
+        }
+        // Overload operator ()
+        std::vector<char> operator()(const std::vector<double>& gN2ScoreVec){
+            std::vector<char> bTagWPVec{};
+            for (double gN2Score : gN2ScoreVec){
+                // Case where we have one cut
+                if (m_cutValues.size() == 1){
+                    if (m_cutMode == 'G'){
+                        if (gN2Score > static_cast<double>(m_cutValues[0])) bTagWPVec.push_back(true);
+                        else bTagWPVec.push_back(false);
+                    } else if (m_cutMode == 'L'){
+                        if (gN2Score < static_cast<double>(m_cutValues[0])) bTagWPVec.push_back(true);
+                        else bTagWPVec.push_back(false);
+                    } else throw std::runtime_error("The code logic is bad, this should not happen!");
+                } else if (m_cutValues.size() == 2){
+                    bool inRange = gN2Score > static_cast<double>(m_cutValues[0]) && gN2Score < static_cast<double>(m_cutValues[1]);
+                    if (inRange) bTagWPVec.push_back(true);
+                    else bTagWPVec.push_back(false);
+                } else throw std::runtime_error("The code logic is bad, this should not happen!");
+            }
+            return bTagWPVec;
+        }
+        private:
+        const std::vector<T> m_cutValues;
+        const char m_cutMode;
+    };   
+
+    /**
      * @brief Template functor class to calculate the SFs for a lepton in a particular position of pT odering.
      * @param jetContainer The collection of jets. 
      * @param muonContainer The collection of muons.
