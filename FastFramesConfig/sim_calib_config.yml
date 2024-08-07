@@ -5845,11 +5845,18 @@ samples:
     exclude_regions: &mcOnlyRegions
      - Electron_basic_final_B_passWP\d+_[lcbx]+
      - Electron_basic_final_B_failWP\d+_[lcbx]+
+     - Electron_basic_final_B_passPCBTWP\d+_[lcbx]+
+     - Electron_basic_final_B_failPCBTWP\d+_[lcbx]+
      - Muon_basic_final_B_0bTWP\d+_[lcbx]+
      - Muon_basic_final_B_1bTWP\d+_[lcbx]+
      - Muon_basic_final_B_2bTWP\d+_[lcbx]+
      - Muon_basic_final_B_failWP\d+_[W12lcbx]+
      - Muon_basic_final_B_passWP\d+_[W12lcbx]+
+     - Muon_basic_final_B_0bTPCBTWP\d+_[lcbx]+
+     - Muon_basic_final_B_1bTPCBTWP\d+_[lcbx]+
+     - Muon_basic_final_B_2bTPCBTWP\d+_[lcbx]+
+     - Muon_basic_final_B_failPCBTWP\d+_[W12lcbx]+
+     - Muon_basic_final_B_passPCBTWP\d+_[W12lcbx]+
   - name: "data_2016"
     dsids: [0]
     campaigns: ["2016"]
