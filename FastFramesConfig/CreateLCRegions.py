@@ -32,11 +32,21 @@ class Region:
 # This dictionary contains the mapping between the name of the region and the variable used to indicate the number of b-tags.
 # Like: {'2bTWP65' : 'Muon_pass_2bT_WP65_NOSYS'}
 WPs = ['WP65','WP70','WP77','WP85','WP90']+['PCBTWP65','PCBTWP70','PCBTWP77','PCBTWP85','PCBTWP90']
-numberOfBTagsDictionary={}
+numberOfBTagsDictionary={} # For inclusive calibration
 for wp in WPs:
-    numberOfBTagsDictionary['2bT'+wp] = 'Muon_pass_2bT_'+wp+'_NOSYS'
-    numberOfBTagsDictionary['1bT'+wp] = 'Muon_pass_1bT_'+wp+'_NOSYS'
-    numberOfBTagsDictionary['0bT'+wp] = 'Muon_pass_0bT_'+wp+'_NOSYS'
+    if 'PCBT' not in wp:
+        numberOfBTagsDictionary['2bT'+wp] = 'Muon_pass_2bT_'+wp+'_NOSYS'
+        numberOfBTagsDictionary['1bT'+wp] = 'Muon_pass_1bT_'+wp+'_NOSYS'
+        numberOfBTagsDictionary['0bT'+wp] = 'Muon_pass_0bT_'+wp+'_NOSYS'
+combinationsPCBTDictionary={} # For PCBT calibration
+for wp1 in WPs:
+    if 'PCBT' in wp1:
+        for wp2 in WPs:
+            if 'PCBT' in wp2:
+                key = wp1+'_'+wp2
+                combinationsPCBTDictionary[key] = 'Muon_pass_W1Tag_'+wp1+'_NOSYS && Muon_pass_W2Tag_'+wp2+'_NOSYS'
+
+
 
 # This dictionary contains the mapping between the name of the region and the flavour of the light jets.
 # Like: {'ll' : 'Muon_pass_llFlavour_NOSYS'}
@@ -83,6 +93,15 @@ def splitByNumberOfBTags(regions : ListOfRegions, nBTagsDictionary : dict):
 
     return resultRegions
 
+def splitByPCBTCombinations(regions : ListOfRegions, combinationPCBTDictionary : dict):
+    resultRegions = []
+    for region in regions: # Append to the name of the regions and the selection criteria defining each region
+        for key,values in combinationPCBTDictionary.items():
+            newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
+            resultRegions.append(newRegion)
+
+    return resultRegions
+
 def splitByFlavourOfJets(regions : ListOfRegions, nBTagsDictionary : dict):
     resultRegions = []
     for region in regions:
@@ -110,6 +129,19 @@ def splitByFlavourOfJets(regions : ListOfRegions, nBTagsDictionary : dict):
                 WPstring = region.name.split('_')[-1][-4:]+'_NOSYS'
                 newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values+WPstring,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
                 resultRegions.append(newRegion)
+
+    return resultRegions
+
+def splitByFlavourOfJetsPCBT(regions : ListOfRegions, trueFlavourDictionary : dict):
+    resultRegions = []
+    for region in regions:
+        # Filter dictionary to drop cases where we need to know which jet was tagged. We already know this from combinationsPCBTDictionary
+        trueFlavourDict = {k:v for k,v in trueFlavourDictionary.items() if ('x' not in k)} 
+        
+        # We have to match the 2-tags or 0-tag cases with the first seven dict entries
+        for key,values in trueFlavourDict.items():
+            newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
+            resultRegions.append(newRegion)
 
     return resultRegions
 
@@ -159,10 +191,18 @@ if __name__ == '__main__':
     baseRegion = Region(baseSelectionName,baseSelection,histograms2D_anchor=TwoDHistogramAnchor,histograms3D_anchor=ThreeDHistogramAnchor,variables_list=['*fit_variablesLC'])
     # Create a list with the base region, since this is expected by the next function.
     baseRegionList = [baseRegion]
+
+    # Inclusive calibration
     # Split the base region by the number of b-tags
     outputRegionsByNtags = splitByNumberOfBTags(baseRegionList,numberOfBTagsDictionary)
-    # Split the regions by the flavour of the light jets.
+    # Split the regions by the flavour of the jets.
     outputRegions = splitByFlavourOfJets(outputRegionsByNtags,flavourOfLightJetsDictionary)
+
+    # PCBT calibration
+    # Split the base region by the PCBT combinations
+    outputRegionsByPCBTCombinations = splitByPCBTCombinations(baseRegionList,combinationsPCBTDictionary)
+    # Split the regions by the flavour of the jets.
+    outputRegionsPCBT = splitByFlavourOfJetsPCBT(outputRegionsByPCBTCombinations,flavourOfLightJetsDictionary)
 
     # Create efficiency regions
     baseEffRegion = Region(baseSelectionName,baseSelection,variables_list=['*eff_variablesLC'])
@@ -172,7 +212,7 @@ if __name__ == '__main__':
     outputEffRegions = splitByTaggingAndFlavour(baseEffRegionList,tagDecisionDictionary,flavourOfProbeJetDictionary)
 
     # Append the efficiency regions to the output regions
-    outputRegions = outputEffRegions + outputRegionsByNtags + outputRegions
+    outputRegions = outputEffRegions + outputRegionsByNtags + outputRegionsByPCBTCombinations + outputRegions + outputRegionsPCBT
 
     # Open a file in write mode
     with open('LightCharmEnhancedRegions.yml', 'w') as file:
