@@ -44,8 +44,8 @@ if __name__ == '__main__':
     # Create the base region
     baseSelectionName = 'Electron_basic_final_B'
     baseSelection = 'Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Electron_pass_pt_NOSYS && Common_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS'
-    TwoDHistogramAnchor = '*2d_variables'
-    OneDHistogramAnchor = ['*fit_variables']
+    TwoDHistogramAnchor = '*fit_2d_variables_B'
+    OneDHistogramAnchor = ['*fit_variables_B']
 
     baseRegion = Region(baseSelectionName,baseSelection,histograms2D_anchor=TwoDHistogramAnchor,variables_list=OneDHistogramAnchor)
     # Create a list with the base region, this is expected by the next function.

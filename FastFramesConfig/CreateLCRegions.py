@@ -184,9 +184,9 @@ if __name__ == '__main__':
     # Create the base region
     baseSelectionName = 'Muon_basic_final_B'
     baseSelection = 'Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag85_NOSYS && Muon_pass_bhadtag77_NOSYS'
-    TwoDHistogramAnchor = '*2d_variables'
+    TwoDHistogramAnchor = ''
     ThreeDHistogramAnchor = '*3d_variables'
-    OneDHistogramAnchor = ['*fit_variablesLC']
+    OneDHistogramAnchor = ['*fit_variables_LC']
 
     baseRegion = Region(baseSelectionName,baseSelection,histograms2D_anchor=TwoDHistogramAnchor,histograms3D_anchor=ThreeDHistogramAnchor,variables_list=['*fit_variablesLC'])
     # Create a list with the base region, since this is expected by the next function.
