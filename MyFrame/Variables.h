@@ -264,23 +264,30 @@ namespace CommonVariables{
         }
         // Overload operator ()
         std::vector<char> operator()(const std::vector<double>& gN2ScoreVec){
-            std::vector<char> bTagWPVec{};
-            for (double gN2Score : gN2ScoreVec){
-                // Case where we have one cut
-                if (m_cutValues.size() == 1){
-                    if (m_cutMode == 'G'){
+            std::vector<char> bTagWPVec{}; // Vector that stores the decisions for each jet.
+            // Case where we have one cut
+            if (m_cutValues.size() == 1){
+                if (m_cutMode == 'G'){
+                    for (double gN2Score : gN2ScoreVec){
                         if (gN2Score > static_cast<double>(m_cutValues[0])) bTagWPVec.push_back(true);
                         else bTagWPVec.push_back(false);
-                    } else if (m_cutMode == 'L'){
+                    }
+                } else if (m_cutMode == 'L'){
+                    for (double gN2Score : gN2ScoreVec){
                         if (gN2Score < static_cast<double>(m_cutValues[0])) bTagWPVec.push_back(true);
                         else bTagWPVec.push_back(false);
-                    } else throw std::runtime_error("The code logic is bad, this should not happen!");
-                } else if (m_cutValues.size() == 2){
+                    }
+                } else throw std::runtime_error("The code logic is bad, this should not happen!");
+            } else if (m_cutValues.size() == 2){
+                for (double gN2Score : gN2ScoreVec){
                     bool inRange = gN2Score > static_cast<double>(m_cutValues[0]) && gN2Score < static_cast<double>(m_cutValues[1]);
                     if (inRange) bTagWPVec.push_back(true);
                     else bTagWPVec.push_back(false);
-                } else throw std::runtime_error("The code logic is bad, this should not happen!");
-            }
+                }
+            } else throw std::runtime_error("The code logic is bad, this should not happen!");
+            
+            // Check that the size of the vector is the same as the input vector.
+            if (bTagWPVec.size() != gN2ScoreVec.size()) throw std::runtime_error("The size of the output vector is different from the input vector. This should not happen.");
             return bTagWPVec;
         }
         private:

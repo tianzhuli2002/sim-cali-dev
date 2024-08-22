@@ -5,8 +5,8 @@ SamplesDict = {
     'ttbar' : ['ttbar'],
     'ttbar_other': ['ttbar_other'],
     'ttbar_dilep': ['ttbar_dilep'],
-    'W_jets' : ['Wenu_jets','Wmunu_jets','Wtaunu_jets'],
-    'Z_jets' : ['Zee_jets','Zmumu_jets','Ztautau_jets','Z_nunu'],
+    'W_jets' : ['Wenu_1_jets','Wmunu_1_jets']+['Wenu_2_jets','Wmunu_2_jets']+['Wenu_3_jets','Wmunu_3_jets']+['Wtaunu_jets'],
+    'Z_jets' : ['Zee_1_jets','Zmumu_1_jets','Ztautau_1_jets']+['Zee_2_jets','Zmumu_2_jets','Ztautau_2_jets']+['Zee_3_jets','Zmumu_3_jets','Ztautau_3_jets']+['Z_nunu'],
     'single_top' : ['single_top_1','single_top_2','single_top_3'],
     'diboson' : ['diboson_hadW','diboson_hadZ','diboson_lep'],
 }
