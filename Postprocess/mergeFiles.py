@@ -49,8 +49,7 @@ def haddCombo(comboName : str, comboList : list[str]):
     os.system(haddCommand)
 
 
-
-if __name__=='__main__':
+def main():
     os.chdir('/home/dbaronmo/Work/results/')
 
 
@@ -68,4 +67,7 @@ if __name__=='__main__':
         for comboName, comboList in combosPerYear.items():
             haddCombo(comboName,comboList)
         print('\n\n')
+
+if __name__=='__main__':
+    main()
 

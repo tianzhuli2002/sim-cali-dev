@@ -1,3 +1,5 @@
+#pragma once
+
 // This file contains the class that serves as the main entry point for the postprocessing of the analysis results.
 #include<string>
 #include<vector>

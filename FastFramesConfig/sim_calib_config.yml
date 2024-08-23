@@ -1,7 +1,7 @@
 general:
   debug_level: INFO
-  input_filelist_path: "../../metadata/filelist.txt"
-  input_sumweights_path: "../../metadata/sum_of_weights.txt"
+  input_filelist_path: "../../metadatarun3/filelist.txt"
+  input_sumweights_path: "../../metadatarun3/sum_of_weights.txt"
   output_path_histograms: "/home/dbaronmo/Work/results"
   output_path_ntuples: "/home/dbaronmo/Work/results"
   default_sumweights: "NOSYS"
@@ -7046,8 +7046,18 @@ samples:
     simulation_type: "data"
     exclude_variables: *mcOnlyVariables
     exclude_regions: *mcOnlyRegions
+  - name: "data_2023"
+    dsids: [0]
+    campaigns: ["2023"]
+    simulation_type: "data"
+    exclude_variables: *mcOnlyVariables
+    exclude_regions: *mcOnlyRegions
   # ttbar
-  - name: "ttbar_2022"
+  - name: "ttbar_2023" # For run3 ttbar is split into 3 samples: ttbar-> single lep + jets, ttbar_other-> all_had, ttbar_dilep-> ttbar_dilep. All should be used for ttbar.
+    dsids: [601229]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim" # mc is full sim
+  - name: "ttbar_2022" # For run3 ttbar is split into 3 samples: ttbar-> single lep + jets, ttbar_other-> all_had, ttbar_dilep-> ttbar_dilep. All should be used for ttbar.
     dsids: [601229]
     campaigns: ["mc23a"]
     simulation_type: "fullsim" # mc is full sim
@@ -7063,6 +7073,14 @@ samples:
     dsids: [410470]
     campaigns: ["mc20a"]
     simulation_type: "fullsim"
+  - name: "ttbar_other_2023"
+    dsids: [601237]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
+  - name: "ttbar_other_2022"
+    dsids: [601237]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
   - name: "ttbar_other_2018"
     dsids: [410471]
     campaigns: ["mc20e"]
@@ -7074,6 +7092,14 @@ samples:
   - name: "ttbar_other_2016"
     dsids: [410471]
     campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "ttbar_dilep_2023"
+    dsids: [601230]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
+  - name: "ttbar_dilep_2022"
+    dsids: [601230]
+    campaigns: ["mc23a"]
     simulation_type: "fullsim"
   - name: "ttbar_dilep_2018"
     dsids: [410472]
@@ -7087,7 +7113,36 @@ samples:
     dsids: [410472]
     campaigns: ["mc20a"]
     simulation_type: "fullsim"
+  - name: "ttbar_cb_2023"
+    dsids: [601412,601413]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
+  - name: "ttbar_cb_2022"
+    dsids: [601412,601413]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "ttbar_cb_2018"
+    dsids: [600642,600643]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  - name: "ttbar_cb_2017"
+    dsids: [600642,600643]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "ttbar_cb_2016"
+    dsids: [600642,600643]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  
   # single top
+  - name: "single_top_1_2023"
+    dsids: [601352,601355]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
+  - name: "single_top_1_2022"
+    dsids: [601352,601355]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
   - name: "single_top_1_2018"
     dsids: [601352,601355]
     campaigns: ["mc20e"]
@@ -7100,6 +7155,14 @@ samples:
     dsids: [601352,601355]
     campaigns: ["mc20a"]
     simulation_type: "fullsim"
+  - name: "single_top_2_2023"
+    dsids: [601348,601349]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
+  - name: "single_top_2_2022"
+    dsids: [601348,601349]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
   - name: "single_top_2_2018"
     dsids: [410644,410645]
     campaigns: ["mc20e"]
@@ -7111,6 +7174,14 @@ samples:
   - name: "single_top_2_2016"
     dsids: [410644,410645]
     campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "single_top_3_2023"
+    dsids: [601350,601351]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
+  - name: "single_top_3_2022"
+    dsids: [601350,601351]
+    campaigns: ["mc23a"]
     simulation_type: "fullsim"
   - name: "single_top_3_2018"
     dsids: [410658,410659]
@@ -7137,6 +7208,14 @@ samples:
     dsids: [700338]
     campaigns: ["mc20e"]
     simulation_type: "fullsim"
+  - name: "Wenu_1_jets_2022"
+    dsids: [700777]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "Wenu_1_jets_2023"
+    dsids: [700777]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
   - name: "Wenu_2_jets_2016"
     dsids: [700339]
     campaigns: ["mc20a"]
@@ -7149,6 +7228,14 @@ samples:
     dsids: [700339]
     campaigns: ["mc20e"]
     simulation_type: "fullsim"
+  - name: "Wenu_2_jets_2022"
+    dsids: [700778]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "Wenu_2_jets_2023"
+    dsids: [700778]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
   - name: "Wenu_3_jets_2016"
     dsids: [700340]
     campaigns: ["mc20a"]
@@ -7160,6 +7247,14 @@ samples:
   - name: "Wenu_3_jets_2018"
     dsids: [700340]
     campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  - name: "Wenu_3_jets_2022"
+    dsids: [700779]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "Wenu_3_jets_2023"
+    dsids: [700779]
+    campaigns: ["mc23d"]
     simulation_type: "fullsim"
   # W->munu + jets
   - name: "Wmunu_1_jets_2016"
@@ -7174,6 +7269,14 @@ samples:
     dsids: [700341]
     campaigns: ["mc20e"]
     simulation_type: "fullsim"
+  - name: "Wmunu_1_jets_2022"
+    dsids: [700780]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "Wmunu_1_jets_2023"
+    dsids: [700780]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
   - name: "Wmunu_2_jets_2016"
     dsids: [700342]
     campaigns: ["mc20a"]
@@ -7186,6 +7289,14 @@ samples:
     dsids: [700342]
     campaigns: ["mc20e"]
     simulation_type: "fullsim"
+  - name: "Wmunu_2_jets_2022"
+    dsids: [700781]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "Wmunu_2_jets_2023"
+    dsids: [700781]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
   - name: "Wmunu_3_jets_2016"
     dsids: [700343]
     campaigns: ["mc20a"]
@@ -7197,6 +7308,14 @@ samples:
   - name: "Wmunu_3_jets_2018"
     dsids: [700343]
     campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  - name: "Wmunu_3_jets_2022"
+    dsids: [700782]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "Wmunu_3_jets_2023"
+    dsids: [700782]
+    campaigns: ["mc23d"]
     simulation_type: "fullsim"
   # W->taunu + jets
   - name: "Wtaunu_jets_2016"
@@ -7211,6 +7330,14 @@ samples:
     dsids: [700344,700345,700346,700347,700348,700349]
     campaigns: ["mc20e"]
     simulation_type: "fullsim"
+  - name: "Wtaunu_jets_2022"
+    dsids: [700783,700784,700785]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "Wtaunu_jets_2023"
+    dsids: [700783,700784,700785]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
   # Z->ee + jets
   - name: "Zee_1_jets_2016"
     dsids: [700320]
@@ -7224,6 +7351,14 @@ samples:
     dsids: [700320]
     campaigns: ["mc20e"]
     simulation_type: "fullsim"
+  - name: "Zee_1_jets_2022"
+    dsids: [700786]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "Zee_1_jets_2023"
+    dsids: [700786]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
   - name: "Zee_2_jets_2016"
     dsids: [700321]
     campaigns: ["mc20a"]
@@ -7236,6 +7371,14 @@ samples:
     dsids: [700321]
     campaigns: ["mc20e"]
     simulation_type: "fullsim"
+  - name: "Zee_2_jets_2022"
+    dsids: [700787]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "Zee_2_jets_2023"
+    dsids: [700787]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
   - name: "Zee_3_jets_2016"
     dsids: [700322]
     campaigns: ["mc20a"]
@@ -7247,6 +7390,14 @@ samples:
   - name: "Zee_3_jets_2018"
     dsids: [700322]
     campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  - name: "Zee_3_jets_2022"
+    dsids: [700788]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "Zee_3_jets_2023"
+    dsids: [700788]
+    campaigns: ["mc23d"]
     simulation_type: "fullsim"
   # Z->mumu + jets
   - name: "Zmumu_1_jets_2016"
@@ -7261,6 +7412,14 @@ samples:
     dsids: [700323]
     campaigns: ["mc20e"]
     simulation_type: "fullsim"
+  - name: "Zmumu_1_jets_2022"
+    dsids: [700789]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "Zmumu_1_jets_2023"
+    dsids: [700789]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
   - name: "Zmumu_2_jets_2016"
     dsids: [700324]
     campaigns: ["mc20a"]
@@ -7273,6 +7432,14 @@ samples:
     dsids: [700324]
     campaigns: ["mc20e"]
     simulation_type: "fullsim"
+  - name: "Zmumu_2_jets_2022"
+    dsids: [700790]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "Zmumu_2_jets_2023"
+    dsids: [700790]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
   - name: "Zmumu_3_jets_2016"
     dsids: [700325]
     campaigns: ["mc20a"]
@@ -7284,6 +7451,14 @@ samples:
   - name: "Zmumu_3_jets_2018"
     dsids: [700325]
     campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  - name: "Zmumu_3_jets_2022"
+    dsids: [700791]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "Zmumu_3_jets_2023"
+    dsids: [700791]
+    campaigns: ["mc23d"]
     simulation_type: "fullsim"
   # Z->tautau + jets
   - name: "Ztautau_1_jets_2016"
@@ -7298,6 +7473,14 @@ samples:
     dsids: [700792]
     campaigns: ["mc20e"]
     simulation_type: "fullsim"
+  - name: "Ztautau_1_jets_2022"
+    dsids: [700792]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "Ztautau_1_jets_2023"
+    dsids: [700792]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
   - name: "Ztautau_2_jets_2016"
     dsids: [700793]
     campaigns: ["mc20a"]
@@ -7309,6 +7492,14 @@ samples:
   - name: "Ztautau_2_jets_2018"
     dsids: [700793]
     campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  - name: "Ztautau_2_jets_2022"
+    dsids: [700793]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "Ztautau_2_jets_2023"
+    dsids: [700793]
+    campaigns: ["mc23d"]
     simulation_type: "fullsim"
   - name: "Ztautau_3_jets_2016"
     dsids: [700794]
@@ -7322,7 +7513,23 @@ samples:
     dsids: [700794]
     campaigns: ["mc20e"]
     simulation_type: "fullsim"
+  - name: "Ztautau_3_jets_2022"
+    dsids: [700794]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "Ztautau_3_jets_2023"
+    dsids: [700794]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
   # Z nunu
+  - name: "Z_nunu_2023"
+    dsids: [700795,700796,700797]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
+  - name: "Z_nunu_2022"
+    dsids: [700795,700796,700797]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
   - name: "Z_nunu_2018"
     dsids: [700335,700336,700337]
     campaigns: ["mc20e"]
@@ -7348,6 +7555,14 @@ samples:
     dsids: [701055,701040,701060,701045]
     campaigns: ["mc20e"]
     simulation_type: "fullsim"
+  - name: "diboson_lep_2022"
+    dsids: [701040,701045,701050,701055,701060,701065]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "diboson_lep_2023"
+    dsids: [701040,701045,701050,701055,701060,701065]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
   # Diboson semi leptonic W
   - name: "diboson_hadW_2016"
     dsids: [701125,701115,701105]
@@ -7360,6 +7575,14 @@ samples:
   - name: "diboson_hadW_2018"
     dsids: [701125,701115,701105]
     campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  - name: "diboson_hadW_2022"
+    dsids: [701105,701110,701125]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "diboson_hadW_2023"
+    dsids: [701105,701110,701125]
+    campaigns: ["mc23d"]
     simulation_type: "fullsim"
   # Diboson semi leptonic Z
   - name: "diboson_hadZ_2016"
@@ -7374,6 +7597,24 @@ samples:
     dsids: [701085,701090,701120]
     campaigns: ["mc20e"]
     simulation_type: "fullsim"
+  - name: "diboson_hadZ_2022"
+    dsids: [701085,701090,701095,701100,701115,701120]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "diboson_hadZ_2023"
+    dsids: [701085,701090,701095,701100,701115,701120]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
+  # Diboson EWK ?
+  - name: "diboson_EWK_2022"
+    dsids: [701000,701005,701010,701015,701020,701025,701030,701035]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+  - name: "diboson_EWK_2023"
+    dsids: [701000,701005,701010,701015,701020,701025,701030,701035]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
+
   # mc test
   - name: "mc_test"
     dsids: [410658]

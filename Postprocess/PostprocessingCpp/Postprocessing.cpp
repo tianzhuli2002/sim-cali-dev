@@ -4,7 +4,15 @@
 #include<iostream>
 #include<map>
 
+#include "TFile.h"
+#include "TH1.h"
+#include "TH2.h"
+#include "TH3.h"
+#include "TCanvas.h"
+
 #include"Postprocessing.h"
+
+bool DEBUG_MODE = false;
 
 void Postprocess::Draw(const std::string& inputFile, const std::string& histogramName){
     std::string absolutePath = m_inputFilesPath + inputFile;
@@ -98,6 +106,7 @@ void Postprocess::calculateFlavourFractions(const std::string& inputFile,const s
 }
 
 void Postprocess::splitByPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile){
+    std::cout<< "Processing file " << inputFileName << std::endl;
     std::string absolutePath = m_inputFilesPath + inputFileName;
     std::string inputFileOpenMode = writeToNewFile ? "READ" : "UPDATE";
     // STEP 1: Open the input file
@@ -147,7 +156,7 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
         if(!threeDHistogram) {
             // 2D for the electron channel only
             if (histogramName.find("Muon") != std::string::npos) continue;
-            std::cout << "Processing 2D histogram " << histogramName << std::endl;
+            if (DEBUG_MODE) std::cout << "Processing 2D histogram " << histogramName << std::endl;
             // Check that the y-axis is sliced in 5 GeV bins originally.
             int nBinsY = twoDHistogram->GetNbinsY();
             float rangeY = twoDHistogram->GetYaxis()->GetXmax() - twoDHistogram->GetYaxis()->GetXmin();
@@ -175,7 +184,7 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
         if(!twoDHistogram) {
             // 3D for the muon channel only
             if (histogramName.find("Electron") != std::string::npos) continue;
-            std::cout << "Processing 3D histogram " << histogramName << std::endl;
+            if (DEBUG_MODE) std::cout << "Processing 3D histogram " << histogramName << std::endl;
             // Check that the y-axis and z-axis is sliced in 5 GeV bins originally.
             int nBinsY = threeDHistogram->GetNbinsY();
             float rangeY = threeDHistogram->GetYaxis()->GetXmax() - threeDHistogram->GetYaxis()->GetXmin();
@@ -225,7 +234,7 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
             outputFile->cd();
             outputFile->mkdir("pTSplits");
         }
-        std::cout << "Number of final histograms " << resultHistograms.size() << std::endl;
+        std::cout << "Number of 2D histograms " << resultHistograms.size() << std::endl;
         outputFile->cd("pTSplits");
         for(auto histogram : resultHistograms) histogram->Write();
         outputFile->Close(); // THIS DELETES ALL OBJECTS IN MEMORY!
@@ -235,30 +244,9 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
             file->cd();
             file->mkdir("pTSplits");
         }
-        std::cout << "Number of final histograms " << resultHistograms.size() << std::endl;
+        std::cout << "Number of 3D histograms " << resultHistograms.size() << std::endl;
         file->cd("pTSplits");
         for(auto histogram : resultHistograms) histogram->Write();
         file->Close(); // THIS DELETES ALL OBJECTS IN MEMORY!
     }
-}
-
-int Postprocessing(){
-    std::string resultsDirectory = "../../results/";
-    Postprocess process{resultsDirectory};
-    VecStr jetNames = {"jet_topLep","jet_topHad","jet_W1","jet_W2"};
-    VecStr channels = {"Electron_basic_final_A","Electron_basic_final_B","Muon_basic_final_A","Muon_basic_final_B","Muon_basic_final_C","Muon_basic_final_D","Muon_basic_final_E",
-                        "Muon_basic_final_F","Muon_basic_final_G","Muon_basic_final_H"};    
-
-
-    for (const std::string& channelName : channels) process.calculateFlavourFractions("mc_test.root",channelName,jetNames);
-    /*
-    VecStr rootFilesNames = {"data.root","ttbar.root","ttbar_other.root","W_jets.root","Z_jets.root","single_top.root","diboson.root"};
-
-    for (const auto& rootFileName : rootFilesNames){
-        process.splitByPt(rootFileName, "jet_topLep_SV_mass_vs_jet_topLep_pt", {25, 35, 45, 60, 80, 100, 150,1000}, true);
-        process.splitByPt(rootFileName, "average_SV_mass_Wjets_vs_jet_W1_pt_vs_jet_W2_pt", {25, 35, 45, 60, 80, 100, 150,1000}, true);
-    }
-    */
-    std::cout<< "Finished!" << std::endl; 
-    return 0;
 }
