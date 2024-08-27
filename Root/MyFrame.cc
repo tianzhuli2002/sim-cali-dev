@@ -213,10 +213,14 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   ////////////////////////////////////////////////////////////// Jet kinematics + additional WPs ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-  LOG(INFO) << "Adding variable: jet_GN2v01_FixedCutBEff_90_select\n";
-  mainNode = mainNode.Define("jet_GN2v01_FixedCutBEff_90_select",
-                                         CommonVariables::defineBTagWP<double>(-1.351),
-                                         {"jet_btagScore_GN2v01_NOSYS"});
+  // Since datasets were produced in different runs and this WP was later added check if the column exists and if not add it.
+  auto colNames = mainNode.GetColumnNames();
+  if (std::find(colNames.begin(), colNames.end(), "jet_GN2v01_FixedCutBEff_90_select") == colNames.end()){
+    LOG(INFO) << "Adding variable: jet_GN2v01_FixedCutBEff_90_select\n";
+    mainNode = mainNode.Define("jet_GN2v01_FixedCutBEff_90_select",
+                                           CommonVariables::defineBTagWP<double>(-1.351),
+                                           {"jet_btagScore_GN2v01_NOSYS"});
+  }
 
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_100_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_100_select",
@@ -418,6 +422,23 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Define the electron selection cuts ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+  // Since datasets were produced in different runs and 2023 data has not yet good trigger SFs, etc we define this variable for this datasets.
+  // Lambda funtion to return just true
+  if (std::find(colNames.begin(), colNames.end(), "globalTriggerMatch_NOSYS") == colNames.end()){
+    LOG(INFO) << "Adding variable: globalTriggerMatch_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                         "globalTriggerMatch_NOSYS",
+                                         CommonCuts::returnTrue,
+                                         {"pass_ejets_NOSYS"});
+
+    auto dummySF = [](const char& dummy){(void)(dummy); return 1.0f;};                             
+    LOG(INFO) << "Adding variable: globalTriggerEffSF_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                         "globalTriggerEffSF_NOSYS",
+                                         dummySF,
+                                         {"pass_ejets_NOSYS"}); 
+  }
 
   LOG(INFO) << "Adding variable: Electron_pass_triggers_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,

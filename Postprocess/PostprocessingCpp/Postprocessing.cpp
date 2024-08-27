@@ -9,6 +9,8 @@
 #include "TH2.h"
 #include "TH3.h"
 #include "TCanvas.h"
+#include "TStyle.h"
+#include "TColor.h"
 
 #include"Postprocessing.h"
 
@@ -249,4 +251,85 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
         for(auto histogram : resultHistograms) histogram->Write();
         file->Close(); // THIS DELETES ALL OBJECTS IN MEMORY!
     }
+}
+
+void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName){
+    std::string absolutePath = m_inputFilesPath + inputFileName;
+    // STEP 1: Open the input file
+    TFile* file = TFile::Open(absolutePath.c_str(),"READ");
+    if(!file){
+        std::cerr << "Error: could not open the file " << inputFileName << std::endl;
+        return;
+    }
+
+    // STEP 2: Define the relevant histograms to extract.
+    std::string bottomRegion = "NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_";
+    std::string charmLightRegion = "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_";
+    std::vector<std::string> bRegFlavours{"l","c","b"};
+    std::vector<std::string> clRegFlavours{"ll","lc","cl","lb","bl","cc","cb","bc","bb"};
+
+
+
+    // STEP 3a: Do b-enhanced region
+    std::map<std::string, int> colourMap = {
+        {"l", kRed},
+        {"ll", kRed},
+        {"c", kBlue},
+        {"lc", kBlue},
+        {"lb", kBlue+1},
+        {"cl", kBlue+2},
+        {"cc", kBlue+3},
+        {"b", kGreen},
+        {"cb", kGreen},
+        {"bc", kGreen+1},
+        {"bb", kGreen+2},
+    };
+
+    TCanvas* canvas = new TCanvas("canvas", "canvas", 800, 600);
+    for (const auto& flavour : bRegFlavours){
+        std::string histogramName = bottomRegion + flavour;
+        TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramName.c_str()));
+        if(!histogram){
+            std::cerr << "Error: could not retrieve the histogram " << histogramName << " from the file " << absolutePath << std::endl;
+            return;
+        }
+        // Normalise the histogram
+        histogram->Scale(1.0/histogram->Integral(0,-1));
+        histogram->Draw("hist same");
+        histogram->SetDirectory(nullptr);
+
+        //Set style
+        gPad->SetLogy();
+        histogram->SetLineWidth(3);
+        histogram->SetLineColor(colourMap[flavour]);
+        gStyle->SetOptStat(0);
+    }
+
+    canvas->SaveAs("bEnhancedRegion.png");
+
+    // STEP 3b: Do blc-enhanced region
+    delete canvas;
+    canvas = new TCanvas("canvas", "canvas", 800, 600);
+    for (const auto& flavour : clRegFlavours){
+        std::string histogramName = charmLightRegion + flavour;
+        TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramName.c_str()));
+        if(!histogram){
+            std::cerr << "Error: could not retrieve the histogram " << histogramName << " from the file " << absolutePath << std::endl;
+            return;
+        }
+        // Normalise the histogram
+        histogram->Scale(1.0/histogram->Integral(0,-1));
+        histogram->Draw("hist same");
+        histogram->SetDirectory(nullptr);
+
+        //Set style
+        gPad->SetLogy();
+        histogram->SetLineWidth(3);
+        histogram->SetLineColor(colourMap[flavour]);
+        gStyle->SetOptStat(0);
+    }
+    canvas->SaveAs("lcEnhancedRegion.png");
+
+
+    file->Close();
 }

@@ -48,6 +48,16 @@ def ProducePtSplits(parameters):
     # Clean up
     os.system("rm *.d *.so *.pcm")
 
+# Job 4
+def ProduceSVMassPerFlavour():
+    import os
+    os.chdir('PostprocessingCpp')
+    from ROOT import gROOT
+    gROOT.ProcessLine(".L Postprocessing.cpp+")
+    gROOT.ProcessLine(".x RunSVMassPerFlavour.cpp")
+    # Clean up
+    os.system("rm *.d *.so *.pcm")
+
 
 def CheckArguments(jobParamsDict,numberExpectedParams):
     if len(jobParamsDict) != numberExpectedParams:
@@ -79,6 +89,11 @@ def MasterExecuter(jobsToRun):
         print(INFO("Running job 3..."))
         CheckArguments(jobParamsDict['3'],1)
         ProducePtSplits(jobParamsDict['3'])
+
+    if '4' in jobParamsDict:
+        print(INFO("Running job 4..."))
+        CheckArguments(jobParamsDict['4'],0)
+        ProduceSVMassPerFlavour()
         
 
 def PrintJobs():
@@ -87,6 +102,7 @@ def PrintJobs():
     print (HEADER("1.")+" Merge output files.")
     print (HEADER("2.")+" Produce the flavour fractions histograms.")
     print (HEADER("3.")+" Split output files in pT bins."+WARNING(" Parameters: CreateNewFiles->True/False"))
+    print (HEADER("4.")+" Produce the plots showing SV mass split by flavour for final selection.")
 
 def main():
     parser = ArgumentParser()

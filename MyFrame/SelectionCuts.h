@@ -16,6 +16,12 @@ void printVector(const std::vector<T>& vec, std::string name = ""){
 
 // This functions are used frequently in the selection cuts
 namespace CommonCuts {
+    bool returnTrue(const char& dummy){
+        bool dummy2 = dummy;
+        dummy2=true;
+        return dummy2;
+    }
+
     // Functions to check if a certain variable is equal/greater to a cut value (T)
     template <typename T, int cut>
     bool isEqual(T variable){
