@@ -18,6 +18,7 @@ class Postprocess {
     void calculateFlavourFractions(const std::string& inputFile,const std::string& channelName,const VecStr& jetNames);
     void splitByPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile = true);
     void produceSVMassPerFlavourPlots(const std::string& inputFileName);
+    void produceSVMassPerFlavourSuperPlot(const std::string& inputFileName);
 
     private:
     std::string m_inputFilesPath;

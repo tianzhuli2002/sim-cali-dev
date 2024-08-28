@@ -266,25 +266,29 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
     std::string bottomRegion = "NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_";
     std::string charmLightRegion = "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_";
     std::vector<std::string> bRegFlavours{"l","c","b"};
-    std::vector<std::string> clRegFlavours{"ll","lc","cl","lb","bl","cc","cb","bc","bb"};
+    std::vector<std::string> clRegFlavours{"ll","lc","cl","cc","lb","bl","cb","bc","bb"};
+
+    std::map<std::string, int> colourMap = {
+        {"l", kRed},
+        {"c", kBlue},
+        {"b", kGreen},
+    };
+
+    std::map<std::string, int> styleMap = {
+        {"ll", kSolid},
+        {"lc", kDashed},
+        {"cl", kDotted},
+        {"cc", kSolid},
+        {"lb", 5},
+        {"bl", 4},
+        {"cb", kDotted},
+        {"bc", kDashed},
+        {"bb", kSolid},
+    };
 
 
 
     // STEP 3a: Do b-enhanced region
-    std::map<std::string, int> colourMap = {
-        {"l", kRed},
-        {"ll", kRed},
-        {"c", kBlue},
-        {"lc", kBlue},
-        {"lb", kBlue+1},
-        {"cl", kBlue+2},
-        {"cc", kBlue+3},
-        {"b", kGreen},
-        {"cb", kGreen},
-        {"bc", kGreen+1},
-        {"bb", kGreen+2},
-    };
-
     TCanvas* canvas = new TCanvas("canvas", "canvas", 800, 600);
     for (const auto& flavour : bRegFlavours){
         std::string histogramName = bottomRegion + flavour;
@@ -301,7 +305,10 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
         //Set style
         gPad->SetLogy();
         histogram->SetLineWidth(3);
-        histogram->SetLineColor(colourMap[flavour]);
+        // Set colour
+        if (flavour.find("b")!=std::string::npos) histogram->SetLineColor(colourMap["b"]);
+        else if(flavour.find("c")!=std::string::npos) histogram->SetLineColor(colourMap["c"]);
+        else histogram->SetLineColor(colourMap["l"]);
         gStyle->SetOptStat(0);
     }
 
@@ -310,6 +317,7 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
     // STEP 3b: Do blc-enhanced region
     delete canvas;
     canvas = new TCanvas("canvas", "canvas", 800, 600);
+    std::vector<double> rebining{-10, 0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 8000, 10000, 10500, 11000, 11500, 12000, 12500, 13000, 14500, 16000, 18000, 20000, 20500, 21000, 21500, 22000, 22500, 23000, 24500, 26000, 28000, 30000};
     for (const auto& flavour : clRegFlavours){
         std::string histogramName = charmLightRegion + flavour;
         TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramName.c_str()));
@@ -318,18 +326,267 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
             return;
         }
         // Normalise the histogram
+        histogram = static_cast<TH1D*>(histogram->Rebin(rebining.size()-1,"",rebining.data()));
+        histogram->Scale(1.0, "width");
         histogram->Scale(1.0/histogram->Integral(0,-1));
         histogram->Draw("hist same");
         histogram->SetDirectory(nullptr);
 
         //Set style
         gPad->SetLogy();
+        histogram->SetTitle(flavour.c_str());
+        histogram->SetName(flavour.c_str());
         histogram->SetLineWidth(3);
-        histogram->SetLineColor(colourMap[flavour]);
+        // Set colour
+        if (flavour.find("b")!=std::string::npos) histogram->SetLineColor(colourMap["b"]);
+        else if(flavour.find("c")!=std::string::npos) histogram->SetLineColor(colourMap["c"]);
+        else histogram->SetLineColor(colourMap["l"]);
+        // Set style
+        histogram->SetLineStyle(styleMap[flavour]);
         gStyle->SetOptStat(0);
     }
+    canvas->BuildLegend();
+    TH1* refHistogram = static_cast<TH1*>(gPad->FindObject("ll"));
+    refHistogram->GetYaxis()->SetRangeUser(1e-7,1);
+    refHistogram->GetXaxis()->SetRangeUser(0,6000);
     canvas->SaveAs("lcEnhancedRegion.png");
 
+    refHistogram->GetYaxis()->SetRangeUser(1e-5,1);
+    refHistogram->GetXaxis()->SetRangeUser(10000,16000);
+    canvas->SaveAs("lcEnhancedRegion1.png");
 
+    refHistogram->GetYaxis()->SetRangeUser(1e-5,1);
+    refHistogram->GetXaxis()->SetRangeUser(20000,26000);
+    canvas->SaveAs("lcEnhancedRegion2.png");
+
+    // Step 4: Produce histograms for the lc enhanced region with the flavours combined
+    delete canvas;
+    canvas = new TCanvas("canvas", "canvas", 800, 600);
+    TH1D* bFlavourHistogram = new TH1D("bFlavourHistograms", "bFlavourHistograms", rebining.size()-1, rebining.data());
+    TH1D* cFlavourHistogram = new TH1D("cFlavourHistograms", "cFlavourHistograms", rebining.size()-1, rebining.data());
+    TH1D* lFlavourHistogram = new TH1D("lFlavourHistograms", "lFlavourHistograms", rebining.size()-1, rebining.data());
+
+    std::vector<TH1D*> flavourHistograms{bFlavourHistogram,cFlavourHistogram,lFlavourHistogram};
+
+    for (const auto& flavour : clRegFlavours){
+        std::string histogramName = charmLightRegion + flavour;
+        TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramName.c_str()));
+        if(!histogram){
+            std::cerr << "Error: could not retrieve the histogram " << histogramName << " from the file " << absolutePath << std::endl;
+            return;
+        }
+        // Normalise the histogram
+        histogram = static_cast<TH1D*>(histogram->Rebin(rebining.size()-1,"",rebining.data()));
+        histogram->Scale(1.0, "width");
+        histogram->Scale(1.0/histogram->Integral(0,-1));
+        histogram->SetDirectory(nullptr);
+
+        if (flavour.find("b")!=std::string::npos) bFlavourHistogram->Add(histogram);
+        else if(flavour.find("c")!=std::string::npos) cFlavourHistogram->Add(histogram);
+        else lFlavourHistogram->Add(histogram);
+    }
+
+    bFlavourHistogram->SetLineColor(colourMap["b"]);
+    cFlavourHistogram->SetLineColor(colourMap["c"]);
+    lFlavourHistogram->SetLineColor(colourMap["l"]);
+    for (const auto& histogram : flavourHistograms){
+        histogram->Scale(1.0/histogram->Integral(0,-1));
+        histogram->Draw("hist same");
+        //Set style
+        gPad->SetLogy();
+        histogram->SetLineWidth(3);
+        gStyle->SetOptStat(0);
+    }
+    canvas->BuildLegend();
+    refHistogram = static_cast<TH1*>(gPad->FindObject("bFlavourHistograms"));
+    refHistogram->GetYaxis()->SetRangeUser(1e-7,1);
+    refHistogram->GetXaxis()->SetRangeUser(0,6000);
+    canvas->SaveAs("lcEnhancedRegionCombined.png");
+
+    refHistogram->GetYaxis()->SetRangeUser(1e-5,1);
+    refHistogram->GetXaxis()->SetRangeUser(10000,16000);
+    canvas->SaveAs("lcEnhancedRegionCombined1.png");
+
+    refHistogram->GetYaxis()->SetRangeUser(1e-5,1);
+    refHistogram->GetXaxis()->SetRangeUser(20000,26000);
+    canvas->SaveAs("lcEnhancedRegionCombined2.png");
+    file->Close();
+}
+
+void Postprocess::produceSVMassPerFlavourSuperPlot(const std::string& inputFileName){
+    TH1::AddDirectory(kFALSE);
+    std::string absolutePath = m_inputFilesPath + inputFileName;
+    // STEP 1a: Open the input file
+    TFile* file = TFile::Open(absolutePath.c_str(),"READ");
+    if(!file){
+        std::cerr << "Error: could not open the file " << inputFileName << std::endl;
+        return;
+    }
+
+    // Step 1b: Create the different pads
+    TCanvas canvas("canvas","SV mass average jetW1 + jetW2 - flavour split",1920,1080);
+    canvas.cd();
+    canvas.SetFillColor(kWhite);
+
+    canvas.Divide(3,2,0,0);
+    for (int i{1};i<=6;i++) {
+        canvas.GetPad(i)->SetFillColor(kWhite);
+        canvas.GetPad(i)->SetLogy();
+    };
+
+    // STEP 2: Define the relevant histograms to extract.
+    std::string charmLightRegion = "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_";
+    std::vector<std::string> clRegFlavours{"ll","lc","cl","cc","lb","bl","cb","bc","bb"};
+
+    std::map<std::string, int> colourMap = {
+        {"l", kRed},
+        {"c", kBlue},
+        {"b", kGreen},
+    };
+
+    std::map<std::string, int> styleMap = {
+        {"ll", kSolid},
+        {"lc", kDashed},
+        {"cl", kDotted},
+        {"cc", kSolid},
+        {"lb", 5},
+        {"bl", 4},
+        {"cb", kDotted},
+        {"bc", kDashed},
+        {"bb", kSolid},
+    };
+
+    // STEP 3: Do the regions containing a b jet
+    std::vector<TH1D> bHistogramsCol0;
+    std::vector<TH1D> cHistogramsCol0;
+    std::vector<TH1D> lHistogramsCol0;
+
+    std::vector<double> rebining{-10, 0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 8000, 10000, 10500, 11000, 11500, 12000, 12500, 13000, 14500, 16000, 18000, 20000, 20500, 21000, 21500, 22000, 22500, 23000, 24500, 26000, 28000, 30000};
+    for (const auto& flavour : clRegFlavours){
+        std::string histogramName = charmLightRegion + flavour;
+        TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramName.c_str()));
+        if(!histogram){
+            std::cerr << "Error: could not retrieve the histogram " << histogramName << " from the file " << absolutePath << std::endl;
+            return;
+        }
+        // Normalise the histogram
+        histogram = static_cast<TH1D*>(histogram->Rebin(rebining.size()-1,"",rebining.data()));
+        histogram->Scale(1.0, "width");
+        histogram->Scale(1.0/histogram->Integral(0,-1));
+        histogram->SetDirectory(nullptr);
+
+        //Set style
+        histogram->SetTitle(flavour.c_str());
+        histogram->SetName(flavour.c_str());
+        histogram->SetLineWidth(3);
+        // Assing to correct list
+        if (flavour.find("b")!=std::string::npos) bHistogramsCol0.push_back(*histogram);
+        else if(flavour.find("c")!=std::string::npos) cHistogramsCol0.push_back(*histogram);
+        else lHistogramsCol0.push_back(*histogram);
+    }
+    // Make copies for the other two columns
+    std::vector<TH1D> bHistogramsCol1(bHistogramsCol0);
+    std::vector<TH1D> cHistogramsCol1(cHistogramsCol0);
+    std::vector<TH1D> lHistogramsCol1(lHistogramsCol0);
+    std::vector<TH1D> bHistogramsCol2(bHistogramsCol0);
+    std::vector<TH1D> cHistogramsCol2(cHistogramsCol0);
+    std::vector<TH1D> lHistogramsCol2(lHistogramsCol0);
+
+    // Go to first pad and so on...
+    canvas.GetPad(1)->cd();
+    for (auto& histogram : bHistogramsCol0){
+        histogram.Draw("hist same");
+        //Set style
+        histogram.SetLineColor(colourMap["b"]);
+        histogram.SetLineWidth(3);
+        gStyle->SetOptStat(0);
+        histogram.GetYaxis()->SetRangeUser(1e-6,0.1);
+        histogram.GetXaxis()->SetRangeUser(0,6000);
+    }
+
+    canvas.GetPad(2)->cd();
+    for (auto& histogram : bHistogramsCol1){
+        histogram.Draw("hist same");
+        //Set style
+        histogram.SetLineColor(colourMap["b"]);
+        histogram.SetLineWidth(3);
+        gStyle->SetOptStat(0);
+        histogram.GetYaxis()->SetRangeUser(1e-6,0.1);
+        histogram.GetXaxis()->SetRangeUser(10000,16000);
+    }
+
+    canvas.GetPad(3)->cd();
+    for (auto& histogram : bHistogramsCol2){
+        histogram.Draw("hist same");
+        //Set style
+        histogram.SetLineColor(colourMap["b"]);
+        histogram.SetLineWidth(3);
+        gStyle->SetOptStat(0);
+        histogram.GetYaxis()->SetRangeUser(1e-6,0.1);
+        histogram.GetXaxis()->SetRangeUser(20000,26000);
+    }
+
+    canvas.GetPad(4)->cd();
+    for (auto& histogram : cHistogramsCol0){
+        histogram.Draw("hist same");
+        //Set style
+        histogram.SetLineColor(colourMap["c"]);
+        histogram.SetLineWidth(3);
+        gStyle->SetOptStat(0);
+        histogram.GetYaxis()->SetRangeUser(1e-6,0.1);
+        histogram.GetXaxis()->SetRangeUser(0,6000);
+    }
+    for (auto& histogram : lHistogramsCol0){
+        histogram.Draw("hist same");
+        //Set style
+        histogram.SetLineColor(colourMap["l"]);
+        histogram.SetLineWidth(3);
+        gStyle->SetOptStat(0);
+        histogram.GetYaxis()->SetRangeUser(1e-6,0.1);
+        histogram.GetXaxis()->SetRangeUser(0,6000);
+    }
+
+    canvas.GetPad(5)->cd();
+    for (auto& histogram : cHistogramsCol1){
+        histogram.Draw("hist same");
+        //Set style
+        histogram.SetLineColor(colourMap["c"]);
+        histogram.SetLineWidth(3);
+        gStyle->SetOptStat(0);
+        histogram.GetYaxis()->SetRangeUser(1e-6,0.1);
+        histogram.GetXaxis()->SetRangeUser(10000,16000);
+    }
+    for (auto& histogram : lHistogramsCol1){
+        histogram.Draw("hist same");
+        //Set style
+        histogram.SetLineColor(colourMap["l"]);
+        histogram.SetLineWidth(3);
+        gStyle->SetOptStat(0);
+        histogram.GetYaxis()->SetRangeUser(1e-6,0.1);
+        histogram.GetXaxis()->SetRangeUser(10000,16000);
+    }
+
+    canvas.GetPad(6)->cd();
+    for (auto& histogram : cHistogramsCol2){
+        histogram.Draw("hist same");
+        //Set style
+        histogram.SetLineColor(colourMap["c"]);
+        histogram.SetLineWidth(3);
+        gStyle->SetOptStat(0);
+        histogram.GetYaxis()->SetRangeUser(1e-6,0.1);
+        histogram.GetXaxis()->SetRangeUser(20000,26000);
+    }
+    for (auto& histogram : lHistogramsCol2){
+        histogram.Draw("hist same");
+        //Set style
+        histogram.SetLineColor(colourMap["l"]);
+        histogram.SetLineWidth(3);
+        gStyle->SetOptStat(0);
+        histogram.GetYaxis()->SetRangeUser(1e-6,0.1);
+        histogram.GetXaxis()->SetRangeUser(20000,26000);
+    }
+    
+
+    canvas.Print("superPlot.png");
     file->Close();
 }
