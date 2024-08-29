@@ -7037,47 +7037,47 @@ samples:
     exclude_variables: *mcOnlyVariables
     exclude_regions: *mcOnlyRegions
   # ttbar
-  - name: "ttbar_2023" # For run3 ttbar is split into 3 samples: ttbar-> single lep + jets, ttbar_other-> all_had, ttbar_dilep-> ttbar_dilep. All should be used for ttbar.
+  - name: "ttbar_singlelep_2023" # For run3 ttbar is split into 3 samples: ttbar-> single lep + jets, ttbar_other-> all_had, ttbar_dilep-> ttbar_dilep. All should be used for ttbar.
     dsids: [601229]
     campaigns: ["mc23d"]
     simulation_type: "fullsim" # mc is full sim
     event_weights: &no_beamspot_weight "weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS"
-  - name: "ttbar_2022" # For run3 ttbar is split into 3 samples: ttbar-> single lep + jets, ttbar_other-> all_had, ttbar_dilep-> ttbar_dilep. All should be used for ttbar.
+  - name: "ttbar_singlelep_2022" # For run3 ttbar is split into 3 samples: ttbar-> single lep + jets, ttbar_other-> all_had, ttbar_dilep-> ttbar_dilep. All should be used for ttbar.
     dsids: [601229]
     campaigns: ["mc23a"]
     simulation_type: "fullsim" # mc is full sim
     event_weights: *no_beamspot_weight
-  - name: "ttbar_2018"
+  - name: "ttbar_noallhad_2018"
     dsids: [410470]
     campaigns: ["mc20e"]
     simulation_type: "fullsim"
-  - name: "ttbar_2017"
+  - name: "ttbar_noallhad_2017"
     dsids: [410470]
     campaigns: ["mc20d"]
     simulation_type: "fullsim"
-  - name: "ttbar_2016"
+  - name: "ttbar_noallhad_2016"
     dsids: [410470]
     campaigns: ["mc20a"]
     simulation_type: "fullsim"
-  - name: "ttbar_other_2023"
+  - name: "ttbar_allhad_2023"
     dsids: [601237]
     campaigns: ["mc23d"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "ttbar_other_2022"
+  - name: "ttbar_allhad_2022"
     dsids: [601237]
     campaigns: ["mc23a"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "ttbar_other_2018"
+  - name: "ttbar_allhad_2018"
     dsids: [410471]
     campaigns: ["mc20e"]
     simulation_type: "fullsim"
-  - name: "ttbar_other_2017"
+  - name: "ttbar_allhad_2017"
     dsids: [410471]
     campaigns: ["mc20d"]
     simulation_type: "fullsim"
-  - name: "ttbar_other_2016"
+  - name: "ttbar_allhad_2016"
     dsids: [410471]
     campaigns: ["mc20a"]
     simulation_type: "fullsim"
@@ -7091,15 +7091,15 @@ samples:
     campaigns: ["mc23a"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "ttbar_dilep_2018"
+  - name: "ttbar_dilep_filtered_2018"
     dsids: [410472]
     campaigns: ["mc20e"]
     simulation_type: "fullsim"
-  - name: "ttbar_dilep_2017"
+  - name: "ttbar_dilep_filtered_2017"
     dsids: [410472]
     campaigns: ["mc20d"]
     simulation_type: "fullsim"
-  - name: "ttbar_dilep_2016"
+  - name: "ttbar_dilep_filtered_2016"
     dsids: [410472]
     campaigns: ["mc20a"]
     simulation_type: "fullsim"

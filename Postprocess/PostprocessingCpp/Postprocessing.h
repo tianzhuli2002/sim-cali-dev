@@ -7,6 +7,7 @@
 using VecStr = std::vector<std::string>;
 using VecFloat = std::vector<float>;
 using VecInt = std::vector<int>;
+bool DEBUG_MODE = false;
 
 class Postprocess {
     public:

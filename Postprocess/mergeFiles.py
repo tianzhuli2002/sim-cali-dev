@@ -23,10 +23,9 @@ def ERROR(text):
     return bcolors.FAIL+text+bcolors.ENDC
 
 SamplesDict = {
+    # For the other ttbar samples we need special treatment se dicts below
     'data' : ['data'],
-    'ttbar' : ['ttbar'],
-    'ttbar_other': ['ttbar_other'],
-    'ttbar_dilep': ['ttbar_dilep'],
+    'ttbar_allhad': ['ttbar_allhad'],
     'ttbar_cb': ['ttbar_cb'],
     'W_jets' : ['Wenu_1_jets','Wmunu_1_jets']+['Wenu_2_jets','Wmunu_2_jets']+['Wenu_3_jets','Wmunu_3_jets']+['Wtaunu_jets'],
     'Z_jets' : ['Zee_1_jets','Zmumu_1_jets','Ztautau_1_jets']+['Zee_2_jets','Zmumu_2_jets','Ztautau_2_jets']+['Zee_3_jets','Zmumu_3_jets','Ztautau_3_jets']+['Z_nunu'],
@@ -34,10 +33,21 @@ SamplesDict = {
     'diboson' : ['diboson_hadW','diboson_hadZ','diboson_lep'],
 }
 
+specialRulesCombos = {
+    'ttbar_nonallhad.root' : ['ttbar_nonallhad_2018.root','ttbar_nonallhad_2017.root','ttbar_nonallhad_2016.root',
+                                          'ttbar_singlelep_20022.root','ttbar_singlelep_2023.root',
+                                          'ttbar_dilep_2022.root','ttbar_dilep_2023.root'],
+    'ttbar_nonallhad_run2.root' : ['ttbar_nonallhad_2018.root','ttbar_nonallhad_2017.root','ttbar_nonallhad_2016.root'],
+    'ttbar_nonallhad_run3.root' : ['ttbar_singlelep_2022.root','ttbar_singlelep_2023.root','ttbar_dilep_2022.root','ttbar_dilep_2023.root'],
+    'ttbar_singlelep_filtered_run2.root' : ['ttbar_singlelep_filtered_2018.root','ttbar_singlelep_filtered_2017.root','ttbar_singlelep_filtered_2016.root'],
+    'ttbar_singlelep_run3.root':['ttbar_singlelep_2022.root','ttbar_singlelep_2023.root'],
+    'ttbar_dilep_run3.root':['ttbar_dilep_2022.root','ttbar_dilep_2023.root'],     
+}
+
 def createSampleCombosForRun(samplesDict, runName, runYears):
     combos = {}
-    years = runYears
     for comboName, samples in samplesDict.items():
+        years = runYears.copy()
         if comboName != 'data' and '2015' in years:
             years.remove('2015')
         sampleList = []
@@ -45,9 +55,6 @@ def createSampleCombosForRun(samplesDict, runName, runYears):
             sampleList += [(sample + '_' + year + '.root' ) for year in years]
             
         combos[comboName+runName+'.root'] = sampleList
-        # Put back 2015 from the list after finished with MC for next iteration
-        if comboName == 'data' and '2015' in years:
-            years.append('2015')
 
     return combos
 
@@ -102,6 +109,10 @@ def main():
     for comboName, comboList in combos.items():
         haddCombo(comboName,comboList)
     print('\n\n')
+
+    # Manage the special cases
+    for comboName, comboList in specialRulesCombos.items():
+        haddCombo(comboName,comboList)
 
      # Do the hadd for RUN2 and RUN3
     runTowYears = ['2015','2016','2017','2018']

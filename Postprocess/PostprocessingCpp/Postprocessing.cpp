@@ -11,10 +11,9 @@
 #include "TCanvas.h"
 #include "TStyle.h"
 #include "TColor.h"
+#include "TLegend.h"
 
 #include"Postprocessing.h"
-
-bool DEBUG_MODE = false;
 
 void Postprocess::Draw(const std::string& inputFile, const std::string& histogramName){
     std::string absolutePath = m_inputFilesPath + inputFile;
@@ -439,19 +438,25 @@ void Postprocess::produceSVMassPerFlavourSuperPlot(const std::string& inputFileN
     std::vector<std::string> clRegFlavours{"ll","lc","cl","cc","lb","bl","cb","bc","bb"};
 
     std::map<std::string, int> colourMap = {
-        {"l", kRed},
-        {"c", kBlue},
-        {"b", kGreen},
+        {"ll", 46},
+        {"lc", 40},
+        {"cl", 40},
+        {"cc", 38},
+        {"lb", 28},
+        {"bl", 28},
+        {"cb", 30},
+        {"bc", 30},
+        {"bb", 41},
     };
 
     std::map<std::string, int> styleMap = {
         {"ll", kSolid},
-        {"lc", kDashed},
-        {"cl", kDotted},
+        {"lc", kSolid},
+        {"cl", kDashed},
         {"cc", kSolid},
-        {"lb", 5},
-        {"bl", 4},
-        {"cb", kDotted},
+        {"lb", kSolid},
+        {"bl", kDashed},
+        {"cb", kSolid},
         {"bc", kDashed},
         {"bb", kSolid},
     };
@@ -472,7 +477,6 @@ void Postprocess::produceSVMassPerFlavourSuperPlot(const std::string& inputFileN
         // Normalise the histogram
         histogram = static_cast<TH1D*>(histogram->Rebin(rebining.size()-1,"",rebining.data()));
         histogram->Scale(1.0, "width");
-        histogram->Scale(1.0/histogram->Integral(0,-1));
         histogram->SetDirectory(nullptr);
 
         //Set style
@@ -494,95 +498,162 @@ void Postprocess::produceSVMassPerFlavourSuperPlot(const std::string& inputFileN
 
     // Go to first pad and so on...
     canvas.GetPad(1)->cd();
+    auto legendOne = new TLegend(0.78,0.50,0.98,0.90,"Flavours");
+    gStyle->SetTitleSize(0.06,"t");
+    gStyle->SetTitleAlign(33);
     for (auto& histogram : bHistogramsCol0){
+        histogram.Scale(1.0/histogram.Integral(2,15));
+        if (DEBUG_MODE) std::cout << " Pad 1:" << std::endl;
+        if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(2) << " to " << histogram.GetXaxis()->GetBinUpEdge(15) << std::endl;
         histogram.Draw("hist same");
         //Set style
-        histogram.SetLineColor(colourMap["b"]);
-        histogram.SetLineWidth(3);
+        histogram.SetLineColor(colourMap[histogram.GetName()]);
+        histogram.SetLineStyle(styleMap[histogram.GetName()]);
+        histogram.SetLineWidth(5);
         gStyle->SetOptStat(0);
-        histogram.GetYaxis()->SetRangeUser(1e-6,0.1);
-        histogram.GetXaxis()->SetRangeUser(0,6000);
+        histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
+        histogram.GetXaxis()->SetRangeUser(0,6000);   
+        legendOne->AddEntry(&histogram,histogram.GetName());
+        histogram.SetTitle("SV mass average jW1 + jW2");
+        histogram.GetYaxis()->SetLabelSize(0.06);
+        histogram.GetYaxis()->SetTitleSize(0.06);
     }
+    legendOne->SetTextSize(0.06);
+    legendOne->Draw();
 
     canvas.GetPad(2)->cd();
     for (auto& histogram : bHistogramsCol1){
+        histogram.Scale(1.0/histogram.Integral(16,25));
+        if (DEBUG_MODE) std::cout << " Pad 2:" << std::endl;
+        if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(16) << " to " << histogram.GetXaxis()->GetBinUpEdge(25) << std::endl;
         histogram.Draw("hist same");
         //Set style
-        histogram.SetLineColor(colourMap["b"]);
-        histogram.SetLineWidth(3);
+        histogram.SetLineColor(colourMap[histogram.GetName()]);
+        histogram.SetLineStyle(styleMap[histogram.GetName()]);
+        histogram.SetLineWidth(5);
         gStyle->SetOptStat(0);
-        histogram.GetYaxis()->SetRangeUser(1e-6,0.1);
+        histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
         histogram.GetXaxis()->SetRangeUser(10000,16000);
+        histogram.SetTitle("SV mass jW1 (jW2 = 0)");
     }
 
     canvas.GetPad(3)->cd();
     for (auto& histogram : bHistogramsCol2){
+        histogram.Scale(1.0/histogram.Integral(26,35));
+        if (DEBUG_MODE) std::cout << " Pad 3:" << std::endl;
+        if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(26) << " to " << histogram.GetXaxis()->GetBinUpEdge(35) << std::endl;
         histogram.Draw("hist same");
         //Set style
-        histogram.SetLineColor(colourMap["b"]);
-        histogram.SetLineWidth(3);
+        histogram.SetLineColor(colourMap[histogram.GetName()]);
+        histogram.SetLineStyle(styleMap[histogram.GetName()]);
+        histogram.SetLineWidth(5);
         gStyle->SetOptStat(0);
-        histogram.GetYaxis()->SetRangeUser(1e-6,0.1);
+        histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
         histogram.GetXaxis()->SetRangeUser(20000,26000);
+        histogram.SetTitle("SV mass jW2 (jW1 = 0)");
     }
 
     canvas.GetPad(4)->cd();
+    auto legendTwo = new TLegend(0.78,0.50,0.98,0.90,"Flavours");
     for (auto& histogram : cHistogramsCol0){
+        histogram.Scale(1.0/histogram.Integral(2,15));
+        if (DEBUG_MODE) std::cout << " Pad 4:" << std::endl;
+        if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(2) << " to " << histogram.GetXaxis()->GetBinUpEdge(15) << std::endl;
         histogram.Draw("hist same");
         //Set style
-        histogram.SetLineColor(colourMap["c"]);
-        histogram.SetLineWidth(3);
+        histogram.SetLineColor(colourMap[histogram.GetName()]);
+        histogram.SetLineStyle(styleMap[histogram.GetName()]);
+        histogram.SetLineWidth(5);
         gStyle->SetOptStat(0);
-        histogram.GetYaxis()->SetRangeUser(1e-6,0.1);
+        histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
         histogram.GetXaxis()->SetRangeUser(0,6000);
+        legendTwo->AddEntry(&histogram,histogram.GetName());
+        histogram.SetTitle("");
+        histogram.GetYaxis()->SetTitleSize(0.06);
+        histogram.GetYaxis()->SetLabelSize(0.06);
+        histogram.GetXaxis()->SetLabelSize(0.04);
+        histogram.GetXaxis()->SetTitle("");
+        histogram.GetXaxis()->ChangeLabelByValue(6000,-1,-1,-1,-1,-1,"10000");
     }
     for (auto& histogram : lHistogramsCol0){
+        histogram.Scale(1.0/histogram.Integral(2,15));
+        if (DEBUG_MODE) std::cout << " Pad 4:" << std::endl;
+        if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(2) << " to " << histogram.GetXaxis()->GetBinUpEdge(15) << std::endl;
         histogram.Draw("hist same");
         //Set style
-        histogram.SetLineColor(colourMap["l"]);
-        histogram.SetLineWidth(3);
+        histogram.SetLineColor(colourMap[histogram.GetName()]);
+        histogram.SetLineStyle(styleMap[histogram.GetName()]);
+        histogram.SetLineWidth(5);
         gStyle->SetOptStat(0);
-        histogram.GetYaxis()->SetRangeUser(1e-6,0.1);
+        histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
         histogram.GetXaxis()->SetRangeUser(0,6000);
+        legendTwo->AddEntry(&histogram,histogram.GetName());
     }
+    legendTwo->SetTextSize(0.06);
+    legendTwo->Draw();
 
     canvas.GetPad(5)->cd();
     for (auto& histogram : cHistogramsCol1){
+        histogram.Scale(1.0/histogram.Integral(16,25));
+        if (DEBUG_MODE) std::cout << " Pad 5:" << std::endl;
+        if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(16) << " to " << histogram.GetXaxis()->GetBinUpEdge(25) << std::endl;
         histogram.Draw("hist same");
         //Set style
-        histogram.SetLineColor(colourMap["c"]);
-        histogram.SetLineWidth(3);
+        histogram.SetLineColor(colourMap[histogram.GetName()]);
+        histogram.SetLineStyle(styleMap[histogram.GetName()]);
+        histogram.SetLineWidth(5);
         gStyle->SetOptStat(0);
-        histogram.GetYaxis()->SetRangeUser(1e-6,0.1);
+        histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
         histogram.GetXaxis()->SetRangeUser(10000,16000);
+        histogram.SetTitle("");
+        histogram.GetXaxis()->SetLabelSize(0.04);
+        histogram.GetXaxis()->SetTitle("");
+        histogram.GetXaxis()->ChangeLabelByValue(10000,-1,-1,-1,-1,-1,"20000");
+        histogram.GetXaxis()->ChangeLabelByValue(16000,-1,-1,-1,-1,-1,"20000");
     }
     for (auto& histogram : lHistogramsCol1){
+        histogram.Scale(1.0/histogram.Integral(16,25));
+        if (DEBUG_MODE) std::cout << " Pad 5:" << std::endl;
+        if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(16) << " to " << histogram.GetXaxis()->GetBinUpEdge(25) << std::endl;
         histogram.Draw("hist same");
         //Set style
-        histogram.SetLineColor(colourMap["l"]);
-        histogram.SetLineWidth(3);
+        histogram.SetLineColor(colourMap[histogram.GetName()]);
+        histogram.SetLineStyle(styleMap[histogram.GetName()]);
+        histogram.SetLineWidth(5);
         gStyle->SetOptStat(0);
-        histogram.GetYaxis()->SetRangeUser(1e-6,0.1);
+        histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
         histogram.GetXaxis()->SetRangeUser(10000,16000);
     }
 
     canvas.GetPad(6)->cd();
     for (auto& histogram : cHistogramsCol2){
+        histogram.Scale(1.0/histogram.Integral(26,35));
+        if (DEBUG_MODE) std::cout << " Pad 6:" << std::endl;
+        if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(26) << " to " << histogram.GetXaxis()->GetBinUpEdge(35) << std::endl;
         histogram.Draw("hist same");
         //Set style
-        histogram.SetLineColor(colourMap["c"]);
-        histogram.SetLineWidth(3);
+        histogram.SetLineColor(colourMap[histogram.GetName()]);
+        histogram.SetLineStyle(styleMap[histogram.GetName()]);
+        histogram.SetLineWidth(5);
         gStyle->SetOptStat(0);
-        histogram.GetYaxis()->SetRangeUser(1e-6,0.1);
+        histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
         histogram.GetXaxis()->SetRangeUser(20000,26000);
+        histogram.SetTitle("");
+        histogram.GetXaxis()->SetLabelSize(0.04);
+        histogram.GetXaxis()->SetTitleSize(0.04);
+        histogram.GetXaxis()->ChangeLabelByValue(26000,-1,0,-1,-1,-1,"");
     }
     for (auto& histogram : lHistogramsCol2){
+        histogram.Scale(1.0/histogram.Integral(26,35));
+        if (DEBUG_MODE) std::cout << " Pad 6:" << std::endl;
+        if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(26) << " to " << histogram.GetXaxis()->GetBinUpEdge(35) << std::endl;
         histogram.Draw("hist same");
         //Set style
-        histogram.SetLineColor(colourMap["l"]);
-        histogram.SetLineWidth(3);
+        histogram.SetLineColor(colourMap[histogram.GetName()]);
+        histogram.SetLineStyle(styleMap[histogram.GetName()]);
+        histogram.SetLineWidth(5);
         gStyle->SetOptStat(0);
-        histogram.GetYaxis()->SetRangeUser(1e-6,0.1);
+        histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
         histogram.GetXaxis()->SetRangeUser(20000,26000);
     }
     
