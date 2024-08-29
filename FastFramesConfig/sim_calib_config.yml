@@ -7047,15 +7047,15 @@ samples:
     campaigns: ["mc23a"]
     simulation_type: "fullsim" # mc is full sim
     event_weights: *no_beamspot_weight
-  - name: "ttbar_noallhad_2018"
+  - name: "ttbar_nonallhad_2018"
     dsids: [410470]
     campaigns: ["mc20e"]
     simulation_type: "fullsim"
-  - name: "ttbar_noallhad_2017"
+  - name: "ttbar_nonallhad_2017"
     dsids: [410470]
     campaigns: ["mc20d"]
     simulation_type: "fullsim"
-  - name: "ttbar_noallhad_2016"
+  - name: "ttbar_nonallhad_2016"
     dsids: [410470]
     campaigns: ["mc20a"]
     simulation_type: "fullsim"
