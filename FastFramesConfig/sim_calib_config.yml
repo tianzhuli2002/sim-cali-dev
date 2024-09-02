@@ -7125,7 +7125,63 @@ samples:
     dsids: [600642,600643]
     campaigns: ["mc20a"]
     simulation_type: "fullsim"
-  
+  # ttbar - herwig
+  - name: "ttbar_singlelep_herwig_2023"
+    dsids: [601414]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
+    event_weights: *no_beamspot_weight
+  - name: "ttbar_dilep_herwig_2023"
+    dsids: [601415]
+    campaigns: ["mc23d"]
+    simulation_type: "fullsim"
+    event_weights: *no_beamspot_weight
+  - name: "ttbar_singlelep_herwig_2022"
+    dsids: [601414]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+    event_weights: *no_beamspot_weight
+  - name: "ttbar_dilep_herwig_2022"
+    dsids: [601415]
+    campaigns: ["mc23a"]
+    simulation_type: "fullsim"
+    event_weights: *no_beamspot_weight
+  - name: "ttbar_singlelep_herwig_2018"
+    dsids: [411233]
+    campaigns: ["mc20e"]
+    simulation_type: "fastsim"
+  - name: "ttbar_dilep_herwig_2018"
+    dsids: [411234]
+    campaigns: ["mc20e"]
+    simulation_type: "fastsim"
+  - name: "ttbar_allhad_herwig_2018"
+    dsids: [411316]
+    campaigns: ["mc20e"]
+    simulation_type: "fastsim"
+  - name: "ttbar_singlelep_herwig_2017"
+    dsids: [411233]
+    campaigns: ["mc20d"]
+    simulation_type: "fastsim"
+  - name: "ttbar_dilep_herwig_2017"
+    dsids: [411234]
+    campaigns: ["mc20d"]
+    simulation_type: "fastsim"
+  - name: "ttbar_allhad_herwig_2017"
+    dsids: [411316]
+    campaigns: ["mc20d"]
+    simulation_type: "fastsim"
+  - name: "ttbar_singlelep_herwig_2016"
+    dsids: [411233]
+    campaigns: ["mc20a"]
+    simulation_type: "fastsim"
+  - name: "ttbar_dilep_herwig_2016"
+    dsids: [411234]
+    campaigns: ["mc20a"]
+    simulation_type: "fastsim"
+  - name: "ttbar_allhad_herwig_2016"
+    dsids: [411316]
+    campaigns: ["mc20a"]
+    simulation_type: "fastsim"  
   # single top
   - name: "single_top_1_2023"
     dsids: [601352,601355]
