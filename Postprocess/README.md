@@ -53,7 +53,7 @@ when parameters are need you should pass them separated by hyphens (`-`) to the 
 
 
 ```
-python3 runPostprocessing --jobs 1,2,3-True,4-/your/fav/path
+python3 runPostprocessing --jobs 1,2,3-true,4-/your/fav/path
 ```
 
 - `Postprocessing.cpp` : This script contains the tools to:

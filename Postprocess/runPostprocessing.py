@@ -128,7 +128,7 @@ def PrintJobs():
     print(TITLE("The list of possible jobs to run are: "))
     print (HEADER("1.")+" Merge output files.")
     print (HEADER("2.")+" Produce the flavour fractions histograms.")
-    print (HEADER("3.")+" Split output files in pT bins."+WARNING(" Parameters: CreateNewFiles->True/False"))
+    print (HEADER("3.")+" Split output files in pT bins."+WARNING(" Parameters: CreateNewFiles->true/false"))
     print (HEADER("4.")+" Produce the plots showing SV mass split by flavour for final selection.")
     print (HEADER("5.")+" Make plots (using TRexFitter) with the settings defined under PostprocessingPython/Plotter.")
     print (HEADER("6.")+" Check the outputs from condor jobs to see which samples are missing from the results directory."+WARNING(" Parameters: Path to the .root results"))
