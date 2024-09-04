@@ -35,11 +35,11 @@ SamplesDict = {
 
 specialRulesCombos = {
     'ttbar_nonallhad.root' : ['ttbar_nonallhad_2018.root','ttbar_nonallhad_2017.root','ttbar_nonallhad_2016.root',
-                                          'ttbar_singlelep_20022.root','ttbar_singlelep_2023.root',
+                                          'ttbar_singlelep_2022.root','ttbar_singlelep_2023.root',
                                           'ttbar_dilep_2022.root','ttbar_dilep_2023.root'],
     'ttbar_nonallhad_run2.root' : ['ttbar_nonallhad_2018.root','ttbar_nonallhad_2017.root','ttbar_nonallhad_2016.root'],
     'ttbar_nonallhad_run3.root' : ['ttbar_singlelep_2022.root','ttbar_singlelep_2023.root','ttbar_dilep_2022.root','ttbar_dilep_2023.root'],
-    'ttbar_singlelep_filtered_run2.root' : ['ttbar_singlelep_filtered_2018.root','ttbar_singlelep_filtered_2017.root','ttbar_singlelep_filtered_2016.root'],
+    'ttbar_dilep_filtered_run2.root' : ['ttbar_dilep_filtered_2018.root','ttbar_dilep_filtered_2017.root','ttbar_dilep_filtered_2016.root'],
     'ttbar_singlelep_run3.root':['ttbar_singlelep_2022.root','ttbar_singlelep_2023.root'],
     'ttbar_dilep_run3.root':['ttbar_dilep_2022.root','ttbar_dilep_2023.root'],     
 }
@@ -94,7 +94,7 @@ def haddCombo(comboName : str, comboList : list[str]):
     if len(comboList) == 1:
         return
     
-    haddCommand = 'hadd -f ' + comboName + ' ' + ' '.join(comboList)
+    haddCommand = 'hadd -f -j 8 ' + comboName + ' ' + ' '.join(comboList)
     print(INFO(haddCommand))
     os.system(haddCommand)
     print('\n')
@@ -113,13 +113,13 @@ def main():
     # Manage the special cases
     for comboName, comboList in specialRulesCombos.items():
         haddCombo(comboName,comboList)
+    print('\n\n')
 
      # Do the hadd for RUN2 and RUN3
     runTowYears = ['2015','2016','2017','2018']
     combosRunTwo = createSampleCombosForRun(SamplesDict,'_run2',runTowYears)
     for comboName, comboList in combosRunTwo.items():
         haddCombo(comboName,comboList)
-    print('\n\n')
 
     runThreeYears = ['2022','2023']
     combosRunThree = createSampleCombosForRun(SamplesDict,'_run3',runThreeYears)
@@ -133,11 +133,8 @@ def main():
         combosPerYear = createSampleCombosPerYear(year,combos)
         for comboName, comboList in combosPerYear.items():
             haddCombo(comboName,comboList)
-        print('\n\n')
+    print('\n\n')
 
-   
-    
-    
 
 if __name__=='__main__':
     main()

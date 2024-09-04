@@ -1,7 +1,7 @@
 # Import classes from configInputs.py
-from configInputs import Sample, Variable
+from PostprocessingPython.Plotter.configInputs import Sample, Variable
 # Import the actual samples, variables and CreateNormFactorsFor dictionary
-from configInputs import samples, variables, CreateNormFactorsFor
+from PostprocessingPython.Plotter.configInputs import CreateNormFactorsFor
 
 # Function to modify the samples list per year
 def setYear(year : str, samples : list[Sample]):
@@ -40,6 +40,11 @@ def buildRegions(variables : list[Variable]) -> list[dict]:
         region['VariableTitle'] = variable.m_xLabel
         if variable.m_rebin != 1:
             region['Rebin'] = variable.m_rebin
+        if variable.m_rebinning != []:
+            region['Rebinning'] = ','.join([str(i) for i in variable.m_rebinning])
+            region['BinWidth'] = variable.m_perBinNorm
+        if variable.m_logPlot:
+            region['LogScale'] = 'True'
         # Add region to list of regions and empty region
         listOfRegions.append(region)
         region = {}
@@ -77,7 +82,9 @@ def printRegions(listOfRegions : list[dict]):
         printDict(region)
         print('\n')
 
-if __name__ == "__main__":
+def main():
+    # Import the actual samples, variables and CreateNormFactorsFor dictionary
+    from PostprocessingPython.Plotter.configInputs import samples, variables
     # General options
     year = ''
     if year!='':
@@ -107,3 +114,6 @@ if __name__ == "__main__":
             value['Samples'] = ','.join(value['Samples'])
             writeDictToFile(value,file)
             file.write('\n')
+
+if __name__ == "__main__":
+    print("This is part of a library and should not be run as a standalone script.")

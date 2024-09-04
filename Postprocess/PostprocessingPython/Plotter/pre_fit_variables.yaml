@@ -1,9 +1,9 @@
-Job: SIM_CAL_PREFIT_TOTAL_FINAL_B
+Job: TEST
   CmeLabel: 13 TeV
   LumiLabel: 140 fb^{-1}
   POI: SFttbar
   ReadFrom: HIST
-  HistoPath: ../../results
+  HistoPath: ../../../../results
   DebugLevel: 1
   SystControlPlots: TRUE
   UseGammaPulls: TRUE
@@ -21,7 +21,7 @@ Job: SIM_CAL_PREFIT_TOTAL_FINAL_B
   ImageFormat: png
   CorrelationThreshold: 0.20
   PlotOptions: CHI2
-  OutputDir: TRexResults
+  OutputDir: ../../../../TRexPlots
   SystPruningNorm: 0.005
   SystPruningShape: 0.005
   #LegendNColumns: 1

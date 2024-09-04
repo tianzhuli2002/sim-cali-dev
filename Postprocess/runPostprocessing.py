@@ -24,7 +24,7 @@ def ERROR(text):
 
 # Job 1
 def MergeFiles():
-    import mergeFiles
+    from PostprocessingPython import mergeFiles
     mergeFiles.main()
 
 # Job 2
@@ -58,6 +58,23 @@ def ProduceSVMassPerFlavour():
     # Clean up
     os.system("rm *.d *.so *.pcm")
 
+# Job 5
+def MakePlots():
+    # First produce the config files
+    import os
+    from PostprocessingPython.Plotter import createConfig
+    # This saves the config files in the Plotter directory
+    os.chdir('PostprocessingPython/Plotter')
+    createConfig.main()
+    # Now run the plotter (since the config files are already there)
+    os.system('trex-fitter hwd pre_fit_variables.yaml')
+
+# Job 6
+def CheckOutputs(pathToResults):
+    # First produce the config files
+    import os
+    from PostprocessingPython import checkOuputs
+    checkOuputs.main(pathToResults)
 
 def CheckArguments(jobParamsDict,numberExpectedParams):
     if len(jobParamsDict) != numberExpectedParams:
@@ -94,6 +111,16 @@ def MasterExecuter(jobsToRun):
         print(INFO("Running job 4..."))
         CheckArguments(jobParamsDict['4'],0)
         ProduceSVMassPerFlavour()
+    
+    if '5' in jobParamsDict:
+        print(INFO("Running job 5..."))
+        CheckArguments(jobParamsDict['5'],0)
+        MakePlots()
+
+    if '6' in jobParamsDict:
+        print(INFO("Running job 6..."))
+        CheckArguments(jobParamsDict['6'],1)
+        CheckOutputs(jobParamsDict['6'][0])
         
 
 def PrintJobs():
@@ -103,6 +130,8 @@ def PrintJobs():
     print (HEADER("2.")+" Produce the flavour fractions histograms.")
     print (HEADER("3.")+" Split output files in pT bins."+WARNING(" Parameters: CreateNewFiles->True/False"))
     print (HEADER("4.")+" Produce the plots showing SV mass split by flavour for final selection.")
+    print (HEADER("5.")+" Make plots (using TRexFitter) with the settings defined under PostprocessingPython/Plotter.")
+    print (HEADER("6.")+" Check the outputs from condor jobs to see which samples are missing from the results directory."+WARNING(" Parameters: Path to the .root results"))
 
 def main():
     parser = ArgumentParser()

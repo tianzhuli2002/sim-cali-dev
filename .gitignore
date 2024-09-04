@@ -7,5 +7,5 @@ install/*
 *.asetup*
 *trex_output/
 Fit/TRexResults
-Fit/Plotter/*.txt
+Postprocess/PostprocessingPython/Plotter/*.txt
 *.png
