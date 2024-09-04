@@ -11,7 +11,7 @@ int RunFlavourFractions(){
                         "Muon_basic_final_F","Muon_basic_final_G","Muon_basic_final_H"};    
 
 
-    for (const std::string& channelName : channels) process.calculateFlavourFractions("ttbar.root",channelName,jetNames);
+    for (const std::string& channelName : channels) process.calculateFlavourFractions("ttbar_nonallhad_run2.root",channelName,jetNames);
     
     std::cout<< "Finished!" << std::endl; 
     return 0;

@@ -13,7 +13,7 @@ general:
   nominal_only: True
   #use_region_subfolders: True
   create_tlorentz_vectors_for: ["jet", "el", "mu"]
-  number_of_cpus: 10
+  number_of_cpus: 16
   #config_define_after_custom_class : True
 
 regions:
@@ -693,6 +693,22 @@ regions:
       && Electron_pass_bFlavour_NOSYS
     variables: *final_selec_variables
     histograms_2d: *2d_variables
+
+  - name: "Electron_basic_final_B_mtl"
+    selection: "Electron_pass_basic_NOSYS && Common_pass_met_NOSYS && Electron_pass_pt_NOSYS && Common_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS"
+    variables: *final_selec_variables
+
+  - name: "Electron_basic_final_B_met"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Electron_pass_pt_NOSYS && Common_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS"
+    variables: *final_selec_variables
+
+  - name: "Electron_basic_final_B_ptl"
+    selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Common_pass_klf_NOSYS && Electron_pass_bhadtag_NOSYS"
+    variables: *final_selec_variables
+
+  - name: "Electron_basic_final_B_klf"
+    selection: "Electron_pass_basic_NOSYS && Common_pass_met_NOSYS &&Electron_pass_transverseMass_NOSYS && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_NOSYS"
+    variables: *final_selec_variables
 
 #  //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 #  ////////////////////////////////////////////////////////////// Before spliting by flavour regions /////////////////////////////////////////////////////////
@@ -1769,6 +1785,22 @@ regions:
     histograms_3d: *3d_variables
     variables:
       - *final_selec_variables_muon
+  
+  - name: "Muon_basic_final_B_mtl"
+    selection: "Muon_pass_basic_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS & Muon_pass_bleptag85_NOSYS && Muon_pass_bhadtag77_NOSYS"
+    variables: *final_selec_variables_muon
+
+  - name: "Muon_basic_final_B_met"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS & Muon_pass_bleptag85_NOSYS && Muon_pass_bhadtag77_NOSYS"
+    variables: *final_selec_variables_muon
+
+  - name: "Muon_basic_final_B_ptl"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Common_pass_klf_NOSYS & Muon_pass_bleptag85_NOSYS && Muon_pass_bhadtag77_NOSYS"
+    variables: *final_selec_variables_muon
+
+  - name: "Muon_basic_final_B_klf"
+    selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS & Muon_pass_bleptag85_NOSYS && Muon_pass_bhadtag77_NOSYS"
+    variables: *final_selec_variables_muon
 
 #  //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 #  ////////////////////////////////////////////////////////////// Alternative tagging for the two b-jets from top /////////////////////////////////////////////////////////

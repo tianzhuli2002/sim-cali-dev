@@ -41,6 +41,7 @@ void Postprocess::Draw(const std::string& inputFile, const std::string& histogra
 }
     
 void Postprocess::calculateFlavourFractions(const std::string& inputFile,const std::string& channelName,const std::vector<std::string>& jetNames){
+    if (DEBUG_MODE) std::cout << "Processing channel: " << channelName << std::endl;
     std::string absolutePath = m_inputFilesPath + inputFile;
     // STEP 1: Open the input file
     TFile* file = TFile::Open(absolutePath.c_str(),"READ");
@@ -65,6 +66,7 @@ void Postprocess::calculateFlavourFractions(const std::string& inputFile,const s
     // STEP 3: Fill the histogram
     int index = 1;
     for(const auto& jetName : jetNames){
+        if (DEBUG_MODE) std::cout << "Processing jet " << jetName << std::endl;
         // First calculate the total number of events for each jet
         std::string histogramName = jetName + "_SV_mass_" + channelName;
         std::string internalPath = m_systematicName + histogramName;
@@ -74,6 +76,8 @@ void Postprocess::calculateFlavourFractions(const std::string& inputFile,const s
             return;
         }
         double integral = svMassHistogram->Integral(1,-1);
+        if (DEBUG_MODE) std::cout << "SV mass histogram integral: " << integral << std::endl;
+        if (DEBUG_MODE) std::cout << "SV mass bin (-10,0): " << svMassHistogram->GetBinContent(1) << std::endl;
         std::string title = "Flavour Fractions Njets = " + std::to_string(integral);
         histogram->SetTitle(title.c_str());
 
@@ -84,18 +88,23 @@ void Postprocess::calculateFlavourFractions(const std::string& inputFile,const s
             std::cerr << "Error: could not retrieve the histogram " << histogramFlavoursName << " from the file " << absolutePath << std::endl;
             return;
         }
+        if (DEBUG_MODE) std::cout << "Flavour histogram integral: " << histogramFlavour->Integral(1,-1) << std::endl;
         // Light jets
         double lightIntegral = histogramFlavour->GetBinContent(1);
+        if (DEBUG_MODE) std::cout << "Light integral: " << lightIntegral << std::endl;
         histogram->SetBinContent(index,100.0*lightIntegral/integral);
         index++;  
         // Charm jets
         double charmIntegral = histogramFlavour->GetBinContent(5);
+        if (DEBUG_MODE) std::cout << "Charm integral: " << charmIntegral << std::endl;
         histogram->SetBinContent(index,100.0*charmIntegral/integral);
         index++;  
         // Bottom jets
         double bottomIntegral = histogramFlavour->GetBinContent(6);
+        if (DEBUG_MODE) std::cout << "Bottom integral: " << bottomIntegral << std::endl;
         histogram->SetBinContent(index,100.0*bottomIntegral/integral);
         index++;     
+        if (DEBUG_MODE) std::cout << std::endl;
     }
   
     TFile* outputFile = new TFile("FlavourFractions.root", "UPDATE");
@@ -268,9 +277,9 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
     std::vector<std::string> clRegFlavours{"ll","lc","cl","cc","lb","bl","cb","bc","bb"};
 
     std::map<std::string, int> colourMap = {
-        {"l", kRed},
-        {"c", kBlue},
-        {"b", kGreen},
+        {"l", 46},
+        {"c", 38},
+        {"b", 41},
     };
 
     std::map<std::string, int> styleMap = {
@@ -289,6 +298,7 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
 
     // STEP 3a: Do b-enhanced region
     TCanvas* canvas = new TCanvas("canvas", "canvas", 800, 600);
+    auto legendZero = new TLegend(0.78,0.70,0.98,0.90,"Flavours");
     for (const auto& flavour : bRegFlavours){
         std::string histogramName = bottomRegion + flavour;
         TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramName.c_str()));
@@ -300,18 +310,23 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
         histogram->Scale(1.0/histogram->Integral(0,-1));
         histogram->Draw("hist same");
         histogram->SetDirectory(nullptr);
+        histogram->SetName(flavour.c_str());
 
         //Set style
         gPad->SetLogy();
         histogram->SetLineWidth(3);
+        legendZero->AddEntry(histogram,flavour.c_str());
+        histogram->GetXaxis()->SetTitle("SV mass TopLep jet [GeV]");
         // Set colour
         if (flavour.find("b")!=std::string::npos) histogram->SetLineColor(colourMap["b"]);
         else if(flavour.find("c")!=std::string::npos) histogram->SetLineColor(colourMap["c"]);
         else histogram->SetLineColor(colourMap["l"]);
         gStyle->SetOptStat(0);
     }
-
+    legendZero->SetTextSize(0.06);
+    legendZero->Draw();
     canvas->SaveAs("bEnhancedRegion.png");
+    delete legendZero;
 
     // STEP 3b: Do blc-enhanced region
     delete canvas;

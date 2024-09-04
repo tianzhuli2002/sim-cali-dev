@@ -3,7 +3,7 @@
 int RunSVMassPerFlavour(){
     std::string resultsDirectory = "../../../results/";
     Postprocess process{resultsDirectory};
-    process.produceSVMassPerFlavourPlots("ttbar_2018.root");
-    process.produceSVMassPerFlavourSuperPlot("ttbar_2018.root");
+    process.produceSVMassPerFlavourPlots("ttbar_nonallhad_run2.root");
+    process.produceSVMassPerFlavourSuperPlot("ttbar_nonallhad_run2.root");
     return 0;
 }
