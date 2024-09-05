@@ -1,7 +1,7 @@
 # Import classes from configInputs.py
-from PostprocessingPython.Plotter.configInputs import Sample, Variable
+from .configInputs import Sample, Variable
 # Import the actual samples, variables and CreateNormFactorsFor dictionary
-from PostprocessingPython.Plotter.configInputs import CreateNormFactorsFor
+from .configInputs import CreateNormFactorsFor, samples, variables
 
 # Function to modify the samples list per year
 def setYear(year : str, samples : list[Sample]):
@@ -83,8 +83,9 @@ def printRegions(listOfRegions : list[dict]):
         print('\n')
 
 def main():
-    # Import the actual samples, variables and CreateNormFactorsFor dictionary
-    from PostprocessingPython.Plotter.configInputs import samples, variables
+    global samples
+    global variables
+    global CreateNormFactorsFor
     # General options
     year = ''
     if year!='':
