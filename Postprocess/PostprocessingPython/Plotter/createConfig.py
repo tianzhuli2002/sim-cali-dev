@@ -37,7 +37,9 @@ def buildRegions(variables : list[Variable]) -> list[dict]:
         region['Region'] = variable.m_name
         region['Type'] = variable.m_type
         region['Label'] = variable.m_plotLabel
-        region['VariableTitle'] = variable.m_xLabel
+        region['VariableTitle'] = '"'+ variable.m_xLabel + '"'
+        if variable.m_cutValues != []:
+            region['BinDividers'] = ','.join([str(i) for i in variable.m_cutValues])
         if variable.m_rebin != 1:
             region['Rebin'] = variable.m_rebin
         if variable.m_rebinning != []:
