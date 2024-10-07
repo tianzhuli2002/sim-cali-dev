@@ -42,6 +42,12 @@ specialRulesCombos = {
     'ttbar_dilep_filtered_run2.root' : ['ttbar_dilep_filtered_2018.root','ttbar_dilep_filtered_2017.root','ttbar_dilep_filtered_2016.root'],
     'ttbar_singlelep_run3.root':['ttbar_singlelep_2022.root','ttbar_singlelep_2023.root'],
     'ttbar_dilep_run3.root':['ttbar_dilep_2022.root','ttbar_dilep_2023.root'],     
+    'ttbar_singlelep_herwig_run2.root':['ttbar_singlelep_herwig_2018.root','ttbar_singlelep_herwig_2017.root','ttbar_singlelep_herwig_2016.root'],
+    'ttbar_dilep_herwig_run2.root':['ttbar_dilep_herwig_2018.root','ttbar_dilep_herwig_2017.root','ttbar_dilep_herwig_2016.root'],
+    'ttbar_allhad_herwig_run2.root':['ttbar_allhad_herwig_2018.root','ttbar_allhad_herwig_2017.root','ttbar_allhad_herwig_2016.root'],
+    'ttbar_singlelep_herwig_run3.root':['ttbar_singlelep_herwig_2022.root','ttbar_singlelep_herwig_2023.root'],
+    'ttbar_dilep_herwig_run3.root':['ttbar_dilep_herwig_2022.root','ttbar_dilep_herwig_2023.root'],
+    'ttbar_herwig_run2.root':['ttbar_singlelep_herwig_2018.root','ttbar_singlelep_herwig_2017.root','ttbar_singlelep_herwig_2016.root','ttbar_dilep_herwig_2018.root','ttbar_dilep_herwig_2017.root','ttbar_dilep_herwig_2016.root','ttbar_allhad_herwig_2018.root','ttbar_allhad_herwig_2017.root','ttbar_allhad_herwig_2016.root'], 
 }
 
 def createSampleCombosForRun(samplesDict, runName, runYears):

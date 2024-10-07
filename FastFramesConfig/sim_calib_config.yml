@@ -62,7 +62,7 @@ regions:
           max: 4
           number_of_bins: 4
       - name: nJets
-        title: "histo title;X axis title;Y axis title"
+        title: "Number of jets;Number of jets;Events"
         definition: nJets_good_NOSYS
         type: int
         binning:
@@ -115,7 +115,7 @@ regions:
           max: 4
           number_of_bins: 4
       - name: nJets
-        title: "histo title;X axis title;Y axis title"
+        title: "Number of jets;Number of jets;Events"
         definition: nJets_good_NOSYS
         type: int
         binning:
