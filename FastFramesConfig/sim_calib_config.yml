@@ -7,14 +7,164 @@ general:
   default_sumweights: "NOSYS"
   default_event_weights: "weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot * weight_leptonSF_tight_NOSYS"
   default_reco_tree_name: "reco"
-  xsection_files: ["../data/XSection-MC21-13p6TeV.data","../data/XSection-MC16-13TeV.data"]
+  xsection_files: 
+    - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc23.txt
+    - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc16.txt
   custom_frame_name: "MyFrame"
   automatic_systematics: False
   nominal_only: True
   #use_region_subfolders: True
   create_tlorentz_vectors_for: ["jet", "el", "mu"]
-  number_of_cpus: 16
+  number_of_cpus: 4
   #config_define_after_custom_class : True
+
+cutflows:
+  - name: CutflowElectronsBasic
+    variables_to_track:
+      - passed_ejets
+      - passed_triggers_el
+      - passed_triggerMatch
+      - nElectrons
+      - nJets
+    selections:
+      - selection: pass_ejets_NOSYS
+        title: "pass_ejets"
+        associated_var: passed_ejets
+      - selection: Electron_pass_triggers_NOSYS
+        title: "pass_trigger"
+        associated_var: passed_triggers_el
+      - selection: globalTriggerMatch_NOSYS
+        title: "pass_trigger_match"
+        associated_var: passed_triggerMatch
+      - selection: nElectrons_tight_NOSYS == 1
+        title: "pass_ne"
+        associated_var: nElectrons
+      - selection: nJets_good_NOSYS == 4
+        title: "pass_nj"
+        associated_var: nJets
+
+  - name: CutflowMuonsBasic
+    variables_to_track:
+      - passed_mujets
+      - passed_triggers_mu
+      - passed_triggerMatch
+      - nMuons
+      - nJets
+    selections:
+      - selection: pass_mujets_NOSYS
+        title: "pass_mujets"
+        associated_var: passed_mujets
+      - selection: Muon_pass_triggers_NOSYS
+        title: "pass_trigger"
+        associated_var: passed_triggers_mu
+      - selection: globalTriggerMatch_NOSYS
+        title: "pass_trigger_match"
+        associated_var: passed_triggerMatch
+      - selection: nMuons_tight_NOSYS == 1
+        title: "pass_nmu"
+        associated_var: nMuons
+      - selection: nJets_good_NOSYS == 4
+        title: "pass_nj"
+        associated_var: nJets
+
+  - name: CutflowElectrons
+    variables_to_track:
+      - jet1_SV_mass
+      - jet2_SV_mass
+      - jet3_SV_mass
+      - jet4_SV_mass
+      - jet1_pt
+      - jet2_pt
+      - jet3_pt
+      - jet4_pt
+      - jet1_eta
+      - jet2_eta
+      - jet3_eta
+      - jet4_eta
+      - jet1_phi
+      - jet2_phi
+      - jet3_phi
+      - jet4_phi
+      - jet1_GN2Score
+      - jet2_GN2Score
+      - jet3_GN2Score
+      - jet4_GN2Score
+      - met_met
+      - met_phi
+      - el_pt
+      - el_eta
+      - el_phi
+      - el_transMass
+      - KLFitter_llh
+    selections:
+      - selection: Electron_pass_basic_NOSYS
+        title: "ejets"
+        associated_var: passed_ejets
+      - selection: Electron_pass_transverseMass_NOSYS
+        title: "mtl"
+        associated_var: el_transMass
+      - selection: Common_pass_met_NOSYS
+        title: "met"
+        associated_var: met_met
+      - selection: Electron_pass_pt_NOSYS
+        title: "ptl"
+        associated_var: el_pt
+      - selection: Common_pass_klf_NOSYS
+        title: "klf"
+        associated_var: KLFitter_llh
+      - selection: Electron_pass_bhadtag_NOSYS
+        title: "bhadtag"
+  
+  - name: CutflowMuons
+    variables_to_track:
+      - jet1_SV_mass
+      - jet2_SV_mass
+      - jet3_SV_mass
+      - jet4_SV_mass
+      - jet1_pt
+      - jet2_pt
+      - jet3_pt
+      - jet4_pt
+      - jet1_eta
+      - jet2_eta
+      - jet3_eta
+      - jet4_eta
+      - jet1_phi
+      - jet2_phi
+      - jet3_phi
+      - jet4_phi
+      - jet1_GN2Score
+      - jet2_GN2Score
+      - jet3_GN2Score
+      - jet4_GN2Score
+      - met_met
+      - met_phi
+      - mu_pt
+      - mu_eta
+      - mu_phi
+      - mu_transMass
+      - KLFitter_llh
+    selections:
+      - selection: Muon_pass_basic_NOSYS
+        title: "mujets"
+        associated_var: passed_mujets
+      - selection: Muon_pass_transverseMass_NOSYS
+        title: "mtl"
+        associated_var: mu_transMass
+      - selection: Common_pass_met_NOSYS
+        title: "met"
+        associated_var: met_met
+      - selection: Muon_pass_pt_NOSYS
+        title: "ptl"
+        associated_var: mu_pt
+      - selection: Common_pass_klf_NOSYS
+        title: "klf"
+        associated_var: KLFitter_llh
+      - selection: Muon_pass_bleptag85_NOSYS
+        title: "bleptag85"
+      - selection: Muon_pass_bhadtag77_NOSYS
+        title: "bhadtag77"
+
 
 regions:
   - name: "Electron_total"
@@ -37,7 +187,7 @@ regions:
           min: 0
           max: 2
           number_of_bins: 2
-      - name: passed_triggers
+      - name: passed_triggers_el
         title: "histo title;X axis title;Y axis title"
         definition: Electron_pass_triggers_NOSYS
         type: bool
@@ -90,7 +240,7 @@ regions:
           min: 0
           max: 2
           number_of_bins: 2
-      - name: passed_triggers
+      - name: passed_triggers_mu
         title: "histo title;X axis title;Y axis title"
         definition: Muon_pass_triggers_NOSYS
         type: bool

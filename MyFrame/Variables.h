@@ -232,9 +232,9 @@ namespace CommonVariables{
         public:
         defineBTagWP(const T cutValue) : m_cutValue(cutValue){}
         // Overload operator ()
-        std::vector<char> operator()(const std::vector<double>& gN2ScoreVec){
+        std::vector<char> operator()(const std::vector<T>& gN2ScoreVec){
             std::vector<char> bTagWPVec{};
-            for (double gN2Score : gN2ScoreVec){
+            for (T gN2Score : gN2ScoreVec){
                 if (gN2Score > static_cast<double>(m_cutValue)) bTagWPVec.push_back(true);
                 else bTagWPVec.push_back(false);
             }
@@ -263,23 +263,23 @@ namespace CommonVariables{
             if (cutValuesVec.size() == 2) {if (cutValuesVec[0] >= cutValuesVec[1]) throw std::runtime_error("The cuts should be in ascending order.");}
         }
         // Overload operator ()
-        std::vector<char> operator()(const std::vector<double>& gN2ScoreVec){
+        std::vector<char> operator()(const std::vector<T>& gN2ScoreVec){
             std::vector<char> bTagWPVec{}; // Vector that stores the decisions for each jet.
             // Case where we have one cut
             if (m_cutValues.size() == 1){
                 if (m_cutMode == 'G'){
-                    for (double gN2Score : gN2ScoreVec){
+                    for (T gN2Score : gN2ScoreVec){
                         if (gN2Score > static_cast<double>(m_cutValues[0])) bTagWPVec.push_back(true);
                         else bTagWPVec.push_back(false);
                     }
                 } else if (m_cutMode == 'L'){
-                    for (double gN2Score : gN2ScoreVec){
+                    for (T gN2Score : gN2ScoreVec){
                         if (gN2Score < static_cast<double>(m_cutValues[0])) bTagWPVec.push_back(true);
                         else bTagWPVec.push_back(false);
                     }
                 } else throw std::runtime_error("The code logic is bad, this should not happen!");
             } else if (m_cutValues.size() == 2){
-                for (double gN2Score : gN2ScoreVec){
+                for (T gN2Score : gN2ScoreVec){
                     bool inRange = gN2Score > static_cast<double>(m_cutValues[0]) && gN2Score < static_cast<double>(m_cutValues[1]);
                     if (inRange) bTagWPVec.push_back(true);
                     else bTagWPVec.push_back(false);
