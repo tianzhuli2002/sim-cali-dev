@@ -1,0 +1,4 @@
+[ libMyFrame.so ]
+# List of selected classes
+class MyFrame
+header MyFrame/MyFrame.h

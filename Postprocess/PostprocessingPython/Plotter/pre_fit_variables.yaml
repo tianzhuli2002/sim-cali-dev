@@ -1,0 +1,51 @@
+Job: PLOTS_FOR_FTAG_WORKSHOP_2024
+  CmeLabel: 13 TeV
+  LumiLabel: 140 fb^{-1}
+  POI: SFttbar
+  ReadFrom: HIST
+  HistoPath: ../../../../results
+  DebugLevel: 1
+  SystControlPlots: TRUE
+  UseGammaPulls: TRUE
+  Label: NONE
+  MCstatThreshold: 0.05
+  SystErrorBars: TRUE
+  RatioYmax: 1.3
+  RatioYmin: 0.7
+  HistoChecks: NOCRASH
+  SuppressNegativeBinWarnings: TRUE
+  SystCategoryTables: TRUE
+  RankingMaxNP: 20
+  RankingPOIName: SF
+  DoTables: TRUE
+  ImageFormat: png
+  CorrelationThreshold: 0.20
+  PlotOptions: CHI2
+  OutputDir: ../../../../TRexPlots
+  SystPruningNorm: 0.005
+  SystPruningShape: 0.005
+  #LegendNColumns: 1
+
+Fit: SIMCALIB
+  FitType: SPLUSB
+  FitBlind: FALSE
+  FitRegion: CRSR
+  UseMinos: ALL
+
+##############      
+#  Regions    #
+##############      
+
+INCLUDE: Regions.txt
+
+##############################
+#  Samples  #
+##############################
+
+INCLUDE: Variables.txt
+
+###################
+#   Norm Factor   #
+###################   
+
+INCLUDE: NormFactors.txt

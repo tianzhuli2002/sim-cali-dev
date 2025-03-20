@@ -1,0 +1,7 @@
+module "MyFrame" {
+  requires cplusplus
+  module "MyFrame/MyFrame.h" { header "MyFrame/MyFrame.h" export * }
+  link "libMyFrame.so"
+  export *
+}
+

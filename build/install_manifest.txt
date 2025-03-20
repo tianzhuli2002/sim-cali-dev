@@ -1,0 +1,6 @@
+/home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame/install/lib/libMyFrame.so
+/home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame/install/include/MyFrame/MyFrame.h
+/home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame/install/include/MyFrame/SelectionCuts.h
+/home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame/install/include/MyFrame/Variables.h
+/home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame/install/lib/libMyFrame_rdict.pcm
+/home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame/install/lib/libMyFrame.rootmap

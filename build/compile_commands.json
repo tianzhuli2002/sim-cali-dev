@@ -1,0 +1,14 @@
+[
+{
+  "directory": "/home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame/build",
+  "command": "/usr/bin/c++ -DBOOST_ALLOW_DEPRECATED_HEADERS -DBOOST_BIND_GLOBAL_PLACEHOLDERS -I/home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame -I/home/sdellasa/QT_SimCalib/fastframes/install/include -I/cvmfs/atlas.cern.ch/repo/sw/software/0.5/StatAnalysis/0.5.0/InstallArea/x86_64-el9-gcc13-opt/include -Wall -Wextra -Wshadow -pedantic -O3 -g -std=c++17 -fPIC -Wno-shadow -o CMakeFiles/MyFrame_dict.dir/MyFrame_dict.cxx.o -c /home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame/build/MyFrame_dict.cxx",
+  "file": "/home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame/build/MyFrame_dict.cxx",
+  "output": "CMakeFiles/MyFrame_dict.dir/MyFrame_dict.cxx.o"
+},
+{
+  "directory": "/home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame/build",
+  "command": "/usr/bin/c++ -DBOOST_ALLOW_DEPRECATED_HEADERS -DBOOST_BIND_GLOBAL_PLACEHOLDERS -DMyFrame_EXPORTS -I/home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame -I/home/sdellasa/QT_SimCalib/fastframes/install/include -I/cvmfs/atlas.cern.ch/repo/sw/software/0.5/StatAnalysis/0.5.0/InstallArea/x86_64-el9-gcc13-opt/include -Wall -Wextra -Wshadow -pedantic -O3 -g -std=c++17 -fPIC -Wno-shadow -o CMakeFiles/MyFrame.dir/Root/MyFrame.cc.o -c /home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame/Root/MyFrame.cc",
+  "file": "/home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame/Root/MyFrame.cc",
+  "output": "CMakeFiles/MyFrame.dir/Root/MyFrame.cc.o"
+}
+]
