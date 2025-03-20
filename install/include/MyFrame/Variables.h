@@ -11,6 +11,14 @@
 // Variables used in both channels
 namespace CommonVariables{
 
+    /**
+     * @brief Turn Char_t variable to bool.
+     * @param myVariable variable that should be used as boolean
+     */
+     bool charToBool(Char_t myVariable){
+        return static_cast<int>(myVariable) == 1;
+    }
+
     float DeltaPhi(const float phi1, const float phi2){
         float deltaPhi = abs(phi1 - phi2);
         if (deltaPhi > ROOT::Math::Pi()) deltaPhi = 2*ROOT::Math::Pi()-deltaPhi;
@@ -223,7 +231,7 @@ namespace CommonVariables{
 
     /**
      * @brief Template functor class to create a column with the WP of GN2 for a particular cut value.
-     * @param T The type of the GN2 cut value to define the WP. It should be castable to double.
+     * @param T The type of the GN2 cut value to define the WP. It should be castable to float.
      * @param cutValue The value of the GN2 cut to define the WP.
      * @param gN2ScoreVec The vector with the GN2 scores.
      */
@@ -235,7 +243,7 @@ namespace CommonVariables{
         std::vector<char> operator()(const std::vector<T>& gN2ScoreVec){
             std::vector<char> bTagWPVec{};
             for (T gN2Score : gN2ScoreVec){
-                if (gN2Score > static_cast<double>(m_cutValue)) bTagWPVec.push_back(true);
+                if (gN2Score > static_cast<float>(m_cutValue)) bTagWPVec.push_back(true);
                 else bTagWPVec.push_back(false);
             }
             return bTagWPVec;
@@ -246,7 +254,7 @@ namespace CommonVariables{
 
     /**
      * @brief Template functor class to create a column with the WP of GN2 for a particular cut value.
-     * @param T The type of the GN2 cut value to define the WP. It should be castable to double.
+     * @param T The type of the GN2 cut value to define the WP. It should be castable to float.
      * @param cutValue The value of the GN2 cut to define the WP.
      * @param gN2ScoreVec The vector with the GN2 scores.
      */
@@ -269,18 +277,18 @@ namespace CommonVariables{
             if (m_cutValues.size() == 1){
                 if (m_cutMode == 'G'){
                     for (T gN2Score : gN2ScoreVec){
-                        if (gN2Score > static_cast<double>(m_cutValues[0])) bTagWPVec.push_back(true);
+                        if (gN2Score > static_cast<float>(m_cutValues[0])) bTagWPVec.push_back(true);
                         else bTagWPVec.push_back(false);
                     }
                 } else if (m_cutMode == 'L'){
                     for (T gN2Score : gN2ScoreVec){
-                        if (gN2Score < static_cast<double>(m_cutValues[0])) bTagWPVec.push_back(true);
+                        if (gN2Score < static_cast<float>(m_cutValues[0])) bTagWPVec.push_back(true);
                         else bTagWPVec.push_back(false);
                     }
                 } else throw std::runtime_error("The code logic is bad, this should not happen!");
             } else if (m_cutValues.size() == 2){
                 for (T gN2Score : gN2ScoreVec){
-                    bool inRange = gN2Score > static_cast<double>(m_cutValues[0]) && gN2Score < static_cast<double>(m_cutValues[1]);
+                    bool inRange = gN2Score > static_cast<float>(m_cutValues[0]) && gN2Score < static_cast<float>(m_cutValues[1]);
                     if (inRange) bTagWPVec.push_back(true);
                     else bTagWPVec.push_back(false);
                 }

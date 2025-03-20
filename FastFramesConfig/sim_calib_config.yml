@@ -40,7 +40,7 @@ cutflows:
       - selection: Electron_pass_triggers_NOSYS
         title: "pass_trigger"
         associated_var: passed_triggers_el
-      - selection: globalTriggerMatch_NOSYS
+      - selection: globalTriggerMatch_bool_NOSYS
         title: "pass_trigger_match"
         associated_var: passed_triggerMatch
       - selection: nElectrons_tight_NOSYS == 1
@@ -64,7 +64,7 @@ cutflows:
       - selection: Muon_pass_triggers_NOSYS
         title: "pass_trigger"
         associated_var: passed_triggers_mu
-      - selection: globalTriggerMatch_NOSYS
+      - selection: globalTriggerMatch_bool_NOSYS
         title: "pass_trigger_match"
         associated_var: passed_triggerMatch
       - selection: nMuons_tight_NOSYS == 1
@@ -204,7 +204,7 @@ regions:
           number_of_bins: 2
       - name: passed_triggerMatch
         title: "histo title;X axis title;Y axis title"
-        definition: globalTriggerMatch_NOSYS
+        definition: globalTriggerMatch_bool_NOSYS
         type: bool
         binning:
           min: 0
@@ -257,7 +257,7 @@ regions:
           number_of_bins: 2
       - name: passed_triggerMatch
         title: "histo title;X axis title;Y axis title"
-        definition: globalTriggerMatch_NOSYS
+        definition: globalTriggerMatch_bool_NOSYS
         type: bool
         binning:
           min: 0
@@ -406,32 +406,32 @@ regions:
           number_of_bins: 64
       - name: jet1_GN2Score
         title: GN2v01 b-tag score jet1;GN2Score jet1 ;Events
-        definition: jet1_btagScore_GN2v01_NOSYS
-        type: double
+        definition: jet1_GN2v01_NOSYS
+        type: float
         binning:
           min: -9
           max: 12
           number_of_bins: 105
       - name: jet2_GN2Score
         title: GN2v01 b-tag score jet2;GN2Score jet2 ;Events
-        definition: jet2_btagScore_GN2v01_NOSYS
-        type: double
+        definition: jet2_GN2v01_NOSYS
+        type: float
         binning:
           min: -9
           max: 12
           number_of_bins: 105
       - name: jet3_GN2Score
         title: GN2v01 b-tag score jet3;GN2Score jet3 ;Events
-        definition: jet3_btagScore_GN2v01_NOSYS
-        type: double
+        definition: jet3_GN2v01_NOSYS
+        type: float
         binning:
           min: -9
           max: 12
           number_of_bins: 105
       - name: jet4_GN2Score
         title: GN2v01 b-tag score jet4;GN2Score jet4 ;Events
-        definition: jet4_btagScore_GN2v01_NOSYS
-        type: double
+        definition: jet4_GN2v01_NOSYS
+        type: float
         binning:
           min: -9
           max: 12
@@ -548,30 +548,30 @@ regions:
           min: -2.0
           max: 2.0
           number_of_bins: 80
-      - name: "recoSF"
-        title : "Reconstruction SF; Reco SF; Events"
-        definition: "el1_recoSF_NOSYS"
-        type: float
-        binning:
-          min: -2.0
-          max: 2.0
-          number_of_bins: 80
-      - name: "idSF"
-        title : "Identification SF; ID SF; Events"
-        definition: "el1_idSF_NOSYS"
-        type: float
-        binning:
-          min: -2.0
-          max: 2.0
-          number_of_bins: 80
-      - name: "isolSF"
-        title : "Isolation SF; Iso SF; Events"
-        definition: "el1_isolSF_NOSYS"
-        type: float
-        binning:
-          min: -2.0
-          max: 2.0
-          number_of_bins: 80
+      # - name: "recoSF"
+      #   title : "Reconstruction SF; Reco SF; Events"
+      #   definition: "el1_recoSF_NOSYS"
+      #   type: float
+      #   binning:
+      #     min: -2.0
+      #     max: 2.0
+      #     number_of_bins: 80
+      # - name: "idSF"
+      #  title : "Identification SF; ID SF; Events"
+      #  definition: "el1_idSF_NOSYS"
+      #  type: float
+      #  binning:
+      #    min: -2.0
+      #    max: 2.0
+      #    number_of_bins: 80
+      # - name: "isolSF"
+      #   title : "Isolation SF; Iso SF; Events"
+      #   definition: "el1_isolSF_NOSYS"
+      #   type: float
+      #   binning:
+      #     min: -2.0
+      #     max: 2.0
+      #     number_of_bins: 80
       - name: "pileupSF"
         title : "Pileup SF; Pileup SF; Events"
         definition: "weight_pileup_NOSYS"
@@ -1640,32 +1640,32 @@ regions:
           number_of_bins: 64
       - name: jet1_GN2Score
         title: GN2v01 b-tag score jet1;GN2Score jet1 ;Events
-        definition: jet1_btagScore_GN2v01_NOSYS
-        type: double
+        definition: jet1_GN2v01_NOSYS
+        type: float
         binning:
           min: -9
           max: 12
           number_of_bins: 105
       - name: jet2_GN2Score
         title: GN2v01 b-tag score jet2;GN2Score jet2 ;Events
-        definition: jet2_btagScore_GN2v01_NOSYS
-        type: double
+        definition: jet2_GN2v01_NOSYS
+        type: float
         binning:
           min: -9
           max: 12
           number_of_bins: 105
       - name: jet3_GN2Score
         title: GN2v01 b-tag score jet3;GN2Score jet3 ;Events
-        definition: jet3_btagScore_GN2v01_NOSYS
-        type: double
+        definition: jet3_GN2v01_NOSYS
+        type: float
         binning:
           min: -9
           max: 12
           number_of_bins: 105
       - name: jet4_GN2Score
         title: GN2v01 b-tag score jet4;GN2Score jet4 ;Events
-        definition: jet4_btagScore_GN2v01_NOSYS
-        type: double
+        definition: jet4_GN2v01_NOSYS
+        type: float
         binning:
           min: -9
           max: 12
