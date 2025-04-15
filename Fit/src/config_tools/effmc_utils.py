@@ -1,5 +1,5 @@
 import ROOT as root
-import samples_utils
+import config_tools.samples_utils as samples_utils
 
 
 def get_mc_eff_pt(flavour, which_jet, args, wp, bin_lo, bin_hi):

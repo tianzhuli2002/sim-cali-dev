@@ -2,9 +2,9 @@ import smplotlib
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FormatStrFormatter
 from messages import fail, info, warn
-from CDI.readCDI import CDI_SFs_reader
-import arguments_utils
-import effmc_utils
+from plot_tools.readCDI import CDI_SFs_reader
+import config_tools.arguments_utils as arguments_utils
+import config_tools.effmc_utils as effmc_utils
 import numpy as np
 import os
 

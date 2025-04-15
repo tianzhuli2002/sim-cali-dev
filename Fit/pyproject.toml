@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+include = ["config_tools","plot_tools"]
+
+[project]
+name = "fit-tools"
+version = "0.0.1"
+dependencies = [
+	"contourpy>=1.0.1",
+	"cycler>=0.10",
+	"fonttools>=4.22.0",
+	"importlib_resources>=3.2.0",
+	"kiwisolver>=1.3.1",
+	"matplotlib>=3.9.1",
+	"numpy>=2.0.1",
+	"packaging >=24.1",
+	"pillow>=8",
+	"pip>=24.1.2",
+	"pyparsing>=2.3.1",
+	"python-dateutil>=2.7",
+	"PyYAML>=6.0.1",
+	"ruff>=0.3.5",
+	"smplotlib>=0.0.9"
+]
+
+[project.scripts]
+genconfig = "config_tools.generate_config:main"
+plotsf    = "plot_tools.all_in_one_scale_factor:main"
