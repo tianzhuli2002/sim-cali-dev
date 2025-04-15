@@ -31,12 +31,19 @@ def args_from_config(args, parser):
     # 4. special treatment of booleans
     args.split = config["special"].getboolean("split")
     args.doEffPlot = config["special"].getboolean("doEffPlot")
+    args.doPCBT = config["special"].getboolean("doPCBT")
+    args.float_PCBT_antiSF = config["special"].getboolean("float_PCBT_antiSF")
+    args.compare_cdi = config["special"].getboolean("compare_cdi")
+    args.isRun2 = config["special"].getboolean("isRun2")
+    args.fitherwig = config["special"].getboolean("fitherwig")
 
     return args
 
 
 def parser_arguments():
-    parser = argparse.ArgumentParser(description="Input arguments defined in settings.ini file")
+    parser = argparse.ArgumentParser(
+        description="Input arguments defined in settings.ini file"
+    )
     parser.add_argument(
         "--settings_file",
         type=str,

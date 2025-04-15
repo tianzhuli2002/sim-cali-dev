@@ -8,19 +8,15 @@ def get_mc_eff_pt(flavour, which_jet, args, wp, bin_lo, bin_hi):
     separately"""
     mc_samples = [
         i + ".root"
-        for i in samples_utils.extract_MC_samples(args.samples, args.split).split(",")
+        for i in samples_utils.extract_MC_samples(
+            args.samples, args.split, args.isRun2
+        ).split(",")
     ]
 
     pass_events = 0
     total_events = 0
     for sample_name in mc_samples:
-        # Make sure the pT spectrum is from the inclusive file
-        if args.split is True:
-            input_dir_eff = args.input_dir
-            input_dir_eff = input_dir_eff.replace("splitByPt", "all")
-            sample_name_eff = sample_name.replace("_splitByPt", "")
-
-        mc_file = root.TFile.Open(f"{input_dir_eff}/{sample_name_eff}", "READ")
+        mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
 
         region_prefix = ""
         if "topLep" in which_jet:
@@ -52,19 +48,23 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi):
     considering both b-enhanced and c/l-enhanced regions"""
     mc_samples = [
         i + ".root"
-        for i in samples_utils.extract_MC_samples(args.samples, args.split).split(",")
+        for i in samples_utils.extract_MC_samples(
+            args.samples, args.split, args.isRun2
+        ).split(",")
     ]
+
+    # if args.fitherwig:
+    #    base_name = "ttbar_herwig"
+    #    if args.isRun2:
+    #        base_name = base_name+"_run2.root"
+    #    else:
+    #        base_name = base_name+"_run3.root"
+    #    mc_samples = [base_name]
 
     pass_events = 0
     total_events = 0
     for sample_name in mc_samples:
-        # Make sure the pT spectrum is from the inclusive file
-        if args.split is True:
-            input_dir_eff = args.input_dir
-            input_dir_eff = input_dir_eff.replace("splitByPt", "all")
-            sample_name_eff = sample_name.replace("_splitByPt", "")
-
-        mc_file = root.TFile.Open(f"{input_dir_eff}/{sample_name_eff}", "READ")
+        mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
 
         region_prefix = "topLep_pt_Electron_basic_final_B"
         pass_hist_b, fail_hist_b = get_pass_fail_histos(
@@ -105,7 +105,9 @@ def get_mc_eff(flavour, which_jet, args, wp):
     separately"""
     mc_samples = [
         i + ".root"
-        for i in samples_utils.extract_MC_samples(args.samples, args.split).split(",")
+        for i in samples_utils.extract_MC_samples(
+            args.samples, args.split, args.isRun2
+        ).split(",")
     ]
 
     pass_events = 0
@@ -139,7 +141,9 @@ def get_mc_eff_sim(flavour, args, wp):
     considering both b-enhanced and c/l-enhanced regions"""
     mc_samples = [
         i + ".root"
-        for i in samples_utils.extract_MC_samples(args.samples, args.split).split(",")
+        for i in samples_utils.extract_MC_samples(
+            args.samples, args.split, args.isRun2
+        ).split(",")
     ]
 
     pass_events = 0
@@ -189,8 +193,13 @@ def get_pass_fail_histos(region_prefix, in_file, args, wp, flavour):
     if "W2" in region_prefix:
         flavour = f"W2{flavour}"
 
-    pass_hist_nm = f"NOSYS/jet_{region_prefix}_passWP{wp}_{flavour}"
-    fail_hist_nm = f"NOSYS/jet_{region_prefix}_failWP{wp}_{flavour}"
+    if args.doPCBT:
+        which_wp = "PCBTWP"
+    else:
+        which_wp = "WP"
+
+    pass_hist_nm = f"NOSYS/jet_{region_prefix}_pass{which_wp}{wp}_{flavour}"
+    fail_hist_nm = f"NOSYS/jet_{region_prefix}_fail{which_wp}{wp}_{flavour}"
 
     pass_hist = in_file.Get(pass_hist_nm)
     fail_hist = in_file.Get(fail_hist_nm)
