@@ -1,5 +1,8 @@
+import config_tools.arguments_utils as arguments_utils
+from messages import fail, info, warn
 import re
 import math
+import os
 
 
 # Function to calculate sum in quadrature
@@ -7,10 +10,44 @@ def sum_in_quadrature(values):
     return math.sqrt(sum(val**2 for val in values))
 
 
+def comb_CDI_txt_filename(args, flav, WP):
+    WP = str(WP)
+    if flav=="b":
+        b_jets_cdi = args.b_jets_cdi
+        b_jets_cdi = b_jets_cdi.replace("{WP}",WP)
+        return b_jets_cdi
+    if flav=="c":
+        c_jets_cdi = args.c_jets_cdi
+        c_jets_cdi = c_jets_cdi.replace("{WP}",WP)
+        return c_jets_cdi
+    if flav=="l":
+        l_jets_cdi = args.l_jets_cdi
+        l_jets_cdi = l_jets_cdi.replace("{WP}",WP)
+        return l_jets_cdi
+
+def cdi_txt_filename(args, base_dir, flav, WP):
+    if args.local_cdi_txt:
+        return f"{base_dir}/{flav}_Fixed{WP}.txt"
+    else:
+        fail(f"local_cdi_txt is {args.local_cdi_txt} but not fully supported yet")
+        fail("the SF values in your plots will be all 1")
+        comb_cdi_name = comb_CDI_txt_filename(args,flav, WP)
+        return f"{base_dir}/{flav}jets/{comb_cdi_name}"
+    
+
 # Read the file
-
-
 def CDI_SFs_reader(flav, WP):
+
+    parser = arguments_utils.parser_arguments()
+    args = parser.parse_args()
+
+    # Set input paramters to values given by settings.ini
+    if args.settings_file:
+        args = arguments_utils.args_from_config(args, parser)
+    else:
+        fail("Please, provide settings.ini file")
+        exit(1)
+
     # Initialize lists
     pTcdi = []
     SFCDI = []
@@ -25,9 +62,13 @@ def CDI_SFs_reader(flav, WP):
     )
     sys_pattern = re.compile(r"sys\([a-zA-Z0-9_]+,([\d.-]+)%\)")
     usys_pattern = re.compile(r"usys\([a-zA-Z0-9_]+,([\d.-]+)%\)")
-    base_dir = "/afs/cern.ch/user/v/vvecchio/workarea/Calib/simult/myanalysis-fastframes/Fit/CDI"
+    if args.local_cdi_txt:
+        base_dir =f"{os.getcwd()}/CDI"
+    else:
+        base_dir = f"{os.getcwd()}/{args.cdi_txt}/"
+    cdi_txt_flav_txt = cdi_txt_filename(args, base_dir, flav, WP)
     with open(
-        f"{base_dir}/{flav}_Fixed{WP}.txt", "r"
+        cdi_txt_flav_txt, "r"
     ) as file:  # Replace with your actual file name
         content = file.read()
 

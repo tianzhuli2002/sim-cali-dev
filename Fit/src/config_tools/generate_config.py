@@ -1,7 +1,7 @@
 from messages import fail, info
-import line_filler
-import samples_utils
-import arguments_utils
+import config_tools.line_filler as line_filler
+import config_tools.samples_utils as samples_utils
+import config_tools.arguments_utils as arguments_utils
 import os
 import yaml
 

@@ -9,3 +9,4 @@ install/*
 Fit/TRexResults
 Postprocess/PostprocessingPython/Plotter/*.txt
 *.png
+*.egg-info

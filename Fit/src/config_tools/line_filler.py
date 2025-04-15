@@ -1,6 +1,6 @@
 from messages import fail
-import samples_utils
-import effmc_utils
+import config_tools.samples_utils as samples_utils
+import config_tools.effmc_utils as effmc_utils
 import itertools
 
 
