@@ -1,5 +1,7 @@
 setupATLAS
 asetup StatAnalysis,0.4,latest
+#asetup StatAnalysis,0.4.0
+#asetup StatAnalysis,0.3,latest
 
 lsetup "python 3.9.18-x86_64-el9"
 

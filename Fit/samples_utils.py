@@ -1,17 +1,18 @@
-def extract_MC_samples(samples, split):
+def extract_MC_samples(samples, split, is_run2):
     """extracts the MC samples from the list of samples"""
     mc_samples = []
     samples = samples.split(",")
     for sample in samples:
-        if "data" not in sample:
-            if split is True:
-                mc_samples.append(sample + "_splitByPt")
+        if "data" not in sample and "herwig" not in sample:
+            if is_run2:
+                sample = f"{sample}_run2"
             else:
-                mc_samples.append(sample)
+                sample = f"{sample}_run3"
+            mc_samples.append(sample)
     return ",".join(mc_samples)
 
 
-def extract_data(samples, split):
+def extract_data(samples, split, is_run2):
     """extracts the data sample from the list of samples"""
     samples = samples.split(",")
     for sample in samples:
@@ -20,10 +21,27 @@ def extract_data(samples, split):
                 print(
                     "WARNING: 2015 data has to be combined with 2016 data. Make sure you have done this."
                 )
-            if split is True:
-                return sample + "_splitByPt"
+            if is_run2:
+                sample = f"{sample}_run2"
             else:
-                return sample
+                sample = f"{sample}_run3"
+            return sample
+
+
+def extract_herwig(samples, split, is_run2):
+    """extracts the herwig sample from the list of samples"""
+    samples = samples.split(",")
+    for sample in samples:
+        if "herwig" in sample:
+            if "2015" in sample:
+                print(
+                    "WARNING: 2015 herwig has to be combined with 2016 herwig. Make sure you have done this."
+                )
+            if is_run2:
+                sample = f"{sample}_run2"
+            else:
+                sample = f"{sample}_run3"
+            return sample
 
 
 def check_samples(samples):
