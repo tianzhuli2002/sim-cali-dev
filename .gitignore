@@ -1,0 +1,12 @@
+build/*
+install/*
+**/__pycache__/**
+*.pdf
+*.root
+*.venv
+*.asetup*
+*trex_output/
+Fit/TRexResults
+Postprocess/PostprocessingPython/Plotter/*.txt
+*.png
+*.egg-info

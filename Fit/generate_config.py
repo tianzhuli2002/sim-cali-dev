@@ -18,9 +18,9 @@ def main():
         exit(1)
 
     if args.split is True:
-        args.input_dir = args.input_dir + "/splitByPt/"
+        args.input_dir = args.input_dir + "splitByPt"
     else:
-        args.input_dir = args.input_dir + "/all/"
+        args.input_dir = args.input_dir + "all"
 
     # Make some sanity checks about the samples passed
     samples_utils.check_samples(args.samples)

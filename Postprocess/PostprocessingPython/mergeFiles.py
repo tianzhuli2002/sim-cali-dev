@@ -107,7 +107,8 @@ def haddCombo(comboName : str, comboList : list[str]):
 
 
 def main():
-    os.chdir('/home/dbaronmo/Work/results/')
+    #os.chdir('/home/dbaronmo/Work/results/')
+    os.chdir('/data/sdellasa/QT_SimCalib/ntuples/postFastFrames')
 
     # First build the combos
     combos = createSampleCombos(SamplesDict)

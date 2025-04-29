@@ -32,54 +32,63 @@ class Region:
 # This dictionary contains the mapping between the name of the region and the variable used to indicate the number of b-tags.
 # Like: {'2bTWP65' : 'Muon_pass_2bT_WP65_NOSYS'}
 WPs = ['WP65','WP70','WP77','WP85','WP90']+['PCBTWP65','PCBTWP70','PCBTWP77','PCBTWP85','PCBTWP90','PCBTWP100']
+recoAlgos = ['KLF','HyPER']
+
 numberOfBTagsDictionary={} # For inclusive calibration
-for wp in WPs:
-    if 'PCBT' not in wp:
-        numberOfBTagsDictionary['2bT'+wp] = 'Muon_pass_2bT_'+wp+'_NOSYS'
-        numberOfBTagsDictionary['1bT'+wp] = 'Muon_pass_1bT_'+wp+'_NOSYS'
-        numberOfBTagsDictionary['0bT'+wp] = 'Muon_pass_0bT_'+wp+'_NOSYS'
+for reco in recoAlgos:
+    numberOfBTagsDictionary[reco]={}
+    for wp in WPs:
+        if 'PCBT' not in wp:
+            numberOfBTagsDictionary[reco]['2bT'+wp] = f'Muon_pass_2bT_{wp}_{reco}_NOSYS'
+            numberOfBTagsDictionary[reco]['1bT'+wp] = f'Muon_pass_1bT_{wp}_{reco}_NOSYS'
+            numberOfBTagsDictionary[reco]['0bT'+wp] = f'Muon_pass_0bT_{wp}_{reco}_NOSYS'
+
 combinationsPCBTDictionary={} # For PCBT calibration
-for wp1 in WPs:
-    if 'PCBT' in wp1:
-        for wp2 in WPs:
-            if 'PCBT' in wp2:
-                key = wp1+'_'+wp2
-                combinationsPCBTDictionary[key] = 'Muon_pass_W1Tag_'+wp1+'_NOSYS && Muon_pass_W2Tag_'+wp2+'_NOSYS'
+for reco in recoAlgos:
+    combinationsPCBTDictionary[reco]={}
+    for wp1 in WPs:
+        if 'PCBT' in wp1:
+            for wp2 in WPs:
+                if 'PCBT' in wp2:
+                    key = wp1+'_'+wp2
+                    combinationsPCBTDictionary[reco][key] = f'Muon_pass_W1Tag_{wp1}_{reco}_NOSYS && Muon_pass_W2Tag_{wp2}_{reco}_NOSYS'
 
 
 
 # This dictionary contains the mapping between the name of the region and the flavour of the light jets.
 # Like: {'ll' : 'Muon_pass_llFlavour_NOSYS'}
-flavourOfLightJetsDictionary = {
-    'll' :'Muon_pass_llFlavour_NOSYS',
-    'lc' :'Muon_pass_lcFlavour_NOSYS',
-    'cl' :'Muon_pass_clFlavour_NOSYS',
-    'lb' :'Muon_pass_lbFlavour_NOSYS',
-    'bl' :'Muon_pass_blFlavour_NOSYS',
-    'cb' :'Muon_pass_cbFlavour_NOSYS',
-    'bc' :'Muon_pass_bcFlavour_NOSYS',
-    'cc' :'Muon_pass_ccFlavour_NOSYS',
-    'bb' :'Muon_pass_bbFlavour_NOSYS',
-    'lxl':'Muon_pass_llFlavour_NOSYS && Muon_pass_W1Tag_',
-    'llx':'Muon_pass_llFlavour_NOSYS && Muon_pass_W2Tag_',
-    'lxc':'Muon_pass_lcFlavour_NOSYS && Muon_pass_W1Tag_',
-    'lcx':'Muon_pass_lcFlavour_NOSYS && Muon_pass_W2Tag_',
-    'cxl':'Muon_pass_clFlavour_NOSYS && Muon_pass_W1Tag_',
-    'clx':'Muon_pass_clFlavour_NOSYS && Muon_pass_W2Tag_',
-    'lxb':'Muon_pass_lbFlavour_NOSYS && Muon_pass_W1Tag_',
-    'lbx':'Muon_pass_lbFlavour_NOSYS && Muon_pass_W2Tag_',
-    'bxl':'Muon_pass_blFlavour_NOSYS && Muon_pass_W1Tag_',
-    'blx':'Muon_pass_blFlavour_NOSYS && Muon_pass_W2Tag_',
-    'cxb':'Muon_pass_cbFlavour_NOSYS && Muon_pass_W1Tag_',
-    'cbx':'Muon_pass_cbFlavour_NOSYS && Muon_pass_W2Tag_',
-    'bxc':'Muon_pass_bcFlavour_NOSYS && Muon_pass_W1Tag_',
-    'bcx':'Muon_pass_bcFlavour_NOSYS && Muon_pass_W2Tag_',
-    'cxc':'Muon_pass_ccFlavour_NOSYS && Muon_pass_W1Tag_',
-    'ccx':'Muon_pass_ccFlavour_NOSYS && Muon_pass_W2Tag_',
-    'bxb':'Muon_pass_bbFlavour_NOSYS && Muon_pass_W1Tag_',
-    'bbx':'Muon_pass_bbFlavour_NOSYS && Muon_pass_W2Tag_',
+flavourOfLightJetsDictionary = {}
+for reco in recoAlgos:
+    flavourOfLightJetsDictionary[reco]={}
+    flavourOfLightJetsDictionary[reco]['ll']=f'Muon_pass_{reco}_llFlavour_NOSYS'
+    flavourOfLightJetsDictionary[reco]['lc']=f'Muon_pass_{reco}_lcFlavour_NOSYS'
+    flavourOfLightJetsDictionary[reco]['cl']=f'Muon_pass_{reco}_clFlavour_NOSYS'
+    flavourOfLightJetsDictionary[reco]['lb']=f'Muon_pass_{reco}_lbFlavour_NOSYS'
+    flavourOfLightJetsDictionary[reco]['bl']=f'Muon_pass_{reco}_blFlavour_NOSYS'
+    flavourOfLightJetsDictionary[reco]['cb']=f'Muon_pass_{reco}_cbFlavour_NOSYS'
+    flavourOfLightJetsDictionary[reco]['bc']=f'Muon_pass_{reco}_bcFlavour_NOSYS'
+    flavourOfLightJetsDictionary[reco]['cc']=f'Muon_pass_{reco}_ccFlavour_NOSYS'
+    flavourOfLightJetsDictionary[reco]['bb']=f'Muon_pass_{reco}_bbFlavour_NOSYS'
+    flavourOfLightJetsDictionary[reco]['lxl']=f'Muon_pass_{reco}_llFlavour_NOSYS && Muon_pass_W1Tag_'
+    flavourOfLightJetsDictionary[reco]['llx']=f'Muon_pass_{reco}_llFlavour_NOSYS && Muon_pass_W2Tag_'
+    flavourOfLightJetsDictionary[reco]['lxc']=f'Muon_pass_{reco}_lcFlavour_NOSYS && Muon_pass_W1Tag_'
+    flavourOfLightJetsDictionary[reco]['lcx']=f'Muon_pass_{reco}_lcFlavour_NOSYS && Muon_pass_W2Tag_'
+    flavourOfLightJetsDictionary[reco]['cxl']=f'Muon_pass_{reco}_clFlavour_NOSYS && Muon_pass_W1Tag_'
+    flavourOfLightJetsDictionary[reco]['clx']=f'Muon_pass_{reco}_clFlavour_NOSYS && Muon_pass_W2Tag_'
+    flavourOfLightJetsDictionary[reco]['lxb']=f'Muon_pass_{reco}_lbFlavour_NOSYS && Muon_pass_W1Tag_'
+    flavourOfLightJetsDictionary[reco]['lbx']=f'Muon_pass_{reco}_lbFlavour_NOSYS && Muon_pass_W2Tag_'
+    flavourOfLightJetsDictionary[reco]['bxl']=f'Muon_pass_{reco}_blFlavour_NOSYS && Muon_pass_W1Tag_'
+    flavourOfLightJetsDictionary[reco]['blx']=f'Muon_pass_{reco}_blFlavour_NOSYS && Muon_pass_W2Tag_'
+    flavourOfLightJetsDictionary[reco]['cxb']=f'Muon_pass_{reco}_cbFlavour_NOSYS && Muon_pass_W1Tag_'
+    flavourOfLightJetsDictionary[reco]['cbx']=f'Muon_pass_{reco}_cbFlavour_NOSYS && Muon_pass_W2Tag_'
+    flavourOfLightJetsDictionary[reco]['bxc']=f'Muon_pass_{reco}_bcFlavour_NOSYS && Muon_pass_W1Tag_'
+    flavourOfLightJetsDictionary[reco]['bcx']=f'Muon_pass_{reco}_bcFlavour_NOSYS && Muon_pass_W2Tag_'
+    flavourOfLightJetsDictionary[reco]['cxc']=f'Muon_pass_{reco}_ccFlavour_NOSYS && Muon_pass_W1Tag_'
+    flavourOfLightJetsDictionary[reco]['ccx']=f'Muon_pass_{reco}_ccFlavour_NOSYS && Muon_pass_W2Tag_'
+    flavourOfLightJetsDictionary[reco]['bxb']=f'Muon_pass_{reco}_bbFlavour_NOSYS && Muon_pass_W1Tag_'
+    flavourOfLightJetsDictionary[reco]['bbx']=f'Muon_pass_{reco}_bbFlavour_NOSYS && Muon_pass_W2Tag_'
     #'other':'Muon_pass_otherFlavour_NOSYS'
-}
+
 
 # Define a type for a list of regions
 ListOfRegions = list[Region]
@@ -87,18 +96,22 @@ ListOfRegions = list[Region]
 def splitByNumberOfBTags(regions : ListOfRegions, nBTagsDictionary : dict):
     resultRegions = []
     for region in regions: # Append to the name of the regions and the selection criteria defining each region
-        for key,values in nBTagsDictionary.items():
-            newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
-            resultRegions.append(newRegion)
+        for reco, subDict in nBTagsDictionary.items():
+            if reco in region.name:
+                for key,values in subDict.items():
+                    newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
+                    resultRegions.append(newRegion)
 
     return resultRegions
 
 def splitByPCBTCombinations(regions : ListOfRegions, combinationPCBTDictionary : dict):
     resultRegions = []
     for region in regions: # Append to the name of the regions and the selection criteria defining each region
-        for key,values in combinationPCBTDictionary.items():
-            newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
-            resultRegions.append(newRegion)
+        for reco, subDict in combinationPCBTDictionary.items():
+            if reco in region.name:
+                for key,values in subDict.items():
+                    newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
+                    resultRegions.append(newRegion)
 
     return resultRegions
 
@@ -113,84 +126,107 @@ def splitByFlavourOfJets(regions : ListOfRegions, nBTagsDictionary : dict):
         if (is2Tag + is1Tag + is0Tag) != 1:
             raise ValueError('Your naming scheme does not make sense, check!')
         
-        # Separate the dictionary for the 2-tag and 0-tag cases
-        zeroOrTwoTagDict = {k:v for k,v in nBTagsDictionary.items() if ('x' not in k or 'other' in k)} 
-        oneTagDict = {k:v for k,v in nBTagsDictionary.items() if ('x' in k or 'other' in k)}
-        
-        # We have to match the 2-tags or 0-tag cases with the first seven dict entries
-        if is2Tag or is0Tag:
-            for key,values in zeroOrTwoTagDict.items():
-                newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
-                resultRegions.append(newRegion)
-        # We have to match the 1-tag cases with the last fourteen dict entries
-        else:
-            for key,values in oneTagDict.items():
-                # Extract WP from the region name
-                WPstring = region.name.split('_')[-1][-4:]+'_NOSYS'
-                newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values+WPstring,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
-                resultRegions.append(newRegion)
+        for reco, subDict in nBTagsDictionary.items():
+            if reco in region.name:
+                # Separate the dictionary for the 2-tag and 0-tag cases
+                zeroOrTwoTagDict = {k:v for k,v in subDict.items() if ('x' not in k or 'other' in k)} 
+                oneTagDict = {k:v for k,v in subDict.items() if ('x' in k or 'other' in k)}
+                
+                # We have to match the 2-tags or 0-tag cases with the first seven dict entries
+                if is2Tag or is0Tag:
+                    for key,values in zeroOrTwoTagDict.items():
+                        newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
+                        resultRegions.append(newRegion)
+                # We have to match the 1-tag cases with the last fourteen dict entries
+                else:
+                    for key,values in oneTagDict.items():
+                        # Extract WP from the region name
+                        WPstring = region.name.split('_')[-1][-4:]+'_'+reco+'_NOSYS'
+                        newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values+WPstring,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
+                        resultRegions.append(newRegion)
 
     return resultRegions
 
 def splitByFlavourOfJetsPCBT(regions : ListOfRegions, trueFlavourDictionary : dict):
     resultRegions = []
     for region in regions:
-        # Filter dictionary to drop cases where we need to know which jet was tagged. We already know this from combinationsPCBTDictionary
-        trueFlavourDict = {k:v for k,v in trueFlavourDictionary.items() if ('x' not in k)} 
-        
-        # We have to match the 2-tags or 0-tag cases with the first seven dict entries
-        for key,values in trueFlavourDict.items():
-            newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
-            resultRegions.append(newRegion)
+        for reco, subDict in trueFlavourDictionary.items():
+            if reco in region.name:
+                # Filter dictionary to drop cases where we need to know which jet was tagged. We already know this from combinationsPCBTDictionary
+                trueFlavourDict = {k:v for k,v in subDict.items() if ('x' not in k)} 
+                
+                # We have to match the 2-tags or 0-tag cases with the first seven dict entries
+                for key,values in trueFlavourDict.items():
+                    newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
+                    resultRegions.append(newRegion)
 
     return resultRegions
 
 # This dictionary contains the mapping between the name of the region and the variable used to select if the probe W jet passed or failed the b-tagging WP.
 tagDecisionDictionary={}
-for wp in WPs:
-    tagDecisionDictionary['W1pass'+wp] = 'Muon_pass_W1Tag_'+ wp +'_NOSYS'
-    tagDecisionDictionary['W1fail'+wp] = '!Muon_pass_W1Tag_'+ wp +'_NOSYS'
-    tagDecisionDictionary['W2pass'+wp] = 'Muon_pass_W2Tag_'+ wp +'_NOSYS'
-    tagDecisionDictionary['W2fail'+wp] = '!Muon_pass_W2Tag_'+ wp +'_NOSYS'
+for reco in recoAlgos:
+    tagDecisionDictionary[reco]={}
+    for wp in WPs:
+        tagDecisionDictionary[reco]['W1pass'+wp] = f'Muon_pass_W1Tag_{wp}_{reco}_NOSYS'
+        tagDecisionDictionary[reco]['W1fail'+wp] = f'!Muon_pass_W1Tag_{wp}_{reco}_NOSYS'
+        tagDecisionDictionary[reco]['W2pass'+wp] = f'Muon_pass_W2Tag_{wp}_{reco}_NOSYS'
+        tagDecisionDictionary[reco]['W2fail'+wp] = f'!Muon_pass_W2Tag_{wp}_{reco}_NOSYS'
 
 # This dictionary contains the mapping between the name of the region and the flavour of the jet.
 # Like: {'l' : 'Muon_pass_lFlavour_NOSYS'}
-flavourOfProbeJetDictionary = {
-    'W1l' :'Muon_pass_jetW1_lFlavour_NOSYS',
-    'W1c' :'Muon_pass_jetW1_cFlavour_NOSYS',
-    'W1b' :'Muon_pass_jetW1_bFlavour_NOSYS',
-    'W2l' :'Muon_pass_jetW2_lFlavour_NOSYS',
-    'W2c' :'Muon_pass_jetW2_cFlavour_NOSYS',
-    'W2b' :'Muon_pass_jetW2_bFlavour_NOSYS',
+flavourOfProbeJetDictionary = {}
+for reco in recoAlgos:
+    flavourOfProbeJetDictionary[reco]={}
+    flavourOfProbeJetDictionary[reco]['W1l']=f'Muon_pass_jetW1_{reco}_lFlavour_NOSYS'
+    flavourOfProbeJetDictionary[reco]['W1c']=f'Muon_pass_jetW1_{reco}_cFlavour_NOSYS'
+    flavourOfProbeJetDictionary[reco]['W1b']=f'Muon_pass_jetW1_{reco}_bFlavour_NOSYS'
+    flavourOfProbeJetDictionary[reco]['W2l']=f'Muon_pass_jetW2_{reco}_lFlavour_NOSYS'
+    flavourOfProbeJetDictionary[reco]['W2c']=f'Muon_pass_jetW2_{reco}_cFlavour_NOSYS'
+    flavourOfProbeJetDictionary[reco]['W2b']=f'Muon_pass_jetW2_{reco}_bFlavour_NOSYS'
     #'other':'Muon_pass_otherFlavour_NOSYS'
-}
 
 def splitByTaggingAndFlavour(regions : ListOfRegions, tagDecisionDict : dict, flavourDict : dict):
     resultRegions = []
     for region in regions: # Append to the name of the regions and the selection criteria defining each region
-        for key,values in tagDecisionDict.items():
-            for key2,values2 in flavourDict.items():
-                # Only match same W jets
-                if ('W1' in values and 'W2' in values2) or ('W2' in values and 'W1' in values2):
-                    continue
-                else :
-                    # key[2:] to remove the 'W1' or 'W2' from the key and avoid redundancy
-                    newRegion = Region(region.name+'_'+key[2:]+'_'+key2,region.selectionString+' && '+values+' && '+values2,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
-                    resultRegions.append(newRegion)
+        for reco, subDict in tagDecisionDict.items():
+            if reco in region.name:
+                for reco2, subDict2 in flavourDict.items():
+                    if reco2 == reco:
+                        for key,values in subDict.items():
+                            for key2,values2 in subDict2.items():
+                                # Only match same W jets
+                                if ('W1' in values and 'W2' in values2) or ('W2' in values and 'W1' in values2):
+                                    continue
+                                else :
+                                    # key[2:] to remove the 'W1' or 'W2' from the key and avoid redundancy
+                                    newRegion = Region(region.name+'_'+key[2:]+'_'+key2,region.selectionString+' && '+values+' && '+values2,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
+                                    resultRegions.append(newRegion)
 
     return resultRegions
 
 if __name__ == '__main__':
-    # Create the base region
-    baseSelectionName = 'Muon_basic_final_B'
-    baseSelection = 'Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag85_NOSYS && Muon_pass_bhadtag77_NOSYS'
-    TwoDHistogramAnchor = ''
-    ThreeDHistogramAnchor = '*3d_variables'
-    OneDHistogramAnchor = ['*fit_variables_LC']
 
-    baseRegion = Region(baseSelectionName,baseSelection,histograms2D_anchor=TwoDHistogramAnchor,histograms3D_anchor=ThreeDHistogramAnchor,variables_list=['*fit_variablesLC'])
-    # Create a list with the base region, since this is expected by the next function.
-    baseRegionList = [baseRegion]
+    baseRegionList = []
+    baseEffRegionList = []
+
+    for reco in recoAlgos:
+        # Create the base region
+        baseSelectionName = f'Muon_basic_final_{reco}_B'
+        baseSelection = f'Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Muon_pass_bleptag85_{reco}_NOSYS && Muon_pass_bhadtag77_{reco}_NOSYS'
+        if reco == 'KLF':
+            baseSelection += ' && Common_pass_klf_NOSYS'
+        TwoDHistogramAnchor = ''
+        ThreeDHistogramAnchor = f'*3d_variables_{reco}'
+        OneDHistogramAnchor = [f'*fit_variables_LC_{reco}']
+
+        baseRegion = Region(baseSelectionName,baseSelection,histograms2D_anchor=TwoDHistogramAnchor,histograms3D_anchor=ThreeDHistogramAnchor,variables_list=OneDHistogramAnchor)
+        # Create a list with the base region, since this is expected by the next function.
+        baseRegionList.append(baseRegion)
+
+        # Create efficiency regions
+        baseEffRegion = Region(baseSelectionName,baseSelection,variables_list=[f'*eff_variablesLC_{reco}'])
+        # Create a list with the base region, this is expected by the next function.
+        baseEffRegionList.append(baseEffRegion)
 
     # Inclusive calibration
     # Split the base region by the number of b-tags
@@ -204,10 +240,6 @@ if __name__ == '__main__':
     # Split the regions by the flavour of the jets.
     outputRegionsPCBT = splitByFlavourOfJetsPCBT(outputRegionsByPCBTCombinations,flavourOfLightJetsDictionary)
 
-    # Create efficiency regions
-    baseEffRegion = Region(baseSelectionName,baseSelection,variables_list=['*eff_variablesLC'])
-    # Create a list with the base region, this is expected by the next function.
-    baseEffRegionList = [baseEffRegion]
     # Split the efficiency regions
     outputEffRegions = splitByTaggingAndFlavour(baseEffRegionList,tagDecisionDictionary,flavourOfProbeJetDictionary)
 

@@ -3,6 +3,7 @@
 #include<vector>
 #include<iostream>
 #include<map>
+#include <TKey.h>
 
 #include "TFile.h"
 #include "TH1.h"
@@ -12,6 +13,8 @@
 #include "TStyle.h"
 #include "TColor.h"
 #include "TLegend.h"
+#include "TString.h"
+
 
 #include"Postprocessing.h"
 
@@ -40,7 +43,7 @@ void Postprocess::Draw(const std::string& inputFile, const std::string& histogra
     delete file;
 }
     
-void Postprocess::calculateFlavourFractions(const std::string& inputFile,const std::string& channelName,const std::vector<std::string>& jetNames){
+void Postprocess::calculateFlavourFractions(const std::string& inputFile,const std::string& channelName,std::vector<std::string>& jetNames){
     if (DEBUG_MODE) std::cout << "Processing channel: " << channelName << std::endl;
     std::string absolutePath = m_inputFilesPath + inputFile;
     // STEP 1: Open the input file
@@ -49,7 +52,12 @@ void Postprocess::calculateFlavourFractions(const std::string& inputFile,const s
         std::cerr << "Error: could not open the file " << inputFile << std::endl;
         return;
     }
+
     // STEP 2: Calculate the number of bins needed for the histogram
+    bool isHyperChannel = (channelName.find("HyPER") != std::string::npos);
+    std::string recoAlgorithm = isHyperChannel ? "HyPER" : "KLF";
+
+    //Check that the channel name and jet name are both about the same event reconstructor
     int nFlavours = 3;
     int nJets = jetNames.size();
     // Create the histogram
@@ -57,7 +65,7 @@ void Postprocess::calculateFlavourFractions(const std::string& inputFile,const s
     TH1D* histogram = new TH1D(histogramName.c_str(), "Flavour Fractions", nJets*nFlavours, 0, nJets*nFlavours);
     // Set the labels for the x-axis
     for(int i{0}; i < nJets; i++){
-        std::string label = jetNames[i];
+        std::string label = jetNames[i] + "_" + recoAlgorithm;
         histogram->GetXaxis()->SetBinLabel(i*nFlavours+1, (label+"_light").c_str());
         histogram->GetXaxis()->SetBinLabel(i*nFlavours+2, (label+"_charm").c_str());
         histogram->GetXaxis()->SetBinLabel(i*nFlavours+3, (label+"_bottom").c_str());
@@ -66,10 +74,10 @@ void Postprocess::calculateFlavourFractions(const std::string& inputFile,const s
     // STEP 3: Fill the histogram
     int index = 1;
     for(const auto& jetName : jetNames){
-        if (DEBUG_MODE) std::cout << "Processing jet " << jetName << std::endl;
+        if (DEBUG_MODE) std::cout << "Processing jet " << jetName + "_" + recoAlgorithm << std::endl;
         // First calculate the total number of events for each jet
-        std::string histogramName = jetName + "_SV_mass_" + channelName;
-        std::string internalPath = m_systematicName + histogramName;
+        std::string histogramName = jetName + "_" + recoAlgorithm + "_SV_mass_" + channelName;
+        std::string internalPath = m_systematicName + channelName + "/" + histogramName;
         TH1D* svMassHistogram = dynamic_cast<TH1D*>(file->Get(internalPath.c_str()));
         if (!svMassHistogram){
             std::cerr << "Error: could not retrieve the histogram " << internalPath << " from the file " << absolutePath << std::endl;
@@ -82,7 +90,7 @@ void Postprocess::calculateFlavourFractions(const std::string& inputFile,const s
         histogram->SetTitle(title.c_str());
 
         // Now calculate the number of events for each flavour
-        std::string histogramFlavoursName = m_systematicName + jetName +"_Flavour_" + channelName;
+        std::string histogramFlavoursName = m_systematicName + channelName + "/" + jetName + "_" + recoAlgorithm +"_Flavour_" + channelName;
         TH1D* histogramFlavour = dynamic_cast<TH1D*>(file->Get(histogramFlavoursName.c_str()));
         if(!histogramFlavour){
             std::cerr << "Error: could not retrieve the histogram " << histogramFlavoursName << " from the file " << absolutePath << std::endl;
@@ -113,6 +121,96 @@ void Postprocess::calculateFlavourFractions(const std::string& inputFile,const s
     outputFile->Write();
     outputFile->Close(); // THIS DELETES ALL OBJECTS IN MEMORY!
     file->Close();
+
+    std::cout << "Saved at " << outputFile->GetName() << "!" << std::endl;
+}
+
+void Postprocess::flavourFractionNominalComparison(VecStr& jetNames){ //Draw nominal flavour fractions on same canvas for HyPER and KLF
+    std::string flavourPath = "FlavourFractions.root";
+    // STEP 1: Open the input file
+    TFile* file = TFile::Open(flavourPath.c_str(),"READ");
+    if(!file){
+        std::cerr << "Error: could not open the file " << flavourPath << std::endl;
+        return;
+    }
+
+    // STEP 2: Get the wanted flavour fraction histograms
+    std::vector<std::string> histNames = {"flavourFractions_Electron_basic_final_KLF_B", "flavourFractions_Electron_basic_final_HyPER_B","flavourFractions_Muon_basic_final_KLF_B","flavourFractions_Muon_basic_final_HyPER_B"};
+    std::vector<TH1D*> histograms(histNames.size());
+    for (size_t i=0; i < histNames.size(); i++){
+        histograms[i] = dynamic_cast<TH1D*>(file->Get(histNames[i].c_str()));
+        if(!histograms[i]){
+            std::cerr << "Error: could not retrieve the histogram " << histNames[i] << " from the file " << flavourPath << std::endl;
+            return;
+        }
+    }
+
+    // Draw the KLF and HyPER histograms together
+    Double_t legX1=0.70;
+    Double_t legY1=0.78;
+    Double_t legX2=0.90; 
+    Double_t legY2=0.90;
+
+    //First the electron (b-enhanced) channel
+    auto legend_b = new TLegend(legX1,legY1,legX2,legY2);
+
+    TCanvas* c_b = new TCanvas("c_b", "b-enhanced", 800, 600);
+    gStyle->SetOptStat(0);
+
+    histograms[0]->SetLineColor(kRed);
+    histograms[0]->SetMarkerColor(kRed);
+    histograms[0]->SetTitle("Flavour Fractions");
+
+    for(int i{0}; i < 4; i++){
+        histograms[0]->GetXaxis()->SetBinLabel(i*3+1, (jetNames[i]+"_light").c_str());
+        histograms[0]->GetXaxis()->SetBinLabel(i*3+2, (jetNames[i]+"_charm").c_str());
+        histograms[0]->GetXaxis()->SetBinLabel(i*3+3, (jetNames[i]+"_bottom").c_str());
+    }
+
+    legend_b->AddEntry(histograms[0],"KLF","l");
+    legend_b->AddEntry(histograms[1],"HyPER","l");
+    
+    histograms[1]->SetLineColor(kBlue);
+    histograms[1]->SetMarkerColor(kBlue);
+
+    histograms[0]->Draw();
+    histograms[1]->Draw("SAME");
+
+    legend_b->Draw();
+
+    c_b->SaveAs("flavourFractions_KLF_HyPER_Electron.png");
+
+    //Then the muon (lc-enhanced) channel
+    auto legend_lc = new TLegend(legX1,legY1,legX2,legY2);
+
+    TCanvas* c_lc = new TCanvas("c_lc", "lc-enhanced", 800, 600);
+    gStyle->SetOptStat(0);
+
+    histograms[2]->SetLineColor(kRed);
+    histograms[2]->SetMarkerColor(kRed);
+    histograms[2]->SetTitle("Flavour Fractions");
+
+    for(int i{0}; i < 4; i++){
+        histograms[2]->GetXaxis()->SetBinLabel(i*3+1, (jetNames[i]+"_light").c_str());
+        histograms[2]->GetXaxis()->SetBinLabel(i*3+2, (jetNames[i]+"_charm").c_str());
+        histograms[2]->GetXaxis()->SetBinLabel(i*3+3, (jetNames[i]+"_bottom").c_str());
+    }
+
+    legend_lc->AddEntry(histograms[2],"KLF","l");
+    legend_lc->AddEntry(histograms[3],"HyPER","l");
+    
+    histograms[3]->SetLineColor(kBlue);
+    histograms[3]->SetMarkerColor(kBlue);
+
+    histograms[2]->Draw();
+    histograms[3]->Draw("SAME");
+
+    legend_lc->Draw();
+
+    c_lc->SaveAs("flavourFractions_KLF_HyPER_Muon.png");
+
+    file->Close();
+    delete file;
 }
 
 void Postprocess::splitByPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile){
@@ -132,23 +230,35 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
     file->cd(m_systematicName.c_str());
     TList* list = gDirectory->GetListOfKeys();
     StrStrMap histogramNameRegionNameMap{};
-    for (TObject* hist : *list) {
-        std::string histName = hist->GetName();
-        if (histName.find(baseNameMultiDHistogram) != std::string::npos) {
-            std::string regionName = histName.substr(baseNameMultiDHistogram.size(),histName.size());
-            histogramNameRegionNameMap[histName] = regionName;
+
+    for (TObject* obj : *list) {
+        TKey* key = dynamic_cast<TKey*>(obj);
+        
+        std::string regionName = key->GetName();
+
+        TObject* regPtr = key->ReadObj();
+        TDirectory* regDir = dynamic_cast<TDirectory*>(regPtr);
+
+    
+        TList* listH = regDir->GetListOfKeys();
+        for (TObject* hist : *listH) {
+            std::string histName = hist->GetName();
+            if (histName.find(baseNameMultiDHistogram) != std::string::npos) {
+                histogramNameRegionNameMap[histName] = regionName;
+            }
         }
     }
 
     // Step3: Create the histogram split by pT. 
     // Define the result histograms
-    std::vector<TH1D*> resultHistograms;
+    std::vector<std::pair<std::string, TH1D*>> resultHistograms;
+
     for (const auto& [histogramName,regionName] : histogramNameRegionNameMap){
         TH2D* twoDHistogram = nullptr;
         TH3D* threeDHistogram = nullptr;
         // Try to get either a 2d or 3d histogram
-        gDirectory->GetObject(histogramName.c_str(),twoDHistogram);
-        gDirectory->GetObject(histogramName.c_str(),threeDHistogram);
+        gDirectory->GetObject(Form("%s/%s",regionName.c_str(),histogramName.c_str()),twoDHistogram);
+        gDirectory->GetObject(Form("%s/%s",regionName.c_str(),histogramName.c_str()),threeDHistogram);
 
         // Check for weird behaviour
         if(!twoDHistogram && !threeDHistogram){
@@ -165,7 +275,7 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
         // We assume that the variable that is going to be split by pT is the x-axis
         if(!threeDHistogram) {
             // 2D for the electron channel only
-            if (histogramName.find("Muon") != std::string::npos) continue;
+            if (regionName.find("Muon") != std::string::npos) continue;
             if (DEBUG_MODE) std::cout << "Processing 2D histogram " << histogramName << std::endl;
             // Check that the y-axis is sliced in 5 GeV bins originally.
             int nBinsY = twoDHistogram->GetNbinsY();
@@ -183,9 +293,9 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
 
             // Store the histograms by projecting the 2D histogram
             for(std::size_t i{0}; i < binNumbers.size()-1; i++){
-                std::string resultHistogramName = "jet_topLep_SV_mass"+regionName+"_pt"+std::to_string(int(ptValues[i]))+"to"+std::to_string(int(ptValues[i+1]));
+                std::string resultHistogramName = "jet_bLep_SV_mass_pt"+std::to_string(int(ptValues[i]))+"to"+std::to_string(int(ptValues[i+1]))+"_"+regionName;
                 TH1D* histogram = twoDHistogram->ProjectionX(resultHistogramName.c_str(),binNumbers[i],binNumbers[i+1]);
-                resultHistograms.push_back(histogram);
+                resultHistograms.push_back({regionName, histogram});
             }
         }
 
@@ -193,7 +303,7 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
         // We assume that the variable that is going to be split by pT is the x-axis
         if(!twoDHistogram) {
             // 3D for the muon channel only
-            if (histogramName.find("Electron") != std::string::npos) continue;
+            if (regionName.find("Electron") != std::string::npos) continue;
             if (DEBUG_MODE) std::cout << "Processing 3D histogram " << histogramName << std::endl;
             // Check that the y-axis and z-axis is sliced in 5 GeV bins originally.
             int nBinsY = threeDHistogram->GetNbinsY();
@@ -226,9 +336,9 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
                 for(std::size_t z{0}; z < binNumbersZ.size()-1; z++){
                     std::string yLabel = std::to_string(int(ptValues[y]))+"to"+std::to_string(int(ptValues[y+1]));
                     std::string zLabel = std::to_string(int(ptValues[z]))+"to"+std::to_string(int(ptValues[z+1]));
-                    std::string resultHistogramName = "jet_topLep_SV_mass"+regionName+"_ptW1_"+yLabel+"_ptW2_"+zLabel;
+                    std::string resultHistogramName = "jet_bLep_SV_mass_ptW1_"+yLabel+"_ptW2_"+zLabel+"_"+regionName;
                     TH1D* histogram = threeDHistogram->ProjectionX(resultHistogramName.c_str(),binNumbersY[y],binNumbersY[y+1],binNumbersZ[z],binNumbersZ[z+1]);
-                    resultHistograms.push_back(histogram);
+                    resultHistograms.push_back({regionName, histogram});
                 }
             }
             
@@ -245,18 +355,39 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
             outputFile->mkdir("pTSplits");
         }
         std::cout << "Number of 2D histograms " << resultHistograms.size() << std::endl;
-        outputFile->cd("pTSplits");
-        for(auto histogram : resultHistograms) histogram->Write();
+
+        for (auto regHistpair : resultHistograms){
+            std::string regionName = regHistpair.first;
+            TH1D* histogram = regHistpair.second;
+            std::string regionDir = "pTSplits/" + regionName;
+            if(!outputFile->GetDirectory(regionDir.c_str())){ // Create directory if it's the first time we open the file
+                outputFile->cd();
+                outputFile->mkdir(regionDir.c_str());
+            }
+            outputFile->cd(regionDir.c_str());
+            histogram->Write();
+        }
         outputFile->Close(); // THIS DELETES ALL OBJECTS IN MEMORY!
         file->Close();
-    } else {
+     } else {
         if(!file->GetDirectory("pTSplits")){ // Create directory if it's the first time we open the file
             file->cd();
             file->mkdir("pTSplits");
         }
         std::cout << "Number of 3D histograms " << resultHistograms.size() << std::endl;
         file->cd("pTSplits");
-        for(auto histogram : resultHistograms) histogram->Write();
+
+        for (auto regHistpair : resultHistograms){
+            std::string regionName = regHistpair.first;
+            TH1D* histogram = regHistpair.second;
+            std::string regionDir = "pTSplits/" + regionName;
+            if(!file->GetDirectory(regionDir.c_str())){ // Create directory if it's the first time we open the file
+                file->cd();
+                file->mkdir(regionDir.c_str());
+            }
+            file->cd(regionDir.c_str());
+            histogram->Write();
+        }
         file->Close(); // THIS DELETES ALL OBJECTS IN MEMORY!
     }
 }
@@ -270,160 +401,165 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
         return;
     }
 
-    // STEP 2: Define the relevant histograms to extract.
-    std::string bottomRegion = "NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_";
-    std::string charmLightRegion = "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_";
-    std::vector<std::string> bRegFlavours{"l","c","b"};
-    std::vector<std::string> clRegFlavours{"ll","lc","cl","cc","lb","bl","cb","bc","bb"};
+    for (auto recoAlgo : {"KLF","HyPER"}){
+        std::string recoAlgorithm = recoAlgo;
+        // STEP 2: Define the relevant histograms to extract.
+        std::string bottomRegion1 = Form("NOSYS/Electron_basic_final_%s_B_", recoAlgorithm.c_str());
+        std::string charmLightRegion1 = Form("NOSYS/Muon_basic_final_%s_B_", recoAlgorithm.c_str());
+        std::string bottomRegion2 = Form("jet_bLep_%s_SV_mass_Electron_basic_final_%s_B_", recoAlgorithm.c_str(), recoAlgorithm.c_str());
+        std::string charmLightRegion2 = Form("average_SV_mass_Wjets_%s_Muon_basic_final_%s_B_", recoAlgorithm.c_str(), recoAlgorithm.c_str());
+        std::vector<std::string> bRegFlavours{"l","c","b"};
+        std::vector<std::string> clRegFlavours{"ll","lc","cl","cc","lb","bl","cb","bc","bb"};
 
-    std::map<std::string, int> colourMap = {
-        {"l", 46},
-        {"c", 38},
-        {"b", 41},
-    };
+        std::map<std::string, int> colourMap = {
+            {"l", 46},
+            {"c", 38},
+            {"b", 41},
+        };
 
-    std::map<std::string, int> styleMap = {
-        {"ll", kSolid},
-        {"lc", kDashed},
-        {"cl", kDotted},
-        {"cc", kSolid},
-        {"lb", 5},
-        {"bl", 4},
-        {"cb", kDotted},
-        {"bc", kDashed},
-        {"bb", kSolid},
-    };
+        std::map<std::string, int> styleMap = {
+            {"ll", kSolid},
+            {"lc", kDashed},
+            {"cl", kDotted},
+            {"cc", kSolid},
+            {"lb", 5},
+            {"bl", 4},
+            {"cb", kDotted},
+            {"bc", kDashed},
+            {"bb", kSolid},
+        };
 
 
 
-    // STEP 3a: Do b-enhanced region
-    TCanvas* canvas = new TCanvas("canvas", "canvas", 800, 600);
-    auto legendZero = new TLegend(0.78,0.70,0.98,0.90,"Flavours");
-    for (const auto& flavour : bRegFlavours){
-        std::string histogramName = bottomRegion + flavour;
-        TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramName.c_str()));
-        if(!histogram){
-            std::cerr << "Error: could not retrieve the histogram " << histogramName << " from the file " << absolutePath << std::endl;
-            return;
+        // STEP 3a: Do b-enhanced region
+        TCanvas* canvas = new TCanvas("canvas", "canvas", 800, 600);
+        auto legendZero = new TLegend(0.78,0.70,0.98,0.90,"Flavours");
+        for (const auto& flavour : bRegFlavours){
+            std::string histogramName = bottomRegion1 + flavour + "/" + bottomRegion2 + flavour;
+            TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramName.c_str()));
+            if(!histogram){
+                std::cerr << "Error: could not retrieve the histogram " << histogramName << " from the file " << absolutePath << std::endl;
+                return;
+            }
+            // Normalise the histogram
+            histogram->Scale(1.0/histogram->Integral(0,-1));
+            histogram->Draw("hist same");
+            histogram->SetDirectory(nullptr);
+            histogram->SetName(flavour.c_str());
+
+            //Set style
+            gPad->SetLogy();
+            histogram->SetLineWidth(3);
+            legendZero->AddEntry(histogram,flavour.c_str());
+            histogram->GetXaxis()->SetTitle("SV mass bLep jet [MeV]");
+            // Set colour
+            if (flavour.find("b")!=std::string::npos) histogram->SetLineColor(colourMap["b"]);
+            else if(flavour.find("c")!=std::string::npos) histogram->SetLineColor(colourMap["c"]);
+            else histogram->SetLineColor(colourMap["l"]);
+            gStyle->SetOptStat(0);
         }
-        // Normalise the histogram
-        histogram->Scale(1.0/histogram->Integral(0,-1));
-        histogram->Draw("hist same");
-        histogram->SetDirectory(nullptr);
-        histogram->SetName(flavour.c_str());
+        legendZero->SetTextSize(0.06);
+        legendZero->Draw();
+        canvas->SaveAs(Form("bEnhancedRegion_%s.png", recoAlgorithm.c_str()));
+        delete legendZero;
 
-        //Set style
-        gPad->SetLogy();
-        histogram->SetLineWidth(3);
-        legendZero->AddEntry(histogram,flavour.c_str());
-        histogram->GetXaxis()->SetTitle("SV mass TopLep jet [GeV]");
-        // Set colour
-        if (flavour.find("b")!=std::string::npos) histogram->SetLineColor(colourMap["b"]);
-        else if(flavour.find("c")!=std::string::npos) histogram->SetLineColor(colourMap["c"]);
-        else histogram->SetLineColor(colourMap["l"]);
-        gStyle->SetOptStat(0);
-    }
-    legendZero->SetTextSize(0.06);
-    legendZero->Draw();
-    canvas->SaveAs("bEnhancedRegion.png");
-    delete legendZero;
+        // STEP 3b: Do blc-enhanced region
+        delete canvas;
+        canvas = new TCanvas("canvas", "canvas", 800, 600);
+        std::vector<double> rebining{-10, 0, 500, 1000, 1500, 2000, 3000, 4000, 10000, 10500, 11000, 11500, 12000, 13000, 14000, 20000, 20500, 21000, 21500, 22000, 23000, 24000, 30000};
+        for (const auto& flavour : clRegFlavours){
+            std::string histogramName = charmLightRegion1 + flavour + "/" + charmLightRegion2 + flavour;
+            TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramName.c_str()));
+            if(!histogram){
+                std::cerr << "Error: could not retrieve the histogram " << histogramName << " from the file " << absolutePath << std::endl;
+                return;
+            }
+            // Normalise the histogram
+            histogram = static_cast<TH1D*>(histogram->Rebin(rebining.size()-1,"",rebining.data()));
+            histogram->Scale(1.0, "width");
+            histogram->Scale(1.0/histogram->Integral(0,-1));
+            histogram->Draw("hist same");
+            histogram->SetDirectory(nullptr);
 
-    // STEP 3b: Do blc-enhanced region
-    delete canvas;
-    canvas = new TCanvas("canvas", "canvas", 800, 600);
-    std::vector<double> rebining{-10, 0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 8000, 10000, 10500, 11000, 11500, 12000, 12500, 13000, 14500, 16000, 18000, 20000, 20500, 21000, 21500, 22000, 22500, 23000, 24500, 26000, 28000, 30000};
-    for (const auto& flavour : clRegFlavours){
-        std::string histogramName = charmLightRegion + flavour;
-        TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramName.c_str()));
-        if(!histogram){
-            std::cerr << "Error: could not retrieve the histogram " << histogramName << " from the file " << absolutePath << std::endl;
-            return;
+            //Set style
+            gPad->SetLogy();
+            histogram->SetTitle(flavour.c_str());
+            histogram->SetName(flavour.c_str());
+            histogram->SetLineWidth(3);
+            // Set colour
+            if (flavour.find("b")!=std::string::npos) histogram->SetLineColor(colourMap["b"]);
+            else if(flavour.find("c")!=std::string::npos) histogram->SetLineColor(colourMap["c"]);
+            else histogram->SetLineColor(colourMap["l"]);
+            // Set style
+            histogram->SetLineStyle(styleMap[flavour]);
+            gStyle->SetOptStat(0);
         }
-        // Normalise the histogram
-        histogram = static_cast<TH1D*>(histogram->Rebin(rebining.size()-1,"",rebining.data()));
-        histogram->Scale(1.0, "width");
-        histogram->Scale(1.0/histogram->Integral(0,-1));
-        histogram->Draw("hist same");
-        histogram->SetDirectory(nullptr);
+        canvas->BuildLegend();
+        TH1* refHistogram = static_cast<TH1*>(gPad->FindObject("ll"));
+        refHistogram->GetYaxis()->SetRangeUser(1e-7,1);
+        refHistogram->GetXaxis()->SetRangeUser(0,6000);
+        canvas->SaveAs(Form("lcEnhancedRegion_%s.png", recoAlgorithm.c_str()));
 
-        //Set style
-        gPad->SetLogy();
-        histogram->SetTitle(flavour.c_str());
-        histogram->SetName(flavour.c_str());
-        histogram->SetLineWidth(3);
-        // Set colour
-        if (flavour.find("b")!=std::string::npos) histogram->SetLineColor(colourMap["b"]);
-        else if(flavour.find("c")!=std::string::npos) histogram->SetLineColor(colourMap["c"]);
-        else histogram->SetLineColor(colourMap["l"]);
-        // Set style
-        histogram->SetLineStyle(styleMap[flavour]);
-        gStyle->SetOptStat(0);
-    }
-    canvas->BuildLegend();
-    TH1* refHistogram = static_cast<TH1*>(gPad->FindObject("ll"));
-    refHistogram->GetYaxis()->SetRangeUser(1e-7,1);
-    refHistogram->GetXaxis()->SetRangeUser(0,6000);
-    canvas->SaveAs("lcEnhancedRegion.png");
+        refHistogram->GetYaxis()->SetRangeUser(1e-5,1);
+        refHistogram->GetXaxis()->SetRangeUser(10000,16000);
+        canvas->SaveAs(Form("lcEnhancedRegion1_%s.png", recoAlgorithm.c_str()));
 
-    refHistogram->GetYaxis()->SetRangeUser(1e-5,1);
-    refHistogram->GetXaxis()->SetRangeUser(10000,16000);
-    canvas->SaveAs("lcEnhancedRegion1.png");
+        refHistogram->GetYaxis()->SetRangeUser(1e-5,1);
+        refHistogram->GetXaxis()->SetRangeUser(20000,26000);
+        canvas->SaveAs(Form("lcEnhancedRegion2_%s.png", recoAlgorithm.c_str()));
 
-    refHistogram->GetYaxis()->SetRangeUser(1e-5,1);
-    refHistogram->GetXaxis()->SetRangeUser(20000,26000);
-    canvas->SaveAs("lcEnhancedRegion2.png");
+        // Step 4: Produce histograms for the lc enhanced region with the flavours combined
+        delete canvas;
+        canvas = new TCanvas("canvas", "canvas", 800, 600);
+        TH1D* bFlavourHistogram = new TH1D("bFlavourHistograms", "bFlavourHistograms", rebining.size()-1, rebining.data());
+        TH1D* cFlavourHistogram = new TH1D("cFlavourHistograms", "cFlavourHistograms", rebining.size()-1, rebining.data());
+        TH1D* lFlavourHistogram = new TH1D("lFlavourHistograms", "lFlavourHistograms", rebining.size()-1, rebining.data());
 
-    // Step 4: Produce histograms for the lc enhanced region with the flavours combined
-    delete canvas;
-    canvas = new TCanvas("canvas", "canvas", 800, 600);
-    TH1D* bFlavourHistogram = new TH1D("bFlavourHistograms", "bFlavourHistograms", rebining.size()-1, rebining.data());
-    TH1D* cFlavourHistogram = new TH1D("cFlavourHistograms", "cFlavourHistograms", rebining.size()-1, rebining.data());
-    TH1D* lFlavourHistogram = new TH1D("lFlavourHistograms", "lFlavourHistograms", rebining.size()-1, rebining.data());
+        std::vector<TH1D*> flavourHistograms{bFlavourHistogram,cFlavourHistogram,lFlavourHistogram};
 
-    std::vector<TH1D*> flavourHistograms{bFlavourHistogram,cFlavourHistogram,lFlavourHistogram};
+        for (const auto& flavour : clRegFlavours){
+            std::string histogramName = charmLightRegion1 + flavour + "/" + charmLightRegion2 + flavour;
+            TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramName.c_str()));
+            if(!histogram){
+                std::cerr << "Error: could not retrieve the histogram " << histogramName << " from the file " << absolutePath << std::endl;
+                return;
+            }
+            // Normalise the histogram
+            histogram = static_cast<TH1D*>(histogram->Rebin(rebining.size()-1,"",rebining.data()));
+            histogram->Scale(1.0, "width");
+            histogram->Scale(1.0/histogram->Integral(0,-1));
+            histogram->SetDirectory(nullptr);
 
-    for (const auto& flavour : clRegFlavours){
-        std::string histogramName = charmLightRegion + flavour;
-        TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramName.c_str()));
-        if(!histogram){
-            std::cerr << "Error: could not retrieve the histogram " << histogramName << " from the file " << absolutePath << std::endl;
-            return;
+            if (flavour.find("b")!=std::string::npos) bFlavourHistogram->Add(histogram);
+            else if(flavour.find("c")!=std::string::npos) cFlavourHistogram->Add(histogram);
+            else lFlavourHistogram->Add(histogram);
         }
-        // Normalise the histogram
-        histogram = static_cast<TH1D*>(histogram->Rebin(rebining.size()-1,"",rebining.data()));
-        histogram->Scale(1.0, "width");
-        histogram->Scale(1.0/histogram->Integral(0,-1));
-        histogram->SetDirectory(nullptr);
 
-        if (flavour.find("b")!=std::string::npos) bFlavourHistogram->Add(histogram);
-        else if(flavour.find("c")!=std::string::npos) cFlavourHistogram->Add(histogram);
-        else lFlavourHistogram->Add(histogram);
+        bFlavourHistogram->SetLineColor(colourMap["b"]);
+        cFlavourHistogram->SetLineColor(colourMap["c"]);
+        lFlavourHistogram->SetLineColor(colourMap["l"]);
+        for (const auto& histogram : flavourHistograms){
+            histogram->Scale(1.0/histogram->Integral(0,-1));
+            histogram->Draw("hist same");
+            //Set style
+            gPad->SetLogy();
+            histogram->SetLineWidth(3);
+            gStyle->SetOptStat(0);
+        }
+        canvas->BuildLegend();
+        refHistogram = static_cast<TH1*>(gPad->FindObject("bFlavourHistograms"));
+        refHistogram->GetYaxis()->SetRangeUser(1e-7,1);
+        refHistogram->GetXaxis()->SetRangeUser(0,6000);
+        canvas->SaveAs(Form("lcEnhancedRegionCombined_%s.png", recoAlgorithm.c_str()));
+
+        refHistogram->GetYaxis()->SetRangeUser(1e-5,1);
+        refHistogram->GetXaxis()->SetRangeUser(10000,16000);
+        canvas->SaveAs(Form("lcEnhancedRegionCombined1_%s.png", recoAlgorithm.c_str()));
+
+        refHistogram->GetYaxis()->SetRangeUser(1e-5,1);
+        refHistogram->GetXaxis()->SetRangeUser(20000,26000);
+        canvas->SaveAs(Form("lcEnhancedRegionCombined2_%s.png", recoAlgorithm.c_str()));
     }
-
-    bFlavourHistogram->SetLineColor(colourMap["b"]);
-    cFlavourHistogram->SetLineColor(colourMap["c"]);
-    lFlavourHistogram->SetLineColor(colourMap["l"]);
-    for (const auto& histogram : flavourHistograms){
-        histogram->Scale(1.0/histogram->Integral(0,-1));
-        histogram->Draw("hist same");
-        //Set style
-        gPad->SetLogy();
-        histogram->SetLineWidth(3);
-        gStyle->SetOptStat(0);
-    }
-    canvas->BuildLegend();
-    refHistogram = static_cast<TH1*>(gPad->FindObject("bFlavourHistograms"));
-    refHistogram->GetYaxis()->SetRangeUser(1e-7,1);
-    refHistogram->GetXaxis()->SetRangeUser(0,6000);
-    canvas->SaveAs("lcEnhancedRegionCombined.png");
-
-    refHistogram->GetYaxis()->SetRangeUser(1e-5,1);
-    refHistogram->GetXaxis()->SetRangeUser(10000,16000);
-    canvas->SaveAs("lcEnhancedRegionCombined1.png");
-
-    refHistogram->GetYaxis()->SetRangeUser(1e-5,1);
-    refHistogram->GetXaxis()->SetRangeUser(20000,26000);
-    canvas->SaveAs("lcEnhancedRegionCombined2.png");
     file->Close();
 }
 
@@ -437,242 +573,252 @@ void Postprocess::produceSVMassPerFlavourSuperPlot(const std::string& inputFileN
         return;
     }
 
-    // Step 1b: Create the different pads
-    TCanvas canvas("canvas","SV mass average jetW1 + jetW2 - flavour split",1920,1080);
-    canvas.cd();
-    canvas.SetFillColor(kWhite);
+    for (auto recoAlgo : {"KLF","HyPER"}){
+        std::string recoAlgorithm = recoAlgo;
+        // Step 1b: Create the different pads
+        TCanvas canvas("canvas","SV mass average jetW1 + jetW2 - flavour split",1920,1080);
+        canvas.cd();
+        canvas.SetFillColor(kWhite);
 
-    canvas.Divide(3,2,0,0);
-    for (int i{1};i<=6;i++) {
-        canvas.GetPad(i)->SetFillColor(kWhite);
-        canvas.GetPad(i)->SetLogy();
-    };
+        canvas.Divide(3,2,0,0);
+        for (int i{1};i<=6;i++) {
+            canvas.GetPad(i)->SetFillColor(kWhite);
+            canvas.GetPad(i)->SetLogy();
+        };
 
-    // STEP 2: Define the relevant histograms to extract.
-    std::string charmLightRegion = "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_";
-    std::vector<std::string> clRegFlavours{"ll","lc","cl","cc","lb","bl","cb","bc","bb"};
+        // STEP 2: Define the relevant histograms to extract.
+        std::string charmLightRegion1 = Form("NOSYS/Muon_basic_final_%s_B_", recoAlgorithm.c_str());
+        std::string charmLightRegion2 = Form("average_SV_mass_Wjets_%s_Muon_basic_final_%s_B_", recoAlgorithm.c_str(), recoAlgorithm.c_str());
+        std::vector<std::string> clRegFlavours{"ll","lc","cl","cc","lb","bl","cb","bc","bb"};
 
-    std::map<std::string, int> colourMap = {
-        {"ll", 46},
-        {"lc", 40},
-        {"cl", 40},
-        {"cc", 38},
-        {"lb", 28},
-        {"bl", 28},
-        {"cb", 30},
-        {"bc", 30},
-        {"bb", 41},
-    };
+        std::map<std::string, int> colourMap = {
+            {"ll", 46},
+            {"lc", 40},
+            {"cl", 40},
+            {"cc", 38},
+            {"lb", 28},
+            {"bl", 28},
+            {"cb", 30},
+            {"bc", 30},
+            {"bb", 41},
+        };
 
-    std::map<std::string, int> styleMap = {
-        {"ll", kSolid},
-        {"lc", kSolid},
-        {"cl", kDashed},
-        {"cc", kSolid},
-        {"lb", kSolid},
-        {"bl", kDashed},
-        {"cb", kSolid},
-        {"bc", kDashed},
-        {"bb", kSolid},
-    };
+        std::map<std::string, int> styleMap = {
+            {"ll", kSolid},
+            {"lc", kSolid},
+            {"cl", kDashed},
+            {"cc", kSolid},
+            {"lb", kSolid},
+            {"bl", kDashed},
+            {"cb", kSolid},
+            {"bc", kDashed},
+            {"bb", kSolid},
+        };
 
-    // STEP 3: Do the regions containing a b jet
-    std::vector<TH1D> bHistogramsCol0;
-    std::vector<TH1D> cHistogramsCol0;
-    std::vector<TH1D> lHistogramsCol0;
+        // STEP 3: Do the regions containing a b jet
+        std::vector<TH1D> bHistogramsCol0;
+        std::vector<TH1D> cHistogramsCol0;
+        std::vector<TH1D> lHistogramsCol0;
 
-    std::vector<double> rebining{-10, 0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 8000, 10000, 10500, 11000, 11500, 12000, 12500, 13000, 14500, 16000, 18000, 20000, 20500, 21000, 21500, 22000, 22500, 23000, 24500, 26000, 28000, 30000};
-    for (const auto& flavour : clRegFlavours){
-        std::string histogramName = charmLightRegion + flavour;
-        TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramName.c_str()));
-        if(!histogram){
-            std::cerr << "Error: could not retrieve the histogram " << histogramName << " from the file " << absolutePath << std::endl;
-            return;
-        }
-        // Normalise the histogram
-        histogram = static_cast<TH1D*>(histogram->Rebin(rebining.size()-1,"",rebining.data()));
-        histogram->Scale(1.0, "width");
-        histogram->SetDirectory(nullptr);
-
-        //Set style
-        histogram->SetTitle(flavour.c_str());
-        histogram->SetName(flavour.c_str());
-        histogram->SetLineWidth(3);
-        // Assing to correct list
-        if (flavour.find("b")!=std::string::npos) bHistogramsCol0.push_back(*histogram);
-        else if(flavour.find("c")!=std::string::npos) cHistogramsCol0.push_back(*histogram);
-        else lHistogramsCol0.push_back(*histogram);
-    }
-    // Make copies for the other two columns
-    std::vector<TH1D> bHistogramsCol1(bHistogramsCol0);
-    std::vector<TH1D> cHistogramsCol1(cHistogramsCol0);
-    std::vector<TH1D> lHistogramsCol1(lHistogramsCol0);
-    std::vector<TH1D> bHistogramsCol2(bHistogramsCol0);
-    std::vector<TH1D> cHistogramsCol2(cHistogramsCol0);
-    std::vector<TH1D> lHistogramsCol2(lHistogramsCol0);
-
-    // Go to first pad and so on...
-    canvas.GetPad(1)->cd();
-    auto legendOne = new TLegend(0.78,0.50,0.98,0.90,"Flavours");
-    gStyle->SetTitleSize(0.06,"t");
-    gStyle->SetTitleAlign(33);
-    for (auto& histogram : bHistogramsCol0){
-        histogram.Scale(1.0/histogram.Integral(2,15));
-        if (DEBUG_MODE) std::cout << " Pad 1:" << std::endl;
-        if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(2) << " to " << histogram.GetXaxis()->GetBinUpEdge(15) << std::endl;
-        histogram.Draw("hist same");
-        //Set style
-        histogram.SetLineColor(colourMap[histogram.GetName()]);
-        histogram.SetLineStyle(styleMap[histogram.GetName()]);
-        histogram.SetLineWidth(5);
-        gStyle->SetOptStat(0);
-        histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
-        histogram.GetXaxis()->SetRangeUser(0,6000);   
-        legendOne->AddEntry(&histogram,histogram.GetName());
-        histogram.SetTitle("SV mass average jW1 + jW2");
-        histogram.GetYaxis()->SetLabelSize(0.06);
-        histogram.GetYaxis()->SetTitleSize(0.06);
-    }
-    legendOne->SetTextSize(0.06);
-    legendOne->Draw();
-
-    canvas.GetPad(2)->cd();
-    for (auto& histogram : bHistogramsCol1){
-        histogram.Scale(1.0/histogram.Integral(16,25));
-        if (DEBUG_MODE) std::cout << " Pad 2:" << std::endl;
-        if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(16) << " to " << histogram.GetXaxis()->GetBinUpEdge(25) << std::endl;
-        histogram.Draw("hist same");
-        //Set style
-        histogram.SetLineColor(colourMap[histogram.GetName()]);
-        histogram.SetLineStyle(styleMap[histogram.GetName()]);
-        histogram.SetLineWidth(5);
-        gStyle->SetOptStat(0);
-        histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
-        histogram.GetXaxis()->SetRangeUser(10000,16000);
-        histogram.SetTitle("SV mass jW1 (jW2 = 0)");
-    }
-
-    canvas.GetPad(3)->cd();
-    for (auto& histogram : bHistogramsCol2){
-        histogram.Scale(1.0/histogram.Integral(26,35));
-        if (DEBUG_MODE) std::cout << " Pad 3:" << std::endl;
-        if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(26) << " to " << histogram.GetXaxis()->GetBinUpEdge(35) << std::endl;
-        histogram.Draw("hist same");
-        //Set style
-        histogram.SetLineColor(colourMap[histogram.GetName()]);
-        histogram.SetLineStyle(styleMap[histogram.GetName()]);
-        histogram.SetLineWidth(5);
-        gStyle->SetOptStat(0);
-        histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
-        histogram.GetXaxis()->SetRangeUser(20000,26000);
-        histogram.SetTitle("SV mass jW2 (jW1 = 0)");
-    }
-
-    canvas.GetPad(4)->cd();
-    auto legendTwo = new TLegend(0.78,0.50,0.98,0.90,"Flavours");
-    for (auto& histogram : cHistogramsCol0){
-        histogram.Scale(1.0/histogram.Integral(2,15));
-        if (DEBUG_MODE) std::cout << " Pad 4:" << std::endl;
-        if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(2) << " to " << histogram.GetXaxis()->GetBinUpEdge(15) << std::endl;
-        histogram.Draw("hist same");
-        //Set style
-        histogram.SetLineColor(colourMap[histogram.GetName()]);
-        histogram.SetLineStyle(styleMap[histogram.GetName()]);
-        histogram.SetLineWidth(5);
-        gStyle->SetOptStat(0);
-        histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
-        histogram.GetXaxis()->SetRangeUser(0,6000);
-        legendTwo->AddEntry(&histogram,histogram.GetName());
-        histogram.SetTitle("");
-        histogram.GetYaxis()->SetTitleSize(0.06);
-        histogram.GetYaxis()->SetLabelSize(0.06);
-        histogram.GetXaxis()->SetLabelSize(0.04);
-        histogram.GetXaxis()->SetTitle("");
-        histogram.GetXaxis()->ChangeLabelByValue(6000,-1,-1,-1,-1,-1,"10000");
-    }
-    for (auto& histogram : lHistogramsCol0){
-        histogram.Scale(1.0/histogram.Integral(2,15));
-        if (DEBUG_MODE) std::cout << " Pad 4:" << std::endl;
-        if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(2) << " to " << histogram.GetXaxis()->GetBinUpEdge(15) << std::endl;
-        histogram.Draw("hist same");
-        //Set style
-        histogram.SetLineColor(colourMap[histogram.GetName()]);
-        histogram.SetLineStyle(styleMap[histogram.GetName()]);
-        histogram.SetLineWidth(5);
-        gStyle->SetOptStat(0);
-        histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
-        histogram.GetXaxis()->SetRangeUser(0,6000);
-        legendTwo->AddEntry(&histogram,histogram.GetName());
-    }
-    legendTwo->SetTextSize(0.06);
-    legendTwo->Draw();
-
-    canvas.GetPad(5)->cd();
-    for (auto& histogram : cHistogramsCol1){
-        histogram.Scale(1.0/histogram.Integral(16,25));
-        if (DEBUG_MODE) std::cout << " Pad 5:" << std::endl;
-        if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(16) << " to " << histogram.GetXaxis()->GetBinUpEdge(25) << std::endl;
-        histogram.Draw("hist same");
-        //Set style
-        histogram.SetLineColor(colourMap[histogram.GetName()]);
-        histogram.SetLineStyle(styleMap[histogram.GetName()]);
-        histogram.SetLineWidth(5);
-        gStyle->SetOptStat(0);
-        histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
-        histogram.GetXaxis()->SetRangeUser(10000,16000);
-        histogram.SetTitle("");
-        histogram.GetXaxis()->SetLabelSize(0.04);
-        histogram.GetXaxis()->SetTitle("");
-        histogram.GetXaxis()->ChangeLabelByValue(10000,-1,-1,-1,-1,-1,"20000");
-        histogram.GetXaxis()->ChangeLabelByValue(16000,-1,-1,-1,-1,-1,"20000");
-    }
-    for (auto& histogram : lHistogramsCol1){
-        histogram.Scale(1.0/histogram.Integral(16,25));
-        if (DEBUG_MODE) std::cout << " Pad 5:" << std::endl;
-        if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(16) << " to " << histogram.GetXaxis()->GetBinUpEdge(25) << std::endl;
-        histogram.Draw("hist same");
-        //Set style
-        histogram.SetLineColor(colourMap[histogram.GetName()]);
-        histogram.SetLineStyle(styleMap[histogram.GetName()]);
-        histogram.SetLineWidth(5);
-        gStyle->SetOptStat(0);
-        histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
-        histogram.GetXaxis()->SetRangeUser(10000,16000);
-    }
-
-    canvas.GetPad(6)->cd();
-    for (auto& histogram : cHistogramsCol2){
-        histogram.Scale(1.0/histogram.Integral(26,35));
-        if (DEBUG_MODE) std::cout << " Pad 6:" << std::endl;
-        if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(26) << " to " << histogram.GetXaxis()->GetBinUpEdge(35) << std::endl;
-        histogram.Draw("hist same");
-        //Set style
-        histogram.SetLineColor(colourMap[histogram.GetName()]);
-        histogram.SetLineStyle(styleMap[histogram.GetName()]);
-        histogram.SetLineWidth(5);
-        gStyle->SetOptStat(0);
-        histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
-        histogram.GetXaxis()->SetRangeUser(20000,26000);
-        histogram.SetTitle("");
-        histogram.GetXaxis()->SetLabelSize(0.04);
-        histogram.GetXaxis()->SetTitleSize(0.04);
-        histogram.GetXaxis()->ChangeLabelByValue(26000,-1,0,-1,-1,-1,"");
-    }
-    for (auto& histogram : lHistogramsCol2){
-        histogram.Scale(1.0/histogram.Integral(26,35));
-        if (DEBUG_MODE) std::cout << " Pad 6:" << std::endl;
-        if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(26) << " to " << histogram.GetXaxis()->GetBinUpEdge(35) << std::endl;
-        histogram.Draw("hist same");
-        //Set style
-        histogram.SetLineColor(colourMap[histogram.GetName()]);
-        histogram.SetLineStyle(styleMap[histogram.GetName()]);
-        histogram.SetLineWidth(5);
-        gStyle->SetOptStat(0);
-        histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
-        histogram.GetXaxis()->SetRangeUser(20000,26000);
-    }
+        std::vector<double> rebining{-10, 0, 500, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000, 10000, 10500, 11000, 11500, 12000, 13000, 16000, 18000, 20000, 20500, 21000, 21500, 22000, 23000, 26000, 28000, 30000};
     
+        int nbBins1 = 11;
+        int nbBins2 = 8;
+        int nbBins3 = 8;
 
-    canvas.Print("superPlot.png");
+        for (const auto& flavour : clRegFlavours){
+            std::string histogramName = charmLightRegion1 + flavour + "/" + charmLightRegion2 + flavour;
+            TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramName.c_str()));
+            if(!histogram){
+                std::cerr << "Error: could not retrieve the histogram " << histogramName << " from the file " << absolutePath << std::endl;
+                return;
+            }
+            // Normalise the histogram
+            histogram = static_cast<TH1D*>(histogram->Rebin(rebining.size()-1,"",rebining.data()));
+            histogram->Scale(1.0, "width");
+            histogram->SetDirectory(nullptr);
+
+            //Set style
+            histogram->SetTitle(flavour.c_str());
+            histogram->SetName(flavour.c_str());
+            histogram->SetLineWidth(3);
+            // Assing to correct list
+            if (flavour.find("b")!=std::string::npos) bHistogramsCol0.push_back(*histogram);
+            else if(flavour.find("c")!=std::string::npos) cHistogramsCol0.push_back(*histogram);
+            else lHistogramsCol0.push_back(*histogram);
+        }
+        // Make copies for the other two columns
+        std::vector<TH1D> bHistogramsCol1(bHistogramsCol0);
+        std::vector<TH1D> cHistogramsCol1(cHistogramsCol0);
+        std::vector<TH1D> lHistogramsCol1(lHistogramsCol0);
+        std::vector<TH1D> bHistogramsCol2(bHistogramsCol0);
+        std::vector<TH1D> cHistogramsCol2(cHistogramsCol0);
+        std::vector<TH1D> lHistogramsCol2(lHistogramsCol0);
+
+        // Go to first pad and so on...
+        canvas.GetPad(1)->cd();
+        auto legendOne = new TLegend(0.78,0.50,0.98,0.90,"Flavours");
+        gStyle->SetTitleSize(0.06,"t");
+        gStyle->SetTitleAlign(33);
+        for (auto& histogram : bHistogramsCol0){
+            histogram.Scale(1.0/histogram.Integral(2,nbBins1+1));
+            if (DEBUG_MODE) std::cout << " Pad 1:" << std::endl;
+            if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(2) << " to " << histogram.GetXaxis()->GetBinUpEdge(nbBins1+1) << std::endl;
+            histogram.Draw("hist same");
+            //Set style
+            histogram.SetLineColor(colourMap[histogram.GetName()]);
+            histogram.SetLineStyle(styleMap[histogram.GetName()]);
+            histogram.SetLineWidth(5);
+            gStyle->SetOptStat(0);
+            histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
+            histogram.GetXaxis()->SetRangeUser(0,6000);   
+            legendOne->AddEntry(&histogram,histogram.GetName());
+            histogram.SetTitle("SV mass average jW1 + jW2");
+            histogram.GetYaxis()->SetLabelSize(0.06);
+            histogram.GetYaxis()->SetTitleSize(0.06);
+        }
+        legendOne->SetTextSize(0.06);
+        legendOne->Draw();
+
+        canvas.GetPad(2)->cd();
+        for (auto& histogram : bHistogramsCol1){
+            histogram.Scale(1.0/histogram.Integral(nbBins1+2,nbBins1+nbBins2+1));
+            if (DEBUG_MODE) std::cout << " Pad 2:" << std::endl;
+            if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(nbBins1+2) << " to " << histogram.GetXaxis()->GetBinUpEdge(nbBins1+nbBins2+1) << std::endl;
+            histogram.Draw("hist same");
+            //Set style
+            histogram.SetLineColor(colourMap[histogram.GetName()]);
+            histogram.SetLineStyle(styleMap[histogram.GetName()]);
+            histogram.SetLineWidth(5);
+            gStyle->SetOptStat(0);
+            histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
+            histogram.GetXaxis()->SetRangeUser(10000,16000);
+            histogram.SetTitle("SV mass jW1 (jW2 = 0)");
+        }
+
+        canvas.GetPad(3)->cd();
+        for (auto& histogram : bHistogramsCol2){
+            histogram.Scale(1.0/histogram.Integral(nbBins1+nbBins2+2,nbBins1+nbBins2+nbBins3+1));
+            if (DEBUG_MODE) std::cout << " Pad 3:" << std::endl;
+            if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(nbBins1+nbBins2+2) << " to " << histogram.GetXaxis()->GetBinUpEdge(nbBins1+nbBins2+nbBins3+1) << std::endl;
+            histogram.Draw("hist same");
+            //Set style
+            histogram.SetLineColor(colourMap[histogram.GetName()]);
+            histogram.SetLineStyle(styleMap[histogram.GetName()]);
+            histogram.SetLineWidth(5);
+            gStyle->SetOptStat(0);
+            histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
+            histogram.GetXaxis()->SetRangeUser(20000,26000);
+            histogram.SetTitle("SV mass jW2 (jW1 = 0)");
+        }
+
+        canvas.GetPad(4)->cd();
+        auto legendTwo = new TLegend(0.78,0.50,0.98,0.90,"Flavours");
+        for (auto& histogram : cHistogramsCol0){
+            histogram.Scale(1.0/histogram.Integral(2,nbBins1+1));
+            if (DEBUG_MODE) std::cout << " Pad 4:" << std::endl;
+            if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(2) << " to " << histogram.GetXaxis()->GetBinUpEdge(nbBins1+1) << std::endl;
+            histogram.Draw("hist same");
+            //Set style
+            histogram.SetLineColor(colourMap[histogram.GetName()]);
+            histogram.SetLineStyle(styleMap[histogram.GetName()]);
+            histogram.SetLineWidth(5);
+            gStyle->SetOptStat(0);
+            histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
+            histogram.GetXaxis()->SetRangeUser(0,6000);
+            legendTwo->AddEntry(&histogram,histogram.GetName());
+            histogram.SetTitle("");
+            histogram.GetYaxis()->SetTitleSize(0.06);
+            histogram.GetYaxis()->SetLabelSize(0.06);
+            histogram.GetXaxis()->SetLabelSize(0.04);
+            histogram.GetXaxis()->SetTitle("");
+            histogram.GetXaxis()->ChangeLabelByValue(6000,-1,-1,-1,-1,-1,"10000");
+        }
+        for (auto& histogram : lHistogramsCol0){
+            histogram.Scale(1.0/histogram.Integral(2,nbBins1+1));
+            if (DEBUG_MODE) std::cout << " Pad 4:" << std::endl;
+            if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(2) << " to " << histogram.GetXaxis()->GetBinUpEdge(nbBins1+1) << std::endl;
+            histogram.Draw("hist same");
+            //Set style
+            histogram.SetLineColor(colourMap[histogram.GetName()]);
+            histogram.SetLineStyle(styleMap[histogram.GetName()]);
+            histogram.SetLineWidth(5);
+            gStyle->SetOptStat(0);
+            histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
+            histogram.GetXaxis()->SetRangeUser(0,6000);
+            legendTwo->AddEntry(&histogram,histogram.GetName());
+        }
+        legendTwo->SetTextSize(0.06);
+        legendTwo->Draw();
+
+        canvas.GetPad(5)->cd();
+        for (auto& histogram : cHistogramsCol1){
+            histogram.Scale(1.0/histogram.Integral(nbBins1+2,nbBins1+nbBins2+1));
+            if (DEBUG_MODE) std::cout << " Pad 5:" << std::endl;
+            if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(nbBins1+2) << " to " << histogram.GetXaxis()->GetBinUpEdge(nbBins1+nbBins2+1) << std::endl;
+            histogram.Draw("hist same");
+            //Set style
+            histogram.SetLineColor(colourMap[histogram.GetName()]);
+            histogram.SetLineStyle(styleMap[histogram.GetName()]);
+            histogram.SetLineWidth(5);
+            gStyle->SetOptStat(0);
+            histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
+            histogram.GetXaxis()->SetRangeUser(10000,16000);
+            histogram.SetTitle("");
+            histogram.GetXaxis()->SetLabelSize(0.04);
+            histogram.GetXaxis()->SetTitle("");
+            histogram.GetXaxis()->ChangeLabelByValue(10000,-1,-1,-1,-1,-1,"20000");
+            histogram.GetXaxis()->ChangeLabelByValue(16000,-1,-1,-1,-1,-1,"20000");
+        }
+        for (auto& histogram : lHistogramsCol1){
+            histogram.Scale(1.0/histogram.Integral(nbBins1+2,nbBins1+nbBins2+1));
+            if (DEBUG_MODE) std::cout << " Pad 5:" << std::endl;
+            if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(nbBins1+2) << " to " << histogram.GetXaxis()->GetBinUpEdge(nbBins1+nbBins2+1) << std::endl;
+            histogram.Draw("hist same");
+            //Set style
+            histogram.SetLineColor(colourMap[histogram.GetName()]);
+            histogram.SetLineStyle(styleMap[histogram.GetName()]);
+            histogram.SetLineWidth(5);
+            gStyle->SetOptStat(0);
+            histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
+            histogram.GetXaxis()->SetRangeUser(10000,16000);
+        }
+
+        canvas.GetPad(6)->cd();
+        for (auto& histogram : cHistogramsCol2){
+            histogram.Scale(1.0/histogram.Integral(nbBins1+nbBins2+2,nbBins1+nbBins2+nbBins3+1));
+            if (DEBUG_MODE) std::cout << " Pad 6:" << std::endl;
+            if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(nbBins1+nbBins2+2) << " to " << histogram.GetXaxis()->GetBinUpEdge(nbBins1+nbBins2+nbBins3+1) << std::endl;
+            histogram.Draw("hist same");
+            //Set style
+            histogram.SetLineColor(colourMap[histogram.GetName()]);
+            histogram.SetLineStyle(styleMap[histogram.GetName()]);
+            histogram.SetLineWidth(5);
+            gStyle->SetOptStat(0);
+            histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
+            histogram.GetXaxis()->SetRangeUser(20000,26000);
+            histogram.SetTitle("");
+            histogram.GetXaxis()->SetLabelSize(0.04);
+            histogram.GetXaxis()->SetTitleSize(0.04);
+            histogram.GetXaxis()->ChangeLabelByValue(26000,-1,0,-1,-1,-1,"");
+        }
+        for (auto& histogram : lHistogramsCol2){
+            histogram.Scale(1.0/histogram.Integral(nbBins1+nbBins2+2,nbBins1+nbBins2+nbBins3+1));
+            if (DEBUG_MODE) std::cout << " Pad 6:" << std::endl;
+            if (DEBUG_MODE) std::cout << "Integral from " << histogram.GetXaxis()->GetBinLowEdge(nbBins1+nbBins2+2) << " to " << histogram.GetXaxis()->GetBinUpEdge(nbBins1+nbBins2+nbBins3+1) << std::endl;
+            histogram.Draw("hist same");
+            //Set style
+            histogram.SetLineColor(colourMap[histogram.GetName()]);
+            histogram.SetLineStyle(styleMap[histogram.GetName()]);
+            histogram.SetLineWidth(5);
+            gStyle->SetOptStat(0);
+            histogram.GetYaxis()->SetRangeUser(1e-3,1.1);
+            histogram.GetXaxis()->SetRangeUser(20000,26000);
+        }
+        
+
+        canvas.Print(Form("superPlot_%s.png", recoAlgorithm.c_str()));
+    }
+
     file->Close();
 }

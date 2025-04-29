@@ -4,7 +4,7 @@
 #include <iostream>
 
 int RunPtSplit(bool writeToNewFile){
-    std::string resultsDirectory = "../../../results/";
+    std::string resultsDirectory = "/data/sdellasa/QT_SimCalib/ntuples/postFastFrames/";
     Postprocess process{resultsDirectory}; 
     
     VecStr allRootFilesNames = {"ttbar_allhad_run2.root", "Ztautau_1_jets_2017.root", "ttbar_dilep_herwig_run3.root", "diboson_hadZ_2023.root", "ttbar_dilep_herwig_2018.root", "diboson_hadW_2022.root", "ttbar_singlelep_2022.root", "Wmunu_2_jets_2022.root", "ttbar_nonallhad_run3.root", "Wenu_1_jets_2023.root", "ttbar_nonallhad_2018.root", "Zee_3_jets_2022.root", "Zmumu_3_jets_2022.root", "Ztautau_1_jets_2022.root", "ttbar_dilep_2022.root", "Z_nunu_2018.root", "diboson_hadW_2017.root", "diboson_hadZ_2016.root", "Wenu_1_jets_2016.root", "Wmunu_2_jets_2017.root", "Zmumu_3_jets_2017.root",
@@ -17,11 +17,13 @@ int RunPtSplit(bool writeToNewFile){
        "single_top_2_2018.root", "ttbar_cb_2018.root", "ttbar_cb_run3.root", "data_2016.root", "Wmunu_1_jets_2016.root", "Wenu_2_jets_2017.root", "ttbar_dilep_filtered_2016.root", "single_top_run2.root", "W_jets_2022.root", "single_top_3_2018.root", "diboson_2017.root", "Ztautau_3_jets_2018.root", "Zmumu_1_jets_2018.root", "Ztautau_2_jets_2016.root", "Zee_1_jets_2018.root", "Wenu_2_jets_2022.root", "ttbar_nonallhad.root", "data_2023.root", "Wmunu_1_jets_2023.root", "diboson_2022.root", "single_top_1_2018.root", "Z_jets_run3.root", "W_jets_2017.root", "Z_jets_2018.root", "diboson_lep_2017.root", "Wenu_1_jets_2018.root", "Wmunu_3_jets_2022.root", 
        "ttbar_allhad.root", "ttbar_dilep_herwig_2023.root", "diboson_hadZ_2018.root", "Zee_2_jets_2022.root", "ttbar_allhad_2022.root", "Z_nunu_2016.root", "Zmumu_2_jets_2022.root", "ttbar_nonallhad_2016.root", "diboson_lep_2022.root", "Wmunu_3_jets_2017.root", "ttbar_dilep_herwig_2016.root", "Zmumu_2_jets_2017.root", "Zee_2_jets_2017.root", "ttbar_allhad_2017.root", "Z_nunu_2023.root"};
 
-    VecStr rootFilesNames = {"W_jets_run2.root"};
+    VecStr rootFilesNames = {"ttbar_nonallhad_run2.root"};
 
     for (const auto& rootFileName : rootFilesNames){
-        process.splitByPt(rootFileName, "jet_topLep_SV_mass_vs_jet_topLep_pt", {20, 30, 40, 50, 60, 80, 100,1000}, writeToNewFile);
-        process.splitByPt(rootFileName, "average_SV_mass_Wjets_vs_jet_W1_pt_vs_jet_W2_pt", {20, 30, 40, 50, 60, 80, 100,1000}, writeToNewFile);
+        process.splitByPt(rootFileName, "jet_bLep_KLF_SV_mass_vs_jet_bLep_KLF_pt", {20, 30, 40, 50, 60, 80, 100,1000}, writeToNewFile);
+        process.splitByPt(rootFileName, "average_SV_mass_Wjets_KLF_vs_jet_W1_KLF_pt_vs_jet_W2_KLF_pt", {20, 30, 40, 50, 60, 80, 100,1000}, writeToNewFile);
+        process.splitByPt(rootFileName, "jet_bLep_HyPER_SV_mass_vs_jet_bLep_HyPER_pt", {20, 30, 40, 50, 60, 80, 100,1000}, writeToNewFile);
+        process.splitByPt(rootFileName, "average_SV_mass_Wjets_HyPER_vs_jet_W1_HyPER_pt_vs_jet_W2_HyPER_pt", {20, 30, 40, 50, 60, 80, 100,1000}, writeToNewFile);   
     }
     
     std::cout<< "Finished!" << std::endl; 

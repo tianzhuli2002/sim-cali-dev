@@ -1,8 +1,8 @@
 JobBlock: 
-  - Job: "SIM_CAL_GN2{WP}"
+  - Job: "SIM_CAL_GN2v01{WP}"
     CmeLabel: "13 TeV"
     LumiLabel: "140 fb^{-1}"
-    POI: SFb_25_35
+    POI: SFb_20_30
     ReadFrom: HIST
     HistoPath: "{input_dir}"
     DebugLevel: 1
@@ -25,13 +25,17 @@ JobBlock:
     SystPruningNorm: 0.005
     SystPruningShape: 0.005
     LegendNColumns: 1
+    WorkspaceCreationType: FORFIT
+    SplitHistoFiles: TRUE
 
 FitBlock: 
   - Fit: "SIMCALIB"
     FitType: SPLUSB
     FitBlind: FALSE
     FitRegion: CRSR
-    UseMinos: all
+    #UseMinos: all
+    DoNonProfileFit: TRUE
+    NumCPU: 4
 
 ##############      
 #  Regions    #
@@ -42,31 +46,34 @@ RegionsBlock:
     Type: SIGNAL
     Label: "b-enh. tagged, [{Bin_lo}-{Bin_hi}] GeV"
     VariableTitle: SV Mass [a.u.]
-    Rebin: 4
+    #Binning: "0,250,500,1000,1500,2000,2500,3000,3500,4000,5000,6000"
+    Binning: "0,250,500,1500,2500,3500,6000"
   - Region: "B_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}"
     Type: SIGNAL
     Label: "b-enh. anti-tagged, [{Bin_lo}-{Bin_hi}] GeV"
     VariableTitle: SV Mass [a.u.]
     LogScale: TRUE
-    Binning: "0,1000,2000,3000,6000"
+    Binning: "0,250,1000,2000,3000,6000"
   - Region: "CL_ENHANCED_2B"
     Type: SIGNAL
     Label: "c/l-enh. 2 b-tagged"
     VariableTitle: mean(SV Mass) [a.u.]
     LogScale: TRUE
-    Binning: "0,6000"
+    Binning: "0,250,1000,10000,10250,11000,20000,20250,26000"
   - Region: "CL_ENHANCED_1B"
     Type: SIGNAL
     Label: "c/l-enh. 1 b-tagged"
     VariableTitle: mean(SV Mass) [a.u.]
     LogScale: TRUE
-    Binning: "0,1000,6000"
+    #Binning: "0,250,500,1000,2000,10000,10250,10500,11000,11500,12000,20000,20250,20500,21000,21500,22000,26000"
+    Binning: "0,250,1000,10000,10250,11000,20000,20250,26000"
   - Region: "CL_ENHANCED_0B"
     Type: SIGNAL
     Label: "c/l-enh. 0 b-tagged"
     VariableTitle: mean(SV Mass) [a.u.]
     LogScale: TRUE
-    Binning: "0,1000,6000"
+    #Binning: "0,250,1000,2000,10000,10250,11000,12000,20000,20250,21000,22000,26000"
+    Binning: "0,250,1000,10000,10250,11000,20000,20250,26000"
 
 
 ##############################
@@ -164,8 +171,8 @@ SamplesBlock:
     HistoFiles: "{MCsamples}"
     Title: bc
     HistoNames: "pTSplits/jet_topLep_SV_mass_Muon_basic_final_B_2bTWP{WP}_bc"
-    FillColor: 29
-    LineColor: 29
+    FillColor: 30
+    LineColor: 30
     Regions: "CL_ENHANCED_2B"
     Group: bc+cb
   - Sample: "clenh_2B_lb"
@@ -173,8 +180,8 @@ SamplesBlock:
     HistoFiles: "{MCsamples}"
     Title: lb
     HistoNames: "pTSplits/jet_topLep_SV_mass_Muon_basic_final_B_2bTWP{WP}_lb"
-    FillColor: 30
-    LineColor: 30
+    FillColor: 29
+    LineColor: 29
     Regions: "CL_ENHANCED_2B"
     Group: bl+lb
   - Sample: "clenh_2B_bl"
@@ -277,8 +284,8 @@ SamplesBlock:
     HistoFiles: "{MCsamples}"
     Title: bcx
     HistoNames: "pTSplits/jet_topLep_SV_mass_Muon_basic_final_B_1bTWP{WP}_bcx"
-    FillColor: 29
-    LineColor: 29
+    FillColor: 30
+    LineColor: 30
     Regions: "CL_ENHANCED_1B"
     Group: bc+cb
   - Sample: "clenh_1B_bxc"
@@ -286,8 +293,8 @@ SamplesBlock:
     HistoFiles: "{MCsamples}"
     Title: bxc
     HistoNames: "pTSplits/jet_topLep_SV_mass_Muon_basic_final_B_1bTWP{WP}_bxc"
-    FillColor: 29
-    LineColor: 29
+    FillColor: 30
+    LineColor: 30
     Regions: "CL_ENHANCED_1B"
     Group: bc+cb
   - Sample: "clenh_1B_lxb"
@@ -295,8 +302,8 @@ SamplesBlock:
     HistoFiles: "{MCsamples}"
     Title: lxb
     HistoNames: "pTSplits/jet_topLep_SV_mass_Muon_basic_final_B_1bTWP{WP}_lxb"
-    FillColor: 30
-    LineColor: 30
+    FillColor: 29
+    LineColor: 29
     Regions: "CL_ENHANCED_1B"
     Group: bl+lb
   - Sample: "clenh_1B_lbx"
@@ -304,8 +311,8 @@ SamplesBlock:
     HistoFiles: "{MCsamples}"
     Title: lbx
     HistoNames: "pTSplits/jet_topLep_SV_mass_Muon_basic_final_B_1bTWP{WP}_lbx"
-    FillColor: 30
-    LineColor: 30
+    FillColor: 29
+    LineColor: 29
     Regions: "CL_ENHANCED_1B"
     Group: bl+lb
   - Sample: "clenh_1B_blx"
@@ -416,8 +423,8 @@ SamplesBlock:
     HistoFiles: "{MCsamples}"
     Title: bc
     HistoNames: "pTSplits/jet_topLep_SV_mass_Muon_basic_final_B_0bTWP{WP}_bc"
-    FillColor: 29
-    LineColor: 29
+    FillColor: 30
+    LineColor: 30
     Regions: "CL_ENHANCED_0B"
     Group: bc+cb
   - Sample: "clenh_0B_lb"
@@ -425,8 +432,8 @@ SamplesBlock:
     HistoFiles: "{MCsamples}"
     Title: lb
     HistoNames: "pTSplits/jet_topLep_SV_mass_Muon_basic_final_B_0bTWP{WP}_lb"
-    FillColor: 30
-    LineColor: 30
+    FillColor: 29
+    LineColor: 29
     Regions: "CL_ENHANCED_0B"
     Group: bl+lb
   - Sample: "clenh_0B_bl"

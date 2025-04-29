@@ -31,7 +31,7 @@ def check_samples(samples):
     samples = samples.split(",")
 
     # 1. Check that the sample is one of the standard samples
-    valid_samples = ["data", "ttbar", "W_jets", "Z_jets", "single_top", "diboson"]
+    valid_samples = ["data", "ttbar", "W_jets", "Z_jets", "single_top"] #, "diboson"]
     for sample in samples:
         if not any(s in sample for s in valid_samples):
             print(f"Sample {sample} is not valid")

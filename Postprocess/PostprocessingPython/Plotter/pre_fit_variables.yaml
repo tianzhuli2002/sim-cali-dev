@@ -1,9 +1,9 @@
-Job: PLOTS_FOR_FTAG_WORKSHOP_2024
+Job: PLOTS_FOR_FTAG_CALIB_AP_2025
   CmeLabel: 13 TeV
   LumiLabel: 140 fb^{-1}
   POI: SFttbar
   ReadFrom: HIST
-  HistoPath: ../../../../results
+  HistoPath: /data/sdellasa/QT_SimCalib/ntuples/postFastFrames
   DebugLevel: 1
   SystControlPlots: TRUE
   UseGammaPulls: TRUE

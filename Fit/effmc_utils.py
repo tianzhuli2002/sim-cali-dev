@@ -54,6 +54,7 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi):
         i + ".root"
         for i in samples_utils.extract_MC_samples(args.samples, args.split).split(",")
     ]
+    print(mc_samples)
 
     pass_events = 0
     total_events = 0
@@ -149,17 +150,18 @@ def get_mc_eff_sim(flavour, args, wp):
         input_dir_eff = input_dir_eff.replace("splitByPt", "all")
         sample_name_eff = sample_name.replace("_splitByPt", "")
 
+        print(f"Opening {input_dir_eff}/{sample_name_eff}")
         mc_file = root.TFile.Open(f"{input_dir_eff}/{sample_name_eff}", "READ")
 
-        region_prefix = "topLep_pt_Electron_basic_final_B"
+        region_prefix = "bLep_HyPER_pt_Electron_basic_final_B"
         pass_hist_b, fail_hist_b = get_pass_fail_histos(
             region_prefix, mc_file, args, wp, flavour
         )
-        region_prefix = "W1_pt_Muon_basic_final_B"
+        region_prefix = "W1_HyPER_pt_Muon_basic_final_B"
         pass_hist_cl1, fail_hist_cl1 = get_pass_fail_histos(
             region_prefix, mc_file, args, wp, flavour
         )
-        region_prefix = "W2_pt_Muon_basic_final_B"
+        region_prefix = "W2_HyPER_pt_Muon_basic_final_B"
         pass_hist_cl2, fail_hist_cl2 = get_pass_fail_histos(
             region_prefix, mc_file, args, wp, flavour
         )

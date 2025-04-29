@@ -19,6 +19,13 @@ namespace CommonVariables{
         return static_cast<int>(myVariable) == 1;
     }
 
+    /**
+     * @brief Return a constantly bool set as true.
+     */
+     bool dummyBool(){
+        return 1;
+    }
+
     float DeltaPhi(const float phi1, const float phi2){
         float deltaPhi = abs(phi1 - phi2);
         if (deltaPhi > ROOT::Math::Pi()) deltaPhi = 2*ROOT::Math::Pi()-deltaPhi;
@@ -90,6 +97,37 @@ namespace CommonVariables{
         if (klfIndex.size() == 0) return -1;
         return klfIndex[0];
     }
+
+    /**
+     * @brief Return HyPER reco jet index for a specific final state
+     * @return std::vector<long> The updated version of the HyPER indices.
+     * @param HyPER_indices HyPER indices vector.
+     */
+     int getHyPERbIndex(const std::vector<long>& HyPER_indices){
+        if(HyPER_indices.size() == 0) return -1;
+        return HyPER_indices[0];
+     }
+
+     /**
+     * @brief Return HyPER reco jet index for a specific final state
+     * @return std::vector<long> The updated version of the HyPER indices.
+     * @param HyPER_indices HyPER indices vector.
+     */
+     int getHyPERW1Index(const std::vector<long>& HyPER_indices){
+        if(HyPER_indices.size() == 0) return -1;
+        return HyPER_indices[1];
+     }
+
+     /**
+     * @brief Return HyPER reco jet index for a specific final state
+     * @return std::vector<long> The updated version of the HyPER indices.
+     * @param HyPER_indices HyPER indices vector.
+     */
+     int getHyPERW2Index(const std::vector<long>& HyPER_indices){
+        if(HyPER_indices.size() == 0) return -1;
+        return HyPER_indices[2];
+     }
+
 
     /**
      * @brief Template functor class to get the value of a variable at a particular index that is stored in a column.

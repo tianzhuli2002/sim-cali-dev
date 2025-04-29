@@ -69,7 +69,7 @@ SamplesBlock:
     Type: SIGNAL
     HistoFiles: "{MCsamples}"
     Title: b-jets
-    HistoNames: "NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_passWP{WP}_b"
+    HistoNames: "NOSYS/jet_bLep_HyPER_SV_mass_Electron_basic_final_B_passWP{WP}_b"
     FillColor: 41
     LineColor: 41
     Regions: "B_ENHANCED_PASS"
@@ -77,7 +77,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: c-jets
-    HistoNames: "NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_passWP{WP}_c"
+    HistoNames: "NOSYS/jet_bLep_HyPER_SV_mass_Electron_basic_final_B_passWP{WP}_c"
     FillColor: 38
     LineColor: 38
     Regions: "B_ENHANCED_PASS"
@@ -85,7 +85,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: light-jets
-    HistoNames: "NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_passWP{WP}_l"
+    HistoNames: "NOSYS/jet_bLep_HyPER_SV_mass_Electron_basic_final_B_passWP{WP}_l"
     FillColor: 50
     LineColor: 50
     Regions: "B_ENHANCED_PASS"
@@ -93,13 +93,13 @@ SamplesBlock:
     Type: DATA
     HistoFiles: "{data}"
     Title: data
-    HistoNames: "NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_passWP{WP}"
+    HistoNames: "NOSYS/jet_bLep_HyPER_SV_mass_Electron_basic_final_B_passWP{WP}"
     Regions: "B_ENHANCED_PASS"
   - Sample: "b_jets_fail_0_0"
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: b-jets
-    HistoNames: "NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_failWP{WP}_b"
+    HistoNames: "NOSYS/jet_bLep_HyPER_SV_mass_Electron_basic_final_B_failWP{WP}_b"
     FillColor: 41
     LineColor: 41
     Regions: "B_ENHANCED_FAIL"
@@ -107,7 +107,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: c-jets
-    HistoNames: "NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_failWP{WP}_c"
+    HistoNames: "NOSYS/jet_bLep_HyPER_SV_mass_Electron_basic_final_B_failWP{WP}_c"
     FillColor: 38
     LineColor: 38
     Regions: "B_ENHANCED_FAIL"
@@ -115,7 +115,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: light-jets
-    HistoNames: "NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_failWP{WP}_l"
+    HistoNames: "NOSYS/jet_bLep_HyPER_SV_mass_Electron_basic_final_B_failWP{WP}_l"
     FillColor: 50
     LineColor: 50
     Regions: "B_ENHANCED_FAIL"
@@ -123,13 +123,13 @@ SamplesBlock:
     Type: DATA
     HistoFiles: "{data}"
     Title: data
-    HistoNames: "NOSYS/jet_topLep_SV_mass_Electron_basic_final_B_failWP{WP}"
+    HistoNames: "NOSYS/jet_bLep_HyPER_SV_mass_Electron_basic_final_B_failWP{WP}"
     Regions: "B_ENHANCED_FAIL"
   - Sample: "clenh_2B_bb"
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: bb
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}_bb"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_2bTWP{WP}_bb"
     FillColor: 41
     LineColor: 41
     Regions: "CL_ENHANCED_2B"
@@ -137,7 +137,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: cc
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}_cc"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_2bTWP{WP}_cc"
     FillColor: 38
     LineColor: 38
     Regions: "CL_ENHANCED_2B"
@@ -145,7 +145,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: cb
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}_cb"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_2bTWP{WP}_cb"
     FillColor: 30
     LineColor: 30
     Regions: "CL_ENHANCED_2B"
@@ -154,7 +154,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: bc
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}_bc"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_2bTWP{WP}_bc"
     FillColor: 29
     LineColor: 29
     Regions: "CL_ENHANCED_2B"
@@ -163,7 +163,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: lb
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}_lb"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_2bTWP{WP}_lb"
     FillColor: 30
     LineColor: 30
     Regions: "CL_ENHANCED_2B"
@@ -172,7 +172,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: bl
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}_bl"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_2bTWP{WP}_bl"
     FillColor: 29
     LineColor: 29
     Regions: "CL_ENHANCED_2B"
@@ -181,7 +181,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: ll
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}_ll"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_2bTWP{WP}_ll"
     FillColor: 45
     LineColor: 45
     Regions: "CL_ENHANCED_2B"
@@ -189,7 +189,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: lc
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}_lc"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_2bTWP{WP}_lc"
     FillColor: 40
     LineColor: 40
     Regions: "CL_ENHANCED_2B"
@@ -198,7 +198,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: cl
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}_cl"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_2bTWP{WP}_cl"
     FillColor: 39
     LineColor: 39
     Regions: "CL_ENHANCED_2B"
@@ -207,13 +207,13 @@ SamplesBlock:
     Type: DATA
     HistoFiles: "{data}"
     Title: data
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_2bTWP{WP}"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_2bTWP{WP}"
     Regions: "CL_ENHANCED_2B"
   - Sample: "clenh_1B_bxb"
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: bxb
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_bxb"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}_bxb"
     FillColor: 41
     LineColor: 41
     Regions: "CL_ENHANCED_1B"
@@ -222,7 +222,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: cxc
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_cxc"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}_cxc"
     FillColor: 38
     LineColor: 38
     Regions: "CL_ENHANCED_1B"
@@ -231,7 +231,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: bbx
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_bbx"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}_bbx"
     FillColor: 41
     LineColor: 41
     Regions: "CL_ENHANCED_1B"
@@ -240,7 +240,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: ccx
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_ccx"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}_ccx"
     FillColor: 38
     LineColor: 38
     Regions: "CL_ENHANCED_1B"
@@ -249,7 +249,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: cxb
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_cxb"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}_cxb"
     FillColor: 30
     LineColor: 30
     Regions: "CL_ENHANCED_1B"
@@ -258,7 +258,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: cbx
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_cbx"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}_cbx"
     FillColor: 30
     LineColor: 30
     Regions: "CL_ENHANCED_1B"
@@ -267,7 +267,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: bcx
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_bcx"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}_bcx"
     FillColor: 29
     LineColor: 29
     Regions: "CL_ENHANCED_1B"
@@ -276,7 +276,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: bxc
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_bxc"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}_bxc"
     FillColor: 29
     LineColor: 29
     Regions: "CL_ENHANCED_1B"
@@ -285,7 +285,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: lxb
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_lxb"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}_lxb"
     FillColor: 30
     LineColor: 30
     Regions: "CL_ENHANCED_1B"
@@ -294,7 +294,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: lbx
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_lbx"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}_lbx"
     FillColor: 30
     LineColor: 30
     Regions: "CL_ENHANCED_1B"
@@ -303,7 +303,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: blx
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_blx"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}_blx"
     FillColor: 29
     LineColor: 29
     Regions: "CL_ENHANCED_1B"
@@ -312,7 +312,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: bxl
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_bxl"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}_bxl"
     FillColor: 29
     LineColor: 29
     Regions: "CL_ENHANCED_1B"
@@ -321,7 +321,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: lxl
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_lxl"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}_lxl"
     FillColor: 45
     LineColor: 45
     Regions: "CL_ENHANCED_1B"
@@ -330,7 +330,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: llx
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_llx"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}_llx"
     FillColor: 46
     LineColor: 46
     Regions: "CL_ENHANCED_1B"
@@ -339,7 +339,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: lxc
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_lxc"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}_lxc"
     FillColor: 40
     LineColor: 40
     Regions: "CL_ENHANCED_1B"
@@ -348,7 +348,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: lcx
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_lcx"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}_lcx"
     FillColor: 39
     LineColor: 39
     Regions: "CL_ENHANCED_1B"
@@ -357,7 +357,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: cxl
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_cxl"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}_cxl"
     FillColor: 36
     LineColor: 36
     Regions: "CL_ENHANCED_1B"
@@ -366,7 +366,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: clx
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}_clx"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}_clx"
     FillColor: 34
     LineColor: 34
     Regions: "CL_ENHANCED_1B"
@@ -375,13 +375,13 @@ SamplesBlock:
     Type: DATA
     HistoFiles: "{data}"
     Title: data
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_1bTWP{WP}"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_1bTWP{WP}"
     Regions: "CL_ENHANCED_1B"
   - Sample: "clenh_0B_bb"
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: bb
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}_bb"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_0bTWP{WP}_bb"
     FillColor: 41
     LineColor: 41
     Regions: "CL_ENHANCED_0B"
@@ -389,7 +389,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: cc
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}_cc"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_0bTWP{WP}_cc"
     FillColor: 38
     LineColor: 38
     Regions: "CL_ENHANCED_0B"
@@ -397,7 +397,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: cb
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}_cb"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_0bTWP{WP}_cb"
     FillColor: 30
     LineColor: 30
     Regions: "CL_ENHANCED_0B"
@@ -406,7 +406,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: bc
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}_bc"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_0bTWP{WP}_bc"
     FillColor: 29
     LineColor: 29
     Regions: "CL_ENHANCED_0B"
@@ -415,7 +415,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: lb
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}_lb"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_0bTWP{WP}_lb"
     FillColor: 30
     LineColor: 30
     Regions: "CL_ENHANCED_0B"
@@ -424,7 +424,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: bl
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}_bl"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_0bTWP{WP}_bl"
     FillColor: 29
     LineColor: 29
     Regions: "CL_ENHANCED_0B"
@@ -433,7 +433,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: ll
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}_ll"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_0bTWP{WP}_ll"
     FillColor: 45
     LineColor: 45
     Regions: "CL_ENHANCED_0B"
@@ -441,7 +441,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: lc
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}_lc"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_0bTWP{WP}_lc"
     FillColor: 40
     LineColor: 40
     Regions: "CL_ENHANCED_0B"
@@ -450,7 +450,7 @@ SamplesBlock:
     Type: BACKGROUND
     HistoFiles: "{MCsamples}"
     Title: cl
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}_cl"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_0bTWP{WP}_cl"
     FillColor: 39
     LineColor: 39
     Regions: "CL_ENHANCED_0B"
@@ -459,7 +459,7 @@ SamplesBlock:
     Type: DATA
     HistoFiles: "{data}"
     Title: data
-    HistoNames: "NOSYS/average_SV_mass_Wjets_Muon_basic_final_B_0bTWP{WP}"
+    HistoNames: "NOSYS/average_SV_mass_Wjets_HyPER_Muon_basic_final_B_0bTWP{WP}"
     Regions: "CL_ENHANCED_0B"
 
 
