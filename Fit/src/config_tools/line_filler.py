@@ -269,7 +269,7 @@ def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, wp):
     pt_suff = ""
     if args.split is True:
         pt_suff = f"_ptW1_{ptW1_lo}to{ptW1_hi}_ptW2_{ptW2_lo}to{ptW2_hi}"
-    filled_samp["HistoNames"] = f"{filled_samp['HistoNames']}{pt_suff}"
+    filled_samp["HistoNames"] = filled_samp["HistoNames"].replace("SV_mass", f"SV_mass{pt_suff}")
     filled_samp["HistoNames"] = fill_line(filled_samp["HistoNames"], args, wp)
     filled_samp["Regions"] = (
         f"{filled_samp['Regions']}_{ptW1_lo}{ptW1_hi}_{ptW2_lo}{ptW2_hi}"
@@ -867,10 +867,14 @@ def fill_pt_range(line, bin_lo, bin_hi):
 
 def fill_line(line, args, wp, bin_lo=-99, bin_hi=-99):
     """replace WP, input and output dir with arguments values"""
+    if "{RECOALG}" in line:
+        line = line.replace("{RECOALG}", args.reco_alg)
     if "{WP}" in line:
         line = line.replace("{WP}", wp)
     if "{input_dir}" in line:
         line = line.replace("{input_dir}", args.input_dir)
+        if args.split is True:
+            line = line.replace("all", "splitByPt")
     if "{fit_dir}" in line:
         line = line.replace("{fit_dir}", args.fit_dir)
     if "{EFFMCB}" in line:

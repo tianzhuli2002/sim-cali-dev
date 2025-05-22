@@ -36,7 +36,7 @@ def args_from_config(args, parser):
     args.isRun2 = config["special"].getboolean("isRun2")
     args.fitherwig = config["special"].getboolean("fitherwig")
     
-    # 5. inputs fro cdi comparison plot
+    # 5. inputs for cdi comparison plot
     args.cdi_txt = config["cdi_tools"]["cdi_txt"]
     args.local_cdi_txt = config["cdi_tools"].getboolean("local_cdi_txt")
     args.compare_cdi   = config["cdi_tools"].getboolean("compare_cdi")
