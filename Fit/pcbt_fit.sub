@@ -1,0 +1,13 @@
+Universe = vanilla
+
+Output = logs/pcbt_fit_works.out
+Error = logs/pcbt_fit_works.err
+Log = logs/pcbt_fit_works.log
+
+Executable = /home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame/Fit/pcbt_fit.sh
+
+request_memory = 64GB
+request_disk = 10MB
+request_cpus = 16
+
+Queue 1
