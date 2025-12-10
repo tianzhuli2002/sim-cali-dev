@@ -19,7 +19,7 @@
 #include"Postprocessing.h"
 
 void Postprocess::Draw(const std::string& inputFile, const std::string& histogramName){
-    std::string absolutePath = m_inputFilesPath + inputFile;
+    std::string absolutePath = Form("%s/all/%s",m_inputFilesPath.c_str(),inputFile.c_str());
     // Open the input file
     TFile* file = TFile::Open(absolutePath.c_str());
     if(!file){
@@ -45,7 +45,7 @@ void Postprocess::Draw(const std::string& inputFile, const std::string& histogra
     
 void Postprocess::calculateFlavourFractions(const std::string& inputFile,const std::string& channelName,std::vector<std::string>& jetNames){
     if (DEBUG_MODE) std::cout << "Processing channel: " << channelName << std::endl;
-    std::string absolutePath = m_inputFilesPath + inputFile;
+    std::string absolutePath = Form("%s/all/%s",m_inputFilesPath.c_str(),inputFile.c_str());
     // STEP 1: Open the input file
     TFile* file = TFile::Open(absolutePath.c_str(),"READ");
     if(!file){
@@ -215,7 +215,7 @@ void Postprocess::flavourFractionNominalComparison(VecStr& jetNames){ //Draw nom
 
 void Postprocess::splitByPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile){
     std::cout<< "Processing file " << inputFileName << std::endl;
-    std::string absolutePath = m_inputFilesPath + inputFileName;
+    std::string absolutePath = Form("%s/all/%s",m_inputFilesPath.c_str(),inputFileName.c_str());
     std::string inputFileOpenMode = writeToNewFile ? "READ" : "UPDATE";
     // STEP 1: Open the input file
     TFile* file = TFile::Open(absolutePath.c_str(),inputFileOpenMode.c_str());
@@ -348,7 +348,7 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
 
     // Finally, write the histograms to the respective file
     if (writeToNewFile){
-        std::string outputFileName = inputFileName.substr(0,inputFileName.size()-5)+"_splitByPt.root";
+        std::string outputFileName = Form("%s/splitByPt/%s",m_inputFilesPath.c_str(),inputFileName.c_str());
         TFile* outputFile = new TFile(outputFileName.c_str(), "UPDATE");
         if(!outputFile->GetDirectory("pTSplits")){ // Create directory if it's the first time we open the file
             outputFile->cd();
@@ -393,7 +393,7 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
 }
 
 void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName){
-    std::string absolutePath = m_inputFilesPath + inputFileName;
+    std::string absolutePath = Form("%s/all/%s",m_inputFilesPath.c_str(),inputFileName.c_str());
     // STEP 1: Open the input file
     TFile* file = TFile::Open(absolutePath.c_str(),"READ");
     if(!file){
@@ -433,7 +433,7 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
 
         // STEP 3a: Do b-enhanced region
         TCanvas* canvas = new TCanvas("canvas", "canvas", 800, 600);
-        auto legendZero = new TLegend(0.78,0.70,0.98,0.90,"Flavours");
+        auto legendZero = new TLegend(0.73,0.65,0.90,0.90,"Flavours");
         for (const auto& flavour : bRegFlavours){
             std::string histogramName = bottomRegion1 + flavour + "/" + bottomRegion2 + flavour;
             TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramName.c_str()));
@@ -450,8 +450,14 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
             //Set style
             gPad->SetLogy();
             histogram->SetLineWidth(3);
-            legendZero->AddEntry(histogram,flavour.c_str());
+            if(flavour == "l"){
+                legendZero->AddEntry(histogram,"light");
+            } else {
+                legendZero->AddEntry(histogram,flavour.c_str());
+            }
+            
             histogram->GetXaxis()->SetTitle("SV mass bLep jet [MeV]");
+            histogram->GetYaxis()->SetTitle("Density");
             // Set colour
             if (flavour.find("b")!=std::string::npos) histogram->SetLineColor(colourMap["b"]);
             else if(flavour.find("c")!=std::string::npos) histogram->SetLineColor(colourMap["c"]);
@@ -565,7 +571,7 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
 
 void Postprocess::produceSVMassPerFlavourSuperPlot(const std::string& inputFileName){
     TH1::AddDirectory(kFALSE);
-    std::string absolutePath = m_inputFilesPath + inputFileName;
+    std::string absolutePath = Form("%s/all/%s",m_inputFilesPath.c_str(),inputFileName.c_str());
     // STEP 1a: Open the input file
     TFile* file = TFile::Open(absolutePath.c_str(),"READ");
     if(!file){

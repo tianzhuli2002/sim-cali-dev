@@ -40,12 +40,15 @@ def get_mc_eff_pt(flavour, which_jet, args, wp, bin_lo, bin_hi):
         total_events += tot_hist.Integral(
             tot_hist.FindBin(bin_lo), tot_hist.FindBin(bin_hi)
         )
-    return str(pass_events / total_events)
+    return f"{pass_events / total_events :.4f}"
 
 
-def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi):
+def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg=""):
     """computes MC pt-efficiency for different flavours
     considering both b-enhanced and c/l-enhanced regions"""
+    if reco_alg == "":
+        reco_alg = args.reco_alg
+
     mc_samples = [
         i + ".root"
         for i in samples_utils.extract_MC_samples(
@@ -68,15 +71,15 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi):
 
         mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
 
-        region_prefix = f"bLep_{args.reco_alg}_pt_Electron_basic_final_{args.reco_alg}_B"
+        region_prefix = f"bLep_{reco_alg}_pt_Electron_basic_final_{reco_alg}_B"
         pass_hist_b, fail_hist_b = get_pass_fail_histos(
             region_prefix, mc_file, args, wp, flavour
         )
-        region_prefix = f"W1_{args.reco_alg}_pt_Muon_basic_final_{args.reco_alg}_B"
+        region_prefix = f"W1_{reco_alg}_pt_Muon_basic_final_{reco_alg}_B"
         pass_hist_cl1, fail_hist_cl1 = get_pass_fail_histos(
             region_prefix, mc_file, args, wp, flavour
         )
-        region_prefix = f"W2_{args.reco_alg}_pt_Muon_basic_final_{args.reco_alg}_B"
+        region_prefix = f"W2_{reco_alg}_pt_Muon_basic_final_{reco_alg}_B"
         pass_hist_cl2, fail_hist_cl2 = get_pass_fail_histos(
             region_prefix, mc_file, args, wp, flavour
         )
@@ -107,7 +110,7 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi):
     print("final values")
     print(f"pass_events: {pass_events}")
     print(f"total_events: {total_events}")
-    return str(pass_events / total_events)
+    return f"{pass_events / total_events :.4f}"
 
 
 def get_mc_eff(flavour, which_jet, args, wp):
@@ -144,7 +147,7 @@ def get_mc_eff(flavour, which_jet, args, wp):
 
         pass_events += pass_hist.Integral()
         total_events += tot_hist.Integral()
-    return str(pass_events / total_events)
+    return f"{pass_events / total_events :.4f}"
 
 
 def get_mc_eff_sim(flavour, args, wp):
@@ -192,7 +195,7 @@ def get_mc_eff_sim(flavour, args, wp):
 
         pass_events += pass_hist.Integral()
         total_events += tot_hist.Integral()
-    return str(pass_events / total_events)
+    return f"{pass_events / total_events :.4f}"
 
 
 def get_pass_fail_histos(region_prefix, in_file, args, wp, flavour):

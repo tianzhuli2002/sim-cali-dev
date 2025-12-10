@@ -11,8 +11,12 @@ def fill_job_block(jobdict, args, wp="90"):
 
     # if PCBT WP then only one fit is needed
     if args.doPCBT is True:
-        job_block["Job"] = job_block["Job"] + "_PCBT"
+        job_block["Job"] = job_block["Job"] + "_PCBT" + f"_{args.reco_alg}_{args.fit_name}"
         job_block["Job"] = job_block["Job"].replace("{WP}", "")
+        if args.fitasimov is True:
+            job_block["Job"] = job_block["Job"] + "_Asimov"
+        elif args.fitherwig is True:
+            job_block["Job"] = job_block["Job"] + "_altMC"
         # POI must always be define so picking a safe one
         loosest_wp = args.working_points["wp"][0]
         jetpt = args.jet_pt
@@ -92,14 +96,16 @@ def b_enhanced_region_filler(args, pTbin, reg_dic, wps):
     bin_lo = pTbin[0]
     bin_hi = pTbin[1]
     filled_reg = reg_dic.copy()
-    filled_reg["Label"] = fill_pt_range(reg_dic["Label"], bin_lo, bin_hi)
-    filled_reg["Region"] = fill_pt_range(reg_dic["Region"], bin_lo, bin_hi)
+    filled_reg["Label"]     = fill_pt_range(reg_dic["Label"], bin_lo, bin_hi)
+    filled_reg["Region"]    = fill_pt_range(reg_dic["Region"], bin_lo, bin_hi)
+    filled_reg["DataType"]  = fill_line(filled_reg["DataType"], args)
+    
     if args.doPCBT:
         if "FAIL" in filled_reg["Region"]:
             # if args.float_PCBT_antiSF is False:
             #    filled_reg["Type"] = "VALIDATION"
-            filled_reg["Region"] = fill_line_PCBT(filled_reg["Region"], args)
-            filled_reg["Label"] = fill_line_PCBT(filled_reg["Label"], args)
+            filled_reg["Region"]    = fill_line_PCBT(filled_reg["Region"], args)
+            filled_reg["Label"]     = fill_line_PCBT(filled_reg["Label"], args)
             return filled_reg
         else:
             reg_list = []
@@ -131,6 +137,7 @@ def cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps):
         f"{filled_reg['Region']}_{ptW1_lo}{ptW1_hi}_{ptW2_lo}{ptW2_hi}"
     )
     filled_reg["Label"] = f"{filled_reg['Label']}_{ptW1_lo}{ptW1_hi}_{ptW2_lo}{ptW2_hi}"
+    filled_reg["DataType"]  = fill_line(filled_reg["DataType"], args)
 
     if args.doPCBT:
         reg_list = []
@@ -348,7 +355,7 @@ def fill_normfa_block_pcbt(dict_list, args):
                     wp,
                 )
                 filled_normfactor_pcbt["Samples"] = filled_sample_list
-                if jet_flavour == "l" and wp == "65":
+                if jet_flavour == "l" and wp == "65" and args.float_SFlight_65WP is False:
                     filled_normfactor_pcbt["Max"] = 1
                     filled_normfactor_pcbt["Min"] = 1
                 normfa_list.append(filled_normfactor_pcbt)
@@ -441,8 +448,8 @@ def fill_normfa_block_pcbt(dict_list, args):
 
     overall_norm = {
         "NormFactor": "Norm.",
-        "Min": 0,
-        "Max": 10,
+        "Min": 0.9,
+        "Max": 1.1,
         "Nominal": 1,
         "Samples": "*",
     }
@@ -471,14 +478,14 @@ def get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi, option=1):
         )
         anti_eff = anti_eff - effmc_i
         AntiSF_PCBT += subtracted_terms
-    anti_eff = str(anti_eff)
+    anti_eff = f"{anti_eff:.4f}"
     normalise_antisf = f")/({anti_eff})"
     AntiSF_PCBT += normalise_antisf
     if option == 2:
         AntiSF_PCBT = "(" + AntiSF_PCBT + ")*(" + AntiSF_PCBT + ")"
     AntiSF_PCBT += ":"
     for wp in wps:
-        ranges = f"SF{jet_flavour}_pcbt{wp}_{bin_lo}_{bin_hi}[1,-10,100],"
+        ranges = f"SF{jet_flavour}_pcbt{wp}_{bin_lo}_{bin_hi}[1,0.5,2],"
         AntiSF_PCBT += ranges
     AntiSF_PCBT = AntiSF_PCBT[:-1]
     return AntiSF_PCBT
@@ -585,8 +592,8 @@ def fill_normfa_block(dict_list, args, wp):
 
     overall_norm = {
         "NormFactor": "Norm.",
-        "Min": 0,
-        "Max": 10,
+        "Min": 0.9,
+        "Max": 1.1,
         "Nominal": 1,
         "Samples": "*",
     }
@@ -865,7 +872,7 @@ def fill_pt_range(line, bin_lo, bin_hi):
     return line
 
 
-def fill_line(line, args, wp, bin_lo=-99, bin_hi=-99):
+def fill_line(line, args, wp=90, bin_lo=-99, bin_hi=-99):
     """replace WP, input and output dir with arguments values"""
     if "{RECOALG}" in line:
         line = line.replace("{RECOALG}", args.reco_alg)
@@ -905,6 +912,7 @@ def fill_line(line, args, wp, bin_lo=-99, bin_hi=-99):
         )
     if "{data}" in line:
         if args.fitherwig:
+            print(args.samples, args.split, args.isRun2)
             line = line.replace(
                 "{data}",
                 samples_utils.extract_herwig(args.samples, args.split, args.isRun2),
@@ -914,7 +922,11 @@ def fill_line(line, args, wp, bin_lo=-99, bin_hi=-99):
                 "{data}",
                 samples_utils.extract_data(args.samples, args.split, args.isRun2),
             )
-
+    if "{data_type}" in line:
+        if args.fitasimov:
+            line = line.replace("{data_type}", "ASIMOV")
+        else:
+            line = line.replace("{data_type}", "DATA")
     return line
 
 

@@ -8,5 +8,5 @@ source /home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame/Fit/condor_setup.sh
 pip install -e .
 
 #Here insert your command
-trex-fitter hwf /data/sdellasa/QT_SimCalib/trex-output-sim/configs_pcbt/config_PCBT.config
+trex-fitter w /data/sdellasa/QT_SimCalib/trex-output-sim/configs_pcbt/config_PCBT_HyPER_0p0025_HyPERCut_cst65WPlSF.config
 #trex-fitter hwdfp /data/sdellasa/QT_SimCalib/trex-output-sim/configs_pcbt/config_PCBT.config

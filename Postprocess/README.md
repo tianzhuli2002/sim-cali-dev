@@ -2,6 +2,16 @@
 
 This directory contains a set of scripts (C++ and Python) used to process the outputs from FastFrames. There is a master script (`runPostprocessing.py`) that allows to execute the different jobs in sequence or standalone.
 
+## Beforehand
+
+Please make sure to have the following structure for the directories containing the histograms:
+
+```
+yourFavDirectory
+|-- all
+|-- splitByPt
+```
+
 ### Project structure
 
 As mentioned above, we organised this project into three pieces:

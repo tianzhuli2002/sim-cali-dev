@@ -33,8 +33,10 @@ def args_from_config(args, parser):
     args.doEffPlot = config["special"].getboolean("doEffPlot")
     args.doPCBT = config["special"].getboolean("doPCBT")
     args.float_PCBT_antiSF = config["special"].getboolean("float_PCBT_antiSF")
+    args.float_SFlight_65WP = config["special"].getboolean("float_SFlight_65WP")
     args.isRun2 = config["special"].getboolean("isRun2")
-    args.fitherwig = config["special"].getboolean("fitherwig")
+    args.fitherwig = config["special"].getboolean("fitHerwig")
+    args.fitasimov = config["special"].getboolean("fitAsimov")
     
     # 5. inputs for cdi comparison plot
     args.cdi_txt = config["cdi_tools"]["cdi_txt"]

@@ -106,25 +106,25 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "bHad_indexKLF_NOSYS",
                                          CommonVariables::fromKLFToNtupleIndex,
-                                         {"b_from_tophad_jetIndex_NOSYS"});
+                                         {"KLFitter_bhad_jetIndex_NOSYS"});
     
   LOG(INFO) << "Adding variable: bLep_indexKLF_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "bLep_indexKLF_NOSYS",
                                          CommonVariables::fromKLFToNtupleIndex,
-                                         {"b_from_toplep_jetIndex_NOSYS"});
+                                         {"KLFitter_blep_jetIndex_NOSYS"});
 
   LOG(INFO) << "Adding variable: W1_indexKLF_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "W1_indexKLF_NOSYS",
                                          CommonVariables::fromKLFToNtupleIndex,
-                                         {"jet1_from_W_jetIndex_NOSYS"});
+                                         {"KLFitter_lq1_jetIndex_NOSYS"});
 
   LOG(INFO) << "Adding variable: W2_indexKLF_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "W2_indexKLF_NOSYS",
                                          CommonVariables::fromKLFToNtupleIndex,
-                                         {"jet2_from_W_jetIndex_NOSYS"});
+                                         {"KLFitter_lq2_jetIndex_NOSYS"});
 
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Jet HyPER indices ////////////////////////////////////////////////////
@@ -134,27 +134,43 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   LOG(INFO) << "Adding variable: bHad_indexHyPER_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "bHad_indexHyPER_NOSYS",
-                                         CommonVariables::getHyPERbIndex,
-                                         {"hyper_TtbarLJets_TopHad_Indices_NOSYS"});
+                                         CommonVariables::getHyPERbHadIndex,
+                                         {"hyper_TtbarLJets_TopHad_Indices_NOSYS", "hyper_TtbarLJets_WHad_Indices_NOSYS"});
     
   LOG(INFO) << "Adding variable: bLep_indexHyPER_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "bLep_indexHyPER_NOSYS",
-                                         CommonVariables::getHyPERbIndex,
+                                         CommonVariables::getHyPERbLepIndex,
                                          {"hyper_TtbarLJets_TopLep_Indices_NOSYS"});
 
   LOG(INFO) << "Adding variable: W1_indexHyPER_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "W1_indexHyPER_NOSYS",
                                          CommonVariables::getHyPERW1Index,
-                                         {"hyper_TtbarLJets_TopHad_Indices_NOSYS"});
+                                         {"hyper_TtbarLJets_WHad_Indices_NOSYS", "jet_pt_NOSYS"});
 
   LOG(INFO) << "Adding variable: W2_indexHyPER_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "W2_indexHyPER_NOSYS",
                                          CommonVariables::getHyPERW2Index,
-                                         {"hyper_TtbarLJets_TopHad_Indices_NOSYS"}); 
+                                         {"hyper_TtbarLJets_WHad_Indices_NOSYS", "jet_pt_NOSYS"}); 
 
+
+    //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+  ////////////////////////////////////////////////////////////// Custom HyPER scores ////////////////////////////////////////////////////
+  //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+      
+  LOG(INFO) << "Adding variable: hyper_TtbarLJets_sumMult2_Score_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "hyper_TtbarLJets_sumMult2_Score_NOSYS",
+                                         CommonVariables::sumMult2,
+                                         {"hyper_TtbarLJets_TopHad_Score_NOSYS", "hyper_TtbarLJets_TopLep_Score_NOSYS", "hyper_TtbarLJets_WHad_Score_NOSYS"}); 
+
+  LOG(INFO) << "Adding variable: hyper_TtbarLJets_mult3_Score_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "hyper_TtbarLJets_mult3_Score_NOSYS",
+                                         CommonVariables::mult3,
+                                         {"hyper_TtbarLJets_TopHad_Score_NOSYS", "hyper_TtbarLJets_TopLep_Score_NOSYS", "hyper_TtbarLJets_WHad_Score_NOSYS"}); 
 
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Electron + Muon kinematics ////////////////////////////////////////////////////
@@ -334,56 +350,62 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   LOG(INFO) << "Adding variable: jet_bHad_KLF_SVMass_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "jet_bHad_KLF_SVMass_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         ElectronVariables::SVFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
                                          {jet_SVMass, "bHad_indexKLF_NOSYS"});
 
   LOG(INFO) << "Adding variable: jet_bHad_HyPER_SVMass_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "jet_bHad_HyPER_SVMass_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         ElectronVariables::SVFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
                                          {jet_SVMass, "bHad_indexHyPER_NOSYS"});
 
   LOG(INFO) << "Adding variable: jet_bLep_KLF_SVMass_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "jet_bLep_KLF_SVMass_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         ElectronVariables::SVFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
                                          {jet_SVMass, "bLep_indexKLF_NOSYS"});
   
   LOG(INFO) << "Adding variable: jet_bLep_HyPER_SVMass_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "jet_bLep_HyPER_SVMass_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         ElectronVariables::SVFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
                                          {jet_SVMass, "bLep_indexHyPER_NOSYS"});                                       
 
   LOG(INFO) << "Adding variable: jet_W1_KLF_SVMass_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "jet_W1_KLF_SVMass_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         ElectronVariables::SVFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
                                          {jet_SVMass, "W1_indexKLF_NOSYS"});    
 
   LOG(INFO) << "Adding variable: jet_W1_HyPER_SVMass_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "jet_W1_HyPER_SVMass_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         ElectronVariables::SVFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
                                          {jet_SVMass, "W1_indexHyPER_NOSYS"}); 
 
   LOG(INFO) << "Adding variable: jet_W2_KLF_SVMass_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "jet_W2_KLF_SVMass_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         ElectronVariables::SVFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
                                          {jet_SVMass, "W2_indexKLF_NOSYS"}); 
 
   LOG(INFO) << "Adding variable: jet_W2_HyPER_SVMass_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "jet_W2_HyPER_SVMass_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         ElectronVariables::SVFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
                                          {jet_SVMass, "W2_indexHyPER_NOSYS"}); 
 
   LOG(INFO) << "Adding variable: KLFitter_llh_NOSYS\n";
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "KLFitter_llh_NOSYS",
                                          CommonVariables::variableFromStaticIndex<float>(0,1.f,1.0f),
-                                         {"klfitter_logLikelihood_NOSYS"});                                                                                                                
+                                         {"KLFitter_logLikelihood_NOSYS"});   
+                                         
+  LOG(INFO) << "Adding variable: HyPER_class_score_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                              "HyPER_class_score_NOSYS",
+                              CommonVariables::returnValue,
+                              {"hyper_TtbarLJets_Classification_Score_NOSYS"});
 
   
                                 
@@ -517,7 +539,37 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   //                                        "nJets_bTagDl1d77_NOSYS",
   //                                        CommonVariables::nBJets,
   //                                        {"jets_ptOrderIndex_NOSYS", "jet_DL1dv01_FixedCutBEff_77_select"});
-                                
+           
+  //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+  ////////////////////////////////////////////////////////////// Define the truth indices ////////////////////////////////////////////////////
+  //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+  if (!(sample->isData())){
+    LOG(INFO) << "Adding variable: parton_truth_down_index_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "parton_truth_down_index_NOSYS",
+                                          CommonVariables::getPartonTruthDown,
+                                          {"event_jet_truth_idx"});
+    
+    LOG(INFO) << "Adding variable: parton_truth_up_index_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "parton_truth_up_index_NOSYS",
+                                          CommonVariables::getPartonTruthUp,
+                                          {"event_jet_truth_idx"});
+
+    LOG(INFO) << "Adding variable: parton_truth_had_b_index_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "parton_truth_had_b_index_NOSYS",
+                                          CommonVariables::getPartonTruthBHad,
+                                          {"event_jet_truth_idx"});
+    
+    LOG(INFO) << "Adding variable: parton_truth_lep_b_index_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "parton_truth_lep_b_index_NOSYS",
+                                          CommonVariables::getPartonTruthBLep,
+                                          {"event_jet_truth_idx"});
+  }
+  
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Define the common selection cuts ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -538,7 +590,37 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   mainNode = MainFrame::systematicDefine(mainNode,
                                          "Common_pass_klf_NOSYS",
                                          CommonCuts::klfitterLH,
-                                         {"klfitter_logLikelihood_NOSYS"});
+                                         {"KLFitter_logLikelihood_NOSYS"});
+
+  LOG(INFO) << "Adding variable: Common_pass_hyper_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "Common_pass_hyper_NOSYS",
+                                         CommonCuts::hyperScore,
+                                         {"hyper_TtbarLJets_Classification_Score_NOSYS"});
+
+  LOG(INFO) << "Adding variable: isTtbarSL_NOSYS\n";   
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                         "isTtbarSL_NOSYS",
+                                         CommonVariables::isSampleTTbarSL(id.dsid()),
+                                         {});
+  
+  if (!(sample->isData())){
+    LOG(INFO) << "Adding variable: FM_events_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "FM_events_NOSYS",
+                                          CommonCuts::fullyMatched,
+                                          {"parton_truth_down_index_NOSYS", "parton_truth_up_index_NOSYS",
+                                          "parton_truth_had_b_index_NOSYS","parton_truth_lep_b_index_NOSYS", "isTtbarSL_NOSYS"});
+  } else {
+    LOG(INFO) << "Adding variable: FM_events_NOSYS\n";
+    auto dummySF = [](const char& dummy){(void)(dummy); return 1.0f;};                             
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                         "FM_events_NOSYS",
+                                         dummySF,
+                                         {"pass_ejets_NOSYS"}); 
+  }
+
+  
 
   //   LOG(INFO) << "Adding variable: Common_pass_nbjets_NOSYS\n";
   // mainNode = MainFrame::systematicDefine(mainNode,

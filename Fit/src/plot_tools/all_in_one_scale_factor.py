@@ -95,7 +95,7 @@ def save_figure_PCBT(args, jet_pt_bin):
     if not os.path.exists(SF_plots_dir):
         os.makedirs(SF_plots_dir)
 
-    WP_SF_plots_dir = f"{args.fit_dir}/SFsPlots/PCBT_PTBIN{str(jet_pt_bin)}"
+    WP_SF_plots_dir = f"{args.fit_dir}/SFsPlots/PCBT_PTBIN{str(jet_pt_bin)}_{args.reco_alg}"
     if not os.path.exists(WP_SF_plots_dir):
         os.makedirs(WP_SF_plots_dir)
 
@@ -120,7 +120,7 @@ def get_jet_pt_values(flav, version_suff, args, jet_pt_bin):
     """return SF vs Pt for give flavour with their uncertainty"""
     SFs = []
     errSFs = []
-    filename = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT{version_suff}/Fits/SIM_CAL_GN2v01_PCBT{version_suff}.txt"
+    filename = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}/{version_suff}/Fits/SIM_CAL_GN2v01_PCBT_{args.reco_alg}{version_suff}.txt"
 
     all_jet_pt_bins = args.jet_pt
     pt_bin_lo = ""
@@ -181,11 +181,11 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
 
     if args.doPCBT:
         PCBT_WPs = {90: "90-85", 85: "85-77", 77: "77-70", 70: "70-65", 65: "65-0"}
-        gn2_label = f"Run2 140/fb, GN2v01 {PCBT_WPs[WP]}%"
+        gn2_label = f"Run2 140/fb, GN2v01 {PCBT_WPs[WP]}%, {args.reco_alg}"
         if doAntiSFPlot:
-            gn2_label = "Run2 140/fb, GN2v01 100-90%"
+            gn2_label = f"Run2 140/fb, GN2v01 100-90%, {args.reco_alg}"
     else:
-        gn2_label = f"Run2 140/fb, GN2v01 {WP}%"
+        gn2_label = f"Run2 140/fb, GN2v01 {WP}%, {args.reco_alg}"
     axs[0].set_title(gn2_label, fontsize=12)
 
     for flav in flav_axis.keys():
@@ -208,7 +208,7 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
 
     WP_SF_plots_dir = f"{args.fit_dir}/SFsPlots/Cumulative{version_suff}"
     if args.doPCBT is True:
-        WP_SF_plots_dir = f"{args.fit_dir}/SFsPlots/PCBT"
+        WP_SF_plots_dir = f"{args.fit_dir}/SFsPlots/PCBT_{args.reco_alg}"
     if not os.path.exists(WP_SF_plots_dir):
         os.makedirs(WP_SF_plots_dir)
 
@@ -352,7 +352,7 @@ def get_plot_values(WP, flav, version_suff, args, jet_pt_bins):
     errPts = []
     for i in range(len(jet_pt_bins) - 1):
         if args.doPCBT is True:
-            filename = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT{version_suff}/Fits/SIM_CAL_GN2v01_PCBT{version_suff}.txt"
+            filename = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}{version_suff}/Fits/SIM_CAL_GN2v01_PCBT_{args.reco_alg}{version_suff}.txt"
             result = extract_SF(filename, args, flav, i, i + 1, jet_pt_bins, str(WP))
         else:
             filename = f"{args.fit_dir}/SIM_CAL_GN2v01{WP}{version_suff}/Fits/SIM_CAL_GN2v01{WP}{version_suff}.txt"

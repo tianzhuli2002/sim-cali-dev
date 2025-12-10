@@ -215,6 +215,8 @@ if __name__ == '__main__':
         baseSelection = f'Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Muon_pass_bleptag85_{reco}_NOSYS && Muon_pass_bhadtag77_{reco}_NOSYS'
         if reco == 'KLF':
             baseSelection += ' && Common_pass_klf_NOSYS'
+        elif reco == 'HyPER':
+            baseSelection += ' && Common_pass_hyper_NOSYS'
         TwoDHistogramAnchor = ''
         ThreeDHistogramAnchor = f'*3d_variables_{reco}'
         OneDHistogramAnchor = [f'*fit_variables_LC_{reco}']

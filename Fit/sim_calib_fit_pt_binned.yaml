@@ -27,6 +27,7 @@ JobBlock:
     LegendNColumns: 1
     WorkspaceCreationType: FORFIT
     SplitHistoFiles: TRUE
+    # ProducePerRegionWS: TRUE
 
 FitBlock: 
   - Fit: "SIMCALIB"
@@ -47,38 +48,38 @@ RegionsBlock:
     Label: "b-enh. tagged, [{Bin_lo}-{Bin_hi}] GeV"
     VariableTitle: SV Mass [a.u.]
     #Binning: "0,250,500,1000,1500,2000,2500,3000,3500,4000,5000,6000"
-    Binning: "0,250,500,1500,2500,3500,6000"
-    DataType: ASIMOV
+    Binning: "-10,0,2000,4000,6000"
+    DataType: "{data_type}"
   - Region: "B_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}"
     Type: SIGNAL
     Label: "b-enh. anti-tagged, [{Bin_lo}-{Bin_hi}] GeV"
     VariableTitle: SV Mass [a.u.]
     LogScale: TRUE
-    Binning: "0,250,1000,2000,3000,6000"
-    DataType: ASIMOV
+    Binning: "-10,0,2000,4000,6000"
+    DataType: "{data_type}"
   - Region: "CL_ENHANCED_2B"
     Type: SIGNAL
     Label: "c/l-enh. 2 b-tagged"
     VariableTitle: mean(SV Mass) [a.u.]
     LogScale: TRUE
-    Binning: "0,250,1000,10000,10250,11000,20000,20250,26000"
-    DataType: ASIMOV
+    Binning: "-10,0,2000,4000,10000,13000,20000,23000,26000"
+    DataType: "{data_type}"
   - Region: "CL_ENHANCED_1B"
     Type: SIGNAL
     Label: "c/l-enh. 1 b-tagged"
     VariableTitle: mean(SV Mass) [a.u.]
     LogScale: TRUE
     #Binning: "0,250,500,1000,2000,10000,10250,10500,11000,11500,12000,20000,20250,20500,21000,21500,22000,26000"
-    Binning: "0,250,1000,10000,10250,11000,20000,20250,26000"
-    DataType: ASIMOV
+    Binning: "-10,0,2000,4000,10000,13000,20000,23000,26000"
+    DataType: "{data_type}"
   - Region: "CL_ENHANCED_0B"
     Type: SIGNAL
     Label: "c/l-enh. 0 b-tagged"
     VariableTitle: mean(SV Mass) [a.u.]
     LogScale: TRUE
     #Binning: "0,250,1000,2000,10000,10250,11000,12000,20000,20250,21000,22000,26000"
-    Binning: "0,250,1000,10000,10250,11000,20000,20250,26000"
-    DataType: ASIMOV
+    Binning: "-10,0,2000,4000,10000,13000,20000,23000,26000"
+    DataType: "{data_type}"
 
 
 ##############################
@@ -488,74 +489,76 @@ SamplesBlock:
 #   "Norm Factor   #"
 ###################   
 
+# When changing bounds, also need to change in "line_filler.py"
+# The global norm factor bounds are defined in "line_filler.py"
 NormFactorBlock:
   - NormFactor: "SFb"
     Nominal: 1
-    Min: -10
-    Max: 100
+    Min: 0.5
+    Max: 2
     Samples: [b_jets_pass,clenh_2B_lb,clenh_2B_bl,clenh_2B_cb,clenh_2B_bc,clenh_1B_bxb,clenh_1B_bxc,clenh_1B_bbx,clenh_1B_cbx,clenh_1B_bxl,clenh_1B_lbx,clenh_2B_bb]
   - NormFactor: "SquaredSFb"
     Nominal: 1
-    Min: -10
-    Max: 100
-    Expression: "SFb*SFb: SFb[1,-10,100]"
+    Min: 0.25
+    Max: 4
+    Expression: "SFb*SFb: SFb[1,0.5,2]"
     Samples: [clenh_2B_bb]
   - NormFactor: "AntiSFb"
     Nominal: 1
-    Min: -10
-    Max: 100
-    Expression: "(1-{EFFMCB}*SFb)/(1-{EFFMCB}):SFb[1,-10,100]"
+    Min: 0.5
+    Max: 2
+    Expression: "(1-{EFFMCB}*SFb)/(1-{EFFMCB}):SFb[1,0.5,2]"
     Samples: [b_jets_fail,clenh_1B_bxb,clenh_1B_bcx,clenh_1B_bbx,clenh_1B_cxb,clenh_1B_blx,clenh_1B_lxb,clenh_0B_bb]
   - NormFactor: "SquaredAntiSFb"
     Nominal: 1
-    Min: -10
-    Max: 100
-    Expression: "((1-{EFFMCB}*SFb)/(1-{EFFMCB}))*((1-{EFFMCB}*SFb)/(1-{EFFMCB})):SFb[1,-10,100]"
+    Min: 0.25
+    Max: 4
+    Expression: "((1-{EFFMCB}*SFb)/(1-{EFFMCB}))*((1-{EFFMCB}*SFb)/(1-{EFFMCB})):SFb[1,0.5,2]"
     Samples: [clenh_0B_bb]
   - NormFactor: "SFc"
     Nominal: 1
-    Min: -10
-    Max: 100
+    Min: 0.5
+    Max: 2
     Samples: [c_jets_pass,clenh_2B_lc,clenh_2B_cl,clenh_2B_bc,clenh_2B_cb,clenh_1B_cxb,clenh_1B_cxc,clenh_1B_bcx,clenh_1B_ccx,clenh_1B_cxl,clenh_1B_lcx,clenh_2B_cc]
   - NormFactor: "SquaredSFc"
     Nominal: 1
-    Min: -10
-    Max: 100
-    Expression: "SFc*SFc: SFc[1,-10,100]"
+    Min: 0.25
+    Max: 4
+    Expression: "SFc*SFc: SFc[1,0.5,2]"
     Samples: [clenh_2B_cc]
   - NormFactor: "AntiSFc"
     Nominal: 1
-    Min: -10
-    Max: 100
-    Expression: "(1-{EFFMCC}*SFc)/(1-{EFFMCC}):SFc[1,-10,100]"
+    Min: 0.5
+    Max: 2
+    Expression: "(1-{EFFMCC}*SFc)/(1-{EFFMCC}):SFc[1,0.5,2]"
     Samples: [c_jets_fail,clenh_1B_cbx,clenh_1B_cxc,clenh_1B_bxc,clenh_1B_ccx,clenh_1B_clx,clenh_1B_lxc,clenh_0B_cc]
   - NormFactor: "SquaredAntiSFc"
     Nominal: 1
-    Min: -10
-    Max: 100
-    Expression: "((1-{EFFMCC}*SFc)/(1-{EFFMCC}))*((1-{EFFMCC}*SFc)/(1-{EFFMCC})):SFc[1,-10,100]"
+    Min: 0.25
+    Max: 4
+    Expression: "((1-{EFFMCC}*SFc)/(1-{EFFMCC}))*((1-{EFFMCC}*SFc)/(1-{EFFMCC})):SFc[1,0.25,4]"
     Samples: [clenh_0B_cc]
   - NormFactor: "SFl"
     Nominal: 1
-    Min: -10
-    Max: 100
+    Min: 0.5
+    Max: 2
     Samples: [light_jets_pass,clenh_2B_lb,clenh_2B_bl,clenh_2B_lc,clenh_2B_cl,clenh_1B_lxb,clenh_1B_lxc,clenh_1B_blx,clenh_1B_clx,clenh_1B_lxl,clenh_1B_llx,clenh_2B_ll]
   - NormFactor: "SquaredSFl"
     Nominal: 1
-    Min: -10
-    Max: 100
-    Expression: "SFl*SFl: SFl[1,-10,100]"
+    Min: 0.25
+    Max: 4
+    Expression: "SFl*SFl: SFl[1,0.5,2]"
     Samples: [clenh_2B_ll]
   - NormFactor: "AntiSFl"
     Nominal: 1
-    Min: -10
-    Max: 100
-    Expression: "(1-{EFFMCL}*SFl)/(1-{EFFMCL}):SFl[1,-10,100]"
+    Min: 0.5
+    Max: 2
+    Expression: "(1-{EFFMCL}*SFl)/(1-{EFFMCL}):SFl[1,0.5,2]"
     Samples: [light_jets_fail,clenh_1B_lbx,clenh_1B_lcx,clenh_1B_bxl,clenh_1B_cxl,clenh_1B_lxl,clenh_1B_llx,clenh_0B_ll]
   - NormFactor: "SquaredAntiSFl"
     Nominal: 1
-    Min: -10
-    Max: 100
-    Expression: "((1-{EFFMCL}*SFl)/(1-{EFFMCL}))*((1-{EFFMCL}*SFl)/(1-{EFFMCL})):SFl[1,-10,100]"
+    Min: 0.25
+    Max: 4
+    Expression: "((1-{EFFMCL}*SFl)/(1-{EFFMCL}))*((1-{EFFMCL}*SFl)/(1-{EFFMCL})):SFl[1,0.5,2]"
     Samples: [clenh_0B_ll]
  

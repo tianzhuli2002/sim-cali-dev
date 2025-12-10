@@ -31,17 +31,21 @@ def extract_data(samples, split, is_run2):
 def extract_herwig(samples, split, is_run2):
     """extracts the herwig sample from the list of samples"""
     samples = samples.split(",")
+    altMC_samples = []
     for sample in samples:
         if "herwig" in sample:
-            if "2015" in sample:
-                print(
-                    "WARNING: 2015 herwig has to be combined with 2016 herwig. Make sure you have done this."
-                )
             if is_run2:
                 sample = f"{sample}_run2"
             else:
                 sample = f"{sample}_run3"
-            return sample
+            altMC_samples.append(sample)
+        elif "data" not in sample and "ttbar" not in sample:
+            if is_run2:
+                sample = f"{sample}_run2"
+            else:
+                sample = f"{sample}_run3"
+            altMC_samples.append(sample)
+    return ",".join(altMC_samples)
 
 
 def check_samples(samples):

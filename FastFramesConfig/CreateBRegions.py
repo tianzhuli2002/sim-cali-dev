@@ -58,6 +58,8 @@ if __name__ == '__main__':
         baseSelection = f'Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_{reco}_NOSYS'
         if reco == 'KLF':
             baseSelection += ' && Common_pass_klf_NOSYS'
+        elif reco == 'HyPER':
+            baseSelection += ' && Common_pass_hyper_NOSYS'
         TwoDHistogramAnchor = f'*fit_2d_variables_B_{reco}'
         OneDHistogramAnchor = [f'*fit_variables_B_{reco}']
 

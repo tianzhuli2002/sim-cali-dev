@@ -149,10 +149,13 @@ def output_config(args, wp):
         wp = "PCBT"
     if not os.path.exists(args.config_dir):
         os.makedirs(args.config_dir)
-    out_file_name = f"{args.config_dir}/config_{wp}.config"
-    fit_mode = ""
+    fit_mode = f"_{args.reco_alg}_{args.fit_name}"
     if args.split is False:
-        fit_mode = "_inclusive"
+        fit_mode += "_inclusive"
+    if args.fitasimov is True:
+        fit_mode += "_Asimov"
+    elif args.fitherwig is True:
+        fit_mode += "_altMC"
     out_file_name = f"{args.config_dir}/config_{wp}{fit_mode}.config"
     return out_file_name
 
