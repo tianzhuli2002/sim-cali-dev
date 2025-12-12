@@ -1,2 +1,0 @@
-# Hashes of file build rules.
-da843dbb60abedf4128643633117ddc4 MyFrame_dict.cxx
