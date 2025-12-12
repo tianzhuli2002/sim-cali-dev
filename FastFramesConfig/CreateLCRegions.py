@@ -31,7 +31,7 @@ class Region:
     
 # This dictionary contains the mapping between the name of the region and the variable used to indicate the number of b-tags.
 # Like: {'2bTWP65' : 'Muon_pass_2bT_WP65_NOSYS'}
-WPs = ['WP65','WP70','WP77','WP85','WP90']+['PCBTWP65','PCBTWP70','PCBTWP77','PCBTWP85','PCBTWP90','PCBTWP100']
+WPs = ['PCBTWP65','PCBTWP70','PCBTWP77','PCBTWP85','PCBTWP90','PCBTWP100']
 recoAlgos = ['KLF','HyPER']
 
 numberOfBTagsDictionary={} # For inclusive calibration

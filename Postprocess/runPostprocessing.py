@@ -30,7 +30,7 @@ def MergeFiles():
 # Job 2
 def ProduceFlavourFractions():
     import os
-    os.chdir('/home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame/Postprocess/PostprocessingCpp')
+    os.chdir('PostprocessingCpp')
     from ROOT import gROOT
     gROOT.ProcessLine(".L Postprocessing.cpp+")
     gROOT.ProcessLine(".x RunFlavourFractions.cpp")
