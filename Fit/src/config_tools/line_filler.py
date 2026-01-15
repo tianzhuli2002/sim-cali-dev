@@ -2,6 +2,7 @@ from messages import fail
 import config_tools.samples_utils as samples_utils
 import config_tools.effmc_utils as effmc_utils
 import itertools
+import re
 
 
 def fill_job_block(jobdict, args, wp="90"):
@@ -17,12 +18,31 @@ def fill_job_block(jobdict, args, wp="90"):
             job_block["Job"] = job_block["Job"] + "_Asimov"
         elif args.fitherwig is True:
             job_block["Job"] = job_block["Job"] + "_altMC"
+        
         # POI must always be define so picking a safe one
-        loosest_wp = args.working_points["wp"][0]
-        jetpt = args.jet_pt
-        pt1 = str(jetpt["pt1"][0])
-        pt2 = str(jetpt["pt1"][1])
-        job_block["POI"] = f"SFb_pcbt{loosest_wp}_{pt1}_{pt2}"
+        # loosest_wp = args.working_points["wp"][0]
+        # jetpt = args.jet_pt
+        # pt1 = str(jetpt["pt1"][0])
+        # pt2 = str(jetpt["pt1"][1])
+        # job_block["POI"] = f"SFb_pcbt{loosest_wp}_{pt1}_{pt2},SFl_pcbt{loosest_wp}_{pt1}_{pt2},SFc_pcbt{loosest_wp}_{pt1}_{pt2}"
+        
+        wps = args.working_points["wp"]
+
+        # collect jet_pt entries like pt1, pt2, pt3, ... and sort by the number
+        pt_items = []
+        for k, v in args.jet_pt.items():
+            m = re.fullmatch(r"pt(\d+)", k)
+            pt_items.append((int(m.group(1)), v[0], v[1]))
+
+        pt_items.sort(key=lambda x: x[0])  # sort by pt index
+
+        job_block["POI"] = ",".join(
+            f"SF{flav}_pcbt{wp}_{pt_low}_{pt_high}"
+            for wp in wps
+            for _, pt_low, pt_high in pt_items
+            for flav in ("b", "l", "c")
+        )
+        job_block["RankingPOIName"] = job_block["POI"]
     # otherwise we run one fit for each wp
     else:
         job_block["Job"] = fill_line(jobdict["Job"], args, wp)
@@ -38,8 +58,28 @@ def fill_job_block(jobdict, args, wp="90"):
 
 def fill_fit_block(fitdict, args):
     """read the fit block settings and write to final config"""
-    return fitdict
+    fit_block = fitdict.copy()
 
+    wps = args.working_points["wp"]
+
+    # collect jet_pt entries like pt1, pt2, pt3, ... and sort by the number
+    pt_items = []
+    for k, v in args.jet_pt.items():
+        m = re.fullmatch(r"pt(\d+)", k)
+        pt_items.append((int(m.group(1)), v[0], v[1]))
+
+    pt_items.sort(key=lambda x: x[0])  # sort by pt index
+
+    fit_block["doLHscan"] = ",".join(["Norm."] +
+        [
+            f"SF{flav}_pcbt{wp}_{pt_low}_{pt_high}"
+            for wp in wps
+            for _, pt_low, pt_high in pt_items
+            for flav in ("b", "l", "c")
+        ]
+    )
+
+    return fit_block
 
 def fill_region_block(dict_list, args):
     """read the region block settings
@@ -485,7 +525,7 @@ def get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi, option=1):
         AntiSF_PCBT = "(" + AntiSF_PCBT + ")*(" + AntiSF_PCBT + ")"
     AntiSF_PCBT += ":"
     for wp in wps:
-        ranges = f"SF{jet_flavour}_pcbt{wp}_{bin_lo}_{bin_hi}[1,0.5,2],"
+        ranges = f"SF{jet_flavour}_pcbt{wp}_{bin_lo}_{bin_hi}[1,0.1,3],"
         AntiSF_PCBT += ranges
     AntiSF_PCBT = AntiSF_PCBT[:-1]
     return AntiSF_PCBT

@@ -28,10 +28,10 @@ int RunPtSplit(bool writeToNewFile){
        "ttbar_allhad.root", "ttbar_dilep_herwig_2023.root", "diboson_hadZ_2018.root", "Zee_2_jets_2022.root", "ttbar_allhad_2022.root", "Z_nunu_2016.root", "Zmumu_2_jets_2022.root", "ttbar_nonallhad_2016.root", "diboson_lep_2022.root", "Wmunu_3_jets_2017.root", "ttbar_dilep_herwig_2016.root", "Zmumu_2_jets_2017.root", "Zee_2_jets_2017.root", "ttbar_allhad_2017.root", "Z_nunu_2023.root", "ttbar_nonallhad_herwig_run2.root", "ttbar_nonallhad_herwig_run3.root"};
 
     for (const auto& rootFileName : rootFilesNames){
-        process.splitByPt(rootFileName, "jet_bLep_KLF_SV_mass_vs_jet_bLep_KLF_pt", {20, 40, 60, 140, 400}, writeToNewFile);
-        process.splitByPt(rootFileName, "average_SV_mass_Wjets_KLF_vs_jet_W1_KLF_pt_vs_jet_W2_KLF_pt", {20, 40, 60, 140, 400}, writeToNewFile);
-        process.splitByPt(rootFileName, "jet_bLep_HyPER_SV_mass_vs_jet_bLep_HyPER_pt", {20, 40, 60, 140, 400}, writeToNewFile);
-        process.splitByPt(rootFileName, "average_SV_mass_Wjets_HyPER_vs_jet_W1_HyPER_pt_vs_jet_W2_HyPER_pt", {20, 40, 60, 140, 400}, writeToNewFile);   
+        process.splitByPt(rootFileName, "jet_bLep_KLF_SV_mass_vs_jet_bLep_KLF_pt", {20, 60, 400}, writeToNewFile);
+        process.splitByPt(rootFileName, "average_SV_mass_Wjets_KLF_vs_jet_W1_KLF_pt_vs_jet_W2_KLF_pt", {20, 60, 400}, writeToNewFile);
+        process.splitByPt(rootFileName, "jet_bLep_HyPER_SV_mass_vs_jet_bLep_HyPER_pt", {20, 60, 400}, writeToNewFile);
+        process.splitByPt(rootFileName, "average_SV_mass_Wjets_HyPER_vs_jet_W1_HyPER_pt_vs_jet_W2_HyPER_pt", {20, 60, 400}, writeToNewFile);   
     }
     
     std::cout<< "Finished!" << std::endl; 

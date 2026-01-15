@@ -2,7 +2,7 @@ JobBlock:
   - Job: "SIM_CAL_GN2v01{WP}"
     CmeLabel: "13 TeV"
     LumiLabel: "140 fb^{-1}"
-    POI: SFb_20_30
+    POI: SF
     ReadFrom: HIST
     HistoPath: "{input_dir}"
     DebugLevel: 1
@@ -34,8 +34,9 @@ FitBlock:
     FitType: SPLUSB
     #FitBlind: TRUE
     FitRegion: CRSR
+    doLHscan: SF
     #UseMinos: all
-    DoNonProfileFit: TRUE
+    # DoNonProfileFit: TRUE
     NumCPU: 16
 
 ##############      
@@ -494,71 +495,71 @@ SamplesBlock:
 NormFactorBlock:
   - NormFactor: "SFb"
     Nominal: 1
-    Min: 0.5
-    Max: 2
+    Min: 0.1
+    Max: 3.0
     Samples: [b_jets_pass,clenh_2B_lb,clenh_2B_bl,clenh_2B_cb,clenh_2B_bc,clenh_1B_bxb,clenh_1B_bxc,clenh_1B_bbx,clenh_1B_cbx,clenh_1B_bxl,clenh_1B_lbx,clenh_2B_bb]
   - NormFactor: "SquaredSFb"
     Nominal: 1
-    Min: 0.25
-    Max: 4
-    Expression: "SFb*SFb: SFb[1,0.5,2]"
+    Min: 0.01
+    Max: 9.0
+    Expression: "SFb*SFb: SFb[1,0.1,3.0]"
     Samples: [clenh_2B_bb]
   - NormFactor: "AntiSFb"
     Nominal: 1
-    Min: 0.5
-    Max: 2
-    Expression: "(1-{EFFMCB}*SFb)/(1-{EFFMCB}):SFb[1,0.5,2]"
+    Min: 0.1
+    Max: 3.0
+    Expression: "(1-{EFFMCB}*SFb)/(1-{EFFMCB}):SFb[1,0.1,3.0]"
     Samples: [b_jets_fail,clenh_1B_bxb,clenh_1B_bcx,clenh_1B_bbx,clenh_1B_cxb,clenh_1B_blx,clenh_1B_lxb,clenh_0B_bb]
   - NormFactor: "SquaredAntiSFb"
     Nominal: 1
-    Min: 0.25
-    Max: 4
-    Expression: "((1-{EFFMCB}*SFb)/(1-{EFFMCB}))*((1-{EFFMCB}*SFb)/(1-{EFFMCB})):SFb[1,0.5,2]"
+    Min: 0.01
+    Max: 9.0
+    Expression: "((1-{EFFMCB}*SFb)/(1-{EFFMCB}))*((1-{EFFMCB}*SFb)/(1-{EFFMCB})):SFb[1,0.1,3.0]"
     Samples: [clenh_0B_bb]
   - NormFactor: "SFc"
     Nominal: 1
-    Min: 0.5
-    Max: 2
+    Min: 0.1
+    Max: 3.0
     Samples: [c_jets_pass,clenh_2B_lc,clenh_2B_cl,clenh_2B_bc,clenh_2B_cb,clenh_1B_cxb,clenh_1B_cxc,clenh_1B_bcx,clenh_1B_ccx,clenh_1B_cxl,clenh_1B_lcx,clenh_2B_cc]
   - NormFactor: "SquaredSFc"
     Nominal: 1
-    Min: 0.25
-    Max: 4
-    Expression: "SFc*SFc: SFc[1,0.5,2]"
+    Min: 0.01
+    Max: 9.0
+    Expression: "SFc*SFc: SFc[1,0.1,3.0]"
     Samples: [clenh_2B_cc]
   - NormFactor: "AntiSFc"
     Nominal: 1
-    Min: 0.5
-    Max: 2
-    Expression: "(1-{EFFMCC}*SFc)/(1-{EFFMCC}):SFc[1,0.5,2]"
+    Min: 0.1
+    Max: 3.0
+    Expression: "(1-{EFFMCC}*SFc)/(1-{EFFMCC}):SFc[1,0.1,3.0]"
     Samples: [c_jets_fail,clenh_1B_cbx,clenh_1B_cxc,clenh_1B_bxc,clenh_1B_ccx,clenh_1B_clx,clenh_1B_lxc,clenh_0B_cc]
   - NormFactor: "SquaredAntiSFc"
     Nominal: 1
-    Min: 0.25
-    Max: 4
-    Expression: "((1-{EFFMCC}*SFc)/(1-{EFFMCC}))*((1-{EFFMCC}*SFc)/(1-{EFFMCC})):SFc[1,0.25,4]"
+    Min: 0.01
+    Max: 9.0
+    Expression: "((1-{EFFMCC}*SFc)/(1-{EFFMCC}))*((1-{EFFMCC}*SFc)/(1-{EFFMCC})):SFc[1,0.01,9.0]"
     Samples: [clenh_0B_cc]
   - NormFactor: "SFl"
     Nominal: 1
-    Min: 0.5
-    Max: 2
+    Min: 0.1
+    Max: 3.0
     Samples: [light_jets_pass,clenh_2B_lb,clenh_2B_bl,clenh_2B_lc,clenh_2B_cl,clenh_1B_lxb,clenh_1B_lxc,clenh_1B_blx,clenh_1B_clx,clenh_1B_lxl,clenh_1B_llx,clenh_2B_ll]
   - NormFactor: "SquaredSFl"
     Nominal: 1
-    Min: 0.25
-    Max: 4
-    Expression: "SFl*SFl: SFl[1,0.5,2]"
+    Min: 0.01
+    Max: 9.0
+    Expression: "SFl*SFl: SFl[1,0.1,3.0]"
     Samples: [clenh_2B_ll]
   - NormFactor: "AntiSFl"
     Nominal: 1
-    Min: 0.5
-    Max: 2
-    Expression: "(1-{EFFMCL}*SFl)/(1-{EFFMCL}):SFl[1,0.5,2]"
+    Min: 0.1
+    Max: 3.0
+    Expression: "(1-{EFFMCL}*SFl)/(1-{EFFMCL}):SFl[1,0.1,3.0]"
     Samples: [light_jets_fail,clenh_1B_lbx,clenh_1B_lcx,clenh_1B_bxl,clenh_1B_cxl,clenh_1B_lxl,clenh_1B_llx,clenh_0B_ll]
   - NormFactor: "SquaredAntiSFl"
     Nominal: 1
-    Min: 0.25
-    Max: 4
-    Expression: "((1-{EFFMCL}*SFl)/(1-{EFFMCL}))*((1-{EFFMCL}*SFl)/(1-{EFFMCL})):SFl[1,0.5,2]"
+    Min: 0.01
+    Max: 9.0
+    Expression: "((1-{EFFMCL}*SFl)/(1-{EFFMCL}))*((1-{EFFMCL}*SFl)/(1-{EFFMCL})):SFl[1,0.1,3.0]"
     Samples: [clenh_0B_ll]
  
