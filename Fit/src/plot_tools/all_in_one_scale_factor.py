@@ -245,6 +245,7 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
     )
     effMC = get_effMC_values(WP, flav, args, jet_pt_bins)
     if args.fitherwig:
+        #TO DO: indicate somewhere that fitHerwig=true leads to the efficiency being computed from Herwig, this is not obvious
         effMC = get_effMC_H7_values(WP, flav, args, jet_pt_bins)
     if args.doEffPlot:
         errSFs = [eff * abs(err / sf) for eff, err, sf in zip(effMC, errSFs, SFs)]
@@ -316,9 +317,11 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
         SFs = SFs - SFs_wp_dic[workp] * effmc_wp_dic[workp]
     SFs = SFs / effMCfail
     errSFs = np.zeros(len(effmc_wp_dic["90"]))
-    for workp in SFs_wp_dic.keys():
-        errSFs = errSFs + np.power(errSFs_wp_dic[workp] / SFs_wp_dic[workp], 2)
-    errSFs = SFs * np.sqrt(errSFs)
+    for wp in SFs_wp_dic.keys():
+        weight = effmc_wp_dic[wp] / effMCfail
+        errSFs += (weight * errSFs_wp_dic[wp])**2
+
+    errSFs = np.sqrt(errSFs)
 
     if args.doEffPlot:
         errSFs = [eff * abs(err / sf) for eff, err, sf in zip(effMCfail, errSFs, SFs)]
@@ -437,7 +440,7 @@ def extract_effMC_PCBT(args, flavour, i, j, jet_pt_bins, wp):
     for a given flavour and pt range"""
     # not sure if I like this as I would like to make sure the effMC is the same as in the fit
     # ideally one should check that the effmc from this method and in the workspace are the same
-    effmc = effmc_utils.get_mc_eff_pt_sim(
+    effmc, _ = effmc_utils.get_mc_eff_pt_sim(
         flavour, args, wp, jet_pt_bins[i], jet_pt_bins[j]
     )
     return float(effmc)

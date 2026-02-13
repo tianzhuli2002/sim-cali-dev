@@ -8,13 +8,12 @@ JobBlock:
     DebugLevel: 1
     SystControlPlots: TRUE
     UseGammaPulls: TRUE
-    Label: "GN2v01 {WP}% OP"
-    MCstatThreshold: 0.0
+    Label: NONE
     SystErrorBars: TRUE
     RatioYmax: 1.20
     RatioYmin: 0.80
     HistoChecks: NOCRASH
-    SuppressNegativeBinWarnings: TRUE
+    SuppressNegativeBinWarnings: FALSE
     SystCategoryTables: TRUE
     RankingMaxNP: 20
     RankingPOIName: SF
@@ -27,6 +26,7 @@ JobBlock:
     LegendNColumns: 1
     WorkspaceCreationType: FORFIT
     SplitHistoFiles: TRUE
+    # MCstatThreshold: NONE
     # ProducePerRegionWS: TRUE
 
 FitBlock: 

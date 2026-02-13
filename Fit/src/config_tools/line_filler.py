@@ -488,8 +488,8 @@ def fill_normfa_block_pcbt(dict_list, args):
 
     overall_norm = {
         "NormFactor": "Norm.",
-        "Min": 0.9,
-        "Max": 1.1,
+        "Min": 0.8,
+        "Max": 1.2,
         "Nominal": 1,
         "Samples": "*",
     }
@@ -513,9 +513,8 @@ def get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi, option=1):
             + "})"
         )
         subtracted_terms = fill_line(subtracted_terms, args, wp, bin_lo, bin_hi)
-        effmc_i = float(
-            effmc_utils.get_mc_eff_pt_sim(jet_flavour, args, wp, bin_lo, bin_hi)
-        )
+        effmc_i, _ = effmc_utils.get_mc_eff_pt_sim(jet_flavour, args, wp, bin_lo, bin_hi)
+        effmc_i = float(effmc_i)
         anti_eff = anti_eff - effmc_i
         AntiSF_PCBT += subtracted_terms
     anti_eff = f"{anti_eff:.4f}"
@@ -525,7 +524,7 @@ def get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi, option=1):
         AntiSF_PCBT = "(" + AntiSF_PCBT + ")*(" + AntiSF_PCBT + ")"
     AntiSF_PCBT += ":"
     for wp in wps:
-        ranges = f"SF{jet_flavour}_pcbt{wp}_{bin_lo}_{bin_hi}[1,0.1,3],"
+        ranges = f"SF{jet_flavour}_pcbt{wp}_{bin_lo}_{bin_hi}[1,0.1,3.0],"
         AntiSF_PCBT += ranges
     AntiSF_PCBT = AntiSF_PCBT[:-1]
     return AntiSF_PCBT
@@ -632,8 +631,8 @@ def fill_normfa_block(dict_list, args, wp):
 
     overall_norm = {
         "NormFactor": "Norm.",
-        "Min": 0.9,
-        "Max": 1.1,
+        "Min": 0.8,
+        "Max": 1.2,
         "Nominal": 1,
         "Samples": "*",
     }
@@ -926,22 +925,25 @@ def fill_line(line, args, wp=90, bin_lo=-99, bin_hi=-99):
         line = line.replace("{fit_dir}", args.fit_dir)
     if "{EFFMCB}" in line:
         if args.split is True:
+            effmc, _ = effmc_utils.get_mc_eff_pt_sim("b", args, wp, bin_lo, bin_hi)
             line = line.replace(
-                "{EFFMCB}", effmc_utils.get_mc_eff_pt_sim("b", args, wp, bin_lo, bin_hi)
+                "{EFFMCB}", effmc
             )
         else:
             line = line.replace("{EFFMCB}", effmc_utils.get_mc_eff_sim("b", args, wp))
     if "{EFFMCC}" in line:
         if args.split is True:
+            effmc, _ = effmc_utils.get_mc_eff_pt_sim("c", args, wp, bin_lo, bin_hi)
             line = line.replace(
-                "{EFFMCC}", effmc_utils.get_mc_eff_pt_sim("c", args, wp, bin_lo, bin_hi)
+                "{EFFMCC}", effmc
             )
         else:
             line = line.replace("{EFFMCC}", effmc_utils.get_mc_eff_sim("c", args, wp))
     if "{EFFMCL}" in line:
         if args.split is True:
+            effmc, _ = effmc_utils.get_mc_eff_pt_sim("l", args, wp, bin_lo, bin_hi)
             line = line.replace(
-                "{EFFMCL}", effmc_utils.get_mc_eff_pt_sim("l", args, wp, bin_lo, bin_hi)
+                "{EFFMCL}", effmc
             )
         else:
             line = line.replace("{EFFMCL}", effmc_utils.get_mc_eff_sim("l", args, wp))

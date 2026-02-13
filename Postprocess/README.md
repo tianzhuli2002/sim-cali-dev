@@ -24,7 +24,7 @@ As mentioned above, we organised this project into three pieces:
 Running 
 
 ```
-python3 runPostprocessing --help
+python3 runPostprocessing.py --help
 ```
 
 will give you the following description:
@@ -42,7 +42,7 @@ options:
 If you pass the `--print-jobs` flag the script will give you a list of available jobs:
 
 ```
-python3 runPostprocessing --print-jobs
+python3 runPostprocessing.py --print-jobs
 
 The list of possible jobs to run are:
 1. Merge output files.
@@ -56,14 +56,14 @@ The list of possible jobs to run are:
 it will also warn you about which jobs need input parameters. To run certain jobs from the list just pass the jobs numbers separated by commas:
 
 ```
-python3 runPostprocessing --jobs 1,2
+python3 runPostprocessing.py --jobs 1,2
 ```
 
 when parameters are need you should pass them separated by hyphens (`-`) to the job number, like:
 
 
 ```
-python3 runPostprocessing --jobs 1,2,3-true,4-/your/fav/path
+python3 runPostprocessing.py --jobs 1,2,3-true,4-/your/fav/path
 ```
 
 - `Postprocessing.cpp` : This script contains the tools to:

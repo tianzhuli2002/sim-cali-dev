@@ -1,4 +1,5 @@
 import ROOT as root
+import ctypes
 import config_tools.samples_utils as samples_utils
 
 
@@ -43,7 +44,7 @@ def get_mc_eff_pt(flavour, which_jet, args, wp, bin_lo, bin_hi):
     return f"{pass_events / total_events :.4f}"
 
 
-def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg=""):
+def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, isHerwig=False, reco_alg=""):
     """computes MC pt-efficiency for different flavours
     considering both b-enhanced and c/l-enhanced regions"""
     if reco_alg == "":
@@ -52,20 +53,15 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg=""):
     mc_samples = [
         i + ".root"
         for i in samples_utils.extract_MC_samples(
-            args.samples, args.split, args.isRun2
+            args.samples, args.split, args.isRun2, isHerwig
         ).split(",")
     ]
 
-    # if args.fitherwig:
-    #    base_name = "ttbar_herwig"
-    #    if args.isRun2:
-    #        base_name = base_name+"_run2.root"
-    #    else:
-    #        base_name = base_name+"_run3.root"
-    #    mc_samples = [base_name]
-
     pass_events = 0
     total_events = 0
+
+    var_pass = 0
+    var_tot = 0
 
     for sample_name in mc_samples:
 
@@ -96,21 +92,35 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg=""):
 
         tot_hist.Add(fail_hist)
 
-        pass_events += pass_hist.Integral(
-            pass_hist.FindBin(bin_lo), pass_hist.FindBin(bin_hi)
+        errP = ctypes.c_double(0.0)
+        errT = ctypes.c_double(0.0)
+
+        pass_events += pass_hist.IntegralAndError(
+            pass_hist.FindBin(bin_lo), pass_hist.FindBin(bin_hi), errP
         )
 
-        total_events += tot_hist.Integral(
-            tot_hist.FindBin(bin_lo), tot_hist.FindBin(bin_hi)
+        total_events += tot_hist.IntegralAndError(
+            tot_hist.FindBin(bin_lo), tot_hist.FindBin(bin_hi), errT
         )
 
-        print("debug5")
+        var_pass += errP.value**2
+        var_tot += errT.value**2
+
         print(f"pass_events: {pass_events}")
         print(f"total_events: {total_events}")
+    
+    # stddev_eff = ((var_pass / (pass_events**2)) + (pass_events**2 * var_tot / (total_events**4)) - (2 * pass_events * var_pass / (total_events**3)))**0.5
+    eff = pass_events / total_events
+    stddev_eff = (eff*(1-eff)*var_tot / (total_events**2))**0.5
+
     print("final values")
     print(f"pass_events: {pass_events}")
+    print(f"std_dev_pass: {var_pass**0.5 :.4f}")
     print(f"total_events: {total_events}")
-    return f"{pass_events / total_events :.4f}"
+    print(f"std_dev_total: {var_tot**0.5 :.4f}")
+    print(f"stddev_eff: {stddev_eff :.4f}")
+    print(f"efficiency: {eff :.4f} ± {stddev_eff :.4f}")
+    return f"{eff :.4f}", f"{stddev_eff :.4f}"
 
 
 def get_mc_eff(flavour, which_jet, args, wp):

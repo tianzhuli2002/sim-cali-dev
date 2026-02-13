@@ -1,9 +1,12 @@
-def extract_MC_samples(samples, split, is_run2):
+def extract_MC_samples(samples, split, is_run2, isHerwig=False):
     """extracts the MC samples from the list of samples"""
     mc_samples = []
     samples = samples.split(",")
+
+    herwig_samples = {s.replace("_herwig", "") for s in samples if "herwig" in s}
+    
     for sample in samples:
-        if "data" not in sample and "herwig" not in sample:
+        if "data" not in sample and ((isHerwig and ("herwig" in sample or sample not in herwig_samples)) or (not isHerwig and "herwig" not in sample)):
             if is_run2:
                 sample = f"{sample}_run2"
             else:

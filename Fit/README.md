@@ -61,20 +61,10 @@ The different settings are grouped into four categories depending on their forma
 |pt7 | [100, 1000] |
 
 ## Create the workspace and histograms
-The code will crash if you do not create the workspace for each region individually.
-Run
-```bash
-bash create_all_workspaces.sh
-```
 
-Dont forget to create the histograms too:
+Create the histograms and workspace:
 ``` bash
-trex-fitter h $yourFitConfig.config 
-```
-
-Then merge the workspaces with
-```bash
-root merge_ws_regions.cpp'()'
+trex-fitter hw $yourFitConfig.config 
 ```
 
 ## Run fit
@@ -86,7 +76,7 @@ trex-fitter f $yourFitConfig.config
 
 You just calibrated GN2. Well done!
 
-## Run Inclusive fit
+## Run Inclusive fit (Not supported anymore)
 If you want to run the fit inclusively in pt set
 ```python
 split = false
@@ -100,6 +90,11 @@ I know this is ugly but did not have time to do better, sorry VV
 ## To produce SF and eff plot run
 ```bash
 plotsf --settings settings.ini
+```
+
+## To produce alternative MC truth vs fit SFs plot
+```bash
+plot_altMC_comp --settings settings.ini
 ```
 
 ## To compare HyPER and KLF uncertainties
