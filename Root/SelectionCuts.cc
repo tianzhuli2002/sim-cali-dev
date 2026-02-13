@@ -1,18 +1,6 @@
-#pragma once
-#include<vector>
-
-// This function is used to print the elements of a vector, it is used for debugging
-template <typename T>
-void printVector(const std::vector<T>& vec, std::string name = ""){
-    std::cout<< std::endl;
-    std::cout<< "Vector "<< name <<" size = " << vec.size() << std::endl;
-    std::cout<< "Elements = ";
-    for (const auto& element : vec){
-        std::cout << element << " ";
-    }
-    std::cout<< std::endl;
-}
-
+#include "Calibrator/SelectionCuts.h"
+#include "ROOT/RVec.hxx"
+using TLV = ROOT::Math::PtEtaPhiEVector;
 
 // This functions are used frequently in the selection cuts
 namespace CommonCuts {
@@ -20,16 +8,6 @@ namespace CommonCuts {
         bool dummy2 = dummy;
         dummy2=true;
         return dummy2;
-    }
-
-    // Functions to check if a certain variable is equal/greater to a cut value (T)
-    template <typename T, int cut>
-    bool isEqual(T variable){
-        return variable == cut;
-    }
-    template <typename T, int cut>
-    bool isGreater(T variable){
-        return variable > cut;
     }
 
     // Function to see if certain vector variable is greater than a value.
@@ -73,29 +51,11 @@ namespace CommonCuts {
         return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],40);
     }
 
-    // Pass a certain KLFitter score
+    // Pass a certain KLFitterScore
     bool klfitterLH(const std::vector<float>& klfitterLH){
         if (klfitterLH.size()==0) return false;
         return CommonCuts::greaterThan(klfitterLH,0,-53);
     }
-
-    // Pass a certain HyPER classification score
-    bool hyperScore(const float hyperScore){ return hyperScore > 0.0025;}
-
-    // Only fully matched ttbar events
-    bool fullyMatched(Int_t truth_down_index, Int_t truth_up_index, Int_t truth_bhad_index, Int_t truth_blep_index, bool isTtbarSL){
-
-        // if(isTtbarSL) { //TO DO: find a way to make this only for ttbar SL events
-            bool have_down = (truth_down_index > -1);
-            bool have_up   = (truth_up_index > -1);
-            bool have_bhad = (truth_bhad_index > -1);
-            bool have_blep = (truth_blep_index > -1);
-
-            return (have_down && have_up && have_bhad && have_blep);
-        // }else{
-        //     return true;
-        // }
-    } 
 }
 
 
@@ -199,4 +159,57 @@ namespace MuonSelection {
         return jetFlavour1 == 5 && jetFlavour2 == 5;
     }
 }
+#include "ROOT/RVec.hxx"
+using TLV = ROOT::Math::PtEtaPhiEVector;
 
+namespace ZllSelection{
+
+       // Basic selection with number of good objects, triggers and correct ntuple branch.
+    bool basic(const char& nTupleFlag, int numberOfLeptons, int numberOfJets,bool triggered, bool triggerMatched){
+        return nTupleFlag && numberOfLeptons == 2 && triggered && triggerMatched && numberOfJets >= 1;
+    }
+
+    bool dileptonMass(const ROOT::VecOps::RVec<TLV>& sorted_elTLV,
+                  const ROOT::VecOps::RVec<TLV>& sorted_muTLV)
+{
+    float mll = -1.0;
+
+    if (sorted_elTLV.size() >= 2) {
+        TLV Z = sorted_elTLV[0] + sorted_elTLV[1];
+        mll = Z.M();   // GeV
+    }
+    else if (sorted_muTLV.size() >= 2) {
+        TLV Z = sorted_muTLV[0] + sorted_muTLV[1];
+        mll = Z.M();   // GeV
+    }
+    else {
+        return false;
+    }
+
+    return (mll > 81000.0 && mll < 101000.0);
+}
+
+
+    bool Zpt(const ROOT::VecOps::RVec<TLV>& sorted_elTLV,
+         const ROOT::VecOps::RVec<TLV>& sorted_muTLV)
+{
+    float zpt = -1.0;
+
+    if (sorted_elTLV.size() >= 2) {
+        TLV Z = sorted_elTLV[0] + sorted_elTLV[1];
+        zpt = Z.Pt();   // GeV
+    }
+    else if (sorted_muTLV.size() >= 2) {
+        TLV Z = sorted_muTLV[0] + sorted_muTLV[1];
+        zpt = Z.Pt();   // GeV
+    }
+    else {
+        return false;
+    }
+
+    return zpt > 50000.0;
+}
+
+
+
+}

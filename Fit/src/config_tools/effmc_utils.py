@@ -44,18 +44,116 @@ def get_mc_eff_pt(flavour, which_jet, args, wp, bin_lo, bin_hi):
     return f"{pass_events / total_events :.4f}"
 
 
-def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, isHerwig=False, reco_alg=""):
+# def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg=""):
+#     """computes MC pt-efficiency for different flavours
+#     considering both b-enhanced and c/l-enhanced regions"""
+#     if reco_alg == "":
+#         reco_alg = args.reco_alg
+
+#     mc_samples = [
+#         i + ".root"
+#         for i in samples_utils.extract_MC_samples(
+#             args.samples, args.split, args.isRun2
+#         ).split(",")
+#     ]
+
+#     # if args.fitherwig:
+#     #    base_name = "ttbar_herwig"
+#     #    if args.isRun2:
+#     #        base_name = base_name+"_run2.root"
+#     #    else:
+#     #        base_name = base_name+"_run3.root"
+#     #    mc_samples = [base_name]
+
+#     pass_events = 0
+#     total_events = 0
+
+#     for sample_name in mc_samples:
+
+#         mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
+#         print("===Debug===",mc_file.GetName())
+#         if "Zll" not in sample_name:
+#             region_prefix = f"bLep_{reco_alg}_pt_Electron_basic_final_{reco_alg}_B"
+#             pass_hist_b, fail_hist_b = get_pass_fail_histos(
+#                 region_prefix, mc_file, args, wp, flavour
+#             )
+#             region_prefix = f"W1_{reco_alg}_pt_Muon_basic_final_{reco_alg}_B"
+#             pass_hist_cl1, fail_hist_cl1 = get_pass_fail_histos(
+#                 region_prefix, mc_file, args, wp, flavour
+#             )
+#             region_prefix = f"W2_{reco_alg}_pt_Muon_basic_final_{reco_alg}_B"
+#             pass_hist_cl2, fail_hist_cl2 = get_pass_fail_histos(
+#                 region_prefix, mc_file, args, wp, flavour
+#             )
+#             pass_hist = pass_hist_b.Clone()
+#             pass_hist.Add(pass_hist_cl1)
+#             pass_hist.Add(pass_hist_cl2)
+
+#             fail_hist = fail_hist_b.Clone()
+#             fail_hist.Add(fail_hist_cl1)
+#             fail_hist.Add(fail_hist_cl2)
+#         else:
+#             region_prefix = f"Zll_pt_basic_final"
+#             pass_hist_zll, fail_hist_zll = get_pass_fail_histos(
+#                 region_prefix, mc_file, args, wp, flavour
+#             )
+            
+#             pass_hist = pass_hist_zll.Clone()
+#             fail_hist = fail_hist_zll.Clone()
+            
+
+#         tot_hist = pass_hist.Clone()
+
+#         tot_hist.Add(fail_hist)
+
+#         pass_events += pass_hist.Integral(
+#             pass_hist.FindBin(bin_lo), pass_hist.FindBin(bin_hi)
+#         )
+
+#         total_events += tot_hist.Integral(
+#             tot_hist.FindBin(bin_lo), tot_hist.FindBin(bin_hi)
+#         )
+
+#         print("debug5")
+#         print(f"pass_events: {pass_events}")
+#         print(f"total_events: {total_events}")
+#     print("final values")
+#     print(f"pass_events: {pass_events}")
+#     print(f"total_events: {total_events}")
+#     return f"{pass_events / total_events :.4f}"
+
+
+
+def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg=""):
     """computes MC pt-efficiency for different flavours
     considering both b-enhanced and c/l-enhanced regions"""
     if reco_alg == "":
         reco_alg = args.reco_alg
 
-    mc_samples = [
-        i + ".root"
-        for i in samples_utils.extract_MC_samples(
-            args.samples, args.split, args.isRun2, isHerwig
-        ).split(",")
-    ]
+    # mc_samples = [
+    #     i + ".root"
+    #     for i in samples_utils.extract_MC_samples(
+    #         args.samples, args.split, args.isRun2
+    #     ).split(",")
+    # ]
+    mc_list = []
+
+    mc_non_zll = samples_utils.extract_MC_samples(
+        args.samples, args.split, args.isRun2
+    )
+    mc_zll = samples_utils.extract_MC_Zll_samples(
+        args.samples, args.split, args.isRun2
+    )
+
+    if mc_non_zll:
+        mc_list += mc_non_zll.split(",")
+    if mc_zll:
+        mc_list += mc_zll.split(",")
+
+    if not mc_list:
+        raise RuntimeError("No MC samples resolved")
+
+    mc_samples = [s + ".root" for s in mc_list]
 
     pass_events = 0
     total_events = 0
@@ -64,32 +162,41 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, isHerwig=False, reco_al
     var_tot = 0
 
     for sample_name in mc_samples:
-
         mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
 
-        region_prefix = f"bLep_{reco_alg}_pt_Electron_basic_final_{reco_alg}_B"
-        pass_hist_b, fail_hist_b = get_pass_fail_histos(
-            region_prefix, mc_file, args, wp, flavour
-        )
-        region_prefix = f"W1_{reco_alg}_pt_Muon_basic_final_{reco_alg}_B"
-        pass_hist_cl1, fail_hist_cl1 = get_pass_fail_histos(
-            region_prefix, mc_file, args, wp, flavour
-        )
-        region_prefix = f"W2_{reco_alg}_pt_Muon_basic_final_{reco_alg}_B"
-        pass_hist_cl2, fail_hist_cl2 = get_pass_fail_histos(
-            region_prefix, mc_file, args, wp, flavour
-        )
+        if "Zll" not in sample_name:
+            region_prefix = f"bLep_{reco_alg}_pt_Electron_basic_final_{reco_alg}_B"
+            pass_hist_b, fail_hist_b = get_pass_fail_histos(
+                region_prefix, mc_file, args, wp, flavour
+            )
 
-        pass_hist = pass_hist_b.Clone()
-        pass_hist.Add(pass_hist_cl1)
-        pass_hist.Add(pass_hist_cl2)
+            region_prefix = f"W1_{reco_alg}_pt_Muon_basic_final_{reco_alg}_B"
+            pass_hist_cl1, fail_hist_cl1 = get_pass_fail_histos(
+                region_prefix, mc_file, args, wp, flavour
+            )
 
-        fail_hist = fail_hist_b.Clone()
-        fail_hist.Add(fail_hist_cl1)
-        fail_hist.Add(fail_hist_cl2)
+            region_prefix = f"W2_{reco_alg}_pt_Muon_basic_final_{reco_alg}_B"
+            pass_hist_cl2, fail_hist_cl2 = get_pass_fail_histos(
+                region_prefix, mc_file, args, wp, flavour
+            )
+
+            pass_hist = pass_hist_b.Clone()
+            pass_hist.Add(pass_hist_cl1)
+            pass_hist.Add(pass_hist_cl2)
+
+            fail_hist = fail_hist_b.Clone()
+            fail_hist.Add(fail_hist_cl1)
+            fail_hist.Add(fail_hist_cl2)
+        else:
+            region_prefix = "pt_Zll_basic_final"
+            pass_hist_zll, fail_hist_zll = get_pass_fail_histos(
+                region_prefix, mc_file, args, wp, flavour
+            )
+
+            pass_hist = pass_hist_zll.Clone()
+            fail_hist = fail_hist_zll.Clone()
 
         tot_hist = pass_hist.Clone()
-
         tot_hist.Add(fail_hist)
 
         errP = ctypes.c_double(0.0)
@@ -121,6 +228,8 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, isHerwig=False, reco_al
     print(f"stddev_eff: {stddev_eff :.4f}")
     print(f"efficiency: {eff :.4f} ± {stddev_eff :.4f}")
     return f"{eff :.4f}", f"{stddev_eff :.4f}"
+
+
 
 
 def get_mc_eff(flavour, which_jet, args, wp):
@@ -169,7 +278,7 @@ def get_mc_eff_sim(flavour, args, wp):
             args.samples, args.split, args.isRun2
         ).split(",")
     ]
-
+    
     pass_events = 0
     total_events = 0
     for sample_name in mc_samples:
@@ -178,7 +287,7 @@ def get_mc_eff_sim(flavour, args, wp):
         sample_name_eff = sample_name.replace("_splitByPt", "")
 
         mc_file = root.TFile.Open(f"{input_dir_eff}/{sample_name_eff}", "READ")
-
+        
         region_prefix = "topLep_pt_Electron_basic_final_B"
         pass_hist_b, fail_hist_b = get_pass_fail_histos(
             region_prefix, mc_file, args, wp, flavour
@@ -191,6 +300,8 @@ def get_mc_eff_sim(flavour, args, wp):
         pass_hist_cl2, fail_hist_cl2 = get_pass_fail_histos(
             region_prefix, mc_file, args, wp, flavour
         )
+        
+       
 
         pass_hist = pass_hist_b.Clone()
         pass_hist_b.Add(pass_hist_cl1)
@@ -205,6 +316,11 @@ def get_mc_eff_sim(flavour, args, wp):
 
         pass_events += pass_hist.Integral()
         total_events += tot_hist.Integral()
+        
+        region_prefix = "Zll_pt_basic_final"
+        pass_hist_zll, fail_hist_zll = get_pass_fail_histos(
+            region_prefix, mc_file, args, wp, flavour
+        )
     return f"{pass_events / total_events :.4f}"
 
 
@@ -226,9 +342,16 @@ def get_pass_fail_histos(region_prefix, in_file, args, wp, flavour):
         region_dir = "Electron" + region_prefix.split("Electron", 1)[-1]
     elif "Muon" in region_prefix:
         region_dir = "Muon"     + region_prefix.split("Muon", 1)[-1]
+    elif "Zll" in region_prefix:
+        region_dir = "Zll"     + region_prefix.split("Zll", 1)[-1]
 
-    pass_hist_nm = f"NOSYS/{region_dir}_pass{which_wp}{wp}_{flavour}/jet_{region_prefix}_pass{which_wp}{wp}_{flavour}"
-    fail_hist_nm = f"NOSYS/{region_dir}_fail{which_wp}{wp}_{flavour}/jet_{region_prefix}_fail{which_wp}{wp}_{flavour}"
+    if "Electron" in region_prefix or "Muon" in region_prefix:
+        pass_hist_nm = f"NOSYS/{region_dir}_pass{which_wp}{wp}_{flavour}/jet_{region_prefix}_pass{which_wp}{wp}_{flavour}"
+        fail_hist_nm = f"NOSYS/{region_dir}_fail{which_wp}{wp}_{flavour}/jet_{region_prefix}_fail{which_wp}{wp}_{flavour}"
+
+    else: 
+        pass_hist_nm = f"NOSYS/{region_dir}_pass{which_wp}{wp}_{flavour}/jet1_{region_prefix}_pass{which_wp}{wp}_{flavour}"
+        fail_hist_nm = f"NOSYS/{region_dir}_fail{which_wp}{wp}_{flavour}/jet1_{region_prefix}_fail{which_wp}{wp}_{flavour}"
 
     print(f"Getting histograms {pass_hist_nm} and {fail_hist_nm}")
     print(f"from file {in_file.GetName()}")
@@ -237,4 +360,10 @@ def get_pass_fail_histos(region_prefix, in_file, args, wp, flavour):
 
     pass_hist = in_file.Get(pass_hist_nm)
     fail_hist = in_file.Get(fail_hist_nm)
+    
+    if not pass_hist or pass_hist.IsZombie():
+        raise RuntimeError(f"Failed to retrieve pass histogram: {pass_hist_nm}")
+    if not fail_hist or fail_hist.IsZombie():
+        raise RuntimeError(f"Failed to retrieve fail histogram: {fail_hist_nm}")
+    
     return pass_hist, fail_hist

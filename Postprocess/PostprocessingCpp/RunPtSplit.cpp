@@ -4,7 +4,7 @@
 #include <iostream>
 
 int RunPtSplit(bool writeToNewFile){
-    std::string resultsDirectory = "/data/sdellasa/QT_SimCalib/ntuples/postFastFrames";
+    std::string resultsDirectory = "/data/leet/FFTutorial/Simons_hists/postFastFrames";
     Postprocess process{resultsDirectory}; 
     
     VecStr allRootFilesNames = {"ttbar_allhad_run2.root", "Ztautau_1_jets_2017.root", "ttbar_dilep_herwig_run3.root", "diboson_hadZ_2023.root", "ttbar_dilep_herwig_2018.root", "diboson_hadW_2022.root", "ttbar_singlelep_2022.root", "Wmunu_2_jets_2022.root", "ttbar_singlelep_run3.root", "Wenu_1_jets_2023.root", "ttbar_nonallhad_2018.root", "Zee_3_jets_2022.root", "Zmumu_3_jets_2022.root", "Ztautau_1_jets_2022.root", "ttbar_dilep_2022.root", "Z_nunu_2018.root", "diboson_hadW_2017.root", "diboson_hadZ_2016.root", "Wenu_1_jets_2016.root", "Wmunu_2_jets_2017.root", "Zmumu_3_jets_2017.root",

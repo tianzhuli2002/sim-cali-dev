@@ -75,6 +75,7 @@ def CheckOutputs(pathToResults):
     import os
     from PostprocessingPython import checkOuputs
     checkOuputs.main(pathToResults)
+    
 
 def CheckArguments(jobParamsDict,numberExpectedParams):
     if len(jobParamsDict) != numberExpectedParams:

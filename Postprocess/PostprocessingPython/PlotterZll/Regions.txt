@@ -1,0 +1,56 @@
+Region: L_ENHANCED_SV_MASS
+  Type: VALIDATION
+  Label: l-enhanced
+  VariableTitle: "m_{SV} [MeV]"
+  Rebinning: -10,0,500.0,1000.0,1500.0,2000.0,2500.0,3000.0,4000.0,5000.0,6000.0
+  BinWidth: 1
+  LogScale: True
+
+Region: L_ENHANCED_JET1_PT
+  Type: VALIDATION
+  Label: l-enhanced
+  VariableTitle: "Leading Jet p_{T} [GeV]"
+  BinDividers: 2
+  Rebinning: 25,50,75,100,125,150,175,200,225,250,275,300
+  BinWidth: 1
+
+Region: L_ENHANCED_LEP_LEAD_PT
+  Type: VALIDATION
+  Label: l-enhanced
+  VariableTitle: "Leading Lepton p_{T} [GeV]"
+  BinDividers: 2
+  Rebinning: 25,30,40,50,60,75,100,125,150,200
+  BinWidth: 1
+
+Region: L_ENHANCED_LEP_SUBLEAD_PT
+  Type: VALIDATION
+  Label: l-enhanced
+  VariableTitle: "Sub-leading Lepton p_{T} [GeV]"
+  BinDividers: 2
+  Rebinning: 25,30,40,50,60,75,100,125,150,200
+  BinWidth: 1
+
+Region: L_ENHANCED_MET_MET
+  Type: VALIDATION
+  Label: l-enhanced
+  VariableTitle: "MET [GeV]"
+  BinDividers: 2
+  Rebinning: 20000.0,30000.0,40000.0,50000.0,60000.0,70000.0,80000.0,100000.0,125000.0,150000.0,200000.0,300000.0
+  BinWidth: 1000.0
+
+Region: L_ENHANCED_MLL
+  Type: VALIDATION
+  Label: l-enhanced
+  VariableTitle: "m_{ll} [GeV]"
+  BinDividers: 2
+  Rebinning: 80,82,84,86,90,92,94,96,100,102
+  BinWidth: 1
+
+Region: L_ENHANCED_PT_Z
+  Type: VALIDATION
+  Label: l-enhanced
+  VariableTitle: "p_{T}^{Z} [GeV]"
+  BinDividers: 2
+  Rebinning: 50,75,100,125,150,200,225,250,275,300
+  BinWidth: 1
+

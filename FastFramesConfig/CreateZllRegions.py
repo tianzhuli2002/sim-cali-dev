@@ -1,0 +1,142 @@
+# Description: This script creates a YML file with the light/charm-enhanced regions for the analysis
+
+import yaml
+
+# To increase indentation of lists in the YML file
+class MyDumper(yaml.Dumper):
+    def increase_indent(self, flow=False, indentless=False):
+        return super(MyDumper, self).increase_indent(flow, False)
+
+# Define a region object (NO 3D histograms)
+class Region:
+    def __init__(self, name, selectionString, variables_list=[], TwoDHistogramAnchor=None):
+        self.name = name
+        self.selectionString = selectionString
+        self.variables_list = variables_list
+        self.TwoDHistogramAnchor = TwoDHistogramAnchor
+    def toDict(self):
+        outputDic = {
+            'name': self.name,
+            'selection': self.selectionString,
+            'variables': self.variables_list,
+            'histograms_2d': self.TwoDHistogramAnchor
+        }
+        return outputDic
+
+
+# This dictionary contains the mapping between the name of the region and the variable used to indicate the number of b-tags.
+WPs = ['PCBTWP65', 'PCBTWP70', 'PCBTWP77', 'PCBTWP85', 'PCBTWP90', 'PCBTWP100']
+
+def splitByPCBT(regions):
+    resultRegions = []
+
+    for region in regions:
+        for wp in WPs:
+            # pass
+            resultRegions.append(
+                Region(
+                    name=f'{region.name}_pass{wp}',
+                    selectionString=(
+                        region.selectionString
+                        + f' && Zll_jet1_pass_{wp}_NOSYS'
+                    ),
+                    variables_list=region.variables_list,
+                    TwoDHistogramAnchor=region.TwoDHistogramAnchor
+                )
+            )
+
+            # fail
+            resultRegions.append(
+                Region(
+                    name=f'{region.name}_fail{wp}',
+                    selectionString=(
+                        region.selectionString
+                        + f' && !Zll_jet1_pass_{wp}_NOSYS'
+                    ),
+                    variables_list=region.variables_list,
+                    TwoDHistogramAnchor=region.TwoDHistogramAnchor
+                )
+            )
+
+    return resultRegions
+# flavourOfJetDictionary = {}
+
+# flavourOfJetDictionary['l'] = f'Zll_pass_jet1_lFlavour_NOSYS'
+# flavourOfJetDictionary['c'] = f'Zll_pass_jet1_cFlavour_NOSYS'
+# flavourOfJetDictionary['b'] = f'Zll_pass_jet1_bFlavour_NOSYS'
+# Truth-flavour selections for jet 1
+flavourCuts = {
+    'b': 'Zll_pass_jet1_bFlavour_NOSYS',
+    'c': 'Zll_pass_jet1_cFlavour_NOSYS',
+    'l': 'Zll_pass_jet1_lFlavour_NOSYS',
+}
+
+
+def splitByFlavour(regions, flavourCuts):
+    resultRegions = []
+
+    for region in regions:
+        for flav, cut in flavourCuts.items():
+            resultRegions.append(
+                Region(
+                    name=f'{region.name}_{flav}',
+                    selectionString=(
+                        region.selectionString
+                        + f' && {cut}'
+                    ),
+                    variables_list=region.variables_list,
+                    TwoDHistogramAnchor=region.TwoDHistogramAnchor
+                )
+            )
+
+    return resultRegions
+
+if __name__ == '__main__':
+
+    baseRegionList = []
+
+    baseSelectionName = 'Zll_basic_final'
+    baseSelection = (
+        'Zll_pass_basic_NOSYS && '
+        # 'Common_pass_met_NOSYS && '
+        'Zll_pass_dilepton_mass_NOSYS && '
+        'Zll_pass_Zpt_NOSYS && '
+        'nJets_good_NOSYS >= 1 '
+    )
+    
+
+    # Base region: TRExFitter-facing (NO 3D histograms)
+    baseRegion = Region(
+        baseSelectionName,
+        baseSelection,
+        variables_list=['*fit_variables_Zll'],
+        TwoDHistogramAnchor = f'*fit_2d_variables'
+    )
+    
+    baseRegionList.append(baseRegion)
+    # Flavour-only regions directly from the base selection
+    FlavourBaseRegions = splitByFlavour(baseRegionList, flavourCuts)
+
+    PCBTregions = splitByPCBT(baseRegionList)
+    FlavourPCBTregions = splitByFlavour(PCBTregions, flavourCuts)
+
+    # Combine into ONE flat list
+    outputRegions = PCBTregions + FlavourPCBTregions + FlavourBaseRegions #+ baseRegionList
+    #outputRegions = splitByPCBT(baseRegionList)
+
+    with open('ZllRegions.yml', 'w') as file:
+        for region in outputRegions:
+            yaml.dump(
+                [region.toDict()],
+                file,
+                Dumper=MyDumper,
+                sort_keys=False,
+                default_flow_style=False
+            )
+
+    # remove single quotes
+    with open('ZllRegions.yml', 'r') as file:
+        data = file.read().replace("'", "")
+ 
+    with open('ZllRegions.yml', 'w') as file:
+        file.write(data)

@@ -9,6 +9,7 @@ def args_from_config(args, parser):
 
     config = configparser.ConfigParser()
     config.read(args.settings_file)
+    
 
     # 1. Set default arguments such as dirs and template
     defaults = {}
@@ -36,8 +37,9 @@ def args_from_config(args, parser):
     args.float_SFlight_65WP = config["special"].getboolean("float_SFlight_65WP")
     args.isRun2 = config["special"].getboolean("isRun2")
     args.fitherwig = config["special"].getboolean("fitHerwig")
+    args.fitPowheg = config["special"].getboolean("fitPowheg")
     args.fitasimov = config["special"].getboolean("fitAsimov")
-    
+    args.noSFc = config["special"].getboolean("noSFc")
     # 5. inputs for cdi comparison plot
     args.cdi_txt = config["cdi_tools"]["cdi_txt"]
     args.local_cdi_txt = config["cdi_tools"].getboolean("local_cdi_txt")

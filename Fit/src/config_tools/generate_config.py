@@ -154,7 +154,7 @@ def output_config(args, wp):
         fit_mode += "_inclusive"
     if args.fitasimov is True:
         fit_mode += "_Asimov"
-    elif args.fitherwig is True:
+    elif args.fitherwig is True or args.fitPowheg is True:
         fit_mode += "_altMC"
     out_file_name = f"{args.config_dir}/config_{wp}{fit_mode}.config"
     return out_file_name

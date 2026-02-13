@@ -1,0 +1,385 @@
+#pragma once
+
+#include <vector>
+#include <algorithm>
+#include <stdexcept>
+#include <algorithm>
+#include "Math/Vector4D.h"
+#include "ROOT/RDataFrame.hxx"
+#include "SelectionCuts.h"
+#include "FastFrames/MainFrame.h"
+#include "Math/VectorUtil.h"
+#include "ROOT/RVec.hxx"
+//#include "FastFrames/DefineHelpers.h"
+
+
+using TLV = ROOT::Math::PtEtaPhiEVector;
+//using TLV = ROOT::Math::LorentzVector<ROOT::Math::PtEtaPhiE4D<double>>;
+//using sorted_particle_1sel = ROOT::VecOps::RVec<TLV>;
+// Variables used in both channels
+namespace CommonVariables {
+
+    // DeltaPhi, DeltaEta, DeltaR
+    float DeltaPhi(const float phi1, const float phi2);
+    float DeltaEta(const float eta1, const float eta2);
+    float DeltaR(const float DeltaEta, const float DeltaPhi);
+    bool PassQuantile(const double quantile, const std::vector<float>& ptSortedVec);
+    std::vector<float> transverseMass(const std::vector<float>& particlePt,
+                                      const std::vector<float>& particlePhi,
+                                      const float met_pt, const float met_phi);
+
+    int nGoodLeptons(const std::vector<float>& ptVec,
+                     const std::vector<char>& selected1,
+                     const std::vector<char>& selected2);
+
+    int nGoodJets(const std::vector<float>& ptVec,
+                  const std::vector<char>& selected1,
+                  const std::vector<char>& selected2);
+
+    int nBJets(const std::vector<std::size_t>& ptIndices,
+               const std::vector<char>& bTagDecisions);
+
+    std::vector<std::size_t> indexPtOrderedGoodOneSelec(const std::vector<float>& ptVec,
+                                                        const std::vector<char>& selection);
+
+    std::vector<std::size_t> indexPtOrderedGoodTwoSelec(const std::vector<float>& ptVec,
+                                                        const std::vector<char>& selection1,
+                                                        const std::vector<char>& selection2);
+
+    int fromKLFToNtupleIndex(const std::vector<unsigned int>& klfIndex);
+
+    
+    /**
+     * @brief Template functor class to get the value of a variable at a particular index that is stored in a column.
+     * @param referenceValue The value to return if the index is out of range
+     * @param scale The scale to apply to the variable
+     * @param T The type of of the returned variable 
+     * @param V The type of of the index stored in the column
+     */
+    template <typename T, typename V>
+    class variableFromIndexStoredInColumn {
+        public:
+        variableFromIndexStoredInColumn(const T referenceValue, const T scale) : m_referenceValue(referenceValue), m_scale(scale) {}
+        // Overload operator ()
+        T operator()(const std::vector<T>& vec, const V indexFromColumn){
+            if (vec.size() <= static_cast<std::size_t>(indexFromColumn)) return m_referenceValue;
+            return vec[indexFromColumn]/m_scale;
+        }
+        private:
+        T m_referenceValue;
+        T m_scale;
+    };
+
+    /**
+     * @brief Template functor class to get the value of a variable at a particular index defined at compile time.
+     * @param index The index given at compile time.
+     * @param referenceValue The value to return if the index is out of range
+     * @param scale The scale to apply to the variable
+     * @param T The type of of the variable at the given index
+     */
+    template <typename T>
+    class variableFromStaticIndex {
+        public:
+        variableFromStaticIndex(std::size_t index,const T referenceValue, const T scale) : m_index(index), m_referenceValue(referenceValue),
+        m_scale(scale) {}
+        // Overload operator ()
+        T operator()(const std::vector<T>& vec){
+            if (vec.size() <= m_index) return m_referenceValue;
+            return vec[m_index]/m_scale;
+        }
+        private:
+        std::size_t m_index;
+        T m_referenceValue;
+        T m_scale;
+    };
+
+    /**
+     * @brief Template functor class to get the value of a variable at the index defined at compile time in the pT ordered vector of indices.
+     * The leading object should be retrieved with index 0.
+     * @param index The position of the object in the pT ordered list.
+     * @param referenceValue The value to return if the index is out of range.
+     * @param scale The scale to apply to the variable.
+     * @param T The type of the return variable.
+     * @return T The type of the variable at the given index.
+     */
+    template <typename T>
+    class variableAtPtIndex {
+        public:
+        variableAtPtIndex(std::size_t index,const T referenceValue, const T scale) :
+        m_index(index), m_referenceValue(referenceValue),
+        m_scale(scale) {}
+        // Overload operator ()
+        T operator()(const std::vector<T>& vec, const std::vector<std::size_t>& ptIndices){
+            if (ptIndices.size() <= m_index) return m_referenceValue;
+            return vec[ptIndices[m_index]]/m_scale;
+        }
+        private:
+        std::size_t m_index;
+        T m_referenceValue;
+        T m_scale;
+    };
+    
+    float sVMass(const std::vector<float>& SVMassVec, std::size_t indexJet);
+
+    /**
+     * @brief Template functor class to get the value of the SV mass at the index defined at compile time in the pT ordered vector of indices.
+     * The leading object should be retrieved with index 0.
+     * @param index The position of the object in the pT ordered list.
+     */
+    class svMassAtPtIndex {
+        public:
+        svMassAtPtIndex(std::size_t index) : m_index(index) {}
+        // Overload operator ()
+        float operator()(const std::vector<float>& svMassVec, const std::vector<std::size_t>& ptIndices){
+            if (ptIndices.size() <= m_index) return -1000.0;
+            std::size_t index = ptIndices[m_index];
+            return sVMass(svMassVec,index);
+        }
+        private:
+        std::size_t m_index;
+    };
+
+    /**
+     * @brief Template functor class to get the value of a variable at an index defined at compile time.
+     * The index in the column storing the , and the column holds a vector.
+     * @param index The index in the column that holds the final index. 
+     * @param referenceValue The value to return if the index is out of range
+     * @param scale The scale to apply to the variable
+     * @param T The type of the variable at the given index
+     * @param V The type of the index column
+     */
+    template <typename T, typename V>
+    class variableFromIndexStoredInVectorColumn {
+        public:
+        variableFromIndexStoredInVectorColumn(std::size_t index,const T referenceValue, const T scale) : m_index(index), m_referenceValue(referenceValue),
+        m_scale(scale) {}
+        // Overload operator ()
+        T operator()(const std::vector<T>& vec, const std::vector<V>& indexVec){
+            if (indexVec.size()<=static_cast<std::size_t>(m_index)) return m_referenceValue;
+            std::size_t indexInColumn = indexVec[m_index];
+            if (vec.size() <= indexInColumn) return m_referenceValue;
+            return vec[indexInColumn]/m_scale;
+        }
+        private:
+        std::size_t m_index;
+        T m_referenceValue;
+        T m_scale;
+    };
+
+    /**
+     * @brief Template functor class to calculate the SFs for a lepton in a particular position of pT odering.
+     * @param index The pT index. 
+     * @param referenceValue The value to return if the index is out of range
+     * @param T The return type of the SF.     
+     * @param V The type of the colum holding the SF in the ntuples.
+     */
+    template <typename T, typename V>
+    class leptonSFAtPtIndex {
+        public:
+        leptonSFAtPtIndex(std::size_t index,const T referenceValue) : m_index(index), m_referenceValue(referenceValue) {}
+        // Overload operator ()
+        T operator()(const std::vector<V>& vecSF, const std::vector<std::size_t>& ptIndices){
+            if (ptIndices.size() <= m_index) return m_referenceValue;
+            return vecSF[ptIndices[m_index]];
+        }
+        private:
+        std::size_t m_index;
+        T m_referenceValue;
+    }; 
+
+    /**
+     * @brief Template functor class to create a column with the WP of GN2 for a particular cut value.
+     * @param T The type of the GN2 cut value to define the WP. It should be castable to double.
+     * @param cutValue The value of the GN2 cut to define the WP.
+     * @param gN2ScoreVec The vector with the GN2 scores.
+     */
+    template <typename T>
+    class defineBTagWP {
+        public:
+        defineBTagWP(const T cutValue) : m_cutValue(cutValue){}
+        // Overload operator ()
+        std::vector<char> operator()(const std::vector<T>& gN2ScoreVec){
+            std::vector<char> bTagWPVec{};
+            for (T gN2Score : gN2ScoreVec){
+                if (gN2Score > static_cast<double>(m_cutValue)) bTagWPVec.push_back(true);
+                else bTagWPVec.push_back(false);
+            }
+            return bTagWPVec;
+        }
+        private:
+        T m_cutValue;
+    };   
+
+    /**
+     * @brief Template functor class to create a column with the WP of GN2 for a particular cut value.
+     * @param T The type of the GN2 cut value to define the WP. It should be castable to double.
+     * @param cutValue The value of the GN2 cut to define the WP.
+     * @param gN2ScoreVec The vector with the GN2 scores.
+     */
+    template <typename T>
+    class definePCBTagWP {
+        public:
+        definePCBTagWP(const std::vector<T>& cutValuesVec, const char cutMode =' ') : m_cutValues(cutValuesVec) , m_cutMode(cutMode){
+            // Throw error if the vector size is not 1 or 2.
+            if (cutValuesVec.size() != 1 && cutValuesVec.size() != 2) throw std::runtime_error("The vector of cut values should have size 1 or 2.");
+            // Check that cut mode is valid if the vector size is 2.
+            if (cutValuesVec.size() == 2) {if (m_cutMode != ' ') throw std::runtime_error("When two cuts are provided cut mode should be empty.");}
+            if (cutValuesVec.size() == 1) {if (m_cutMode != 'G' and m_cutMode != 'L') throw std::runtime_error("When one cut is provided cut mode should be G or L.");}
+            // Finally check that if the user passes two cuts they should be in the right order.
+            if (cutValuesVec.size() == 2) {if (cutValuesVec[0] >= cutValuesVec[1]) throw std::runtime_error("The cuts should be in ascending order.");}
+        }
+        // Overload operator ()
+        std::vector<char> operator()(const std::vector<T>& gN2ScoreVec){
+            std::vector<char> bTagWPVec{}; // Vector that stores the decisions for each jet.
+            // Case where we have one cut
+            if (m_cutValues.size() == 1){
+                if (m_cutMode == 'G'){
+                    for (T gN2Score : gN2ScoreVec){
+                        if (gN2Score > static_cast<double>(m_cutValues[0])) bTagWPVec.push_back(true);
+                        else bTagWPVec.push_back(false);
+                    }
+                } else if (m_cutMode == 'L'){
+                    for (T gN2Score : gN2ScoreVec){
+                        if (gN2Score < static_cast<double>(m_cutValues[0])) bTagWPVec.push_back(true);
+                        else bTagWPVec.push_back(false);
+                    }
+                } else throw std::runtime_error("The code logic is bad, this should not happen!");
+            } else if (m_cutValues.size() == 2){
+                for (T gN2Score : gN2ScoreVec){
+                    bool inRange = gN2Score > static_cast<double>(m_cutValues[0]) && gN2Score < static_cast<double>(m_cutValues[1]);
+                    if (inRange) bTagWPVec.push_back(true);
+                    else bTagWPVec.push_back(false);
+                }
+            } else throw std::runtime_error("The code logic is bad, this should not happen!");
+            
+            // Check that the size of the vector is the same as the input vector.
+            if (bTagWPVec.size() != gN2ScoreVec.size()) throw std::runtime_error("The size of the output vector is different from the input vector. This should not happen.");
+            return bTagWPVec;
+        }
+        private:
+        const std::vector<T> m_cutValues;
+        const char m_cutMode;
+    };   
+
+    /**
+     * @brief Template functor class to calculate the SFs for a lepton in a particular position of pT odering.
+     * @param jetContainer The collection of jets. 
+     * @param muonContainer The collection of muons.
+     * @param electronContainer The collection of electrons.
+     * @param isMuonEvent The boolean that tells if the event is a muon event.
+     * @param isElectronEvent The boolean that tells if the event is an electron event.
+     * @param jetPtIndices The indices of the jets in pT ordering.
+     * @param muonPtIndices The indices of the muons in pT ordering.
+     * @param electronPtIndices The indices of the electrons in pT ordering.
+     * @return float mass The mass of the 3-jet system.
+     */
+    using FourVector = ROOT::Math::PtEtaPhiEVector;
+    using FourVectorContainer = std::vector<FourVector>;
+    float threeJetMass(const FourVectorContainer& jetContainer, const FourVectorContainer& muonContainer, const FourVectorContainer& electronContainer,
+                       const char& isMuonEvent, const char& isElectronEvent);
+
+    ROOT::VecOps::RVec<float> sortedPassedChargeVector25(
+        const ROOT::VecOps::RVec<float>& chargeV,
+        const ROOT::VecOps::RVec<float>& ptV,
+        const ROOT::VecOps::RVec<char>& selection);
+
+
+    std::string regionName(
+        const ROOT::VecOps::RVec<TLV>& sorted_elTLV,
+        const ROOT::VecOps::RVec<TLV>& sorted_muTLV,
+        const ROOT::VecOps::RVec<float>& sorted_elCharge,
+        const ROOT::VecOps::RVec<float>& sorted_muCharge);        
+        
+    // ROOT::VecOps::RVec<float> pTSortedContainer(
+    //     const ROOT::VecOps::RVec<float>& values,
+    //     const ROOT::VecOps::RVec<char>& selection)    
+
+    float mll(
+        const ROOT::VecOps::RVec<TLV>& sorted_elTLV,
+        const ROOT::VecOps::RVec<TLV>& sorted_muTLV,
+        const ROOT::VecOps::RVec<float>& sorted_elCharge,
+        const ROOT::VecOps::RVec<float>& sorted_muCharge);
+
+    float pTZ(
+        const ROOT::VecOps::RVec<TLV>& sorted_elTLV,
+        const ROOT::VecOps::RVec<TLV>& sorted_muTLV,
+        const ROOT::VecOps::RVec<float>& sorted_elCharge,
+        const ROOT::VecOps::RVec<float>& sorted_muCharge);
+   
+    /**
+     * @brief Create a container from a variable stored in a column. The container is created with the indices of the pT ordered objects.
+     * @param scale The unit scale to apply to the variable.
+     * @return T The type of the variables inside the container to register.
+     */
+     
+    template <typename T>
+    class CreatePtOrderedContainer{
+        public:
+        CreatePtOrderedContainer(float scale = 1.0f) : m_scale(scale) {}
+        // Overload operator ()
+        std::vector<T> operator()(const std::vector<T>& inputCollection, const std::vector<std::size_t>& ptIndices){
+            std::vector<T> container{};
+            for (std::size_t index : ptIndices){
+                if (inputCollection.size() <= index) {
+                    LOG(ERROR) << "An index in the ptIndices vector is greater than the size of the passed collection." << std::endl;
+                    throw std::runtime_error("");
+                }
+                else container.push_back(inputCollection[index]/m_scale);
+            }
+            return container;
+        }
+
+        private:
+        float m_scale;
+    };
+    
+
+}
+
+// MultipleVariables namespace
+namespace MultipleVariables {
+
+   template <typename T>
+    void addVariableForNObjectsOrderedPt(MainFrame* mainFrame,ROOT::RDF::RNode& mainNode, const char* baseVariableName, const char* indicesContainerName,
+                                        T referenceValue, T scale ,std::size_t nObjects){
+        // First set up the sub-variable names
+        std::string originalVariableName = baseVariableName;
+        std::size_t index = originalVariableName.find("_");
+        // Check the "_" is present, if not throw an error
+        if (index == std::string::npos) throw std::runtime_error("The variable name should contain an underscore to be able to add the index");
+        std::string prefix = originalVariableName.substr(0,index);
+        std::string postfix = originalVariableName.substr(index+1, originalVariableName.size());
+
+        // Handle cases where base variable does not have NOSYS in the name and add it at the end.
+        if (postfix.find("NOSYS") == std::string::npos) postfix += "_NOSYS";
+
+        // Register the variables
+        for(std::size_t i{0}; i < nObjects; i++){
+            std::string subVariableName = prefix+std::to_string(i+1)+"_"+postfix;            
+            LOG(INFO) << "Adding variable: "<<subVariableName<<std::endl;
+            mainNode = mainFrame->systematicDefine(mainNode,
+                                        subVariableName,
+                                        CommonVariables::variableAtPtIndex<T>(i,referenceValue,scale),
+                                        {baseVariableName, indicesContainerName});   
+        }
+    }
+
+
+    void addKinematics(MainFrame* mainFrame,
+                       ROOT::RDF::RNode& mainNode,
+                       const char* baseVariableName,
+                       const char* objectIndex,
+                       const char* pTContainer,
+                       const char* etaContainer,
+                       const char* phiContainer);
+
+}
+
+// Muon channel variables
+namespace MuonVariables {
+
+    int tagJetIndex(const std::vector<char>& algorithm, int indexJet1, int indexJet2);
+    int untagJetIndex(const std::vector<char>& algorithm, int indexJet1, int indexJet2);
+    float averageLightJetsSVMass(const std::vector<float>& SVMassVec, int indexJet1, int indexJet2);
+
+}

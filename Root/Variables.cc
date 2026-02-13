@@ -1,0 +1,289 @@
+#include "Calibrator/Variables.h"
+#include "FastFrames/MainFrame.h"
+#include "FastFrames/DefineHelpers.h"
+
+#include <cmath>
+#include <iostream>
+#include<vector>
+#include <string>
+#include <algorithm>
+#include <cmath>
+#include "Math/Vector4D.h"
+#include "ROOT/RDataFrame.hxx"
+#include "Math/Vector4D.h"
+#include "Math/VectorUtil.h"
+
+namespace CommonVariables {
+
+float DeltaPhi(const float phi1, const float phi2){
+    float deltaPhi = std::abs(phi1 - phi2);
+    if (deltaPhi > ROOT::Math::Pi()) deltaPhi = 2*ROOT::Math::Pi() - deltaPhi;
+    return deltaPhi;
+}
+
+float DeltaEta(const float eta1, const float eta2){
+    return std::abs(eta1 - eta2);
+}
+
+float DeltaR(const float DeltaEta, const float DeltaPhi){
+    return std::sqrt(DeltaEta*DeltaEta + DeltaPhi*DeltaPhi);
+}
+
+char PassQuantile(const double quantile, const std::vector<double>& ptSortedVec){
+    return ptSortedVec.at(0) == quantile;
+}
+
+std::vector<float> transverseMass(const std::vector<float>& particlePt,
+                                  const std::vector<float>& particlePhi,
+                                  const float met_pt, const float met_phi){
+    std::vector<float> transverseMassVector{};
+    if (particlePt.empty()) return transverseMassVector;
+    for (std::size_t i = 0; i < particlePt.size(); ++i){
+        float deltaPhi = DeltaPhi(particlePhi[i], met_phi);
+        transverseMassVector.push_back(std::sqrt(2.0*particlePt[i]*met_pt*(1.0 - std::cos(deltaPhi))) / 1000.0f);
+    }
+    return transverseMassVector;
+}
+
+int nGoodLeptons(const std::vector<float>& ptVec,
+                 const std::vector<char>& selected1,
+                 const std::vector<char>& selected2){
+    return DefineHelpers::numberOfObjects(ptVec, 25000, selected1, selected2);
+}
+
+int nGoodJets(const std::vector<float>& ptVec,
+              const std::vector<char>& selected1,
+              const std::vector<char>& selected2){
+    return DefineHelpers::numberOfObjects(ptVec, 20000, selected1, selected2);
+}
+
+int nBJets(const std::vector<std::size_t>& ptIndices,
+           const std::vector<char>& bTagDecisions){
+    int nBJets = 0;
+    for (auto index : ptIndices){
+        if (bTagDecisions.at(index)) nBJets++;
+    }
+    return nBJets;
+}
+
+std::vector<std::size_t> indexPtOrderedGoodOneSelec(const std::vector<float>& ptVec,
+                                                    const std::vector<char>& selection){
+    return DefineHelpers::sortedPassedIndices(ptVec, selection);
+}
+
+std::vector<std::size_t> indexPtOrderedGoodTwoSelec(const std::vector<float>& ptVec,
+                                                    const std::vector<char>& selection1,
+                                                    const std::vector<char>& selection2){
+    return DefineHelpers::sortedPassedIndices(ptVec, selection1, selection2);
+}
+
+int fromKLFToNtupleIndex(const std::vector<unsigned int>& klfIndex){
+    if (klfIndex.empty()) return -1;
+    return klfIndex[0];
+}
+
+// ----------------------------------------------------
+// Functor implementations are header-only templates
+// ----------------------------------------------------
+
+float threeJetMass(const FourVectorContainer& jetContainer,
+                   const FourVectorContainer& muonContainer,
+                   const FourVectorContainer& electronContainer,
+                   const char& isMuonEvent,
+                   const char& isElectronEvent){
+
+    if (isMuonEvent && isElectronEvent) throw std::runtime_error("Event cannot be both muon and electron");
+    if (!isMuonEvent && !isElectronEvent) return -1;
+    if (jetContainer.size() < 3) throw std::runtime_error("Less than 3 jets in event");
+
+    const FourVectorContainer& lepContainer = isMuonEvent ? muonContainer : electronContainer;
+    if (lepContainer.size() < 1) throw std::runtime_error("No leptons in event");
+
+    FourVectorContainer sortedJets = jetContainer;
+    std::sort(sortedJets.begin(), sortedJets.end(), [&lepContainer](const FourVector& jet1, const FourVector& jet2){
+        float dR1 = DeltaR(DeltaEta(jet1.Eta(), lepContainer[0].Eta()), DeltaPhi(jet1.Phi(), lepContainer[0].Phi()));
+        float dR2 = DeltaR(DeltaEta(jet2.Eta(), lepContainer[0].Eta()), DeltaPhi(jet2.Phi(), lepContainer[0].Phi()));
+        return dR1 > dR2;
+    });
+
+    FourVector threeJetSystem = sortedJets[0] + sortedJets[1] + sortedJets[2];
+    return threeJetSystem.M() / 1000.0;
+}
+
+float sVMass(const std::vector<float>& SVMassVec, std::size_t indexJet){
+    if (SVMassVec.size() <= indexJet) return -1000.0;
+    if (SVMassVec[indexJet] > 0.0) return SVMassVec[indexJet];
+    return -1.0;
+}
+
+ROOT::VecOps::RVec<float> sortedPassedChargeVector25(
+        const ROOT::VecOps::RVec<float>& chargeV,
+        const ROOT::VecOps::RVec<float>& ptV,
+        const ROOT::VecOps::RVec<char>& selection){
+
+        // Create a vector of decisions to test pT > 25 GeV.
+        ROOT::VecOps::RVec<char> gt25 = ptV > 25000;
+
+        // Get the pt-sorted indices of the leptons that pass the selection
+        auto passedIndices = DefineHelpers::sortedPassedIndices(ptV, gt25 ,selection);
+        // Create a vector to hold the sorted charges
+        ROOT::VecOps::RVec<float> sortedCharges;
+
+        // Loop over the passed indices and fill the sorted charges vector
+        for (const auto& index : passedIndices) {
+            sortedCharges.push_back(chargeV[index]);
+        }
+
+        return sortedCharges;
+    }
+
+    std::string regionName(
+        const ROOT::VecOps::RVec<TLV>& sorted_elTLV,
+        const ROOT::VecOps::RVec<TLV>& sorted_muTLV,
+        const ROOT::VecOps::RVec<float>& sorted_elCharge,
+        const ROOT::VecOps::RVec<float>& sorted_muCharge) {
+            std::size_t nMuons = sorted_muTLV.size();
+            std::size_t nElectrons = sorted_elTLV.size();
+
+            // Get the leading lepton pT. Note: params are (nElectrons, nMuons, elTLV, muTLV)
+            float leadingMuonPt = nMuons > 0 ? sorted_muTLV.at(0).Pt() : 0.0f;
+            float leadingElectronPt = nElectrons > 0 ? sorted_elTLV.at(0).Pt() : 0.0f;
+            float leadingLeptonPt = std::max(leadingMuonPt, leadingElectronPt);
+            if (leadingLeptonPt < 28000 ) return "other";
+            if (nMuons + nElectrons == 2) {
+                int totalCharge = 0;
+
+                // Sum muon charges
+                for (auto& mu : sorted_muCharge) totalCharge += mu;
+                // Sum electron charges
+                for (auto& el : sorted_elCharge) totalCharge += el;
+
+                // Require charge = 0 (opposite-sign)
+                if (totalCharge == 0) return "2l";
+            }
+            return "other";
+    }
+
+    float mll(
+        const ROOT::VecOps::RVec<TLV>& sorted_elTLV,
+        const ROOT::VecOps::RVec<TLV>& sorted_muTLV,
+        const ROOT::VecOps::RVec<float>& sorted_elCharge,
+        const ROOT::VecOps::RVec<float>& sorted_muCharge) {
+            std::size_t nMuons = sorted_muTLV.size();
+            std::size_t nElectrons = sorted_elTLV.size();
+
+            // Get the leading lepton pT. Note: params are (nElectrons, nMuons, elTLV, muTLV)
+            if (nMuons + nElectrons == 2) {
+                int totalCharge = 0;
+
+                // Sum muon charges
+                for (auto& mu : sorted_muCharge) totalCharge += mu;
+                // Sum electron charges
+                for (auto& el : sorted_elCharge) totalCharge += el;
+
+                // Require charge = 0 (opposite-sign)
+                if (totalCharge == 0){
+                    if (nMuons == 2){
+                        TLV dileptonSystem = sorted_muTLV.at(0) + sorted_muTLV.at(1);
+                        return dileptonSystem.M() / 1000.0f;
+                    }
+                    if (nElectrons == 2){
+                        TLV dileptonSystem = sorted_elTLV.at(0) + sorted_elTLV.at(1);
+                        return dileptonSystem.M() / 1000.0f;
+                    }
+                }
+                 return -1.0f;
+            }
+            return -1.0f;
+    }
+float pTZ(
+    const ROOT::VecOps::RVec<TLV>& sorted_elTLV,
+    const ROOT::VecOps::RVec<TLV>& sorted_muTLV,
+    const ROOT::VecOps::RVec<float>& sorted_elCharge,
+    const ROOT::VecOps::RVec<float>& sorted_muCharge) {
+
+    std::size_t nMuons = sorted_muTLV.size();
+    std::size_t nElectrons = sorted_elTLV.size();
+
+    // Require exactly two leptons
+    if (nMuons + nElectrons == 2) {
+        int totalCharge = 0;
+
+        for (auto& mu : sorted_muCharge) totalCharge += mu;
+        for (auto& el : sorted_elCharge) totalCharge += el;
+
+        // Opposite-sign
+        if (totalCharge == 0) {
+            if (nMuons == 2) {
+                TLV dileptonSystem = sorted_muTLV.at(0) + sorted_muTLV.at(1);
+                return dileptonSystem.Pt() / 1000.0f;  // GeV
+            }
+            if (nElectrons == 2) {
+                TLV dileptonSystem = sorted_elTLV.at(0) + sorted_elTLV.at(1);
+                return dileptonSystem.Pt() / 1000.0f;  // GeV
+            }
+        }
+    }
+
+    return -1.0f;
+}
+
+       
+
+} // namespace CommonVariables
+
+// ----------------------------------------------------
+// MultipleVariables
+// ----------------------------------------------------
+
+namespace MultipleVariables {
+
+// Template functions are header-only
+
+} // namespace MultipleVariables
+
+// ----------------------------------------------------
+// MuonVariables
+// ----------------------------------------------------
+
+namespace MuonVariables {
+
+int tagJetIndex(const std::vector<char>& algorithm, int indexJet1, int indexJet2){
+    bool tagged1 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet1);
+    bool tagged2 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet2);
+    if (tagged1 && tagged2) std::cerr << "Both jets tagged" << std::endl;
+    if (tagged1) return indexJet1;
+    if (tagged2) return indexJet2;
+    std::cerr << "No jets tagged" << std::endl;
+    return -1;
+}
+
+int untagJetIndex(const std::vector<char>& algorithm, int indexJet1, int indexJet2){
+    bool tagged1 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet1);
+    bool tagged2 = CommonCuts::selectedByAlgorithmFromIndexStoredInColumn(algorithm,indexJet2);
+    if (tagged1 && tagged2) std::cerr << "Both jets tagged" << std::endl;
+    if (tagged1) return indexJet2;
+    if (tagged2) return indexJet1;
+    std::cerr << "No jets tagged" << std::endl;
+    return -1;
+}
+
+float averageLightJetsSVMass(const std::vector<float>& SVMassVec, int indexJet1, int indexJet2){
+    float oneK = 1000.0;
+    if (SVMassVec[indexJet1] > 0.0 && SVMassVec[indexJet2] > 0.0){
+        float average = (SVMassVec[indexJet1]+SVMassVec[indexJet2])/2.0;
+        return (average > 10*oneK) ? 9.9*oneK : average;
+    }
+    if (SVMassVec[indexJet1] > 0.0 && SVMassVec[indexJet2] == 0.0){
+        float result = 10*oneK + SVMassVec[indexJet1];
+        return (result > 20*oneK) ? 19.9*oneK : result;
+    }
+    if (SVMassVec[indexJet1] == 0.0 && SVMassVec[indexJet2] > 0.0){
+        float result = 20*oneK + SVMassVec[indexJet2];
+        return (result > 30*oneK) ? 29.9*oneK : result;
+    }
+    if (SVMassVec[indexJet1] == 0.0 && SVMassVec[indexJet2] == 0.0) return -1.0;
+    return 35*oneK;
+}
+
+} // namespace MuonVariables

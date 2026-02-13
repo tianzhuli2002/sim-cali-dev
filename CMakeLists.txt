@@ -10,7 +10,7 @@ set(CMAKE_INSTALL_PREFIX "" CACHE PATH "Path to the install directory")
 set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
 
 # Set the project's name and version.
-project( MyFrame )
+project( Calibrator )
 
 # Set up the "C++ version" to use.
 set( CMAKE_CXX_STANDARD_REQUIRED 17 CACHE STRING
@@ -42,18 +42,18 @@ find_package( ROOT 6.28.00 REQUIRED COMPONENTS Core Hist RIO Tree ROOTDataFrame 
 find_package( FastFrames REQUIRED )
 
 file(GLOB SOURCES "Root/*.cc")
-file(GLOB LIB_HEADERS "MyFrame/*.h")
+file(GLOB LIB_HEADERS "Calibrator/*.h")
 
 # Build the shared library.
-add_library( MyFrame SHARED ${LIB_HEADERS} ${SOURCES} )
-set_target_properties(MyFrame PROPERTIES SUFFIX ".so")
-target_include_directories( MyFrame PUBLIC $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}> $<INSTALL_INTERFACE:> ${FastFrames_INCLUDE_DIRS} ${ROOT_INCLUDE_DIRS} )
+add_library( Calibrator SHARED ${LIB_HEADERS} ${SOURCES} )
+set_target_properties(Calibrator PROPERTIES SUFFIX ".so")
+target_include_directories( Calibrator PUBLIC $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}> $<INSTALL_INTERFACE:> ${FastFrames_INCLUDE_DIRS} ${ROOT_INCLUDE_DIRS} )
 find_library(FastFrames_LIBRARY FastFrames ${CMAKE_SOURCE_DIR}/install)
-target_link_libraries( MyFrame ${FastFrames_LIBRARY} ${ROOT_LIBRARIES} )
-set_property( TARGET MyFrame
+target_link_libraries( Calibrator ${FastFrames_LIBRARY} ${ROOT_LIBRARIES} )
+set_property( TARGET Calibrator
    PROPERTY PUBLIC_HEADER ${LIB_HEADERS} )
-target_include_directories(MyFrame PUBLIC ${CMAKE_CURRENT_LIST_DIR} )
-target_compile_options(MyFrame PUBLIC -Wno-shadow)
+target_include_directories(Calibrator PUBLIC ${CMAKE_CURRENT_LIST_DIR} )
+target_compile_options(Calibrator PUBLIC -Wno-shadow)
 
 set(SETUP ${CMAKE_CURRENT_BINARY_DIR}/setup.sh)
 file(WRITE ${SETUP} "#!/bin/bash\n")
@@ -61,11 +61,11 @@ file(APPEND ${SETUP} "# this is an auto-generated setup script\n" )
 file(APPEND ${SETUP} "export LD_LIBRARY_PATH=\${LD_LIBRARY_PATH}:${CMAKE_INSTALL_PREFIX}/lib\n")
 
 # Install the libraries.
-install( TARGETS MyFrame
-   EXPORT MyFrameTargets
+install( TARGETS Calibrator
+   EXPORT CalibratorTargets
    ARCHIVE DESTINATION lib
    LIBRARY DESTINATION lib
-   PUBLIC_HEADER DESTINATION include/MyFrame )
+   PUBLIC_HEADER DESTINATION include/Calibrator )
 
-ROOT_GENERATE_DICTIONARY(MyFrame_dict MyFrame/MyFrame.h MODULE MyFrame LINKDEF Root/LinkDef.h)
+ROOT_GENERATE_DICTIONARY(Calibrator_dict Calibrator/Calibrator.h MODULE Calibrator LINKDEF Root/LinkDef.h)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/lib/lib${PROJECT_NAME}_rdict.pcm ${CMAKE_CURRENT_BINARY_DIR}/lib/lib${PROJECT_NAME}.rootmap DESTINATION ${CMAKE_INSTALL_PREFIX}/lib)

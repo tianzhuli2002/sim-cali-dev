@@ -4,7 +4,6 @@ import config_tools.effmc_utils as effmc_utils
 import itertools
 import re
 
-
 def fill_job_block(jobdict, args, wp="90"):
     """read the job block settings and add the custom values
     and write into the final config"""
@@ -16,7 +15,7 @@ def fill_job_block(jobdict, args, wp="90"):
         job_block["Job"] = job_block["Job"].replace("{WP}", "")
         if args.fitasimov is True:
             job_block["Job"] = job_block["Job"] + "_Asimov"
-        elif args.fitherwig is True:
+        elif args.fitherwig is True or args.fitPowheg is True:
             job_block["Job"] = job_block["Job"] + "_altMC"
         
         # POI must always be define so picking a safe one
@@ -28,21 +27,30 @@ def fill_job_block(jobdict, args, wp="90"):
         
         wps = args.working_points["wp"]
 
+        # decide which flavours to include
+        # adjust the condition to whatever actually encodes your POI choice
+        if args.noSFc:
+            flavours = ("b", "l")     # exclude c
+        else:
+            flavours = ("b", "l", "c")
+
         # collect jet_pt entries like pt1, pt2, pt3, ... and sort by the number
         pt_items = []
         for k, v in args.jet_pt.items():
             m = re.fullmatch(r"pt(\d+)", k)
             pt_items.append((int(m.group(1)), v[0], v[1]))
 
-        pt_items.sort(key=lambda x: x[0])  # sort by pt index
+        pt_items.sort(key=lambda x: x[0])
 
         job_block["POI"] = ",".join(
             f"SF{flav}_pcbt{wp}_{pt_low}_{pt_high}"
             for wp in wps
             for _, pt_low, pt_high in pt_items
-            for flav in ("b", "l", "c")
+            for flav in flavours
         )
+
         job_block["RankingPOIName"] = job_block["POI"]
+
     # otherwise we run one fit for each wp
     else:
         job_block["Job"] = fill_line(jobdict["Job"], args, wp)
@@ -59,6 +67,32 @@ def fill_job_block(jobdict, args, wp="90"):
 def fill_fit_block(fitdict, args):
     """read the fit block settings and write to final config"""
     fit_block = fitdict.copy()
+
+    wps = args.working_points["wp"]
+
+    # collect jet_pt entries like pt1, pt2, pt3, ... and sort by the number
+    pt_items = []
+    for k, v in args.jet_pt.items():
+        m = re.fullmatch(r"pt(\d+)", k)
+        pt_items.append((int(m.group(1)), v[0], v[1]))
+
+    pt_items.sort(key=lambda x: x[0])  # sort by pt index
+
+    if args.noSFc:
+        flavs = ("b", "l")  # exclude c
+    else:
+        flavs = ("b", "l", "c")
+        
+    fit_block["doLHscan"] = ",".join(["Norm."] +
+        [
+            f"SF{flav}_pcbt{wp}_{pt_low}_{pt_high}"
+            for wp in wps
+            for _, pt_low, pt_high in pt_items
+            for flav in flavs
+        ]
+    )
+
+    return fit_block
 
     wps = args.working_points["wp"]
 
@@ -92,9 +126,12 @@ def fill_region_block(dict_list, args):
 
     b_enhanced_list = []
     lc_enhanced_list = []
+    Zll_enhanced_list = []
     for reg_dic in dict_list:
         if "B_ENHANCED" in reg_dic["Region"]:
             b_enhanced_list.append(reg_dic)
+        elif "Zll_ENHANCED" in reg_dic["Region"]:
+            Zll_enhanced_list.append(reg_dic)
         else:
             if args.doPCBT:
                 if "CL_ENHANCED_2B" in reg_dic["Region"]:
@@ -114,6 +151,15 @@ def fill_region_block(dict_list, args):
                     regions_list.append(reg)
             else:
                 regions_list.append(b_reg_dic)
+    # Zll-enhanced loop            
+    for key, value in jet_pt.items():
+        for reg_dic in Zll_enhanced_list:
+            Zll_reg_dic = Zll_enhanced_region_filler(args, value, reg_dic, wps)
+            if isinstance(Zll_reg_dic, list):
+                for reg in Zll_reg_dic:
+                    regions_list.append(reg)
+            else:
+                regions_list.append(Zll_reg_dic)
 
     # cl-enhanced permutations
     for pT_perm in itertools.combinations_with_replacement(jet_pt.keys(), 2):
@@ -130,6 +176,41 @@ def fill_region_block(dict_list, args):
 
 def b_enhanced_region_filler(args, pTbin, reg_dic, wps):
     """return a b-enhanced region dictionary
+    which is properly filled with settings
+    according to PCBT or cumulative fit"""
+
+    bin_lo = pTbin[0]
+    bin_hi = pTbin[1]
+    filled_reg = reg_dic.copy()
+    filled_reg["Label"]     = fill_pt_range(reg_dic["Label"], bin_lo, bin_hi)
+    filled_reg["Region"]    = fill_pt_range(reg_dic["Region"], bin_lo, bin_hi)
+    filled_reg["DataType"]  = fill_line(filled_reg["DataType"], args)
+    
+    if args.doPCBT:
+        if "FAIL" in filled_reg["Region"]:
+            # if args.float_PCBT_antiSF is False:
+            #    filled_reg["Type"] = "VALIDATION"
+            filled_reg["Region"]    = fill_line_PCBT(filled_reg["Region"], args)
+            filled_reg["Label"]     = fill_line_PCBT(filled_reg["Label"], args)
+            return filled_reg
+        else:
+            reg_list = []
+            for wp in wps:
+                filled_reg_pcbt = filled_reg.copy()
+                filled_reg_pcbt["Region"] = fill_line_PCBT(
+                    filled_reg_pcbt["Region"], args, wp
+                )
+                filled_reg_pcbt["Label"] = fill_line_PCBT(
+                    filled_reg_pcbt["Label"], args, wp
+                )
+                reg_list.append(filled_reg_pcbt)
+            return reg_list
+    else:
+        return filled_reg
+
+
+def Zll_enhanced_region_filler(args, pTbin, reg_dic, wps):
+    """return a Zll-enhanced region dictionary
     which is properly filled with settings
     according to PCBT or cumulative fit"""
 
@@ -209,6 +290,7 @@ def fill_sample_block(dict_list, args, wp="90"):
 
     b_enhanced_list = []
     lc_enhanced_list = []
+    Zll_enhanced_list =[]
     for samp_dic in dict_list:
         if "clenh_" in samp_dic["Sample"]:
             if args.doPCBT:
@@ -216,6 +298,8 @@ def fill_sample_block(dict_list, args, wp="90"):
                     lc_enhanced_list.append(samp_dic)
             else:
                 lc_enhanced_list.append(samp_dic)
+        elif "Zllenh_" in samp_dic["Sample"]:
+            Zll_enhanced_list.append(samp_dic)
         else:
             b_enhanced_list.append(samp_dic)
 
@@ -229,6 +313,15 @@ def fill_sample_block(dict_list, args, wp="90"):
                     samples_list.append(samp)
             else:
                 samples_list.append(b_samp_dic)
+    # Zll-enhanced loop
+    for key, value in jet_pt.items():
+        for samp_dic in Zll_enhanced_list:
+            Zll_samp_dic = b_enhanced_sample_filler(args, value, samp_dic, wp) #b_enhanced sample filler should work here
+            if isinstance(Zll_samp_dic, list):
+                for samp in Zll_samp_dic:
+                    samples_list.append(samp)
+            else:
+                samples_list.append(Zll_samp_dic)
 
     # cl-enhanced permutations
     for pT_perm in itertools.combinations_with_replacement(jet_pt.keys(), 2):
@@ -294,7 +387,7 @@ def b_enhanced_sample_filler(args, pTbin, samp_dic, wp):
         filled_samp["HistoNames"] = fill_line(filled_samp["HistoNames"], args, wp)
         filled_samp["HistoFiles"] = fill_line(samp_dic["HistoFiles"], args, wp)
         return filled_samp
-
+#can just use the same fn as b_enhanced sample filler for Zll here
 
 def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, wp):
     """return a sample for c/l-enhanced reg dictionary
@@ -341,6 +434,8 @@ def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, wp):
         return samp_list
     else:
         return filled_samp
+
+
 
 
 def fill_normfa_block_pcbt(dict_list, args):
@@ -641,6 +736,7 @@ def fill_normfa_block(dict_list, args, wp):
     return normfa_list
 
 
+
 def pt_binned_samples_list(
     args, which_sf, jet_pt, samples_list, jet_flavour, bin_lo, bin_hi, wp=""
 ):
@@ -913,6 +1009,8 @@ def fill_pt_range(line, bin_lo, bin_hi):
 
 def fill_line(line, args, wp=90, bin_lo=-99, bin_hi=-99):
     """replace WP, input and output dir with arguments values"""
+    #print("ARGS.SAMPLES AT FILL TIME:", args.samples)
+
     if "{RECOALG}" in line:
         line = line.replace("{RECOALG}", args.reco_alg)
     if "{WP}" in line:
@@ -947,11 +1045,25 @@ def fill_line(line, args, wp=90, bin_lo=-99, bin_hi=-99):
             )
         else:
             line = line.replace("{EFFMCL}", effmc_utils.get_mc_eff_sim("l", args, wp))
+            
     if "{MCsamples}" in line:
         line = line.replace(
             "{MCsamples}",
             samples_utils.extract_MC_samples(args.samples, args.split, args.isRun2),
         )
+        
+    if "{Zll_MCsamples}" in line:
+        if args.fitPowheg:
+            line = line.replace(
+                "{Zll_MCsamples}",
+                samples_utils.extract_Powheg(args.samples, args.split, args.isRun2),
+            )
+        else:
+            line = line.replace(
+                "{Zll_MCsamples}",
+                samples_utils.extract_MC_Zll_samples(args.samples, args.split, args.isRun2),
+            )
+       
     if "{data}" in line:
         if args.fitherwig:
             print(args.samples, args.split, args.isRun2)
@@ -964,6 +1076,13 @@ def fill_line(line, args, wp=90, bin_lo=-99, bin_hi=-99):
                 "{data}",
                 samples_utils.extract_data(args.samples, args.split, args.isRun2),
             )
+            
+    if "{Zll_data}" in line:
+        line = line.replace(
+            "{Zll_data}",
+            samples_utils.extract_Zll_data(args.samples, args.split, args.isRun2),
+        )
+        
     if "{data_type}" in line:
         if args.fitasimov:
             line = line.replace("{data_type}", "ASIMOV")
