@@ -37,7 +37,7 @@ int RunPtSplitZll(bool writeToNewFile = true) {
 
     // pT bin edges (GeV) — must match the units/bins of `jet1_pt` in FastFrames.
     // With your YAML binning (20..300 in 5 GeV bins), these are sensible.
-    VecFloat ptEdges = {20,400};//{20,60,400};//{20, 40, 60, 140, 400}; //{20,60,400}; //{20,400};//;//{20, 40, 60, 140, 400};
+    //VecFloat ptEdges = {20,400};//{20,60,400};//{20, 40, 60, 140, 400}; //{20,60,400}; //{20,400};//;//{20, 40, 60, 140, 400};
     using VecFloat = std::vector<float>;
 
     const std::vector<VecFloat> ptEdgeSets = {
@@ -45,7 +45,8 @@ int RunPtSplitZll(bool writeToNewFile = true) {
         {20, 60, 400},
         {20, 60, 140, 400},
         {20, 40, 60, 140, 400},
-        {20,50,100,150,300}
+        {20,300},
+        {20, 50, 100, 150, 300, 400}
     };
 
     for (const auto& ptEdges : ptEdgeSets) {

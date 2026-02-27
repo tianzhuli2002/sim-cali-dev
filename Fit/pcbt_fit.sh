@@ -1,13 +1,18 @@
 #!/bin/bash
-# export ATLAS_LOCAL_ROOT_BASE=/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase
-# export ALRB_localConfigDir=$HOME/localConfig
-# source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh
-# source /home/sdellasa/miniforge3/bin/activate myAnaEnv
+set -euo pipefail
 
-source /home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame/Fit/condor_setup.sh
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+cd "$SCRIPT_DIR"
+
+CONFIG_PATH=${1:-""}
+if [[ -z "$CONFIG_PATH" ]]; then
+	echo "Usage: $(basename "$0") path/to/trex.config" >&2
+	exit 2
+fi
+
+source "$SCRIPT_DIR/condor_setup.sh"
+
+# Ensure the Fit python utilities are importable for any helper scripts.
 pip install -e .
 
-#Here insert your command
-trex-fitter hwf /data/leet/FFTutorial/myanalysis-fastframes/Fit/trex-output-sim/configs_pcbt/config_PCBT_HyPER_Zll_test.config 
-#/data/sdellasa/QT_SimCalib/trex-output-sim/configs_pcbt/config_PCBT_HyPER_0p0025_HyPERCut_cst65WPlSF.config
-#trex-fitter hwdfp /data/sdellasa/QT_SimCalib/trex-output-sim/configs_pcbt/config_PCBT.config
+trex-fitter hwf "$CONFIG_PATH"

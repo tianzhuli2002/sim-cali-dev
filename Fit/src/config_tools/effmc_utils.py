@@ -124,7 +124,7 @@ def get_mc_eff_pt(flavour, which_jet, args, wp, bin_lo, bin_hi):
 
 
 
-def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg=""):
+def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: bool = False):
     """computes MC pt-efficiency for different flavours
     considering both b-enhanced and c/l-enhanced regions"""
     if reco_alg == "":
@@ -142,7 +142,7 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg=""):
         args.samples, args.split, args.isRun2
     )
     mc_zll = samples_utils.extract_MC_Zll_samples(
-        args.samples, args.split, args.isRun2
+        args.samples, args.split, args.isRun2, isAlt=zll_alt
     )
 
     if mc_non_zll:
@@ -225,9 +225,9 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg=""):
     print(f"std_dev_pass: {var_pass**0.5 :.4f}")
     print(f"total_events: {total_events}")
     print(f"std_dev_total: {var_tot**0.5 :.4f}")
-    print(f"stddev_eff: {stddev_eff :.4f}")
-    print(f"efficiency: {eff :.4f} ± {stddev_eff :.4f}")
-    return f"{eff :.4f}", f"{stddev_eff :.4f}"
+    print(f"stddev_eff: {stddev_eff :.6f}")
+    print(f"efficiency: {eff :.6f} ± {stddev_eff :.6f}")
+    return f"{eff :.6f}", f"{stddev_eff :.6f}"
 
 
 
@@ -333,10 +333,8 @@ def get_pass_fail_histos(region_prefix, in_file, args, wp, flavour):
     if "W2" in region_prefix:
         flavour = f"W2{flavour}"
 
-    if args.doPCBT:
-        which_wp = "PCBTWP"
-    else:
-        which_wp = "WP"
+    # This codebase now only supports PCBT-based working points.
+    which_wp = "PCBTWP"
     
     if "Electron" in region_prefix:
         region_dir = "Electron" + region_prefix.split("Electron", 1)[-1]

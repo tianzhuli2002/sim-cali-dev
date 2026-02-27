@@ -30,33 +30,47 @@ def MergeFiles():
 # Job 2
 def ProduceFlavourFractions():
     import os
-    os.chdir('PostprocessingCpp')
-    from ROOT import gROOT
-    gROOT.ProcessLine(".L Postprocessing.cpp+")
-    gROOT.ProcessLine(".x RunFlavourFractionsZll.cpp")
-    # Clean up
-    os.system("rm *.d *.so *.pcm")
+    cwd = os.getcwd()
+    try:
+        os.chdir('PostprocessingCpp')
+        from ROOT import gROOT
+        gROOT.ProcessLine(".L Postprocessing.cpp+")
+        gROOT.ProcessLine(".x RunFlavourFractionsZll.cpp")
+        # Clean up
+        os.system("rm *.d *.so *.pcm")
+    finally:
+        os.chdir(cwd)
 
 # Job 3
 def ProducePtSplits(parameters):
     writeToFile = '('+parameters[0]+')'
     import os
-    os.chdir('PostprocessingCpp')
-    from ROOT import gROOT
-    gROOT.ProcessLine(".L Postprocessing.cpp+")
-    gROOT.ProcessLine(".x RunPtSplitZll.cpp"+writeToFile)
-    # Clean up
-    os.system("rm *.d *.so *.pcm")
+    cwd = os.getcwd()
+    try:
+        os.chdir('PostprocessingCpp')
+        from ROOT import gROOT
+        gROOT.ProcessLine(".L Postprocessing.cpp+")
+        gROOT.ProcessLine(".x RunPtSplitZll.cpp"+writeToFile)
+        # Clean up
+        os.system("rm *.d *.so *.pcm")
+    finally:
+        os.chdir(cwd)
 
 # Job 4
 def ProduceSVMassPerFlavour():
     import os
-    os.chdir('PostprocessingCpp')
-    from ROOT import gROOT
-    gROOT.ProcessLine(".L Postprocessing.cpp+")
-    gROOT.ProcessLine(".x RunSVMassPerFlavourZll.cpp")
-    # Clean up
-    os.system("rm *.d *.so *.pcm")
+    cwd = os.getcwd()
+    try:
+        os.chdir('PostprocessingCpp')
+        from ROOT import gROOT
+        gROOT.ProcessLine(".L Postprocessing.cpp+")
+        if os.environ.get("POSTPROCESS_DEBUG", "0") == "1":
+            gROOT.ProcessLine("DEBUG_MODE = true;")
+        gROOT.ProcessLine(".x RunSVMassPerFlavourZll.cpp")
+        # Clean up
+        os.system("rm *.d *.so *.pcm")
+    finally:
+        os.chdir(cwd)
 
 # Job 5
 def MakePlots():
@@ -64,10 +78,14 @@ def MakePlots():
     import os
     from PostprocessingPython.PlotterZll import createConfigZll
     # This saves the config files in the Plotter directory
-    os.chdir('PostprocessingPython/PlotterZll')
-    createConfigZll.main()
-    # Now run the plotter (since the config files are already there)
-    os.system('trex-fitter hwd pre_fit_variables.yaml')
+    cwd = os.getcwd()
+    try:
+        os.chdir('PostprocessingPython/PlotterZll')
+        createConfigZll.main()
+        # Now run the plotter (since the config files are already there)
+        os.system('trex-fitter hwd pre_fit_variables.yaml')
+    finally:
+        os.chdir(cwd)
 
 # Job 6
 def CheckOutputs(pathToResults):

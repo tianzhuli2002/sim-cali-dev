@@ -480,18 +480,116 @@ if (!sample->isData() && hasBeamspot) {
   ////////////////////////////////////////////////////////////// Jet kinematics + additional WPs ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-  // Cast GN2 quantile (stored as vector<int> in input) to float and double aliases for downstream uses
-  mainNode = m_Calibrator->systematicDefine(
-    mainNode,
-    "jet_GN2v01_Continuous_quantile_float_NOSYS",
-    [](const std::vector<int>& v){ return std::vector<float>(v.begin(), v.end()); },
-    {"jet_GN2v01_Continuous_quantile"});
+  // Calculate GN2 discriminants from probabilities (following LJetCali approach)
+  auto GN2BDiscriminant = [](const std::vector<float> pu, const std::vector<float> pb, const std::vector<float> pc, const std::vector<float> ptau) {
+    const double f_c = 0.2;
+    const double f_tau = 0.01; // FTAG recommended values
+    std::vector<float> D_b;
+    for (int i = 0; i < pu.size(); i++){
+      float D_b_jet;
+      D_b_jet = std::log( pb.at(i)/( f_c * pc.at(i) + f_tau * ptau.at(i) + (1 - f_c - f_tau) * pu.at(i)) );
+      D_b.push_back(D_b_jet);
+    }
+    return D_b;
+  };
 
+  auto GN2CDiscriminant = [](const std::vector<float> pu, const std::vector<float> pb, const std::vector<float> pc, const std::vector<float> ptau) {
+    const double f_b = 0.3;
+    const double f_tau = 0.05; // FTAG recommended values
+    std::vector<float> D_c;
+    for (int i = 0; i < pu.size(); i++){
+      float D_c_jet;
+      D_c_jet = std::log( pc.at(i)/( f_b * pb.at(i) + f_tau * ptau.at(i) + (1 - f_b - f_tau) * pu.at(i)) );
+      D_c.push_back(D_c_jet);
+    }
+    return D_c;
+  };
+
+  auto GN2ContinuousQuantile = [](const std::vector<float> D_b) {
+    std::vector<int> TagBin;
+    for (int i = 0; i < D_b.size(); i++){
+      int tagbin_jet = -1;
+
+      if (D_b.at(i) <= -1.34){
+        tagbin_jet = 1;
+      }
+      if (D_b.at(i) > -1.34 && D_b.at(i) <= -0.378){
+        tagbin_jet = 2;
+      }
+      if (D_b.at(i) > -0.378 && D_b.at(i) <= 0.844){
+        tagbin_jet = 3;
+      }
+      if (D_b.at(i) > 0.844 && D_b.at(i) <= 1.892){
+        tagbin_jet = 4;
+      }
+      if (D_b.at(i) > 1.892 && D_b.at(i) <= 2.669){
+        tagbin_jet = 5;
+      }
+      if (D_b.at(i) > 2.669){
+        tagbin_jet = 6;
+      }
+      TagBin.push_back(tagbin_jet);
+    }
+    return TagBin;
+  };
+
+  auto GN2Continuous2DQuantile = [](const std::vector<float> D_b, const std::vector<float> D_c) {
+    std::vector<int> TagBin;
+    for (int i = 0; i < D_b.size(); i++){
+      int tagbin_jet = -1;
+
+      if (D_b.at(i) > 0.844 && D_b.at(i) <= 1.892){
+        tagbin_jet =  4;
+      }
+      if (D_b.at(i) > 1.892 && D_b.at(i) <= 2.669){
+        tagbin_jet =  5;
+      }
+      if (D_b.at(i) > 2.669){
+        tagbin_jet =  6;
+      }
+      if (D_c.at(i) >= 3.958 && D_b.at(i)<0.844){
+        tagbin_jet = 3;    
+      }
+      if (D_c.at(i) >= 2.09 && D_c.at(i) < 3.958 && D_b.at(i)<0.844){
+        tagbin_jet = 2;
+      }
+      if (D_c.at(i) >= 0.503 && D_c.at(i) < 2.09 && D_b.at(i)<0.844){
+        tagbin_jet = 1;
+      }
+      if (D_c.at(i)<0.503 && D_b.at(i)<0.844){
+        tagbin_jet = 0;
+      }
+      TagBin.push_back(tagbin_jet);
+    }
+    return TagBin;
+  };
+
+  // Calculate b and c discriminants
+  LOG(INFO) << "Adding variable: jet_GN2v01_b_discriminant_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "jet_GN2v01_b_discriminant_NOSYS",
+                                          GN2BDiscriminant,
+                                          {"jet_GN2v01_pu", "jet_GN2v01_pb", "jet_GN2v01_pc", "jet_GN2v01_ptau"});
+
+  LOG(INFO) << "Adding variable: jet_GN2v01_c_discriminant_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "jet_GN2v01_c_discriminant_NOSYS",
+                                          GN2CDiscriminant,
+                                          {"jet_GN2v01_pu", "jet_GN2v01_pb", "jet_GN2v01_pc", "jet_GN2v01_ptau"});
+
+  // Calculate quantiles from discriminants
+  LOG(INFO) << "Adding variable: jet_GN2v01_Continuous_quantile_int_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "jet_GN2v01_Continuous_quantile_int_NOSYS",
+                                          GN2ContinuousQuantile,
+                                          {"jet_GN2v01_b_discriminant_NOSYS"});
+
+  // Convert to double for downstream consistency
   mainNode = m_Calibrator->systematicDefine(
     mainNode,
     "jet_GN2v01_Continuous_quantile_double_NOSYS",
     [](const std::vector<int>& v){ return std::vector<double>(v.begin(), v.end()); },
-    {"jet_GN2v01_Continuous_quantile"});
+    {"jet_GN2v01_Continuous_quantile_int_NOSYS"});
 
   const char* jetGN2Quantile = "jet_GN2v01_Continuous_quantile_double_NOSYS";
   

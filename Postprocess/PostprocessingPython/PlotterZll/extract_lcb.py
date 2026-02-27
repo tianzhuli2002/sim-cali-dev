@@ -1,13 +1,21 @@
 import ROOT
 import os
 
-input_file = "/data/leet/FFTutorial/output_histograms_calibration_31_1_full_run3/Zll_Z_jets_run2.root"
+# input_file = "/data/leet/FFTutorial/output_histograms_calibration_12_2/Zll_Z_jets_run2.root"
 
-folders = {
-    "l": "Zll_basic_final_l",
-    "b": "Zll_basic_final_b",
-    "c": "Zll_basic_final_c",
-}
+# folders = {
+#     "l": "Zll_basic_final_l",
+#     "b": "Zll_basic_final_b",
+#     "c": "Zll_basic_final_c",
+# }
+# input_file = "/data/leet/FFTutorial/output_histograms_calibration_12_2/Zll_Z_jets_Powheg_run2.root"
+
+# folders = {
+#     "l": "Zll_basic_final_l",
+#     "b": "Zll_basic_final_b",
+#     "c": "Zll_basic_final_c",
+# }
+
 
 
 def strip_flavour_suffix(name: str) -> str:

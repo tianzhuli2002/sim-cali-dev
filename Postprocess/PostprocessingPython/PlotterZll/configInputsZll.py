@@ -58,13 +58,13 @@ import ROOT
 # Define list of samples:
 samples = [
     # Z + jets flavours: increasingly lighter shades of blue
-    Sample('Z + light jet', 'Zll_basic_final_l.root',
+    Sample('Z + light jet', 'Zll_powheg_basic_final_l.root',
            ROOT.kAzure-9, ROOT.kBlack, 'BACKGROUND'),
 
-    Sample('Z + c-jet', 'Zll_basic_final_c.root',
+    Sample('Z + c-jet', 'Zll_powheg_basic_final_c.root',
            ROOT.kBlue-7, ROOT.kBlack, 'BACKGROUND'),
 
-    Sample('Z + b-jet', 'Zll_basic_final_b.root',
+    Sample('Z + b-jet', 'Zll_powheg_basic_final_b.root',
            ROOT.kBlue+1, ROOT.kBlack, 'BACKGROUND'),
 
     # Other backgrounds
@@ -73,10 +73,18 @@ samples = [
 
     Sample('ttbar_dilep', 'Zll_ttbar_dilep_run2.root',
            ROOT.kYellow, ROOT.kBlack, 'BACKGROUND'),
+    
+    Sample('W + jets', 'Zll_W_jets_run2.root',
+       ROOT.kOrange+7, ROOT.kBlack, 'BACKGROUND'),
 
+    Sample('single t', 'Zll_single_top_run2.root',
+       ROOT.kCyan+2, ROOT.kBlack, 'BACKGROUND'),
     # Data
     Sample('data', 'Zll_data_run2.root',
            ROOT.kBlack, ROOT.kBlack, 'DATA'),
+    
+
+
 ]
 
 

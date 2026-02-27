@@ -96,11 +96,19 @@ def CDI_SFs_reader(flav, WP):
                 sys_percentages = [float(s) for s in sys_pattern.findall(bin_content)]
                 usys_percentages = [float(u) for u in usys_pattern.findall(bin_content)]
 
-                # Calculate the effective scale factor error for this bin, including usys values
-                total_percentages = [central_percent] + [
-                    central_value * p / 100 for p in sys_percentages + usys_percentages
-                ]
-                effSFCDI_val = sum_in_quadrature(total_percentages)
+                # Check if we should use only statistical or include systematics
+                show_cdi_uncertainty = getattr(args, 'show_cdi_uncertainty', True)
+                
+                if show_cdi_uncertainty:
+                    # Calculate combined stat+syst uncertainty
+                    total_percentages = [central_percent] + [
+                        central_value * p / 100 for p in sys_percentages + usys_percentages
+                    ]
+                    effSFCDI_val = sum_in_quadrature(total_percentages)
+                else:
+                    # Only statistical uncertainty
+                    effSFCDI_val = central_value * central_percent / 100
+                
                 effSFCDI.append(effSFCDI_val)
 
     # Sort pTcdi and remove duplicates

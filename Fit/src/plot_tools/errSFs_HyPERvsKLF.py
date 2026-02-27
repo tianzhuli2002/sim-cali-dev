@@ -231,7 +231,7 @@ def extract_effMC_PCBT(args, flavour, i, j, jet_pt_bins, wp, reco_alg):
     for a given flavour and pt range"""
     # not sure if I like this as I would like to make sure the effMC is the same as in the fit
     # ideally one should check that the effmc from this method and in the workspace are the same
-    effmc = effmc_utils.get_mc_eff_pt_sim(
+    effmc, _ = effmc_utils.get_mc_eff_pt_sim(
         flavour, args, wp, jet_pt_bins[i], jet_pt_bins[j], reco_alg
     )
     return float(effmc)

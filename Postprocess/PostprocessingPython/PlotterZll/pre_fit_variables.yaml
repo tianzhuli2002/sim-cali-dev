@@ -1,11 +1,11 @@
-Job: PLOTS_Zll_31_1_full_run3
+Job: PLOTS_Zll_12_2_powheg
   CmeLabel: 13.6 TeV
-  LumiLabel: 160 fb^{-1}
+  LumiLabel: 166 fb^{-1}
   #Lumi: 160000
   #LumiScale: 0.95
   POI: SFZ_jets
   ReadFrom: HIST
-  HistoPath: /data/leet/FFTutorial/output_histograms_calibration_31_1_full_run3
+  HistoPath: /data/leet/FFTutorial/output_histograms_calibration_12_2
   DebugLevel: 1
   SystControlPlots: TRUE
   UseGammaPulls: TRUE

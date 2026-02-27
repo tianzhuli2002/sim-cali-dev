@@ -22,7 +22,7 @@ class Postprocess {
     void splitByPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile = true);
     void splitByPtZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile = true);
     void produceSVMassPerFlavourPlots(const std::string& inputFileName);
-    void produceSVMassPerFlavourPlotsZll(const std::string& inputFileName);
+    void produceSVMassPerFlavourPlotsZll(const std::string& inputFileName, bool drawRatio = false);
     void produceSVMassPerFlavourSuperPlot(const std::string& inputFileName);
 
     private:

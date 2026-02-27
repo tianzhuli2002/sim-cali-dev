@@ -32,6 +32,7 @@ The different settings are grouped into four categories depending on their forma
 |samples | List of sample to be considered from content of `input_dir |
 |config_file | Template TRExFitter configuration file from generating fitting config files |
 |reco_alg | Either HyPER or KLF |
+|plot_nominal_fit | (Optional) Set to `false` to disable overlaying nominal-fit SFs in `plot_altMC_comp` even if a nominal fit can be resolved |
 | | |
 | **[special]** | |
 |split | Set to `true` if you want to run a calibration fit split in Jet pT |
@@ -39,6 +40,7 @@ The different settings are grouped into four categories depending on their forma
 |doPCBT | Set to `true` if you want to generate config files or SF/eff plots for the PCBT working points. Set to `false` if you wanto to do the same for the Cumulative working points |
 |float_PCBT_antiSF | Set to `true` if you want to let the antiSF float in the PCBT fit (**WARNING: this function is not fully supported in the code anymore**)|
 |float_SFlight_65WP | Set to `true` if you want to let the light-jet SFs float in the tightest PCBT bin |
+|truth_zjets_only | (Optional) Set to `true` to compute “truth SFs” in `plot_altMC_comp` using only `Zll_Z_jets*` samples (and Powheg variants), rather than the full Zll MC mixture |
 |isRun2 | Set to `true` is you want to perform fit over MC20/Run2, `false` for MC23/Run3 |
 |fitHerwig | Set to `true` if you want to replace data with ttbar PowhegHerwig MC |
 |fitAsimov | Set to `true` if you want to perform an Asimov fit |

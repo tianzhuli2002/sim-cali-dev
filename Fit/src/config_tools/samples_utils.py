@@ -14,19 +14,49 @@ def extract_MC_samples(samples, split, is_run2, isHerwig=False):
             mc_samples.append(sample)
     #print(mc_samples)
     return ",".join(mc_samples)
+def extract_MC_Zll_samples(samples, split, is_run2, isAlt=False):
+    """Extract Zll MC samples.
+       isAlt=False → nominal
+       isAlt=True  → Powheg altMC
+    """
 
-def extract_MC_Zll_samples(samples, split, is_run2):
-    """extracts the MC samples from the list of samples"""
     mc_samples = []
     samples = samples.split(",")
+
+    # Find nominal samples that have a Powheg alternative
+    powheg_samples = {
+        s.replace("_Powheg", "")
+        for s in samples
+        if "Powheg" in s
+    }
+
     for sample in samples:
-        if "data" not in sample and "herwig" not in sample and "Zll" in sample:
+
+        if "data" in sample:
+            continue
+        if "Zll" not in sample:
+            continue
+
+        keep = False
+
+        if isAlt:
+            # altMC mode:
+            # keep Powheg OR samples without Powheg replacement
+            if ("Powheg" in sample) or (sample not in powheg_samples):
+                keep = True
+        else:
+            # nominal mode:
+            # keep only non-Powheg samples
+            if "Powheg" not in sample:
+                keep = True
+
+        if keep:
             if is_run2:
                 sample = f"{sample}_run2"
             else:
                 sample = f"{sample}_run3"
             mc_samples.append(sample)
-    print(mc_samples)        
+
     return ",".join(mc_samples)
 
 # def extract_data(samples, split, is_run2):
@@ -73,6 +103,50 @@ def extract_Zll_data(samples, split, is_run2):
             return sample
     return ""  # Return empty if no Zll data found
 
+def extract_Zll_fake_data(samples, split, is_run2, isAlt=True):
+    """Extract Zll MC samples.
+       isAlt=False → nominal
+       isAlt=True  → Powheg altMC
+    """
+
+    mc_samples = []
+    samples = samples.split(",")
+
+    # Find nominal samples that have a Powheg alternative
+    powheg_samples = {
+        s.replace("_Powheg", "")
+        for s in samples
+        if "Powheg" in s
+    }
+
+    for sample in samples:
+
+        if "data" in sample:
+            continue
+        if "Zll" not in sample:
+            continue
+
+        keep = False
+
+        if isAlt:
+            # altMC mode:
+            # keep Powheg OR samples without Powheg replacement
+            if ("Powheg" in sample) or (sample not in powheg_samples):
+                keep = True
+        else:
+            # nominal mode:
+            # keep only non-Powheg samples
+            if "Powheg" not in sample:
+                keep = True
+
+        if keep:
+            if is_run2:
+                sample = f"{sample}_run2"
+            else:
+                sample = f"{sample}_run3"
+            mc_samples.append(sample)
+
+    return ",".join(mc_samples)
 
 def extract_herwig(samples, split, is_run2):
     """extracts the herwig sample from the list of samples"""
