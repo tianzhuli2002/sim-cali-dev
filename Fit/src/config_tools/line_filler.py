@@ -126,9 +126,9 @@ def _truth_sf_ratio_pcbt(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) 
     """Compute a truth SF ratio for Zll as eff_alt/eff_nom.
 
     Intended for closure tests where pseudo-data corresponds to an alternative
-    Zll generator (currently Powheg) and the prediction is the nominal Zll.
+    Zll generator (currently MadGraph) and the prediction is the nominal Zll.
 
-    If the Powheg sample is not present in the settings sample list, this will
+    If the MadGraph sample is not present in the settings sample list, this will
     temporarily add it for the purpose of computing the ratio.
     """
 
@@ -154,12 +154,12 @@ def _truth_sf_ratio_pcbt(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) 
     if getattr(args_eff, "truth_zjets_only", False):
         tokens = [s for s in tokens if "Zll_Z_jets" in s]
 
-    # Ensure nominal and Powheg variants are available for the ratio.
+    # Ensure nominal and MadGraph variants are available for the ratio.
     # This is intentionally conservative (only touches Zll Z+jets tokens).
     if not any("Zll_Z_jets" in s for s in tokens):
         tokens.append("Zll_Z_jets")
-    if not any("Zll_Z_jets_Powheg" in s for s in tokens):
-        tokens.append("Zll_Z_jets_Powheg")
+    if not any("Zll_Z_jets_MadGraph" in s for s in tokens):
+        tokens.append("Zll_Z_jets_MadGraph")
 
     args_eff.samples = ",".join(_dedupe_preserve_order(tokens))
 
@@ -193,7 +193,7 @@ def _global_norm_yield_ratio(args, flavour: str, wp: str, bin_lo: int, bin_hi: i
     
     This is pass_events_alt / pass_events_nom (not efficiency, just raw event counts).
     If flavour=='all', computes the total yield across b, c, and l flavors combined.
-    Used to scale the overall prediction to match the Powheg (alt) yield before
+    Used to scale the overall prediction to match the MadGraph (alt) yield before
     per-WP SFs are applied.
     """
     
@@ -220,11 +220,11 @@ def _global_norm_yield_ratio(args, flavour: str, wp: str, bin_lo: int, bin_hi: i
     if getattr(args_eff, "truth_zjets_only", False):
         tokens = [s for s in tokens if "Zll_Z_jets" in s]
     
-    # Ensure nominal and Powheg variants are available
+    # Ensure nominal and MadGraph variants are available
     if not any("Zll_Z_jets" in s for s in tokens):
         tokens.append("Zll_Z_jets")
-    if not any("Zll_Z_jets_Powheg" in s for s in tokens):
-        tokens.append("Zll_Z_jets_Powheg")
+    if not any("Zll_Z_jets_MadGraph" in s for s in tokens):
+        tokens.append("Zll_Z_jets_MadGraph")
     
     args_eff.samples = ",".join(_dedupe_preserve_order(tokens))
     
@@ -236,7 +236,7 @@ def _global_norm_yield_ratio(args, flavour: str, wp: str, bin_lo: int, bin_hi: i
             f"{args_eff.input_dir}/Zll_Z_jets_run2.root", "READ"
         )
         alt_file = root.TFile.Open(
-            f"{args_eff.input_dir}/Zll_Z_jets_Powheg_run2.root", "READ"
+            f"{args_eff.input_dir}/Zll_Z_jets_MadGraph_run2.root", "READ"
         )
         
         if not nom_file or not alt_file:
@@ -289,7 +289,7 @@ def _per_flavor_total_yield_ratio(args, flavour: str, bin_lo: int, bin_hi: int) 
     
     This is total_events_alt / total_events_nom for the given flavor.
     Used for per-flavor normalization factors to account for flavor composition differences
-    between Powheg and nominal.
+    between MadGraph and nominal.
     """
     
     total_yield_cache_key = (
@@ -309,7 +309,7 @@ def _per_flavor_total_yield_ratio(args, flavour: str, bin_lo: int, bin_hi: int) 
             f"{args.input_dir}/Zll_Z_jets_run2.root", "READ"
         )
         alt_file = root.TFile.Open(
-            f"{args.input_dir}/Zll_Z_jets_Powheg_run2.root", "READ"
+            f"{args.input_dir}/Zll_Z_jets_MadGraph_run2.root", "READ"
         )
         
         if not nom_file or not alt_file:
@@ -424,7 +424,7 @@ def _per_flavor_wp_yield_ratio(
             f"{args.input_dir}/Zll_Z_jets_{run_tag}.root", "READ"
         )
         alt_file = root.TFile.Open(
-            f"{args.input_dir}/Zll_Z_jets_Powheg_{run_tag}.root", "READ"
+            f"{args.input_dir}/Zll_Z_jets_MadGraph_{run_tag}.root", "READ"
         )
 
         if not nom_file or not alt_file:
@@ -483,47 +483,39 @@ def fill_job_block(jobdict, args, wp="90"):
     and write into the final config"""
     job_block = jobdict.copy()
 
-    # if PCBT WP then only one fit is needed
-    if args.doPCBT is True:
-        job_block["Job"] = job_block["Job"] + "_PCBT" + f"_{args.reco_alg}_{args.fit_name}"
-        job_block["Job"] = job_block["Job"].replace("{WP}", "")
-        if args.fitasimov is True:
-            job_block["Job"] = job_block["Job"] + "_Asimov"
-        elif args.fitherwig is True or args.fitPowheg is True:
-            job_block["Job"] = job_block["Job"] + "_altMC"
-        
-        # POI must always be define so picking a safe one
-        # loosest_wp = args.working_points["wp"][0]
-        # jetpt = args.jet_pt
-        # pt1 = str(jetpt["pt1"][0])
-        # pt2 = str(jetpt["pt1"][1])
-        # job_block["POI"] = f"SFb_pcbt{loosest_wp}_{pt1}_{pt2},SFl_pcbt{loosest_wp}_{pt1}_{pt2},SFc_pcbt{loosest_wp}_{pt1}_{pt2}"
-        
-        wps = args.working_points["wp"]
+    # PCBT-only workflow: always generate PCBt-style job name and POI list
+    job_block["Job"] = job_block["Job"] + "_PCBT" + f"_{args.reco_alg}_{args.fit_name}"
+    job_block["Job"] = job_block["Job"].replace("{WP}", "")
+    if args.fitasimov is True:
+        job_block["Job"] = job_block["Job"] + "_Asimov"
+    elif args.fitherwig is True or args.fitMadGraph is True:
+        job_block["Job"] = job_block["Job"] + "_altMC"
 
-        # decide which flavours to include
-        # adjust the condition to whatever actually encodes your POI choice
-        if args.noSFc:
-            flavours = ("b", "l")     # exclude c
-        else:
-            flavours = ("b", "l", "c")
-        if args.fitLCali:
-            flavours = ("l")
+    wps = args.working_points["wp"]
 
-        # collect jet_pt entries like pt1, pt2, pt3, ... and sort by the number
-        pt_items = []
-        for k, v in args.jet_pt.items():
-            m = re.fullmatch(r"pt(\d+)", k)
-            pt_items.append((int(m.group(1)), v[0], v[1]))
+    # decide which flavours to include
+    # adjust the condition to whatever actually encodes your POI choice
+    if args.noSFc:
+        flavours = ("b", "l")     # exclude c
+    else:
+        flavours = ("b", "l", "c")
+    if args.fitLCali:
+        flavours = ("l")
 
-        pt_items.sort(key=lambda x: x[0])
+    # collect jet_pt entries like pt1, pt2, pt3, ... and sort by the number
+    pt_items = []
+    for k, v in args.jet_pt.items():
+        m = re.fullmatch(r"pt(\d+)", k)
+        pt_items.append((int(m.group(1)), v[0], v[1]))
 
-        poi_items = []
-        for wp_i in wps:
-            for _, pt_low, pt_high in pt_items:
-                for flav in flavours:
-                    wp_param = _pcbt_wp_for_sf_param(args, flav, wp_i)
-                    poi_items.append(f"SF{flav}_pcbt{wp_param}_{pt_low}_{pt_high}")
+    pt_items.sort(key=lambda x: x[0])
+
+    poi_items = []
+    for wp_i in wps:
+        for _, pt_low, pt_high in pt_items:
+            for flav in flavours:
+                wp_param = _pcbt_wp_for_sf_param(args, flav, wp_i)
+                poi_items.append(f"SF{flav}_pcbt{wp_param}_{pt_low}_{pt_high}")
         # Optionally include floated per-flavour normalization factors in POI
         if getattr(args, 'float_flavour_norms', False) or getattr(args, 'float_flavour_norms_list', []):
             norm_items = []
@@ -568,9 +560,7 @@ def fill_job_block(jobdict, args, wp="90"):
 
         job_block["RankingPOIName"] = job_block["POI"]
 
-    # otherwise we run one fit for each wp
-    else:
-        job_block["Job"] = fill_line(jobdict["Job"], args, wp)
+    # (legacy cumulative-WP path removed)
 
     if args.split is False:
         job_block["Job"] = job_block["Job"] + "_inclusive"
@@ -627,10 +617,8 @@ def fill_region_block(dict_list, args):
         elif "Zll_ENHANCED" in reg_dic["Region"]:
             Zll_enhanced_list.append(reg_dic)
         else:
-            if args.doPCBT:
-                if "CL_ENHANCED_2B" in reg_dic["Region"]:
-                    lc_enhanced_list.append(reg_dic)
-            else:
+            # PCBT-only: only include the PCBt-style c/l-enhanced regions
+            if "CL_ENHANCED_2B" in reg_dic["Region"]:
                 lc_enhanced_list.append(reg_dic)
 
     wps = args.working_points["wp"]
@@ -680,27 +668,22 @@ def b_enhanced_region_filler(args, pTbin, reg_dic, wps):
     filled_reg["Region"]    = fill_pt_range(reg_dic["Region"], bin_lo, bin_hi)
     filled_reg["DataType"]  = fill_line(filled_reg["DataType"], args)
     
-    if args.doPCBT:
-        if "FAIL" in filled_reg["Region"]:
-            # if args.float_PCBT_antiSF is False:
-            #    filled_reg["Type"] = "VALIDATION"
-            filled_reg["Region"]    = fill_line_PCBT(filled_reg["Region"], args)
-            filled_reg["Label"]     = fill_line_PCBT(filled_reg["Label"], args)
-            return filled_reg
-        else:
-            reg_list = []
-            for wp in wps:
-                filled_reg_pcbt = filled_reg.copy()
-                filled_reg_pcbt["Region"] = fill_line_PCBT(
-                    filled_reg_pcbt["Region"], args, wp
-                )
-                filled_reg_pcbt["Label"] = fill_line_PCBT(
-                    filled_reg_pcbt["Label"], args, wp
-                )
-                reg_list.append(filled_reg_pcbt)
-            return reg_list
-    else:
+    # PCBt: expand region into per-PCBT-WP entries (fail regions use base WP)
+    if "FAIL" in filled_reg["Region"]:
+        filled_reg["Region"] = fill_line_PCBT(filled_reg["Region"], args)
+        filled_reg["Label"] = fill_line_PCBT(filled_reg["Label"], args)
         return filled_reg
+    reg_list = []
+    for wp in wps:
+        filled_reg_pcbt = filled_reg.copy()
+        filled_reg_pcbt["Region"] = fill_line_PCBT(
+            filled_reg_pcbt["Region"], args, wp
+        )
+        filled_reg_pcbt["Label"] = fill_line_PCBT(
+            filled_reg_pcbt["Label"], args, wp
+        )
+        reg_list.append(filled_reg_pcbt)
+    return reg_list
 
 
 def Zll_enhanced_region_filler(args, pTbin, reg_dic, wps):
@@ -715,27 +698,22 @@ def Zll_enhanced_region_filler(args, pTbin, reg_dic, wps):
     filled_reg["Region"]    = fill_pt_range(reg_dic["Region"], bin_lo, bin_hi)
     filled_reg["DataType"]  = fill_line(filled_reg["DataType"], args)
     
-    if args.doPCBT:
-        if "FAIL" in filled_reg["Region"]:
-            # if args.float_PCBT_antiSF is False:
-            #    filled_reg["Type"] = "VALIDATION"
-            filled_reg["Region"]    = fill_line_PCBT(filled_reg["Region"], args)
-            filled_reg["Label"]     = fill_line_PCBT(filled_reg["Label"], args)
-            return filled_reg
-        else:
-            reg_list = []
-            for wp in wps:
-                filled_reg_pcbt = filled_reg.copy()
-                filled_reg_pcbt["Region"] = fill_line_PCBT(
-                    filled_reg_pcbt["Region"], args, wp
-                )
-                filled_reg_pcbt["Label"] = fill_line_PCBT(
-                    filled_reg_pcbt["Label"], args, wp
-                )
-                reg_list.append(filled_reg_pcbt)
-            return reg_list
-    else:
+    # PCBt: expand region into per-PCBT-WP entries (fail regions use base WP)
+    if "FAIL" in filled_reg["Region"]:
+        filled_reg["Region"] = fill_line_PCBT(filled_reg["Region"], args)
+        filled_reg["Label"] = fill_line_PCBT(filled_reg["Label"], args)
         return filled_reg
+    reg_list = []
+    for wp in wps:
+        filled_reg_pcbt = filled_reg.copy()
+        filled_reg_pcbt["Region"] = fill_line_PCBT(
+            filled_reg_pcbt["Region"], args, wp
+        )
+        filled_reg_pcbt["Label"] = fill_line_PCBT(
+            filled_reg_pcbt["Label"], args, wp
+        )
+        reg_list.append(filled_reg_pcbt)
+    return reg_list
 
 
 def cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps):
@@ -754,24 +732,19 @@ def cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps):
     filled_reg["Label"] = f"{filled_reg['Label']}_{ptW1_lo}{ptW1_hi}_{ptW2_lo}{ptW2_hi}"
     filled_reg["DataType"]  = fill_line(filled_reg["DataType"], args)
 
-    if args.doPCBT:
-        reg_list = []
-        all_bins = wps.copy()
-        all_bins.append("100")
-        for wp_perm in itertools.product(all_bins, repeat=2):
-            filled_reg_pcbt = filled_reg.copy()
-            # if (wp_perm[0]=="100" or wp_perm[1] == "100") and args.float_PCBT_antiSF is False:
-            #    filled_reg_pcbt["Type"] = "VALIDATION"
-            filled_reg_pcbt["Region"] = fill_line_PCBT(
-                filled_reg_pcbt["Region"], args, wp1=wp_perm[0], wp2=wp_perm[1]
-            )
-            filled_reg_pcbt["Label"] = filled_reg_pcbt["Label"].replace(
-                "2 b-tagged", f"{wp_perm[0]}_{wp_perm[1]}"
-            )
-            reg_list.append(filled_reg_pcbt)
-        return reg_list
-    else:
-        return filled_reg
+    reg_list = []
+    all_bins = wps.copy()
+    all_bins.append("100")
+    for wp_perm in itertools.product(all_bins, repeat=2):
+        filled_reg_pcbt = filled_reg.copy()
+        filled_reg_pcbt["Region"] = fill_line_PCBT(
+            filled_reg_pcbt["Region"], args, wp1=wp_perm[0], wp2=wp_perm[1]
+        )
+        filled_reg_pcbt["Label"] = filled_reg_pcbt["Label"].replace(
+            "2 b-tagged", f"{wp_perm[0]}_{wp_perm[1]}"
+        )
+        reg_list.append(filled_reg_pcbt)
+    return reg_list
 
 
 def fill_sample_block(dict_list, args, wp="90"):
@@ -787,10 +760,8 @@ def fill_sample_block(dict_list, args, wp="90"):
     Zll_enhanced_list =[]
     for samp_dic in dict_list:
         if "clenh_" in samp_dic["Sample"]:
-            if args.doPCBT:
-                if "clenh_2B_" in samp_dic["Sample"]:
-                    lc_enhanced_list.append(samp_dic)
-            else:
+            # PCBT-only: only include 2B PCBt c/l-enhanced samples
+            if "clenh_2B_" in samp_dic["Sample"]:
                 lc_enhanced_list.append(samp_dic)
         elif "Zllenh_" in samp_dic["Sample"]:
             Zll_enhanced_list.append(samp_dic)
@@ -845,42 +816,23 @@ def b_enhanced_sample_filler(args, pTbin, samp_dic, wp):
     filled_samp["Regions"] = fill_pt_range(samp_dic["Regions"], bin_lo, bin_hi)
     filled_samp["HistoNames"] = fill_pt_range(samp_dic["HistoNames"], bin_lo, bin_hi)
 
-    if args.doPCBT:
-        if "fail" in filled_samp["Sample"]:
-            filled_samp["Regions"] = fill_line_PCBT(filled_samp["Regions"], args)
-            filled_samp["HistoNames"] = fill_line(
-                filled_samp["HistoNames"], args, f"{wps[0]}"
-            )
-            filled_samp["HistoNames"] = fill_line_PCBT(filled_samp["HistoNames"], args)
-            filled_samp["HistoFiles"] = fill_line(
-                samp_dic["HistoFiles"], args, f"{wps[0]}"
-            )
-            return filled_samp
-        else:
-            samp_list = []
-            for wpi in wps:
-                filled_samp_pcbt = filled_samp.copy()
-                filled_samp_pcbt["Sample"] = filled_samp_pcbt["Sample"].replace(
-                    "pass", f"pass_pcbt{wpi}"
-                )
-                filled_samp_pcbt["Regions"] = fill_line_PCBT(
-                    filled_samp_pcbt["Regions"], args, wpi
-                )
-                filled_samp_pcbt["HistoNames"] = fill_line(
-                    filled_samp_pcbt["HistoNames"], args, wpi
-                )
-                filled_samp_pcbt["HistoNames"] = fill_line_PCBT(
-                    filled_samp_pcbt["HistoNames"], args
-                )
-                filled_samp_pcbt["HistoFiles"] = fill_line(
-                    samp_dic["HistoFiles"], args, wpi
-                )
-                samp_list.append(filled_samp_pcbt)
-            return samp_list
-    else:
-        filled_samp["HistoNames"] = fill_line(filled_samp["HistoNames"], args, wp)
-        filled_samp["HistoFiles"] = fill_line(samp_dic["HistoFiles"], args, wp)
+    # PCBt-only sample filling: expand pass samples per PCBT WP, handle fail samples
+    if "fail" in filled_samp["Sample"]:
+        filled_samp["Regions"] = fill_line_PCBT(filled_samp["Regions"], args)
+        filled_samp["HistoNames"] = fill_line(filled_samp["HistoNames"], args, f"{wps[0]}")
+        filled_samp["HistoNames"] = fill_line_PCBT(filled_samp["HistoNames"], args)
+        filled_samp["HistoFiles"] = fill_line(samp_dic["HistoFiles"], args, f"{wps[0]}")
         return filled_samp
+    samp_list = []
+    for wpi in wps:
+        filled_samp_pcbt = filled_samp.copy()
+        filled_samp_pcbt["Sample"] = filled_samp_pcbt["Sample"].replace("pass", f"pass_pcbt{wpi}")
+        filled_samp_pcbt["Regions"] = fill_line_PCBT(filled_samp_pcbt["Regions"], args, wpi)
+        filled_samp_pcbt["HistoNames"] = fill_line(filled_samp_pcbt["HistoNames"], args, wpi)
+        filled_samp_pcbt["HistoNames"] = fill_line_PCBT(filled_samp_pcbt["HistoNames"], args)
+        filled_samp_pcbt["HistoFiles"] = fill_line(samp_dic["HistoFiles"], args, wpi)
+        samp_list.append(filled_samp_pcbt)
+    return samp_list
 #can just use the same fn as b_enhanced sample filler for Zll here
 
 def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, wp):
@@ -909,25 +861,22 @@ def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, wp):
         f"{filled_samp['Regions']}_{ptW1_lo}{ptW1_hi}_{ptW2_lo}{ptW2_hi}"
     )
 
-    if args.doPCBT:
-        samp_list = []
-        all_bins = wps.copy()
-        all_bins.append("100")
-        for wp_perm in itertools.product(all_bins, repeat=2):
-            filled_samp_pcbt = filled_samp.copy()
-            filled_samp_pcbt["Sample"] = fill_line_PCBT(
-                filled_samp_pcbt["Sample"], args, wp1=wp_perm[0], wp2=wp_perm[1]
-            )
-            filled_samp_pcbt["Regions"] = fill_line_PCBT(
-                filled_samp_pcbt["Regions"], args, wp1=wp_perm[0], wp2=wp_perm[1]
-            )
-            filled_samp_pcbt["HistoNames"] = fill_line_PCBT(
-                filled_samp_pcbt["HistoNames"], args, wp1=wp_perm[0], wp2=wp_perm[1]
-            )
-            samp_list.append(filled_samp_pcbt)
-        return samp_list
-    else:
-        return filled_samp
+    samp_list = []
+    all_bins = wps.copy()
+    all_bins.append("100")
+    for wp_perm in itertools.product(all_bins, repeat=2):
+        filled_samp_pcbt = filled_samp.copy()
+        filled_samp_pcbt["Sample"] = fill_line_PCBT(
+            filled_samp_pcbt["Sample"], args, wp1=wp_perm[0], wp2=wp_perm[1]
+        )
+        filled_samp_pcbt["Regions"] = fill_line_PCBT(
+            filled_samp_pcbt["Regions"], args, wp1=wp_perm[0], wp2=wp_perm[1]
+        )
+        filled_samp_pcbt["HistoNames"] = fill_line_PCBT(
+            filled_samp_pcbt["HistoNames"], args, wp1=wp_perm[0], wp2=wp_perm[1]
+        )
+        samp_list.append(filled_samp_pcbt)
+    return samp_list
 
 
 
@@ -1528,132 +1477,12 @@ def apply_l2t_constraint(filled_normfactor, args, jet_flavour, wp, bin_lo, bin_h
 
 
 def fill_normfa_block(dict_list, args, wp):
-    """read the norm factor block settings and write to final config"""
+    """Legacy entrypoint kept for compatibility.
 
-    if args.split is False:
-        jet_pt = {"pt0": [0, 0]}
-    else:
-        jet_pt = args.jet_pt
-
-    SF_list = []
-    SquareSF_list = []
-    AntiSF_list = []
-    for norm_dic in dict_list:
-        if norm_dic["NormFactor"].startswith("SF"):
-            SF_list.append(norm_dic)
-        elif norm_dic["NormFactor"].startswith("Square"):
-            SquareSF_list.append(norm_dic)
-        elif norm_dic["NormFactor"].startswith("Anti"):
-            AntiSF_list.append(norm_dic)
-        else:
-            fail(f"NormFactor named {norm_dic['NormFactor']} format not allowed")
-
-    normfa_list = []
-    # here we deal with the SF terms
-    for key, value in jet_pt.items():
-        bin_lo = value[0]
-        bin_hi = value[1]
-        for normfactor_dic in SF_list:
-            filled_normfactor = normfactor_dic.copy()
-            jet_flavour = filled_normfactor["NormFactor"].partition("SF")[2]
-            filled_normfactor["NormFactor"] = (
-                f"{filled_normfactor['NormFactor']}_{bin_lo}_{bin_hi}"
-            )
-            samples_list = filled_normfactor["Samples"]
-            filled_sample_list = pt_binned_samples_list(
-                args, "SF", jet_pt, samples_list, jet_flavour, bin_lo, bin_hi
-            )
-            filled_normfactor["Samples"] = filled_sample_list
-
-            if (
-                getattr(args, "fix_SFbc_to_truth", False)
-                and jet_flavour in ("b", "c")
-            ):
-                truth_sf = _truth_sf_ratio_pcbt(args, jet_flavour, str(wp), bin_lo, bin_hi)
-                filled_normfactor["Nominal"] = float(f"{truth_sf:.6g}")
-                filled_normfactor["Constant"] = "TRUE"
-            normfa_list.append(filled_normfactor)
-
-    # here we deal with the Square and SquareAnti SF terms
-    for key, value in jet_pt.items():
-        bin_lo = value[0]
-        bin_hi = value[1]
-        for normfactor_dic in SquareSF_list:
-            filled_normfactor = normfactor_dic.copy()
-            jet_flavour = filled_normfactor["NormFactor"].partition("SquaredSF")[2]
-            filled_normfactor["NormFactor"] = (
-                f"{filled_normfactor['NormFactor']}_{bin_lo}_{bin_hi}"
-            )
-            samples_list = filled_normfactor["Samples"]
-            filled_sample_list = pt_binned_samples_list(
-                args, "SquaredSF", jet_pt, samples_list, jet_flavour, bin_lo, bin_hi
-            )
-            filled_normfactor["Samples"] = (
-                f"{filled_normfactor['Samples'][0]}_{bin_lo}{bin_hi}_{bin_lo}{bin_hi}"
-            )
-            filled_normfactor["Expression"] = fill_line(
-                filled_normfactor["Expression"], args, wp, bin_lo, bin_hi
-            )
-            filled_normfactor["Expression"] = filled_normfactor["Expression"].replace(
-                "SFb", f"SFb_{bin_lo}_{bin_hi}"
-            )
-            filled_normfactor["Expression"] = filled_normfactor["Expression"].replace(
-                "SFc", f"SFc_{bin_lo}_{bin_hi}"
-            )
-            filled_normfactor["Expression"] = filled_normfactor["Expression"].replace(
-                "SFl", f"SFl_{bin_lo}_{bin_hi}"
-            )
-            normfa_list.append(filled_normfactor)
-
-    # here we deal with the Anti SF terms
-    for key, value in jet_pt.items():
-        bin_lo = value[0]
-        bin_hi = value[1]
-        for normfactor_dic in AntiSF_list:
-            filled_normfactor = normfactor_dic.copy()
-            jet_flavour = filled_normfactor["NormFactor"].partition("AntiSF")[2]
-            filled_normfactor["NormFactor"] = (
-                f"{filled_normfactor['NormFactor']}_{bin_lo}_{bin_hi}"
-            )
-            samples_list = filled_normfactor["Samples"]
-            filled_sample_list = pt_binned_samples_list(
-                args, "AntiSF", jet_pt, samples_list, jet_flavour, bin_lo, bin_hi
-            )
-            filled_normfactor["Samples"] = filled_sample_list
-            filled_normfactor["Expression"] = fill_line(
-                filled_normfactor["Expression"], args, wp, bin_lo, bin_hi
-            )
-            filled_normfactor["Expression"] = filled_normfactor["Expression"].replace(
-                "SFb", f"SFb_{bin_lo}_{bin_hi}"
-            )
-            filled_normfactor["Expression"] = filled_normfactor["Expression"].replace(
-                "SFc", f"SFc_{bin_lo}_{bin_hi}"
-            )
-            filled_normfactor["Expression"] = filled_normfactor["Expression"].replace(
-                "SFl", f"SFl_{bin_lo}_{bin_hi}"
-            )
-            normfa_list.append(filled_normfactor)
-            
-    if args.noGlobalNorm:
-        return normfa_list
-    else:
-        overall_norm = {
-            "NormFactor": "Norm.",
-            "Min": 0.8,
-            "Max": 1.2,
-            "Nominal": 1,
-            "Samples": "*",
-        }
-        
-        # If apply_global_norm_constant is enabled, set Nominal to precomputed value and fix it
-        if getattr(args, 'apply_global_norm_constant', False):
-            norm_val = getattr(args, 'global_norm_factor_value', 1.0)
-            overall_norm["Nominal"] = norm_val
-            overall_norm["Constant"] = True
-            print(f"INFO: Applying global normalization factor as Constant: {norm_val}")
-
-        normfa_list.append(overall_norm)
-    return normfa_list
+    Delegate to the PCBT-specific implementation. The original cumulative-WP
+    implementation was removed as this codebase is PCBt-only.
+    """
+    return fill_normfa_block_pcbt(dict_list, args)
 
 
 
@@ -1667,36 +1496,26 @@ def pt_binned_samples_list(
     for samp in samples_list:
         if samp.startswith("clenh_"):
             if which_sf == "SF":
-                if args.doPCBT is True and samp.startswith("clenh_2B") is True:
+                # PCBt-only: handle 2B c/l-enhanced SF samples
+                if samp.startswith("clenh_2B"):
                     mod_samp = two_dimension_flavour_SF(
                         args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, wp
-                    )
-                    filled_sample_list = filled_sample_list + f",{mod_samp}"
-                elif args.doPCBT is False:
-                    mod_samp = two_dimension_flavour_SF(
-                        args, samp, jet_pt, jet_flavour, bin_lo, bin_hi
                     )
                     filled_sample_list = filled_sample_list + f",{mod_samp}"
                 else:
                     continue
             if which_sf == "AntiSF":
-                if args.doPCBT is True and samp.startswith("clenh_1B") is True:
+                # PCBt-only: handle 1B antiSF samples mapped to 100 WP partner
+                if samp.startswith("clenh_1B"):
                     mod_samp = two_dimension_flavour_AntiSF(
                         args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, "100"
-                    )
-                    filled_sample_list = filled_sample_list + f",{mod_samp}"
-                if args.doPCBT is False:
-                    mod_samp = two_dimension_flavour_AntiSF(
-                        args, samp, jet_pt, jet_flavour, bin_lo, bin_hi
                     )
                     filled_sample_list = filled_sample_list + f",{mod_samp}"
                 else:
                     continue
         else:
-            if "pass" in samp and args.doPCBT is True:
+            if "pass" in samp:
                 samp = samp.replace("pass", f"pass_pcbt{wp}")
-            # if "fail" in samp and args.doPCBT is True:
-            #    samp = samp.replace("fail",f"fail_pcbt{wp}")
             filled_sample_list = f"{samp}_{bin_lo}_{bin_hi}"
     return filled_sample_list
 
@@ -1708,21 +1527,19 @@ def attach_wps_pcbt_perms(
     permutations string. If PCBT it will add all the WP permutations allowed"""
 
     samples_string = perm_samples
-    if args.doPCBT is False:
-        samples_string = samples_string + f"{samp}_{pt_perms},"
-    else:
-        wps = args.working_points["wp"]
-        all_bins = wps.copy()
-        all_bins.append("100")
-        for wpi in all_bins:
-            if same_flav_pcbt is True and wp == wpi:
-                continue
-            samp_copy = f"{samp}"
-            if which_jet == "first":
-                samp_copy = fill_line_PCBT(samp_copy, args, wp1=wp, wp2=wpi)
-            if which_jet == "second":
-                samp_copy = fill_line_PCBT(samp_copy, args, wp1=wpi, wp2=wp)
-            samples_string = samples_string + f"{samp_copy}_{pt_perms},"
+    # PCBT-only: attach all WP permutations (including the virtual '100' bin)
+    wps = args.working_points["wp"]
+    all_bins = wps.copy()
+    all_bins.append("100")
+    for wpi in all_bins:
+        if same_flav_pcbt is True and wp == wpi:
+            continue
+        samp_copy = f"{samp}"
+        if which_jet == "first":
+            samp_copy = fill_line_PCBT(samp_copy, args, wp1=wp, wp2=wpi)
+        if which_jet == "second":
+            samp_copy = fill_line_PCBT(samp_copy, args, wp1=wpi, wp2=wp)
+        samples_string = samples_string + f"{samp_copy}_{pt_perms},"
 
     return samples_string
 
@@ -1758,8 +1575,6 @@ def two_dimension_flavour_SF(args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, wp
     # these are non diagonal terms of bb, cc, ll
     if len(flav_couple) == 2 and len(flav_match) == 2:
         for key, value in jet_pt.items():
-            if bin_lo == value[0] and args.doPCBT is False:
-                continue
             if bin_lo < value[0]:
                 continue
             pt_perms = f"{bin_lo}{bin_hi}_{value[0]}{value[1]}"
@@ -1770,14 +1585,12 @@ def two_dimension_flavour_SF(args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, wp
                 pt_perms,
                 wp,
                 "first",
-                same_flav_pcbt=args.doPCBT,
+                same_flav_pcbt=True,
             )
 
     # these are non diagonal terms of bb, cc, ll
     if len(flav_couple) == 2 and len(flav_match) == 2:
         for key, value in jet_pt.items():
-            if bin_lo == value[0] and args.doPCBT is False:
-                continue
             if value[0] < bin_lo:
                 continue
             pt_perms = f"{value[0]}{value[1]}_{bin_lo}{bin_hi}"
@@ -1788,7 +1601,7 @@ def two_dimension_flavour_SF(args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, wp
                 pt_perms,
                 wp,
                 "second",
-                same_flav_pcbt=args.doPCBT,
+                same_flav_pcbt=True,
             )
 
     # this can be bxl, blx, bxc, bcx, cxb, cbx, cxl, clx, lxb, lbx, lxc, lcx
@@ -1973,10 +1786,10 @@ def fill_line(line, args, wp=90, bin_lo=-99, bin_hi=-99):
         )
         
     if "{Zll_MCsamples}" in line:
-        if args.fitPowheg:
+        if args.fitMadGraph:
             line = line.replace(
                 "{Zll_MCsamples}",
-                samples_utils.extract_Powheg(args.samples, args.split, args.isRun2),
+                samples_utils.extract_MadGraph(args.samples, args.split, args.isRun2),
             )
         else:
             line = line.replace(

@@ -50,7 +50,7 @@ def args_from_config(args, parser):
     args.float_SFlight_65WP = config["special"].getboolean("float_SFlight_65WP")
     args.isRun2 = config["special"].getboolean("isRun2")
     args.fitherwig = config["special"].getboolean("fitHerwig")
-    args.fitPowheg = config["special"].getboolean("fitPowheg")
+    args.fitMadGraph = config["special"].getboolean("fitMadGraph")
     args.fitasimov = config["special"].getboolean("fitAsimov")
     # Optional (older settings files may not define these)
     args.noSFc = config["special"].getboolean("noSFc", fallback=False)
@@ -64,7 +64,7 @@ def args_from_config(args, parser):
     )
 
     # Optional: in closure tests, fix heavy-flavour SFs (b/c) to the truth SF
-    # values derived from MC efficiency ratios (e.g. Powheg/nominal for Zll).
+    # values derived from MC efficiency ratios (e.g. MadGraph/nominal for Zll).
     # This keeps SFb/SFc constant but sets their nominal to the truth value.
     args.fix_SFbc_to_truth = config["special"].getboolean(
         "fix_SFbc_to_truth", fallback=False
@@ -81,7 +81,7 @@ def args_from_config(args, parser):
 
     # Plotting / validation options (optional)
     # If true, compute truth-efficiency ratios using only Zll_Z_jets samples
-    # (and their Powheg variants), rather than the full MC mixture in the region.
+    # (and their MadGraph variants), rather than the full MC mixture in the region.
     args.truth_zjets_only = config["special"].getboolean(
         "truth_zjets_only", fallback=False
     )
@@ -102,7 +102,7 @@ def args_from_config(args, parser):
         args.only_wp = str(args.only_wp).strip()
     
     # Optional: auto-compute global normalization factor as event yield ratio
-    # (pass events Powheg / pass events nominal)
+    # (pass events MadGraph / pass events nominal)
     args.auto_global_norm_yield = config["special"].getboolean(
         "auto_global_norm_yield", fallback=False
     )

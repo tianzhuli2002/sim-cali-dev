@@ -46,8 +46,8 @@ SamplesDict = {
         "Zmumu_1_jets", "Zmumu_2_jets", "Zmumu_3_jets",
         "Ztautau_1_jets", "Ztautau_2_jets", "Ztautau_3_jets",
     ],
-    "Zll_Z_jets_Powheg": [
-        "Zjets_powheg",
+    "Zll_Z_jets_MadGraph": [
+        "Zjets_MadGraph",
     ],
 
     "Zll_single_top": [

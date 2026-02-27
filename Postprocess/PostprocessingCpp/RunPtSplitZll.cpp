@@ -22,8 +22,8 @@ int RunPtSplitZll(bool writeToNewFile = true) {
     std::vector<std::string> rootFiles = {
         //"Zmumu_1_jets_2023_run2.root"
         //"Zll_data_run2_new.root"
-        "Zll_Z_jets_Powheg_run2.root",
-        "Zll_Z_jets_Powheg.root",
+        "Zll_Z_jets_MadGraph_run2.root",
+        "Zll_Z_jets_MadGraph.root",
         "Zll_W_jets.root","Zll_W_jets_2022.root","Zll_W_jets_2023.root","Zll_W_jets_run2.root","Zll_Z_jets.root",
     "Zll_Z_jets_2022.root","Zll_Z_jets_2023.root","Zll_Z_jets_run2.root","Zll_data.root","Zll_data_2022.root",
     "Zll_data_2023.root","Zll_data_run2.root","Zll_diboson.root","Zll_diboson_2022.root","Zll_diboson_2023.root",

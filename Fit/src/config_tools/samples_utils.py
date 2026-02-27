@@ -6,7 +6,7 @@ def extract_MC_samples(samples, split, is_run2, isHerwig=False):
     herwig_samples = {s.replace("_herwig", "") for s in samples if "herwig" in s}
     
     for sample in samples:
-        if "data" not in sample and "herwig" not in sample and "Zll" not in sample and "Zjets_Powheg" not in sample:
+        if "data" not in sample and "herwig" not in sample and "Zll" not in sample and "Zjets_MadGraph" not in sample:
             if is_run2:
                 sample = f"{sample}_run2"
             else:
@@ -17,17 +17,17 @@ def extract_MC_samples(samples, split, is_run2, isHerwig=False):
 def extract_MC_Zll_samples(samples, split, is_run2, isAlt=False):
     """Extract Zll MC samples.
        isAlt=False → nominal
-       isAlt=True  → Powheg altMC
+       isAlt=True  → MadGraph altMC
     """
 
     mc_samples = []
     samples = samples.split(",")
 
-    # Find nominal samples that have a Powheg alternative
+    # Find nominal samples that have a MadGraph alternative
     powheg_samples = {
-        s.replace("_Powheg", "")
+        s.replace("_MadGraph", "")
         for s in samples
-        if "Powheg" in s
+        if "MadGraph" in s
     }
 
     for sample in samples:
@@ -41,13 +41,13 @@ def extract_MC_Zll_samples(samples, split, is_run2, isAlt=False):
 
         if isAlt:
             # altMC mode:
-            # keep Powheg OR samples without Powheg replacement
-            if ("Powheg" in sample) or (sample not in powheg_samples):
+            # keep MadGraph OR samples without MadGraph replacement
+            if ("MadGraph" in sample) or (sample not in powheg_samples):
                 keep = True
         else:
             # nominal mode:
-            # keep only non-Powheg samples
-            if "Powheg" not in sample:
+            # keep only non-MadGraph samples
+            if "MadGraph" not in sample:
                 keep = True
 
         if keep:
@@ -95,7 +95,7 @@ def extract_Zll_data(samples, split, is_run2):
     """extracts the Zll data sample from the list of samples"""
     samples = samples.split(",")
     for sample in samples:
-        if "data" in sample and "Zll" in sample and "Z_jets_Powheg" not in sample:
+        if "data" in sample and "Zll" in sample and "Z_jets_MadGraph" not in sample:
             if is_run2:
                 sample = f"{sample}_run2"
             else:
@@ -106,17 +106,17 @@ def extract_Zll_data(samples, split, is_run2):
 def extract_Zll_fake_data(samples, split, is_run2, isAlt=True):
     """Extract Zll MC samples.
        isAlt=False → nominal
-       isAlt=True  → Powheg altMC
+       isAlt=True  → MadGraph altMC
     """
 
     mc_samples = []
     samples = samples.split(",")
 
-    # Find nominal samples that have a Powheg alternative
+    # Find nominal samples that have a MadGraph alternative
     powheg_samples = {
-        s.replace("_Powheg", "")
+        s.replace("_MadGraph", "")
         for s in samples
-        if "Powheg" in s
+        if "MadGraph" in s
     }
 
     for sample in samples:
@@ -130,13 +130,13 @@ def extract_Zll_fake_data(samples, split, is_run2, isAlt=True):
 
         if isAlt:
             # altMC mode:
-            # keep Powheg OR samples without Powheg replacement
-            if ("Powheg" in sample) or (sample not in powheg_samples):
+            # keep MadGraph OR samples without MadGraph replacement
+            if ("MadGraph" in sample) or (sample not in powheg_samples):
                 keep = True
         else:
             # nominal mode:
-            # keep only non-Powheg samples
-            if "Powheg" not in sample:
+            # keep only non-MadGraph samples
+            if "MadGraph" not in sample:
                 keep = True
 
         if keep:
@@ -167,13 +167,13 @@ def extract_herwig(samples, split, is_run2):
             altMC_samples.append(sample)
     return ",".join(altMC_samples)
 
-def extract_Powheg(samples, split, is_run2):
-    """extracts the Powheg sample from the list of samples"""
+def extract_MadGraph(samples, split, is_run2):
+    """extracts the MadGraph sample from the list of samples"""
     samples = samples.split(",")
     altMC_samples = []
     print(samples)
     for sample in samples:
-        if "Zll_Z_jets_Powheg" in sample:
+        if "Zll_Z_jets_MadGraph" in sample:
             if is_run2:
                 sample = f"{sample}_run2"
             else:

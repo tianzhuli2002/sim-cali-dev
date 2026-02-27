@@ -88,8 +88,9 @@ def build_config(dict_template, args, wp):
     sample_block_list = line_filler.fill_sample_block(
         dict_template["SamplesBlock"], args, wp
     )
-    normfa_block_list = line_filler.fill_normfa_block(
-        dict_template["NormFactorBlock"], args, wp
+    # PCBT-only: use the PCBt-specific norm factor builder for all modes
+    normfa_block_list = line_filler.fill_normfa_block_pcbt(
+        dict_template["NormFactorBlock"], args
     )
 
     out_file_name = output_config(args, wp)
@@ -154,7 +155,7 @@ def output_config(args, wp):
         fit_mode += "_inclusive"
     if args.fitasimov is True:
         fit_mode += "_Asimov"
-    elif args.fitherwig is True or args.fitPowheg is True:
+    elif args.fitherwig is True or args.fitMadGraph is True:
         fit_mode += "_altMC"
     out_file_name = f"{args.config_dir}/config_{wp}{fit_mode}.config"
     return out_file_name

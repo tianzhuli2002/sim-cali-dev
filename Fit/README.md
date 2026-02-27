@@ -40,9 +40,9 @@ The different settings are grouped into four categories depending on their forma
 |doPCBT | Set to `true` if you want to generate config files or SF/eff plots for the PCBT working points. Set to `false` if you wanto to do the same for the Cumulative working points |
 |float_PCBT_antiSF | Set to `true` if you want to let the antiSF float in the PCBT fit (**WARNING: this function is not fully supported in the code anymore**)|
 |float_SFlight_65WP | Set to `true` if you want to let the light-jet SFs float in the tightest PCBT bin |
-|truth_zjets_only | (Optional) Set to `true` to compute “truth SFs” in `plot_altMC_comp` using only `Zll_Z_jets*` samples (and Powheg variants), rather than the full Zll MC mixture |
+|truth_zjets_only | (Optional) Set to `true` to compute “truth SFs” in `plot_altMC_comp` using only `Zll_Z_jets*` samples (and MadGraph variants), rather than the full Zll MC mixture |
 |isRun2 | Set to `true` is you want to perform fit over MC20/Run2, `false` for MC23/Run3 |
-|fitHerwig | Set to `true` if you want to replace data with ttbar PowhegHerwig MC |
+|fitHerwig | Set to `true` if you want to replace data with ttbar MadGraphHerwig MC |
 |fitAsimov | Set to `true` if you want to perform an Asimov fit |
 | | |
 | **[cdi_tools]** | |
@@ -103,4 +103,13 @@ plot_altMC_comp --settings settings.ini
 ```bash
 plot_HyPERvsKLF --settings settings.ini
 ```
+
+**Changelog (2026-02-27)**
+
+- Replaced on-disk and source references from "Powheg" → "MadGraph" throughout this workspace where applicable.
+- Removed leftover `.bak` backup files under this directory to avoid confusion. If you need them restored, please restore from your external backups.
+- After renaming, regenerate configs with `genconfig --settings <settings.ini>` in `Fit/` so generated RooStats XMLs point to the renamed ROOT files.
+
+If you want, I can now run the targeted `genconfig` passes and validate that all `<Data InputFile=...>` paths in `Fit/trex-output-sim/` point to existing `.root` files.
+
 

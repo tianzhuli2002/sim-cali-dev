@@ -151,10 +151,10 @@ def _resolve_nominal_fit_name(args) -> str | None:
     if "powheg" in fit_name:
         candidates.append(fit_name.replace("powheg", "nominal"))
         candidates.append(fit_name.replace("_powheg", ""))
-    if "Powheg" in fit_name:
-        candidates.append(fit_name.replace("Powheg", "nominal"))
-        candidates.append(fit_name.replace("Powheg", "Nominal"))
-        candidates.append(fit_name.replace("_Powheg", ""))
+    if "MadGraph" in fit_name:
+        candidates.append(fit_name.replace("MadGraph", "nominal"))
+        candidates.append(fit_name.replace("MadGraph", "Nominal"))
+        candidates.append(fit_name.replace("_MadGraph", ""))
 
     for cand in candidates:
         if os.path.isdir(_fit_subdir(args, cand, "nominal")):
@@ -678,7 +678,7 @@ def get_plot_values(WP, flav, args, jet_pt_bins, fit_name=None, variant="altMC")
 def get_effMC_alt_values(WP, flav, args, jet_pt_bins):
     """return alt-MC effMC used for truth-SF comparison.
 
-    For Zll studies this supports Powheg as alt MC whenever Powheg samples are
+    For Zll studies this supports MadGraph as alt MC whenever MadGraph samples are
     present in args.samples (independent of fit flags).
     """
     eff_MC = []
@@ -725,7 +725,7 @@ def extract_effMC_alt(args, flavour, i, j, jet_pt_bins, wp):
     # Truth-SF numerator should reflect the alternative generator whenever it is
     # available in the provided sample list.
     samples_raw = getattr(args_eff, "samples", "") or ""
-    zll_alt = "Powheg" in samples_raw
+    zll_alt = "MadGraph" in samples_raw
 
     effmc, err_eff = effmc_utils.get_mc_eff_pt_sim(
         flavour,
@@ -755,7 +755,7 @@ def _args_for_truth_eff(args):
     """Return an args-like object to use for truth-efficiency extraction.
 
     If `truth_zjets_only` is enabled, restrict samples to Zll_Z_jets* entries
-    (including Powheg variants) so truth SFs represent Z+jets only.
+    (including MadGraph variants) so truth SFs represent Z+jets only.
     """
     if getattr(args, "truth_zjets_only", False) is not True:
         return args
