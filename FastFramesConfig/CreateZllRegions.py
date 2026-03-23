@@ -7,13 +7,14 @@ class MyDumper(yaml.Dumper):
     def increase_indent(self, flow=False, indentless=False):
         return super(MyDumper, self).increase_indent(flow, False)
 
-# Define a region object (NO 3D histograms)
+# Define a region object (supports 2D and 3D histograms)
 class Region:
-    def __init__(self, name, selectionString, variables_list=[], TwoDHistogramAnchor=None):
+    def __init__(self, name, selectionString, variables_list=[], TwoDHistogramAnchor=None, ThreeDHistogramAnchor=None):
         self.name = name
         self.selectionString = selectionString
         self.variables_list = variables_list
         self.TwoDHistogramAnchor = TwoDHistogramAnchor
+        self.ThreeDHistogramAnchor = ThreeDHistogramAnchor
     def toDict(self):
         outputDic = {
             'name': self.name,
@@ -21,6 +22,8 @@ class Region:
             'variables': self.variables_list,
             'histograms_2d': self.TwoDHistogramAnchor
         }
+        if self.ThreeDHistogramAnchor is not None:
+            outputDic['histograms_3d'] = self.ThreeDHistogramAnchor
         return outputDic
 
 
@@ -41,7 +44,8 @@ def splitByPCBT(regions):
                         + f' && Zll_jet1_pass_{wp}_NOSYS'
                     ),
                     variables_list=region.variables_list,
-                    TwoDHistogramAnchor=region.TwoDHistogramAnchor
+                    TwoDHistogramAnchor=region.TwoDHistogramAnchor,
+                    ThreeDHistogramAnchor=region.ThreeDHistogramAnchor
                 )
             )
 
@@ -54,7 +58,8 @@ def splitByPCBT(regions):
                         + f' && !Zll_jet1_pass_{wp}_NOSYS'
                     ),
                     variables_list=region.variables_list,
-                    TwoDHistogramAnchor=region.TwoDHistogramAnchor
+                    TwoDHistogramAnchor=region.TwoDHistogramAnchor,
+                    ThreeDHistogramAnchor=region.ThreeDHistogramAnchor
                 )
             )
 
@@ -85,7 +90,8 @@ def splitByFlavour(regions, flavourCuts):
                         + f' && {cut}'
                     ),
                     variables_list=region.variables_list,
-                    TwoDHistogramAnchor=region.TwoDHistogramAnchor
+                    TwoDHistogramAnchor=region.TwoDHistogramAnchor,
+                    ThreeDHistogramAnchor=region.ThreeDHistogramAnchor
                 )
             )
 
@@ -105,12 +111,13 @@ if __name__ == '__main__':
     )
     
 
-    # Base region: TRExFitter-facing (NO 3D histograms)
+    # Base region: TRExFitter-facing (with 2D and 3D histograms)
     baseRegion = Region(
         baseSelectionName,
         baseSelection,
         variables_list=['*fit_variables_Zll'],
-        TwoDHistogramAnchor = f'*fit_2d_variables'
+        TwoDHistogramAnchor = f'*fit_2d_variables',
+        ThreeDHistogramAnchor = f'*fit_3d_variables'
     )
     
     baseRegionList.append(baseRegion)

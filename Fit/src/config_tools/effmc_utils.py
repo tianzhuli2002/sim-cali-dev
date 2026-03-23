@@ -3,6 +3,33 @@ import ctypes
 import config_tools.samples_utils as samples_utils
 
 
+def _get_pass_fail_histos_ptsplits_zll(in_file, wp: str, flavour: str, bin_lo: int, bin_hi: int):
+    """Return Zll pass/fail templates for a specific pT bin from pTSplits outputs.
+
+    This supports the histogram layout used by the LCali templates, where pT is
+    encoded in the histogram name (e.g. jet1_SV_mass_pt20to50_...).
+    """
+
+    wp = str(wp)
+    flavour = str(flavour)
+
+    pass_dir = f"pTSplits/Zll_basic_final_passPCBTWP{wp}_{flavour}"
+    fail_dir = f"pTSplits/Zll_basic_final_failPCBTWP{wp}_{flavour}"
+
+    pass_hist_nm = f"{pass_dir}/jet1_SV_mass_pt{bin_lo}to{bin_hi}_Zll_basic_final_passPCBTWP{wp}_{flavour}"
+    fail_hist_nm = f"{fail_dir}/jet1_SV_mass_pt{bin_lo}to{bin_hi}_Zll_basic_final_failPCBTWP{wp}_{flavour}"
+
+    pass_hist = in_file.Get(pass_hist_nm)
+    fail_hist = in_file.Get(fail_hist_nm)
+
+    if not pass_hist or pass_hist.IsZombie():
+        raise RuntimeError(f"Failed to retrieve pass histogram: {pass_hist_nm}")
+    if not fail_hist or fail_hist.IsZombie():
+        raise RuntimeError(f"Failed to retrieve fail histogram: {fail_hist_nm}")
+
+    return pass_hist, fail_hist
+
+
 def get_mc_eff_pt(flavour, which_jet, args, wp, bin_lo, bin_hi):
     """computes MC pt-efficiency for different flavours
     in the b-enhanced region and c/l-enhanced region
@@ -188,13 +215,27 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
             fail_hist.Add(fail_hist_cl1)
             fail_hist.Add(fail_hist_cl2)
         else:
-            region_prefix = "pt_Zll_basic_final"
-            pass_hist_zll, fail_hist_zll = get_pass_fail_histos(
-                region_prefix, mc_file, args, wp, flavour
-            )
+            # Prefer pTSplits layout (used by LCali templates), where the pT bin
+            # is encoded in the histogram name. Try the pTSplits layout first and
+            # fall back to the legacy `pt_Zll_basic_final` jet1_pt layout if not
+            # present (this matches the LCali input ROOT files layout).
+            try:
+                pass_hist_zll, fail_hist_zll = _get_pass_fail_histos_ptsplits_zll(
+                    mc_file, wp, flavour, int(bin_lo), int(bin_hi)
+                )
+                pass_hist = pass_hist_zll.Clone()
+                fail_hist = fail_hist_zll.Clone()
+                use_ptsplits = True
+            except Exception:
+                # Fallback to legacy layout with a jet1_pt histogram binned in pT.
+                region_prefix = "pt_Zll_basic_final"
+                pass_hist_zll, fail_hist_zll = get_pass_fail_histos(
+                    region_prefix, mc_file, args, wp, flavour
+                )
 
-            pass_hist = pass_hist_zll.Clone()
-            fail_hist = fail_hist_zll.Clone()
+                pass_hist = pass_hist_zll.Clone()
+                fail_hist = fail_hist_zll.Clone()
+                use_ptsplits = False
 
         tot_hist = pass_hist.Clone()
         tot_hist.Add(fail_hist)
@@ -202,13 +243,18 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
         errP = ctypes.c_double(0.0)
         errT = ctypes.c_double(0.0)
 
-        pass_events += pass_hist.IntegralAndError(
-            pass_hist.FindBin(bin_lo), pass_hist.FindBin(bin_hi), errP
-        )
+        if use_ptsplits:
+            # Here the histogram x-axis is SV mass, not pT. Integrate over all bins.
+            pass_events += pass_hist.IntegralAndError(1, pass_hist.GetNbinsX(), errP)
+            total_events += tot_hist.IntegralAndError(1, tot_hist.GetNbinsX(), errT)
+        else:
+            pass_events += pass_hist.IntegralAndError(
+                pass_hist.FindBin(bin_lo), pass_hist.FindBin(bin_hi), errP
+            )
 
-        total_events += tot_hist.IntegralAndError(
-            tot_hist.FindBin(bin_lo), tot_hist.FindBin(bin_hi), errT
-        )
+            total_events += tot_hist.IntegralAndError(
+                tot_hist.FindBin(bin_lo), tot_hist.FindBin(bin_hi), errT
+            )
 
         var_pass += errP.value**2
         var_tot += errT.value**2
@@ -218,7 +264,8 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
     
     # stddev_eff = ((var_pass / (pass_events**2)) + (pass_events**2 * var_tot / (total_events**4)) - (2 * pass_events * var_pass / (total_events**3)))**0.5
     eff = pass_events / total_events
-    stddev_eff = (eff*(1-eff)*var_tot / (total_events**2))**0.5
+    stddev_eff = (eff * (1 - eff) / total_events) ** 0.5
+    #stddev_eff = (eff*(1-eff)*var_tot / (total_events**2))**0.5
 
     print("final values")
     print(f"pass_events: {pass_events}")
@@ -228,6 +275,53 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
     print(f"stddev_eff: {stddev_eff :.6f}")
     print(f"efficiency: {eff :.6f} ± {stddev_eff :.6f}")
     return f"{eff :.6f}", f"{stddev_eff :.6f}"
+
+
+def get_mc_pass_fail_yields_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: bool = False):
+    """Return (N_pass, N_fail) raw yields for the given WP pT-bin slice.
+
+    Reads the pTSplits Zll histogram layout.  Only Zll samples are read;
+    non-Zll MC contributions are skipped.  Use zll_alt=True to read the
+    MadGraph alternative sample instead of the nominal (Sherpa) sample.
+    """
+    if reco_alg == "":
+        reco_alg = args.reco_alg
+
+    mc_zll = samples_utils.extract_MC_Zll_samples(
+        args.samples, args.split, args.isRun2, isAlt=zll_alt
+    )
+    mc_samples = [s + ".root" for s in mc_zll.split(",") if s.strip()] if mc_zll else []
+
+    if not mc_samples:
+        raise RuntimeError(
+            f"get_mc_pass_fail_yields_pt_sim: no Zll samples found "
+            f"(zll_alt={zll_alt}, samples={args.samples!r})"
+        )
+
+    pass_events = 0.0
+    fail_events = 0.0
+
+    for sample_name in mc_samples:
+        mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
+        if not mc_file or mc_file.IsZombie():
+            print(f"WARNING get_mc_pass_fail_yields_pt_sim: cannot open {args.input_dir}/{sample_name}")
+            continue
+
+        errP = ctypes.c_double(0.0)
+        errF = ctypes.c_double(0.0)
+
+        try:
+            pass_hist, fail_hist = _get_pass_fail_histos_ptsplits_zll(
+                mc_file, wp, flavour, int(bin_lo), int(bin_hi)
+            )
+            pass_events += pass_hist.IntegralAndError(1, pass_hist.GetNbinsX(), errP)
+            fail_events += fail_hist.IntegralAndError(1, fail_hist.GetNbinsX(), errF)
+        except Exception as exc:
+            print(f"WARNING get_mc_pass_fail_yields_pt_sim: {sample_name} WP={wp} pT=[{bin_lo},{bin_hi}]: {exc}")
+        finally:
+            mc_file.Close()
+
+    return float(pass_events), float(fail_events)
 
 
 

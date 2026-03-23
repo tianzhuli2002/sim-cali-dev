@@ -5,7 +5,8 @@ general:
   output_path_histograms: "/data/leet/FFTutorial/output_histograms_calibration_29_1_Zjets" #"../output_histograms_calibration_20_1_1jet"
   output_path_ntuples: "/data/leet/FFTutorial/output_ntuples_calibration"
   default_sumweights: "NOSYS"
-  default_event_weights: "weight_mc_NOSYS * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS * weight_leptonSF_tight_NOSYS * globalTriggerEffSF_NOSYS"
+  default_event_weights: "weight_mc_NOSYS * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS
+    * weight_leptonSF_tight_NOSYS * globalTriggerEffSF_NOSYS"
   #"weight_mc_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS * weight_jvt_effSF_NOSYS" 
   #"weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot_NOSYS * weight_leptonSF_tight_NOSYS"
   default_reco_tree_name: "reco"
@@ -273,6 +274,38 @@ regions:
           min: -3
           max: 3
           number_of_bins: 60
+      - name: jet1_abs_eta
+        title: Absolute pseudorapidity jet1;|#eta| jet1 ;Events
+        definition: abs(jet1_eta_NOSYS)
+        type: float
+        binning:
+          min: 0
+          max: 2.5
+          number_of_bins: 50
+      - name: jet2_abs_eta
+        title: Absolute pseudorapidity jet2;|#eta| jet2 ;Events
+        definition: abs(jet2_eta_NOSYS)
+        type: float
+        binning:
+          min: 0
+          max: 2.5
+          number_of_bins: 50
+      - name: jet3_abs_eta
+        title: Absolute pseudorapidity jet3;|#eta| jet3 ;Events
+        definition: abs(jet3_eta_NOSYS)
+        type: float
+        binning:
+          min: 0
+          max: 2.5
+          number_of_bins: 50
+      - name: jet4_abs_eta
+        title: Absolute pseudorapidity jet4;|#eta| jet4 ;Events
+        definition: abs(jet4_eta_NOSYS)
+        type: float
+        binning:
+          min: 0
+          max: 2.5
+          number_of_bins: 50
       - name: jet1_phi
         title: Azimuthal angle jet1;#phi jet1 ;Events
         definition: jet1_phi_NOSYS
@@ -611,6 +644,34 @@ regions:
         y: jet3_pt
       - x: jet4_SV_mass
         y: jet4_pt
+
+    histograms_3d: &fit_3d_variables
+      # For pT x eta splitting
+      - x: jet1_SV_mass
+        y: jet1_pt
+        z: jet1_abs_eta
+      - x: jet2_SV_mass
+        y: jet2_pt
+        z: jet2_abs_eta
+      - x: jet3_SV_mass
+        y: jet3_pt
+        z: jet3_abs_eta
+      - x: jet4_SV_mass
+        y: jet4_pt
+        z: jet4_abs_eta
+      # For pT x nJets splitting
+      - x: jet1_SV_mass
+        y: jet1_pt
+        z: nJets
+      - x: jet2_SV_mass
+        y: jet2_pt
+        z: nJets
+      - x: jet3_SV_mass
+        y: jet3_pt
+        z: nJets
+      - x: jet4_SV_mass
+        y: jet4_pt
+        z: nJets
 
   - name: Zll_basic_final_passPCBTWP65
     selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS

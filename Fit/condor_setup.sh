@@ -9,6 +9,8 @@ asetup StatAnalysis,0.6,latest
 #asetup StatAnalysis,0.3,latest
 
 #lsetup "python 3.9.18-x86_64-el9" #only on lxplus
+# Intentionally do NOT update submodules here.
+# This avoids resetting `comb_CDI` to the parent repo pinned commit when sourcing.
 # git submodule update --init --recursive
 
 # if [ ! -d ".venv" ]; then

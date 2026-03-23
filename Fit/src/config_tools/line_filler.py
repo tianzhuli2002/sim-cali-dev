@@ -7,6 +7,73 @@ import os
 import copy
 
 
+# CDI value cache to avoid repeated file reads
+_CDI_SF_CACHE = {}
+
+
+def _get_cdi_sf_value(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> float:
+    """Get CDI SF value for a specific flavor, WP, and pT bin.
+    
+    Handles binning mismatch by finding the CDI bin that best overlaps with the requested range.
+    Returns 1.0 if the CDI cannot be read or the bin is not found.
+    """
+    from plot_tools.readCDI import CDI_SFs_reader
+    
+    cache_key = (flavour, wp, bin_lo, bin_hi)
+    if cache_key in _CDI_SF_CACHE:
+        return _CDI_SF_CACHE[cache_key]
+    
+    try:
+        # Read CDI values for this flavor and WP
+        pTcdi, SFCDI, effSFCDI = CDI_SFs_reader(flavour, wp)
+        
+        # Convert pTcdi to list of bin ranges
+        if len(pTcdi) < 2 or len(SFCDI) == 0:
+            print(f"WARNING: CDI data for {flavour}, WP={wp} is empty or invalid")
+            return 1.0
+        
+        # Find the best matching CDI bin
+        # Strategy: find the CDI bin that has the most overlap with [bin_lo, bin_hi]
+        best_sf = 1.0
+        best_overlap = 0.0
+        
+        for i in range(len(pTcdi) - 1):
+            cdi_lo = pTcdi[i]
+            cdi_hi = pTcdi[i + 1]
+            
+            # Calculate overlap
+            overlap_lo = max(bin_lo, cdi_lo)
+            overlap_hi = min(bin_hi, cdi_hi)
+            overlap = max(0, overlap_hi - overlap_lo)
+            
+            if overlap > best_overlap:
+                best_overlap = overlap
+                best_sf = SFCDI[i]
+        
+        if best_overlap == 0:
+            # Check if our bin is outside the CDI range
+            if bin_hi <= pTcdi[0]:
+                # Use the first CDI bin
+                best_sf = SFCDI[0]
+                print(f"WARNING: pT bin [{bin_lo}, {bin_hi}] is below CDI range, using first CDI bin SF={best_sf:.6f}")
+            elif bin_lo >= pTcdi[-1]:
+                # Use the last CDI bin
+                best_sf = SFCDI[-1]
+                print(f"WARNING: pT bin [{bin_lo}, {bin_hi}] is above CDI range, using last CDI bin SF={best_sf:.6f}")
+            else:
+                print(f"WARNING: Could not find matching CDI bin for {flavour}, WP={wp}, pT=[{bin_lo}, {bin_hi}]")
+                print(f"         Available CDI bins: {[(pTcdi[i], pTcdi[i+1]) for i in range(len(pTcdi)-1)]}")
+        else:
+            print(f"INFO: Using CDI SF={best_sf:.6f} for {flavour}, WP={wp}, pT=[{bin_lo}, {bin_hi}]")
+        
+        _CDI_SF_CACHE[cache_key] = best_sf
+        return best_sf
+        
+    except Exception as e:
+        print(f"WARNING: Failed to read CDI for {flavour}, WP={wp}: {e}")
+        return 1.0
+
+
 def _dedupe_preserve_order(items):
     seen = set()
     out = []
@@ -57,6 +124,97 @@ def _pcbt_wp_for_sf_param(args, jet_flavour: str, wp: str) -> str:
     ):
         return "70"
     return wp
+
+
+def _build_poi_items(args):
+    """Build the ordered POI item list shared by Job and Fit blocks."""
+
+    wps = args.working_points["wp"]
+
+    if args.noSFc:
+        flavours = ("b", "l")
+    else:
+        flavours = ("b", "l", "c")
+    if args.fitLCali:
+        flavours = ("l")
+
+    pt_items = []
+    for key, value in args.jet_pt.items():
+        match = re.fullmatch(r"pt(\d+)", key)
+        pt_items.append((int(match.group(1)), value[0], value[1]))
+
+    pt_items.sort(key=lambda item: item[0])
+
+    poi_items = []
+    for wp_i in wps:
+        for _, pt_low, pt_high in pt_items:
+            for flav in flavours:
+                wp_param = _pcbt_wp_for_sf_param(args, flav, wp_i)
+                poi_items.append(f"SF{flav}_pcbt{wp_param}_{pt_low}_{pt_high}")
+
+    # If the user requested per-flavour pT-binned normalization factors,
+    # emit those per-pT POI names so they are treated as primary POIs.
+    if getattr(args, 'per_flavor_norm_ptbins', False):
+        pt_pairs = _pt_pairs_from_args(args)
+        norm_pois = []
+        if getattr(args, 'merge_cl_norms', False):
+            for bin_lo, bin_hi in pt_pairs:
+                norm_pois.append(f"Norm_b_{bin_lo}_{bin_hi}")
+                norm_pois.append(f"Norm_cl_{bin_lo}_{bin_hi}")
+        else:
+            for bin_lo, bin_hi in pt_pairs:
+                norm_pois.append(f"Norm_b_{bin_lo}_{bin_hi}")
+                norm_pois.append(f"Norm_c_{bin_lo}_{bin_hi}")
+                norm_pois.append(f"Norm_l_{bin_lo}_{bin_hi}")
+        poi_items = norm_pois + poi_items
+
+    # When the user requested unbinned per-flavour normalization, ensure the
+    # global per-flavour Norm_* entries appear first in the POI list so they
+    # are treated as primary POIs in Job/Fit blocks. Respect merged c+l option.
+    # Only emit global per-flavour Norm_* POIs when the explicit
+    # unbinned `per_flavor_norm` flag is requested. If the user asked for
+    # per-WP or per-pT-bin per-flavour norms, prefer those and avoid
+    # emitting the legacy global `Norm_b/Norm_c/Norm_l` POIs.
+    if getattr(args, 'per_flavor_norm', False) and not (
+        getattr(args, 'per_flavor_norm_wp', False) or getattr(args, 'per_flavor_norm_ptbins', False)
+    ):
+        if getattr(args, 'merge_cl_norms', False):
+            pref = ["Norm_b", "Norm_cl"]
+        else:
+            pref = ["Norm_b", "Norm_c", "Norm_l"]
+        poi_items = pref + poi_items
+
+    if getattr(args, 'float_flavour_norms', False) or getattr(args, 'float_flavour_norms_list', []):
+        norm_items = []
+        # Only enable global flavour-fraction POIs when explicitly requested
+        # via `apply_global_flavor_norm`. Do not treat `per_flavor_norm`
+        # (unbinned per-flavour norms) as a trigger for FlavFrac POIs.
+        use_global_flavfrac = getattr(args, 'apply_global_flavor_norm', False)
+
+        # Keep floating flavour-fraction POIs global-only.
+        if use_global_flavfrac:
+            if getattr(args, 'merge_cl_norms', False):
+                norm_items.append("FlavFrac_b")
+                norm_items.append("FlavFrac_cl")
+            else:
+                norm_items.append("FlavFrac_b")
+                norm_items.append("FlavFrac_c")
+                norm_items.append("FlavFrac_l")
+        # Avoid adding a global "Norm." POI when the user has requested
+        # per-flavour normalization (either unbinned or per-WP/ptbins).
+        elif not (
+            getattr(args, 'per_flavor_norm', False)
+            or getattr(args, 'per_flavor_norm_wp', False)
+            or getattr(args, 'per_flavor_norm_ptbins', False)
+        ):
+            norm_items.append("Norm.")
+
+        poi_items = norm_items + poi_items
+
+    if getattr(args, "include_global_norm_poi", False):
+        poi_items.insert(0, "Norm.")
+
+    return _dedupe_preserve_order(poi_items)
 
 
 def _should_float_flavour(args, flavour: str) -> bool:
@@ -119,7 +277,242 @@ def _as_trex_histofile_stem(file_value: str) -> str:
     return file_value
 
 
+def _sample_with_run_tag(sample: str, args) -> str:
+    run_tag = "run2" if getattr(args, "isRun2", False) else "run3"
+    if sample.endswith("_run2") or sample.endswith("_run3"):
+        return sample
+    return f"{sample}_{run_tag}"
+
+
+def _get_zll_pass_fail_yields_from_file(file_handle, wp: str, flavour: str, bin_lo: int, bin_hi: int):
+    """Read Zll pass/fail yields for one sample from either pTSplits or NOSYS layout."""
+    # Prefer pTSplits layout used by LCali split templates.
+    pass_dir = f"pTSplits/Zll_basic_final_passPCBTWP{wp}_{flavour}"
+    fail_dir = f"pTSplits/Zll_basic_final_failPCBTWP{wp}_{flavour}"
+    pass_name = (
+        f"{pass_dir}/jet1_SV_mass_pt{bin_lo}to{bin_hi}_"
+        f"Zll_basic_final_passPCBTWP{wp}_{flavour}"
+    )
+    fail_name = (
+        f"{fail_dir}/jet1_SV_mass_pt{bin_lo}to{bin_hi}_"
+        f"Zll_basic_final_failPCBTWP{wp}_{flavour}"
+    )
+
+    pass_hist = file_handle.Get(pass_name)
+    fail_hist = file_handle.Get(fail_name)
+    if pass_hist and fail_hist:
+        p = float(pass_hist.Integral(1, pass_hist.GetNbinsX()))
+        f = float(fail_hist.Integral(1, fail_hist.GetNbinsX()))
+        return p, f
+
+    # Fallback for inclusive/NOSYS layout.
+    pass_name_nosys = f"NOSYS/Zll_basic_final_passPCBTWP{wp}_{flavour}/jet1_pt_Zll_basic_final_passPCBTWP{wp}_{flavour}"
+    fail_name_nosys = f"NOSYS/Zll_basic_final_failPCBTWP{wp}_{flavour}/jet1_pt_Zll_basic_final_failPCBTWP{wp}_{flavour}"
+    pass_hist = file_handle.Get(pass_name_nosys)
+    fail_hist = file_handle.Get(fail_name_nosys)
+    if pass_hist and fail_hist:
+        lo = pass_hist.FindBin(bin_lo)
+        hi = pass_hist.FindBin(bin_hi)
+        p = float(pass_hist.Integral(lo, hi))
+        f = float(fail_hist.Integral(lo, hi))
+        return p, f
+
+    raise RuntimeError(
+        f"Missing Zll pass/fail histograms for WP={wp}, flavour={flavour}, pT=[{bin_lo},{bin_hi}]"
+    )
+
+
+def _sum_zll_pass_fail_yields_for_samples(sample_tokens, input_dir: str, args, flavour: str, wp: str, bin_lo: int, bin_hi: int):
+    """Sum Zll pass/fail yields over a list of ROOT sample stems."""
+    try:
+        import ROOT as root
+    except Exception as exc:
+        raise RuntimeError(f"ROOT import failed while summing mapping targets: {exc}")
+
+    samples = _dedupe_preserve_order([s.strip() for s in sample_tokens if s and str(s).strip()])
+    if not samples:
+        raise RuntimeError("No target samples provided for mapping-target yield sum")
+
+    pass_total = 0.0
+    fail_total = 0.0
+    for sample in samples:
+        sample_stem = _sample_with_run_tag(sample, args)
+        primary = f"{input_dir}/{sample_stem}.root"
+        fallback = f"{input_dir}/all/{sample_stem}.root"
+        file_handle = root.TFile.Open(primary, "READ")
+        if (not file_handle or file_handle.IsZombie()) and os.path.isdir(f"{input_dir}/all"):
+            file_handle = root.TFile.Open(fallback, "READ")
+
+        if not file_handle or file_handle.IsZombie():
+            print(f"WARNING: Could not open mapping target file for sample '{sample_stem}' in {input_dir}")
+            continue
+
+        try:
+            p, f = _get_zll_pass_fail_yields_from_file(file_handle, str(wp), flavour, int(bin_lo), int(bin_hi))
+            pass_total += p
+            fail_total += f
+        except Exception as exc:
+            print(
+                f"WARNING: Failed to read mapping target yields from '{sample_stem}' "
+                f"WP={wp} flavour={flavour} pT=[{bin_lo},{bin_hi}] ({exc})"
+            )
+        finally:
+            file_handle.Close()
+
+    return pass_total, fail_total
+
+
 _TRUTH_SF_CACHE = {}
+
+
+def _global_yield_data_over_mc(args) -> float:
+    """Compute global normalization factor as data_yield / mc_yield across all samples.
+    
+    This computes the ratio so that when applied as a normalization factor,
+    the total MC yield will match the data yield.
+    
+    Returns 1.0 on error or if data sample is not found.
+    """
+    cache_key = (
+        "global_data_mc",
+        getattr(args, "input_dir", ""),
+        getattr(args, "samples", ""),
+        getattr(args, "isRun2", False),
+        getattr(args, "reco_alg", ""),
+        getattr(args, "global_norm_zjets_source", "nominal"),
+    )
+    if cache_key in _TRUTH_SF_CACHE:
+        return _TRUTH_SF_CACHE[cache_key]
+    
+    try:
+        import ROOT as root
+
+        samples_raw = getattr(args, "samples", "") or ""
+        tokens = [s.strip() for s in samples_raw.split(",") if s.strip()]
+
+        input_dir = getattr(args, "input_dir", "")
+        run_tag = "run2" if getattr(args, "isRun2", False) else "run3"
+
+        data_sample = None
+        mc_samples = []
+        for sample in tokens:
+            if "data" in sample.lower():
+                data_sample = sample
+            else:
+                mc_samples.append(sample)
+
+        # Avoid double-counting Z+jets when both nominal and MadGraph are
+        # present in settings. Default behavior: keep nominal only.
+        zjets_source = str(
+            getattr(args, "global_norm_zjets_source", "nominal")
+        ).strip().lower()
+
+        def _is_nominal_zjets(name: str) -> bool:
+            return ("Zll_Z_jets" in name) and ("MadGraph" not in name)
+
+        def _is_madgraph_zjets(name: str) -> bool:
+            return "Zll_Z_jets_MadGraph" in name
+
+        selected_zjets = None
+        if zjets_source in ("nominal", "madgraph"):
+            pred = _is_nominal_zjets if zjets_source == "nominal" else _is_madgraph_zjets
+            alt_pred = _is_madgraph_zjets if zjets_source == "nominal" else _is_nominal_zjets
+
+            for s in mc_samples:
+                if pred(s):
+                    selected_zjets = s
+                    break
+
+            if selected_zjets is None:
+                for s in mc_samples:
+                    if alt_pred(s):
+                        selected_zjets = s
+                        print(
+                            "WARNING: Requested global_norm_zjets_source="
+                            f"'{zjets_source}' but matching sample was not found; "
+                            f"falling back to '{selected_zjets}'"
+                        )
+                        break
+
+            filtered_mc = []
+            for s in mc_samples:
+                if _is_nominal_zjets(s) or _is_madgraph_zjets(s):
+                    if s == selected_zjets:
+                        filtered_mc.append(s)
+                    continue
+                filtered_mc.append(s)
+            mc_samples = filtered_mc
+
+        print(
+            "INFO: Global norm MC Z+jets source mode = "
+            f"{zjets_source}; MC samples used: {','.join(mc_samples)}"
+        )
+
+        if not data_sample:
+            print("WARNING: No data sample found for global norm computation, falling back to 1.0")
+            return 1.0
+        if not mc_samples:
+            print("WARNING: No MC samples found for global norm computation, falling back to 1.0")
+            return 1.0
+
+        def _yield_from_file(file_handle):
+            # Prefer unflavoured histogram available in both data and MC.
+            candidates = [
+                "NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final",
+            ]
+            for hist_path in candidates:
+                hist = file_handle.Get(hist_path)
+                if hist:
+                    return float(hist.Integral())
+            return 0.0
+
+        def _yield_from_path(file_path: str) -> float:
+            file_handle = root.TFile.Open(file_path, "READ")
+            if not file_handle:
+                return 0.0
+            try:
+                return _yield_from_file(file_handle)
+            finally:
+                file_handle.Close()
+
+        data_file_path = f"{input_dir}/{data_sample}_{run_tag}.root"
+        data_yield = _yield_from_path(data_file_path)
+
+        # If the prepared input_dir contains only pTSplits templates (no inclusive jet1_pt),
+        # try the original FastFrames "all/" files if present.
+        if data_yield <= 0 and os.path.isdir(f"{input_dir}/all"):
+            data_yield = _yield_from_path(f"{input_dir}/all/{data_sample}_{run_tag}.root")
+
+        if data_yield <= 0:
+            raise ValueError(f"Data yield is {data_yield}, expected > 0")
+
+        mc_yield = 0.0
+        for mc_sample in mc_samples:
+            mc_file_path = f"{input_dir}/{mc_sample}_{run_tag}.root"
+            yield_i = _yield_from_path(mc_file_path)
+            if yield_i <= 0 and os.path.isdir(f"{input_dir}/all"):
+                yield_i = _yield_from_path(f"{input_dir}/all/{mc_sample}_{run_tag}.root")
+            if yield_i <= 0:
+                print(f"WARNING: Could not compute yield from MC file {mc_file_path}, skipping")
+                continue
+            mc_yield += yield_i
+
+        if mc_yield <= 0:
+            raise ValueError(f"MC yield is {mc_yield}, expected > 0")
+
+        ratio = data_yield / mc_yield
+        print(
+            f"INFO: Global yield ratio (data/MC) = {ratio:.6f} "
+            f"(data={data_yield:.0f}, MC={mc_yield:.0f})"
+        )
+
+        _TRUTH_SF_CACHE[cache_key] = ratio
+        return ratio
+
+    except Exception as exc:
+        print(f"WARNING: Failed to compute global data/MC yield ratio: {exc}")
+        print("         Falling back to normalization factor = 1.0")
+        return 1.0
 
 
 def _truth_sf_ratio_pcbt(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> float:
@@ -164,11 +557,38 @@ def _truth_sf_ratio_pcbt(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) 
     args_eff.samples = ",".join(_dedupe_preserve_order(tokens))
 
     try:
+        # Restrict truth-SF computation to Z+jets samples only so that
+        # k_pass/k_fail are computed from the same Zll-only yields used
+        # by the closure checks (and by the plotting utilities).
+        zll_nom = samples_utils.extract_MC_Zll_samples(
+            args_eff.samples, args_eff.split, args_eff.isRun2, isAlt=False
+        )
+        zll_alt = samples_utils.extract_MC_Zll_samples(
+            args_eff.samples, args_eff.split, args_eff.isRun2, isAlt=True
+        )
+        # Build a minimal samples list containing only the Zll nominal and alt entries
+        zll_tokens = []
+        if zll_nom:
+            zll_tokens.extend([t.strip() for t in zll_nom.split(',') if t.strip()])
+        if zll_alt:
+            zll_tokens.extend([t.strip() for t in zll_alt.split(',') if t.strip()])
+        # Deduplicate while preserving order
+        seen = set()
+        zll_only = []
+        for t in zll_tokens:
+            if t in seen:
+                continue
+            seen.add(t)
+            zll_only.append(t)
+
+        args_eff_zll = copy.copy(args_eff)
+        args_eff_zll.samples = ",".join(zll_only)
+
         eff_nom_str, _ = effmc_utils.get_mc_eff_pt_sim(
-            flavour, args_eff, wp, bin_lo, bin_hi, zll_alt=False
+            flavour, args_eff_zll, wp, bin_lo, bin_hi, zll_alt=False
         )
         eff_alt_str, _ = effmc_utils.get_mc_eff_pt_sim(
-            flavour, args_eff, wp, bin_lo, bin_hi, zll_alt=True
+            flavour, args_eff_zll, wp, bin_lo, bin_hi, zll_alt=True
         )
         eff_nom = float(eff_nom_str)
         eff_alt = float(eff_alt_str)
@@ -491,74 +911,9 @@ def fill_job_block(jobdict, args, wp="90"):
     elif args.fitherwig is True or args.fitMadGraph is True:
         job_block["Job"] = job_block["Job"] + "_altMC"
 
-    wps = args.working_points["wp"]
-
-    # decide which flavours to include
-    # adjust the condition to whatever actually encodes your POI choice
-    if args.noSFc:
-        flavours = ("b", "l")     # exclude c
-    else:
-        flavours = ("b", "l", "c")
-    if args.fitLCali:
-        flavours = ("l")
-
-    # collect jet_pt entries like pt1, pt2, pt3, ... and sort by the number
-    pt_items = []
-    for k, v in args.jet_pt.items():
-        m = re.fullmatch(r"pt(\d+)", k)
-        pt_items.append((int(m.group(1)), v[0], v[1]))
-
-    pt_items.sort(key=lambda x: x[0])
-
-    poi_items = []
-    for wp_i in wps:
-        for _, pt_low, pt_high in pt_items:
-            for flav in flavours:
-                wp_param = _pcbt_wp_for_sf_param(args, flav, wp_i)
-                poi_items.append(f"SF{flav}_pcbt{wp_param}_{pt_low}_{pt_high}")
-        # Optionally include floated per-flavour normalization factors in POI
-        if getattr(args, 'float_flavour_norms', False) or getattr(args, 'float_flavour_norms_list', []):
-            norm_items = []
-            # Per-WP per-pt norms
-            if getattr(args, 'per_flavor_norm_wp', False):
-                for wp_i in wps:
-                    for _, pt_low, pt_high in pt_items:
-                        if getattr(args, 'merge_cl_norms', False):
-                            norm_items.append(f"Norm_b_pcbt{wp_i}_{pt_low}_{pt_high}")
-                            norm_items.append(f"Norm_cl_pcbt{wp_i}_{pt_low}_{pt_high}")
-                        else:
-                            norm_items.append(f"Norm_b_pcbt{wp_i}_{pt_low}_{pt_high}")
-                            norm_items.append(f"Norm_c_pcbt{wp_i}_{pt_low}_{pt_high}")
-                            norm_items.append(f"Norm_l_pcbt{wp_i}_{pt_low}_{pt_high}")
-            # Per-pT-bin norms
-            elif getattr(args, 'per_flavor_norm_ptbins', False):
-                for _, pt_low, pt_high in pt_items:
-                    if getattr(args, 'merge_cl_norms', False):
-                        norm_items.append(f"Norm_b_{pt_low}_{pt_high}")
-                        norm_items.append(f"Norm_cl_{pt_low}_{pt_high}")
-                    else:
-                        norm_items.append(f"Norm_b_{pt_low}_{pt_high}")
-                        norm_items.append(f"Norm_c_{pt_low}_{pt_high}")
-                        norm_items.append(f"Norm_l_{pt_low}_{pt_high}")
-            # Global per-flavour norms
-            elif getattr(args, 'per_flavor_norm', False):
-                if getattr(args, 'merge_cl_norms', False):
-                    norm_items.append("Norm_b")
-                    norm_items.append("Norm_cl")
-                else:
-                    norm_items.append("Norm_b")
-                    norm_items.append("Norm_c")
-                    norm_items.append("Norm_l")
-            else:
-                # Fall back to overall Norm. if nothing else requested
-                norm_items.append("Norm.")
-
-            # Prepend norms so they appear adjacent in correlation plots
-            poi_items = norm_items + poi_items
-
-        job_block["POI"] = ",".join(_dedupe_preserve_order(poi_items))
-
-        job_block["RankingPOIName"] = job_block["POI"]
+    poi_string = ",".join(_build_poi_items(args))
+    job_block["POI"] = poi_string
+    job_block["RankingPOIName"] = poi_string
 
     # (legacy cumulative-WP path removed)
 
@@ -575,28 +930,13 @@ def fill_fit_block(fitdict, args):
     """read the fit block settings and write to final config"""
     fit_block = fitdict.copy()
 
-    wps = args.working_points["wp"]
-
-    # collect jet_pt entries like pt1, pt2, pt3, ... and sort by the number
-    pt_items = []
-    for k, v in args.jet_pt.items():
-        m = re.fullmatch(r"pt(\d+)", k)
-        pt_items.append((int(m.group(1)), v[0], v[1]))
-
-    pt_items.sort(key=lambda x: x[0])  # sort by pt index
-
-    if args.noSFc:
-        flavs = ("b", "l")  # exclude c
+    pois = ",".join(_build_poi_items(args))
+    if getattr(args, 'do_lhscan', True):
+        fit_block["doLHscan"] = pois
     else:
-        flavs = ("b", "l", "c")
-        
-    lhscan_items = []
-    for wp_i in wps:
-        for _, pt_low, pt_high in pt_items:
-            for flav in flavs:
-                wp_param = _pcbt_wp_for_sf_param(args, flav, wp_i)
-                lhscan_items.append(f"SF{flav}_pcbt{wp_param}_{pt_low}_{pt_high}")
-    fit_block["doLHscan"] = ",".join(["Norm."] + _dedupe_preserve_order(lhscan_items))
+        # Comment out the LH scan line in the generated config by prefixing
+        # the key with '#'. The writer will emit this as a commented line.
+        fit_block["#doLHscan"] = pois
     return fit_block
 
 def fill_region_block(dict_list, args):
@@ -881,6 +1221,552 @@ def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, wp):
 
 
 
+def _build_mapping_normfa_blocks(args):
+    """Build fixed NormFactor blocks that map Sherpa Z+jets templates to
+    MG+Py8 yields so the fit extracts SF = ε_data / ε_MG.
+
+          Supports two mapping modes:
+
+          1) Full-closure mode (map_sherpa_to_mgpy8_efficiency=False):
+              emit Map_yield + Map_pass + Map_fail, with k_pass/k_fail solved
+              from direct yields so each WP/pT bin closes exactly.
+
+          2) Efficiency mode (map_sherpa_to_mgpy8_efficiency=True):
+              emit only Map_pass + Map_fail, with
+                 k_pass(wp) = eff_mg(wp)/eff_sh(wp)
+                 k_fail = anti_eff_mg/anti_eff_sh.
+    """
+
+    # Restrict mapping yields to the Z+jets pair only:
+    #   - Sherpa source:   Zll_Z_jets
+    #   - MG target source: Zll_Z_jets_MadGraph
+    # Keep this strict so auxiliary Zll_* samples do not pollute the mapping
+    # factors.
+    tokens = [t.strip() for t in args.samples.split(",") if t.strip()]
+    # Accept both naming conventions seen in various templates: "Zll_Z_jets" and "Zll_Zjets"
+    sherpa_tokens = [
+        s for s in tokens
+        if (s.startswith("Zll_Z_jets") or s.startswith("Zll_Zjets")) and "MadGraph" not in s
+    ]
+    mg_tokens = [
+        s for s in tokens
+        if s.startswith("Zll_Z_jets_MadGraph") or s.startswith("Zll_Zjets_MadGraph")
+    ]
+
+    use_sherpa_shapes_mg_yields = getattr(args, "use_sherpa_shapes_mg_yields", False)
+    zll_bkg_tokens = [
+        s for s in tokens
+        if s.startswith("Zll_")
+        and "data" not in s.lower()
+        and not (s.startswith("Zll_Z_jets") or s.startswith("Zll_Zjets"))
+        and "MadGraph" not in s
+    ]
+
+    if use_sherpa_shapes_mg_yields:
+        if not mg_tokens:
+            mg_tokens = ["Zll_Z_jets_MadGraph"]
+        if not zll_bkg_tokens:
+            zll_bkg_tokens = [
+                "Zll_diboson",
+                "Zll_ttbar_dilep",
+                "Zll_single_top",
+                "Zll_ttbar_singlelep",
+                "Zll_W_jets",
+            ]
+
+    if not sherpa_tokens or not mg_tokens:
+        print(
+            "WARNING: map_sherpa_to_mgpy8=True but Sherpa or MG samples not "
+            "found in samples list; skipping mapping NormFactors"
+        )
+        return []
+
+    args_sh = copy.copy(args)
+    args_sh.samples = ",".join(sherpa_tokens)
+    # Mapping source for Sherpa must come from the unscaled nominal templates.
+    args_sh.input_dir = args.input_dir
+
+    args_mg = copy.copy(args)
+    target_tokens = _dedupe_preserve_order(mg_tokens + zll_bkg_tokens) if use_sherpa_shapes_mg_yields else mg_tokens
+    args_mg.samples = ",".join(target_tokens)
+    map_input_dir = (getattr(args, "map_input_dir", "") or "").strip()
+    if map_input_dir:
+        args_mg.input_dir = map_input_dir
+    else:
+        args_mg.input_dir = args.input_dir
+
+    print(
+        "INFO: mapping inputs: "
+        f"Sherpa(samples={args_sh.samples}) from {args_sh.input_dir}; "
+        f"Target(samples={args_mg.samples}) from {args_mg.input_dir}"
+    )
+    if use_sherpa_shapes_mg_yields:
+        print(
+            "INFO: use_sherpa_shapes_mg_yields=True -> source uses Sherpa templates; "
+            "target yields are built from scaled (MadGraph + Zll backgrounds)"
+        )
+
+    wps = args.working_points["wp"]
+    fail_wp = max(wps, key=lambda x: int(x))  # FAIL region in this fit is FAILPCBT90
+
+    pt_items = []
+    for key, value in args.jet_pt.items():
+        m = re.fullmatch(r"pt(\d+)", key)
+        pt_items.append((int(m.group(1)), value[0], value[1]))
+    pt_items.sort(key=lambda x: x[0])
+
+    # Flavours: by default map all three so every MC template is correctly scaled.
+    # If the user requests light-only mapping, restrict to ['l'].
+    if getattr(args, 'map_sherpa_to_mgpy8_light_only', False):
+        mc_flavours = ["l"]
+    else:
+        mc_flavours = ["b", "c", "l"]
+    # Sample-name label differs from histogram label for light
+    flav_sample_name = {"b": "b", "c": "c", "l": "light"}
+
+    normfa_list = []
+    created = {}  # name → block, for de-duplication (merged WPs)
+    efficiency_only = getattr(args, "map_sherpa_to_mgpy8_efficiency", False)
+    map_target_apply_cdi_bc = getattr(args, "map_target_apply_cdi_bc", False)
+
+    for _, bin_lo, bin_hi in pt_items:
+        for flav in mc_flavours:
+            flav_nm = flav_sample_name[flav]
+
+            # ----------------------------------------------------------------
+            # Step 1: gather per-WP exclusive pass yields for Sherpa and MG,
+            #         plus the inclusive fail yield at the fail WP used by the fit.
+            #
+            # The histograms use EXCLUSIVE WP bins:
+            #   passWP90 = jets in [disc(WP90), disc(WP85))
+            #   failWP90 = jets below disc(WP90)  (inclusive, only one fail region)
+            #
+            # N_total = Σ(pass_excl_WPi) + fail_incl_WP_fail
+            # ----------------------------------------------------------------
+            n_pass_sh = {}  # {wp: exclusive pass yield}
+            n_pass_mg = {}
+            n_pass_target = {}
+            n_fail_sh = 0.0
+            n_fail_mg = 0.0
+            n_fail_target = 0.0
+            yields_ok = True
+
+            try:
+                for wp in wps:
+                    p_sh, _ = effmc_utils.get_mc_pass_fail_yields_pt_sim(
+                        flav, args_sh, wp, bin_lo, bin_hi
+                    )
+                    n_pass_sh[wp] = p_sh
+                    if use_sherpa_shapes_mg_yields:
+                        p_target, _ = _sum_zll_pass_fail_yields_for_samples(
+                            target_tokens,
+                            args_mg.input_dir,
+                            args,
+                            flav,
+                            wp,
+                            bin_lo,
+                            bin_hi,
+                        )
+                        n_pass_mg[wp] = p_target
+                    else:
+                        p_mg, _ = effmc_utils.get_mc_pass_fail_yields_pt_sim(
+                            flav, args_mg, wp, bin_lo, bin_hi, zll_alt=True
+                        )
+                        n_pass_mg[wp] = p_mg
+
+                # Inclusive fail at the fit fail WP (FAILPCBT90 for this setup)
+                _, n_fail_sh = effmc_utils.get_mc_pass_fail_yields_pt_sim(
+                    flav, args_sh, fail_wp, bin_lo, bin_hi
+                )
+                if use_sherpa_shapes_mg_yields:
+                    _, n_fail_mg = _sum_zll_pass_fail_yields_for_samples(
+                        target_tokens,
+                        args_mg.input_dir,
+                        args,
+                        flav,
+                        fail_wp,
+                        bin_lo,
+                        bin_hi,
+                    )
+                else:
+                    _, n_fail_mg = effmc_utils.get_mc_pass_fail_yields_pt_sim(
+                        flav, args_mg, fail_wp, bin_lo, bin_hi, zll_alt=True
+                    )
+            except Exception as exc:
+                print(
+                    f"WARNING: map_yields flav={flav} pT=[{bin_lo},{bin_hi}]: "
+                    f"{exc}; using k_yield=1.0 for all factors"
+                )
+                yields_ok = False
+
+            # ----------------------------------------------------------------
+            # Step 2: total yields and k_yield
+            # ----------------------------------------------------------------
+            if yields_ok:
+                n_tot_sh = sum(n_pass_sh.values()) + n_fail_sh
+                n_tot_mg = sum(n_pass_mg.values()) + n_fail_mg
+                n_pass_target = dict(n_pass_mg)
+                n_fail_target = n_fail_mg
+
+                # Optional target mode: build normalization targets from
+                # MG yields with CDI scaling for b/c only (light unchanged).
+                # Shapes still come from unscaled Sherpa templates.
+                if map_target_apply_cdi_bc and flav in ("b", "c"):
+                    pass_sf_map = {}
+                    for wp in wps:
+                        pass_sf_map[wp] = _get_cdi_sf_value(args, flav, wp, bin_lo, bin_hi)
+                        n_pass_target[wp] = n_pass_mg[wp] * pass_sf_map[wp]
+
+                    # Inclusive fail scaling aligned with FAILPCBT90:
+                    #   SF_fail = (1 - sum_i eff_i * SF_pass_i) / (1 - sum_i eff_i)
+                    # where eff_i are MG exclusive pass efficiencies per WP.
+                    sf_fail_incl = 1.0
+                    if n_tot_mg > 0:
+                        sum_eff_raw = 0.0
+                        sum_eff_scaled = 0.0
+                        for wp in wps:
+                            eff_i = n_pass_mg[wp] / n_tot_mg
+                            sum_eff_raw += eff_i
+                            sum_eff_scaled += eff_i * pass_sf_map[wp]
+                        anti_eff_raw = 1.0 - sum_eff_raw
+                        anti_eff_scaled = 1.0 - sum_eff_scaled
+                        sf_fail_incl = (
+                            anti_eff_scaled / anti_eff_raw if anti_eff_raw > 0 else 1.0
+                        )
+
+                    n_fail_target = n_fail_mg * sf_fail_incl
+
+                n_tot_target = sum(n_pass_target.values()) + n_fail_target
+                k_yield = (n_tot_target / n_tot_sh) if n_tot_sh > 0 else 1.0
+            else:
+                n_tot_sh = n_tot_mg = 1.0
+                n_tot_target = 1.0
+                n_pass_target = {wp: 1.0 for wp in wps}
+                n_fail_target = 1.0
+                k_yield = 1.0
+
+            # Optional: allow user to disable any MG-derived yield scaling for
+            # heavy flavours (b and c). When enabled, the mapping will leave
+            # b/c target yields identical to Sherpa (no scaling), and k_yield
+            # is forced to 1.0 for those flavours. This is useful for tests
+            # where MG should not alter heavy-flavour yields.
+            if getattr(args, 'map_sherpa_to_mgpy8_no_scale_bc', False) and flav in ("b", "c"):
+                print(
+                    f"INFO: map_sherpa_to_mgpy8_no_scale_bc=True; skipping MG yield-scaling for flavour={flav} pT=[{bin_lo},{bin_hi}]"
+                )
+                n_pass_target = dict(n_pass_sh)
+                n_fail_target = n_fail_sh
+                n_tot_target = n_tot_sh
+                k_yield = 1.0
+
+            print(
+                f"INFO Map_yield flav={flav} pT=[{bin_lo},{bin_hi}]: "
+                f"N_tot_sh={n_tot_sh:.1f}  N_tot_mg={n_tot_mg:.1f}  "
+                f"N_tot_target={n_tot_target:.1f}  k_yield={k_yield:.6f}"
+            )
+
+            single_factor_mode = getattr(args, "map_sherpa_to_mgpy8_single_factor", False)
+            exact_region_mode = getattr(args, "map_sherpa_to_mgpy8_exact_region_factors", False)
+
+            if single_factor_mode:
+                # One mapping factor per flavour/pT bin, applied to every
+                # WP pass sample and the fail sample in that bin.
+                samples = []
+                for wp in wps:
+                    wp_label = str(wp)
+                    samples.append(
+                        f"Zll_Zjets_{flav_nm}_jets_pass_pcbt{wp_label}_{bin_lo}_{bin_hi}"
+                    )
+                # Fail region: include both naming variants as well
+                samples.append(f"Zll_Zjets_{flav_nm}_jets_fail_{bin_lo}_{bin_hi}")
+                # Deduplicate while preserving order
+                seen = set()
+                samples_final = []
+                for s in samples:
+                    if s in seen:
+                        continue
+                    seen.add(s)
+                    samples_final.append(s)
+                single_block = {
+                    "NormFactor": f"Map_total_{flav_nm}_{bin_lo}_{bin_hi}",
+                    "Nominal":    f"{k_yield:.18g}",
+                    "Min":        f"{k_yield:.18g}",
+                    "Max":        f"{k_yield:.18g}",
+                    "Constant":   "TRUE",
+                    "Samples":    ", ".join(samples_final),
+                }
+                normfa_list.append(single_block)
+                continue
+
+            if exact_region_mode:
+                # Exact closure mode: emit one fixed factor for every pass-WP
+                # region and one for the fail region. This is the only mode that
+                # guarantees N_sherpa * factor = N_target separately for every
+                # physical region.
+                for wp in wps:
+                    wp_label = str(wp)
+                    source_yield = float(n_pass_sh.get(wp_label, 0.0))
+                    target_yield = float(n_pass_target.get(wp_label, 0.0))
+                    k_region = (target_yield / source_yield) if source_yield > 0 else 1.0
+                    region_block = {
+                        "NormFactor": f"Map_region_pass_{flav_nm}_pcbt{wp_label}_{bin_lo}_{bin_hi}",
+                        "Nominal":    f"{k_region:.18g}",
+                        "Min":        f"{k_region:.18g}",
+                        "Max":        f"{k_region:.18g}",
+                        "Constant":   "TRUE",
+                        "Samples":    f"Zll_Zjets_{flav_nm}_jets_pass_pcbt{wp_label}_{bin_lo}_{bin_hi}",
+                    }
+                    normfa_list.append(region_block)
+
+                source_fail = float(n_fail_sh)
+                target_fail = float(n_fail_target)
+                k_fail_region = (target_fail / source_fail) if source_fail > 0 else 1.0
+                fail_region_block = {
+                    "NormFactor": f"Map_region_fail_{flav_nm}_{bin_lo}_{bin_hi}",
+                    "Nominal":    f"{k_fail_region:.18g}",
+                    "Min":        f"{k_fail_region:.18g}",
+                    "Max":        f"{k_fail_region:.18g}",
+                    "Constant":   "TRUE",
+                    "Samples":    f"Zll_Zjets_{flav_nm}_jets_fail_{bin_lo}_{bin_hi}",
+                }
+                normfa_list.append(fail_region_block)
+                continue
+
+            # ----------------------------------------------------------------
+            # Step 3: emit per-WP yield blocks only in full-closure mode.
+            # ----------------------------------------------------------------
+            if not efficiency_only:
+                for wp in wps:
+                    # Keep mapping factors per physical WP histogram bin.
+                    # SF-parameter merging (e.g. 70/65) should not collapse
+                    # fixed map factors, because the likelihood still uses
+                    # separate templates for those bins.
+                    wp_label = str(wp)
+                    pass_sample = f"Zll_Zjets_{flav_nm}_jets_pass_pcbt{wp_label}_{bin_lo}_{bin_hi}"
+                    fail_sample = f"Zll_Zjets_{flav_nm}_jets_fail_{bin_lo}_{bin_hi}"
+                    samples = pass_sample
+                    if wp == fail_wp:
+                        samples = f"{pass_sample}, {fail_sample}"
+                    yield_block = {
+                        "NormFactor": f"Map_yield_{flav_nm}_pcbt{wp_label}_{bin_lo}_{bin_hi}",
+                        "Nominal":    f"{k_yield:.18g}",
+                        "Min":        f"{k_yield:.18g}",
+                        "Max":        f"{k_yield:.18g}",
+                        "Constant":   "TRUE",
+                        "Samples":    samples,
+                    }
+                    normfa_list.append(yield_block)
+
+            # ----------------------------------------------------------------
+            # Step 4: pass/fail correction factors (all flavours).
+            # Full-closure mode: direct yield closure formulas.
+            # Efficiency mode: efficiency-ratio + antiSF formulas.
+            # ----------------------------------------------------------------
+            if flav in ['b', 'c', 'l']:
+                # Build pass/fail mapping from Z+jets-only composition so these
+                # factors represent a pure Sherpa->MadGraph remap for the
+                # Z+jets templates they are applied to.
+                args_eff = copy.copy(args)
+                toks = [s.strip() for s in (getattr(args_eff, "samples", "") or "").split(",") if s.strip()]
+                zonly = [s for s in toks if "Zll_Z_jets" in s]
+                if zonly:
+                    args_eff.samples = ",".join(_dedupe_preserve_order(zonly))
+                else:
+                    print(
+                        f"WARNING: no Zll_Z_jets* samples found while building "
+                        f"mode-specific Map_pass/Map_fail for {flav_nm}; using unfiltered sample list"
+                    )
+
+                mode_tag = "eff" if efficiency_only else "closure"
+
+                try:
+                    if efficiency_only:
+                        if map_target_apply_cdi_bc and flav in ("b", "c"):
+                            # Efficiency mode with MG+CDI target yields:
+                            # k_pass_i = eff_target_i / eff_sh_i
+                            # k_fail   = anti_eff_target / anti_eff_sh
+                            k_pass_list = []
+                            for wp_i in wps:
+                                eff_sh_i = (
+                                    float(n_pass_sh.get(wp_i, 0.0)) / float(n_tot_sh)
+                                    if n_tot_sh > 0
+                                    else 0.0
+                                )
+                                eff_target_i = (
+                                    float(n_pass_target.get(wp_i, 0.0)) / float(n_tot_target)
+                                    if n_tot_target > 0
+                                    else 0.0
+                                )
+                                if eff_sh_i > 0:
+                                    k_pass_list.append(eff_target_i / eff_sh_i)
+                                else:
+                                    k_pass_list.append(1.0)
+
+                            anti_eff_sh = (
+                                float(n_fail_sh) / float(n_tot_sh) if n_tot_sh > 0 else 0.0
+                            )
+                            anti_eff_target = (
+                                float(n_fail_target) / float(n_tot_target)
+                                if n_tot_target > 0
+                                else 0.0
+                            )
+                            k_fail = (
+                                anti_eff_target / anti_eff_sh if anti_eff_sh > 0 else 1.0
+                            )
+                        elif use_sherpa_shapes_mg_yields:
+                            # Efficiency mode from explicit source/target yields.
+                            k_pass_list = []
+                            for wp_i in wps:
+                                eff_sh_i = (
+                                    float(n_pass_sh.get(wp_i, 0.0)) / float(n_tot_sh)
+                                    if n_tot_sh > 0
+                                    else 0.0
+                                )
+                                eff_target_i = (
+                                    float(n_pass_target.get(wp_i, 0.0)) / float(n_tot_target)
+                                    if n_tot_target > 0
+                                    else 0.0
+                                )
+                                if eff_sh_i > 0:
+                                    k_pass_list.append(eff_target_i / eff_sh_i)
+                                else:
+                                    k_pass_list.append(1.0)
+
+                            anti_eff_sh = (
+                                float(n_fail_sh) / float(n_tot_sh) if n_tot_sh > 0 else 0.0
+                            )
+                            anti_eff_target = (
+                                float(n_fail_target) / float(n_tot_target)
+                                if n_tot_target > 0
+                                else 0.0
+                            )
+                            k_fail = (
+                                anti_eff_target / anti_eff_sh if anti_eff_sh > 0 else 1.0
+                            )
+                        else:
+                            # Efficiency mode: k_pass from efficiencies, k_fail from antiSF ratio.
+                            eff_sh_list = []
+                            eff_mg_list = []
+                            k_pass_list = []
+                            for wp_i in wps:
+                                eff_sh_i, _ = effmc_utils.get_mc_eff_pt_sim(
+                                    flav, args_eff, wp_i, bin_lo, bin_hi
+                                )
+                                eff_mg_i, _ = effmc_utils.get_mc_eff_pt_sim(
+                                    flav, args_eff, wp_i, bin_lo, bin_hi, zll_alt=True
+                                )
+                                eff_sh_i = float(eff_sh_i)
+                                eff_mg_i = float(eff_mg_i)
+                                eff_sh_list.append(eff_sh_i)
+                                eff_mg_list.append(eff_mg_i)
+                                if eff_sh_i > 0:
+                                    k_pass_list.append(eff_mg_i / eff_sh_i)
+                                else:
+                                    k_pass_list.append(1.0)
+
+                            anti_eff_sh = 1.0 - sum(eff_sh_list)
+                            anti_eff_mg = 1.0 - sum(eff_mg_list)
+                            k_fail = (anti_eff_mg / anti_eff_sh) if anti_eff_sh > 0 else 1.0
+                    else:
+                        # Full-closure mode: solve k_pass/k_fail from direct yields.
+                        k_pass_list = []
+                        for wp_i in wps:
+                            nps = float(n_pass_sh.get(wp_i, 0.0))
+                            npm = float(n_pass_target.get(wp_i, 0.0))
+                            if nps > 0:
+                                k_pass_list.append(npm / (nps * k_yield))
+                            else:
+                                k_pass_list.append(1.0)
+
+                        # Fail factor aligned to the fit fail region (FAILPCBT90 here)
+                        k_fail = (
+                            n_fail_target / (n_fail_sh * k_yield)
+                        ) if n_fail_sh > 0 else 1.0
+                except Exception as exc:
+                    print(
+                        f"WARNING: Map_pass/Map_fail build failed for flav={flav} "
+                        f"pT=[{bin_lo},{bin_hi}] ({exc}); using 1.0"
+                    )
+                    k_pass_list = [1.0 for _ in wps]
+                    k_fail = 1.0
+
+                fail_block = {
+                    "NormFactor": f"Map_fail_{mode_tag}_{flav_nm}_{bin_lo}_{bin_hi}",
+                    "Nominal":    f"{k_fail:.18g}",
+                    "Min":        f"{k_fail:.18g}",
+                    "Max":        f"{k_fail:.18g}",
+                    "Constant":   "TRUE",
+                    "Samples":    f"Zll_Zjets_{flav_nm}_jets_fail_{bin_lo}_{bin_hi}",
+                }
+                normfa_list.append(fail_block)
+
+                # --- per-WP pass factors ----------------------------------
+                for wp, k_pass in zip(wps, k_pass_list):
+                    # Keep per-WP map factors separate even when the floating
+                    # SF parameter is merged (e.g. 70/65 share one SF).
+                    wp_label = str(wp)
+
+                    normfa_name = f"Map_pass_{mode_tag}_{flav_nm}_pcbt{wp_label}_{bin_lo}_{bin_hi}"
+                    sample_pattern = f"Zll_Zjets_{flav_nm}_jets_pass_pcbt{wp_label}_{bin_lo}_{bin_hi}"
+
+                    if normfa_name in created:
+                        created[normfa_name]["Samples"] = _merge_samples_value(
+                            created[normfa_name]["Samples"], sample_pattern
+                        )
+                    else:
+                        pass_block = {
+                            "NormFactor": normfa_name,
+                            "Nominal":    f"{k_pass:.18g}",
+                            "Min":        f"{k_pass:.18g}",
+                            "Max":        f"{k_pass:.18g}",
+                            "Constant":   "TRUE",
+                            "Samples":    sample_pattern,
+                        }
+                        normfa_list.append(pass_block)
+                        created[normfa_name] = pass_block
+
+    return normfa_list
+    # Fallback safety: ensure per-pT-bin per-flavour Norm_* blocks exist
+    # if the user requested them but earlier generation missed some bins.
+    # This guards against unexpected early returns or template-driven gaps.
+    if getattr(args, 'per_flavor_norm_ptbins', False):
+        pt_pairs = _pt_pairs_from_args(args)
+        for bin_lo, bin_hi in pt_pairs:
+            if getattr(args, 'merge_cl_norms', False):
+                names = [f"Norm_b_{bin_lo}_{bin_hi}", f"Norm_cl_{bin_lo}_{bin_hi}"]
+            else:
+                names = [f"Norm_b_{bin_lo}_{bin_hi}", f"Norm_c_{bin_lo}_{bin_hi}", f"Norm_l_{bin_lo}_{bin_hi}"]
+
+            for name in names:
+                if any(nf.get("NormFactor") == name for nf in normfa_list):
+                    continue
+                # Determine flavour from name
+                parts = name.split("_")
+                flav = parts[1] if parts[0] == 'Norm' and len(parts) >= 2 else None
+                # Default nominal/const behavior: float if requested, else use MC-derived nominal
+                is_constant = True
+                if flav is not None:
+                    if flav == 'l' and getattr(args, 'float_light_norm_factors', False):
+                        is_constant = False
+                    if _should_float_flavour(args, flav):
+                        is_constant = False
+
+                nominal = _per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi) if is_constant else 1.0
+                flav_pattern = 'light' if flav == 'l' else flav
+                samples = f"Zll_Zjets_{flav_pattern}_jets*_{bin_lo}_{bin_hi}, Zll_bkg_{flav_pattern}_jets*_{bin_lo}_{bin_hi}"
+                block = {
+                    "NormFactor": name,
+                    "Min": 0.8,
+                    "Max": 1.5,
+                    "Nominal": nominal,
+                    "Samples": samples,
+                }
+                if is_constant:
+                    block["Constant"] = True
+                normfa_list.append(block)
+    return normfa_list
+
+
 def fill_normfa_block_pcbt(dict_list, args):
     """read the norm factor block settings
     for the PCTB fit and write to final config"""
@@ -963,8 +1849,20 @@ def fill_normfa_block_pcbt(dict_list, args):
                         filled_normfactor_pcbt["Max"] = 1
                         filled_normfactor_pcbt["Min"] = 1
 
+                # Optional: force b/c SFs to 1.0 (takes highest precedence if set)
+                if getattr(args, "fix_SFbc_to_one", False) and jet_flavour in ("b", "c"):
+                    filled_normfactor_pcbt["Nominal"] = 1.0
+                    filled_normfactor_pcbt["Constant"] = "TRUE"
+                # Optional: fix b/c SFs to CDI values (takes precedence over truth)
+                elif (
+                    getattr(args, "fix_SFbc_to_cdi", False)
+                    and jet_flavour in ("b", "c")
+                ):
+                    cdi_sf = _get_cdi_sf_value(args, jet_flavour, wp, bin_lo, bin_hi)
+                    filled_normfactor_pcbt["Nominal"] = float(f"{cdi_sf:.6g}")
+                    filled_normfactor_pcbt["Constant"] = "TRUE"
                 # Optional closure-test mode: fix b/c SFs to truth SF values.
-                if (
+                elif (
                     getattr(args, "fix_SFbc_to_truth", False)
                     and jet_flavour in ("b", "c")
                 ):
@@ -1100,7 +1998,10 @@ def fill_normfa_block_pcbt(dict_list, args):
                             "Max": 1.5,
                             "Nominal": 1.0,
                             "Constant": False,
-                            "Samples": f"Zll_b_jets_pass_pcbt{wp}_{bin_lo}_{bin_hi}",
+                            "Samples": (
+                                f"Zll_Zjets_b_jets_pass_pcbt{wp}_{bin_lo}_{bin_hi}, "
+                                f"Zll_bkg_b_jets_pass_pcbt{wp}_{bin_lo}_{bin_hi}"
+                            ),
                         }
                     else:
                         flavor_norm_b = {
@@ -1111,11 +2012,12 @@ def fill_normfa_block_pcbt(dict_list, args):
                             "Constant": True,
                             "Samples": f"Zll_b_jets_pass_pcbt{wp}_{bin_lo}_{bin_hi}",
                         }
-                    normfa_list.append(flavor_norm_b)
-                    print(
-                        f"INFO: Applying per-flavor per-WP norm Norm_b_pcbt{wp}_"
-                        f"{bin_lo}_{bin_hi} = {flavor_norm_b['Nominal']:.6f} ({'Floating' if not flavor_norm_b.get('Constant', True) else 'Constant'})"
-                    )
+                    if not getattr(args, 'use_flavour_fraction_model', False):
+                        normfa_list.append(flavor_norm_b)
+                        print(
+                            f"INFO: Applying per-flavor per-WP norm Norm_b_pcbt{wp}_"
+                            f"{bin_lo}_{bin_hi} = {flavor_norm_b['Nominal']:.6f} ({'Floating' if not flavor_norm_b.get('Constant', True) else 'Constant'})"
+                        )
 
                     norm_val_c = _per_flavor_wp_yield_ratio(args, 'c', wp, bin_lo, bin_hi)
                     norm_val_l = _per_flavor_wp_yield_ratio(args, 'l', wp, bin_lo, bin_hi)
@@ -1139,7 +2041,10 @@ def fill_normfa_block_pcbt(dict_list, args):
                             "Nominal": 1.0,
                             "Constant": False,
                             "Samples": (
-                                f"Zll_c_jets_pass_pcbt{wp}_{bin_lo}_{bin_hi}, Zll_light_jets_pass_pcbt{wp}_{bin_lo}_{bin_hi}"
+                                f"Zll_Zjets_c_jets_pass_pcbt{wp}_{bin_lo}_{bin_hi}, "
+                                f"Zll_bkg_c_jets_pass_pcbt{wp}_{bin_lo}_{bin_hi}, "
+                                f"Zll_Zjets_light_jets_pass_pcbt{wp}_{bin_lo}_{bin_hi}, "
+                                f"Zll_bkg_light_jets_pass_pcbt{wp}_{bin_lo}_{bin_hi}"
                             ),
                         }
                     else:
@@ -1153,11 +2058,12 @@ def fill_normfa_block_pcbt(dict_list, args):
                                 f"Zll_c_jets_pass_pcbt{wp}_{bin_lo}_{bin_hi}, Zll_light_jets_pass_pcbt{wp}_{bin_lo}_{bin_hi}"
                             ),
                         }
-                    normfa_list.append(flavor_norm_cl)
-                    print(
-                        f"INFO: Applying per-flavor per-WP merged norm Norm_cl_pcbt{wp}_"
-                        f"{bin_lo}_{bin_hi} = {flavor_norm_cl['Nominal']:.6f} ({'Floating' if not flavor_norm_cl.get('Constant', True) else 'Constant'})"
-                    )
+                    if not getattr(args, 'use_flavour_fraction_model', False):
+                        normfa_list.append(flavor_norm_cl)
+                        print(
+                            f"INFO: Applying per-flavor per-WP merged norm Norm_cl_pcbt{wp}_"
+                            f"{bin_lo}_{bin_hi} = {flavor_norm_cl['Nominal']:.6f} ({'Floating' if not flavor_norm_cl.get('Constant', True) else 'Constant'})"
+                        )
                 else:
                     for flav in ['b', 'c', 'l']:
                         norm_val = _per_flavor_wp_yield_ratio(args, flav, wp, bin_lo, bin_hi)
@@ -1180,38 +2086,69 @@ def fill_normfa_block_pcbt(dict_list, args):
                             "Max": 1.5,
                             "Nominal": nominal_val,
                             "Samples": (
-                                f"Zll_{flav_pattern}_jets_pass_pcbt{wp}_{bin_lo}_{bin_hi}"
+                                f"Zll_Zjets_{flav_pattern}_jets_pass_pcbt{wp}_{bin_lo}_{bin_hi}, "
+                                f"Zll_bkg_{flav_pattern}_jets_pass_pcbt{wp}_{bin_lo}_{bin_hi}"
                             ),
                         }
                         if is_constant:
                             flavor_norm["Constant"] = True
 
-                        normfa_list.append(flavor_norm)
-                        const_str = "Constant" if is_constant else "Floating"
-                        print(
-                            f"INFO: Applying per-flavor per-WP norm Norm_{flav}_pcbt{wp}_"
-                            f"{bin_lo}_{bin_hi} = {flavor_norm['Nominal']:.6f} ({const_str})"
-                        )
+                        if not getattr(args, 'use_flavour_fraction_model', False):
+                            normfa_list.append(flavor_norm)
+                            const_str = "Constant" if is_constant else "Floating"
+                            print(
+                                f"INFO: Applying per-flavor per-WP norm Norm_{flav}_pcbt{wp}_"
+                                f"{bin_lo}_{bin_hi} = {flavor_norm['Nominal']:.6f} ({const_str})"
+                            )
 
         # Optionally add global per-flavor norms (Norm_b, Norm_c, Norm_l) on top of per-WP norms
         if getattr(args, 'apply_global_flavor_norm', False):
             pt_pairs = _pt_pairs_from_args(args)
             bin_lo, bin_hi = pt_pairs[0][0], pt_pairs[-1][1]
+            flavfrac_only_global = getattr(args, 'flavfrac_only_global', False)
 
             for flav in ['b', 'c', 'l']:
                 norm_val = _per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi)
                 flav_pattern = "light" if flav == "l" else flav
 
-                flavor_norm = {
-                    "NormFactor": f"Norm_{flav}",
-                    "Min": 0.8,
-                    "Max": 1.5,
-                    "Nominal": norm_val,
-                    "Constant": True,
-                    "Samples": f"Zll_{flav_pattern}_jets*",
-                }
-                normfa_list.append(flavor_norm)
-                print(f"INFO: Applying global per-flavor norm Norm_{flav} = {norm_val:.6f} (Constant)")
+                if not flavfrac_only_global:
+                    if not getattr(args, 'use_flavour_fraction_model', False):
+                        flavor_norm = {
+                            "NormFactor": f"Norm_{flav}",
+                            "Min": 0.8,
+                            "Max": 1.5,
+                            "Nominal": norm_val,
+                            "Constant": True,
+                            "Samples": f"Zll_Zjets_{flav_pattern}_jets*, Zll_bkg_{flav_pattern}_jets*",
+                        }
+                        normfa_list.append(flavor_norm)
+                        print(f"INFO: Applying global per-flavor norm Norm_{flav} = {norm_val:.6f} (Constant)")
+
+                # Add separate floating global flavour-fraction factor.
+                if _should_float_flavour(args, flav):
+                    flavfrac_norm = {
+                        "NormFactor": f"FlavFrac_{flav}",
+                        "Min": 0.8,
+                        "Max": 1.5,
+                        "Nominal": 1.0,
+                        "Constant": False,
+                        "Samples": f"Zll_Zjets_{flav_pattern}_jets*, Zll_bkg_{flav_pattern}_jets*",
+                    }
+                    normfa_list.append(flavfrac_norm)
+                    print(f"INFO: Adding floating flavour fraction FlavFrac_{flav} (global)")
+
+            if getattr(args, 'flavfrac_only_global', False) and not any(
+                nf.get("NormFactor") == "Norm." for nf in normfa_list
+            ):
+                normfa_list.append(
+                    {
+                        "NormFactor": "Norm.",
+                        "Min": 0.0,
+                        "Max": 5.0,
+                        "Nominal": 1,
+                        "Samples": "*",
+                    }
+                )
 
         return normfa_list
     elif getattr(args, 'per_flavor_norm_ptbins', False):
@@ -1240,10 +2177,11 @@ def fill_normfa_block_pcbt(dict_list, args):
                         "Constant": True,
                         "Samples": f"Zll_b_jets*_{bin_lo}_{bin_hi}",
                     }
-                normfa_list.append(flavor_norm_b)
-                print(
-                    f"INFO: Applying per-flavor pT-bin norm Norm_b_{bin_lo}_{bin_hi} = {flavor_norm_b['Nominal']:.6f} ({'Floating' if not flavor_norm_b.get('Constant', True) else 'Constant'})"
-                )
+                if not getattr(args, 'use_flavour_fraction_model', False):
+                    normfa_list.append(flavor_norm_b)
+                    print(
+                        f"INFO: Applying per-flavor pT-bin norm Norm_b_{bin_lo}_{bin_hi} = {flavor_norm_b['Nominal']:.6f} ({'Floating' if not flavor_norm_b.get('Constant', True) else 'Constant'})"
+                    )
 
                 norm_val_c = _per_flavor_total_yield_ratio(args, 'c', bin_lo, bin_hi)
                 norm_val_l = _per_flavor_total_yield_ratio(args, 'l', bin_lo, bin_hi)
@@ -1277,10 +2215,11 @@ def fill_normfa_block_pcbt(dict_list, args):
                         "Constant": True,
                         "Samples": f"Zll_c_jets*_{bin_lo}_{bin_hi}, Zll_light_jets*_{bin_lo}_{bin_hi}",
                     }
-                normfa_list.append(flavor_norm_cl)
-                print(
-                    f"INFO: Applying per-flavor pT-bin merged norm Norm_cl_{bin_lo}_{bin_hi} = {flavor_norm_cl['Nominal']:.6f} ({'Floating' if not flavor_norm_cl.get('Constant', True) else 'Constant'})"
-                )
+                if not getattr(args, 'use_flavour_fraction_model', False):
+                    normfa_list.append(flavor_norm_cl)
+                    print(
+                        f"INFO: Applying per-flavor pT-bin merged norm Norm_cl_{bin_lo}_{bin_hi} = {flavor_norm_cl['Nominal']:.6f} ({'Floating' if not flavor_norm_cl.get('Constant', True) else 'Constant'})"
+                    )
             else:
                 for flav in ['b', 'c', 'l']:
                     norm_val = _per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi)
@@ -1302,26 +2241,312 @@ def fill_normfa_block_pcbt(dict_list, args):
                         "Min": 0.8,
                         "Max": 1.5,
                         "Nominal": nominal_val,
-                        "Samples": f"Zll_{flav_pattern}_jets*_{bin_lo}_{bin_hi}",
+                        "Samples": (
+                            f"Zll_Zjets_{flav_pattern}_jets*_{bin_lo}_{bin_hi}, "
+                            f"Zll_bkg_{flav_pattern}_jets*_{bin_lo}_{bin_hi}"
+                        ),
                     }
                     if is_constant:
                         flavor_norm["Constant"] = True
 
-                    normfa_list.append(flavor_norm)
-                    const_str = "Constant" if is_constant else "Floating"
-                    print(
-                        f"INFO: Applying per-flavor pT-bin norm Norm_{flav}_{bin_lo}_{bin_hi} "
-                        f"= {flavor_norm['Nominal']:.6f} ({const_str})"
+                    if not getattr(args, 'use_flavour_fraction_model', False):
+                        normfa_list.append(flavor_norm)
+                        const_str = "Constant" if is_constant else "Floating"
+                        print(
+                            f"INFO: Applying per-flavor pT-bin norm Norm_{flav}_{bin_lo}_{bin_hi} "
+                            f"= {flavor_norm['Nominal']:.6f} ({const_str})"
+                        )
+
+            # If user requested the unitary flavour-fraction model, replace the
+            # usual independent FlavFrac entries with a global Norm plus two
+            # floating flavour fractions (b, c). The light fraction is defined
+            # via unitarity: FlavFrac_l = 1 - FlavFrac_b - FlavFrac_c.
+            if getattr(args, 'use_flavour_fraction_model', False):
+                # Emit either a single global flavour-fraction POI set or
+                # per-pT-bin flavour fractions depending on configuration.
+                if getattr(args, 'per_flavor_flavfrac_ptbins', False):
+                    pt_pairs = _pt_pairs_from_args(args)
+                    sigma = float(getattr(args, 'flavfrac_sum_sigma', 0.0))
+                    for bin_lo, bin_hi in pt_pairs:
+                        # Per-pT global normalization
+                        normfa_list.append(
+                            {
+                                "NormFactor": f"Norm_{bin_lo}_{bin_hi}",
+                                "Min": 0.0,
+                                "Max": 5.0,
+                                "Nominal": 1.0,
+                                "Samples": f"*_{bin_lo}_{bin_hi}",
+                            }
+                        )
+
+                        # Compute nominal truth fractions from nominal yields
+                        b_y = _per_flavor_nominal_yield(args, 'b', bin_lo, bin_hi)
+                        c_y = _per_flavor_nominal_yield(args, 'c', bin_lo, bin_hi)
+                        l_y = _per_flavor_nominal_yield(args, 'l', bin_lo, bin_hi)
+                        denom = (b_y + c_y + l_y) if (b_y + c_y + l_y) > 0 else 0.0
+                        nominal_b = float(b_y / denom) if denom > 0 else 0.3
+                        nominal_c = float(c_y / denom) if denom > 0 else 0.2
+
+                        # Per-bin flavour fractions
+                        # Allow simpler sample patterns for users who do not split
+                        # Zll samples into Zjets / bkg collections.
+                        if getattr(args, "flavfrac_samples_simple", False):
+                            fb_samples = f"Zll_b_jets*_{bin_lo}_{bin_hi}"
+                            fc_samples = f"Zll_c_jets*_{bin_lo}_{bin_hi}"
+                        else:
+                            fb_samples = f"Zll_Zjets_b_jets*_{bin_lo}_{bin_hi}, Zll_bkg_b_jets*_{bin_lo}_{bin_hi}"
+                            fc_samples = f"Zll_Zjets_c_jets*_{bin_lo}_{bin_hi}, Zll_bkg_c_jets*_{bin_lo}_{bin_hi}"
+
+                        fb = {
+                            "NormFactor": f"FlavFrac_b_{bin_lo}_{bin_hi}",
+                            "Nominal": nominal_b,
+                            "Min": 0.0,
+                            "Max": 1.0,
+                            "Constant": bool(getattr(args, 'fix_flavfrac_to_truth_ptbins', False)),
+                            "Samples": fb_samples,
+                        }
+                        fc = {
+                            "NormFactor": f"FlavFrac_c_{bin_lo}_{bin_hi}",
+                            "Nominal": nominal_c,
+                            "Min": 0.0,
+                            "Max": 1.0,
+                            "Constant": bool(getattr(args, 'fix_flavfrac_to_truth_ptbins', False)),
+                            "Samples": fc_samples,
+                        }
+                        normfa_list.append(fb)
+                        normfa_list.append(fc)
+
+                        # Light fraction via unitarity
+                        if getattr(args, "flavfrac_samples_simple", False):
+                            fl_samples = f"Zll_light_jets*_{bin_lo}_{bin_hi}"
+                        else:
+                            fl_samples = f"Zll_Zjets_light_jets*_{bin_lo}_{bin_hi}, Zll_bkg_light_jets*_{bin_lo}_{bin_hi}"
+
+                        fl = {
+                            "NormFactor": f"FlavFrac_l_{bin_lo}_{bin_hi}",
+                            "Expression": f"(1 - FlavFrac_b_{bin_lo}_{bin_hi} - FlavFrac_c_{bin_lo}_{bin_hi}):FlavFrac_b_{bin_lo}_{bin_hi},FlavFrac_c_{bin_lo}_{bin_hi}",
+                            "Max": 1.0,
+                            "Min": 0.0,
+                            "Samples": fl_samples,
+                        }
+                        normfa_list.append(fl)
+
+                        # Optional soft prior per bin
+                        if sigma > 0.0:
+                            expr = (
+                                f"exp(-0.5*((FlavFrac_b_{bin_lo}_{bin_hi}+FlavFrac_c_{bin_lo}_{bin_hi}-1)/{sigma})*"
+                                f"((FlavFrac_b_{bin_lo}_{bin_hi}+FlavFrac_c_{bin_lo}_{bin_hi}-1)/{sigma})):FlavFrac_b_{bin_lo}_{bin_hi},FlavFrac_c_{bin_lo}_{bin_hi}"
+                            )
+                            prior_block = {
+                                "NormFactor": f"FlavFrac_sum_prior_{bin_lo}_{bin_hi}",
+                                "Nominal": 1.0,
+                                "Min": 0.0,
+                                "Max": 2.0,
+                                "Expression": expr,
+                                "Samples": f"*_{bin_lo}_{bin_hi}",
+                            }
+                            normfa_list.append(prior_block)
+
+                        print(f"INFO: Using per-pt flavour-fraction model for pT=[{bin_lo},{bin_hi}]")
+
+                    return normfa_list
+                else:
+                    # Global normalization (total yield)
+                    normfa_list.append(
+                        {
+                            "NormFactor": "Norm.",
+                            "Min": 0.0,
+                            "Max": 5.0,
+                            "Nominal": 3.0,
+                            "Samples": "*",
+                        }
                     )
 
-        return normfa_list
+                    # Two independent floating flavour fractions
+                    flav_b = {
+                        "NormFactor": "FlavFrac_b",
+                        "Nominal": 0.3,
+                        "Min": 0.0,
+                        "Max": 1.0,
+                        "Constant": False,
+                        "Samples": "Zll_Zjets_b_jets*, Zll_bkg_b_jets*",
+                    }
+                    flav_c = {
+                        "NormFactor": "FlavFrac_c",
+                        "Nominal": 0.2,
+                        "Min": 0.0,
+                        "Max": 1.0,
+                        "Constant": False,
+                        "Samples": "Zll_Zjets_c_jets*, Zll_bkg_c_jets*",
+                    }
+                    normfa_list.append(flav_b)
+                    normfa_list.append(flav_c)
+
+                    # Light fraction enforced by unitarity via an Expression (derived
+                    # from the two floating params). Provide the parameter list so
+                    # TRExFitter knows the dependency and ranges; do not mark as
+                    # constant so the derived value is visible in outputs.
+                    flav_l = {
+                        "NormFactor": "FlavFrac_l",
+                        "Expression": "(1 - FlavFrac_b - FlavFrac_c):FlavFrac_b,FlavFrac_c",
+                        "Max": 1.0,
+                        "Min": 0.0,
+                        "Samples": "Zll_Zjets_light_jets*, Zll_bkg_light_jets*",
+                    }
+                    normfa_list.append(flav_l)
+
+                    # Optional soft prior on FlavFrac_b + FlavFrac_c to prefer sums near 1.
+                    sigma = float(getattr(args, 'flavfrac_sum_sigma', 0.0))
+                    if sigma > 0.0:
+                        expr = (
+                            f"exp(-0.5*((FlavFrac_b+FlavFrac_c-1)/{sigma})*"
+                            f"((FlavFrac_b+FlavFrac_c-1)/{sigma})):FlavFrac_b,FlavFrac_c"
+                        )
+                        prior_block = {
+                            "NormFactor": "FlavFrac_sum_prior",
+                            "Nominal": 1.0,
+                            "Min": 0.0,
+                            "Max": 2.0,
+                            "Expression": expr,
+                            "Samples": "*",
+                        }
+                        normfa_list.append(prior_block)
+
+                    print("INFO: Using flavour-fraction model: Norm., FlavFrac_b, FlavFrac_c, FlavFrac_l (unitarity)")
+
+                    return normfa_list
+
+            return normfa_list
     elif getattr(args, 'per_flavor_norm', False):
         # Per-flavor normalization factors (Norm_b, Norm_c, Norm_l)
         # Each applied only to its corresponding flavor samples
         pt_pairs = _pt_pairs_from_args(args)
         bin_lo, bin_hi = pt_pairs[0][0], pt_pairs[-1][1]
 
+        # If requested, use the unitary flavour-fraction model instead of
+        # independent per-flavor Norm_* entries.
+        if getattr(args, 'use_flavour_fraction_model', False):
+            if getattr(args, 'per_flavor_flavfrac_ptbins', False):
+                pt_pairs = _pt_pairs_from_args(args)
+                sigma = float(getattr(args, 'flavfrac_sum_sigma', 0.0))
+                for bin_lo, bin_hi in pt_pairs:
+                    normfa_list.append(
+                        {
+                            "NormFactor": f"Norm_{bin_lo}_{bin_hi}",
+                            "Min": 0.0,
+                            "Max": 5.0,
+                            "Nominal": 1.0,
+                            "Samples": f"*_{bin_lo}_{bin_hi}",
+                        }
+                    )
+
+                    # compute nominal fractions from nominal yields
+                    b_y = _per_flavor_nominal_yield(args, 'b', bin_lo, bin_hi)
+                    c_y = _per_flavor_nominal_yield(args, 'c', bin_lo, bin_hi)
+                    l_y = _per_flavor_nominal_yield(args, 'l', bin_lo, bin_hi)
+                    denom = (b_y + c_y + l_y) if (b_y + c_y + l_y) > 0 else 0.0
+                    nominal_b = float(b_y / denom) if denom > 0 else 0.3
+                    nominal_c = float(c_y / denom) if denom > 0 else 0.2
+
+                    if getattr(args, "flavfrac_samples_simple", False):
+                        fb_samples = f"Zll_b_jets*_{bin_lo}_{bin_hi}"
+                        fc_samples = f"Zll_c_jets*_{bin_lo}_{bin_hi}"
+                    else:
+                        fb_samples = f"Zll_Zjets_b_jets*_{bin_lo}_{bin_hi}, Zll_bkg_b_jets*_{bin_lo}_{bin_hi}"
+                        fc_samples = f"Zll_Zjets_c_jets*_{bin_lo}_{bin_hi}, Zll_bkg_c_jets*_{bin_lo}_{bin_hi}"
+
+                    fb = {
+                        "NormFactor": f"FlavFrac_b_{bin_lo}_{bin_hi}",
+                        "Nominal": nominal_b,
+                        "Min": 0.0,
+                        "Max": 1.0,
+                        "Constant": bool(getattr(args, 'fix_flavfrac_to_truth_ptbins', False)),
+                        "Samples": fb_samples,
+                    }
+                    fc = {
+                        "NormFactor": f"FlavFrac_c_{bin_lo}_{bin_hi}",
+                        "Nominal": nominal_c,
+                        "Min": 0.0,
+                        "Max": 1.0,
+                        "Constant": bool(getattr(args, 'fix_flavfrac_to_truth_ptbins', False)),
+                        "Samples": fc_samples,
+                    }
+                    normfa_list.append(fb)
+                    normfa_list.append(fc)
+
+                    if getattr(args, "flavfrac_samples_simple", False):
+                        fl_samples = f"Zll_light_jets*_{bin_lo}_{bin_hi}"
+                    else:
+                        fl_samples = f"Zll_Zjets_light_jets*_{bin_lo}_{bin_hi}, Zll_bkg_light_jets*_{bin_lo}_{bin_hi}"
+
+                    fl = {
+                        "NormFactor": f"FlavFrac_l_{bin_lo}_{bin_hi}",
+                        "Expression": f"(1 - FlavFrac_b_{bin_lo}_{bin_hi} - FlavFrac_c_{bin_lo}_{bin_hi}):FlavFrac_b_{bin_lo}_{bin_hi},FlavFrac_c_{bin_lo}_{bin_hi}",
+                        "Max": 1.0,
+                        "Min": 0.0,
+                        "Samples": fl_samples,
+                    }
+                    normfa_list.append(fl)
+
+                    if sigma > 0.0:
+                        expr = (
+                            f"exp(-0.5*((FlavFrac_b_{bin_lo}_{bin_hi}+FlavFrac_c_{bin_lo}_{bin_hi}-1)/{sigma})*"
+                            f"((FlavFrac_b_{bin_lo}_{bin_hi}+FlavFrac_c_{bin_lo}_{bin_hi}-1)/{sigma})):FlavFrac_b_{bin_lo}_{bin_hi},FlavFrac_c_{bin_lo}_{bin_hi}"
+                        )
+                        prior_block = {
+                            "NormFactor": f"FlavFrac_sum_prior_{bin_lo}_{bin_hi}",
+                            "Nominal": 1.0,
+                            "Min": 0.0,
+                            "Max": 2.0,
+                            "Expression": expr,
+                            "Samples": f"*_{bin_lo}_{bin_hi}",
+                        }
+                        normfa_list.append(prior_block)
+
+                    print(f"INFO: Using per-pt flavour-fraction model for pT=[{bin_lo},{bin_hi}]")
+
+                return normfa_list
+            else:
+                normfa_list.append(
+                    {
+                        "NormFactor": "Norm.",
+                        "Min": 0.0,
+                        "Max": 5.0,
+                        "Nominal": 3.0,
+                        "Samples": "*",
+                    }
+                )
+                flav_b = {
+                    "NormFactor": "FlavFrac_b",
+                    "Nominal": 0.3,
+                    "Min": 0.0,
+                    "Max": 1.0,
+                    "Constant": False,
+                    "Samples": "Zll_Zjets_b_jets*, Zll_bkg_b_jets*",
+                }
+                flav_c = {
+                    "NormFactor": "FlavFrac_c",
+                    "Nominal": 0.2,
+                    "Min": 0.0,
+                    "Max": 1.0,
+                    "Constant": False,
+                    "Samples": "Zll_Zjets_c_jets*, Zll_bkg_c_jets*",
+                }
+                normfa_list.append(flav_b)
+                normfa_list.append(flav_c)
+                flav_l = {
+                    "NormFactor": "FlavFrac_l",
+                    "Expression": "(1 - FlavFrac_b - FlavFrac_c):FlavFrac_b,FlavFrac_c",
+                    "Max": 1.0,
+                    "Min": 0.0,
+                    "Samples": "Zll_Zjets_light_jets*, Zll_bkg_light_jets*",
+                }
+                normfa_list.append(flav_l)
+                print("INFO: Using flavour-fraction model (global) via use_flavour_fraction_model")
+                return normfa_list
+
         if getattr(args, "merge_cl_norms", False):
+            flavfrac_only_global = getattr(args, 'flavfrac_only_global', False)
             # Keep b separate, merge c+l into Norm_cl
             norm_val_b = _per_flavor_total_yield_ratio(args, 'b', bin_lo, bin_hi)
             norm_val_c = _per_flavor_total_yield_ratio(args, 'c', bin_lo, bin_hi)
@@ -1338,7 +2563,7 @@ def fill_normfa_block_pcbt(dict_list, args):
                     "Max": 1.5,
                     "Nominal": 1.0 if _should_float_flavour(args, 'b') else norm_val_b,
                     "Constant": not _should_float_flavour(args, 'b'),
-                    "Samples": f"Zll_b_jets*",
+                    "Samples": "Zll_Zjets_b_jets*, Zll_bkg_b_jets*",
                 }
                 flavor_norm_cl = {
                     "NormFactor": f"Norm_cl",
@@ -1346,7 +2571,7 @@ def fill_normfa_block_pcbt(dict_list, args):
                     "Max": 1.5,
                     "Nominal": 1.0 if _should_float_merged_cl(args) else merged_nominal,
                     "Constant": not _should_float_merged_cl(args),
-                    "Samples": f"Zll_c_jets*, Zll_light_jets*",
+                    "Samples": "Zll_Zjets_c_jets*, Zll_bkg_c_jets*, Zll_Zjets_light_jets*, Zll_bkg_light_jets*",
                 }
             else:
                 flavor_norm_b = {
@@ -1355,7 +2580,7 @@ def fill_normfa_block_pcbt(dict_list, args):
                     "Max": 1.5,
                     "Nominal": norm_val_b,
                     "Constant": True,
-                    "Samples": f"Zll_b_jets*",
+                    "Samples": "Zll_Zjets_b_jets*, Zll_bkg_b_jets*",
                 }
                 flavor_norm_cl = {
                     "NormFactor": f"Norm_cl",
@@ -1363,43 +2588,101 @@ def fill_normfa_block_pcbt(dict_list, args):
                     "Max": 1.5,
                     "Nominal": merged_nominal,
                     "Constant": True,
-                    "Samples": f"Zll_c_jets*, Zll_light_jets*",
+                    "Samples": "Zll_Zjets_c_jets*, Zll_bkg_c_jets*, Zll_Zjets_light_jets*, Zll_bkg_light_jets*",
                 }
 
-            normfa_list.append(flavor_norm_b)
-            print(f"INFO: Applying global per-flavor norm Norm_b = {flavor_norm_b['Nominal']:.6f} ({'Floating' if not flavor_norm_b.get('Constant', True) else 'Constant'})")
-            normfa_list.append(flavor_norm_cl)
-            print(f"INFO: Applying global per-flavor merged norm Norm_cl = {flavor_norm_cl['Nominal']:.6f} ({'Floating' if not flavor_norm_cl.get('Constant', True) else 'Constant'})")
+            if not flavfrac_only_global:
+                normfa_list.append(flavor_norm_b)
+                print(f"INFO: Applying global per-flavor norm Norm_b = {flavor_norm_b['Nominal']:.6f} ({'Floating' if not flavor_norm_b.get('Constant', True) else 'Constant'})")
+                normfa_list.append(flavor_norm_cl)
+                print(f"INFO: Applying global per-flavor merged norm Norm_cl = {flavor_norm_cl['Nominal']:.6f} ({'Floating' if not flavor_norm_cl.get('Constant', True) else 'Constant'})")
+
+            if _should_float_flavour(args, 'b') and getattr(args, 'apply_global_flavor_norm', False):
+                flavfrac_b = {
+                    "NormFactor": "FlavFrac_b",
+                    "Min": 0.8,
+                    "Max": 1.5,
+                    "Nominal": 1.0,
+                    "Constant": False,
+                    "Samples": "Zll_Zjets_b_jets*, Zll_bkg_b_jets*",
+                }
+                normfa_list.append(flavfrac_b)
+                print("INFO: Adding floating flavour fraction FlavFrac_b (global)")
+
+            if _should_float_merged_cl(args) and getattr(args, 'apply_global_flavor_norm', False):
+                flavfrac_cl = {
+                    "NormFactor": "FlavFrac_cl",
+                    "Min": 0.8,
+                    "Max": 1.5,
+                    "Nominal": 1.0,
+                    "Constant": False,
+                    "Samples": "Zll_Zjets_c_jets*, Zll_bkg_c_jets*, Zll_Zjets_light_jets*, Zll_bkg_light_jets*",
+                }
+                normfa_list.append(flavfrac_cl)
+                print("INFO: Adding floating flavour fraction FlavFrac_cl (global)")
         else:
+            flavfrac_only_global = getattr(args, 'flavfrac_only_global', False)
             for flav in ['b', 'c', 'l']:
                 norm_val = _per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi)
 
                 # Map flavor letter to sample name pattern
                 flav_pattern = "light" if flav == "l" else flav
 
-                flavor_norm = {
-                    "NormFactor": f"Norm_{flav}",
-                    "Min": 0.8,
-                    "Max": 1.5,
-                    "Nominal": norm_val,
-                    "Constant": True,
-                    "Samples": f"Zll_{flav_pattern}_jets*",
+                if not flavfrac_only_global:
+                    flavor_norm = {
+                        "NormFactor": f"Norm_{flav}",
+                        "Min": 0.8,
+                        "Max": 1.5,
+                        "Nominal": norm_val,
+                        "Constant": True,
+                        "Samples": f"Zll_Zjets_{flav_pattern}_jets*, Zll_bkg_{flav_pattern}_jets*",
+                    }
+                    normfa_list.append(flavor_norm)
+                    print(f"INFO: Applying global per-flavor norm Norm_{flav} = {norm_val:.6f} (Constant)")
+
+                if _should_float_flavour(args, flav) and getattr(args, 'apply_global_flavor_norm', False):
+                    flavfrac_norm = {
+                        "NormFactor": f"FlavFrac_{flav}",
+                        "Min": 0.8,
+                        "Max": 1.5,
+                        "Nominal": 1.0,
+                        "Constant": False,
+                        "Samples": f"Zll_Zjets_{flav_pattern}_jets*, Zll_bkg_{flav_pattern}_jets*",
+                    }
+                    normfa_list.append(flavfrac_norm)
+                    print(f"INFO: Adding floating flavour fraction FlavFrac_{flav} (global)")
+
+        if getattr(args, 'flavfrac_only_global', False) and not any(
+            nf.get("NormFactor") == "Norm." for nf in normfa_list
+        ):
+            normfa_list.append(
+                {
+                    "NormFactor": "Norm.",
+                    "Min": 0.0,
+                    "Max": 5.0,
+                    "Nominal": 3.0,
+                    "Samples": "*",
                 }
-                normfa_list.append(flavor_norm)
-                print(f"INFO: Applying global per-flavor norm Norm_{flav} = {norm_val:.6f} (Constant)")
+            )
 
         return normfa_list
     else:
         overall_norm = {
             "NormFactor": "Norm.",
-            "Min": 0.8,
-            "Max": 1.2,
-            "Nominal": 1,
+            "Min": 0.0,
+            "Max": 5.0,
+            "Nominal": 3.0,
             "Samples": "*",
         }
         
-        # If apply_global_norm_constant is enabled, set Nominal to precomputed value and fix it
-        if getattr(args, 'apply_global_norm_constant', False):
+        # If fix_global_norm_to_truth is enabled, compute data/MC ratio and fix it
+        if getattr(args, 'fix_global_norm_to_truth', False):
+            norm_val = _global_yield_data_over_mc(args)
+            overall_norm["Nominal"] = norm_val
+            overall_norm["Constant"] = True
+            print(f"INFO: Fixing global normalization to truth (data/MC): {norm_val:.6f}")
+        # Otherwise, if apply_global_norm_constant is enabled, set Nominal to precomputed value and fix it
+        elif getattr(args, 'apply_global_norm_constant', False):
             norm_val = getattr(args, 'global_norm_factor_value', 1.0)
             overall_norm["Nominal"] = norm_val
             overall_norm["Constant"] = True
@@ -1430,7 +2713,7 @@ def get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi, option=1):
         effmc_i = float(effmc_i)
         anti_eff = anti_eff - effmc_i
         AntiSF_PCBT += subtracted_terms
-    anti_eff = f"{anti_eff:.4f}"
+    anti_eff = f"{anti_eff:.6f}"
     normalise_antisf = f")/({anti_eff})"
     AntiSF_PCBT += normalise_antisf
     if option == 2:
@@ -1440,7 +2723,7 @@ def get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi, option=1):
     for wp in wps:
         wp_param = _pcbt_wp_for_sf_param(args, jet_flavour, wp)
         range_items.append(
-            f"SF{jet_flavour}_pcbt{wp_param}_{bin_lo}_{bin_hi}[1,0.1,3.0]"
+            f"SF{jet_flavour}_pcbt{wp_param}_{bin_lo}_{bin_hi}" #[1,0.1,5.0]"
         )
     AntiSF_PCBT += ",".join(_dedupe_preserve_order(range_items))
     return AntiSF_PCBT
@@ -1516,7 +2799,8 @@ def pt_binned_samples_list(
         else:
             if "pass" in samp:
                 samp = samp.replace("pass", f"pass_pcbt{wp}")
-            filled_sample_list = f"{samp}_{bin_lo}_{bin_hi}"
+            entry = f"{samp}_{bin_lo}_{bin_hi}"
+            filled_sample_list = f"{filled_sample_list},{entry}" if filled_sample_list else entry
     return filled_sample_list
 
 
@@ -1796,7 +3080,23 @@ def fill_line(line, args, wp=90, bin_lo=-99, bin_hi=-99):
                 "{Zll_MCsamples}",
                 samples_utils.extract_MC_Zll_samples(args.samples, args.split, args.isRun2),
             )
-       
+
+    if "{Zll_Z_jets_only}" in line:
+        # Only the Sherpa Z+jets sample — used for the split-sample MG mapping
+        all_zll = samples_utils.extract_MC_Zll_samples(
+            args.samples, args.split, args.isRun2
+        ).split(",")
+        zjets_only = ",".join(s for s in all_zll if "Z_jets" in s and "MadGraph" not in s)
+        line = line.replace("{Zll_Z_jets_only}", zjets_only)
+
+    if "{Zll_other_bkg}" in line:
+        # All Zll MC except Z+jets (diboson, ttbar, W+jets, single top)
+        all_zll = samples_utils.extract_MC_Zll_samples(
+            args.samples, args.split, args.isRun2
+        ).split(",")
+        other_bkg = ",".join(s for s in all_zll if "Z_jets" not in s)
+        line = line.replace("{Zll_other_bkg}", other_bkg)
+
     if "{data}" in line:
         if args.fitherwig:
             print(args.samples, args.split, args.isRun2)

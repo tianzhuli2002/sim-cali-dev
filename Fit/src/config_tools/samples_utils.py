@@ -4,15 +4,21 @@ def extract_MC_samples(samples, split, is_run2, isHerwig=False):
     samples = samples.split(",")
 
     herwig_samples = {s.replace("_herwig", "") for s in samples if "herwig" in s}
-    
+
     for sample in samples:
-        if "data" not in sample and "herwig" not in sample and "Zll" not in sample and "Zjets_MadGraph" not in sample:
-            if is_run2:
+        if "data" in sample or "herwig" in sample or "Zll" in sample or "Zjets_MadGraph" in sample:
+            continue
+
+        if is_run2:
+            # Avoid double-appending run tag if already present
+            if not sample.endswith("_run2") and not sample.endswith("_run3"):
                 sample = f"{sample}_run2"
-            else:
+        else:
+            if not sample.endswith("_run3") and not sample.endswith("_run2"):
                 sample = f"{sample}_run3"
-            mc_samples.append(sample)
-    #print(mc_samples)
+
+        mc_samples.append(sample)
+
     return ",".join(mc_samples)
 def extract_MC_Zll_samples(samples, split, is_run2, isAlt=False):
     """Extract Zll MC samples.
@@ -52,9 +58,11 @@ def extract_MC_Zll_samples(samples, split, is_run2, isAlt=False):
 
         if keep:
             if is_run2:
-                sample = f"{sample}_run2"
+                if not sample.endswith("_run2") and not sample.endswith("_run3"):
+                    sample = f"{sample}_run2"
             else:
-                sample = f"{sample}_run3"
+                if not sample.endswith("_run3") and not sample.endswith("_run2"):
+                    sample = f"{sample}_run3"
             mc_samples.append(sample)
 
     return ",".join(mc_samples)

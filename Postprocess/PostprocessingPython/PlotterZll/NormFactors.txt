@@ -2,5 +2,5 @@ NormFactor: SFZ_jets
   Nominal: 1.0
   Min: 0
   Max: 3
-  Samples: Z + light jet_L_ENHANCED_SV_MASS,Z + light jet_L_ENHANCED_JET1_PT,Z + light jet_L_ENHANCED_LEP_LEAD_PT,Z + light jet_L_ENHANCED_LEP_SUBLEAD_PT,Z + light jet_L_ENHANCED_MET_MET,Z + light jet_L_ENHANCED_MLL,Z + light jet_L_ENHANCED_PT_Z
+  Samples: Z + jets_L_ENHANCED_SV_MASS,Z + jets_L_ENHANCED_JET1_PT,Z + jets_L_ENHANCED_LEP_LEAD_PT,Z + jets_L_ENHANCED_LEP_SUBLEAD_PT,Z + jets_L_ENHANCED_MET_MET,Z + jets_L_ENHANCED_MLL,Z + jets_L_ENHANCED_PT_Z
 

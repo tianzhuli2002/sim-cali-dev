@@ -43,7 +43,13 @@ def ProduceFlavourFractions():
 
 # Job 3
 def ProducePtSplits(parameters):
-    writeToFile = '('+parameters[0]+')'
+    writeToFile = '('+parameters[0]
+    if len(parameters) > 1:
+        # NOTE: `--jobs` is comma-separated, so pt-edges must not contain commas.
+        # Use ':' or ';' as separators (e.g. 20:40:60:140:250:300).
+        edges = parameters[1].replace(';', ',').replace(':', ',')
+        writeToFile += ',"'+edges+'"'
+    writeToFile += ')'
     import os
     cwd = os.getcwd()
     try:
@@ -55,6 +61,45 @@ def ProducePtSplits(parameters):
         os.system("rm *.d *.so *.pcm")
     finally:
         os.chdir(cwd)
+
+# Job 7
+def ProducePtEtaSplits(parameters):
+    writeToFile = '('+parameters[0]
+    if len(parameters) > 1:
+        edges = parameters[1].replace(';', ',').replace(':', ',')
+        writeToFile += ',"'+edges+'"'
+    writeToFile += ')'
+    import os
+    cwd = os.getcwd()
+    try:
+        os.chdir('PostprocessingCpp')
+        from ROOT import gROOT
+        gROOT.ProcessLine(".L Postprocessing.cpp+")
+        gROOT.ProcessLine(".x RunPtEtaSplitZll.cpp"+writeToFile)
+        # Clean up
+        os.system("rm *.d *.so *.pcm")
+    finally:
+        os.chdir(cwd)
+
+# Job 8
+def ProducePtSplits_new(parameters):
+    writeToFile = '('+parameters[0]
+    if len(parameters) > 1:
+        edges = parameters[1].replace(';', ',').replace(':', ',')
+        writeToFile += ',"'+edges+'"'
+    writeToFile += ')'
+    import os
+    cwd = os.getcwd()
+    try:
+        os.chdir('PostprocessingCpp')
+        from ROOT import gROOT
+        gROOT.ProcessLine(".L Postprocessing.cpp+")
+        gROOT.ProcessLine(".x RunPtSplitZll_new.cpp"+writeToFile)
+        # Clean up
+        os.system("rm *.d *.so *.pcm")
+    finally:
+        os.chdir(cwd)
+        
 
 # Job 4
 def ProduceSVMassPerFlavour():
@@ -72,6 +117,20 @@ def ProduceSVMassPerFlavour():
     finally:
         os.chdir(cwd)
 
+def ProducePerFlavour():
+    import os
+    cwd = os.getcwd()
+    try:
+        os.chdir('PostprocessingCpp')
+        from ROOT import gROOT
+        gROOT.ProcessLine(".L Postprocessing.cpp+")
+        if os.environ.get("POSTPROCESS_DEBUG", "0") == "1":
+            gROOT.ProcessLine("DEBUG_MODE = true;")
+        gROOT.ProcessLine(".x RunPerFlavourZll.cpp")
+        # Clean up
+        os.system("rm *.d *.so *.pcm")
+    finally:
+        os.chdir(cwd)
 # Job 5
 def MakePlots():
     # First produce the config files
@@ -123,7 +182,9 @@ def MasterExecuter(jobsToRun):
         
     if '3' in jobParamsDict:
         print(INFO("Running job 3..."))
-        CheckArguments(jobParamsDict['3'],1)
+        if len(jobParamsDict['3']) not in (1, 2):
+            print(ERROR("\tERROR: The number of parameters is not correct for this job."))
+            exit(1)
         ProducePtSplits(jobParamsDict['3'])
 
     if '4' in jobParamsDict:
@@ -140,6 +201,25 @@ def MasterExecuter(jobsToRun):
         print(INFO("Running job 6..."))
         CheckArguments(jobParamsDict['6'],1)
         CheckOutputs(jobParamsDict['6'][0])
+
+    if '7' in jobParamsDict:
+        print(INFO("Running job 7..."))
+        if len(jobParamsDict['7']) not in (1, 2):
+            print(ERROR("\tERROR: The number of parameters is not correct for this job."))
+            exit(1)
+        ProducePtEtaSplits(jobParamsDict['7'])
+        
+    if '8' in jobParamsDict:
+        print(INFO("Running job 8..."))
+        CheckArguments(jobParamsDict['8'],0)
+        ProducePerFlavour()
+        
+    if '9' in jobParamsDict:
+        print(INFO("Running job 9..."))
+        if len(jobParamsDict['9']) not in (1, 2):
+            print(ERROR("\tERROR: The number of parameters is not correct for this job."))
+            exit(1)
+        ProducePtSplits_new(jobParamsDict['9'])
         
 
 def PrintJobs():
@@ -147,10 +227,11 @@ def PrintJobs():
     print(TITLE("The list of possible jobs to run are: "))
     print (HEADER("1.")+" Merge output files.")
     print (HEADER("2.")+" Produce the flavour fractions histograms.")
-    print (HEADER("3.")+" Split output files in pT bins."+WARNING(" Parameters: CreateNewFiles->true/false"))
+    print (HEADER("3.")+" Split output files in pT bins."+WARNING(" Parameters: CreateNewFiles->true/false, [optional] PtEdges (use ':' or ';' separators, e.g. 20:40:60:140:250:300)"))
     print (HEADER("4.")+" Produce the plots showing SV mass split by flavour for final selection.")
     print (HEADER("5.")+" Make plots (using TRexFitter) with the settings defined under PostprocessingPython/Plotter.")
     print (HEADER("6.")+" Check the outputs from condor jobs to see which samples are missing from the results directory."+WARNING(" Parameters: Path to the .root results"))
+    print (HEADER("7.")+" Split output files in pT x eta bins."+WARNING(" Parameters: CreateNewFiles->true/false, [optional] PtEdges (use ':' or ';' separators)"))
 
 def main():
     parser = ArgumentParser()

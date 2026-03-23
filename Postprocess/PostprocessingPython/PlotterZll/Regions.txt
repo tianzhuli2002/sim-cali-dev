@@ -11,7 +11,7 @@ Region: L_ENHANCED_JET1_PT
   Label: l-enhanced
   VariableTitle: "Leading Jet p_{T} [GeV]"
   BinDividers: 2
-  Rebinning: 25,50,75,100,125,150,175,200,225,250,275,300
+  Rebinning: 25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175,185,195,205,215,225,235,245,255,265,275,285,295,300
   BinWidth: 1
 
 Region: L_ENHANCED_LEP_LEAD_PT

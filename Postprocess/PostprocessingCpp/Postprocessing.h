@@ -21,8 +21,24 @@ class Postprocess {
     void flavourFractionNominalComparison(VecStr& jetNames);
     void splitByPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile = true);
     void splitByPtZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile = true);
+    void splitByPtEtaZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram, const VecFloat& ptValues, const VecFloat& etaValues, bool writeToNewFile = true);
     void produceSVMassPerFlavourPlots(const std::string& inputFileName);
-    void produceSVMassPerFlavourPlotsZll(const std::string& inputFileName, bool drawRatio = false);
+    void producePerFlavourPlotsZll(
+    const std::string& inputFileName,
+    const std::string& histBase,
+    const std::string& xAxisTitle,
+    const std::string& outputName,
+    int rebinFactor = 1,              // Optional: merge N bins into 1
+    double ratioYMin = 0.5,           // Optional: ratio panel y-min
+    double ratioYMax = 1.5            // Optional: ratio panel y-max
+);
+    void produceSVMassPerFlavourPlotsZll(
+    const std::string& inputFileName,
+    bool drawRatio = true,
+    int rebinFactor = 1,              // Optional: merge N bins into 1
+    double ratioYMin = 0.0,           // Optional: ratio panel y-min (default wider for SV mass)
+    double ratioYMax = 4.0            // Optional: ratio panel y-max
+);
     void produceSVMassPerFlavourSuperPlot(const std::string& inputFileName);
 
     private:

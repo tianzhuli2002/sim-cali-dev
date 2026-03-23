@@ -1,0 +1,77 @@
+JobBlock: 
+  - Job: "SIM_CAL_GN2v01{WP}"
+    CmeLabel: "13 TeV"
+    LumiLabel: "140 fb^{-1}"
+    POI: SF
+    ReadFrom: HIST
+    HistoPath: "{input_dir}"
+    DebugLevel: 10
+    SystControlPlots: TRUE
+    UseGammaPulls: TRUE
+    Label: "GN2v01 {WP}% OP"
+    MCstatThreshold: 0.0
+    SystErrorBars: TRUE
+    RatioYmax: 1.20
+    RatioYmin: 0.80
+    HistoChecks: NOCRASH
+    SuppressNegativeBinWarnings: TRUE
+    SystCategoryTables: TRUE
+    RankingMaxNP: 20
+    RankingPOIName: SF
+    DoTables: TRUE
+    CorrelationThreshold: 0.20
+    PlotOptions: CHI2
+    OutputDir: "{fit_dir}"
+    SystPruningNorm: 0.005
+    SystPruningShape: 0.005
+    LegendNColumns: 1
+    WorkspaceCreationType: FORFIT
+    SplitHistoFiles: TRUE
+    # ProducePerRegionWS: TRUE
+
+FitBlock: 
+  - Fit: "SIMCALIB"
+    FitType: SPLUSB
+    #FitBlind: TRUE
+    FitRegion: CRSR
+    doLHscan: SF
+    #UseMinos: all
+    # DoNonProfileFit: TRUE
+    NumCPU: 16
+
+##############      
+#  Regions    #
+##############      
+RegionsBlock:
+  - Region: "DEBUG_REGION"
+    Type: SIGNAL
+    Label: "Debug region"
+    VariableTitle: "dummy"
+    Binning: "1,0,1"
+    DataType: "{data_type}"
+
+##############################
+#  Samples - B-ENHANCED PASS  #
+##############################
+SamplesBlock:
+  - Sample: "debug_mc"
+    Type: SIGNAL
+    HistoFiles: "{MCsamples}"
+    Title: "MC"
+    HistoNames: "dummy_hist"
+    Regions: "DEBUG_REGION"
+
+  - Sample: "debug_data"
+    Type: DATA
+    HistoFiles: "{data}"
+    Title: "Data"
+    HistoNames: "dummy_hist"
+    Regions: "DEBUG_REGION"
+
+NormFactorBlock:
+  # SFb
+  - NormFactor: "SFb"
+    Nominal: 1
+    Min: 0.1
+    Max: 3.0
+    Samples: [b_jets_pass,Zll_b_jets_pass,clenh_2B_lb,clenh_2B_bl,clenh_2B_cb,clenh_2B_bc,clenh_1B_bxb,clenh_1B_bxc,clenh_1B_bbx,clenh_1B_cbx,clenh_1B_bxl,clenh_1B_lbx,clenh_2B_bb]

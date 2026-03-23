@@ -1,0 +1,241 @@
+JobBlock: 
+  - Job: "SIM_CAL_GN2v01{WP}"
+    CmeLabel: "13.6 TeV"
+    LumiLabel: "166 fb^{-1}"
+    POI: SF
+    ReadFrom: HIST
+    HistoPath: "{input_dir}"
+    DebugLevel: 1
+    SystControlPlots: TRUE
+    UseGammaPulls: TRUE
+    Label: "GN2v01 {WP}% OP"
+    MCstatThreshold: 0.02
+    SystErrorBars: TRUE
+    RatioYmax: 1.20
+    RatioYmin: 0.80
+    HistoChecks: NOCRASH
+    SuppressNegativeBinWarnings: TRUE
+    SystCategoryTables: TRUE
+    RankingMaxNP: 20
+    RankingPOIName: SF
+    DoTables: TRUE
+    CorrelationThreshold: 0.20
+    PlotOptions: CHI2
+    OutputDir: "{fit_dir}"
+    SystPruningNorm: 0.005
+    SystPruningShape: 0.005
+    LegendNColumns: 1
+    WorkspaceCreationType: FORFIT
+    SplitHistoFiles: TRUE
+
+FitBlock: 
+  - Fit: "SIMCALIB"
+    FitType: SPLUSB
+    FitRegion: CRSR
+    doLHscan: SF
+    NumCPU: 16
+
+# Generator-level defaults for flavour-fraction floating
+GeneratorOptions:
+  per_flavor_norm: TRUE
+  float_flavour_norms: TRUE
+  flavfrac_only_global: TRUE
+  per_flavor_norm_ptbins: FALSE
+  per_flavor_norm_wp: FALSE
+  merge_cl_norms: FALSE
+
+##############      
+#  Regions    #
+##############      
+
+RegionsBlock:
+  
+  - Region: "Zll_ENHANCED_PASS_{Bin_lo}_{Bin_hi}"
+    Type: SIGNAL
+    Label: "Zll-enh. tagged, [{Bin_lo}-{Bin_hi}] GeV"
+    VariableTitle: SV Mass [a.u.]
+    Binning: "-10,0,2000,4000,6000"
+    DataType: "{data_type}"
+  - Region: "Zll_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}"
+    Type: SIGNAL
+    Label: "Zll-enh. anti-tagged, [{Bin_lo}-{Bin_hi}] GeV"
+    VariableTitle: SV Mass [a.u.]
+    LogScale: TRUE
+    Binning: "-10,0,2000,4000,6000"
+    DataType: "{data_type}"
+  
+
+SamplesBlock:
+
+##############################
+#  Samples - Zll-enhanced    #
+#  Split: Z+jets vs other bkg#
+##############################
+
+# ------- b-jets pass -------
+  - Sample: "Zll_Zjets_b_jets_pass_{Bin_lo}_{Bin_hi}"
+    Type: BACKGROUND
+    HistoFiles: "{Zll_Z_jets_only}"
+    Title: "Z+jets b-jets [{Bin_lo}-{Bin_hi}] GeV"
+    HistoNames: "pTSplits/Zll_basic_final_passWP{WP}_b/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_passWP{WP}_b"
+    FillColor: 41
+    LineColor: 41
+    Regions: "Zll_ENHANCED_PASS_{Bin_lo}_{Bin_hi}"
+  - Sample: "Zll_bkg_b_jets_pass_{Bin_lo}_{Bin_hi}"
+    Type: BACKGROUND
+    HistoFiles: "{Zll_other_bkg}"
+    Title: "Other bkg b-jets [{Bin_lo}-{Bin_hi}] GeV"
+    HistoNames: "pTSplits/Zll_basic_final_passWP{WP}_b/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_passWP{WP}_b"
+    FillColor: 41
+    LineColor: 41
+    Regions: "Zll_ENHANCED_PASS_{Bin_lo}_{Bin_hi}"
+
+# ------- c-jets pass -------
+  - Sample: "Zll_Zjets_c_jets_pass_{Bin_lo}_{Bin_hi}"
+    Type: BACKGROUND
+    HistoFiles: "{Zll_Z_jets_only}"
+    Title: "Z+jets c-jets [{Bin_lo}-{Bin_hi}] GeV"
+    HistoNames: "pTSplits/Zll_basic_final_passWP{WP}_c/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_passWP{WP}_c"
+    FillColor: 38
+    LineColor: 38
+    Regions: "Zll_ENHANCED_PASS_{Bin_lo}_{Bin_hi}"
+  - Sample: "Zll_bkg_c_jets_pass_{Bin_lo}_{Bin_hi}"
+    Type: BACKGROUND
+    HistoFiles: "{Zll_other_bkg}"
+    Title: "Other bkg c-jets [{Bin_lo}-{Bin_hi}] GeV"
+    HistoNames: "pTSplits/Zll_basic_final_passWP{WP}_c/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_passWP{WP}_c"
+    FillColor: 38
+    LineColor: 38
+    Regions: "Zll_ENHANCED_PASS_{Bin_lo}_{Bin_hi}"
+
+# ------- light-jets pass -------
+  - Sample: "Zll_Zjets_light_jets_pass_{Bin_lo}_{Bin_hi}"
+    Type: SIGNAL
+    HistoFiles: "{Zll_Z_jets_only}"
+    Title: "Z+jets light-jets [{Bin_lo}-{Bin_hi}] GeV"
+    HistoNames: "pTSplits/Zll_basic_final_passWP{WP}_l/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_passWP{WP}_l"
+    FillColor: 50
+    LineColor: 50
+    Regions: "Zll_ENHANCED_PASS_{Bin_lo}_{Bin_hi}"
+  - Sample: "Zll_bkg_light_jets_pass_{Bin_lo}_{Bin_hi}"
+    Type: BACKGROUND
+    HistoFiles: "{Zll_other_bkg}"
+    Title: "Other bkg light-jets [{Bin_lo}-{Bin_hi}] GeV"
+    HistoNames: "pTSplits/Zll_basic_final_passWP{WP}_l/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_passWP{WP}_l"
+    FillColor: 50
+    LineColor: 50
+    Regions: "Zll_ENHANCED_PASS_{Bin_lo}_{Bin_hi}"
+
+# ------- data pass -------
+  - Sample: "Zll_data_jets_pass_{Bin_lo}_{Bin_hi}"
+    Type: DATA
+    HistoFiles: "{Zll_data}"
+    Title: "data [{Bin_lo}-{Bin_hi}] GeV"
+    HistoNames: "pTSplits/Zll_basic_final_passWP{WP}/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_passWP{WP}"
+    Regions: "Zll_ENHANCED_PASS_{Bin_lo}_{Bin_hi}"
+
+# ------- b-jets fail -------
+  - Sample: "Zll_Zjets_b_jets_fail_{Bin_lo}_{Bin_hi}"
+    Type: BACKGROUND
+    HistoFiles: "{Zll_Z_jets_only}"
+    Title: "Z+jets b-jets [{Bin_lo}-{Bin_hi}] GeV"
+    HistoNames: "pTSplits/Zll_basic_final_failWP{WP}_b/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_failWP{WP}_b"
+    FillColor: 41
+    LineColor: 41
+    Regions: "Zll_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}"
+  - Sample: "Zll_bkg_b_jets_fail_{Bin_lo}_{Bin_hi}"
+    Type: BACKGROUND
+    HistoFiles: "{Zll_other_bkg}"
+    Title: "Other bkg b-jets [{Bin_lo}-{Bin_hi}] GeV"
+    HistoNames: "pTSplits/Zll_basic_final_failWP{WP}_b/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_failWP{WP}_b"
+    FillColor: 41
+    LineColor: 41
+    Regions: "Zll_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}"
+
+# ------- c-jets fail -------
+  - Sample: "Zll_Zjets_c_jets_fail_{Bin_lo}_{Bin_hi}"
+    Type: BACKGROUND
+    HistoFiles: "{Zll_Z_jets_only}"
+    Title: "Z+jets c-jets [{Bin_lo}-{Bin_hi}] GeV"
+    HistoNames: "pTSplits/Zll_basic_final_failWP{WP}_c/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_failWP{WP}_c"
+    FillColor: 38
+    LineColor: 38
+    Regions: "Zll_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}"
+  - Sample: "Zll_bkg_c_jets_fail_{Bin_lo}_{Bin_hi}"
+    Type: BACKGROUND
+    HistoFiles: "{Zll_other_bkg}"
+    Title: "Other bkg c-jets [{Bin_lo}-{Bin_hi}] GeV"
+    HistoNames: "pTSplits/Zll_basic_final_failWP{WP}_c/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_failWP{WP}_c"
+    FillColor: 38
+    LineColor: 38
+    Regions: "Zll_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}"
+
+# ------- light-jets fail -------
+  - Sample: "Zll_Zjets_light_jets_fail_{Bin_lo}_{Bin_hi}"
+    Type: BACKGROUND
+    HistoFiles: "{Zll_Z_jets_only}"
+    Title: "Z+jets light-jets [{Bin_lo}-{Bin_hi}] GeV"
+    HistoNames: "pTSplits/Zll_basic_final_failWP{WP}_l/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_failWP{WP}_l"
+    FillColor: 50
+    LineColor: 50
+    Regions: "Zll_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}"
+  - Sample: "Zll_bkg_light_jets_fail_{Bin_lo}_{Bin_hi}"
+    Type: BACKGROUND
+    HistoFiles: "{Zll_other_bkg}"
+    Title: "Other bkg light-jets [{Bin_lo}-{Bin_hi}] GeV"
+    HistoNames: "pTSplits/Zll_basic_final_failWP{WP}_l/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_failWP{WP}_l"
+    FillColor: 50
+    LineColor: 50
+    Regions: "Zll_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}"
+
+# ------- data fail -------
+  - Sample: "Zll_data_jets_fail_{Bin_lo}_{Bin_hi}"
+    Type: DATA
+    HistoFiles: "{Zll_data}"
+    Title: "data [{Bin_lo}-{Bin_hi}] GeV"
+    HistoNames: "pTSplits/Zll_basic_final_failWP{WP}/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_failWP{WP}"
+    Regions: "Zll_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}"
+
+
+###################
+#   Norm Factors  #
+###################
+# SF NormFactors target BOTH the Zjets and bkg split samples.
+# Map_pass / Map_fail NormFactors (targeting only Zll_Zjets_*) are generated
+# programmatically by _build_mapping_normfa_blocks when map_sherpa_to_mgpy8=true.
+
+NormFactorBlock:
+  - NormFactor: "SFb"
+    Nominal: 1
+    Constant: TRUE
+    Samples: [Zll_Zjets_b_jets_pass, Zll_bkg_b_jets_pass]
+
+  - NormFactor: "AntiSFb"
+    Nominal: 1
+    Constant: TRUE
+    Expression: "(1-{EFFMCB}*SFb)/(1-{EFFMCB}):SFb"
+    Samples: [Zll_Zjets_b_jets_fail, Zll_bkg_b_jets_fail]
+
+  - NormFactor: "SFc"
+    Nominal: 1
+    Constant: TRUE
+    Samples: [Zll_Zjets_c_jets_pass, Zll_bkg_c_jets_pass]
+
+  - NormFactor: "AntiSFc"
+    Nominal: 1
+    Constant: TRUE
+    Expression: "(1-{EFFMCC}*SFc)/(1-{EFFMCC}):SFc"
+    Samples: [Zll_Zjets_c_jets_fail, Zll_bkg_c_jets_fail]
+
+  - NormFactor: "SFl"
+    Nominal: 3.0
+    Min: 0.5
+    Max: 5.0
+    Samples: [Zll_Zjets_light_jets_pass, Zll_bkg_light_jets_pass]
+
+  - NormFactor: "AntiSFl"
+    Nominal: 1
+    Min: 0.5
+    Max: 5.0
+    Expression: "(1-{EFFMCL}*SFl)/(1-{EFFMCL}):SFl"
+    Samples: [Zll_Zjets_light_jets_fail, Zll_bkg_light_jets_fail]

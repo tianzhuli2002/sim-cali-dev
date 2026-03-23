@@ -1,66 +1,12 @@
 ##################################################
 #### L_ENHANCED_SV_MASS ####
 ##################################################
-Sample: Z + light jet_L_ENHANCED_SV_MASS
+Sample: Z + jets_L_ENHANCED_SV_MASS
   Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_l
-  Title: Z + light jet
+  HistoFile: Zll_Z_jets_run2
+  Title: Z + jets
   HistoName: NOSYS/Zll_basic_final/jet1_SV_mass_Zll_basic_final
   FillColor: 851
-  LineColor: 1
-  Regions: L_ENHANCED_SV_MASS
-
-Sample: Z + c-jet_L_ENHANCED_SV_MASS
-  Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_c
-  Title: Z + c-jet
-  HistoName: NOSYS/Zll_basic_final/jet1_SV_mass_Zll_basic_final
-  FillColor: 593
-  LineColor: 1
-  Regions: L_ENHANCED_SV_MASS
-
-Sample: Z + b-jet_L_ENHANCED_SV_MASS
-  Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_b
-  Title: Z + b-jet
-  HistoName: NOSYS/Zll_basic_final/jet1_SV_mass_Zll_basic_final
-  FillColor: 601
-  LineColor: 1
-  Regions: L_ENHANCED_SV_MASS
-
-Sample: diboson_L_ENHANCED_SV_MASS
-  Type: BACKGROUND
-  HistoFile: Zll_diboson_run2
-  Title: diboson
-  HistoName: NOSYS/Zll_basic_final/jet1_SV_mass_Zll_basic_final
-  FillColor: 921
-  LineColor: 1
-  Regions: L_ENHANCED_SV_MASS
-
-Sample: ttbar_dilep_L_ENHANCED_SV_MASS
-  Type: BACKGROUND
-  HistoFile: Zll_ttbar_dilep_run2
-  Title: ttbar_dilep
-  HistoName: NOSYS/Zll_basic_final/jet1_SV_mass_Zll_basic_final
-  FillColor: 400
-  LineColor: 1
-  Regions: L_ENHANCED_SV_MASS
-
-Sample: W + jets_L_ENHANCED_SV_MASS
-  Type: BACKGROUND
-  HistoFile: Zll_W_jets_run2
-  Title: W + jets
-  HistoName: NOSYS/Zll_basic_final/jet1_SV_mass_Zll_basic_final
-  FillColor: 807
-  LineColor: 1
-  Regions: L_ENHANCED_SV_MASS
-
-Sample: single t_L_ENHANCED_SV_MASS
-  Type: BACKGROUND
-  HistoFile: Zll_single_top_run2
-  Title: single t
-  HistoName: NOSYS/Zll_basic_final/jet1_SV_mass_Zll_basic_final
-  FillColor: 434
   LineColor: 1
   Regions: L_ENHANCED_SV_MASS
 
@@ -73,69 +19,24 @@ Sample: data_L_ENHANCED_SV_MASS
   LineColor: 1
   Regions: L_ENHANCED_SV_MASS
 
+Sample: data_L_ENHANCED_SV_MASS
+  Type: DATA
+  HistoFile: Zll_Z_jets_MadGraph_run2
+  Title: data
+  HistoName: NOSYS/Zll_basic_final/jet1_SV_mass_Zll_basic_final
+  FillColor: 1
+  LineColor: 1
+  Regions: L_ENHANCED_SV_MASS
+
 ##################################################
 #### L_ENHANCED_JET1_PT ####
 ##################################################
-Sample: Z + light jet_L_ENHANCED_JET1_PT
+Sample: Z + jets_L_ENHANCED_JET1_PT
   Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_l
-  Title: Z + light jet
+  HistoFile: Zll_Z_jets_run2
+  Title: Z + jets
   HistoName: NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final
   FillColor: 851
-  LineColor: 1
-  Regions: L_ENHANCED_JET1_PT
-
-Sample: Z + c-jet_L_ENHANCED_JET1_PT
-  Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_c
-  Title: Z + c-jet
-  HistoName: NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final
-  FillColor: 593
-  LineColor: 1
-  Regions: L_ENHANCED_JET1_PT
-
-Sample: Z + b-jet_L_ENHANCED_JET1_PT
-  Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_b
-  Title: Z + b-jet
-  HistoName: NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final
-  FillColor: 601
-  LineColor: 1
-  Regions: L_ENHANCED_JET1_PT
-
-Sample: diboson_L_ENHANCED_JET1_PT
-  Type: BACKGROUND
-  HistoFile: Zll_diboson_run2
-  Title: diboson
-  HistoName: NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final
-  FillColor: 921
-  LineColor: 1
-  Regions: L_ENHANCED_JET1_PT
-
-Sample: ttbar_dilep_L_ENHANCED_JET1_PT
-  Type: BACKGROUND
-  HistoFile: Zll_ttbar_dilep_run2
-  Title: ttbar_dilep
-  HistoName: NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final
-  FillColor: 400
-  LineColor: 1
-  Regions: L_ENHANCED_JET1_PT
-
-Sample: W + jets_L_ENHANCED_JET1_PT
-  Type: BACKGROUND
-  HistoFile: Zll_W_jets_run2
-  Title: W + jets
-  HistoName: NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final
-  FillColor: 807
-  LineColor: 1
-  Regions: L_ENHANCED_JET1_PT
-
-Sample: single t_L_ENHANCED_JET1_PT
-  Type: BACKGROUND
-  HistoFile: Zll_single_top_run2
-  Title: single t
-  HistoName: NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final
-  FillColor: 434
   LineColor: 1
   Regions: L_ENHANCED_JET1_PT
 
@@ -148,69 +49,24 @@ Sample: data_L_ENHANCED_JET1_PT
   LineColor: 1
   Regions: L_ENHANCED_JET1_PT
 
+Sample: data_L_ENHANCED_JET1_PT
+  Type: DATA
+  HistoFile: Zll_Z_jets_MadGraph_run2
+  Title: data
+  HistoName: NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final
+  FillColor: 1
+  LineColor: 1
+  Regions: L_ENHANCED_JET1_PT
+
 ##################################################
 #### L_ENHANCED_LEP_LEAD_PT ####
 ##################################################
-Sample: Z + light jet_L_ENHANCED_LEP_LEAD_PT
+Sample: Z + jets_L_ENHANCED_LEP_LEAD_PT
   Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_l
-  Title: Z + light jet
+  HistoFile: Zll_Z_jets_run2
+  Title: Z + jets
   HistoName: NOSYS/Zll_basic_final/leading_lep_pT_Zll_basic_final
   FillColor: 851
-  LineColor: 1
-  Regions: L_ENHANCED_LEP_LEAD_PT
-
-Sample: Z + c-jet_L_ENHANCED_LEP_LEAD_PT
-  Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_c
-  Title: Z + c-jet
-  HistoName: NOSYS/Zll_basic_final/leading_lep_pT_Zll_basic_final
-  FillColor: 593
-  LineColor: 1
-  Regions: L_ENHANCED_LEP_LEAD_PT
-
-Sample: Z + b-jet_L_ENHANCED_LEP_LEAD_PT
-  Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_b
-  Title: Z + b-jet
-  HistoName: NOSYS/Zll_basic_final/leading_lep_pT_Zll_basic_final
-  FillColor: 601
-  LineColor: 1
-  Regions: L_ENHANCED_LEP_LEAD_PT
-
-Sample: diboson_L_ENHANCED_LEP_LEAD_PT
-  Type: BACKGROUND
-  HistoFile: Zll_diboson_run2
-  Title: diboson
-  HistoName: NOSYS/Zll_basic_final/leading_lep_pT_Zll_basic_final
-  FillColor: 921
-  LineColor: 1
-  Regions: L_ENHANCED_LEP_LEAD_PT
-
-Sample: ttbar_dilep_L_ENHANCED_LEP_LEAD_PT
-  Type: BACKGROUND
-  HistoFile: Zll_ttbar_dilep_run2
-  Title: ttbar_dilep
-  HistoName: NOSYS/Zll_basic_final/leading_lep_pT_Zll_basic_final
-  FillColor: 400
-  LineColor: 1
-  Regions: L_ENHANCED_LEP_LEAD_PT
-
-Sample: W + jets_L_ENHANCED_LEP_LEAD_PT
-  Type: BACKGROUND
-  HistoFile: Zll_W_jets_run2
-  Title: W + jets
-  HistoName: NOSYS/Zll_basic_final/leading_lep_pT_Zll_basic_final
-  FillColor: 807
-  LineColor: 1
-  Regions: L_ENHANCED_LEP_LEAD_PT
-
-Sample: single t_L_ENHANCED_LEP_LEAD_PT
-  Type: BACKGROUND
-  HistoFile: Zll_single_top_run2
-  Title: single t
-  HistoName: NOSYS/Zll_basic_final/leading_lep_pT_Zll_basic_final
-  FillColor: 434
   LineColor: 1
   Regions: L_ENHANCED_LEP_LEAD_PT
 
@@ -223,69 +79,24 @@ Sample: data_L_ENHANCED_LEP_LEAD_PT
   LineColor: 1
   Regions: L_ENHANCED_LEP_LEAD_PT
 
+Sample: data_L_ENHANCED_LEP_LEAD_PT
+  Type: DATA
+  HistoFile: Zll_Z_jets_MadGraph_run2
+  Title: data
+  HistoName: NOSYS/Zll_basic_final/leading_lep_pT_Zll_basic_final
+  FillColor: 1
+  LineColor: 1
+  Regions: L_ENHANCED_LEP_LEAD_PT
+
 ##################################################
 #### L_ENHANCED_LEP_SUBLEAD_PT ####
 ##################################################
-Sample: Z + light jet_L_ENHANCED_LEP_SUBLEAD_PT
+Sample: Z + jets_L_ENHANCED_LEP_SUBLEAD_PT
   Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_l
-  Title: Z + light jet
+  HistoFile: Zll_Z_jets_run2
+  Title: Z + jets
   HistoName: NOSYS/Zll_basic_final/subleading_lep_pT_Zll_basic_final
   FillColor: 851
-  LineColor: 1
-  Regions: L_ENHANCED_LEP_SUBLEAD_PT
-
-Sample: Z + c-jet_L_ENHANCED_LEP_SUBLEAD_PT
-  Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_c
-  Title: Z + c-jet
-  HistoName: NOSYS/Zll_basic_final/subleading_lep_pT_Zll_basic_final
-  FillColor: 593
-  LineColor: 1
-  Regions: L_ENHANCED_LEP_SUBLEAD_PT
-
-Sample: Z + b-jet_L_ENHANCED_LEP_SUBLEAD_PT
-  Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_b
-  Title: Z + b-jet
-  HistoName: NOSYS/Zll_basic_final/subleading_lep_pT_Zll_basic_final
-  FillColor: 601
-  LineColor: 1
-  Regions: L_ENHANCED_LEP_SUBLEAD_PT
-
-Sample: diboson_L_ENHANCED_LEP_SUBLEAD_PT
-  Type: BACKGROUND
-  HistoFile: Zll_diboson_run2
-  Title: diboson
-  HistoName: NOSYS/Zll_basic_final/subleading_lep_pT_Zll_basic_final
-  FillColor: 921
-  LineColor: 1
-  Regions: L_ENHANCED_LEP_SUBLEAD_PT
-
-Sample: ttbar_dilep_L_ENHANCED_LEP_SUBLEAD_PT
-  Type: BACKGROUND
-  HistoFile: Zll_ttbar_dilep_run2
-  Title: ttbar_dilep
-  HistoName: NOSYS/Zll_basic_final/subleading_lep_pT_Zll_basic_final
-  FillColor: 400
-  LineColor: 1
-  Regions: L_ENHANCED_LEP_SUBLEAD_PT
-
-Sample: W + jets_L_ENHANCED_LEP_SUBLEAD_PT
-  Type: BACKGROUND
-  HistoFile: Zll_W_jets_run2
-  Title: W + jets
-  HistoName: NOSYS/Zll_basic_final/subleading_lep_pT_Zll_basic_final
-  FillColor: 807
-  LineColor: 1
-  Regions: L_ENHANCED_LEP_SUBLEAD_PT
-
-Sample: single t_L_ENHANCED_LEP_SUBLEAD_PT
-  Type: BACKGROUND
-  HistoFile: Zll_single_top_run2
-  Title: single t
-  HistoName: NOSYS/Zll_basic_final/subleading_lep_pT_Zll_basic_final
-  FillColor: 434
   LineColor: 1
   Regions: L_ENHANCED_LEP_SUBLEAD_PT
 
@@ -298,69 +109,24 @@ Sample: data_L_ENHANCED_LEP_SUBLEAD_PT
   LineColor: 1
   Regions: L_ENHANCED_LEP_SUBLEAD_PT
 
+Sample: data_L_ENHANCED_LEP_SUBLEAD_PT
+  Type: DATA
+  HistoFile: Zll_Z_jets_MadGraph_run2
+  Title: data
+  HistoName: NOSYS/Zll_basic_final/subleading_lep_pT_Zll_basic_final
+  FillColor: 1
+  LineColor: 1
+  Regions: L_ENHANCED_LEP_SUBLEAD_PT
+
 ##################################################
 #### L_ENHANCED_MET_MET ####
 ##################################################
-Sample: Z + light jet_L_ENHANCED_MET_MET
+Sample: Z + jets_L_ENHANCED_MET_MET
   Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_l
-  Title: Z + light jet
+  HistoFile: Zll_Z_jets_run2
+  Title: Z + jets
   HistoName: NOSYS/Zll_basic_final/met_met_Zll_basic_final
   FillColor: 851
-  LineColor: 1
-  Regions: L_ENHANCED_MET_MET
-
-Sample: Z + c-jet_L_ENHANCED_MET_MET
-  Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_c
-  Title: Z + c-jet
-  HistoName: NOSYS/Zll_basic_final/met_met_Zll_basic_final
-  FillColor: 593
-  LineColor: 1
-  Regions: L_ENHANCED_MET_MET
-
-Sample: Z + b-jet_L_ENHANCED_MET_MET
-  Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_b
-  Title: Z + b-jet
-  HistoName: NOSYS/Zll_basic_final/met_met_Zll_basic_final
-  FillColor: 601
-  LineColor: 1
-  Regions: L_ENHANCED_MET_MET
-
-Sample: diboson_L_ENHANCED_MET_MET
-  Type: BACKGROUND
-  HistoFile: Zll_diboson_run2
-  Title: diboson
-  HistoName: NOSYS/Zll_basic_final/met_met_Zll_basic_final
-  FillColor: 921
-  LineColor: 1
-  Regions: L_ENHANCED_MET_MET
-
-Sample: ttbar_dilep_L_ENHANCED_MET_MET
-  Type: BACKGROUND
-  HistoFile: Zll_ttbar_dilep_run2
-  Title: ttbar_dilep
-  HistoName: NOSYS/Zll_basic_final/met_met_Zll_basic_final
-  FillColor: 400
-  LineColor: 1
-  Regions: L_ENHANCED_MET_MET
-
-Sample: W + jets_L_ENHANCED_MET_MET
-  Type: BACKGROUND
-  HistoFile: Zll_W_jets_run2
-  Title: W + jets
-  HistoName: NOSYS/Zll_basic_final/met_met_Zll_basic_final
-  FillColor: 807
-  LineColor: 1
-  Regions: L_ENHANCED_MET_MET
-
-Sample: single t_L_ENHANCED_MET_MET
-  Type: BACKGROUND
-  HistoFile: Zll_single_top_run2
-  Title: single t
-  HistoName: NOSYS/Zll_basic_final/met_met_Zll_basic_final
-  FillColor: 434
   LineColor: 1
   Regions: L_ENHANCED_MET_MET
 
@@ -373,69 +139,24 @@ Sample: data_L_ENHANCED_MET_MET
   LineColor: 1
   Regions: L_ENHANCED_MET_MET
 
+Sample: data_L_ENHANCED_MET_MET
+  Type: DATA
+  HistoFile: Zll_Z_jets_MadGraph_run2
+  Title: data
+  HistoName: NOSYS/Zll_basic_final/met_met_Zll_basic_final
+  FillColor: 1
+  LineColor: 1
+  Regions: L_ENHANCED_MET_MET
+
 ##################################################
 #### L_ENHANCED_MLL ####
 ##################################################
-Sample: Z + light jet_L_ENHANCED_MLL
+Sample: Z + jets_L_ENHANCED_MLL
   Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_l
-  Title: Z + light jet
+  HistoFile: Zll_Z_jets_run2
+  Title: Z + jets
   HistoName: NOSYS/Zll_basic_final/mll_Zll_basic_final
   FillColor: 851
-  LineColor: 1
-  Regions: L_ENHANCED_MLL
-
-Sample: Z + c-jet_L_ENHANCED_MLL
-  Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_c
-  Title: Z + c-jet
-  HistoName: NOSYS/Zll_basic_final/mll_Zll_basic_final
-  FillColor: 593
-  LineColor: 1
-  Regions: L_ENHANCED_MLL
-
-Sample: Z + b-jet_L_ENHANCED_MLL
-  Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_b
-  Title: Z + b-jet
-  HistoName: NOSYS/Zll_basic_final/mll_Zll_basic_final
-  FillColor: 601
-  LineColor: 1
-  Regions: L_ENHANCED_MLL
-
-Sample: diboson_L_ENHANCED_MLL
-  Type: BACKGROUND
-  HistoFile: Zll_diboson_run2
-  Title: diboson
-  HistoName: NOSYS/Zll_basic_final/mll_Zll_basic_final
-  FillColor: 921
-  LineColor: 1
-  Regions: L_ENHANCED_MLL
-
-Sample: ttbar_dilep_L_ENHANCED_MLL
-  Type: BACKGROUND
-  HistoFile: Zll_ttbar_dilep_run2
-  Title: ttbar_dilep
-  HistoName: NOSYS/Zll_basic_final/mll_Zll_basic_final
-  FillColor: 400
-  LineColor: 1
-  Regions: L_ENHANCED_MLL
-
-Sample: W + jets_L_ENHANCED_MLL
-  Type: BACKGROUND
-  HistoFile: Zll_W_jets_run2
-  Title: W + jets
-  HistoName: NOSYS/Zll_basic_final/mll_Zll_basic_final
-  FillColor: 807
-  LineColor: 1
-  Regions: L_ENHANCED_MLL
-
-Sample: single t_L_ENHANCED_MLL
-  Type: BACKGROUND
-  HistoFile: Zll_single_top_run2
-  Title: single t
-  HistoName: NOSYS/Zll_basic_final/mll_Zll_basic_final
-  FillColor: 434
   LineColor: 1
   Regions: L_ENHANCED_MLL
 
@@ -448,75 +169,39 @@ Sample: data_L_ENHANCED_MLL
   LineColor: 1
   Regions: L_ENHANCED_MLL
 
+Sample: data_L_ENHANCED_MLL
+  Type: DATA
+  HistoFile: Zll_Z_jets_MadGraph_run2
+  Title: data
+  HistoName: NOSYS/Zll_basic_final/mll_Zll_basic_final
+  FillColor: 1
+  LineColor: 1
+  Regions: L_ENHANCED_MLL
+
 ##################################################
 #### L_ENHANCED_PT_Z ####
 ##################################################
-Sample: Z + light jet_L_ENHANCED_PT_Z
+Sample: Z + jets_L_ENHANCED_PT_Z
   Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_l
-  Title: Z + light jet
+  HistoFile: Zll_Z_jets_run2
+  Title: Z + jets
   HistoName: NOSYS/Zll_basic_final/pTZ_Zll_basic_final
   FillColor: 851
-  LineColor: 1
-  Regions: L_ENHANCED_PT_Z
-
-Sample: Z + c-jet_L_ENHANCED_PT_Z
-  Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_c
-  Title: Z + c-jet
-  HistoName: NOSYS/Zll_basic_final/pTZ_Zll_basic_final
-  FillColor: 593
-  LineColor: 1
-  Regions: L_ENHANCED_PT_Z
-
-Sample: Z + b-jet_L_ENHANCED_PT_Z
-  Type: BACKGROUND
-  HistoFile: Zll_powheg_basic_final_b
-  Title: Z + b-jet
-  HistoName: NOSYS/Zll_basic_final/pTZ_Zll_basic_final
-  FillColor: 601
-  LineColor: 1
-  Regions: L_ENHANCED_PT_Z
-
-Sample: diboson_L_ENHANCED_PT_Z
-  Type: BACKGROUND
-  HistoFile: Zll_diboson_run2
-  Title: diboson
-  HistoName: NOSYS/Zll_basic_final/pTZ_Zll_basic_final
-  FillColor: 921
-  LineColor: 1
-  Regions: L_ENHANCED_PT_Z
-
-Sample: ttbar_dilep_L_ENHANCED_PT_Z
-  Type: BACKGROUND
-  HistoFile: Zll_ttbar_dilep_run2
-  Title: ttbar_dilep
-  HistoName: NOSYS/Zll_basic_final/pTZ_Zll_basic_final
-  FillColor: 400
-  LineColor: 1
-  Regions: L_ENHANCED_PT_Z
-
-Sample: W + jets_L_ENHANCED_PT_Z
-  Type: BACKGROUND
-  HistoFile: Zll_W_jets_run2
-  Title: W + jets
-  HistoName: NOSYS/Zll_basic_final/pTZ_Zll_basic_final
-  FillColor: 807
-  LineColor: 1
-  Regions: L_ENHANCED_PT_Z
-
-Sample: single t_L_ENHANCED_PT_Z
-  Type: BACKGROUND
-  HistoFile: Zll_single_top_run2
-  Title: single t
-  HistoName: NOSYS/Zll_basic_final/pTZ_Zll_basic_final
-  FillColor: 434
   LineColor: 1
   Regions: L_ENHANCED_PT_Z
 
 Sample: data_L_ENHANCED_PT_Z
   Type: DATA
   HistoFile: Zll_data_run2
+  Title: data
+  HistoName: NOSYS/Zll_basic_final/pTZ_Zll_basic_final
+  FillColor: 1
+  LineColor: 1
+  Regions: L_ENHANCED_PT_Z
+
+Sample: data_L_ENHANCED_PT_Z
+  Type: DATA
+  HistoFile: Zll_Z_jets_MadGraph_run2
   Title: data
   HistoName: NOSYS/Zll_basic_final/pTZ_Zll_basic_final
   FillColor: 1

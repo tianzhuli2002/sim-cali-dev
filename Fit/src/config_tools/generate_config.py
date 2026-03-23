@@ -4,6 +4,7 @@ import config_tools.samples_utils as samples_utils
 import config_tools.arguments_utils as arguments_utils
 import os
 import yaml
+import copy
 
 
 def main():
@@ -60,9 +61,104 @@ def build_config_PCBT(dict_template, args):
     sample_block_list = line_filler.fill_sample_block(
         dict_template["SamplesBlock"], args
     )
+    if getattr(args, "use_sherpa_shapes_mg_yields", False):
+        info(
+            "Mode enabled: use_sherpa_shapes_mg_yields=True "
+            "(source shapes: Sherpa, mapping targets: scaled MG+Zll backgrounds)"
+        )
     normfa_block_list = line_filler.fill_normfa_block_pcbt(
         dict_template["NormFactorBlock"], args
     )
+    # Ensure global per-flavour Norm_* blocks exist so POIs like Norm_b
+    # / Norm_c / Norm_l are always backed by a NormFactor block.
+    if not getattr(args, 'noGlobalNorm', False):
+        # determine flavour list
+        if getattr(args, 'merge_cl_norms', False):
+            globals_expected = ["Norm_b", "Norm_cl"]
+        else:
+            globals_expected = ["Norm_b", "Norm_c", "Norm_l"]
+        # compute pT envelope for nominal derivation
+        from config_tools.line_filler import _pt_pairs_from_args
+        pt_pairs = _pt_pairs_from_args(args)
+        bin_lo, bin_hi = pt_pairs[0][0], pt_pairs[-1][1]
+        for name in globals_expected:
+            if not any(nf.get('NormFactor') == name for nf in normfa_block_list):
+                # derive nominal depending on flavour
+                if name == 'Norm_cl':
+                    nom_c = line_filler._per_flavor_total_yield_ratio(args, 'c', bin_lo, bin_hi)
+                    nom_l = line_filler._per_flavor_total_yield_ratio(args, 'l', bin_lo, bin_hi)
+                    nominal = (nom_c + nom_l) / 2.0
+                else:
+                    flav = name.replace('Norm_', '')
+                    nominal = line_filler._per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi)
+                flav_pattern = 'light' if name.endswith('l') else ('cl' if name == 'Norm_cl' else name.replace('Norm_', '').replace('Norm', ''))
+                samples = f"Zll_Zjets_{flav_pattern}_jets*, Zll_bkg_{flav_pattern}_jets*"
+                block = {
+                    'NormFactor': name,
+                    'Min': 0.8,
+                    'Max': 1.5,
+                    'Nominal': nominal,
+                    'Constant': True,
+                    'Samples': samples,
+                }
+                normfa_block_list.append(block)
+    # Ensure per-pT-bin per-flavour Norm_* blocks are present if requested.
+    if getattr(args, 'per_flavor_norm_ptbins', False):
+        from config_tools.line_filler import _pt_pairs_from_args, _per_flavor_total_yield_ratio
+        pt_pairs = _pt_pairs_from_args(args)
+        for bin_lo, bin_hi in pt_pairs:
+            if getattr(args, 'merge_cl_norms', False):
+                expected = [f"Norm_b_{bin_lo}_{bin_hi}", f"Norm_cl_{bin_lo}_{bin_hi}"]
+            else:
+                expected = [f"Norm_b_{bin_lo}_{bin_hi}", f"Norm_c_{bin_lo}_{bin_hi}", f"Norm_l_{bin_lo}_{bin_hi}"]
+            for name in expected:
+                if not any(nf.get('NormFactor') == name for nf in normfa_block_list):
+                    # derive flavour and nominal
+                    parts = name.split('_')
+                    flav = parts[1]
+                    is_constant = True
+                    if flav == 'l' and getattr(args, 'float_light_norm_factors', False):
+                        is_constant = False
+                    if getattr(args, 'float_flavour_norms', False):
+                        is_constant = False
+                    nominal = _per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi) if is_constant else 1.0
+                    flav_pattern = 'light' if flav == 'l' else flav
+                    samples = f"Zll_Zjets_{flav_pattern}_jets*_{bin_lo}_{bin_hi}, Zll_bkg_{flav_pattern}_jets*_{bin_lo}_{bin_hi}"
+                    block = {
+                        'NormFactor': name,
+                        'Min': 0.8,
+                        'Max': 1.5,
+                        'Nominal': nominal,
+                        'Samples': samples
+                    }
+                    if is_constant:
+                        block['Constant'] = True
+                    normfa_block_list.append(block)
+    if getattr(args, "map_sherpa_to_mgpy8", False):
+        normfa_block_list += line_filler._build_mapping_normfa_blocks(args)
+
+    # Optionally also emit an extra variant that uses per-flavour pT-binned
+    # normalization factors in the POI header. Controlled via settings flag
+    # `emit_per_flav_ptbins_variant` (defaults to False).
+    if getattr(args, 'emit_per_flav_ptbins_variant', False):
+        args_variant = copy.copy(args)
+        args_variant.per_flavor_norm_ptbins = True
+        # ensure the variant has its own output directory
+        args_variant.config_dir = args.config_dir + "_perflavptbins"
+        job_block_v = line_filler.fill_job_block(dict_template["JobBlock"][0], args_variant)
+        fit_block_v = line_filler.fill_fit_block(dict_template["FitBlock"][0], args_variant)
+        region_block_list_v = line_filler.fill_region_block(dict_template["RegionsBlock"], args_variant)
+        sample_block_list_v = line_filler.fill_sample_block(dict_template["SamplesBlock"], args_variant)
+        normfa_block_list_v = line_filler.fill_normfa_block_pcbt(dict_template["NormFactorBlock"], args_variant)
+        out_file_name_v = output_config(args_variant, "")
+        write_out_config(
+            out_file_name_v,
+            job_block_v,
+            fit_block_v,
+            region_block_list_v,
+            sample_block_list_v,
+            normfa_block_list_v,
+        )
 
     out_file_name = output_config(args, "")
     write_out_config(
@@ -92,6 +188,37 @@ def build_config(dict_template, args, wp):
     normfa_block_list = line_filler.fill_normfa_block_pcbt(
         dict_template["NormFactorBlock"], args
     )
+    # Ensure per-pT-bin per-flavour Norm_* blocks are present if requested (cumulative path)
+    if getattr(args, 'per_flavor_norm_ptbins', False):
+        from config_tools.line_filler import _pt_pairs_from_args, _per_flavor_total_yield_ratio
+        pt_pairs = _pt_pairs_from_args(args)
+        for bin_lo, bin_hi in pt_pairs:
+            if getattr(args, 'merge_cl_norms', False):
+                expected = [f"Norm_b_{bin_lo}_{bin_hi}", f"Norm_cl_{bin_lo}_{bin_hi}"]
+            else:
+                expected = [f"Norm_b_{bin_lo}_{bin_hi}", f"Norm_c_{bin_lo}_{bin_hi}", f"Norm_l_{bin_lo}_{bin_hi}"]
+            for name in expected:
+                if not any(nf.get('NormFactor') == name for nf in normfa_block_list):
+                    parts = name.split('_')
+                    flav = parts[1]
+                    is_constant = True
+                    if flav == 'l' and getattr(args, 'float_light_norm_factors', False):
+                        is_constant = False
+                    if getattr(args, 'float_flavour_norms', False):
+                        is_constant = False
+                    nominal = _per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi) if is_constant else 1.0
+                    flav_pattern = 'light' if flav == 'l' else flav
+                    samples = f"Zll_Zjets_{flav_pattern}_jets*_{bin_lo}_{bin_hi}, Zll_bkg_{flav_pattern}_jets*_{bin_lo}_{bin_hi}"
+                    block = {
+                        'NormFactor': name,
+                        'Min': 0.8,
+                        'Max': 1.5,
+                        'Nominal': nominal,
+                        'Samples': samples
+                    }
+                    if is_constant:
+                        block['Constant'] = True
+                    normfa_block_list.append(block)
 
     out_file_name = output_config(args, wp)
     write_out_config(
@@ -136,6 +263,10 @@ def write_block(out_file_name, block_dict, first_block_line):
         if first_block_line != "Job":
             out_file.write("\n")
         for keys, values in block_dict.items():
+            if isinstance(values, bool):
+                values = "TRUE" if values else "FALSE"
+            elif isinstance(values, str) and values in ("True", "False"):
+                values = "TRUE" if values == "True" else "FALSE"
             if keys == first_block_line:
                 line = f"{keys}: {values}\n"
             else:

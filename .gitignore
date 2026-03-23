@@ -8,5 +8,8 @@ install/*
 *trex_output/
 Fit/TRexResults
 Postprocess/PostprocessingPython/Plotter/*.txt
+Postprocess/PostprocessingCpp/Postprocessing_cpp_*.h
+Postprocess/PostprocessingPython/trex_plots/
 *.png
 *.egg-info
+Fit/trex-output-sim/

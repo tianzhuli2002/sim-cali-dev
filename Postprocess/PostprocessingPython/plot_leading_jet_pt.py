@@ -1,13 +1,24 @@
 import ROOT
 import os
-import sys
 import argparse
 
-# User config: set your calibration bin edges here
-CALIB_PT_BINS = [20, 50, 100, 150, 300]
+ROOT.gROOT.SetBatch(True)
+ROOT.gStyle.SetOptStat(0)
 
-# Histogram path template (update if your files use a different convention)
-HIST_PATH = "NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final"
+# ==========================
+# USER CONFIG
+# ==========================
+
+PT_BINS = [20, 50, 100, 150, 300]
+
+YVAR_BINS = {
+    "jet1_eta": [(0.0, 0.8), (0.8, 1.6), (1.6, 2.5)],
+    "pTZ": [(0, 50), (50, 100), (100, 150), (150, 300)],
+    "mll": [(80, 90), (90, 100), (100, 105)],
+    "deltaR_ll": [(0.0, 1.0), (1.0, 2.0), (2.0, 3.0), (3.0, 5.0)],
+    "nJets": [(1, 2), (2, 3), (3, 4), (4, 10)],
+    
+}
 
 FLAVOURS = {
     "inclusive": "",
@@ -16,193 +27,285 @@ FLAVOURS = {
     "light": "_l",
 }
 
-def get_hist(file_path, hist_path):
-    f = ROOT.TFile.Open(file_path)
-    if not f or f.IsZombie():
-        raise RuntimeError(f"Could not open file: {file_path}")
-    h = f.Get(hist_path)
+CHANNELS = {
+    "inclusive": "",
+    "ee": "_ee",
+    "mumu": "_mumu",
+}
+
+def build_hist_path(region_name, yvar):
+    return f"NOSYS/{region_name}/jet1_pt_vs_{yvar}_{region_name}"
+
+
+# ==========================
+# HELPERS
+# ==========================
+
+def get_hist(file, path): 
+    h = file.Get(path)
     if not h:
-        raise RuntimeError(f"Could not find histogram {hist_path} in {file_path}")
-    h = h.Clone()  # Detach from file
+        raise RuntimeError(f"Histogram not found: {path}")
     h.SetDirectory(0)
-    f.Close()
     return h
 
 
-def rebin_hist(hist, bin_edges):
-    import array
-    bins = array.array('d', bin_edges)
-    return hist.Rebin(len(bins)-1, hist.GetName()+"_rebin", bins)
+def project_pt_in_bin(th2, y_min, y_max):
+    yaxis = th2.GetYaxis()
+    bin_min = yaxis.FindBin(y_min)
+    bin_max = yaxis.FindBin(y_max - 1e-6)
 
-
-def plot_leading_jet_pt(nominal_file, alt_file, out_name, base_hist_path=HIST_PATH, pt_bins=CALIB_PT_BINS, flavour=""):
-    # Compose the correct histogram path for this flavour
-    # e.g. NOSYS/Zll_basic_final_b/jet1_pt_Zll_basic_final_b
-    if flavour == "" or flavour == "inclusive":
-        hist_path = "NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final"
-    else:
-        hist_path = f"NOSYS/Zll_basic_final{FLAVOURS[flavour]}/jet1_pt_Zll_basic_final{FLAVOURS[flavour]}"
-    h_nom = get_hist(nominal_file, hist_path)
-    h_alt = get_hist(alt_file, hist_path)
-    h_nom_reb = rebin_hist(h_nom, pt_bins)
-    h_alt_reb = rebin_hist(h_alt, pt_bins)
-
-    # Compute normalization factors (Alternative/Nominal)
-    nom_int = h_nom_reb.Integral(0, -1)
-    alt_int = h_alt_reb.Integral(0, -1)
-    norm_factor = alt_int / nom_int if nom_int > 0 else float('nan')
-
-    # Per-bin norm factors (Alt/Nom)
-    per_bin = []
-    for i in range(1, h_nom_reb.GetNbinsX()+1):
-        nom_bin = h_nom_reb.GetBinContent(i)
-        alt_bin = h_alt_reb.GetBinContent(i)
-        norm_bin = alt_bin / nom_bin if nom_bin > 0 else float('nan')
-        per_bin.append(norm_bin)
-
-    # Print per-bin yields for debugging/comparison
-    bin_edges = [h_nom_reb.GetBinLowEdge(i) for i in range(1, h_nom_reb.GetNbinsX()+2)]
-    print(f"  Bin edges: {bin_edges}")
-    print(f"  Nominal yields: {[h_nom_reb.GetBinContent(i) for i in range(1, h_nom_reb.GetNbinsX()+1)]}")
-    print(f"  Alternative yields: {[h_alt_reb.GetBinContent(i) for i in range(1, h_alt_reb.GetNbinsX()+1)]}")
-
-    # Compute normalization factors (Alternative/Nominal)
-    nom_int = h_nom_reb.Integral(0, -1)
-    alt_int = h_alt_reb.Integral(0, -1)
-    norm_factor = alt_int / nom_int if nom_int > 0 else float('nan')
-
-    # Per-bin norm factors (Alt/Nom)
-    per_bin = []
-    for i in range(1, h_nom_reb.GetNbinsX()+1):
-        nom_bin = h_nom_reb.GetBinContent(i)
-        alt_bin = h_alt_reb.GetBinContent(i)
-        norm_bin = alt_bin / nom_bin if nom_bin > 0 else float('nan')
-        per_bin.append(norm_bin)
-
-    c = ROOT.TCanvas("c", "Leading jet pT comparison", 900, 900)
-    c.Divide(1,2)
-    pad1 = c.cd(1)
-    pad1.SetPad(0,0.3,1,1)
-    pad1.SetBottomMargin(0.12)  # More space for x-axis of top plot
-    pad1.SetLeftMargin(0.13)
-    pad1.SetRightMargin(0.05)
-    pad1.SetGrid()
-    ROOT.gStyle.SetTitleFontSize(0.05)
-    ROOT.gStyle.SetLabelSize(0.045, "XY")
-    ROOT.gStyle.SetLegendFont(42)
-    h_nom_reb.SetLineColor(ROOT.kBlue)
-    h_nom_reb.SetLineWidth(3)
-    h_nom_reb.SetTitle(f"Leading jet p_{{T}} ({flavour})\n Global flavour Norm factor (Alt/Nom): {norm_factor:.3f}")
-    h_nom_reb.GetXaxis().SetTitle("")
-    h_nom_reb.GetYaxis().SetTitle("Yield")
-    h_nom_reb.SetStats(0)
-    # Set y-axis max to 1.2x the largest bin content in either histogram
-    max_yield = max(
-        max([h_nom_reb.GetBinContent(i) for i in range(1, h_nom_reb.GetNbinsX()+1)]),
-        max([h_alt_reb.GetBinContent(i) for i in range(1, h_alt_reb.GetNbinsX()+1)])
+    proj = th2.ProjectionX(
+        f"pt_{y_min}_{y_max}",
+        bin_min,
+        bin_max
     )
-    h_nom_reb.SetMaximum(1.2 * max_yield)
-    h_nom_reb.Draw("hist")
+    proj.SetDirectory(0)
+    return proj
 
-    h_alt_reb.SetLineColor(ROOT.kRed)
-    h_alt_reb.SetLineWidth(3)
-    h_alt_reb.Draw("hist same")
 
-    leg = ROOT.TLegend(0.60, 0.75, 0.88, 0.88)
-    leg.SetTextSize(0.045)
-    leg.AddEntry(h_nom_reb, os.path.basename(nominal_file), "l")
-    leg.AddEntry(h_alt_reb, os.path.basename(alt_file), "l")
-    leg.Draw()
+def rebin_hist(hist, bins):
+    nbins = len(bins) - 1
+    arr = ROOT.std.vector("double")(bins)
+    rebinned = hist.Rebin(nbins, hist.GetName() + "_rebin", arr.data())
+    rebinned.SetDirectory(0)
+    return rebinned
 
-    # Annotate normalization factor
-    # latex = ROOT.TLatex()
-    # latex.SetNDC()
-    # latex.SetTextSize(0.045)
-    # latex.DrawLatex(0.13, 0.88, f"Norm factor (Alt/Nom): {norm_factor:.3f}")
+def project_pt_in_abs_eta_bin(th2, eta_min, eta_max):
+    yaxis = th2.GetYaxis()
+    xaxis = th2.GetXaxis()
 
-    # Ratio plot (Nom/Alt)
-    c.cd(2)
-    pad2 = c.cd(2)
-    pad2.SetPad(0,0,1,0.3)
-    pad2.SetTopMargin(0.08)
-    pad2.SetBottomMargin(0.45)  # More space for x-axis label
-    pad2.SetLeftMargin(0.13)    # More space for y-axis label
-    pad2.SetRightMargin(0.05)
-    pad2.SetGridy()
+    proj = ROOT.TH1D(
+        f"pt_absEta_{eta_min}_{eta_max}",
+        "",
+        xaxis.GetNbins(),
+        xaxis.GetXbins().GetArray()
+        if xaxis.GetXbins().GetSize() > 0
+        else xaxis.GetXmin(),
+        xaxis.GetXmax()
+    )
 
-    ratio = h_alt_reb.Clone("ratio")
-    ratio.SetDirectory(0)
-    ratio.Divide(h_nom_reb)
-    ratio.SetLineColor(ROOT.kBlack)
-    ratio.SetLineWidth(2)
+    for ybin in range(1, yaxis.GetNbins() + 1):
+        eta_center = yaxis.GetBinCenter(ybin)
+        if eta_min <= abs(eta_center) < eta_max:
+            temp = th2.ProjectionX("_px", ybin, ybin)
+            proj.Add(temp)
+
+    proj.SetDirectory(0)
+    return proj
+
+# ==========================
+# MAIN PLOT FUNCTION
+# ==========================
+
+def plot_leading_jet_pt(
+    nominal_path,
+    alt_path,
+    out_name,
+    pt_bins,
+    flavour,
+    channel,
+    yvar,
+    y_range
+):
+
+    nominal_file = ROOT.TFile.Open(nominal_path)
+    alt_file = ROOT.TFile.Open(alt_path)
+
+    # Build region name: Zll_basic_final[_channel][_flavour]
+    channel_suffix = CHANNELS[channel]
+    flavour_suffix = FLAVOURS[flavour]
+    region_name = f"Zll_basic_final{channel_suffix}{flavour_suffix}"
+    if yvar == "none":
+        hist_path = f"NOSYS/{region_name}/jet1_pt_{region_name}"
+        h_nom = get_hist(nominal_file, hist_path)
+        h_alt = get_hist(alt_file, hist_path)
+    else:
+        hist_path = build_hist_path(region_name, yvar)
+        h2_nom = get_hist(nominal_file, hist_path)
+        h2_alt = get_hist(alt_file, hist_path)
+
+    if yvar == "none":
+        pass  # already 1D
+    elif yvar == "jet1_eta":
+        h_nom = project_pt_in_abs_eta_bin(h2_nom, y_range[0], y_range[1])
+        h_alt = project_pt_in_abs_eta_bin(h2_alt, y_range[0], y_range[1])
+    else:
+        h_nom = project_pt_in_bin(h2_nom, y_range[0], y_range[1])
+        h_alt = project_pt_in_bin(h2_alt, y_range[0], y_range[1])
+        
+    h_nom = rebin_hist(h_nom, pt_bins)
+    h_alt = rebin_hist(h_alt, pt_bins)
+
+    # ==========================
+    # CANVAS + PADS
+    # ==========================
+
+    canvas = ROOT.TCanvas("c", "", 800, 750)
+
+    pad1 = ROOT.TPad("pad1", "", 0, 0.32, 1, 1.0)
+    pad2 = ROOT.TPad("pad2", "", 0, 0.0, 1, 0.32)
+
+    pad1.SetLeftMargin(0.14)
+    pad2.SetLeftMargin(0.14)
+
+    pad1.SetBottomMargin(0.02)
+    pad2.SetTopMargin(0.02)
+    pad2.SetBottomMargin(0.38)
+
+    pad1.Draw()
+    pad2.Draw()
+
+    # ==========================
+    # TOP PAD
+    # ==========================
+
+    pad1.cd()
+
+    h_nom.SetLineColor(ROOT.kBlack)
+    h_nom.SetLineWidth(2)
+
+    h_alt.SetLineColor(ROOT.kRed + 1)
+    h_alt.SetLineWidth(2)
+
+    y_min, y_max = y_range
+
+    # Build title components
+    if flavour == "inclusive":
+        flav_label = "Inclusive flavour jets"
+    else:
+        flav_label = f"{flavour} jets"
+    
+    if channel == "ee":
+        chan_label = "ee channel"
+    elif channel == "mumu":
+        chan_label = "#mu#mu channel"
+    else:
+        chan_label = "All channels"
+
+    y_axis_titles = {
+        "jet1_eta": "|#eta| (jet_{1})",
+        "pTZ": "p_{T}^{Z} [GeV]",
+        "mll": "m_{ll} [GeV]",
+        "deltaR_ll": "#DeltaR(l,l)",
+        "nJets": "nJets",
+    }
+    y_title = y_axis_titles.get(yvar, yvar)
+    title = f"{chan_label}, {flav_label}, {y_min} < {y_title} < {y_max}"
+    h_nom.SetTitle(title)
+
+    h_nom.GetYaxis().SetTitle("Entries")
+    h_nom.GetYaxis().SetTitleSize(0.055)
+    h_nom.GetYaxis().SetTitleOffset(1.2)
+    h_nom.GetYaxis().SetLabelSize(0.045)
+
+    h_nom.GetXaxis().SetLabelSize(0)
+
+    ymax = 1.25 * max(h_nom.GetMaximum(), h_alt.GetMaximum())
+    h_nom.SetMaximum(ymax)
+
+    h_nom.Draw("HIST")
+    h_alt.Draw("HIST SAME")
+
+    legend = ROOT.TLegend(0.65, 0.78, 0.88, 0.88)
+    legend.SetBorderSize(0)
+    legend.SetFillStyle(0)
+    legend.AddEntry(h_nom, "Nominal", "l")
+    legend.AddEntry(h_alt, "Alternative", "l")
+    legend.Draw()
+
+    # ==========================
+    # BOTTOM PAD (Ratio)
+    # ==========================
+
+    pad2.cd()
+
+    ratio = h_alt.Clone("ratio")
+    ratio.Divide(h_nom)
+
     ratio.SetMarkerStyle(20)
-    ratio.SetTitle("")
-    ratio.GetYaxis().SetTitle("Norm Factor Alt/Nom")
+    ratio.SetMarkerSize(1.0)
+    ratio.SetLineWidth(1)
+
+    ratio.GetYaxis().SetTitle("Alt / Nom")
+    ratio.GetYaxis().SetTitleSize(0.12)
+    ratio.GetYaxis().SetTitleOffset(0.5)
+    ratio.GetYaxis().SetLabelSize(0.10)
     ratio.GetYaxis().SetNdivisions(505)
-    ratio.GetYaxis().SetTitleSize(0.08)
-    ratio.GetYaxis().SetTitleOffset(0.4)
-    ratio.GetYaxis().SetLabelSize(0.08)
-    ratio.GetYaxis().SetRangeUser(0.75,1.25)
-    ratio.GetXaxis().SetTitle("p_{T} [GeV]")
-    ratio.GetXaxis().SetTitleSize(0.08)
-    ratio.GetXaxis().SetLabelSize(0.08)
-    ratio.Draw("ep")
 
-    # Unity line
-    unity = ROOT.TLine(ratio.GetXaxis().GetXmin(), 1.0, ratio.GetXaxis().GetXmax(), 1.0)
-    unity.SetLineColor(ROOT.kGray+2)
-    unity.SetLineStyle(2)
-    unity.Draw("same")
+    ratio.GetXaxis().SetTitle("Leading jet p_{T} [GeV]")
+    ratio.GetXaxis().SetTitleSize(0.12)
+    ratio.GetXaxis().SetLabelSize(0.10)
 
-    c.SaveAs(out_name)
-    print(f"Plot saved to {out_name}")
-    # Also return bin edges for CSV
-    bin_edges = [h_nom_reb.GetBinLowEdge(i) for i in range(1, h_nom_reb.GetNbinsX()+2)]
-    return norm_factor, per_bin, bin_edges
+    ratio.SetMaximum(1.4)
+    ratio.SetMinimum(0.6)
+
+    ratio.Draw("E1")
+
+    line = ROOT.TLine(pt_bins[0], 1.0, pt_bins[-1], 1.0)
+    line.SetLineStyle(2)
+    line.Draw()
+
+    canvas.SaveAs(out_name)
+
+    nominal_file.Close()
+    alt_file.Close()
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Compare leading jet pT between two Zll samples.")
-    parser.add_argument("--nominal", required=True, help="Nominal ROOT file")
-    parser.add_argument("--alt", required=True, help="Alternative ROOT file")
-    parser.add_argument("--outdir", default="pt_plots", help="Output directory")
-    parser.add_argument("--hist", default=HIST_PATH, help="Base histogram path in ROOT file")
-    parser.add_argument("--bins", nargs='+', type=float, default=CALIB_PT_BINS, help="pT bin edges (GeV)")
+# ==========================
+# DRIVER
+# ==========================
+
+if __name__ == "__main__":
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--nominal", required=True)
+    parser.add_argument("--alt", required=True)
+    parser.add_argument("--outdir", required=True)
+    parser.add_argument("--yvar", default="jet1_eta", choices=["jet1_eta", "pTZ", "mll", "deltaR_ll", "nJets", "none"])    
+    parser.add_argument("--channel", default="inclusive", choices=["inclusive", "ee", "mumu"])
+
     args = parser.parse_args()
 
     os.makedirs(args.outdir, exist_ok=True)
 
-    import csv
-    norm_factors = {}
-    per_bin_factors = {}
-    bin_edges_dict = {}
     for flav in FLAVOURS.keys():
-        out_name = os.path.join(args.outdir, f"leading_jet_pt_{flav}.png")
-        print(f"\nProcessing flavour: {flav}")
-        norm, per_bin, bin_edges = plot_leading_jet_pt(
-            args.nominal,
-            args.alt,
-            out_name,
-            args.hist,
-            args.bins,
-            flav
-        )
-        norm_factors[flav] = norm
-        per_bin_factors[flav] = per_bin
-        bin_edges_dict[flav] = bin_edges
-    # Save normalization factors to CSV
-    csv_path = os.path.join(args.outdir, "normalization_factors.csv")
-    with open(csv_path, "w", newline="") as csvfile:
-        writer = csv.writer(csvfile)
-        # Write header
-        writer.writerow(["flavour", "total_norm_factor_alt_over_nom", "bin_edges", "per_bin_norm_factors"])
-        for flav in FLAVOURS.keys():
-            writer.writerow([
+
+        if args.yvar == "none":
+            out_name = os.path.join(
+                args.outdir,
+                f"leading_jet_pt_{args.channel}_{flav}.png"
+            )
+
+            plot_leading_jet_pt(
+                args.nominal,
+                args.alt,
+                out_name,
+                PT_BINS,
                 flav,
-                norm_factors[flav],
-                bin_edges_dict[flav],
-                per_bin_factors[flav]
-            ])
-    print(f"Normalization factors (total and per-bin) saved to {csv_path}")
-if __name__ == "__main__":
-    main()
+                args.channel,
+                "none",
+                (0, 0)
+            )
+
+        else:
+            y_bins = YVAR_BINS[args.yvar]
+
+            for y_min, y_max in y_bins:
+
+                y_label = f"{str(y_min).replace('.', 'p')}to{str(y_max).replace('.', 'p')}"
+
+                out_name = os.path.join(
+                    args.outdir,
+                    f"leading_jet_pt_vs_{args.yvar}_{args.channel}_{flav}_{y_label}.png"
+                )
+
+                plot_leading_jet_pt(
+                    args.nominal,
+                    args.alt,
+                    out_name,
+                    PT_BINS,
+                    flav,
+                    args.channel,
+                    args.yvar,
+                    (y_min, y_max)
+                )

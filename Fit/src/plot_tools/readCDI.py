@@ -4,6 +4,32 @@ import re
 import math
 import os
 
+def _bin_matches_wp(bin_descriptor: str, wp: str) -> bool:
+    expr = (bin_descriptor or "").replace(" ", "")
+    wp = str(wp)
+
+    if wp == "65":
+        return "FixedCutBEff_65<tagweight" in expr
+
+    if wp == "70":
+        return "FixedCutBEff_70<tagweight<FixedCutBEff_65" in expr
+
+    if wp == "77":
+        return "FixedCutBEff_77<tagweight<FixedCutBEff_70" in expr
+
+    if wp == "85":
+        return "FixedCutBEff_85<tagweight<FixedCutBEff_77" in expr
+
+    if wp == "90":
+        return "FixedCutBEff_90<tagweight<FixedCutBEff_85" in expr
+
+    if wp == "100":
+        return "tagweight<FixedCutBEff_90" in expr
+
+    return False
+
+
+
 
 # Function to calculate sum in quadrature
 def sum_in_quadrature(values):
@@ -29,9 +55,18 @@ def cdi_txt_filename(args, base_dir, flav, WP):
     if args.local_cdi_txt:
         return f"{base_dir}/{flav}_Fixed{WP}.txt"
     else:
-        fail(f"local_cdi_txt is {args.local_cdi_txt} but not fully supported yet")
-        fail("the SF values in your plots will be all 1")
-        comb_cdi_name = comb_CDI_txt_filename(args,flav, WP)
+        comb_cdi_name = comb_CDI_txt_filename(args, flav, WP)
+        # Support direct absolute file paths from settings (preferred for EOS inputs).
+        if os.path.isabs(comb_cdi_name):
+            return comb_cdi_name
+        # Backwards-compatible relative layout under cdi_txt directory.
+        # Many settings already include the flavour folder (e.g. "bjets/..." or
+        # "negative_tags/..."), so avoid accidentally doubling the prefix.
+        comb_cdi_name = (comb_cdi_name or "").lstrip("/")
+        if comb_cdi_name.startswith(("bjets/", "cjets/", "ljets/", "negative_tags/", "taujets/")):
+            return f"{base_dir}/{comb_cdi_name}"
+        if comb_cdi_name.startswith((f"{flav}jets/",)):
+            return f"{base_dir}/{comb_cdi_name}"
         return f"{base_dir}/{flav}jets/{comb_cdi_name}"
     
 
@@ -55,17 +90,21 @@ def CDI_SFs_reader(flav, WP):
 
     # Regular expressions to match the desired patterns
     bin_pattern = re.compile(
-        r"bin\((\d+)<pt<(\d+),[^)]+\)\s*{([^}]*)}"
-    )  # Matches bin with its contents
+        r"bin\((\d+)<pt<(\d+),([^)]+)\)\s*{([^}]*)}"
+    )  # Matches bin with its descriptor and contents
     central_value_pattern = re.compile(
         r"central_value\(\s*([\d.]+)\s*,\s*([\d.]+)%?\s*\)"
     )
     sys_pattern = re.compile(r"sys\([a-zA-Z0-9_]+,([\d.-]+)%\)")
     usys_pattern = re.compile(r"usys\([a-zA-Z0-9_]+,([\d.-]+)%\)")
     if args.local_cdi_txt:
-        base_dir =f"{os.getcwd()}/CDI"
+        base_dir = f"{os.getcwd()}/CDI"
     else:
-        base_dir = f"{os.getcwd()}/{args.cdi_txt}/"
+        cdi_base = (args.cdi_txt or "").strip()
+        if os.path.isabs(cdi_base):
+            base_dir = cdi_base
+        else:
+            base_dir = f"{os.getcwd()}/{cdi_base}"
     cdi_txt_flav_txt = cdi_txt_filename(args, base_dir, flav, WP)
     with open(
         cdi_txt_flav_txt, "r"
@@ -77,7 +116,11 @@ def CDI_SFs_reader(flav, WP):
         for b in bins:
             pt_min = int(b[0])
             pt_max = int(b[1])
-            bin_content = b[2]
+            bin_descriptor = b[2]
+            bin_content = b[3]
+
+            if not _bin_matches_wp(bin_descriptor, WP):
+                continue
 
             # Append pt range to pTcdi
             if pt_min not in pTcdi:
@@ -100,14 +143,13 @@ def CDI_SFs_reader(flav, WP):
                 show_cdi_uncertainty = getattr(args, 'show_cdi_uncertainty', True)
                 
                 if show_cdi_uncertainty:
-                    # Calculate combined stat+syst uncertainty
-                    total_percentages = [central_percent] + [
-                        central_value * p / 100 for p in sys_percentages + usys_percentages
-                    ]
-                    effSFCDI_val = sum_in_quadrature(total_percentages)
+                    # Calculate combined stat+syst uncertainty in absolute units
+                    stat_abs = central_value * central_percent / 100.0
+                    syst_abs = [central_value * p / 100.0 for p in sys_percentages + usys_percentages]
+                    effSFCDI_val = sum_in_quadrature([stat_abs] + syst_abs)
                 else:
-                    # Only statistical uncertainty
-                    effSFCDI_val = central_value * central_percent / 100
+                    # Only statistical uncertainty (absolute)
+                    effSFCDI_val = central_value * central_percent / 100.0
                 
                 effSFCDI.append(effSFCDI_val)
 

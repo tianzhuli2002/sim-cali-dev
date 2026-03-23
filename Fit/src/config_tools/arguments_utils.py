@@ -70,6 +70,33 @@ def args_from_config(args, parser):
         "fix_SFbc_to_truth", fallback=False
     )
     
+    # Optional: fix b/c SFs to CDI values instead of truth (takes precedence over fix_SFbc_to_truth)
+    args.fix_SFbc_to_cdi = config["special"].getboolean(
+        "fix_SFbc_to_cdi", fallback=False
+    )
+    # Optional: force b/c SFs to 1.0 (Constant). Useful for mapping-only tests.
+    args.fix_SFbc_to_one = config["special"].getboolean(
+        "fix_SFbc_to_one", fallback=False
+    )
+    
+    # Optional: fix global normalization so total MC yield matches data
+    args.fix_global_norm_to_truth = config["special"].getboolean(
+        "fix_global_norm_to_truth", fallback=False
+    )
+
+    # Optional: choose which Z+jets generator contributes to MC yield in
+    # fix_global_norm_to_truth. Allowed: nominal, madgraph, both.
+    raw_global_norm_zsrc = config["special"].get(
+        "global_norm_zjets_source", fallback="nominal"
+    ).strip().lower()
+    if raw_global_norm_zsrc not in {"nominal", "madgraph", "both"}:
+        print(
+            "WARNING: invalid special.global_norm_zjets_source="
+            f"'{raw_global_norm_zsrc}', using 'nominal'"
+        )
+        raw_global_norm_zsrc = "nominal"
+    args.global_norm_zjets_source = raw_global_norm_zsrc
+    
     # L2T (Loose-to-Tight) extrapolation constraint for 65-0% light-jet SF (pT-binned only)
     args.apply_l2t_constraint = config["special"].getboolean("apply_l2t_constraint", fallback=False)
     args.l2t_unc_l = float(config["special"].get("l2t_unc_l", fallback="0.07"))
@@ -89,6 +116,85 @@ def args_from_config(args, parser):
     # Optional: use SFl(70-65) central values for SFl(65-0) in post-fit plotting
     args.use_sfl65_from_7065 = config["special"].getboolean(
         "use_sfl65_from_7065", fallback=False
+    )
+
+    # Optional: include the global normalization parameter in the POI list
+    args.include_global_norm_poi = config["special"].getboolean(
+        "include_global_norm_poi", fallback=False
+    )
+
+    # Optional: control whether to generate the LH scan line in the Fit block
+    # If false, the generator will comment out the doLHscan line in the config.
+    args.do_lhscan = config["special"].getboolean("do_lhscan", fallback=True)
+
+    # Optional: convert fitted SFs (Sherpa-referenced) to MG+Py8-referenced SFs
+    # using: SF_MGPy8 = SF_fit × (ε_Sherpa / ε_MGPy8)
+    # Requires Zll_Z_jets_MadGraph to be resolvable from input_dir.
+    args.convert_sf_to_mgpy8 = config["special"].getboolean(
+        "convert_sf_to_mgpy8", fallback=False
+    )
+
+    # Optional: build fixed NormFactor blocks that rescale Sherpa Z+jets
+    # templates to MG+Py8 yields before the fit, so extracted SFs are defined
+    # as SF = ε_data / ε_MG.  Requires Zll_Z_jets_MadGraph in input_dir.
+    args.map_sherpa_to_mgpy8 = config["special"].getboolean(
+        "map_sherpa_to_mgpy8", fallback=False
+    )
+
+    # Optional: collapse Sherpa->MG mapping to a single factor per flavour/pT
+    # bin and apply it to all WP pass/fail samples in that bin. This disables
+    # the separate Map_pass/Map_fail blocks and keeps only one mapping factor
+    # per flavour and pT bin.
+    args.map_sherpa_to_mgpy8_single_factor = config["special"].getboolean(
+        "map_sherpa_to_mgpy8_single_factor", fallback=False
+    )
+
+    # Optional: build an exact region-by-region Sherpa->MG mapping, i.e. one
+    # fixed factor for every pass-WP region and one for the fail region in each
+    # pT bin. This guarantees region-by-region closure when the emitted factors
+    # are applied to the corresponding samples.
+    args.map_sherpa_to_mgpy8_exact_region_factors = config["special"].getboolean(
+        "map_sherpa_to_mgpy8_exact_region_factors", fallback=False
+    )
+
+    # Optional: limit Sherpa->MG mapping to light jets only
+    args.map_sherpa_to_mgpy8_light_only = config["special"].getboolean(
+        "map_sherpa_to_mgpy8_light_only", fallback=False
+    )
+
+    # Optional: when true, compute mapping factors from efficiencies
+    # k_pass = eps_MG / eps_Sherpa and k_fail = (1-eps_MG)/(1-eps_Sherpa)
+    # instead of using raw yield ratios. Requires MadGraph samples available.
+    args.map_sherpa_to_mgpy8_efficiency = config["special"].getboolean(
+        "map_sherpa_to_mgpy8_efficiency", fallback=False
+    )
+
+    # Optional: when true, do not apply any MG-derived yield scaling for
+    # b and c flavours when building the Sherpa->MG mapping targets.
+    # Useful for tests where MG yields for heavy flavours should be left
+    # unmodified while light jets may still be mapped/scaled.
+    args.map_sherpa_to_mgpy8_no_scale_bc = config["special"].getboolean(
+        "map_sherpa_to_mgpy8_no_scale_bc", fallback=False
+    )
+
+    # Optional: when true, build mapping targets as MG yields with CDI pass-SF
+    # applied for heavy flavours (b/c), while keeping light flavour target as MG.
+    args.map_target_apply_cdi_bc = config["special"].getboolean(
+        "map_target_apply_cdi_bc", fallback=False
+    )
+
+    # Optional: alternate input directory used only for computing mapping targets
+    # (e.g. scaled MG/CDI source), while templates remain from args.input_dir.
+    args.map_input_dir = config["special"].get(
+        "map_input_dir", fallback=""
+    ).strip()
+
+    # Optional: use Sherpa Z+jets templates for source shapes while computing
+    # mapping targets from scaled (MadGraph + Zll backgrounds) yields.
+    # This changes only mapping-target construction and keeps default behavior
+    # unchanged when disabled.
+    args.use_sherpa_shapes_mg_yields = config["special"].getboolean(
+        "use_sherpa_shapes_mg_yields", fallback=False
     )
 
     # Optional: merge c and light flavour normalization factors into a single norm
@@ -136,6 +242,12 @@ def args_from_config(args, parser):
         "float_flavour_norms", fallback=False
     )
 
+    # Backwards-compatible alias used in existing settings files.
+    if config.has_option("special", "float_per_flavour_norm"):
+        args.float_flavour_norms = config["special"].getboolean(
+            "float_per_flavour_norm", fallback=args.float_flavour_norms
+        )
+
     # Optional: explicit list of flavours to float (comma-separated, e.g. "b,c")
     # If provided and non-empty, this takes precedence over the boolean
     # `float_flavour_norms` flag.
@@ -151,6 +263,53 @@ def args_from_config(args, parser):
     # Optional: add global per-flavor norms on top of per-WP norms
     args.apply_global_flavor_norm = config["special"].getboolean(
         "apply_global_flavor_norm", fallback=False
+    )
+
+    # Optional: generate only global FlavFrac_* factors (plus Norm.) and skip
+    # legacy global Norm_b/c/l (or Norm_b/Norm_cl) blocks.
+    args.flavfrac_only_global = config["special"].getboolean(
+        "flavfrac_only_global", fallback=False
+    )
+
+    # Optional: replace per-flavor NormFactor model with a global Normalisation
+    # plus unitary flavour fractions (FlavFrac_b, FlavFrac_c, FlavFrac_l=1-b-c).
+    args.use_flavour_fraction_model = config["special"].getboolean(
+        "use_flavour_fraction_model", fallback=False
+    )
+
+    # Optional: emit flavour fractions per pT bin (instead of a single global
+    # FlavFrac_b/FlavFrac_c pair). When true, the generator will create
+    # FlavFrac_b_<lo>_<hi>, FlavFrac_c_<lo>_<hi> and derived FlavFrac_l_<lo>_<hi>
+    # for each configured pT range.
+    args.per_flavor_flavfrac_ptbins = config["special"].getboolean(
+        "per_flavor_flavfrac_ptbins", fallback=False
+    )
+
+    # Optional: generate an extra config variant where per-flavour pT-binned
+    # normalization factors are used in the POI header. When true, an
+    # additional config will be written to <config_dir>_perflavptbins.
+    args.emit_per_flav_ptbins_variant = config["special"].getboolean(
+        "emit_per_flav_ptbins_variant", fallback=False
+    )
+
+    # Optional: when true and per_flavor_flavfrac_ptbins=True, the generator
+    # will set per-bin FlavFrac_b_<lo>_<hi> and FlavFrac_c_<lo>_<hi> to their
+    # truth nominal fractions and mark them as Constant: TRUE.
+    args.fix_flavfrac_to_truth_ptbins = config["special"].getboolean(
+        "fix_flavfrac_to_truth_ptbins", fallback=False
+    )
+
+    # Optional: if true, use simpler sample name patterns for FlavFrac entries
+    # (e.g. `Zll_b_jets*` instead of `Zll_Zjets_b_jets*, Zll_bkg_b_jets*`). This
+    # is useful for configs where samples are not split into Zjets/bkg trees.
+    args.flavfrac_samples_simple = config["special"].getboolean(
+        "flavfrac_samples_simple", fallback=False
+    )
+
+    # Optional: sigma for soft Gaussian prior on FlavFrac_b+FlavFrac_c (used when
+    # use_flavour_fraction_model=True). Set to 0 to disable.
+    args.flavfrac_sum_sigma = config["special"].getfloat(
+        "flavfrac_sum_sigma", fallback=0.05
     )
     
     # Legacy: precomputed global normalization factor value (use if auto-compute is disabled)
@@ -172,6 +331,15 @@ def args_from_config(args, parser):
     # 6. Optional plot flavor filtering (for single-flavor plots)
     args.plot_flavor = config["special"].get("plot_flavor", fallback="all").strip()
     args.show_cdi_uncertainty = config["special"].getboolean("show_cdi_uncertainty", fallback=True)
+
+    # Optional: compare fitted SFs to an external reference CDI/text file
+    args.compare_external_sf = config["special"].getboolean(
+        "compare_external_sf", fallback=False
+    )
+    args.external_sf_file = config["special"].get("external_sf_file", fallback="").strip()
+    args.external_sf_label = config["special"].get(
+        "external_sf_label", fallback="External reference"
+    ).strip()
 
     return args
 

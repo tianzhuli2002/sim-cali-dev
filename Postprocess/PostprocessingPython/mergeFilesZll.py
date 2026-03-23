@@ -23,7 +23,7 @@ def ERROR(text):
     return bcolors.FAIL+text+bcolors.ENDC
 
 # Paths/config 
-OUTPUT_DIR = "/data/leet/FFTutorial/output_histograms_calibration_21_2"  #also contains input files
+OUTPUT_DIR = "/data/leet/FFTutorial/output_histograms_calibration_cdi_20_3"  #also contains input files
 HOME_DIR   = "/home/leet" #chicago no longer wants condor jobs in /data
 JOBS_DIR   = os.path.join(HOME_DIR, "hadd_jobs") #directory containing the bash scripts and submit files
 LOGS_DIR   = os.path.join(JOBS_DIR, "logs")
@@ -59,6 +59,7 @@ SamplesDict = {
     "Zll_diboson": [
         "diboson_hadW",
         "diboson_hadZ",
+        "diboson_lep"
     ],
 
     "Zll_ttbar_dilep": [
