@@ -5,6 +5,7 @@ import itertools
 import re
 import os
 import copy
+from typing import Optional
 
 
 # CDI value cache to avoid repeated file reads
@@ -770,7 +771,7 @@ def _per_flavor_total_yield_ratio(args, flavour: str, bin_lo: int, bin_hi: int) 
     return ratio
 
 
-def _per_flavor_nominal_yield(args, flavour: str, bin_lo: int, bin_hi: int, wp: str | None = None) -> float:
+def _per_flavor_nominal_yield(args, flavour: str, bin_lo: int, bin_hi: int, wp: Optional[str] = None) -> float:
     """Return the nominal (baseline) total yield for a flavour in a pT range.
 
     If `wp` is provided, sum pass+fail histograms for that WP; otherwise use the
@@ -1479,6 +1480,14 @@ def _build_mapping_normfa_blocks(args):
                     )
                 # Fail region: include both naming variants as well
                 samples.append(f"Zll_Zjets_{flav_nm}_jets_fail_{bin_lo}_{bin_hi}")
+                # When using Sherpa shapes + MG yields, also apply mapping to Zll_bkg
+                if use_sherpa_shapes_mg_yields:
+                    for wp in wps:
+                        wp_label = str(wp)
+                        samples.append(
+                            f"Zll_bkg_{flav_nm}_jets_pass_pcbt{wp_label}_{bin_lo}_{bin_hi}"
+                        )
+                    samples.append(f"Zll_bkg_{flav_nm}_jets_fail_{bin_lo}_{bin_hi}")
                 # Deduplicate while preserving order
                 seen = set()
                 samples_final = []
@@ -1508,26 +1517,34 @@ def _build_mapping_normfa_blocks(args):
                     source_yield = float(n_pass_sh.get(wp_label, 0.0))
                     target_yield = float(n_pass_target.get(wp_label, 0.0))
                     k_region = (target_yield / source_yield) if source_yield > 0 else 1.0
+                    pass_samples = f"Zll_Zjets_{flav_nm}_jets_pass_pcbt{wp_label}_{bin_lo}_{bin_hi}"
+                    # When using Sherpa shapes + MG yields, also apply to Zll_bkg
+                    if use_sherpa_shapes_mg_yields:
+                        pass_samples += f", Zll_bkg_{flav_nm}_jets_pass_pcbt{wp_label}_{bin_lo}_{bin_hi}"
                     region_block = {
                         "NormFactor": f"Map_region_pass_{flav_nm}_pcbt{wp_label}_{bin_lo}_{bin_hi}",
                         "Nominal":    f"{k_region:.18g}",
                         "Min":        f"{k_region:.18g}",
                         "Max":        f"{k_region:.18g}",
                         "Constant":   "TRUE",
-                        "Samples":    f"Zll_Zjets_{flav_nm}_jets_pass_pcbt{wp_label}_{bin_lo}_{bin_hi}",
+                        "Samples":    pass_samples,
                     }
                     normfa_list.append(region_block)
 
                 source_fail = float(n_fail_sh)
                 target_fail = float(n_fail_target)
                 k_fail_region = (target_fail / source_fail) if source_fail > 0 else 1.0
+                fail_samples = f"Zll_Zjets_{flav_nm}_jets_fail_{bin_lo}_{bin_hi}"
+                # When using Sherpa shapes + MG yields, also apply to Zll_bkg
+                if use_sherpa_shapes_mg_yields:
+                    fail_samples += f", Zll_bkg_{flav_nm}_jets_fail_{bin_lo}_{bin_hi}"
                 fail_region_block = {
                     "NormFactor": f"Map_region_fail_{flav_nm}_{bin_lo}_{bin_hi}",
                     "Nominal":    f"{k_fail_region:.18g}",
                     "Min":        f"{k_fail_region:.18g}",
                     "Max":        f"{k_fail_region:.18g}",
                     "Constant":   "TRUE",
-                    "Samples":    f"Zll_Zjets_{flav_nm}_jets_fail_{bin_lo}_{bin_hi}",
+                    "Samples":    fail_samples,
                 }
                 normfa_list.append(fail_region_block)
                 continue
@@ -1544,6 +1561,10 @@ def _build_mapping_normfa_blocks(args):
                     wp_label = str(wp)
                     pass_sample = f"Zll_Zjets_{flav_nm}_jets_pass_pcbt{wp_label}_{bin_lo}_{bin_hi}"
                     fail_sample = f"Zll_Zjets_{flav_nm}_jets_fail_{bin_lo}_{bin_hi}"
+                    # When using Sherpa shapes + MG yields, also include Zll_bkg samples
+                    if use_sherpa_shapes_mg_yields:
+                        pass_sample += f", Zll_bkg_{flav_nm}_jets_pass_pcbt{wp_label}_{bin_lo}_{bin_hi}"
+                        fail_sample += f", Zll_bkg_{flav_nm}_jets_fail_{bin_lo}_{bin_hi}"
                     samples = pass_sample
                     if wp == fail_wp:
                         samples = f"{pass_sample}, {fail_sample}"
@@ -1690,13 +1711,17 @@ def _build_mapping_normfa_blocks(args):
                     k_pass_list = [1.0 for _ in wps]
                     k_fail = 1.0
 
+                fail_samples = f"Zll_Zjets_{flav_nm}_jets_fail_{bin_lo}_{bin_hi}"
+                # When using Sherpa shapes + MG yields, also apply to Zll_bkg
+                if use_sherpa_shapes_mg_yields:
+                    fail_samples += f", Zll_bkg_{flav_nm}_jets_fail_{bin_lo}_{bin_hi}"
                 fail_block = {
                     "NormFactor": f"Map_fail_{mode_tag}_{flav_nm}_{bin_lo}_{bin_hi}",
                     "Nominal":    f"{k_fail:.18g}",
                     "Min":        f"{k_fail:.18g}",
                     "Max":        f"{k_fail:.18g}",
                     "Constant":   "TRUE",
-                    "Samples":    f"Zll_Zjets_{flav_nm}_jets_fail_{bin_lo}_{bin_hi}",
+                    "Samples":    fail_samples,
                 }
                 normfa_list.append(fail_block)
 
@@ -1708,6 +1733,9 @@ def _build_mapping_normfa_blocks(args):
 
                     normfa_name = f"Map_pass_{mode_tag}_{flav_nm}_pcbt{wp_label}_{bin_lo}_{bin_hi}"
                     sample_pattern = f"Zll_Zjets_{flav_nm}_jets_pass_pcbt{wp_label}_{bin_lo}_{bin_hi}"
+                    # When using Sherpa shapes + MG yields, also include Zll_bkg samples
+                    if use_sherpa_shapes_mg_yields:
+                        sample_pattern += f", Zll_bkg_{flav_nm}_jets_pass_pcbt{wp_label}_{bin_lo}_{bin_hi}"
 
                     if normfa_name in created:
                         created[normfa_name]["Samples"] = _merge_samples_value(
