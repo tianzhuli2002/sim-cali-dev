@@ -228,13 +228,13 @@ NormFactorBlock:
     Samples: [Zll_Zjets_c_jets_fail, Zll_bkg_c_jets_fail]
 
   - NormFactor: "SFl"
-    Nominal: 3.0
+    Nominal: 1.0
     Min: 0.5
     Max: 5.0
     Samples: [Zll_Zjets_light_jets_pass, Zll_bkg_light_jets_pass]
 
   - NormFactor: "AntiSFl"
-    Nominal: 1
+    Nominal: 1.0
     Min: 0.5
     Max: 5.0
     Expression: "(1-{EFFMCL}*SFl)/(1-{EFFMCL}):SFl"

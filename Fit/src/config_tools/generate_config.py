@@ -7,6 +7,27 @@ import yaml
 import copy
 
 
+def _canonicalize_unified_zll_samples(samples_value):
+    """Collapse split Zll sample naming to unified flavour sample names.
+
+    Converts `Zll_Zjets_*` and `Zll_bkg_*` tokens to `Zll_*` and removes
+    duplicates while preserving order.
+    """
+    if not isinstance(samples_value, str):
+        return samples_value
+
+    tokens = [tok.strip() for tok in samples_value.split(",") if tok.strip()]
+    unified = []
+    seen = set()
+    for tok in tokens:
+        mapped = tok.replace("Zll_Zjets_", "Zll_").replace("Zll_bkg_", "Zll_")
+        if mapped in seen:
+            continue
+        seen.add(mapped)
+        unified.append(mapped)
+    return ", ".join(unified)
+
+
 def main():
     parser = arguments_utils.parser_arguments()
     args = parser.parse_args()
@@ -61,17 +82,39 @@ def build_config_PCBT(dict_template, args):
     sample_block_list = line_filler.fill_sample_block(
         dict_template["SamplesBlock"], args
     )
+    # Keep truth computations aligned with emitted HistoFiles by exposing the
+    # generated sample block list to line_filler helpers.
+    args._generated_sample_blocks = sample_block_list
     if getattr(args, "use_sherpa_shapes_mg_yields", False):
         info(
             "Mode enabled: use_sherpa_shapes_mg_yields=True "
             "(source shapes: Sherpa, mapping targets: scaled MG+Zll backgrounds)"
         )
+    if getattr(args, "map_exact_region_use_total_source", False):
+        info(
+            "Mode enabled: map_exact_region_use_total_source=True "
+            "(exact-region denominator uses unscaled Sherpa+Zll background totals)"
+        )
+    if getattr(args, "use_unitary_norm_model", False):
+        info(
+            "Mode enabled: use_unitary_norm_model=True "
+            "(global floating Norm_b/Norm_c, derived Norm_l via unitarity, global Norm.)"
+        )
     normfa_block_list = line_filler.fill_normfa_block_pcbt(
         dict_template["NormFactorBlock"], args
     )
-    # Ensure global per-flavour Norm_* blocks exist so POIs like Norm_b
-    # / Norm_c / Norm_l are always backed by a NormFactor block.
-    if not getattr(args, 'noGlobalNorm', False):
+    # Ensure global per-flavour Norm_* blocks exist only for modes that
+    # actually use global per-flavour norms (unitary model, explicit
+    # per_flavor_norm mode, or explicit global flavour-norm request).
+    need_global_flavour_norms = (
+        getattr(args, "use_unitary_norm_model", False)
+        or (
+            getattr(args, "per_flavor_norm", False)
+            and not getattr(args, "per_flavor_norm_ptbins", False)
+        )
+        or getattr(args, "apply_global_flavor_norm", False)
+    )
+    if not getattr(args, 'noGlobalNorm', False) and need_global_flavour_norms:
         # determine flavour list
         if getattr(args, 'merge_cl_norms', False):
             globals_expected = ["Norm_b", "Norm_cl"]
@@ -92,7 +135,7 @@ def build_config_PCBT(dict_template, args):
                     flav = name.replace('Norm_', '')
                     nominal = line_filler._per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi)
                 flav_pattern = 'light' if name.endswith('l') else ('cl' if name == 'Norm_cl' else name.replace('Norm_', '').replace('Norm', ''))
-                samples = f"Zll_Zjets_{flav_pattern}_jets*, Zll_bkg_{flav_pattern}_jets*"
+                samples = f"Zll_{flav_pattern}_jets*"
                 block = {
                     'NormFactor': name,
                     'Min': 0.8,
@@ -123,7 +166,7 @@ def build_config_PCBT(dict_template, args):
                         is_constant = False
                     nominal = _per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi) if is_constant else 1.0
                     flav_pattern = 'light' if flav == 'l' else flav
-                    samples = f"Zll_Zjets_{flav_pattern}_jets*_{bin_lo}_{bin_hi}, Zll_bkg_{flav_pattern}_jets*_{bin_lo}_{bin_hi}"
+                    samples = f"Zll_{flav_pattern}_jets*_{bin_lo}_{bin_hi}"
                     block = {
                         'NormFactor': name,
                         'Min': 0.8,
@@ -184,6 +227,7 @@ def build_config(dict_template, args, wp):
     sample_block_list = line_filler.fill_sample_block(
         dict_template["SamplesBlock"], args, wp
     )
+    args._generated_sample_blocks = sample_block_list
     # PCBT-only: use the PCBt-specific norm factor builder for all modes
     normfa_block_list = line_filler.fill_normfa_block_pcbt(
         dict_template["NormFactorBlock"], args
@@ -208,7 +252,7 @@ def build_config(dict_template, args, wp):
                         is_constant = False
                     nominal = _per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi) if is_constant else 1.0
                     flav_pattern = 'light' if flav == 'l' else flav
-                    samples = f"Zll_Zjets_{flav_pattern}_jets*_{bin_lo}_{bin_hi}, Zll_bkg_{flav_pattern}_jets*_{bin_lo}_{bin_hi}"
+                    samples = f"Zll_{flav_pattern}_jets*_{bin_lo}_{bin_hi}"
                     block = {
                         'NormFactor': name,
                         'Min': 0.8,
@@ -245,8 +289,14 @@ def write_out_config(
     for reg in region_block_list:
         write_block(out_file_name, reg, "Region")
     for samp in sample_block_list:
+        if "Sample" in samp:
+            samp["Sample"] = samp["Sample"].replace("Zll_Zjets_", "Zll_").replace("Zll_bkg_", "Zll_")
+        if "Samples" in samp:
+            samp["Samples"] = _canonicalize_unified_zll_samples(samp["Samples"])
         write_block(out_file_name, samp, "Sample")
     for nf in normfa_block_list:
+        if "Samples" in nf:
+            nf["Samples"] = _canonicalize_unified_zll_samples(nf["Samples"])
         write_block(out_file_name, nf, "NormFactor")
 
 

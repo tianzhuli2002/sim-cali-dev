@@ -157,6 +157,21 @@ def args_from_config(args, parser):
         "map_sherpa_to_mgpy8_exact_region_factors", fallback=False
     )
 
+    # Optional: in exact-region mapping mode, compute each region denominator
+    # from the full unscaled source total (Sherpa Z+jets + Zll backgrounds)
+    # instead of Sherpa-only source yields.
+    args.map_exact_region_use_total_source = config["special"].getboolean(
+        "map_exact_region_use_total_source", fallback=False
+    )
+
+    # Optional: build AntiSF coefficients from mapped-target yields/efficiencies
+    # instead of pre-mapping source efficiencies. This is useful when Sherpa
+    # templates are remapped to MG(+bkg) targets and AntiSF should remain
+    # consistent with the effective model used in the fit.
+    args.use_mapped_efficiency_for_antisf = config["special"].getboolean(
+        "use_mapped_efficiency_for_antisf", fallback=False
+    )
+
     # Optional: limit Sherpa->MG mapping to light jets only
     args.map_sherpa_to_mgpy8_light_only = config["special"].getboolean(
         "map_sherpa_to_mgpy8_light_only", fallback=False
@@ -275,6 +290,21 @@ def args_from_config(args, parser):
     # plus unitary flavour fractions (FlavFrac_b, FlavFrac_c, FlavFrac_l=1-b-c).
     args.use_flavour_fraction_model = config["special"].getboolean(
         "use_flavour_fraction_model", fallback=False
+    )
+
+    # Optional: use global unitary Norm_* model with existing global Norm.
+    # This emits floating Norm_b/Norm_c and derived Norm_l via expression,
+    # while keeping the legacy global Norm. as total-yield parameter.
+    args.use_unitary_norm_model = config["special"].getboolean(
+        "use_unitary_norm_model", fallback=False
+    )
+
+    # Optional safety controls for the unitary Norm_* model.
+    args.unitary_min_fl = config["special"].getfloat(
+        "unitary_min_fl", fallback=1e-6
+    )
+    args.unitary_warn_on_unphysical = config["special"].getboolean(
+        "unitary_warn_on_unphysical", fallback=True
     )
 
     # Optional: emit flavour fractions per pT bin (instead of a single global

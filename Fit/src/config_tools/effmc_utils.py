@@ -3,6 +3,16 @@ import ctypes
 import config_tools.samples_utils as samples_utils
 
 
+def _pt_bin_indices_half_open(hist, bin_lo: int, bin_hi: int):
+    """Return ROOT bin indices implementing [bin_lo, bin_hi) on a pT axis."""
+    nbins = int(hist.GetNbinsX())
+    lo_idx = int(hist.FindBin(bin_lo))
+    hi_idx = int(hist.FindBin(bin_hi)) - 1
+    lo_idx = max(1, min(lo_idx, nbins))
+    hi_idx = max(0, min(hi_idx, nbins))
+    return lo_idx, hi_idx
+
+
 def _get_pass_fail_histos_ptsplits_zll(in_file, wp: str, flavour: str, bin_lo: int, bin_hi: int):
     """Return Zll pass/fail templates for a specific pT bin from pTSplits outputs.
 
@@ -62,12 +72,10 @@ def get_mc_eff_pt(flavour, which_jet, args, wp, bin_lo, bin_hi):
         tot_hist = pass_hist.Clone()
         tot_hist.Add(fail_hist)
 
-        pass_events += pass_hist.Integral(
-            pass_hist.FindBin(bin_lo), pass_hist.FindBin(bin_hi)
-        )
-        total_events += tot_hist.Integral(
-            tot_hist.FindBin(bin_lo), tot_hist.FindBin(bin_hi)
-        )
+        lo_idx, hi_idx = _pt_bin_indices_half_open(pass_hist, int(bin_lo), int(bin_hi))
+        if hi_idx >= lo_idx:
+            pass_events += pass_hist.Integral(lo_idx, hi_idx)
+            total_events += tot_hist.Integral(lo_idx, hi_idx)
     return f"{pass_events / total_events :.4f}"
 
 
@@ -245,16 +253,15 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
 
         if use_ptsplits:
             # Here the histogram x-axis is SV mass, not pT. Integrate over all bins.
-            pass_events += pass_hist.IntegralAndError(1, pass_hist.GetNbinsX(), errP)
-            total_events += tot_hist.IntegralAndError(1, tot_hist.GetNbinsX(), errT)
+            pass_events += pass_hist.IntegralAndError(0, pass_hist.GetNbinsX(), errP)
+            total_events += tot_hist.IntegralAndError(0, tot_hist.GetNbinsX(), errT)
         else:
-            pass_events += pass_hist.IntegralAndError(
-                pass_hist.FindBin(bin_lo), pass_hist.FindBin(bin_hi), errP
+            lo_idx, hi_idx = _pt_bin_indices_half_open(
+                pass_hist, int(bin_lo), int(bin_hi)
             )
-
-            total_events += tot_hist.IntegralAndError(
-                tot_hist.FindBin(bin_lo), tot_hist.FindBin(bin_hi), errT
-            )
+            if hi_idx >= lo_idx:
+                pass_events += pass_hist.IntegralAndError(lo_idx, hi_idx, errP)
+                total_events += tot_hist.IntegralAndError(lo_idx, hi_idx, errT)
 
         var_pass += errP.value**2
         var_tot += errT.value**2
@@ -314,8 +321,8 @@ def get_mc_pass_fail_yields_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="
             pass_hist, fail_hist = _get_pass_fail_histos_ptsplits_zll(
                 mc_file, wp, flavour, int(bin_lo), int(bin_hi)
             )
-            pass_events += pass_hist.IntegralAndError(1, pass_hist.GetNbinsX(), errP)
-            fail_events += fail_hist.IntegralAndError(1, fail_hist.GetNbinsX(), errF)
+            pass_events += pass_hist.IntegralAndError(0, pass_hist.GetNbinsX(), errP)
+            fail_events += fail_hist.IntegralAndError(0, fail_hist.GetNbinsX(), errF)
         except Exception as exc:
             print(f"WARNING get_mc_pass_fail_yields_pt_sim: {sample_name} WP={wp} pT=[{bin_lo},{bin_hi}]: {exc}")
         finally:
