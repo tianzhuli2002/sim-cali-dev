@@ -213,10 +213,11 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False, nominal_fit_name=None
 
     PCBT_WPs = {90: "90-85", 85: "85-77", 77: "77-70", 70: "70-65", 65: "65-0"}
     gn2_label = f"Run3 166/fb, GN2v01 {PCBT_WPs[WP]}%"
-    #gn2_label = f"Run2 140/fb, GN2v01 {PCBT_WPs[WP]}%, {args.reco_alg}"
+        #gn2_label = f"Run2 140/fb, GN2v01 {PCBT_WPs[WP]}%, {args.reco_alg}"
     if doAntiSFPlot:
-        gn2_label = f"Run3 166/fb, GN2v01 {PCBT_WPs[WP]}%"
-        #gn2_label = f"Run2 140/fb, GN2v01 100-90%, {args.reco_alg}"
+        gn2_label = f"Run3 166/fb, GN2v01 100-90%"
+        #gn2_label = f"Run3 166/fb, GN2v01 {PCBT_WPs[WP]}%"
+        #gn2_label = f"Run2 140/fb, GN2v01 {PCBT_WPs[WP]}%, {args.reco_alg}"
 
     axs[0].set_title(gn2_label, fontsize=12)
 

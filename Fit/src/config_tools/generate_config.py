@@ -103,16 +103,12 @@ def build_config_PCBT(dict_template, args):
     normfa_block_list = line_filler.fill_normfa_block_pcbt(
         dict_template["NormFactorBlock"], args
     )
-    # Ensure global per-flavour Norm_* blocks exist only for modes that
-    # actually use global per-flavour norms (unitary model, explicit
-    # per_flavor_norm mode, or explicit global flavour-norm request).
+    # Ensure global per-flavour Norm_* blocks exist only when global
+    # flavour normalization is requested by the selected mode/flags.
     need_global_flavour_norms = (
-        getattr(args, "use_unitary_norm_model", False)
-        or (
-            getattr(args, "per_flavor_norm", False)
-            and not getattr(args, "per_flavor_norm_ptbins", False)
-        )
-        or getattr(args, "apply_global_flavor_norm", False)
+        getattr(args, 'per_flavor_norm', False)
+        or getattr(args, 'apply_global_flavor_norm', False)
+        or getattr(args, 'use_unitary_norm_model', False)
     )
     if not getattr(args, 'noGlobalNorm', False) and need_global_flavour_norms:
         # determine flavour list
@@ -135,7 +131,11 @@ def build_config_PCBT(dict_template, args):
                     flav = name.replace('Norm_', '')
                     nominal = line_filler._per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi)
                 flav_pattern = 'light' if name.endswith('l') else ('cl' if name == 'Norm_cl' else name.replace('Norm_', '').replace('Norm', ''))
+<<<<<<< Updated upstream
                 samples = f"Zll_{flav_pattern}_jets*"
+=======
+                samples = line_filler._zll_sample_pattern(args, flav_pattern)
+>>>>>>> Stashed changes
                 block = {
                     'NormFactor': name,
                     'Min': 0.8,
@@ -166,7 +166,11 @@ def build_config_PCBT(dict_template, args):
                         is_constant = False
                     nominal = _per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi) if is_constant else 1.0
                     flav_pattern = 'light' if flav == 'l' else flav
+<<<<<<< Updated upstream
                     samples = f"Zll_{flav_pattern}_jets*_{bin_lo}_{bin_hi}"
+=======
+                    samples = line_filler._zll_sample_pattern(args, flav_pattern, bin_lo, bin_hi)
+>>>>>>> Stashed changes
                     block = {
                         'NormFactor': name,
                         'Min': 0.8,
@@ -252,7 +256,11 @@ def build_config(dict_template, args, wp):
                         is_constant = False
                     nominal = _per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi) if is_constant else 1.0
                     flav_pattern = 'light' if flav == 'l' else flav
+<<<<<<< Updated upstream
                     samples = f"Zll_{flav_pattern}_jets*_{bin_lo}_{bin_hi}"
+=======
+                    samples = line_filler._zll_sample_pattern(args, flav_pattern, bin_lo, bin_hi)
+>>>>>>> Stashed changes
                     block = {
                         'NormFactor': name,
                         'Min': 0.8,

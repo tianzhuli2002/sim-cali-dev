@@ -12,6 +12,24 @@ from typing import Optional
 _CDI_SF_CACHE = {}
 
 
+def _zll_sample_pattern(args, flav_pattern: str, bin_lo: Optional[int] = None, bin_hi: Optional[int] = None) -> str:
+    """Return the configured Zll sample pattern for a flavor.
+
+    Legacy mode keeps split names (Zll_Zjets_* + Zll_bkg_*).
+    Unified mode emits single namespace names (Zll_*).
+    """
+
+    unified = getattr(args, "zjets_only_unified_mode", False)
+    if bin_lo is None or bin_hi is None:
+        if unified:
+            return f"Zll_{flav_pattern}_jets*"
+        return f"Zll_Zjets_{flav_pattern}_jets*, Zll_bkg_{flav_pattern}_jets*"
+
+    if unified:
+        return f"Zll_{flav_pattern}_jets*_{bin_lo}_{bin_hi}"
+    return f"Zll_Zjets_{flav_pattern}_jets*_{bin_lo}_{bin_hi}, Zll_bkg_{flav_pattern}_jets*_{bin_lo}_{bin_hi}"
+
+
 def _get_cdi_sf_value(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> float:
     """Get CDI SF value for a specific flavor, WP, and pT bin.
     
@@ -2018,7 +2036,7 @@ def _build_mapping_normfa_blocks(args):
 
                 nominal = _per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi) if is_constant else 1.0
                 flav_pattern = 'light' if flav == 'l' else flav
-                samples = f"Zll_Zjets_{flav_pattern}_jets*_{bin_lo}_{bin_hi}, Zll_bkg_{flav_pattern}_jets*_{bin_lo}_{bin_hi}"
+                samples = _zll_sample_pattern(args, flav_pattern, bin_lo, bin_hi)
                 block = {
                     "NormFactor": name,
                     "Min": 0.8,
@@ -2557,10 +2575,7 @@ def fill_normfa_block_pcbt(dict_list, args):
                         "Min": 0.8,
                         "Max": 1.5,
                         "Nominal": nominal_val,
-                        "Samples": (
-                            f"Zll_Zjets_{flav_pattern}_jets*_{bin_lo}_{bin_hi}, "
-                            f"Zll_bkg_{flav_pattern}_jets*_{bin_lo}_{bin_hi}"
-                        ),
+                          "Samples": _zll_sample_pattern(args, flav_pattern, bin_lo, bin_hi),
                     }
                     if is_constant:
                         flavor_norm["Constant"] = True

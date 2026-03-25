@@ -113,6 +113,13 @@ def args_from_config(args, parser):
         "truth_zjets_only", fallback=False
     )
 
+    # Optional: unify split Zll sample naming in generated configs.
+    # False (default): keep legacy split sample names (Zll_Zjets_* + Zll_bkg_*).
+    # True: emit unified names (Zll_*).
+    args.zjets_only_unified_mode = config["special"].getboolean(
+        "zjets_only_unified_mode", fallback=False
+    )
+
     # Optional: use SFl(70-65) central values for SFl(65-0) in post-fit plotting
     args.use_sfl65_from_7065 = config["special"].getboolean(
         "use_sfl65_from_7065", fallback=False
