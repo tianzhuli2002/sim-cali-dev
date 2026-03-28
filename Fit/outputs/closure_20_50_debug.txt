@@ -1,0 +1,1225 @@
+
+=== Samples ===
+Zll_b_jets_pass_pcbt90_20_50 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_b'}
+Zll_b_jets_pass_pcbt85_20_50 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP85_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_b'}
+Zll_b_jets_pass_pcbt77_20_50 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP77_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_b'}
+Zll_b_jets_pass_pcbt70_20_50 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP70_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_b'}
+Zll_b_jets_pass_pcbt65_20_50 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP65_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_b'}
+Zll_c_jets_pass_pcbt90_20_50 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_c'}
+Zll_c_jets_pass_pcbt85_20_50 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP85_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_c'}
+Zll_c_jets_pass_pcbt77_20_50 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP77_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_c'}
+Zll_c_jets_pass_pcbt70_20_50 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP70_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_c'}
+Zll_c_jets_pass_pcbt65_20_50 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP65_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_c'}
+Zll_light_jets_pass_pcbt90_20_50 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_l'}
+Zll_light_jets_pass_pcbt85_20_50 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP85_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_l'}
+Zll_light_jets_pass_pcbt77_20_50 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP77_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_l'}
+Zll_light_jets_pass_pcbt70_20_50 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP70_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_l'}
+Zll_light_jets_pass_pcbt65_20_50 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP65_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_l'}
+Zll_data_jets_pass_pcbt90_20_50 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP90/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90'}
+Zll_data_jets_pass_pcbt85_20_50 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP85/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85'}
+Zll_data_jets_pass_pcbt77_20_50 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP77/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77'}
+Zll_data_jets_pass_pcbt70_20_50 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP70/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70'}
+Zll_data_jets_pass_pcbt65_20_50 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP65/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65'}
+Zll_b_jets_fail_20_50 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_failPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_b'}
+Zll_c_jets_fail_20_50 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_failPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_c'}
+Zll_light_jets_fail_20_50 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_failPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_l'}
+Zll_data_jets_fail_20_50 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_failPCBTWP90/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90'}
+Zll_b_jets_pass_pcbt90_50_100 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP90_b/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP90_b'}
+Zll_b_jets_pass_pcbt85_50_100 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP85_b/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP85_b'}
+Zll_b_jets_pass_pcbt77_50_100 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP77_b/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP77_b'}
+Zll_b_jets_pass_pcbt70_50_100 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP70_b/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP70_b'}
+Zll_b_jets_pass_pcbt65_50_100 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP65_b/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP65_b'}
+Zll_c_jets_pass_pcbt90_50_100 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP90_c/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP90_c'}
+Zll_c_jets_pass_pcbt85_50_100 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP85_c/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP85_c'}
+Zll_c_jets_pass_pcbt77_50_100 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP77_c/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP77_c'}
+Zll_c_jets_pass_pcbt70_50_100 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP70_c/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP70_c'}
+Zll_c_jets_pass_pcbt65_50_100 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP65_c/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP65_c'}
+Zll_light_jets_pass_pcbt90_50_100 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP90_l/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP90_l'}
+Zll_light_jets_pass_pcbt85_50_100 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP85_l/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP85_l'}
+Zll_light_jets_pass_pcbt77_50_100 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP77_l/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP77_l'}
+Zll_light_jets_pass_pcbt70_50_100 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP70_l/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP70_l'}
+Zll_light_jets_pass_pcbt65_50_100 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP65_l/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP65_l'}
+Zll_data_jets_pass_pcbt90_50_100 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP90/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP90'}
+Zll_data_jets_pass_pcbt85_50_100 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP85/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP85'}
+Zll_data_jets_pass_pcbt77_50_100 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP77/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP77'}
+Zll_data_jets_pass_pcbt70_50_100 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP70/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP70'}
+Zll_data_jets_pass_pcbt65_50_100 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP65/jet1_SV_mass_pt50to100_Zll_basic_final_passPCBTWP65'}
+Zll_b_jets_fail_50_100 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_failPCBTWP90_b/jet1_SV_mass_pt50to100_Zll_basic_final_failPCBTWP90_b'}
+Zll_c_jets_fail_50_100 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_failPCBTWP90_c/jet1_SV_mass_pt50to100_Zll_basic_final_failPCBTWP90_c'}
+Zll_light_jets_fail_50_100 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_failPCBTWP90_l/jet1_SV_mass_pt50to100_Zll_basic_final_failPCBTWP90_l'}
+Zll_data_jets_fail_50_100 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_failPCBTWP90/jet1_SV_mass_pt50to100_Zll_basic_final_failPCBTWP90'}
+Zll_b_jets_pass_pcbt90_100_150 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP90_b/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP90_b'}
+Zll_b_jets_pass_pcbt85_100_150 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP85_b/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP85_b'}
+Zll_b_jets_pass_pcbt77_100_150 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP77_b/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP77_b'}
+Zll_b_jets_pass_pcbt70_100_150 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP70_b/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP70_b'}
+Zll_b_jets_pass_pcbt65_100_150 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP65_b/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP65_b'}
+Zll_c_jets_pass_pcbt90_100_150 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP90_c/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP90_c'}
+Zll_c_jets_pass_pcbt85_100_150 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP85_c/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP85_c'}
+Zll_c_jets_pass_pcbt77_100_150 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP77_c/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP77_c'}
+Zll_c_jets_pass_pcbt70_100_150 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP70_c/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP70_c'}
+Zll_c_jets_pass_pcbt65_100_150 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP65_c/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP65_c'}
+Zll_light_jets_pass_pcbt90_100_150 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP90_l/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP90_l'}
+Zll_light_jets_pass_pcbt85_100_150 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP85_l/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP85_l'}
+Zll_light_jets_pass_pcbt77_100_150 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP77_l/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP77_l'}
+Zll_light_jets_pass_pcbt70_100_150 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP70_l/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP70_l'}
+Zll_light_jets_pass_pcbt65_100_150 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP65_l/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP65_l'}
+Zll_data_jets_pass_pcbt90_100_150 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP90/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP90'}
+Zll_data_jets_pass_pcbt85_100_150 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP85/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP85'}
+Zll_data_jets_pass_pcbt77_100_150 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP77/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP77'}
+Zll_data_jets_pass_pcbt70_100_150 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP70/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP70'}
+Zll_data_jets_pass_pcbt65_100_150 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP65/jet1_SV_mass_pt100to150_Zll_basic_final_passPCBTWP65'}
+Zll_b_jets_fail_100_150 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_failPCBTWP90_b/jet1_SV_mass_pt100to150_Zll_basic_final_failPCBTWP90_b'}
+Zll_c_jets_fail_100_150 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_failPCBTWP90_c/jet1_SV_mass_pt100to150_Zll_basic_final_failPCBTWP90_c'}
+Zll_light_jets_fail_100_150 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_failPCBTWP90_l/jet1_SV_mass_pt100to150_Zll_basic_final_failPCBTWP90_l'}
+Zll_data_jets_fail_100_150 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_failPCBTWP90/jet1_SV_mass_pt100to150_Zll_basic_final_failPCBTWP90'}
+Zll_b_jets_pass_pcbt90_150_300 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP90_b/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP90_b'}
+Zll_b_jets_pass_pcbt85_150_300 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP85_b/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP85_b'}
+Zll_b_jets_pass_pcbt77_150_300 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP77_b/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP77_b'}
+Zll_b_jets_pass_pcbt70_150_300 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP70_b/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP70_b'}
+Zll_b_jets_pass_pcbt65_150_300 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP65_b/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP65_b'}
+Zll_c_jets_pass_pcbt90_150_300 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP90_c/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP90_c'}
+Zll_c_jets_pass_pcbt85_150_300 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP85_c/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP85_c'}
+Zll_c_jets_pass_pcbt77_150_300 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP77_c/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP77_c'}
+Zll_c_jets_pass_pcbt70_150_300 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP70_c/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP70_c'}
+Zll_c_jets_pass_pcbt65_150_300 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP65_c/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP65_c'}
+Zll_light_jets_pass_pcbt90_150_300 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP90_l/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP90_l'}
+Zll_light_jets_pass_pcbt85_150_300 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP85_l/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP85_l'}
+Zll_light_jets_pass_pcbt77_150_300 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP77_l/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP77_l'}
+Zll_light_jets_pass_pcbt70_150_300 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP70_l/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP70_l'}
+Zll_light_jets_pass_pcbt65_150_300 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP65_l/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP65_l'}
+Zll_data_jets_pass_pcbt90_150_300 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP90/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP90'}
+Zll_data_jets_pass_pcbt85_150_300 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP85/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP85'}
+Zll_data_jets_pass_pcbt77_150_300 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP77/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP77'}
+Zll_data_jets_pass_pcbt70_150_300 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP70/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP70'}
+Zll_data_jets_pass_pcbt65_150_300 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_passPCBTWP65/jet1_SV_mass_pt150to300_Zll_basic_final_passPCBTWP65'}
+Zll_b_jets_fail_150_300 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_failPCBTWP90_b/jet1_SV_mass_pt150to300_Zll_basic_final_failPCBTWP90_b'}
+Zll_c_jets_fail_150_300 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_failPCBTWP90_c/jet1_SV_mass_pt150to300_Zll_basic_final_failPCBTWP90_c'}
+Zll_light_jets_fail_150_300 {'HistoFiles': 'Zll_Z_jets_run2,Zll_diboson_run2,Zll_ttbar_dilep_run2,Zll_single_top_run2,Zll_ttbar_singlelep_run2,Zll_W_jets_run2', 'HistoNames': 'pTSplits/Zll_basic_final_failPCBTWP90_l/jet1_SV_mass_pt150to300_Zll_basic_final_failPCBTWP90_l'}
+Zll_data_jets_fail_150_300 {'HistoFiles': 'Zll_data_run2', 'HistoNames': 'pTSplits/Zll_basic_final_failPCBTWP90/jet1_SV_mass_pt150to300_Zll_basic_final_failPCBTWP90'}
+
+=== Maps ===
+SFb_pcbt90_20_50 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt90_20_50'}
+SFb_pcbt85_20_50 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt85_20_50'}
+SFb_pcbt77_20_50 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt77_20_50'}
+SFb_pcbt70_20_50 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt70_20_50'}
+SFb_pcbt65_20_50 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt65_20_50'}
+SFc_pcbt90_20_50 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt90_20_50'}
+SFc_pcbt85_20_50 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt85_20_50'}
+SFc_pcbt77_20_50 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt77_20_50'}
+SFc_pcbt70_20_50 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt70_20_50'}
+SFc_pcbt65_20_50 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt65_20_50'}
+SFl_pcbt90_20_50 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_pass_pcbt90_20_50'}
+SFl_pcbt85_20_50 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_pass_pcbt85_20_50'}
+SFl_pcbt77_20_50 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_pass_pcbt77_20_50'}
+SFl_pcbt70_20_50 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_pass_pcbt70_20_50, Zll_light_jets_pass_pcbt65_20_50'}
+SFb_pcbt90_50_100 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt90_50_100'}
+SFb_pcbt85_50_100 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt85_50_100'}
+SFb_pcbt77_50_100 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt77_50_100'}
+SFb_pcbt70_50_100 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt70_50_100'}
+SFb_pcbt65_50_100 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt65_50_100'}
+SFc_pcbt90_50_100 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt90_50_100'}
+SFc_pcbt85_50_100 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt85_50_100'}
+SFc_pcbt77_50_100 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt77_50_100'}
+SFc_pcbt70_50_100 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt70_50_100'}
+SFc_pcbt65_50_100 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt65_50_100'}
+SFl_pcbt90_50_100 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_pass_pcbt90_50_100'}
+SFl_pcbt85_50_100 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_pass_pcbt85_50_100'}
+SFl_pcbt77_50_100 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_pass_pcbt77_50_100'}
+SFl_pcbt70_50_100 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_pass_pcbt70_50_100, Zll_light_jets_pass_pcbt65_50_100'}
+SFb_pcbt90_100_150 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt90_100_150'}
+SFb_pcbt85_100_150 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt85_100_150'}
+SFb_pcbt77_100_150 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt77_100_150'}
+SFb_pcbt70_100_150 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt70_100_150'}
+SFb_pcbt65_100_150 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt65_100_150'}
+SFc_pcbt90_100_150 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt90_100_150'}
+SFc_pcbt85_100_150 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt85_100_150'}
+SFc_pcbt77_100_150 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt77_100_150'}
+SFc_pcbt70_100_150 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt70_100_150'}
+SFc_pcbt65_100_150 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt65_100_150'}
+SFl_pcbt90_100_150 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_pass_pcbt90_100_150'}
+SFl_pcbt85_100_150 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_pass_pcbt85_100_150'}
+SFl_pcbt77_100_150 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_pass_pcbt77_100_150'}
+SFl_pcbt70_100_150 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_pass_pcbt70_100_150, Zll_light_jets_pass_pcbt65_100_150'}
+SFb_pcbt90_150_300 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt90_150_300'}
+SFb_pcbt85_150_300 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt85_150_300'}
+SFb_pcbt77_150_300 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt77_150_300'}
+SFb_pcbt70_150_300 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt70_150_300'}
+SFb_pcbt65_150_300 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_pass_pcbt65_150_300'}
+SFc_pcbt90_150_300 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt90_150_300'}
+SFc_pcbt85_150_300 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt85_150_300'}
+SFc_pcbt77_150_300 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt77_150_300'}
+SFc_pcbt70_150_300 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt70_150_300'}
+SFc_pcbt65_150_300 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_pass_pcbt65_150_300'}
+SFl_pcbt90_150_300 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_pass_pcbt90_150_300'}
+SFl_pcbt85_150_300 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_pass_pcbt85_150_300'}
+SFl_pcbt77_150_300 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_pass_pcbt77_150_300'}
+SFl_pcbt70_150_300 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_pass_pcbt70_150_300, Zll_light_jets_pass_pcbt65_150_300'}
+AntiSFb_20_50 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_fail_20_50'}
+AntiSFc_20_50 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_fail_20_50'}
+AntiSFl_20_50 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_fail_20_50'}
+AntiSFb_50_100 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_fail_50_100'}
+AntiSFc_50_100 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_fail_50_100'}
+AntiSFl_50_100 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_fail_50_100'}
+AntiSFb_100_150 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_fail_100_150'}
+AntiSFc_100_150 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_fail_100_150'}
+AntiSFl_100_150 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_fail_100_150'}
+AntiSFb_150_300 {'Nominal': 1.0, 'Samples': 'Zll_b_jets_fail_150_300'}
+AntiSFc_150_300 {'Nominal': 1.0, 'Samples': 'Zll_c_jets_fail_150_300'}
+AntiSFl_150_300 {'Nominal': 1.0, 'Samples': 'Zll_light_jets_fail_150_300'}
+Norm_b_20_50 {'Nominal': 1.0, 'Samples': 'Zll_b_jets*_20_50'}
+Norm_c_20_50 {'Nominal': 1.0, 'Samples': 'Zll_c_jets*_20_50'}
+Norm_l_20_50 {'Nominal': 1.0, 'Samples': 'Zll_light_jets*_20_50'}
+Norm_b_50_100 {'Nominal': 1.0, 'Samples': 'Zll_b_jets*_50_100'}
+Norm_c_50_100 {'Nominal': 1.0, 'Samples': 'Zll_c_jets*_50_100'}
+Norm_l_50_100 {'Nominal': 1.0, 'Samples': 'Zll_light_jets*_50_100'}
+Norm_b_100_150 {'Nominal': 1.0, 'Samples': 'Zll_b_jets*_100_150'}
+Norm_c_100_150 {'Nominal': 1.0, 'Samples': 'Zll_c_jets*_100_150'}
+Norm_l_100_150 {'Nominal': 1.0, 'Samples': 'Zll_light_jets*_100_150'}
+Norm_b_150_300 {'Nominal': 1.0, 'Samples': 'Zll_b_jets*_150_300'}
+Norm_c_150_300 {'Nominal': 1.0, 'Samples': 'Zll_c_jets*_150_300'}
+Norm_l_150_300 {'Nominal': 1.0, 'Samples': 'Zll_light_jets*_150_300'}
+Map_region_pass_b_pcbt90_20_50 {'Nominal': 1.2578339292655853, 'Samples': 'Zll_b_jets_pass_pcbt90_20_50'}
+Map_region_pass_b_pcbt85_20_50 {'Nominal': 1.2330673745653853, 'Samples': 'Zll_b_jets_pass_pcbt85_20_50'}
+Map_region_pass_b_pcbt77_20_50 {'Nominal': 1.1920543951963178, 'Samples': 'Zll_b_jets_pass_pcbt77_20_50'}
+Map_region_pass_b_pcbt70_20_50 {'Nominal': 1.1665780744801901, 'Samples': 'Zll_b_jets_pass_pcbt70_20_50'}
+Map_region_pass_b_pcbt65_20_50 {'Nominal': 1.0723059523004086, 'Samples': 'Zll_b_jets_pass_pcbt65_20_50'}
+Map_region_fail_b_20_50 {'Nominal': 1.0907892326703668, 'Samples': 'Zll_b_jets_fail_20_50'}
+Map_region_pass_c_pcbt90_20_50 {'Nominal': 0.9654090472212278, 'Samples': 'Zll_c_jets_pass_pcbt90_20_50'}
+Map_region_pass_c_pcbt85_20_50 {'Nominal': 1.022312697909603, 'Samples': 'Zll_c_jets_pass_pcbt85_20_50'}
+Map_region_pass_c_pcbt77_20_50 {'Nominal': 1.0260814774168647, 'Samples': 'Zll_c_jets_pass_pcbt77_20_50'}
+Map_region_pass_c_pcbt70_20_50 {'Nominal': 1.0336025130225273, 'Samples': 'Zll_c_jets_pass_pcbt70_20_50'}
+Map_region_pass_c_pcbt65_20_50 {'Nominal': 1.2754173436200889, 'Samples': 'Zll_c_jets_pass_pcbt65_20_50'}
+Map_region_fail_c_20_50 {'Nominal': 0.9597206463515614, 'Samples': 'Zll_c_jets_fail_20_50'}
+Map_region_pass_light_pcbt90_20_50 {'Nominal': 0.7736538817767769, 'Samples': 'Zll_light_jets_pass_pcbt90_20_50'}
+Map_region_pass_light_pcbt85_20_50 {'Nominal': 0.7933689585115723, 'Samples': 'Zll_light_jets_pass_pcbt85_20_50'}
+Map_region_pass_light_pcbt77_20_50 {'Nominal': 0.7726624347231347, 'Samples': 'Zll_light_jets_pass_pcbt77_20_50'}
+Map_region_pass_light_pcbt70_20_50 {'Nominal': 0.8073141719430518, 'Samples': 'Zll_light_jets_pass_pcbt70_20_50'}
+Map_region_pass_light_pcbt65_20_50 {'Nominal': 0.7782119106977722, 'Samples': 'Zll_light_jets_pass_pcbt65_20_50'}
+Map_region_fail_light_20_50 {'Nominal': 0.8573561236285848, 'Samples': 'Zll_light_jets_fail_20_50'}
+Map_region_pass_b_pcbt90_50_100 {'Nominal': 1.2021702936901466, 'Samples': 'Zll_b_jets_pass_pcbt90_50_100'}
+Map_region_pass_b_pcbt85_50_100 {'Nominal': 1.1915812715886147, 'Samples': 'Zll_b_jets_pass_pcbt85_50_100'}
+Map_region_pass_b_pcbt77_50_100 {'Nominal': 1.162566211907576, 'Samples': 'Zll_b_jets_pass_pcbt77_50_100'}
+Map_region_pass_b_pcbt70_50_100 {'Nominal': 1.1801246364434226, 'Samples': 'Zll_b_jets_pass_pcbt70_50_100'}
+Map_region_pass_b_pcbt65_50_100 {'Nominal': 1.09364452376407, 'Samples': 'Zll_b_jets_pass_pcbt65_50_100'}
+Map_region_fail_b_50_100 {'Nominal': 1.1126089498249765, 'Samples': 'Zll_b_jets_fail_50_100'}
+Map_region_pass_c_pcbt90_50_100 {'Nominal': 1.0998238348253038, 'Samples': 'Zll_c_jets_pass_pcbt90_50_100'}
+Map_region_pass_c_pcbt85_50_100 {'Nominal': 1.1259649408601453, 'Samples': 'Zll_c_jets_pass_pcbt85_50_100'}
+Map_region_pass_c_pcbt77_50_100 {'Nominal': 1.1905710154564675, 'Samples': 'Zll_c_jets_pass_pcbt77_50_100'}
+Map_region_pass_c_pcbt70_50_100 {'Nominal': 1.1939776131088553, 'Samples': 'Zll_c_jets_pass_pcbt70_50_100'}
+Map_region_pass_c_pcbt65_50_100 {'Nominal': 1.213643827251103, 'Samples': 'Zll_c_jets_pass_pcbt65_50_100'}
+Map_region_fail_c_50_100 {'Nominal': 1.027447879616242, 'Samples': 'Zll_c_jets_fail_50_100'}
+Map_region_pass_light_pcbt90_50_100 {'Nominal': 0.8757686457291644, 'Samples': 'Zll_light_jets_pass_pcbt90_50_100'}
+Map_region_pass_light_pcbt85_50_100 {'Nominal': 0.8813257751143124, 'Samples': 'Zll_light_jets_pass_pcbt85_50_100'}
+Map_region_pass_light_pcbt77_50_100 {'Nominal': 0.8710080567808084, 'Samples': 'Zll_light_jets_pass_pcbt77_50_100'}
+Map_region_pass_light_pcbt70_50_100 {'Nominal': 0.8542123917171294, 'Samples': 'Zll_light_jets_pass_pcbt70_50_100'}
+Map_region_pass_light_pcbt65_50_100 {'Nominal': 0.9314651810199288, 'Samples': 'Zll_light_jets_pass_pcbt65_50_100'}
+Map_region_fail_light_50_100 {'Nominal': 0.9862220497362326, 'Samples': 'Zll_light_jets_fail_50_100'}
+Map_region_pass_b_pcbt90_100_150 {'Nominal': 1.210629146110838, 'Samples': 'Zll_b_jets_pass_pcbt90_100_150'}
+Map_region_pass_b_pcbt85_100_150 {'Nominal': 1.2302924080574293, 'Samples': 'Zll_b_jets_pass_pcbt85_100_150'}
+Map_region_pass_b_pcbt77_100_150 {'Nominal': 1.181018446695602, 'Samples': 'Zll_b_jets_pass_pcbt77_100_150'}
+Map_region_pass_b_pcbt70_100_150 {'Nominal': 1.2026712055340696, 'Samples': 'Zll_b_jets_pass_pcbt70_100_150'}
+Map_region_pass_b_pcbt65_100_150 {'Nominal': 1.1116984432363455, 'Samples': 'Zll_b_jets_pass_pcbt65_100_150'}
+Map_region_fail_b_100_150 {'Nominal': 1.1305876059816433, 'Samples': 'Zll_b_jets_fail_100_150'}
+Map_region_pass_c_pcbt90_100_150 {'Nominal': 1.1358010490356671, 'Samples': 'Zll_c_jets_pass_pcbt90_100_150'}
+Map_region_pass_c_pcbt85_100_150 {'Nominal': 1.1902691891646646, 'Samples': 'Zll_c_jets_pass_pcbt85_100_150'}
+Map_region_pass_c_pcbt77_100_150 {'Nominal': 1.2378968989299897, 'Samples': 'Zll_c_jets_pass_pcbt77_100_150'}
+Map_region_pass_c_pcbt70_100_150 {'Nominal': 1.201515933187688, 'Samples': 'Zll_c_jets_pass_pcbt70_100_150'}
+Map_region_pass_c_pcbt65_100_150 {'Nominal': 1.2971430718398849, 'Samples': 'Zll_c_jets_pass_pcbt65_100_150'}
+Map_region_fail_c_100_150 {'Nominal': 1.0658586881640824, 'Samples': 'Zll_c_jets_fail_100_150'}
+Map_region_pass_light_pcbt90_100_150 {'Nominal': 0.9180390753979807, 'Samples': 'Zll_light_jets_pass_pcbt90_100_150'}
+Map_region_pass_light_pcbt85_100_150 {'Nominal': 0.922564223720689, 'Samples': 'Zll_light_jets_pass_pcbt85_100_150'}
+Map_region_pass_light_pcbt77_100_150 {'Nominal': 0.9671808207831127, 'Samples': 'Zll_light_jets_pass_pcbt77_100_150'}
+Map_region_pass_light_pcbt70_100_150 {'Nominal': 0.9719164993268701, 'Samples': 'Zll_light_jets_pass_pcbt70_100_150'}
+Map_region_pass_light_pcbt65_100_150 {'Nominal': 1.0810042962568733, 'Samples': 'Zll_light_jets_pass_pcbt65_100_150'}
+Map_region_fail_light_100_150 {'Nominal': 1.034732860219058, 'Samples': 'Zll_light_jets_fail_100_150'}
+Map_region_pass_b_pcbt90_150_300 {'Nominal': 1.2099692533981887, 'Samples': 'Zll_b_jets_pass_pcbt90_150_300'}
+Map_region_pass_b_pcbt85_150_300 {'Nominal': 1.2199764176137382, 'Samples': 'Zll_b_jets_pass_pcbt85_150_300'}
+Map_region_pass_b_pcbt77_150_300 {'Nominal': 1.2248555732619961, 'Samples': 'Zll_b_jets_pass_pcbt77_150_300'}
+Map_region_pass_b_pcbt70_150_300 {'Nominal': 1.258895026117016, 'Samples': 'Zll_b_jets_pass_pcbt70_150_300'}
+Map_region_pass_b_pcbt65_150_300 {'Nominal': 1.1491562194131943, 'Samples': 'Zll_b_jets_pass_pcbt65_150_300'}
+Map_region_fail_b_150_300 {'Nominal': 1.1615473366972742, 'Samples': 'Zll_b_jets_fail_150_300'}
+Map_region_pass_c_pcbt90_150_300 {'Nominal': 1.212941231547382, 'Samples': 'Zll_c_jets_pass_pcbt90_150_300'}
+Map_region_pass_c_pcbt85_150_300 {'Nominal': 1.3672177133488583, 'Samples': 'Zll_c_jets_pass_pcbt85_150_300'}
+Map_region_pass_c_pcbt77_150_300 {'Nominal': 1.2208581346143665, 'Samples': 'Zll_c_jets_pass_pcbt77_150_300'}
+Map_region_pass_c_pcbt70_150_300 {'Nominal': 1.2388529896980163, 'Samples': 'Zll_c_jets_pass_pcbt70_150_300'}
+Map_region_pass_c_pcbt65_150_300 {'Nominal': 2.026240973707435, 'Samples': 'Zll_c_jets_pass_pcbt65_150_300'}
+Map_region_fail_c_150_300 {'Nominal': 1.1988846490267016, 'Samples': 'Zll_c_jets_fail_150_300'}
+Map_region_pass_light_pcbt90_150_300 {'Nominal': 0.9615610398992519, 'Samples': 'Zll_light_jets_pass_pcbt90_150_300'}
+Map_region_pass_light_pcbt85_150_300 {'Nominal': 0.9783237117889242, 'Samples': 'Zll_light_jets_pass_pcbt85_150_300'}
+Map_region_pass_light_pcbt77_150_300 {'Nominal': 1.0048731929424564, 'Samples': 'Zll_light_jets_pass_pcbt77_150_300'}
+Map_region_pass_light_pcbt70_150_300 {'Nominal': 1.039754371371234, 'Samples': 'Zll_light_jets_pass_pcbt70_150_300'}
+Map_region_pass_light_pcbt65_150_300 {'Nominal': 1.0453246169803516, 'Samples': 'Zll_light_jets_pass_pcbt65_150_300'}
+Map_region_fail_light_150_300 {'Nominal': 1.0851382542707222, 'Samples': 'Zll_light_jets_fail_150_300'}
+
+--- Processing Map_region_pass_b_pcbt90_20_50 ---
+k = 1.2578339292655853
+Matched samples: ['Zll_b_jets_pass_pcbt90_20_50']
+
+File base: Zll_Z_jets_run2
+Target base: Zll_Z_jets_MadGraph_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_b = 14003.884450641126
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_b = 17691.122386633964
+
+File base: Zll_diboson_run2
+Target base: Zll_diboson_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_b = 73.5694428434124
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_b = 85.71471696394852
+
+File base: Zll_ttbar_dilep_run2
+Target base: Zll_ttbar_dilep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_b = 620.0611582589678
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_b = 719.3613214127909
+
+File base: Zll_single_top_run2
+Target base: Zll_single_top_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_b = 100.561156825405
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_b = 117.4227264275065
+
+File base: Zll_ttbar_singlelep_run2
+Target base: Zll_ttbar_singlelep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_b = 0.7006776451183285
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_b = 0.8186730817076943
+
+File base: Zll_W_jets_run2
+Target base: Zll_W_jets_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_b = 0.6249250212067954
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_b = 0.7499115422196436
+
+Result:
+source_total = 14799.401811235237
+predicted = 18615.189731006238
+target_total = 18615.189736062137
+abs_res = 5.0558992370497435e-06
+rel_res = 2.716007362124943e-10
+missing = []
+
+--- Processing Map_region_pass_b_pcbt85_20_50 ---
+k = 1.2330673745653853
+Matched samples: ['Zll_b_jets_pass_pcbt85_20_50']
+
+File base: Zll_Z_jets_run2
+Target base: Zll_Z_jets_MadGraph_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_b = 22535.45222650306
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_b = 27950.040270734044
+
+File base: Zll_diboson_run2
+Target base: Zll_diboson_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_b = 115.43048000872662
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_b = 128.13597236545542
+
+File base: Zll_ttbar_dilep_run2
+Target base: Zll_ttbar_dilep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_b = 995.1139804490663
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_b = 1100.2050737751924
+
+File base: Zll_single_top_run2
+Target base: Zll_single_top_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_b = 179.83287772340788
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_b = 200.50263056093968
+
+File base: Zll_ttbar_singlelep_run2
+Target base: Zll_ttbar_singlelep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_b = 0.29624462802867213
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_b = 0.33445031764251404
+
+File base: Zll_W_jets_run2
+Target base: Zll_W_jets_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_b = 0.0
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_b = 0.0
+
+Result:
+source_total = 23826.125809312292
+predicted = 29379.218397753273
+target_total = 29379.218397753273
+abs_res = 0.0
+rel_res = 0.0
+missing = []
+
+--- Processing Map_region_pass_b_pcbt77_20_50 ---
+k = 1.1920543951963178
+Matched samples: ['Zll_b_jets_pass_pcbt77_20_50']
+
+File base: Zll_Z_jets_run2
+Target base: Zll_Z_jets_MadGraph_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_b = 18919.882229036783
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_b = 22707.12593735577
+
+File base: Zll_diboson_run2
+Target base: Zll_diboson_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_b = 97.77307182253983
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_b = 103.21485555425826
+
+File base: Zll_ttbar_dilep_run2
+Target base: Zll_ttbar_dilep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_b = 863.0992686521021
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_b = 910.6578124384988
+
+File base: Zll_single_top_run2
+Target base: Zll_single_top_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_b = 161.35447100145248
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_b = 170.3617604596777
+
+File base: Zll_ttbar_singlelep_run2
+Target base: Zll_ttbar_singlelep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_b = 0.5613538940126145
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_b = 0.592969315646559
+
+File base: Zll_W_jets_run2
+Target base: Zll_W_jets_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_b = 0.0
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_b = 0.0
+
+Result:
+source_total = 20042.67039440689
+predicted = 23891.95333512385
+target_total = 23891.95333512385
+abs_res = 0.0
+rel_res = 0.0
+missing = []
+
+--- Processing Map_region_pass_b_pcbt70_20_50 ---
+k = 1.1665780744801901
+Matched samples: ['Zll_b_jets_pass_pcbt70_20_50']
+
+File base: Zll_Z_jets_run2
+Target base: Zll_Z_jets_MadGraph_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_b = 12904.181136361138
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_b = 15165.014287035743
+
+File base: Zll_diboson_run2
+Target base: Zll_diboson_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_b = 66.8114880184664
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_b = 68.28695586424449
+
+File base: Zll_ttbar_dilep_run2
+Target base: Zll_ttbar_dilep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_b = 591.1169425249916
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_b = 603.022871355285
+
+File base: Zll_single_top_run2
+Target base: Zll_single_top_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_b = 105.10307230249622
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_b = 107.65199697322834
+
+File base: Zll_ttbar_singlelep_run2
+Target base: Zll_ttbar_singlelep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_b = 0.6448136400390095
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_b = 0.6467183836209832
+
+File base: Zll_W_jets_run2
+Target base: Zll_W_jets_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_b = 0.0
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_b = 0.0
+
+Result:
+source_total = 13667.85745284713
+predicted = 15944.622829612123
+target_total = 15944.622829612123
+abs_res = 0.0
+rel_res = 0.0
+missing = []
+
+--- Processing Map_region_pass_b_pcbt65_20_50 ---
+k = 1.0723059523004086
+Matched samples: ['Zll_b_jets_pass_pcbt65_20_50']
+
+File base: Zll_Z_jets_run2
+Target base: Zll_Z_jets_MadGraph_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_b = 142264.70388369003
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_b = 153534.75518174685
+
+File base: Zll_diboson_run2
+Target base: Zll_diboson_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_b = 737.2716042451425
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_b = 707.7807399925463
+
+File base: Zll_ttbar_dilep_run2
+Target base: Zll_ttbar_dilep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_b = 6829.172722613725
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_b = 6556.00581186085
+
+File base: Zll_single_top_run2
+Target base: Zll_single_top_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_b = 1185.3103546360148
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_b = 1137.8979390881627
+
+File base: Zll_ttbar_singlelep_run2
+Target base: Zll_ttbar_singlelep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_b = 5.181629413117799
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_b = 4.974364321902409
+
+File base: Zll_W_jets_run2
+Target base: Zll_W_jets_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_b = 0.09194023961364614
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_b/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_b = 0.08827057616090635
+
+Result:
+source_total = 151021.7321348377
+predicted = 161941.50229490435
+target_total = 161941.50230758646
+abs_res = 1.2682110536843538e-05
+rel_res = 7.831291149044392e-11
+missing = []
+
+--- Processing Map_region_fail_b_20_50 ---
+k = 1.0907892326703668
+Matched samples: ['Zll_b_jets_fail_20_50']
+
+File base: Zll_Z_jets_run2
+Target base: Zll_Z_jets_MadGraph_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_b = 226251.82819029156
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_b = 248157.7471551115
+
+File base: Zll_diboson_run2
+Target base: Zll_diboson_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_b = 1175.487623361458
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_b = 1163.522860872964
+
+File base: Zll_ttbar_dilep_run2
+Target base: Zll_ttbar_dilep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_b = 10442.840136621287
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_b = 10332.704523481443
+
+File base: Zll_single_top_run2
+Target base: Zll_single_top_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_b = 1848.3157435039952
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_b = 1829.2355850623521
+
+File base: Zll_ttbar_singlelep_run2
+Target base: Zll_ttbar_singlelep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_b = 8.212260212982473
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_b = 8.087545786821604
+
+File base: Zll_W_jets_run2
+Target base: Zll_W_jets_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_b = 0.09194023961364614
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_b = 0.08827057616090635
+
+Result:
+source_total = 239726.77589423093
+predicted = 261491.38592820914
+target_total = 261491.38594089122
+abs_res = 1.2682081433013082e-05
+rel_res = 4.8499040943091715e-11
+missing = []
+
+--- Processing Map_region_pass_c_pcbt90_20_50 ---
+k = 0.9654090472212278
+Matched samples: ['Zll_c_jets_pass_pcbt90_20_50']
+
+File base: Zll_Z_jets_run2
+Target base: Zll_Z_jets_MadGraph_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_c = 48891.35658127003
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_c = 47196.24258594749
+
+File base: Zll_diboson_run2
+Target base: Zll_diboson_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_c = 461.0217951193435
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_c = 448.9556053390047
+
+File base: Zll_ttbar_dilep_run2
+Target base: Zll_ttbar_dilep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_c = 27.74887610600989
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_c = 26.96460722257835
+
+File base: Zll_single_top_run2
+Target base: Zll_single_top_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_c = 5.005106643814255
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_c = 4.77650044722285
+
+File base: Zll_ttbar_singlelep_run2
+Target base: Zll_ttbar_singlelep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_c = 0.3184281031013941
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_c = 0.3033506011398566
+
+File base: Zll_W_jets_run2
+Target base: Zll_W_jets_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_c = 2.212167989981419
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_c = 2.0540023845616733
+
+Result:
+source_total = 49387.66295523228
+predicted = 47679.29663809392
+target_total = 47679.296651942
+abs_res = 1.3848082744516432e-05
+rel_res = 2.9044226146218527e-10
+missing = []
+
+--- Processing Map_region_pass_c_pcbt85_20_50 ---
+k = 1.022312697909603
+Matched samples: ['Zll_c_jets_pass_pcbt85_20_50']
+
+File base: Zll_Z_jets_run2
+Target base: Zll_Z_jets_MadGraph_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_c = 37907.60745663148
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_c = 38760.17485121293
+
+File base: Zll_diboson_run2
+Target base: Zll_diboson_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_c = 351.8591290915964
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_c = 353.55435988651277
+
+File base: Zll_ttbar_dilep_run2
+Target base: Zll_ttbar_dilep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_c = 24.08644676758935
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_c = 24.198020779894485
+
+File base: Zll_single_top_run2
+Target base: Zll_single_top_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_c = 5.061123445695643
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_c = 5.0227823776612395
+
+File base: Zll_ttbar_singlelep_run2
+Target base: Zll_ttbar_singlelep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_c = 0.05418344064315153
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_c = 0.05305422821750638
+
+File base: Zll_W_jets_run2
+Target base: Zll_W_jets_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_c = 0.22743219667564848
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_c = 0.22126922367996743
+
+Result:
+source_total = 38288.89577157368
+predicted = 39143.224336217085
+target_total = 39143.22433770888
+abs_res = 1.491796865593642e-06
+rel_res = 3.8111241238665915e-11
+missing = []
+
+--- Processing Map_region_pass_c_pcbt77_20_50 ---
+k = 1.0260814774168647
+Matched samples: ['Zll_c_jets_pass_pcbt77_20_50']
+
+File base: Zll_Z_jets_run2
+Target base: Zll_Z_jets_MadGraph_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_c = 12232.283251102173
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_c = 12554.110456277054
+
+File base: Zll_diboson_run2
+Target base: Zll_diboson_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_c = 117.71181473203374
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_c = 118.22374104983399
+
+File base: Zll_ttbar_dilep_run2
+Target base: Zll_ttbar_dilep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_c = 7.867361680518774
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_c = 7.894876314386771
+
+File base: Zll_single_top_run2
+Target base: Zll_single_top_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_c = 2.0431165012922206
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_c = 2.0410676955825466
+
+File base: Zll_ttbar_singlelep_run2
+Target base: Zll_ttbar_singlelep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_c = 0.0
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_c = 0.0
+
+File base: Zll_W_jets_run2
+Target base: Zll_W_jets_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_c = 0.0
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_c = 0.0
+
+Result:
+source_total = 12359.90554401602
+predicted = 12682.270141336854
+target_total = 12682.270141336858
+abs_res = 3.637978807091713e-12
+rel_res = 2.8685548932079664e-16
+missing = []
+
+--- Processing Map_region_pass_c_pcbt70_20_50 ---
+k = 1.0336025130225273
+Matched samples: ['Zll_c_jets_pass_pcbt70_20_50']
+
+File base: Zll_Z_jets_run2
+Target base: Zll_Z_jets_MadGraph_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_c = 3484.1375470227663
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_c = 3604.9210229194905
+
+File base: Zll_diboson_run2
+Target base: Zll_diboson_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_c = 32.85353335871204
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_c = 30.657431204812596
+
+File base: Zll_ttbar_dilep_run2
+Target base: Zll_ttbar_dilep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_c = 2.8350757927269714
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_c = 2.6373335929750508
+
+File base: Zll_single_top_run2
+Target base: Zll_single_top_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_c = 0.9927112222339429
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_c = 0.9184065027663567
+
+File base: Zll_ttbar_singlelep_run2
+Target base: Zll_ttbar_singlelep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_c = 0.038975292224690365
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_c = 0.03331997803257724
+
+File base: Zll_W_jets_run2
+Target base: Zll_W_jets_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_c = 0.0
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_c = 0.0
+
+Result:
+source_total = 3520.857842688664
+predicted = 3639.167514198077
+target_total = 3639.167514198077
+abs_res = 0.0
+rel_res = 0.0
+missing = []
+
+--- Processing Map_region_pass_c_pcbt65_20_50 ---
+k = 1.2754173436200889
+Matched samples: ['Zll_c_jets_pass_pcbt65_20_50']
+
+File base: Zll_Z_jets_run2
+Target base: Zll_Z_jets_MadGraph_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_c = 2837.2208466927896
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_c = 3620.9900628310124
+
+File base: Zll_diboson_run2
+Target base: Zll_diboson_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_c = 26.77128393532663
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_c = 32.04016636921238
+
+File base: Zll_ttbar_dilep_run2
+Target base: Zll_ttbar_dilep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_c = 2.696308921135188
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_c = 3.206519798253014
+
+File base: Zll_single_top_run2
+Target base: Zll_single_top_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_c = 0.3236206611609243
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_c = 0.40015696184540933
+
+File base: Zll_ttbar_singlelep_run2
+Target base: Zll_ttbar_singlelep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_c = 0.0
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_c = 0.0
+
+File base: Zll_W_jets_run2
+Target base: Zll_W_jets_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_c = 0.0
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_c/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_c = 0.0
+
+Result:
+source_total = 2867.0120602104125
+predicted = 3656.6369059603226
+target_total = 3656.636905960323
+abs_res = 4.547473508864641e-13
+rel_res = 1.2436218377198604e-16
+missing = []
+
+--- Processing Map_region_fail_c_20_50 ---
+k = 0.9597206463515614
+Matched samples: ['Zll_c_jets_fail_20_50']
+
+File base: Zll_Z_jets_run2
+Target base: Zll_Z_jets_MadGraph_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_c = 255868.6739116261
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_c = 245442.4963415246
+
+File base: Zll_diboson_run2
+Target base: Zll_diboson_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_c = 2413.455933687394
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_c = 2427.064063477216
+
+File base: Zll_ttbar_dilep_run2
+Target base: Zll_ttbar_dilep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_c = 159.72474615988594
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_c = 160.92773766516063
+
+File base: Zll_single_top_run2
+Target base: Zll_single_top_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_c = 30.04822689120347
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_c = 30.30992846328558
+
+File base: Zll_ttbar_singlelep_run2
+Target base: Zll_ttbar_singlelep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_c = 1.685191297582123
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_c = 1.7046975317577913
+
+File base: Zll_W_jets_run2
+Target base: Zll_W_jets_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_c = -0.8261020646217423
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_c = -0.8566178514501926
+
+Result:
+source_total = 258472.76190759754
+predicted = 248061.64612223275
+target_total = 248061.64615081056
+abs_res = 2.85778078250587e-05
+rel_res = 1.152044593289712e-10
+missing = []
+
+--- Processing Map_region_pass_light_pcbt90_20_50 ---
+k = 0.7736538817767769
+Matched samples: ['Zll_light_jets_pass_pcbt90_20_50']
+
+File base: Zll_Z_jets_run2
+Target base: Zll_Z_jets_MadGraph_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_l = 76293.04967920891
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_l = 58823.47620116964
+
+File base: Zll_diboson_run2
+Target base: Zll_diboson_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_l = 764.2323228004606
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_l = 764.2323225588101
+
+File base: Zll_ttbar_dilep_run2
+Target base: Zll_ttbar_dilep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_l = 98.0688069135768
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_l = 98.06880677326436
+
+File base: Zll_single_top_run2
+Target base: Zll_single_top_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_l = 23.6561252198622
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_l = 23.65612499886767
+
+File base: Zll_ttbar_singlelep_run2
+Target base: Zll_ttbar_singlelep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_l = 0.22642231360439236
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_l = 0.22642232019999742
+
+File base: Zll_W_jets_run2
+Target base: Zll_W_jets_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_l = 1.5622357673041365
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP90_l = 1.5622161308541904
+
+Result:
+source_total = 77180.7955922237
+predicted = 59711.222108543814
+target_total = 59711.222093951634
+abs_res = 1.4592180377803743e-05
+rel_res = 2.4437919483282253e-10
+missing = []
+
+--- Processing Map_region_pass_light_pcbt85_20_50 ---
+k = 0.7933689585115723
+Matched samples: ['Zll_light_jets_pass_pcbt85_20_50']
+
+File base: Zll_Z_jets_run2
+Target base: Zll_Z_jets_MadGraph_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_l = 28201.62658350385
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_l = 22293.204596087435
+
+File base: Zll_diboson_run2
+Target base: Zll_diboson_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_l = 345.73489806525464
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_l = 345.7348981579928
+
+File base: Zll_ttbar_dilep_run2
+Target base: Zll_ttbar_dilep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_l = 38.73133910239787
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_l = 38.731339069340265
+
+File base: Zll_single_top_run2
+Target base: Zll_single_top_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_l = 7.567612446106441
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_l = 7.5676124869206784
+
+File base: Zll_ttbar_singlelep_run2
+Target base: Zll_ttbar_singlelep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_l = 0.10757129494073794
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_l = 0.10757129494073794
+
+File base: Zll_W_jets_run2
+Target base: Zll_W_jets_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_l = 0.29968964154653666
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP85_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP85_l = 0.29968962069411403
+
+Result:
+source_total = 28594.067694054094
+predicted = 22685.645706041094
+target_total = 22685.645706717325
+abs_res = 6.762311386410147e-07
+rel_res = 2.980876750802731e-11
+missing = []
+
+--- Processing Map_region_pass_light_pcbt77_20_50 ---
+k = 0.7726624347231347
+Matched samples: ['Zll_light_jets_pass_pcbt77_20_50']
+
+File base: Zll_Z_jets_run2
+Target base: Zll_Z_jets_MadGraph_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_l = 5114.161423170283
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_l = 3934.0028528303746
+
+File base: Zll_diboson_run2
+Target base: Zll_diboson_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_l = 67.7276729171291
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_l = 67.7276728953137
+
+File base: Zll_ttbar_dilep_run2
+Target base: Zll_ttbar_dilep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_l = 7.526696860323918
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_l = 7.526696868366634
+
+File base: Zll_single_top_run2
+Target base: Zll_single_top_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_l = 1.7682690340864298
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_l = 1.7682690634970784
+
+File base: Zll_ttbar_singlelep_run2
+Target base: Zll_ttbar_singlelep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_l = 0.03265968183925409
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_l = 0.03265967854145156
+
+File base: Zll_W_jets_run2
+Target base: Zll_W_jets_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_l = 0.0
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP77_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP77_l = 0.0
+
+Result:
+source_total = 5191.216721663662
+predicted = 4011.0581513360944
+target_total = 4011.058151336094
+abs_res = 4.547473508864641e-13
+rel_res = 1.1337341263301968e-16
+missing = []
+
+--- Processing Map_region_pass_light_pcbt70_20_50 ---
+k = 0.8073141719430518
+Matched samples: ['Zll_light_jets_pass_pcbt70_20_50']
+
+File base: Zll_Z_jets_run2
+Target base: Zll_Z_jets_MadGraph_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_l = 1065.6313720577373
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_l = 857.3488839234509
+
+File base: Zll_diboson_run2
+Target base: Zll_diboson_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_l = 13.653682873289517
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_l = 13.653682876133818
+
+File base: Zll_ttbar_dilep_run2
+Target base: Zll_ttbar_dilep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_l = 1.5659724560588766
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_l = 1.5659724459692328
+
+File base: Zll_single_top_run2
+Target base: Zll_single_top_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_l = 0.0924454585823469
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_l = 0.0924454520931972
+
+File base: Zll_ttbar_singlelep_run2
+Target base: Zll_ttbar_singlelep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_l = 0.0
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_l = 0.0
+
+File base: Zll_W_jets_run2
+Target base: Zll_W_jets_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_l = 0.0
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP70_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP70_l = 0.0
+
+Result:
+source_total = 1080.943472845668
+predicted = 872.6609846976472
+target_total = 872.6609846976472
+abs_res = 0.0
+rel_res = 0.0
+missing = []
+
+--- Processing Map_region_pass_light_pcbt65_20_50 ---
+k = 0.7782119106977722
+Matched samples: ['Zll_light_jets_pass_pcbt65_20_50']
+
+File base: Zll_Z_jets_run2
+Target base: Zll_Z_jets_MadGraph_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_l = 703.5596383041777
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_l = 545.4993165148684
+
+File base: Zll_diboson_run2
+Target base: Zll_diboson_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_l = 8.25940729874952
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_l = 8.259407289966177
+
+File base: Zll_ttbar_dilep_run2
+Target base: Zll_ttbar_dilep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_l = 0.7472005611220623
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_l = 0.7472005549930066
+
+File base: Zll_single_top_run2
+Target base: Zll_single_top_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_l = 0.09746044661121815
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_l = 0.09746044661121815
+
+File base: Zll_ttbar_singlelep_run2
+Target base: Zll_ttbar_singlelep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_l = 0.0
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_l = 0.0
+
+File base: Zll_W_jets_run2
+Target base: Zll_W_jets_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_l = 0.0
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_passPCBTWP65_l/jet1_SV_mass_pt20to50_Zll_basic_final_passPCBTWP65_l = 0.0
+
+Result:
+source_total = 712.6637066106605
+predicted = 554.6033848064386
+target_total = 554.6033848064387
+abs_res = 1.1368683772161603e-13
+rel_res = 2.0498763771752619e-16
+missing = []
+
+--- Processing Map_region_fail_light_20_50 ---
+k = 0.8573561236285848
+Matched samples: ['Zll_light_jets_fail_20_50']
+
+File base: Zll_Z_jets_run2
+Target base: Zll_Z_jets_MadGraph_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_Z_jets_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_l = 2856004.5178262703
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_Z_jets_MadGraph_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_l = 2445261.3327388046
+
+File base: Zll_diboson_run2
+Target base: Zll_diboson_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_l = 19270.298001874697
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_diboson_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_l = 19270.298000604573
+
+File base: Zll_ttbar_dilep_run2
+Target base: Zll_ttbar_dilep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_l = 3420.2591211334548
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_dilep_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_l = 3420.259120276322
+
+File base: Zll_single_top_run2
+Target base: Zll_single_top_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_l = 717.7893966319817
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_single_top_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_l = 717.7893966628487
+
+File base: Zll_ttbar_singlelep_run2
+Target base: Zll_ttbar_singlelep_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_l = 11.98749434358076
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_ttbar_singlelep_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_l = 11.98749442322284
+
+File base: Zll_W_jets_run2
+Target base: Zll_W_jets_run2
+Source file: /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root
+Target file: /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root
+[SRC] /data/leet/FFTutorial/Simons_hists/postFastFrames/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_l = 76.14405783319259
+[TGT] /data/leet/FFTutorial/Simons_hists/postFastFrames/new_CDI_inputs/splitByPt/Zll_W_jets_run2.root :: pTSplits/Zll_basic_final_failPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_failPCBTWP90_l = 76.14313557548526
+
+Result:
+source_total = 2879500.995898087
+predicted = 2468757.8118278333
+target_total = 2468757.8098863466
+abs_res = 0.0019414867274463177
+rel_res = 7.864225156762937e-10
+missing = []
+Wrote outputs/closure_20_50.csv

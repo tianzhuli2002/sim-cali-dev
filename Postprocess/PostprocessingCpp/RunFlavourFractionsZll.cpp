@@ -13,7 +13,7 @@ int RunFlavourFractionsZll(){
     //                     "Muon_basic_final_HyPER_F","Muon_basic_final_HyPER_G","Muon_basic_final_HyPER_H"};    
     VecStr channels = {"Zll_basic_final"};
 
-    for (const std::string& channelName : channels) process.calculateFlavourFractionsZll("Zll_Z_jets_run2.root",channelName,jetNames);
+    for (const std::string& channelName : channels) process.calculateFlavourFractionsZll("Zll_Z_jets_MadGraph_run2.root",channelName,jetNames);
     //process.flavourFractionNominalComparison(jetNames);
     std::cout<< "Finished!" << std::endl; 
     return 0;

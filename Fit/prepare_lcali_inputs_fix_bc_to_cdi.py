@@ -9,6 +9,9 @@ import subprocess
 from dataclasses import dataclass
 from typing import Iterable, List, Optional, Sequence, Set, Tuple
 
+# Reuse centralized CDI WP-matching helper
+from plot_tools.readCDI import _bin_matches_wp
+
 
 def _parse_working_points(cfg: configparser.ConfigParser) -> List[str]:
     if "working_points" not in cfg or "wp" not in cfg["working_points"]:
@@ -35,29 +38,7 @@ def _parse_working_points(cfg: configparser.ConfigParser) -> List[str]:
 #     return False
 
 
-def _bin_matches_wp(bin_descriptor: str, wp: str) -> bool:
-    expr = (bin_descriptor or "").replace(" ", "")
-    wp = str(wp)
-
-    if wp == "65":
-        return "FixedCutBEff_65<tagweight" in expr
-
-    if wp == "70":
-        return "FixedCutBEff_70<tagweight<FixedCutBEff_65" in expr
-
-    if wp == "77":
-        return "FixedCutBEff_77<tagweight<FixedCutBEff_70" in expr
-
-    if wp == "85":
-        return "FixedCutBEff_85<tagweight<FixedCutBEff_77" in expr
-
-    if wp == "90":
-        return "FixedCutBEff_90<tagweight<FixedCutBEff_85" in expr
-
-    if wp == "100":
-        return "tagweight<FixedCutBEff_90" in expr
-
-    return False
+# (using _bin_matches_wp imported from plot_tools.readCDI)
 
 def _cdi_txt_path(cfg: configparser.ConfigParser, flav: str) -> str:
     base = cfg["cdi_tools"].get("cdi_txt", "").strip()

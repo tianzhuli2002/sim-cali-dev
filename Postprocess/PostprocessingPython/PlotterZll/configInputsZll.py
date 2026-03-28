@@ -58,7 +58,7 @@ import ROOT
 # Define list of samples:
 samples = [
     # Z + jets flavours: increasingly lighter shades of blue
-    Sample('Z + jets', 'Zll_Z_jets_run2.root',
+    Sample('Sherpa', 'Zll_Z_jets_run2.root',
            ROOT.kAzure-9, ROOT.kBlack, 'BACKGROUND'),
     # Sample('Z + light jet', 'Zll_basic_final_l.root',
     #        ROOT.kAzure-9, ROOT.kBlack, 'BACKGROUND'),
@@ -84,10 +84,10 @@ samples = [
 
     # Sample('single-top', 'Zll_single_top_run2.root',
     #    ROOT.kCyan+2, ROOT.kBlack, 'BACKGROUND'),
-    # Data
-    Sample('data', 'Zll_data_run2.root',
-           ROOT.kBlack, ROOT.kBlack, 'DATA'),
-    Sample('data', 'Zll_Z_jets_MadGraph_run2.root',
+    # # Data
+    # Sample('data', 'Zll_data_run2.root',
+    #        ROOT.kBlack, ROOT.kBlack, 'DATA'),
+    Sample('MadGraph + Py8', 'Zll_Z_jets_MadGraph_run2.root',
            ROOT.kBlack, ROOT.kBlack, 'DATA'),
     
     
@@ -123,19 +123,19 @@ variables = [
   # L_ENHANCED KLF
   Variable('L_ENHANCED_SV_MASS',"m_{SV} [MeV]", 'l-enhanced', 'NOSYS/Zll_basic_final/jet1_SV_mass_Zll_basic_final', 'VALIDATION',logPlot=True,rebinning=[-10,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=1),  #perBinNorm=0.5*k)
   #Variable('L_ENHANCED_GN2_J1','GN2 Score j1', 'l-enhanced', 'NOSYS/Zll_basic_final/jet1_GN2Score_Zll_basic_final', 'VALIDATION', rebin=8), 
-  Variable('L_ENHANCED_JET1_PT','Leading Jet p_{T} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final', 'VALIDATION',rebinning=[25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175,185,195,205,215,225,235,245,255,265,275,285,295,300],perBinNorm=1,cutValues=[2]),
-#   Variable('L_ENHANCED_EL1_PT','Leading Lepton p_{T} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/el1_pt_Zll_basic_final', 'VALIDATION',rebinning=[25,30,40,50,60,75,100,125,150,200],perBinNorm=1,cutValues=[2]),
-#   Variable('L_ENHANCED_MU1_PT','Leading Lepton p_{T} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/mu1_pt_Zll_basic_final', 'VALIDATION',rebinning=[25,30,40,50,60,75,100,125,150,200],perBinNorm=1,cutValues=[2]),
-#   Variable('L_ENHANCED_EL2_PT','Sub-leading Lepton p_{T} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/el2_pt_Zll_basic_final', 'VALIDATION',rebinning=[25,30,40,50,60,75,100,125,150,200],perBinNorm=1,cutValues=[2]),
-#   Variable('L_ENHANCED_MU2_PT','Sub-leading Lepton p_{T} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/mu2_pt_Zll_basic_final', 'VALIDATION',rebinning=[25,30,40,50,60,75,100,125,150,200],perBinNorm=1,cutValues=[2]),
-  Variable('L_ENHANCED_LEP_LEAD_PT','Leading Lepton p_{T} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/leading_lep_pT_Zll_basic_final', 'VALIDATION',rebinning=[25,30,40,50,60,75,100,125,150,200],perBinNorm=1,cutValues=[2]),
-  Variable('L_ENHANCED_LEP_SUBLEAD_PT','Sub-leading Lepton p_{T} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/subleading_lep_pT_Zll_basic_final', 'VALIDATION',rebinning=[25,30,40,50,60,75,100,125,150,200],perBinNorm=1,cutValues=[2]),
-  Variable('L_ENHANCED_MET_MET','MET [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/met_met_Zll_basic_final', 'VALIDATION',rebinning=[20*k,30*k,40*k,50*k,60*k,70*k,80*k,100*k,125*k,150*k,200*k,300*k],perBinNorm=1*k,cutValues=[2]),
-  Variable('L_ENHANCED_MLL','m_{ll} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/mll_Zll_basic_final', 'VALIDATION',rebinning=[80,82,84,86,90,92,94,96,100,102],perBinNorm=1,cutValues=[2]),
-  Variable('L_ENHANCED_PT_Z','p_{T}^{Z} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/pTZ_Zll_basic_final', 'VALIDATION',rebinning=[50,75,100,125,150,200,225,250,275,300], perBinNorm=1,cutValues=[2]),
+  Variable('L_ENHANCED_JET1_PT','Leading Jet p_{T} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final', 'VALIDATION',rebinning=[25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175,185,195,205,215,225,235,245,255,265,275,285,295,300],perBinNorm=1),#,cutValues=[2]),
+#   Variable('L_ENHANCED_EL1_PT','Leading Lepton p_{T} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/el1_pt_Zll_basic_final', 'VALIDATION',rebinning=[25,30,40,50,60,75,100,125,150,200],perBinNorm=1),#,cutValues=[2]),
+#   Variable('L_ENHANCED_MU1_PT','Leading Lepton p_{T} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/mu1_pt_Zll_basic_final', 'VALIDATION',rebinning=[25,30,40,50,60,75,100,125,150,200],perBinNorm=1),#,cutValues=[2]),
+#   Variable('L_ENHANCED_EL2_PT','Sub-leading Lepton p_{T} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/el2_pt_Zll_basic_final', 'VALIDATION',rebinning=[25,30,40,50,60,75,100,125,150,200],perBinNorm=1),#,cutValues=[2]),
+#   Variable('L_ENHANCED_MU2_PT','Sub-leading Lepton p_{T} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/mu2_pt_Zll_basic_final', 'VALIDATION',rebinning=[25,30,40,50,60,75,100,125,150,200],perBinNorm=1),#,cutValues=[2]),
+  Variable('L_ENHANCED_LEP_LEAD_PT','Leading Lepton p_{T} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/leading_lep_pT_Zll_basic_final', 'VALIDATION',rebinning=[25,30,40,50,60,75,100,125,150,200],perBinNorm=1),#,cutValues=[2]),
+  Variable('L_ENHANCED_LEP_SUBLEAD_PT','Sub-leading Lepton p_{T} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/subleading_lep_pT_Zll_basic_final', 'VALIDATION',rebinning=[25,30,40,50,60,75,100,125,150,200],perBinNorm=1),#,cutValues=[2]),
+  Variable('L_ENHANCED_MET_MET','MET [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/met_met_Zll_basic_final', 'VALIDATION',rebinning=[20*k,30*k,40*k,50*k,60*k,70*k,80*k,100*k,125*k,150*k,200*k,300*k],perBinNorm=1*k),#,cutValues=[2]),
+  Variable('L_ENHANCED_MLL','m_{ll} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/mll_Zll_basic_final', 'VALIDATION',rebinning=[80,82,84,86,90,92,94,96,100,102],perBinNorm=1),#,cutValues=[2]),
+  Variable('L_ENHANCED_PT_Z','p_{T}^{Z} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/pTZ_Zll_basic_final', 'VALIDATION',rebinning=[50,75,100,125,150,200,225,250,275,300], perBinNorm=1),#,cutValues=[2]),
 ]
 #CreateNormFactorsFor = {"Z + light jet":{'NormFactor':'SFZ_jets','Nominal':1.0,'Min':0,'Max':3,'Samples':[]}}
-CreateNormFactorsFor = {"Z + jets":{'NormFactor':'SFZ_jets','Nominal':1.0,'Min':0,'Max':3,'Samples':[]}}
+CreateNormFactorsFor = {"Sherpa":{'NormFactor':'SFZ_jets','Nominal':1.0,'Min':0,'Max':3,'Samples':[]}}
 
 # CreateNormFactorsFor = {
 #     "MCscale": {

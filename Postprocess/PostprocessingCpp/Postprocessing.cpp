@@ -449,35 +449,36 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
     }
 }
 
+void Postprocess::splitByPtZll(const std::string& inputFileName,
+                              const std::string& baseNameMultiDHistogram,
+                              const VecFloat& ptValues,
+                              bool writeToNewFile)
+{
+    std::cout << "Processing file " << inputFileName << std::endl;
 
-
-void Postprocess::splitByPtZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile){
-    std::cout<< "Processing file " << inputFileName << std::endl;
-    std::string absolutePath = Form("%s/all/%s",m_inputFilesPath.c_str(),inputFileName.c_str());
+    std::string absolutePath = Form("%s/all/%s", m_inputFilesPath.c_str(), inputFileName.c_str());
     std::string inputFileOpenMode = writeToNewFile ? "READ" : "UPDATE";
-    // STEP 1: Open the input file
-    TFile* file = TFile::Open(absolutePath.c_str(),inputFileOpenMode.c_str());
-    if(!file){
+
+    TFile* file = TFile::Open(absolutePath.c_str(), inputFileOpenMode.c_str());
+    if (!file) {
         std::cerr << "Error: could not open the file " << inputFileName << std::endl;
         return;
     }
 
     using StrStrMap = std::map<std::string, std::string>;
 
-    // STEP 2: Get the relevant histograms and extract the name of the regions
     file->cd(m_systematicName.c_str());
     TList* list = gDirectory->GetListOfKeys();
     StrStrMap histogramNameRegionNameMap{};
 
+    // === Collect histograms ===
     for (TObject* obj : *list) {
         TKey* key = dynamic_cast<TKey*>(obj);
-        
         std::string regionName = key->GetName();
 
         TObject* regPtr = key->ReadObj();
         TDirectory* regDir = dynamic_cast<TDirectory*>(regPtr);
 
-    
         TList* listH = regDir->GetListOfKeys();
         for (TObject* hist : *listH) {
             std::string histName = hist->GetName();
@@ -487,128 +488,267 @@ void Postprocess::splitByPtZll(const std::string& inputFileName, const std::stri
         }
     }
 
-    // Step3: Create the histogram split by pT. 
-    // Define the result histograms
     std::vector<std::pair<std::string, TH1D*>> resultHistograms;
-    const char* splitDbgEnv = gSystem->Getenv("POSTPROCESS_SPLIT_DEBUG");
-    const bool splitDebug = (splitDbgEnv && std::string(splitDbgEnv) == "1");
 
-    for (const auto& [histogramName,regionName] : histogramNameRegionNameMap){
+    // Small epsilon to avoid bin-edge ambiguities
+    const double eps = 1e-6;
+
+    // === Loop histograms ===
+    for (const auto& [histogramName, regionName] : histogramNameRegionNameMap) {
+
         TH2D* twoDHistogram = nullptr;
-        //TH3D* threeDHistogram = nullptr;
-        // Try to get either a 2d or 3d histogram
-        gDirectory->GetObject(Form("%s/%s",regionName.c_str(),histogramName.c_str()),twoDHistogram);
-        //Directory->GetObject(Form("%s/%s",regionName.c_str(),histogramName.c_str()),threeDHistogram);
+        gDirectory->GetObject(Form("%s/%s", regionName.c_str(), histogramName.c_str()), twoDHistogram);
 
-        // Check for weird behaviour
-        if(!twoDHistogram) continue;
-        // if(!twoDHistogram){
-        //     std::cerr << "Error: histogram " << histogramName << " is not a 2D or 3D double histogram." << std::endl;
-        //     return;
-        // }
-
-        // if(twoDHistogram && threeDHistogram){
-        //     std::cerr << "Error: histogram " << histogramName << " is both a 2D and 3D double histogram." << std::endl;
-        //     return;
-        // }
-
-        // Processing 2D histograms
-        // We assume that the variable that is going to be split by pT is the x-axis
-        //if (regionName.find("Electron") != std::string::npos) continue;
-            // 2D for the electron channel only
-            //if (regionName.find("Muon") != std::string::npos) continue;
-        if (DEBUG_MODE) std::cout << "Processing 2D histogram " << histogramName << std::endl;
-        // Check that the y-axis is sliced in 5 GeV bins originally.
-        int nBinsY = twoDHistogram->GetNbinsY();
-        float rangeY = twoDHistogram->GetYaxis()->GetXmax() - twoDHistogram->GetYaxis()->GetXmin();
-        if (5*nBinsY != int(rangeY)) {
-            std::cerr << "Error: the y-axis of the histogram " << histogramName << " is not sliced in 5 GeV bins." << std::endl;
+        if (!twoDHistogram) {
+            std::cerr << "Error: histogram " << histogramName << " is not a 2D histogram." << std::endl;
             return;
         }
-        // Build non-overlapping pT bin ranges by bin-center assignment: center in [pt_i, pt_{i+1}).
-        VecInt ptBinMin{};
-        VecInt ptBinMax{};
-        for (std::size_t i = 0; i < ptValues.size()-1; ++i){
-            int bmin = -1;
-            int bmax = -1;
-            const float lo = ptValues[i];
-            const float hi = ptValues[i+1];
-            for (int b = 1; b <= twoDHistogram->GetNbinsY(); ++b){
-                const float c = twoDHistogram->GetYaxis()->GetBinCenter(b);
-                if (c >= lo && c < hi){
-                    if (bmin < 0) bmin = b;
-                    bmax = b;
-                }
-            }
-            ptBinMin.push_back(bmin);
-            ptBinMax.push_back(bmax);
-            if (splitDebug) {
-                std::cout
-                    << "[splitByPtZll debug] file=" << inputFileName
-                    << " region=" << regionName
-                    << " hist=" << histogramName
-                    << " pt=" << lo << "-" << hi
-                    << " bmin=" << bmin << " bmax=" << bmax
-                    << std::endl;
-            }
+
+        if (DEBUG_MODE)
+            std::cout << "Processing 2D histogram " << histogramName << std::endl;
+
+        // === Sanity check binning ===
+        int nBinsY = twoDHistogram->GetNbinsY();
+        float rangeY = twoDHistogram->GetYaxis()->GetXmax() - twoDHistogram->GetYaxis()->GetXmin();
+        if (5 * nBinsY != int(rangeY)) {
+            std::cerr << "Error: y-axis not in 5 GeV bins for " << histogramName << std::endl;
+            return;
         }
 
-        // Store the histograms by projecting the 2D histogram
-        for(std::size_t i{0}; i < ptBinMin.size(); i++){
-            if (ptBinMin[i] < 0 || ptBinMax[i] < ptBinMin[i]) continue;
-            std::string resultHistogramName = "jet1_SV_mass_pt"+std::to_string(int(ptValues[i]))+"to"+std::to_string(int(ptValues[i+1]))+"_"+regionName;
-            TH1D* histogram = twoDHistogram->ProjectionX(resultHistogramName.c_str(),ptBinMin[i],ptBinMax[i]);
+        // === Loop over pT bins (edges) ===
+        for (std::size_t i = 0; i < ptValues.size() - 1; i++) {
+
+            float ptLow  = ptValues[i];
+            float ptHigh = ptValues[i + 1];
+
+            int binLow  = twoDHistogram->GetYaxis()->FindBin(ptLow  + eps);
+            int binHigh = twoDHistogram->GetYaxis()->FindBin(ptHigh - eps);
+
+            if (binHigh < binLow) continue;
+
+            std::string resultHistogramName =
+                "jet1_SV_mass_pt" +
+                std::to_string(int(ptLow)) + "to" +
+                std::to_string(int(ptHigh)) + "_" +
+                regionName;
+
+            TH1D* histogram =
+                twoDHistogram->ProjectionX(resultHistogramName.c_str(), binLow, binHigh);
+
             resultHistograms.push_back({regionName, histogram});
         }
     }
 
-
-    // Finally, write the histograms to the respective file
-    if (writeToNewFile){
-        gSystem->mkdir(Form("%s/splitByPt", m_inputFilesPath.c_str()), kTRUE);
-        std::string outputFileName = Form("%s/splitByPt/%s",m_inputFilesPath.c_str(),inputFileName.c_str());
+    // === Write output ===
+    if (writeToNewFile) {
+        std::string outputFileName = Form("%s/splitByPt/%s", m_inputFilesPath.c_str(), inputFileName.c_str());
         TFile* outputFile = new TFile(outputFileName.c_str(), "UPDATE");
-        if(!outputFile->GetDirectory("pTSplits")){ // Create directory if it's the first time we open the file
+
+        if (!outputFile->GetDirectory("pTSplits")) {
             outputFile->cd();
             outputFile->mkdir("pTSplits");
         }
-        std::cout << "Number of 2D histograms " << resultHistograms.size() << std::endl;
 
-        for (auto regHistpair : resultHistograms){
+        for (auto& regHistpair : resultHistograms) {
             std::string regionName = regHistpair.first;
             TH1D* histogram = regHistpair.second;
+
             std::string regionDir = "pTSplits/" + regionName;
-            if(!outputFile->GetDirectory(regionDir.c_str())){ // Create directory if it's the first time we open the file
+            if (!outputFile->GetDirectory(regionDir.c_str())) {
                 outputFile->cd();
                 outputFile->mkdir(regionDir.c_str());
             }
+
             outputFile->cd(regionDir.c_str());
             histogram->Write();
         }
-        outputFile->Close(); // THIS DELETES ALL OBJECTS IN MEMORY!
+
+        outputFile->Close();
         file->Close();
-     } else {
-        if(!file->GetDirectory("pTSplits")){ // Create directory if it's the first time we open the file
+
+    } else {
+
+        if (!file->GetDirectory("pTSplits")) {
             file->cd();
             file->mkdir("pTSplits");
         }
-        std::cout << "Number of 3D histograms " << resultHistograms.size() << std::endl;
-        file->cd("pTSplits");
 
-        for (auto regHistpair : resultHistograms){
+        for (auto& regHistpair : resultHistograms) {
             std::string regionName = regHistpair.first;
             TH1D* histogram = regHistpair.second;
+
             std::string regionDir = "pTSplits/" + regionName;
-            if(!file->GetDirectory(regionDir.c_str())){ // Create directory if it's the first time we open the file
+            if (!file->GetDirectory(regionDir.c_str())) {
                 file->cd();
                 file->mkdir(regionDir.c_str());
             }
+
             file->cd(regionDir.c_str());
             histogram->Write();
         }
-        file->Close(); // THIS DELETES ALL OBJECTS IN MEMORY!
+
+        file->Close();
     }
 }
+
+// void Postprocess::splitByPtZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile){
+//     std::cout<< "Processing file " << inputFileName << std::endl;
+//     std::string absolutePath = Form("%s/all/%s",m_inputFilesPath.c_str(),inputFileName.c_str());
+//     std::string inputFileOpenMode = writeToNewFile ? "READ" : "UPDATE";
+//     // STEP 1: Open the input file
+//     TFile* file = TFile::Open(absolutePath.c_str(),inputFileOpenMode.c_str());
+//     if(!file){
+//         std::cerr << "Error: could not open the file " << inputFileName << std::endl;
+//         return;
+//     }
+
+//     using StrStrMap = std::map<std::string, std::string>;
+
+//     // STEP 2: Get the relevant histograms and extract the name of the regions
+//     file->cd(m_systematicName.c_str());
+//     TList* list = gDirectory->GetListOfKeys();
+//     StrStrMap histogramNameRegionNameMap{};
+
+//     for (TObject* obj : *list) {
+//         TKey* key = dynamic_cast<TKey*>(obj);
+        
+//         std::string regionName = key->GetName();
+
+//         TObject* regPtr = key->ReadObj();
+//         TDirectory* regDir = dynamic_cast<TDirectory*>(regPtr);
+
+    
+//         TList* listH = regDir->GetListOfKeys();
+//         for (TObject* hist : *listH) {
+//             std::string histName = hist->GetName();
+//             if (histName.find(baseNameMultiDHistogram) != std::string::npos) {
+//                 histogramNameRegionNameMap[histName] = regionName;
+//             }
+//         }
+//     }
+
+//     // Step3: Create the histogram split by pT. 
+//     // Define the result histograms
+//     std::vector<std::pair<std::string, TH1D*>> resultHistograms;
+//     const char* splitDbgEnv = gSystem->Getenv("POSTPROCESS_SPLIT_DEBUG");
+//     const bool splitDebug = (splitDbgEnv && std::string(splitDbgEnv) == "1");
+
+//     for (const auto& [histogramName,regionName] : histogramNameRegionNameMap){
+//         TH2D* twoDHistogram = nullptr;
+//         //TH3D* threeDHistogram = nullptr;
+//         // Try to get either a 2d or 3d histogram
+//         gDirectory->GetObject(Form("%s/%s",regionName.c_str(),histogramName.c_str()),twoDHistogram);
+//         //Directory->GetObject(Form("%s/%s",regionName.c_str(),histogramName.c_str()),threeDHistogram);
+
+//         // Check for weird behaviour
+//         if(!twoDHistogram) continue;
+//         // if(!twoDHistogram){
+//         //     std::cerr << "Error: histogram " << histogramName << " is not a 2D or 3D double histogram." << std::endl;
+//         //     return;
+//         // }
+
+//         // if(twoDHistogram && threeDHistogram){
+//         //     std::cerr << "Error: histogram " << histogramName << " is both a 2D and 3D double histogram." << std::endl;
+//         //     return;
+//         // }
+
+//         // Processing 2D histograms
+//         // We assume that the variable that is going to be split by pT is the x-axis
+//         //if (regionName.find("Electron") != std::string::npos) continue;
+//             // 2D for the electron channel only
+//             //if (regionName.find("Muon") != std::string::npos) continue;
+//         if (DEBUG_MODE) std::cout << "Processing 2D histogram " << histogramName << std::endl;
+//         // Check that the y-axis is sliced in 5 GeV bins originally.
+//         int nBinsY = twoDHistogram->GetNbinsY();
+//         float rangeY = twoDHistogram->GetYaxis()->GetXmax() - twoDHistogram->GetYaxis()->GetXmin();
+//         if (5*nBinsY != int(rangeY)) {
+//             std::cerr << "Error: the y-axis of the histogram " << histogramName << " is not sliced in 5 GeV bins." << std::endl;
+//             return;
+//         }
+//         // Build non-overlapping pT bin ranges by bin-center assignment: center in [pt_i, pt_{i+1}).
+//         VecInt ptBinMin{};
+//         VecInt ptBinMax{};
+//         for (std::size_t i = 0; i < ptValues.size()-1; ++i){
+//             int bmin = -1;
+//             int bmax = -1;
+//             const float lo = ptValues[i];
+//             const float hi = ptValues[i+1];
+//             for (int b = 1; b <= twoDHistogram->GetNbinsY(); ++b){
+//                 const float c = twoDHistogram->GetYaxis()->GetBinCenter(b);
+//                 if (c >= lo && c < hi){
+//                     if (bmin < 0) bmin = b;
+//                     bmax = b;
+//                 }
+//             }
+//             ptBinMin.push_back(bmin);
+//             ptBinMax.push_back(bmax);
+//             if (splitDebug) {
+//                 std::cout
+//                     << "[splitByPtZll debug] file=" << inputFileName
+//                     << " region=" << regionName
+//                     << " hist=" << histogramName
+//                     << " pt=" << lo << "-" << hi
+//                     << " bmin=" << bmin << " bmax=" << bmax
+//                     << std::endl;
+//             }
+//         }
+
+//         // Store the histograms by projecting the 2D histogram
+//         for(std::size_t i{0}; i < ptBinMin.size(); i++){
+//             if (ptBinMin[i] < 0 || ptBinMax[i] < ptBinMin[i]) continue;
+//             std::string resultHistogramName = "jet1_SV_mass_pt"+std::to_string(int(ptValues[i]))+"to"+std::to_string(int(ptValues[i+1]))+"_"+regionName;
+//             TH1D* histogram = twoDHistogram->ProjectionX(resultHistogramName.c_str(),ptBinMin[i],ptBinMax[i]);
+//             resultHistograms.push_back({regionName, histogram});
+//         }
+//     }
+
+
+//     // Finally, write the histograms to the respective file
+//     if (writeToNewFile){
+//         gSystem->mkdir(Form("%s/splitByPt", m_inputFilesPath.c_str()), kTRUE);
+//         std::string outputFileName = Form("%s/splitByPt/%s",m_inputFilesPath.c_str(),inputFileName.c_str());
+//         TFile* outputFile = new TFile(outputFileName.c_str(), "UPDATE");
+//         if(!outputFile->GetDirectory("pTSplits")){ // Create directory if it's the first time we open the file
+//             outputFile->cd();
+//             outputFile->mkdir("pTSplits");
+//         }
+//         std::cout << "Number of 2D histograms " << resultHistograms.size() << std::endl;
+
+//         for (auto regHistpair : resultHistograms){
+//             std::string regionName = regHistpair.first;
+//             TH1D* histogram = regHistpair.second;
+//             std::string regionDir = "pTSplits/" + regionName;
+//             if(!outputFile->GetDirectory(regionDir.c_str())){ // Create directory if it's the first time we open the file
+//                 outputFile->cd();
+//                 outputFile->mkdir(regionDir.c_str());
+//             }
+//             outputFile->cd(regionDir.c_str());
+//             histogram->Write();
+//         }
+//         outputFile->Close(); // THIS DELETES ALL OBJECTS IN MEMORY!
+//         file->Close();
+//      } else {
+//         if(!file->GetDirectory("pTSplits")){ // Create directory if it's the first time we open the file
+//             file->cd();
+//             file->mkdir("pTSplits");
+//         }
+//         std::cout << "Number of 3D histograms " << resultHistograms.size() << std::endl;
+//         file->cd("pTSplits");
+
+//         for (auto regHistpair : resultHistograms){
+//             std::string regionName = regHistpair.first;
+//             TH1D* histogram = regHistpair.second;
+//             std::string regionDir = "pTSplits/" + regionName;
+//             if(!file->GetDirectory(regionDir.c_str())){ // Create directory if it's the first time we open the file
+//                 file->cd();
+//                 file->mkdir(regionDir.c_str());
+//             }
+//             file->cd(regionDir.c_str());
+//             histogram->Write();
+//         }
+//         file->Close(); // THIS DELETES ALL OBJECTS IN MEMORY!
+//     }
+// }
 
 void Postprocess::splitByPtEtaZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram, const VecFloat& ptValues, const VecFloat& etaValues, bool writeToNewFile){
     std::cout << "Processing file (pT x eta) " << inputFileName << std::endl;

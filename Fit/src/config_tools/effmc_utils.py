@@ -196,6 +196,15 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
     var_pass = 0
     var_tot = 0
 
+    # INFO: report resolved samples and input dir for traceability
+    try:
+        print(
+            f"INFO: get_mc_eff_pt_sim: flavour={flavour} WP={wp} pT=[{bin_lo},{bin_hi}] zll_alt={zll_alt}; "
+            f"input_dir={args.input_dir}; samples={','.join(mc_samples)}"
+        )
+    except Exception:
+        pass
+
     for sample_name in mc_samples:
         mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
 
@@ -253,34 +262,52 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
 
         if use_ptsplits:
             # Here the histogram x-axis is SV mass, not pT. Integrate over all bins.
-            pass_events += pass_hist.IntegralAndError(0, pass_hist.GetNbinsX(), errP)
-            total_events += tot_hist.IntegralAndError(0, tot_hist.GetNbinsX(), errT)
+            p_i = pass_hist.IntegralAndError(0, pass_hist.GetNbinsX(), errP)
+            t_i = tot_hist.IntegralAndError(0, tot_hist.GetNbinsX(), errT)
         else:
             lo_idx, hi_idx = _pt_bin_indices_half_open(
                 pass_hist, int(bin_lo), int(bin_hi)
             )
             if hi_idx >= lo_idx:
-                pass_events += pass_hist.IntegralAndError(lo_idx, hi_idx, errP)
-                total_events += tot_hist.IntegralAndError(lo_idx, hi_idx, errT)
+                p_i = pass_hist.IntegralAndError(lo_idx, hi_idx, errP)
+                t_i = tot_hist.IntegralAndError(lo_idx, hi_idx, errT)
+            else:
+                p_i = 0.0
+                t_i = 0.0
+
+        pass_events += p_i
+        total_events += t_i
 
         var_pass += errP.value**2
         var_tot += errT.value**2
 
-        print(f"pass_events: {pass_events}")
-        print(f"total_events: {total_events}")
+        try:
+            print(
+                f"INFO: get_mc_eff_pt_sim: sample={sample_name} pass={p_i:.1f}±{errP.value:.1f} total={t_i:.1f}±{errT.value:.1f}"
+            )
+        except Exception:
+            pass
     
     # stddev_eff = ((var_pass / (pass_events**2)) + (pass_events**2 * var_tot / (total_events**4)) - (2 * pass_events * var_pass / (total_events**3)))**0.5
-    eff = pass_events / total_events
-    stddev_eff = (eff * (1 - eff) / total_events) ** 0.5
-    #stddev_eff = (eff*(1-eff)*var_tot / (total_events**2))**0.5
+    # Guard against zero total events
+    if total_events <= 0:
+        print(
+            "WARNING: get_mc_eff_pt_sim: total_events <= 0 while computing efficiency; returning 0.0"
+        )
+        eff = 0.0
+        stddev_eff = 0.0
+    else:
+        eff = pass_events / total_events
+        stddev_eff = (eff * (1 - eff) / total_events) ** 0.5
 
-    print("final values")
-    print(f"pass_events: {pass_events}")
-    print(f"std_dev_pass: {var_pass**0.5 :.4f}")
-    print(f"total_events: {total_events}")
-    print(f"std_dev_total: {var_tot**0.5 :.4f}")
-    print(f"stddev_eff: {stddev_eff :.6f}")
-    print(f"efficiency: {eff :.6f} ± {stddev_eff :.6f}")
+    try:
+        print(
+            f"INFO: get_mc_eff_pt_sim: final totals pass={pass_events:.1f} total={total_events:.1f} "
+            f"eff={eff:.6f} ± {stddev_eff:.6f} (n_samples={len(mc_samples)})"
+        )
+    except Exception:
+        pass
+
     return f"{eff :.6f}", f"{stddev_eff :.6f}"
 
 
@@ -305,6 +332,15 @@ def get_mc_pass_fail_yields_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="
             f"(zll_alt={zll_alt}, samples={args.samples!r})"
         )
 
+    # INFO: log resolved Zll samples and input dir for traceability
+    try:
+        print(
+            f"INFO: get_mc_pass_fail_yields_pt_sim: flavour={flavour} WP={wp} pT=[{bin_lo},{bin_hi}] "
+            f"zll_alt={zll_alt}; input_dir={args.input_dir}; samples={','.join(mc_samples)}"
+        )
+    except Exception:
+        pass
+
     pass_events = 0.0
     fail_events = 0.0
 
@@ -321,13 +357,25 @@ def get_mc_pass_fail_yields_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="
             pass_hist, fail_hist = _get_pass_fail_histos_ptsplits_zll(
                 mc_file, wp, flavour, int(bin_lo), int(bin_hi)
             )
-            pass_events += pass_hist.IntegralAndError(0, pass_hist.GetNbinsX(), errP)
-            fail_events += fail_hist.IntegralAndError(0, fail_hist.GetNbinsX(), errF)
+            p_i = pass_hist.IntegralAndError(0, pass_hist.GetNbinsX(), errP)
+            f_i = fail_hist.IntegralAndError(0, fail_hist.GetNbinsX(), errF)
+            pass_events += p_i
+            fail_events += f_i
+            try:
+                print(
+                    f"INFO: get_mc_pass_fail_yields_pt_sim: sample={sample_name} pass={p_i:.1f}±{errP.value:.1f} fail={f_i:.1f}±{errF.value:.1f}"
+                )
+            except Exception:
+                pass
         except Exception as exc:
             print(f"WARNING get_mc_pass_fail_yields_pt_sim: {sample_name} WP={wp} pT=[{bin_lo},{bin_hi}]: {exc}")
         finally:
             mc_file.Close()
 
+    try:
+        print(f"INFO: get_mc_pass_fail_yields_pt_sim: totals pass={pass_events:.1f} fail={fail_events:.1f}")
+    except Exception:
+        pass
     return float(pass_events), float(fail_events)
 
 

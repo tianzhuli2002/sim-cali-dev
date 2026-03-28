@@ -14,7 +14,7 @@
 // - This macro only slices the Zll 2D hist `jet1_SV_mass_vs_jet1_pt`.
 int RunPtSplitZll(bool writeToNewFile = true) {
     // TODO: point this at your postprocessing directory (the one that has `all/` and `splitByPt/`).
-    std::string resultsDirectory = "/data/leet/FFTutorial/Simons_hists/postFastFrames/inputs_unscaled_25_3";//"/data/leet/FFTutorial/Simons_hists/postFastFrames"; //"/data/leet/FFTutorial/Simons_hists/postFastFrames";
+    std::string resultsDirectory = "/data/leet/FFTutorial/Simons_hists/postFastFrames/"; // new_CDI_inputs";//"/data/leet/FFTutorial/Simons_hists/postFastFrames"; //"/data/leet/FFTutorial/Simons_hists/postFastFrames";
     Postprocess process{resultsDirectory};
 
     // TODO: replace with the merged ROOT file(s) you want to postprocess.

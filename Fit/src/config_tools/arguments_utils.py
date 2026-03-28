@@ -211,6 +211,12 @@ def args_from_config(args, parser):
         "map_input_dir", fallback=""
     ).strip()
 
+    # Optional: verbose mapping diagnostics. When true, emit detailed
+    # Map_yield / Map_region diagnostic prints. Default: False
+    args.map_sherpa_to_mgpy8_verbose = config["special"].getboolean(
+        "map_sherpa_to_mgpy8_verbose", fallback=False
+    )
+
     # Optional: use Sherpa Z+jets templates for source shapes while computing
     # mapping targets from scaled (MadGraph + Zll backgrounds) yields.
     # This changes only mapping-target construction and keeps default behavior

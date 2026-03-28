@@ -131,19 +131,24 @@ def build_config_PCBT(dict_template, args):
                     flav = name.replace('Norm_', '')
                     nominal = line_filler._per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi)
                 flav_pattern = 'light' if name.endswith('l') else ('cl' if name == 'Norm_cl' else name.replace('Norm_', '').replace('Norm', ''))
-<<<<<<< Updated upstream
-                samples = f"Zll_{flav_pattern}_jets*"
-=======
                 samples = line_filler._zll_sample_pattern(args, flav_pattern)
->>>>>>> Stashed changes
+                constant = True
+                if getattr(args, 'float_flavour_norms', False):
+                    constant = False
+                if getattr(args, 'float_light_norm_factors', False) and name.endswith('l'):
+                    constant = False
+                # If the norm is floating, use 1.0 as the nominal (avoid using "truth" nominal)
+                if not constant:
+                    nominal = 1.0
                 block = {
                     'NormFactor': name,
                     'Min': 0.8,
                     'Max': 1.5,
                     'Nominal': nominal,
-                    'Constant': True,
                     'Samples': samples,
                 }
+                if constant:
+                    block['Constant'] = True
                 normfa_block_list.append(block)
     # Ensure per-pT-bin per-flavour Norm_* blocks are present if requested.
     if getattr(args, 'per_flavor_norm_ptbins', False):
@@ -166,11 +171,7 @@ def build_config_PCBT(dict_template, args):
                         is_constant = False
                     nominal = _per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi) if is_constant else 1.0
                     flav_pattern = 'light' if flav == 'l' else flav
-<<<<<<< Updated upstream
-                    samples = f"Zll_{flav_pattern}_jets*_{bin_lo}_{bin_hi}"
-=======
                     samples = line_filler._zll_sample_pattern(args, flav_pattern, bin_lo, bin_hi)
->>>>>>> Stashed changes
                     block = {
                         'NormFactor': name,
                         'Min': 0.8,
@@ -256,11 +257,7 @@ def build_config(dict_template, args, wp):
                         is_constant = False
                     nominal = _per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi) if is_constant else 1.0
                     flav_pattern = 'light' if flav == 'l' else flav
-<<<<<<< Updated upstream
-                    samples = f"Zll_{flav_pattern}_jets*_{bin_lo}_{bin_hi}"
-=======
                     samples = line_filler._zll_sample_pattern(args, flav_pattern, bin_lo, bin_hi)
->>>>>>> Stashed changes
                     block = {
                         'NormFactor': name,
                         'Min': 0.8,

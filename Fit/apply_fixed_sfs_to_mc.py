@@ -26,28 +26,9 @@ def _is_data_input(path: str) -> bool:
 
 
 def _bin_matches_wp(bin_descriptor: str, wp: str) -> bool:
-    expr = (bin_descriptor or "").replace(" ", "")
-    wp = str(wp)
-
-    if wp == "65":
-        return "FixedCutBEff_65<tagweight" in expr
-
-    if wp == "70":
-        return "FixedCutBEff_70<tagweight<FixedCutBEff_65" in expr
-
-    if wp == "77":
-        return "FixedCutBEff_77<tagweight<FixedCutBEff_70" in expr
-
-    if wp == "85":
-        return "FixedCutBEff_85<tagweight<FixedCutBEff_77" in expr
-
-    if wp == "90":
-        return "FixedCutBEff_90<tagweight<FixedCutBEff_85" in expr
-
-    if wp == "100":
-        return "tagweight<FixedCutBEff_90" in expr
-
-    return False
+    # Delegated to centralized implementation in plot_tools.readCDI
+    from plot_tools.readCDI import _bin_matches_wp as _readcdi_bin_matches_wp
+    return _readcdi_bin_matches_wp(bin_descriptor, wp)
 
 
 def _load_cdi_sf(base_dir: str, cdi_rel: str, flavour: str) -> Tuple[Dict, Dict]:
@@ -218,7 +199,7 @@ def parse_fixed_sfs_from_config(config_path: str):
     return sf_pass, sf_fail
 
 
-def clone_and_scale(input_file: ROOT.TFile, output_file: ROOT.TFile, sf_pass, sf_fail, fail_wp: str, dry_run: bool, eff_map=None, eff_pass_no_pt=None, eff_fail_no_pt=None):
+def clone_and_scale(input_file: ROOT.TFile, output_file: ROOT.TFile, sf_pass, sf_fail, fail_wp: str, dry_run: bool, eff_map=None, eff_pass_no_pt=None, eff_fail_no_pt=None, cdi_sf_lookup=None):
     stats = {
         "scaled_pass": 0,
         "scaled_fail": 0,
@@ -242,6 +223,18 @@ def clone_and_scale(input_file: ROOT.TFile, output_file: ROOT.TFile, sf_pass, sf
         sf_fail_bins[flav].sort(key=lambda x: x[0])
 
     def _find_pass_sf(flav: str, wp: str, lo: str, hi: str):
+        # If a CDI mapping lookup is provided, prefer its deterministic mapping
+        if cdi_sf_lookup is not None:
+            try:
+                sf_lookup_val = cdi_sf_lookup(flav, wp, lo, hi)
+                if sf_lookup_val is not None:
+                    if DEBUG:
+                        print(f"[SF MATCH cdi_lookup] flav={flav} wp={wp} pt={lo}-{hi} -> SF={sf_lookup_val}")
+                    return float(sf_lookup_val)
+            except Exception as e:
+                if DEBUG:
+                    print(f"[SF MATCH cdi_lookup] lookup failed: {e}")
+
         key_pass = (flav, wp, lo, hi)
         if key_pass in sf_pass:
             sf = sf_pass[key_pass]
@@ -296,6 +289,18 @@ def clone_and_scale(input_file: ROOT.TFile, output_file: ROOT.TFile, sf_pass, sf
         return None
 
     def _find_fail_sf(flav: str, lo: str, hi: str):
+        # If a CDI mapping lookup is provided, prefer its deterministic mapping for fail region (wp=100)
+        if cdi_sf_lookup is not None:
+            try:
+                sf_lookup_val = cdi_sf_lookup(flav, "100", lo, hi)
+                if sf_lookup_val is not None:
+                    if DEBUG:
+                        print(f"[FAIL SF MATCH cdi_lookup] flav={flav} pt={lo}-{hi} -> SF={sf_lookup_val}")
+                    return float(sf_lookup_val)
+            except Exception as e:
+                if DEBUG:
+                    print(f"[FAIL SF MATCH cdi_lookup] lookup failed: {e}")
+
         key_fail = (flav, lo, hi)
         if key_fail in sf_fail:
             sf = sf_fail[key_fail]
@@ -508,6 +513,22 @@ def main():
                 sf_fail[("c", pt_lo, pt_hi)] = sf
 
         print(f"INFO: Loaded {len(sf_pass)} CDI SF pass entries and {len(sf_fail)} fail entries")
+        # Create a deterministic lookup that maps analysis light pT bins to CDI bins
+        try:
+            from plot_tools.readCDI import get_cdi_sf_for_light_bin_from_path
+
+            def cdi_sf_lookup(flav, wp, lo, hi):
+                rel = b_rel if flav == "b" else (c_rel if flav == "c" else None)
+                if not rel:
+                    return None
+                try:
+                    return get_cdi_sf_for_light_bin_from_path(base_dir, rel, flav, wp, float(lo), float(hi))
+                except Exception as e:
+                    if DEBUG:
+                        print(f"[CDI LOOKUP] failed for flav={flav} wp={wp} pt={lo}-{hi}: {e}")
+                    return None
+        except Exception:
+            cdi_sf_lookup = None
     else:
         sf_pass, sf_fail = parse_fixed_sfs_from_config(args.config)
         if not sf_pass:
@@ -584,7 +605,7 @@ def main():
             eff_fail_no_pt = {k: (v[0] / v[1] if v[1] > 0 else 1.0) for k, v in eff_fail_no_pt.items()}
 
         dst = ROOT.TFile.Open(out_path, "RECREATE")
-        stats = clone_and_scale(src, dst, sf_pass, sf_fail, str(args.fail_wp), args.dry_run, eff_map=eff_map, eff_pass_no_pt=eff_pass_no_pt, eff_fail_no_pt=eff_fail_no_pt)
+        stats = clone_and_scale(src, dst, sf_pass, sf_fail, str(args.fail_wp), args.dry_run, eff_map=eff_map, eff_pass_no_pt=eff_pass_no_pt, eff_fail_no_pt=eff_fail_no_pt, cdi_sf_lookup=(cdi_sf_lookup if use_cdi else None))
         dst.Close()
         src.Close()
 

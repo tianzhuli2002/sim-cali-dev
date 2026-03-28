@@ -1,28 +1,19 @@
 ##################################################
 #### L_ENHANCED_SV_MASS ####
 ##################################################
-Sample: Z + jets_L_ENHANCED_SV_MASS
+Sample: Sherpa_L_ENHANCED_SV_MASS
   Type: BACKGROUND
   HistoFile: Zll_Z_jets_run2
-  Title: Z + jets
+  Title: Sherpa
   HistoName: NOSYS/Zll_basic_final/jet1_SV_mass_Zll_basic_final
   FillColor: 851
   LineColor: 1
   Regions: L_ENHANCED_SV_MASS
 
-Sample: data_L_ENHANCED_SV_MASS
-  Type: DATA
-  HistoFile: Zll_data_run2
-  Title: data
-  HistoName: NOSYS/Zll_basic_final/jet1_SV_mass_Zll_basic_final
-  FillColor: 1
-  LineColor: 1
-  Regions: L_ENHANCED_SV_MASS
-
-Sample: data_L_ENHANCED_SV_MASS
+Sample: MadGraph + Py8_L_ENHANCED_SV_MASS
   Type: DATA
   HistoFile: Zll_Z_jets_MadGraph_run2
-  Title: data
+  Title: MadGraph + Py8
   HistoName: NOSYS/Zll_basic_final/jet1_SV_mass_Zll_basic_final
   FillColor: 1
   LineColor: 1
@@ -31,28 +22,19 @@ Sample: data_L_ENHANCED_SV_MASS
 ##################################################
 #### L_ENHANCED_JET1_PT ####
 ##################################################
-Sample: Z + jets_L_ENHANCED_JET1_PT
+Sample: Sherpa_L_ENHANCED_JET1_PT
   Type: BACKGROUND
   HistoFile: Zll_Z_jets_run2
-  Title: Z + jets
+  Title: Sherpa
   HistoName: NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final
   FillColor: 851
   LineColor: 1
   Regions: L_ENHANCED_JET1_PT
 
-Sample: data_L_ENHANCED_JET1_PT
-  Type: DATA
-  HistoFile: Zll_data_run2
-  Title: data
-  HistoName: NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final
-  FillColor: 1
-  LineColor: 1
-  Regions: L_ENHANCED_JET1_PT
-
-Sample: data_L_ENHANCED_JET1_PT
+Sample: MadGraph + Py8_L_ENHANCED_JET1_PT
   Type: DATA
   HistoFile: Zll_Z_jets_MadGraph_run2
-  Title: data
+  Title: MadGraph + Py8
   HistoName: NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final
   FillColor: 1
   LineColor: 1
@@ -61,28 +43,19 @@ Sample: data_L_ENHANCED_JET1_PT
 ##################################################
 #### L_ENHANCED_LEP_LEAD_PT ####
 ##################################################
-Sample: Z + jets_L_ENHANCED_LEP_LEAD_PT
+Sample: Sherpa_L_ENHANCED_LEP_LEAD_PT
   Type: BACKGROUND
   HistoFile: Zll_Z_jets_run2
-  Title: Z + jets
+  Title: Sherpa
   HistoName: NOSYS/Zll_basic_final/leading_lep_pT_Zll_basic_final
   FillColor: 851
   LineColor: 1
   Regions: L_ENHANCED_LEP_LEAD_PT
 
-Sample: data_L_ENHANCED_LEP_LEAD_PT
-  Type: DATA
-  HistoFile: Zll_data_run2
-  Title: data
-  HistoName: NOSYS/Zll_basic_final/leading_lep_pT_Zll_basic_final
-  FillColor: 1
-  LineColor: 1
-  Regions: L_ENHANCED_LEP_LEAD_PT
-
-Sample: data_L_ENHANCED_LEP_LEAD_PT
+Sample: MadGraph + Py8_L_ENHANCED_LEP_LEAD_PT
   Type: DATA
   HistoFile: Zll_Z_jets_MadGraph_run2
-  Title: data
+  Title: MadGraph + Py8
   HistoName: NOSYS/Zll_basic_final/leading_lep_pT_Zll_basic_final
   FillColor: 1
   LineColor: 1
@@ -91,28 +64,19 @@ Sample: data_L_ENHANCED_LEP_LEAD_PT
 ##################################################
 #### L_ENHANCED_LEP_SUBLEAD_PT ####
 ##################################################
-Sample: Z + jets_L_ENHANCED_LEP_SUBLEAD_PT
+Sample: Sherpa_L_ENHANCED_LEP_SUBLEAD_PT
   Type: BACKGROUND
   HistoFile: Zll_Z_jets_run2
-  Title: Z + jets
+  Title: Sherpa
   HistoName: NOSYS/Zll_basic_final/subleading_lep_pT_Zll_basic_final
   FillColor: 851
   LineColor: 1
   Regions: L_ENHANCED_LEP_SUBLEAD_PT
 
-Sample: data_L_ENHANCED_LEP_SUBLEAD_PT
-  Type: DATA
-  HistoFile: Zll_data_run2
-  Title: data
-  HistoName: NOSYS/Zll_basic_final/subleading_lep_pT_Zll_basic_final
-  FillColor: 1
-  LineColor: 1
-  Regions: L_ENHANCED_LEP_SUBLEAD_PT
-
-Sample: data_L_ENHANCED_LEP_SUBLEAD_PT
+Sample: MadGraph + Py8_L_ENHANCED_LEP_SUBLEAD_PT
   Type: DATA
   HistoFile: Zll_Z_jets_MadGraph_run2
-  Title: data
+  Title: MadGraph + Py8
   HistoName: NOSYS/Zll_basic_final/subleading_lep_pT_Zll_basic_final
   FillColor: 1
   LineColor: 1
@@ -121,28 +85,19 @@ Sample: data_L_ENHANCED_LEP_SUBLEAD_PT
 ##################################################
 #### L_ENHANCED_MET_MET ####
 ##################################################
-Sample: Z + jets_L_ENHANCED_MET_MET
+Sample: Sherpa_L_ENHANCED_MET_MET
   Type: BACKGROUND
   HistoFile: Zll_Z_jets_run2
-  Title: Z + jets
+  Title: Sherpa
   HistoName: NOSYS/Zll_basic_final/met_met_Zll_basic_final
   FillColor: 851
   LineColor: 1
   Regions: L_ENHANCED_MET_MET
 
-Sample: data_L_ENHANCED_MET_MET
-  Type: DATA
-  HistoFile: Zll_data_run2
-  Title: data
-  HistoName: NOSYS/Zll_basic_final/met_met_Zll_basic_final
-  FillColor: 1
-  LineColor: 1
-  Regions: L_ENHANCED_MET_MET
-
-Sample: data_L_ENHANCED_MET_MET
+Sample: MadGraph + Py8_L_ENHANCED_MET_MET
   Type: DATA
   HistoFile: Zll_Z_jets_MadGraph_run2
-  Title: data
+  Title: MadGraph + Py8
   HistoName: NOSYS/Zll_basic_final/met_met_Zll_basic_final
   FillColor: 1
   LineColor: 1
@@ -151,28 +106,19 @@ Sample: data_L_ENHANCED_MET_MET
 ##################################################
 #### L_ENHANCED_MLL ####
 ##################################################
-Sample: Z + jets_L_ENHANCED_MLL
+Sample: Sherpa_L_ENHANCED_MLL
   Type: BACKGROUND
   HistoFile: Zll_Z_jets_run2
-  Title: Z + jets
+  Title: Sherpa
   HistoName: NOSYS/Zll_basic_final/mll_Zll_basic_final
   FillColor: 851
   LineColor: 1
   Regions: L_ENHANCED_MLL
 
-Sample: data_L_ENHANCED_MLL
-  Type: DATA
-  HistoFile: Zll_data_run2
-  Title: data
-  HistoName: NOSYS/Zll_basic_final/mll_Zll_basic_final
-  FillColor: 1
-  LineColor: 1
-  Regions: L_ENHANCED_MLL
-
-Sample: data_L_ENHANCED_MLL
+Sample: MadGraph + Py8_L_ENHANCED_MLL
   Type: DATA
   HistoFile: Zll_Z_jets_MadGraph_run2
-  Title: data
+  Title: MadGraph + Py8
   HistoName: NOSYS/Zll_basic_final/mll_Zll_basic_final
   FillColor: 1
   LineColor: 1
@@ -181,28 +127,19 @@ Sample: data_L_ENHANCED_MLL
 ##################################################
 #### L_ENHANCED_PT_Z ####
 ##################################################
-Sample: Z + jets_L_ENHANCED_PT_Z
+Sample: Sherpa_L_ENHANCED_PT_Z
   Type: BACKGROUND
   HistoFile: Zll_Z_jets_run2
-  Title: Z + jets
+  Title: Sherpa
   HistoName: NOSYS/Zll_basic_final/pTZ_Zll_basic_final
   FillColor: 851
   LineColor: 1
   Regions: L_ENHANCED_PT_Z
 
-Sample: data_L_ENHANCED_PT_Z
-  Type: DATA
-  HistoFile: Zll_data_run2
-  Title: data
-  HistoName: NOSYS/Zll_basic_final/pTZ_Zll_basic_final
-  FillColor: 1
-  LineColor: 1
-  Regions: L_ENHANCED_PT_Z
-
-Sample: data_L_ENHANCED_PT_Z
+Sample: MadGraph + Py8_L_ENHANCED_PT_Z
   Type: DATA
   HistoFile: Zll_Z_jets_MadGraph_run2
-  Title: data
+  Title: MadGraph + Py8
   HistoName: NOSYS/Zll_basic_final/pTZ_Zll_basic_final
   FillColor: 1
   LineColor: 1
