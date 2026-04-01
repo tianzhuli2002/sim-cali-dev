@@ -3,6 +3,53 @@ import argparse
 import ast
 
 
+def _select_single_pt_bin(jet_pt_dict, selector):
+    """Return a single-entry jet_pt dict selected by key/index/range selector.
+
+    Supported selector formats:
+      - key: "pt2"
+      - index (1-based): "2"
+      - explicit range: "50,100"
+    """
+    if not selector:
+        return jet_pt_dict
+
+    raw = str(selector).strip()
+    if not raw:
+        return jet_pt_dict
+
+    # 1) Direct key lookup (e.g. pt2)
+    if raw in jet_pt_dict:
+        return {raw: jet_pt_dict[raw]}
+
+    # 2) 1-based index lookup (e.g. 2)
+    if raw.isdigit():
+        idx = int(raw) - 1
+        keys = list(jet_pt_dict.keys())
+        if 0 <= idx < len(keys):
+            key = keys[idx]
+            return {key: jet_pt_dict[key]}
+
+    # 3) Explicit range lookup (e.g. 50,100)
+    if "," in raw:
+        try:
+            lo_str, hi_str = [x.strip() for x in raw.split(",", 1)]
+            lo = int(lo_str)
+            hi = int(hi_str)
+            for key, value in jet_pt_dict.items():
+                if isinstance(value, list) and len(value) >= 2:
+                    if int(value[0]) == lo and int(value[1]) == hi:
+                        return {key: value}
+        except Exception:
+            pass
+
+    print(
+        "WARNING: special.only_ptbin='{}' did not match any configured jet_pt bin; "
+        "using all bins.".format(raw)
+    )
+    return jet_pt_dict
+
+
 def args_from_config(args, parser):
     """read arguments from setting config file
     and overwrite and return args"""
@@ -61,6 +108,20 @@ def args_from_config(args, parser):
     # (70-65% and 65-0%) onto a single floating parameter.
     args.merge_SFl_65_70_PCBT = config["special"].getboolean(
         "merge_SFl_65_70_PCBT", fallback=False
+    )
+
+    # Optional: enable/disable the light-jet delta-method parameterisation
+    # (70-65 base + 65-0 delta). Defaults to False to avoid changing legacy
+    # behaviour unless explicitly opted-in via settings.
+    args.use_SFl_delta_PCBT = config["special"].getboolean(
+        "use_SFl_delta_PCBT", fallback=False
+    )
+
+    # Optional: enforce official-like delta behavior in nominal mode.
+    # When true (and use_SFl_delta_PCBT=true), light SF in the loosest PCBT
+    # bin is fixed directly to 1.0 instead of using a relative base*delta form.
+    args.use_official_delta_mode = config["special"].getboolean(
+        "use_official_delta_mode", fallback=False
     )
 
     # Optional: in closure tests, fix heavy-flavour SFs (b/c) to the truth SF
@@ -179,6 +240,21 @@ def args_from_config(args, parser):
         "use_mapped_efficiency_for_antisf", fallback=False
     )
 
+    # Optional: force using mapped (MadGraph + Zll backgrounds) efficiencies
+    # for AntiSF computation for all flavours (b,c,l). When True, mapping
+    # targets will include MadGraph + Zll backgrounds yields and AntiSF
+    # coefficients will be derived from those mapped efficiencies.
+    args.use_mapped_efficiency_for_antisf_all = config["special"].getboolean(
+        "use_mapped_efficiency_for_antisf_all", fallback=False
+    )
+
+    # Optional (plotting): when true, anti-SF plotting (100-90) builds
+    # efficiencies with the MG Zll alternative (zll_alt=True), mirroring
+    # mapped-efficiency interpretation used in config generation.
+    args.plot_mapped_efficiency_for_antisf = config["special"].getboolean(
+        "plot_mapped_efficiency_for_antisf", fallback=False
+    )
+
     # Optional: limit Sherpa->MG mapping to light jets only
     args.map_sherpa_to_mgpy8_light_only = config["special"].getboolean(
         "map_sherpa_to_mgpy8_light_only", fallback=False
@@ -224,6 +300,33 @@ def args_from_config(args, parser):
     args.use_sherpa_shapes_mg_yields = config["special"].getboolean(
         "use_sherpa_shapes_mg_yields", fallback=False
     )
+
+    # Optional: compute Sherpa->target mapping factors per physical sample
+    # (instead of one aggregated factor per flavour/WP/pT bin).
+    args.map_sherpa_to_mgpy8_per_sample_factors = config["special"].getboolean(
+        "map_sherpa_to_mgpy8_per_sample_factors", fallback=False
+    )
+
+    # Optional: split merged Zll MC sample blocks into one TREX Sample per
+    # physical process (e.g. Z_jets, diboson, ttbar_dilep, ...).
+    args.split_zll_samples_per_process = config["special"].getboolean(
+        "split_zll_samples_per_process", fallback=False
+    )
+
+    # Optional: run/generate config for only one pT bin.
+    # Supported formats:
+    #   - key: "pt2"
+    #   - 1-based index: "2"
+    #   - explicit range: "50,100"
+    # If empty or missing, all configured bins are used.
+    args.only_ptbin = config["special"].get("only_ptbin", fallback="").strip()
+    if args.only_ptbin:
+        args.jet_pt = _select_single_pt_bin(args.jet_pt, args.only_ptbin)
+        print(
+            "INFO: only_ptbin={} -> using jet_pt bins: {}".format(
+                args.only_ptbin, list(args.jet_pt.keys())
+            )
+        )
 
     # Optional: merge c and light flavour normalization factors into a single norm
     # (keeps b separate). When true, generator will produce Norm_cl_* instead

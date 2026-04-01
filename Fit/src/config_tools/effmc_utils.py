@@ -197,13 +197,13 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
     var_tot = 0
 
     # INFO: report resolved samples and input dir for traceability
-    try:
-        print(
-            f"INFO: get_mc_eff_pt_sim: flavour={flavour} WP={wp} pT=[{bin_lo},{bin_hi}] zll_alt={zll_alt}; "
-            f"input_dir={args.input_dir}; samples={','.join(mc_samples)}"
-        )
-    except Exception:
-        pass
+    # try:
+    #     print(
+    #         f"INFO: get_mc_eff_pt_sim: flavour={flavour} WP={wp} pT=[{bin_lo},{bin_hi}] zll_alt={zll_alt}; "
+    #         f"input_dir={args.input_dir}; samples={','.join(mc_samples)}"
+    #     )
+    # except Exception:
+    #     pass
 
     for sample_name in mc_samples:
         mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
@@ -333,13 +333,13 @@ def get_mc_pass_fail_yields_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="
         )
 
     # INFO: log resolved Zll samples and input dir for traceability
-    try:
-        print(
-            f"INFO: get_mc_pass_fail_yields_pt_sim: flavour={flavour} WP={wp} pT=[{bin_lo},{bin_hi}] "
-            f"zll_alt={zll_alt}; input_dir={args.input_dir}; samples={','.join(mc_samples)}"
-        )
-    except Exception:
-        pass
+    # try:
+    #     print(
+    #         f"INFO: get_mc_pass_fail_yields_pt_sim: flavour={flavour} WP={wp} pT=[{bin_lo},{bin_hi}] "
+    #         f"zll_alt={zll_alt}; input_dir={args.input_dir}; samples={','.join(mc_samples)}"
+    #     )
+    # except Exception:
+    #     pass
 
     pass_events = 0.0
     fail_events = 0.0
@@ -361,21 +361,21 @@ def get_mc_pass_fail_yields_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="
             f_i = fail_hist.IntegralAndError(0, fail_hist.GetNbinsX(), errF)
             pass_events += p_i
             fail_events += f_i
-            try:
-                print(
-                    f"INFO: get_mc_pass_fail_yields_pt_sim: sample={sample_name} pass={p_i:.1f}±{errP.value:.1f} fail={f_i:.1f}±{errF.value:.1f}"
-                )
-            except Exception:
-                pass
+            # try:
+            #     print(
+            #         f"INFO: get_mc_pass_fail_yields_pt_sim: sample={sample_name} pass={p_i:.1f}±{errP.value:.1f} fail={f_i:.1f}±{errF.value:.1f}"
+            #     )
+            # except Exception:
+            #     pass
         except Exception as exc:
             print(f"WARNING get_mc_pass_fail_yields_pt_sim: {sample_name} WP={wp} pT=[{bin_lo},{bin_hi}]: {exc}")
         finally:
             mc_file.Close()
 
-    try:
-        print(f"INFO: get_mc_pass_fail_yields_pt_sim: totals pass={pass_events:.1f} fail={fail_events:.1f}")
-    except Exception:
-        pass
+    # try:
+    #     print(f"INFO: get_mc_pass_fail_yields_pt_sim: totals pass={pass_events:.1f} fail={fail_events:.1f}")
+    # except Exception:
+    #     pass
     return float(pass_events), float(fail_events)
 
 

@@ -142,8 +142,8 @@ def build_config_PCBT(dict_template, args):
                     nominal = 1.0
                 block = {
                     'NormFactor': name,
-                    'Min': 0.8,
-                    'Max': 1.5,
+                    'Min': 0.3,
+                    'Max': 2.0,
                     'Nominal': nominal,
                     'Samples': samples,
                 }
@@ -174,8 +174,8 @@ def build_config_PCBT(dict_template, args):
                     samples = line_filler._zll_sample_pattern(args, flav_pattern, bin_lo, bin_hi)
                     block = {
                         'NormFactor': name,
-                        'Min': 0.8,
-                        'Max': 1.5,
+                        'Min': 0.3,
+                        'Max': 2.0,
                         'Nominal': nominal,
                         'Samples': samples
                     }
@@ -260,8 +260,8 @@ def build_config(dict_template, args, wp):
                     samples = line_filler._zll_sample_pattern(args, flav_pattern, bin_lo, bin_hi)
                     block = {
                         'NormFactor': name,
-                        'Min': 0.8,
-                        'Max': 1.5,
+                        'Min': 0.3,
+                        'Max': 2.0,
                         'Nominal': nominal,
                         'Samples': samples
                     }

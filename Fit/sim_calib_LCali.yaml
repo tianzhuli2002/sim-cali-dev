@@ -10,6 +10,7 @@ JobBlock:
     UseGammaPulls: TRUE
     Label: "GN2v01 {WP}% OP"
     MCstatThreshold: 0.02
+    MCstatConstraint: GAUSSIAN
     SystErrorBars: TRUE
     RatioYmax: 1.20
     RatioYmin: 0.80
@@ -50,14 +51,15 @@ RegionsBlock:
     Label: "Zll-enh. tagged, [{Bin_lo}-{Bin_hi}] GeV"
     VariableTitle: SV Mass [a.u.]
     #Binning: "0,250,500,1000,1500,2000,2500,3000,3500,4000,5000,6000"
-    Binning: "-10,0,2000,4000,6000"
+    Binning: "-10,0,3000,6000"
+    # "-10,0,3000,6000"
     DataType: "{data_type}"
   - Region: "Zll_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}"
     Type: SIGNAL
     Label: "Zll-enh. anti-tagged, [{Bin_lo}-{Bin_hi}] GeV"
     VariableTitle: SV Mass [a.u.]
     LogScale: TRUE
-    Binning: "-10,0,2000,4000,6000"
+    Binning: "-10,0,3000,6000"
     DataType: "{data_type}"
   
 
@@ -164,8 +166,8 @@ NormFactorBlock:
     
   - NormFactor: "SFl"
     Nominal: 1
-    Min: 0.5
-    Max: 5.0
+    Min: 0.3
+    Max: 7.0
     Samples: [Zll_light_jets_pass]
     
   - NormFactor: "AntiSFl"

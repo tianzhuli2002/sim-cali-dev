@@ -510,6 +510,15 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
     SFs_wp_dic = {}
     errSFs_wp_dic = {}
     effmc_wp_dic = {}
+    # Use MG/mapped efficiency basis for anti-SF plotting when requested.
+    use_mg_eff_for_antisf_plot = (
+        getattr(args, "plot_mapped_efficiency_for_antisf", False)
+        or (
+            getattr(args, "map_sherpa_to_mgpy8", False)
+            and getattr(args, "use_mapped_efficiency_for_antisf", False)
+            and getattr(args, "use_mapped_efficiency_for_antisf_all", False)
+        )
+    )
     for WP in args.working_points["wp"]:
         WP = int(WP)
         SFs_wp, errSFs_wp, Pts, errPts = get_plot_values(
@@ -519,7 +528,15 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
         errSFs_wp_dic[str(WP)] = np.array([float(esf) for esf in errSFs_wp])
         effMC_pt = []
         for i in range(len(jet_pt_bins) - 1):
-            result = extract_effMC_PCBT(args, flav, i, i + 1, jet_pt_bins, str(WP))
+            result = extract_effMC_PCBT(
+                args,
+                flav,
+                i,
+                i + 1,
+                jet_pt_bins,
+                str(WP),
+                zll_alt=use_mg_eff_for_antisf_plot,
+            )
             effMC_pt.append(float(result))
         effmc_wp_dic[str(WP)] = np.array(effMC_pt)
 
@@ -786,13 +803,13 @@ def extract_effMC_H7(args, flavour, i, j, jet_pt_bins, wp):
     return float(effmc)
 
 
-def extract_effMC_PCBT(args, flavour, i, j, jet_pt_bins, wp):
+def extract_effMC_PCBT(args, flavour, i, j, jet_pt_bins, wp, zll_alt: bool = False):
     """read effMC for PCBT from input file
     for a given flavour and pt range"""
     # not sure if I like this as I would like to make sure the effMC is the same as in the fit
     # ideally one should check that the effmc from this method and in the workspace are the same
     effmc, _ = effmc_utils.get_mc_eff_pt_sim(
-        flavour, args, wp, jet_pt_bins[i], jet_pt_bins[j]
+        flavour, args, wp, jet_pt_bins[i], jet_pt_bins[j], zll_alt=zll_alt
     )
     return float(effmc)
 

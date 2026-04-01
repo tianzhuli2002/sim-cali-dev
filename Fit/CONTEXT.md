@@ -232,3 +232,88 @@ Additional run notes (added 2026-03-19)
   `/data/leet/FFTutorial/myanalysis-fastframes/Fit/settings_LCali_full_preweighted_test_fixbc_cdi_prepared_mapMG_merge7065.ini` — this restricts pre-fit mapping to light jets only.
 
 If you'd like I can (A) source the TRExFitter setup and run the fit here, or (B) provide a small script you can run on your machine to run the fit and upload the resulting `*_merge7065.txt` for inspection.
+
+================================================================================
+Official ATLAS Consistency Audit (2026-03-31)
+================================================================================
+
+Scope
+-----
+- Compared local TREx config/generator behavior to:
+  - `/data/leet/ljets_ZJet/DoCalibration/BuildWS.cxx`
+  - `/data/leet/ljets_ZJet/DoCalibration/DoFit.cxx`
+  - `/data/leet/ljets_ZJet/DoCalibration/DoResults.cxx`
+
+What is already consistent
+--------------------------
+- Exclusive continuous tag-bin structure is aligned (6 bins: 100-90, 90-85, 85-77, 77-70, 70-65, 65-0).
+- MC stat threshold/constraint are aligned in generated TREx config:
+  - `MCstatThreshold: 0.02`
+  - `MCstatConstraint: GAUSSIAN`
+- Fail-region anti-SF is modeled via unitarity expression using pass-bin coefficients.
+
+Key differences from official framework
+---------------------------------------
+- deltaMethod implementation differs in interpretation:
+  - Official (`DoFit.cxx` around lines ~875-883): `SF_Neg_TagBin6_l` is fixed constant when deltaMethod is enabled.
+  - Local generator: tight-bin light SF is modeled as relative form `SFl_pcbt65 = SFl_pcbt70 * SFl_pcbt65_delta` (delta fixed).
+  - Consequence: official effectively pins TagBin6 light SF to its initialized delta-parameter behavior, while local model correlates TagBin6 to TagBin5 (70-65) through the multiplicative construction.
+
+- External `FT_EFF_Delta` treatment:
+  - Official writes explicit `sys(FT_EFF_Delta, ...)` to CDI for tight bins in delta mode (`DoResults.cxx` lines ~2065-2066).
+  - Local TREx config currently does not inject an explicit FT_EFF_Delta nuisance term/block for TagBin6.
+
+- FixedCut outputs:
+  - Official builds and stores FixedCut SF observables/histograms (`DoFit.cxx` around RooFormulaVar FixedCut definitions and `h_*_WP_FixedCut_*` outputs).
+  - Local flow currently focuses on exclusive PCBT bin SFs and does not produce an equivalent FixedCut post-fit output set by default.
+
+- pT binning basis mismatch (documented, not changed):
+  - Official CDI reference binning differs from local fit bins (local commonly uses 20-50, 50-100, 100-150, 150-300).
+  - This can induce subtle differences unless mapping/rebin conventions are explicitly harmonized in post-processing.
+
+Practical implication for result differences
+-------------------------------------------
+- The largest expected shifts vs official outputs are from:
+  1) tight-bin delta treatment (correlated relative parameterization vs official fixed handling),
+  2) missing explicit FT_EFF_Delta nuisance contribution in local config/systematics model,
+  3) pT binning convention mismatch between fit and CDI reference spaces.
+
+Validation reminders
+--------------------
+- Always verify in RooFit workspace that anti-SF formula dependencies include all referenced symbols when nested expressions are used.
+- For MC stat studies, ensure `MC_STAT` mode actually fixes gamma nuisances (official behavior is explicit in `DoFit.cxx`).
+- When comparing to official CDI outputs, compare both exclusive-bin SFs and FixedCut-derived SFs; agreement in only one view is insufficient.
+
+Implementation update (2026-03-31, parity patch set)
+----------------------------------------------------
+- Added settings toggle in parser:
+  - `special.use_official_delta_mode` (default `false`).
+- Updated light-jet delta handling in generator (`src/config_tools/line_filler.py`):
+  - `use_SFl_delta_PCBT=true` and `use_official_delta_mode=false`:
+    - relative model retained (`SFl65_effective = SFl70 * SFl65_delta`).
+  - `use_SFl_delta_PCBT=true` and `use_official_delta_mode=true`:
+    - official-like behavior added: direct `SFl_pcbt65_*` block fixed at 1.0
+      (`Nominal=Min=Max=1.0`, `Constant=TRUE`).
+- POI list fix:
+  - In delta-enabled modes, derived/fixed `SFl_pcbt65_*` is now excluded from POI.
+- AntiSF symbol consistency fix:
+  - Added internal symbol helper so AntiSFl references:
+    - `SFl_pcbt65_*_effective` in relative mode,
+    - direct `SFl_pcbt65_*` in official-like mode.
+
+Post-patch verification snapshot
+--------------------------------
+- `deltaOn` config:
+  - no `SFl_pcbt65_*` in POI,
+  - contains `SFl_pcbt65_*_delta` and `SFl_pcbt65_*_effective`,
+  - AntiSFl uses `..._effective`.
+- `officialDelta` config:
+  - no `SFl_pcbt65_*` in POI,
+  - `SFl_pcbt65_*` is directly fixed (`Constant=TRUE`, 1.0).
+- b/c CDI-fixed behavior preserved after patch:
+  - SFb/SFc blocks remain fixed (`Constant=TRUE`) in checked generated configs.
+
+Reference report
+----------------
+- A machine-checked parity summary and checklist is stored in:
+  - `OFFICIAL_PARITY_GAP_REPORT.md`
