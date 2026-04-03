@@ -40,6 +40,7 @@ class HistCheck:
     eff_max_abs_diff: float
     eff_max_rel_diff: float
     
+
 def _unique_keys(directory: ROOT.TDirectory) -> List[str]:
     """Return unique key names (latest cycle only)."""
     names = []
@@ -53,8 +54,27 @@ def _unique_keys(directory: ROOT.TDirectory) -> List[str]:
     return names
 
 
-def _is_hist(obj: ROOT.TObject) -> bool:
-    return bool(obj.InheritsFrom("TH1"))
+def _is_valid_root_object(obj) -> bool:
+    """Check if object is a valid non-null ROOT object."""
+    if obj is None:
+        return False
+    try:
+        # Check if it's a null pointer (PyROOT specific)
+        if hasattr(obj, 'IsZombie') and obj.IsZombie():
+            return False
+        return True
+    except:
+        return False
+
+
+def _is_hist(obj) -> bool:
+    """Check if object is a valid histogram (TH1 derivative)."""
+    if not _is_valid_root_object(obj):
+        return False
+    try:
+        return bool(obj.InheritsFrom("TH1"))
+    except:
+        return False
 
 
 def _copy_or_map_tree(
@@ -69,7 +89,7 @@ def _copy_or_map_tree(
 ) -> None:
     for name in _unique_keys(src_dir):
         src_obj = src_dir.Get(name)
-        if src_obj is None:
+        if not _is_valid_root_object(src_obj):
             warnings.append(f"Skipping unreadable source object: {parent_path}{name}")
             continue
 
@@ -78,7 +98,9 @@ def _copy_or_map_tree(
         if src_obj.InheritsFrom("TDirectory"):
             out_sub = out_dir.mkdir(name)
             mg_sub = mg_dir.Get(name) if mg_dir else None
-            if mg_sub is None or not mg_sub.InheritsFrom("TDirectory"):
+            
+            # ✅ FIX: Check if mg_sub is valid before using
+            if not _is_valid_root_object(mg_sub) or not mg_sub.InheritsFrom("TDirectory"):
                 warnings.append(
                     f"MG directory missing for {cur_path}/; copying source subtree unchanged"
                 )
@@ -93,9 +115,16 @@ def _copy_or_map_tree(
             src_obj.Write(name)
             continue
 
+        # ✅ FIX: Get MG histogram with proper null checking
         mg_obj = mg_dir.Get(name) if mg_dir else None
-        if mg_obj is None or not _is_hist(mg_obj):
+        if not _is_valid_root_object(mg_obj):
             warnings.append(f"MG histogram missing for {cur_path}; copying source histogram")
+            out_dir.cd()
+            src_obj.Write(name)
+            continue
+            
+        if not _is_hist(mg_obj):
+            warnings.append(f"MG object is not a histogram for {cur_path}; copying source histogram")
             out_dir.cd()
             src_obj.Write(name)
             continue
@@ -177,20 +206,19 @@ def _copy_or_map_tree(
                     rel = diff / abs(nm)
                 else:
                     rel = 0.0
-                #rel = diff / max(abs(nm), 1e-12)
                 if diff > max_abs:
                     max_abs = diff
                 if rel > max_rel:
                     max_rel = rel
 
-            # Preserve under/overflow from mapped rule using MG uncertainty basis
+            # Preserve under/overflow
             for b in (0, src_h.GetNbinsX() + 1):
                 ns = float(src_h.GetBinContent(b))
                 nm = float(mg_h.GetBinContent(b))
                 if mode == "regionwise" and k_region is not None:
                     n_out = k_region * ns
                 else:
-                    n_out = nm if ns == 0.0 else (nm / ns) * ns
+                    n_out = nm
                 sigma = math.sqrt(max(nm, 0.0)) if err_mode == "mg_sqrt" else float(mg_h.GetBinError(b))
                 out_h.SetBinContent(b, n_out)
                 out_h.SetBinError(b, sigma)
@@ -201,7 +229,7 @@ def _copy_or_map_tree(
             sum_out = float(out_h.Integral(0, out_h.GetNbinsX()+1))
             sum_mg = float(mg_h.Integral(0, mg_h.GetNbinsX()+1))
             rel_g = abs(sum_out - sum_mg) / max(abs(sum_mg), 1e-12)
-            # --- Efficiency check (visible bins only: 1..N) ---
+            
             sum_out_vis = float(out_h.Integral(1, out_h.GetNbinsX()))
             sum_src_vis = float(src_h.Integral(1, src_h.GetNbinsX()))
             sum_mg_vis  = float(mg_h.Integral(1, mg_h.GetNbinsX()))
@@ -210,19 +238,14 @@ def _copy_or_map_tree(
             eff_max_rel = 0.0
 
             for b in range(1, src_h.GetNbinsX() + 1):
-
-                # Output efficiency
                 e_out = out_h.GetBinContent(b) / sum_out_vis if sum_out_vis > 0 else 0.0
 
-                # Target efficiency
                 if mode == "regionwise":
                     e_target = src_h.GetBinContent(b) / sum_src_vis if sum_src_vis > 0 else 0.0
                 else:
                     e_target = mg_h.GetBinContent(b) / sum_mg_vis if sum_mg_vis > 0 else 0.0
 
                 diff = abs(e_out - e_target)
-
-                # Protect against tiny denominators
                 if abs(e_target) > 1e-9:
                     rel = diff / abs(e_target)
                 else:
@@ -326,7 +349,6 @@ def main() -> int:
         if len(warnings) > args.warn_limit:
             print(f"... {len(warnings) - args.warn_limit} more warnings")
 
-    # Strict closure expectation for binwise mode
     if args.mode == "binwise" and rel_total > 1e-9:
         print("ERROR: binwise mode expected near-exact global closure but failed tolerance")
         return 4

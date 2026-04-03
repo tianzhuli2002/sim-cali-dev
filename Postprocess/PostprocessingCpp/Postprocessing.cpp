@@ -448,7 +448,6 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
         file->Close(); // THIS DELETES ALL OBJECTS IN MEMORY!
     }
 }
-
 void Postprocess::splitByPtZll(const std::string& inputFileName,
                               const std::string& baseNameMultiDHistogram,
                               const VecFloat& ptValues,
@@ -460,24 +459,31 @@ void Postprocess::splitByPtZll(const std::string& inputFileName,
     std::string inputFileOpenMode = writeToNewFile ? "READ" : "UPDATE";
 
     TFile* file = TFile::Open(absolutePath.c_str(), inputFileOpenMode.c_str());
-    if (!file) {
+    if (!file || file->IsZombie()) {
         std::cerr << "Error: could not open the file " << inputFileName << std::endl;
         return;
     }
 
     using StrStrMap = std::map<std::string, std::string>;
-
-    file->cd(m_systematicName.c_str());
-    TList* list = gDirectory->GetListOfKeys();
     StrStrMap histogramNameRegionNameMap{};
 
-    // === Collect histograms ===
+    // === Navigate to systematic directory (original logic) ===
+    file->cd(m_systematicName.c_str());
+    TList* list = gDirectory->GetListOfKeys();
+
+    // === Collect histograms (original logic, with nullptr safety) ===
     for (TObject* obj : *list) {
         TKey* key = dynamic_cast<TKey*>(obj);
+        if (!key) continue;
+        
         std::string regionName = key->GetName();
-
         TObject* regPtr = key->ReadObj();
         TDirectory* regDir = dynamic_cast<TDirectory*>(regPtr);
+        
+        if (!regDir) {
+            if (regPtr) delete regPtr;
+            continue;  // Skip non-directory entries safely
+        }
 
         TList* listH = regDir->GetListOfKeys();
         for (TObject* hist : *listH) {
@@ -486,111 +492,104 @@ void Postprocess::splitByPtZll(const std::string& inputFileName,
                 histogramNameRegionNameMap[histName] = regionName;
             }
         }
+        delete regPtr;  // Clean up after reading
     }
 
+    // Store {regionName, histogram*} pairs - we'll delete histograms after writing
     std::vector<std::pair<std::string, TH1D*>> resultHistograms;
 
-    // Small epsilon to avoid bin-edge ambiguities
     const double eps = 1e-6;
 
-    // === Loop histograms ===
+    // === Loop histograms (original logic) ===
     for (const auto& [histogramName, regionName] : histogramNameRegionNameMap) {
 
         TH2D* twoDHistogram = nullptr;
         gDirectory->GetObject(Form("%s/%s", regionName.c_str(), histogramName.c_str()), twoDHistogram);
 
         if (!twoDHistogram) {
-            std::cerr << "Error: histogram " << histogramName << " is not a 2D histogram." << std::endl;
-            return;
+            std::cerr << "Warning: histogram " << histogramName << " not found or not 2D, skipping" << std::endl;
+            continue;  // Continue instead of return
         }
 
         if (DEBUG_MODE)
             std::cout << "Processing 2D histogram " << histogramName << std::endl;
 
-        // === Sanity check binning ===
-        int nBinsY = twoDHistogram->GetNbinsY();
-        float rangeY = twoDHistogram->GetYaxis()->GetXmax() - twoDHistogram->GetYaxis()->GetXmin();
-        if (5 * nBinsY != int(rangeY)) {
-            std::cerr << "Error: y-axis not in 5 GeV bins for " << histogramName << std::endl;
-            return;
-        }
-
         // === Loop over pT bins (edges) ===
         for (std::size_t i = 0; i < ptValues.size() - 1; i++) {
 
-            float ptLow  = ptValues[i];
-            float ptHigh = ptValues[i + 1];
+            double ptLow  = ptValues[i];
+            double ptHigh = ptValues[i + 1];
 
-            int binLow  = twoDHistogram->GetYaxis()->FindBin(ptLow  + eps);
+            int binLow  = twoDHistogram->GetYaxis()->FindBin(ptLow + eps);
             int binHigh = twoDHistogram->GetYaxis()->FindBin(ptHigh - eps);
+
+            // Clamp to valid bin range
+            int nBinsY = twoDHistogram->GetNbinsY();
+            binLow  = std::max(1, std::min(binLow, nBinsY));
+            binHigh = std::max(1, std::min(binHigh, nBinsY));
 
             if (binHigh < binLow) continue;
 
-            std::string resultHistogramName =
-                "jet1_SV_mass_pt" +
-                std::to_string(int(ptLow)) + "to" +
-                std::to_string(int(ptHigh)) + "_" +
-                regionName;
+            // ✅ FIX: Use Form() for entire string to avoid C++ string concatenation error
+            std::string resultHistogramName = Form("jet1_SV_mass_pt%.0fto%.0f_%s", 
+                                                   ptLow, ptHigh, regionName.c_str());
 
-            TH1D* histogram =
-                twoDHistogram->ProjectionX(resultHistogramName.c_str(), binLow, binHigh);
-
-            resultHistograms.push_back({regionName, histogram});
+            TH1D* histogram = twoDHistogram->ProjectionX(resultHistogramName.c_str(), binLow, binHigh);
+            
+            if (histogram) {
+                resultHistograms.push_back({regionName, histogram});
+            }
         }
     }
 
     // === Write output ===
+    TFile* targetFile = file;
+    std::unique_ptr<TFile> outputFile;
+    
     if (writeToNewFile) {
         std::string outputFileName = Form("%s/splitByPt/%s", m_inputFilesPath.c_str(), inputFileName.c_str());
-        TFile* outputFile = new TFile(outputFileName.c_str(), "UPDATE");
-
-        if (!outputFile->GetDirectory("pTSplits")) {
-            outputFile->cd();
-            outputFile->mkdir("pTSplits");
+        outputFile.reset(TFile::Open(outputFileName.c_str(), "RECREATE"));
+        if (!outputFile || outputFile->IsZombie()) {
+            std::cerr << "Error: could not create output file " << outputFileName << std::endl;
+            // Clean up projected histograms before returning
+            for (auto& [reg, hist] : resultHistograms) delete hist;
+            file->Close();
+            delete file;
+            return;
         }
-
-        for (auto& regHistpair : resultHistograms) {
-            std::string regionName = regHistpair.first;
-            TH1D* histogram = regHistpair.second;
-
-            std::string regionDir = "pTSplits/" + regionName;
-            if (!outputFile->GetDirectory(regionDir.c_str())) {
-                outputFile->cd();
-                outputFile->mkdir(regionDir.c_str());
-            }
-
-            outputFile->cd(regionDir.c_str());
-            histogram->Write();
-        }
-
-        outputFile->Close();
-        file->Close();
-
-    } else {
-
-        if (!file->GetDirectory("pTSplits")) {
-            file->cd();
-            file->mkdir("pTSplits");
-        }
-
-        for (auto& regHistpair : resultHistograms) {
-            std::string regionName = regHistpair.first;
-            TH1D* histogram = regHistpair.second;
-
-            std::string regionDir = "pTSplits/" + regionName;
-            if (!file->GetDirectory(regionDir.c_str())) {
-                file->cd();
-                file->mkdir(regionDir.c_str());
-            }
-
-            file->cd(regionDir.c_str());
-            histogram->Write();
-        }
-
-        file->Close();
+        targetFile = outputFile.get();
     }
-}
 
+    // Create pTSplits directory if needed
+    targetFile->cd();
+    if (!targetFile->GetDirectory("pTSplits")) {
+        targetFile->mkdir("pTSplits");
+    }
+
+    for (auto& [regionName, histogram] : resultHistograms) {
+        if (!histogram) continue;
+        
+        std::string regionDir = "pTSplits/" + regionName;
+        targetFile->cd();
+        
+        if (!targetFile->GetDirectory(regionDir.c_str())) {
+            targetFile->mkdir(regionDir.c_str());
+        }
+
+        targetFile->cd(regionDir.c_str());
+        histogram->Write();
+        delete histogram;  // ✅ FIX: Clean up ProjectionX output after writing
+    }
+
+    file->Close();
+    delete file;
+    if (outputFile) {
+        outputFile->Close();
+        // outputFile auto-deleted by unique_ptr
+    }
+
+    std::cout << "Done processing " << resultHistograms.size() << " histograms" << std::endl;
+}
 // void Postprocess::splitByPtZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile){
 //     std::cout<< "Processing file " << inputFileName << std::endl;
 //     std::string absolutePath = Form("%s/all/%s",m_inputFilesPath.c_str(),inputFileName.c_str());

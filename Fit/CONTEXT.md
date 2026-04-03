@@ -317,3 +317,13 @@ Reference report
 ----------------
 - A machine-checked parity summary and checklist is stored in:
   - `OFFICIAL_PARITY_GAP_REPORT.md`
+
+TREx/DoCalibration audit addendum (2026-04-01)
+--------------------------------------------
+- A detailed parameter-level comparison of the current TREx premapped workflow versus the official Continuous direct-tagger `DoCalibration` flow is stored in:
+  - `DOCalibration_TREx_AUDIT.md`
+- Key verified facts from that audit:
+  - Premapped Z+jets and MG Z+jets efficiencies agree to machine precision for all tested flavours, WPs, and pT bins.
+  - `SFb_*` and `SFc_*` in the generated TREx config are exactly the CDI values returned by the generator lookup helper.
+  - The light-jet 65% bin is fixed to 1.0 in the current premapped config because `float_SFlight_65WP = false`.
+  - The largest remaining differences vs official `DoCalibration` are output packaging and CDI/FixedCut export conventions, not the underlying efficiencies.

@@ -22,15 +22,18 @@ int RunPtSplitZll(bool writeToNewFile = true) {
     std::vector<std::string> rootFiles = {
         //"Zmumu_1_jets_2023_run2.root"
         //"Zll_data_run2_new.root"
-        "Zll_Z_jets_MadGraph_run2.root",
-        "Zll_Z_jets_MadGraph.root",
-        "Zll_W_jets.root","Zll_W_jets_2022.root","Zll_W_jets_2023.root","Zll_W_jets_run2.root","Zll_Z_jets.root",
-    "Zll_Z_jets_2022.root","Zll_Z_jets_2023.root","Zll_Z_jets_run2.root","Zll_data.root","Zll_data_2022.root",
-    "Zll_data_2023.root","Zll_data_run2.root","Zll_diboson.root","Zll_diboson_2022.root","Zll_diboson_2023.root",
-    "Zll_diboson_run2.root","Zll_single_top.root","Zll_single_top_2022.root","Zll_single_top_2023.root","Zll_single_top_run2.root",
-    "Zll_ttbar_dilep.root","Zll_ttbar_singlelep.root", //"Zll_ttbar_dilep_2022.root","Zll_ttbar_dilep_2023.root","Zll_ttbar_dilep_run2.root",
-    "Zll_ttbar_singlelep_2022.root","Zll_ttbar_singlelep_2023.root","Zll_ttbar_singlelep_run2.root",
-    "Zll_ttbar_dilep_2022.root","Zll_ttbar_dilep_2023.root","Zll_ttbar_dilep_run2.root"
+        "Zll_data_run2.root",
+        "Zll_VBS_run2.root", "Zll_WZ_run2.root", "Zll_ZZ_run2.root", "Zll_Zjets_Sh_run2.root", "Zll_ttbar_run2.root",
+        "Zll_WW_run2.root", "Zll_Wjets_Sh_run2.root", "Zll_Zjets_MG_run2.root", "Zll_stop_run2.root"
+    //     "Zll_Z_jets_MadGraph_run2.root",
+    //     "Zll_Z_jets_MadGraph.root",
+    //     "Zll_W_jets.root","Zll_W_jets_2022.root","Zll_W_jets_2023.root","Zll_W_jets_run2.root","Zll_Z_jets.root",
+    // "Zll_Z_jets_2022.root","Zll_Z_jets_2023.root","Zll_Z_jets_run2.root","Zll_data.root","Zll_data_2022.root",
+    // "Zll_data_2023.root","Zll_data_run2.root","Zll_diboson.root","Zll_diboson_2022.root","Zll_diboson_2023.root",
+    // "Zll_diboson_run2.root","Zll_single_top.root","Zll_single_top_2022.root","Zll_single_top_2023.root","Zll_single_top_run2.root",
+    // "Zll_ttbar_dilep.root","Zll_ttbar_singlelep.root", //"Zll_ttbar_dilep_2022.root","Zll_ttbar_dilep_2023.root","Zll_ttbar_dilep_run2.root",
+    // "Zll_ttbar_singlelep_2022.root","Zll_ttbar_singlelep_2023.root","Zll_ttbar_singlelep_run2.root",
+    // "Zll_ttbar_dilep_2022.root","Zll_ttbar_dilep_2023.root","Zll_ttbar_dilep_run2.root"
     };
 
     
@@ -46,7 +49,7 @@ int RunPtSplitZll(bool writeToNewFile = true) {
         {20, 60, 140, 400},
         {20, 40, 60, 140, 400},
         {20, 300},
-        {20, 50, 100, 150, 300, 400}
+        {20, 50, 100, 150, 300, 500}
     };
 
     for (const auto& ptEdges : ptEdgeSets) {
