@@ -39,8 +39,8 @@ HADD_J = 8
 # DSID → internal sample name mapping
 # ============================================================================
 DSID_TO_INTERNAL = {
-    **{str(d): "Zjets_MG" for d in range(558480, 558510)},
-    **{str(d): "Zjets_Sh" for d in range(700786, 700798)},
+    **{str(d): "Z_jets_MadGraph" for d in range(558480, 558510)},
+    **{str(d): "Z_jets" for d in range(700786, 700798)},
     **{str(d): "Wjets_Sh" for d in range(700777, 700786)},
     "601229": "ttbar", "601230": "ttbar",
     **{str(d): "stop" for d in [601348,601349,601350,601351,601352,601355]},

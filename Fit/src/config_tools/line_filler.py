@@ -1490,6 +1490,11 @@ def b_enhanced_sample_filler(args, pTbin, samp_dic, wp):
         filled_samp["Regions"] = fill_line_PCBT(filled_samp["Regions"], args)
         filled_samp["HistoNames"] = fill_line(filled_samp["HistoNames"], args, f"{wps[0]}")
         filled_samp["HistoNames"] = fill_line_PCBT(filled_samp["HistoNames"], args)
+        if getattr(args, "use_pass100_for_fail_region", False):
+            fail_tag = f"failPCBTWP{wps[0]}"
+            filled_samp["HistoNames"] = filled_samp["HistoNames"].replace(
+                fail_tag, "passPCBTWP100"
+            )
         filled_samp["HistoFiles"] = fill_line(samp_dic["HistoFiles"], args, f"{wps[0]}")
         return filled_samp
     samp_list = []
@@ -3903,7 +3908,6 @@ def _build_mapping_target_fractions_for_antisf(args, wps, flavour, bin_lo, bin_h
 
     return pass_frac, fail_frac
 
-
 def get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi, option=1):
     """return string for antiSF expression
     in the case of a PCBT fit"""
@@ -3939,24 +3943,19 @@ def get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi, option=1):
             wp_str = str(wp)
             wp_param = _pcbt_wp_for_sf_param(args, jet_flavour, wp_str)
             coeff = float(pass_coeffs.get(wp_str, 0.0))
-            # Special-case light-jet delta parameterisation naming.
-            if jet_flavour == "l" and getattr(args, "use_SFl_delta_PCBT", False):
-                param = _light_sf_param_name(args, wp_str, bin_lo, bin_hi)
-            else:
-                param = f"SF{jet_flavour}_pcbt{wp_param}_{bin_lo}_{bin_hi}"
-            AntiSF_PCBT += f"-({param}*{coeff:.6f})"
+            AntiSF_PCBT += (
+                f"-(SF{jet_flavour}_pcbt{wp_param}_{bin_lo}_{bin_hi}*{coeff:.6f})"
+            )
     else:
         anti_eff = 1.0
         for wp in wps:
             flav = jet_flavour.capitalize()
             wp_param = _pcbt_wp_for_sf_param(args, jet_flavour, wp)
-            # Default SF parameter string (may be overridden for light-jet delta mode)
-            if jet_flavour == "l" and getattr(args, "use_SFl_delta_PCBT", False):
-                param = _light_sf_param_name(args, str(wp), bin_lo, bin_hi)
-            else:
-                param = f"SF{jet_flavour}_pcbt{wp_param}_{bin_lo}_{bin_hi}"
             subtracted_terms = (
-                f"-({param}*{{EFFMC{flav}}})"
+                f"-(SF{jet_flavour}_pcbt{wp_param}_{bin_lo}_{bin_hi}"
+                + "*{EFFMC"
+                + f"{flav}"
+                + "})"
             )
             # keep EFFMC lookup keyed on the *bin* WP (not the possibly-merged parameter WP)
             subtracted_terms = fill_line(subtracted_terms, args, wp, bin_lo, bin_hi)
@@ -3979,16 +3978,13 @@ def get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi, option=1):
     AntiSF_PCBT += ":"
     range_items = []
     for wp in wps:
-        # For light jets include explicit base/effective parameter names when
-        # the delta-style parameterisation is active.
-        if jet_flavour == "l" and getattr(args, "use_SFl_delta_PCBT", False):
-            pname = _light_sf_param_name(args, str(wp), bin_lo, bin_hi)
-        else:
-            pparam = _pcbt_wp_for_sf_param(args, jet_flavour, wp)
-            pname = f"SF{jet_flavour}_pcbt{pparam}_{bin_lo}_{bin_hi}"
-        range_items.append(pname)
+        wp_param = _pcbt_wp_for_sf_param(args, jet_flavour, wp)
+        range_items.append(
+            f"SF{jet_flavour}_pcbt{wp_param}_{bin_lo}_{bin_hi}" #[1,0.1,5.0]"
+        )
     AntiSF_PCBT += ",".join(_dedupe_preserve_order(range_items))
     return AntiSF_PCBT
+
 
 
 def apply_l2t_constraint(filled_normfactor, args, jet_flavour, wp, bin_lo, bin_hi):

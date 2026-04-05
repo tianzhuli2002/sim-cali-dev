@@ -199,25 +199,25 @@ def check_samples(samples):
     """checks if the samples are valid"""
     samples = samples.split(",")
 
-    # 1. Check that the sample is one of the standard samples
-    valid_samples = ["Zll_Zmumu_1_jets_2023","data", "ttbar", "W_jets", "Z_jets", "single_top", "diboson"]
-    for sample in samples:
-        if not any(s in sample for s in valid_samples):
-            print(f"Sample {sample} is not valid")
-            print(f"Valid samples are: {valid_samples}")
-            exit(1)
-    # 2. Check that the sample years are valid
-    valid_years = ["2016", "2017", "2018", "2022", "2023", ""]
-    for sample in samples:
-        if not any(year in sample for year in valid_years):
-            print(f"Sample {sample} year is not valid")
-            print(f"Valid years are: {valid_years}")
-            exit(1)
-    # 3. Check that all samples are from the same year
-    for year in valid_years:
-        all_from_this_year = all(year in sample for sample in samples)
-        if all_from_this_year:
-            break
-    if not all_from_this_year:
-        print("All samples must be from the same year")
-        exit(1)
+    # # 1. Check that the sample is one of the standard samples
+    # valid_samples = ["Zll_Zmumu_1_jets_2023","data", "ttbar", "W_jets", "Z_jets", "single_top", "diboson"]
+    # for sample in samples:
+    #     if not any(s in sample for s in valid_samples):
+    #         print(f"Sample {sample} is not valid")
+    #         print(f"Valid samples are: {valid_samples}")
+    #         exit(1)
+    # # 2. Check that the sample years are valid
+    # valid_years = ["2016", "2017", "2018", "2022", "2023", ""]
+    # for sample in samples:
+    #     if not any(year in sample for year in valid_years):
+    #         print(f"Sample {sample} year is not valid")
+    #         print(f"Valid years are: {valid_years}")
+    #         exit(1)
+    # # 3. Check that all samples are from the same year
+    # for year in valid_years:
+    #     all_from_this_year = all(year in sample for sample in samples)
+    #     if all_from_this_year:
+    #         break
+    # if not all_from_this_year:
+    #     print("All samples must be from the same year")
+    #     exit(1)

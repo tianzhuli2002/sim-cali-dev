@@ -186,6 +186,12 @@ def args_from_config(args, parser):
         "use_sfl65_from_7065", fallback=False
     )
 
+    # Optional: for exclusive-PCBT inputs, use passPCBTWP100 (TagBin1 only)
+    # histograms as the fail-region templates instead of failPCBTWP90.
+    args.use_pass100_for_fail_region = config["special"].getboolean(
+        "use_pass100_for_fail_region", fallback=False
+    )
+
     # Optional: include the global normalization parameter in the POI list
     args.include_global_norm_poi = config["special"].getboolean(
         "include_global_norm_poi", fallback=False
