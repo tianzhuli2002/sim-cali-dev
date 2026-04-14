@@ -39,9 +39,36 @@ class Postprocess {
     double ratioYMin = 0.0,           // Optional: ratio panel y-min (default wider for SV mass)
     double ratioYMax = 4.0            // Optional: ratio panel y-max
 );
+void compareFlavourFractions(const std::string& inputFile1, 
+                             const std::string& inputDir1,  // NEW
+                             const std::string& inputFile2,
+                             const std::string& inputDir2,  // NEW
+                             const std::string& channelName,
+                             const std::string& outputName,
+                             std::vector<std::string>& jetNames,
+                             const std::string& label1 = "Nominal",
+                             const std::string& label2 = "Alternative");
+
+void produceMSVRatioPlots(const std::string& inputFile1,
+                          const std::string& inputDir1,
+                          const std::string& inputFile2,
+                          const std::string& inputDir2,
+                          const std::string& channelName,
+                          const std::string& jetName,
+                          const std::string& outputBaseName,
+                          const std::string& flavor = "all",
+                          bool drawLogY = true,
+                          bool drawRatioPanel = true,
+                          const std::string& label1 = "",  // Optional: auto-generated if empty
+                          const std::string& label2 = "",
+                        bool loopOverRegions = false); // Optional: auto-generated if empty
+
     void produceSVMassPerFlavourSuperPlot(const std::string& inputFileName);
 
     private:
     std::string m_inputFilesPath;
     std::string m_systematicName = "NOSYS/";
+// Add to Postprocessing.h:
+// In Postprocessing.h - updated signatures:
+
 };

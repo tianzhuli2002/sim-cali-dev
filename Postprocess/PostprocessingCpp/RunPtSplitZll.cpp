@@ -14,7 +14,7 @@
 // - This macro only slices the Zll 2D hist `jet1_SV_mass_vs_jet1_pt`.
 int RunPtSplitZll(bool writeToNewFile = true) {
     // TODO: point this at your postprocessing directory (the one that has `all/` and `splitByPt/`).
-    std::string resultsDirectory = "/data/leet/FFTutorial/Simons_hists/postFastFrames/"; // new_CDI_inputs";//"/data/leet/FFTutorial/Simons_hists/postFastFrames"; //"/data/leet/FFTutorial/Simons_hists/postFastFrames";
+    std::string resultsDirectory = "/data/leet/FFTutorial/Simons_hists/postFastFramesGN2Flip/"; // new_CDI_inputs";//"/data/leet/FFTutorial/Simons_hists/postFastFrames"; //"/data/leet/FFTutorial/Simons_hists/postFastFrames";
     Postprocess process{resultsDirectory};
 
     // TODO: replace with the merged ROOT file(s) you want to postprocess.
@@ -23,8 +23,8 @@ int RunPtSplitZll(bool writeToNewFile = true) {
         //"Zmumu_1_jets_2023_run2.root"
         //"Zll_data_run2_new.root"
         "Zll_data_run2.root",
-        "Zll_VBS_run2.root", "Zll_WZ_run2.root", "Zll_ZZ_run2.root", "Zll_Zjets_Sh_run2.root", "Zll_ttbar_run2.root",
-        "Zll_WW_run2.root", "Zll_Wjets_Sh_run2.root", "Zll_Zjets_MG_run2.root", "Zll_stop_run2.root"
+        "Zll_VBS_run2.root", "Zll_WZ_run2.root", "Zll_ZZ_run2.root", "Zll_Z_jets_run2.root", "Zll_ttbar_run2.root",
+        "Zll_WW_run2.root", "Zll_Wjets_Sh_run2.root", "Zll_Z_jets_MadGraph_run2.root", "Zll_stop_run2.root"
     //     "Zll_Z_jets_MadGraph_run2.root",
     //     "Zll_Z_jets_MadGraph.root",
     //     "Zll_W_jets.root","Zll_W_jets_2022.root","Zll_W_jets_2023.root","Zll_W_jets_run2.root","Zll_Z_jets.root",

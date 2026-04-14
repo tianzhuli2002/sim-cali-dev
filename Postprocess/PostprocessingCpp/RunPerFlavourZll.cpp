@@ -1,6 +1,6 @@
 #include "Postprocessing.h"
 int RunPerFlavourZll(){
-    std::string resultsDirectory = "/data/leet/FFTutorial/Simons_hists/postFastFrames/";
+    std::string resultsDirectory = "/data/leet/FFTutorial/Simons_hists/postFastFramesGN2Flip/";
     Postprocess process{resultsDirectory};
     std::string input = "Zll_Z_jets_run2.root";
 

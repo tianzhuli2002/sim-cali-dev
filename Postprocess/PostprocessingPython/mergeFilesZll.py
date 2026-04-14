@@ -25,7 +25,7 @@ def ERROR(text): return bcolors.FAIL+text+bcolors.ENDC
 # ============================================================================
 # Paths/config
 # ============================================================================
-SOURCE_DIR = "/data/leet/FFTutorial/output_histograms_calibration_3_4"
+SOURCE_DIR = "/data/leet/FFTutorial/output_histograms_calibration_GN2Flip_9_4"
 TARGET_DIR = SOURCE_DIR
 HOME_DIR   = "/home/leet"
 
