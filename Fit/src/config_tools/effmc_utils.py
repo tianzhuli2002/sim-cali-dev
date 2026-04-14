@@ -331,6 +331,80 @@ def get_mc_pass_fail_yields_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="
     return float(pass_events), float(fail_events)
 
 
+def get_mc_pass_fail_yields_pt_sim_allmc(flavour, args, wp, bin_lo, bin_hi, reco_alg=""):
+    """Return (N_pass, N_fail) for a WP/pT slice across all MC samples.
+
+    This uses the same sample resolution style as get_mc_eff_pt_sim and is
+    used to build antiSF coefficients with a common denominator across all
+    exclusive pass bins plus fail.
+    """
+    if reco_alg == "":
+        reco_alg = args.reco_alg
+
+    mc_list = []
+    mc_non_zll = samples_utils.extract_MC_samples(args.samples, args.split, args.isRun2)
+    mc_zll = samples_utils.extract_MC_Zll_samples(args.samples, args.split, args.isRun2, isAlt=False)
+
+    if mc_non_zll:
+        mc_list += mc_non_zll.split(",")
+    if mc_zll:
+        mc_list += mc_zll.split(",")
+
+    mc_samples = [s + ".root" for s in mc_list if s.strip()]
+    if not mc_samples:
+        raise RuntimeError("get_mc_pass_fail_yields_pt_sim_allmc: no MC samples resolved")
+
+    pass_events = 0.0
+    fail_events = 0.0
+
+    for sample_name in mc_samples:
+        mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
+        if not mc_file or mc_file.IsZombie():
+            print(f"WARNING get_mc_pass_fail_yields_pt_sim_allmc: cannot open {args.input_dir}/{sample_name}")
+            continue
+
+        if "Zll" not in sample_name:
+            region_prefix = f"bLep_{reco_alg}_pt_Electron_basic_final_{reco_alg}_B"
+            pass_hist_b, fail_hist_b = get_pass_fail_histos(region_prefix, mc_file, args, wp, flavour)
+
+            region_prefix = f"W1_{reco_alg}_pt_Muon_basic_final_{reco_alg}_B"
+            pass_hist_cl1, fail_hist_cl1 = get_pass_fail_histos(region_prefix, mc_file, args, wp, flavour)
+
+            region_prefix = f"W2_{reco_alg}_pt_Muon_basic_final_{reco_alg}_B"
+            pass_hist_cl2, fail_hist_cl2 = get_pass_fail_histos(region_prefix, mc_file, args, wp, flavour)
+
+            pass_hist = pass_hist_b.Clone()
+            pass_hist.Add(pass_hist_cl1)
+            pass_hist.Add(pass_hist_cl2)
+
+            fail_hist = fail_hist_b.Clone()
+            fail_hist.Add(fail_hist_cl1)
+            fail_hist.Add(fail_hist_cl2)
+
+            lo_idx, hi_idx = _pt_bin_indices_half_open(pass_hist, int(bin_lo), int(bin_hi))
+            if hi_idx >= lo_idx:
+                pass_events += pass_hist.Integral(lo_idx, hi_idx)
+                fail_events += fail_hist.Integral(lo_idx, hi_idx)
+        else:
+            try:
+                pass_hist, fail_hist = _get_pass_fail_histos_ptsplits_zll(
+                    mc_file, wp, flavour, int(bin_lo), int(bin_hi)
+                )
+                pass_events += pass_hist.Integral(0, pass_hist.GetNbinsX())
+                fail_events += fail_hist.Integral(0, fail_hist.GetNbinsX())
+            except Exception:
+                region_prefix = "pt_Zll_basic_final"
+                pass_hist, fail_hist = get_pass_fail_histos(region_prefix, mc_file, args, wp, flavour)
+                lo_idx, hi_idx = _pt_bin_indices_half_open(pass_hist, int(bin_lo), int(bin_hi))
+                if hi_idx >= lo_idx:
+                    pass_events += pass_hist.Integral(lo_idx, hi_idx)
+                    fail_events += fail_hist.Integral(lo_idx, hi_idx)
+
+        mc_file.Close()
+
+    return float(pass_events), float(fail_events)
+
+
 
 
 def get_mc_eff(flavour, which_jet, args, wp):

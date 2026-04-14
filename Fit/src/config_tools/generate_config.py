@@ -85,21 +85,8 @@ def build_config_PCBT(dict_template, args):
     # Keep truth computations aligned with emitted HistoFiles by exposing the
     # generated sample block list to line_filler helpers.
     args._generated_sample_blocks = sample_block_list
-    if getattr(args, "use_sherpa_shapes_mg_yields", False):
-        info(
-            "Mode enabled: use_sherpa_shapes_mg_yields=True "
-            "(source shapes: Sherpa, mapping targets: scaled MG+Zll backgrounds)"
-        )
-    if getattr(args, "map_exact_region_use_total_source", False):
-        info(
-            "Mode enabled: map_exact_region_use_total_source=True "
-            "(exact-region denominator uses unscaled Sherpa+Zll background totals)"
-        )
-    if getattr(args, "use_unitary_norm_model", False):
-        info(
-            "Mode enabled: use_unitary_norm_model=True "
-            "(global floating Norm_b/Norm_c, derived Norm_l via unitarity, global Norm.)"
-        )
+    if getattr(args, "use_flavfrac", False):
+        info("Mode enabled: use_flavfrac=True (flavour-fraction model)")
     normfa_block_list = line_filler.fill_normfa_block_pcbt(
         dict_template["NormFactorBlock"], args
     )
@@ -108,7 +95,6 @@ def build_config_PCBT(dict_template, args):
     need_global_flavour_norms = (
         getattr(args, 'per_flavor_norm', False)
         or getattr(args, 'apply_global_flavor_norm', False)
-        or getattr(args, 'use_unitary_norm_model', False)
     )
     if not getattr(args, 'noGlobalNorm', False) and need_global_flavour_norms:
         # determine flavour list
@@ -182,9 +168,6 @@ def build_config_PCBT(dict_template, args):
                     if is_constant:
                         block['Constant'] = True
                     normfa_block_list.append(block)
-    if getattr(args, "map_sherpa_to_mgpy8", False):
-        normfa_block_list += line_filler._build_mapping_normfa_blocks(args)
-
     # Optionally also emit an extra variant that uses per-flavour pT-binned
     # normalization factors in the POI header. Controlled via settings flag
     # `emit_per_flav_ptbins_variant` (defaults to False).

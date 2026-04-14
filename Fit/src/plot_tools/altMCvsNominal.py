@@ -116,9 +116,6 @@ def _resolve_nominal_fit_name(args) -> str | None:
     1) settings-provided `nominal_fit_name`
     2) heuristic replacement of 'powheg' -> 'nominal' if that directory exists
     """
-    if getattr(args, "plot_nominal_fit", True) is False:
-        return None
-
     explicit = getattr(args, "nominal_fit_name", None)
     if explicit:
         return explicit
@@ -676,33 +673,6 @@ def get_plot_values(WP, flav, args, jet_pt_bins, fit_name=None, variant="altMC")
     if use_override and flav == "l" and int(WP) == 65:
         return get_plot_values(70, flav, args, jet_pt_bins, fit_name=fit_name, variant=variant)
 
-    # Sherpa → MG+Py8 SF conversion:
-    # SF_MGPy8 = SF_fit × (ε_Sherpa / ε_MGPy8)
-    if getattr(args, "convert_sf_to_mgpy8", False):
-        args_sh = _args_for_sherpa_eff(args)
-        args_mg = _args_for_mgpy8_eff(args)
-        if args_sh is not None and args_mg is not None:
-            wp_eff = _effective_pcbt_wp_for_sf_lookup(args, flav, WP)
-            for i in range(len(jet_pt_bins) - 1):
-                try:
-                    eff_sherpa, _ = effmc_utils.get_mc_eff_pt_sim(
-                        flav, args_sh, wp_eff, jet_pt_bins[i], jet_pt_bins[i + 1]
-                    )
-                    eff_mgpy8, _ = effmc_utils.get_mc_eff_pt_sim(
-                        flav, args_mg, wp_eff, jet_pt_bins[i], jet_pt_bins[i + 1],
-                        zll_alt=True,
-                    )
-                    eff_sherpa_f = float(eff_sherpa)
-                    eff_mgpy8_f = float(eff_mgpy8)
-                    if eff_mgpy8_f > 0:
-                        ratio = eff_sherpa_f / eff_mgpy8_f
-                        SFs[i] = SFs[i] * ratio
-                        errSFs[i] = errSFs[i] * ratio
-                    else:
-                        warn(f"ε_MGPy8=0 for flav={flav} WP={WP} pT=[{jet_pt_bins[i]},{jet_pt_bins[i+1]}]; skipping conversion for this bin.")
-                except Exception as exc:
-                    warn(f"SF MGPy8 conversion failed for flav={flav} WP={WP} bin {i}: {exc}")
-
     return SFs, errSFs, Pts, errPts
 
 #This function is a dummy for testing purposes
@@ -816,38 +786,6 @@ def _args_for_truth_eff(args):
     args_eff = copy.copy(args)
     args_eff.samples = ",".join(zjets_only)
     return args_eff
-
-
-def _args_for_mgpy8_eff(args):
-    """Return an args-like object whose sample list resolves to MG+Py8 Zll samples only."""
-    samples_raw = getattr(args, "samples", "") or ""
-    tokens = [s.strip() for s in samples_raw.split(",") if s.strip()]
-    mgpy8 = [s for s in tokens if "MadGraph" in s and "Zll" in s]
-    if not mgpy8:
-        warn(
-            "convert_sf_to_mgpy8=true but no 'Zll_Z_jets_MadGraph*' sample found "
-            "in settings — SF conversion will be skipped."
-        )
-        return None
-    args_mg = copy.copy(args)
-    args_mg.samples = ",".join(mgpy8)
-    return args_mg
-
-
-def _args_for_sherpa_eff(args):
-    """Return an args-like object whose sample list resolves to Sherpa Zll samples only."""
-    samples_raw = getattr(args, "samples", "") or ""
-    tokens = [s.strip() for s in samples_raw.split(",") if s.strip()]
-    sherpa = [s for s in tokens if "Zll_Z_jets" in s and "MadGraph" not in s]
-    if not sherpa:
-        warn(
-            "convert_sf_to_mgpy8=true but no Sherpa Zll_Z_jets sample found "
-            "in settings — SF conversion will be skipped."
-        )
-        return None
-    args_sh = copy.copy(args)
-    args_sh.samples = ",".join(sherpa)
-    return args_sh
 
 
 if __name__ == "__main__":

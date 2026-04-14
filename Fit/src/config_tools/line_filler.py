@@ -211,22 +211,8 @@ def _pcbt_wp_for_sf_param(args, jet_flavour: str, wp: str) -> str:
 
 
 def _light_sf_param_name(args, wp: str, bin_lo: int, bin_hi: int) -> str:
-    """Return the light-jet SF symbol used in expressions for a given WP.
-
-    - Default/off: SFl_pcbt<wp>_<lo>_<hi>
-    - Delta(relative): 70 uses base, 65 uses effective
-    - Delta(official): 65 remains direct SFl_pcbt65_<lo>_<hi> (fixed to 1)
-    """
+    """Return the light-jet SF symbol used in expressions for a given WP."""
     wp_str = str(wp)
-    if not getattr(args, "use_SFl_delta_PCBT", False):
-        return f"SFl_pcbt{wp_str}_{bin_lo}_{bin_hi}"
-
-    if wp_str == "70":
-        return f"SFl_pcbt70_{bin_lo}_{bin_hi}"
-    if wp_str == "65":
-        if getattr(args, "use_official_delta_mode", False):
-            return f"SFl_pcbt65_{bin_lo}_{bin_hi}"
-        return f"SFl_pcbt65_{bin_lo}_{bin_hi}_effective"
     return f"SFl_pcbt{wp_str}_{bin_lo}_{bin_hi}"
 
 
@@ -253,13 +239,6 @@ def _build_poi_items(args):
     for wp_i in wps:
         for _, pt_low, pt_high in pt_items:
             for flav in flavours:
-                # SFl65 is derived in delta mode and should not be a POI.
-                if (
-                    flav == "l"
-                    and str(wp_i) == "65"
-                    and getattr(args, "use_SFl_delta_PCBT", False)
-                ):
-                    continue
                 wp_param = _pcbt_wp_for_sf_param(args, flav, wp_i)
                 poi_items.append(f"SF{flav}_pcbt{wp_param}_{pt_low}_{pt_high}")
 
@@ -1555,951 +1534,6 @@ def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, wp):
 
 
 
-def _build_mapping_normfa_blocks(args):
-    """Build fixed NormFactor blocks that map Sherpa Z+jets templates to
-    MG+Py8 yields so the fit extracts SF = ε_data / ε_MG.
-
-          Supports two mapping modes:
-
-          1) Full-closure mode (map_sherpa_to_mgpy8_efficiency=False):
-              emit Map_yield + Map_pass + Map_fail, with k_pass/k_fail solved
-              from direct yields so each WP/pT bin closes exactly.
-
-          2) Efficiency mode (map_sherpa_to_mgpy8_efficiency=True):
-              emit only Map_pass + Map_fail, with
-                 k_pass(wp) = eff_mg(wp)/eff_sh(wp)
-                 k_fail = anti_eff_mg/anti_eff_sh.
-    """
-
-    # Restrict mapping yields to the Z+jets pair only:
-    #   - Sherpa source:   Zll_Z_jets
-    #   - MG target source: Zll_Z_jets_MadGraph
-    # Keep this strict so auxiliary Zll_* samples do not pollute the mapping
-    # factors.
-    tokens = [t.strip() for t in args.samples.split(",") if t.strip()]
-    # Accept both naming conventions seen in various templates: "Zll_Z_jets" and "Zll_Zjets"
-    sherpa_tokens = [
-        s for s in tokens
-        if (s.startswith("Zll_Z_jets") or s.startswith("Zll_Zjets")) and "MadGraph" not in s
-    ]
-    mg_tokens = [
-        s for s in tokens
-        if s.startswith("Zll_Z_jets_MadGraph") or s.startswith("Zll_Zjets_MadGraph")
-    ]
-
-    # Allow forcing mapped targets to include MadGraph + Zll backgrounds
-    # when the user requests mapped AntiSF computation for all flavours.
-    use_sherpa_shapes_mg_yields = (
-        getattr(args, "use_sherpa_shapes_mg_yields", False)
-        or getattr(args, "use_mapped_efficiency_for_antisf_all", False)
-    )
-    exact_region_total_source = getattr(args, "map_exact_region_use_total_source", False)
-    zll_bkg_tokens = [
-        s for s in tokens
-        if s.startswith("Zll_")
-        and "data" not in s.lower()
-        and not (s.startswith("Zll_Z_jets") or s.startswith("Zll_Zjets"))
-        and "MadGraph" not in s
-    ]
-
-    if use_sherpa_shapes_mg_yields:
-        if not mg_tokens:
-            mg_tokens = ["Zll_Z_jets_MadGraph"]
-        if not zll_bkg_tokens:
-            zll_bkg_tokens = [
-                "Zll_diboson",
-                "Zll_ttbar_dilep",
-                "Zll_single_top",
-                "Zll_ttbar_singlelep",
-                "Zll_W_jets",
-            ]
-
-    if not sherpa_tokens or not mg_tokens:
-        print(
-            "WARNING: map_sherpa_to_mgpy8=True but Sherpa or MG samples not "
-            "found in samples list; skipping mapping NormFactors"
-        )
-        return []
-
-    args_sh = copy.copy(args)
-    args_sh.samples = ",".join(sherpa_tokens)
-    # Mapping source for Sherpa must come from the unscaled nominal templates.
-    args_sh.input_dir = args.input_dir
-
-    args_mg = copy.copy(args)
-    target_tokens = _dedupe_preserve_order(mg_tokens + zll_bkg_tokens) if use_sherpa_shapes_mg_yields else mg_tokens
-    args_mg.samples = ",".join(target_tokens)
-    map_input_dir = (getattr(args, "map_input_dir", "") or "").strip()
-    if map_input_dir:
-        args_mg.input_dir = map_input_dir
-    else:
-        args_mg.input_dir = args.input_dir
-
-    print(
-        "INFO: mapping inputs: "
-        f"Sherpa(samples={args_sh.samples}) from {args_sh.input_dir}; "
-        f"Target(samples={args_mg.samples}) from {args_mg.input_dir}"
-    )
-    if use_sherpa_shapes_mg_yields:
-        print(
-            "INFO: use_sherpa_shapes_mg_yields=True -> source uses Sherpa templates; "
-            "target yields are built from scaled (MadGraph + Zll backgrounds)"
-        )
-    if exact_region_total_source and not use_sherpa_shapes_mg_yields:
-        print(
-            "WARNING: map_exact_region_use_total_source=True is active, but "
-            "use_sherpa_shapes_mg_yields=False. Falling back to Sherpa-only "
-            "exact-region source denominators."
-        )
-
-    source_total_tokens = _dedupe_preserve_order(sherpa_tokens + zll_bkg_tokens)
-
-    wps = args.working_points["wp"]
-    fail_wp = max(wps, key=lambda x: int(x))  # FAIL region in this fit is FAILPCBT90
-
-    pt_items = []
-    for key, value in args.jet_pt.items():
-        m = re.fullmatch(r"pt(\d+)", key)
-        pt_items.append((int(m.group(1)), value[0], value[1]))
-    pt_items.sort(key=lambda x: x[0])
-
-    # Flavours: by default map all three so every MC template is correctly scaled.
-    # If the user requests light-only mapping, restrict to ['l'].
-    if getattr(args, 'map_sherpa_to_mgpy8_light_only', False):
-        mc_flavours = ["l"]
-    else:
-        mc_flavours = ["b", "c", "l"]
-    # Sample-name label differs from histogram label for light
-    flav_sample_name = {"b": "b", "c": "c", "l": "light"}
-
-    normfa_list = []
-    created = {}  # name → block, for de-duplication (merged WPs)
-    efficiency_only = getattr(args, "map_sherpa_to_mgpy8_efficiency", False)
-    map_target_apply_cdi_bc = getattr(args, "map_target_apply_cdi_bc", False)
-
-    per_sample_mode = getattr(args, "map_sherpa_to_mgpy8_per_sample_factors", False)
-    if per_sample_mode:
-        if not getattr(args, "split_zll_samples_per_process", False):
-            print(
-                "WARNING: map_sherpa_to_mgpy8_per_sample_factors=True requires "
-                "split_zll_samples_per_process=True; falling back to aggregated mapping"
-            )
-        else:
-            source_tokens = [
-                s
-                for s in tokens
-                if s.startswith("Zll_") and "data" not in s.lower() and "MadGraph" not in s
-            ]
-            if not source_tokens:
-                print(
-                    "WARNING: per-sample mapping requested but no nominal Zll source "
-                    "samples were found; skipping mapping NormFactors"
-                )
-                return []
-
-            source_tokens = _dedupe_preserve_order(source_tokens)
-            print(
-                "INFO: per-sample mapping enabled with source samples: "
-                + ",".join(source_tokens)
-            )
-
-            for _, bin_lo, bin_hi in pt_items:
-                for flav in mc_flavours:
-                    flav_nm = flav_sample_name[flav]
-                    per_wp_factors = {str(wp): [] for wp in wps}
-                    fail_factors = []
-
-                    for src_token in source_tokens:
-                        proc_tag = _process_tag_from_token(src_token)
-                        src_is_zjets = src_token.startswith("Zll_Z_jets") or src_token.startswith("Zll_Zjets")
-                        tgt_token = mg_tokens[0] if (src_is_zjets and mg_tokens) else src_token
-
-                        n_pass_source = {}
-                        n_pass_target_raw = {}
-                        n_pass_target = {}
-                        n_fail_source = 0.0
-                        n_fail_target_raw = 0.0
-                        n_fail_target = 0.0
-                        yields_ok = True
-
-                        try:
-                            for wp in wps:
-                                wp_str = str(wp)
-                                p_src, _ = _sum_zll_pass_fail_yields_for_samples(
-                                    [src_token],
-                                    args_sh.input_dir,
-                                    args,
-                                    flav,
-                                    wp_str,
-                                    bin_lo,
-                                    bin_hi,
-                                )
-                                p_tgt, _ = _sum_zll_pass_fail_yields_for_samples(
-                                    [tgt_token],
-                                    args_mg.input_dir,
-                                    args,
-                                    flav,
-                                    wp_str,
-                                    bin_lo,
-                                    bin_hi,
-                                )
-                                n_pass_source[wp_str] = float(p_src)
-                                n_pass_target_raw[wp_str] = float(p_tgt)
-
-                            _, n_fail_source = _sum_zll_pass_fail_yields_for_samples(
-                                [src_token],
-                                args_sh.input_dir,
-                                args,
-                                flav,
-                                fail_wp,
-                                bin_lo,
-                                bin_hi,
-                            )
-                            _, n_fail_target_raw = _sum_zll_pass_fail_yields_for_samples(
-                                [tgt_token],
-                                args_mg.input_dir,
-                                args,
-                                flav,
-                                fail_wp,
-                                bin_lo,
-                                bin_hi,
-                            )
-                            n_fail_source = float(n_fail_source)
-                            n_fail_target_raw = float(n_fail_target_raw)
-                        except Exception as exc:
-                            print(
-                                "WARNING: per-sample mapping yield read failed for "
-                                f"sample={src_token} (target={tgt_token}) flav={flav} "
-                                f"pT=[{bin_lo},{bin_hi}] ({exc}); using fallback 1.0 factors"
-                            )
-                            yields_ok = False
-
-                        if yields_ok:
-                            n_pass_target = dict(n_pass_target_raw)
-                            n_fail_target = n_fail_target_raw
-
-                            if map_target_apply_cdi_bc and flav in ("b", "c"):
-                                n_tot_target_raw = sum(float(v) for v in n_pass_target_raw.values()) + float(n_fail_target_raw)
-                                pass_sf_map = {}
-                                for wp in wps:
-                                    wp_str = str(wp)
-                                    pass_sf_map[wp_str] = _get_cdi_sf_value(args, flav, wp_str, bin_lo, bin_hi)
-                                    n_pass_target[wp_str] = n_pass_target_raw[wp_str] * pass_sf_map[wp_str]
-
-                                sf_fail_incl = 1.0
-                                if n_tot_target_raw > 0:
-                                    sum_eff_raw = 0.0
-                                    sum_eff_scaled = 0.0
-                                    for wp in wps:
-                                        wp_str = str(wp)
-                                        eff_i = n_pass_target_raw[wp_str] / n_tot_target_raw
-                                        sum_eff_raw += eff_i
-                                        sum_eff_scaled += eff_i * pass_sf_map[wp_str]
-                                    anti_eff_raw = 1.0 - sum_eff_raw
-                                    anti_eff_scaled = 1.0 - sum_eff_scaled
-                                    sf_fail_incl = (
-                                        anti_eff_scaled / anti_eff_raw if anti_eff_raw > 0 else 1.0
-                                    )
-                                n_fail_target = n_fail_target_raw * sf_fail_incl
-
-                            if getattr(args, "map_sherpa_to_mgpy8_no_scale_bc", False) and flav in ("b", "c"):
-                                n_pass_target = dict(n_pass_source)
-                                n_fail_target = n_fail_source
-
-                            n_tot_source = sum(float(v) for v in n_pass_source.values()) + float(n_fail_source)
-                            n_tot_target = sum(float(v) for v in n_pass_target.values()) + float(n_fail_target)
-                            k_yield = _safe_ratio_with_warning(
-                                n_tot_target,
-                                n_tot_source,
-                                f"sample={src_token} flav={flav} pT=[{bin_lo},{bin_hi}] total-yield",
-                            )
-                        else:
-                            n_pass_source = {str(wp): 1.0 for wp in wps}
-                            n_pass_target = {str(wp): 1.0 for wp in wps}
-                            n_fail_source = 1.0
-                            n_fail_target = 1.0
-                            n_tot_source = 1.0
-                            n_tot_target = 1.0
-                            k_yield = 1.0
-
-                        print(
-                            "INFO: per-sample map yields "
-                            f"sample={src_token} target={tgt_token} flav={flav} "
-                            f"pT=[{bin_lo},{bin_hi}] Ntot_source={n_tot_source:.3f} "
-                            f"Ntot_target={n_tot_target:.3f} k_yield={k_yield:.6f}"
-                        )
-
-                        single_factor_mode = getattr(args, "map_sherpa_to_mgpy8_single_factor", False)
-                        exact_region_mode = getattr(args, "map_sherpa_to_mgpy8_exact_region_factors", False)
-
-                        if single_factor_mode:
-                            sample_names = [
-                                _mapped_sample_name(args, proc_tag, flav_nm, bin_lo, bin_hi, wp=str(wp), is_fail=False)
-                                for wp in wps
-                            ]
-                            sample_names.append(
-                                _mapped_sample_name(args, proc_tag, flav_nm, bin_lo, bin_hi, is_fail=True)
-                            )
-                            normfa_list.append(
-                                {
-                                    "NormFactor": f"Map_total_{proc_tag}_{flav_nm}_{bin_lo}_{bin_hi}",
-                                    "Nominal": f"{k_yield:.18g}",
-                                    "Min": f"{k_yield:.18g}",
-                                    "Max": f"{k_yield:.18g}",
-                                    "Constant": "TRUE",
-                                    "Samples": ", ".join(sample_names),
-                                }
-                            )
-                            continue
-
-                        if exact_region_mode:
-                            for wp in wps:
-                                wp_str = str(wp)
-                                k_region = _safe_ratio_with_warning(
-                                    float(n_pass_target.get(wp_str, 0.0)),
-                                    float(n_pass_source.get(wp_str, 0.0)),
-                                    f"sample={src_token} flav={flav} wp={wp_str} pT=[{bin_lo},{bin_hi}] pass",
-                                )
-                                per_wp_factors[wp_str].append(k_region)
-                                normfa_list.append(
-                                    {
-                                        "NormFactor": f"Map_region_pass_{proc_tag}_{flav_nm}_pcbt{wp_str}_{bin_lo}_{bin_hi}",
-                                        "Nominal": f"{k_region:.18g}",
-                                        "Min": f"{k_region:.18g}",
-                                        "Max": f"{k_region:.18g}",
-                                        "Constant": "TRUE",
-                                        "Samples": _mapped_sample_name(
-                                            args, proc_tag, flav_nm, bin_lo, bin_hi, wp=wp_str, is_fail=False
-                                        ),
-                                    }
-                                )
-
-                            k_fail_region = _safe_ratio_with_warning(
-                                float(n_fail_target),
-                                float(n_fail_source),
-                                f"sample={src_token} flav={flav} pT=[{bin_lo},{bin_hi}] fail",
-                            )
-                            fail_factors.append(k_fail_region)
-                            normfa_list.append(
-                                {
-                                    "NormFactor": f"Map_region_fail_{proc_tag}_{flav_nm}_{bin_lo}_{bin_hi}",
-                                    "Nominal": f"{k_fail_region:.18g}",
-                                    "Min": f"{k_fail_region:.18g}",
-                                    "Max": f"{k_fail_region:.18g}",
-                                    "Constant": "TRUE",
-                                    "Samples": _mapped_sample_name(
-                                        args, proc_tag, flav_nm, bin_lo, bin_hi, is_fail=True
-                                    ),
-                                }
-                            )
-                            continue
-
-                        if not efficiency_only:
-                            for wp in wps:
-                                wp_str = str(wp)
-                                normfa_list.append(
-                                    {
-                                        "NormFactor": f"Map_yield_{proc_tag}_{flav_nm}_pcbt{wp_str}_{bin_lo}_{bin_hi}",
-                                        "Nominal": f"{k_yield:.18g}",
-                                        "Min": f"{k_yield:.18g}",
-                                        "Max": f"{k_yield:.18g}",
-                                        "Constant": "TRUE",
-                                        "Samples": _mapped_sample_name(
-                                            args, proc_tag, flav_nm, bin_lo, bin_hi, wp=wp_str, is_fail=False
-                                        ),
-                                    }
-                                )
-
-                        if efficiency_only:
-                            k_pass_list = []
-                            for wp in wps:
-                                wp_str = str(wp)
-                                eff_source = _safe_ratio_with_warning(
-                                    float(n_pass_source.get(wp_str, 0.0)),
-                                    float(n_tot_source),
-                                    f"sample={src_token} flav={flav} wp={wp_str} pT=[{bin_lo},{bin_hi}] eff_source",
-                                )
-                                eff_target = _safe_ratio_with_warning(
-                                    float(n_pass_target.get(wp_str, 0.0)),
-                                    float(n_tot_target),
-                                    f"sample={src_token} flav={flav} wp={wp_str} pT=[{bin_lo},{bin_hi}] eff_target",
-                                )
-                                k_pass_list.append(
-                                    _safe_ratio_with_warning(
-                                        eff_target,
-                                        eff_source,
-                                        f"sample={src_token} flav={flav} wp={wp_str} pT=[{bin_lo},{bin_hi}] k_pass_eff",
-                                    )
-                                )
-                            anti_eff_source = _safe_ratio_with_warning(
-                                float(n_fail_source),
-                                float(n_tot_source),
-                                f"sample={src_token} flav={flav} pT=[{bin_lo},{bin_hi}] anti_eff_source",
-                            )
-                            anti_eff_target = _safe_ratio_with_warning(
-                                float(n_fail_target),
-                                float(n_tot_target),
-                                f"sample={src_token} flav={flav} pT=[{bin_lo},{bin_hi}] anti_eff_target",
-                            )
-                            k_fail = _safe_ratio_with_warning(
-                                anti_eff_target,
-                                anti_eff_source,
-                                f"sample={src_token} flav={flav} pT=[{bin_lo},{bin_hi}] k_fail_eff",
-                            )
-                        else:
-                            k_pass_list = []
-                            for wp in wps:
-                                wp_str = str(wp)
-                                denom = float(n_pass_source.get(wp_str, 0.0)) * float(k_yield)
-                                k_pass_list.append(
-                                    _safe_ratio_with_warning(
-                                        float(n_pass_target.get(wp_str, 0.0)),
-                                        denom,
-                                        f"sample={src_token} flav={flav} wp={wp_str} pT=[{bin_lo},{bin_hi}] k_pass_closure",
-                                    )
-                                )
-                            k_fail = _safe_ratio_with_warning(
-                                float(n_fail_target),
-                                float(n_fail_source) * float(k_yield),
-                                f"sample={src_token} flav={flav} pT=[{bin_lo},{bin_hi}] k_fail_closure",
-                            )
-
-                        mode_tag = "eff" if efficiency_only else "closure"
-                        normfa_list.append(
-                            {
-                                "NormFactor": f"Map_fail_{mode_tag}_{proc_tag}_{flav_nm}_{bin_lo}_{bin_hi}",
-                                "Nominal": f"{k_fail:.18g}",
-                                "Min": f"{k_fail:.18g}",
-                                "Max": f"{k_fail:.18g}",
-                                "Constant": "TRUE",
-                                "Samples": _mapped_sample_name(
-                                    args, proc_tag, flav_nm, bin_lo, bin_hi, is_fail=True
-                                ),
-                            }
-                        )
-                        fail_factors.append(k_fail)
-
-                        for wp, k_pass in zip(wps, k_pass_list):
-                            wp_str = str(wp)
-                            per_wp_factors[wp_str].append(k_pass)
-                            normfa_list.append(
-                                {
-                                    "NormFactor": f"Map_pass_{mode_tag}_{proc_tag}_{flav_nm}_pcbt{wp_str}_{bin_lo}_{bin_hi}",
-                                    "Nominal": f"{k_pass:.18g}",
-                                    "Min": f"{k_pass:.18g}",
-                                    "Max": f"{k_pass:.18g}",
-                                    "Constant": "TRUE",
-                                    "Samples": _mapped_sample_name(
-                                        args, proc_tag, flav_nm, bin_lo, bin_hi, wp=wp_str, is_fail=False
-                                    ),
-                                }
-                            )
-
-                    for wp in wps:
-                        wp_str = str(wp)
-                        values = per_wp_factors.get(wp_str, [])
-                        if values:
-                            print(
-                                f"INFO: per-sample map spread flav={flav} pT=[{bin_lo},{bin_hi}] "
-                                f"WP={wp_str} min={min(values):.6f} max={max(values):.6f} "
-                                f"n_samples={len(values)}"
-                            )
-                    if fail_factors:
-                        print(
-                            f"INFO: per-sample map spread flav={flav} pT=[{bin_lo},{bin_hi}] "
-                            f"FAIL min={min(fail_factors):.6f} max={max(fail_factors):.6f} "
-                            f"n_samples={len(fail_factors)}"
-                        )
-
-            return normfa_list
-
-    for _, bin_lo, bin_hi in pt_items:
-        for flav in mc_flavours:
-            flav_nm = flav_sample_name[flav]
-
-            # ----------------------------------------------------------------
-            # Step 1: gather per-WP exclusive pass yields for Sherpa and MG,
-            #         plus the inclusive fail yield at the fail WP used by the fit.
-            #
-            # The histograms use EXCLUSIVE WP bins:
-            #   passWP90 = jets in [disc(WP90), disc(WP85))
-            #   failWP90 = jets below disc(WP90)  (inclusive, only one fail region)
-            #
-            # N_total = Σ(pass_excl_WPi) + fail_incl_WP_fail
-            # ----------------------------------------------------------------
-            n_pass_sh = {}  # {wp: exclusive pass yield}
-            n_pass_mg = {}
-            n_pass_target = {}
-            n_pass_source = {}
-            n_fail_sh = 0.0
-            n_fail_mg = 0.0
-            n_fail_target = 0.0
-            n_fail_source = 0.0
-            yields_ok = True
-
-            try:
-                for wp in wps:
-                    p_sh, _ = effmc_utils.get_mc_pass_fail_yields_pt_sim(
-                        flav, args_sh, wp, bin_lo, bin_hi
-                    )
-                    n_pass_sh[wp] = p_sh
-                    n_pass_source[wp] = p_sh
-
-                    if exact_region_total_source and use_sherpa_shapes_mg_yields:
-                        p_source, _ = _sum_zll_pass_fail_yields_for_samples(
-                            source_total_tokens,
-                            args_sh.input_dir,
-                            args,
-                            flav,
-                            wp,
-                            bin_lo,
-                            bin_hi,
-                        )
-                        n_pass_source[wp] = p_source
-
-                    if use_sherpa_shapes_mg_yields:
-                        p_target, _ = _sum_zll_pass_fail_yields_for_samples(
-                            target_tokens,
-                            args_mg.input_dir,
-                            args,
-                            flav,
-                            wp,
-                            bin_lo,
-                            bin_hi,
-                        )
-                        n_pass_mg[wp] = p_target
-                    else:
-                        p_mg, _ = effmc_utils.get_mc_pass_fail_yields_pt_sim(
-                            flav, args_mg, wp, bin_lo, bin_hi, zll_alt=True
-                        )
-                        n_pass_mg[wp] = p_mg
-
-                # Inclusive fail at the fit fail WP (FAILPCBT90 for this setup)
-                _, n_fail_sh = effmc_utils.get_mc_pass_fail_yields_pt_sim(
-                    flav, args_sh, fail_wp, bin_lo, bin_hi
-                )
-                n_fail_source = n_fail_sh
-
-                if exact_region_total_source and use_sherpa_shapes_mg_yields:
-                    _, n_fail_source = _sum_zll_pass_fail_yields_for_samples(
-                        source_total_tokens,
-                        args_sh.input_dir,
-                        args,
-                        flav,
-                        fail_wp,
-                        bin_lo,
-                        bin_hi,
-                    )
-
-                if use_sherpa_shapes_mg_yields:
-                    _, n_fail_mg = _sum_zll_pass_fail_yields_for_samples(
-                        target_tokens,
-                        args_mg.input_dir,
-                        args,
-                        flav,
-                        fail_wp,
-                        bin_lo,
-                        bin_hi,
-                    )
-                else:
-                    _, n_fail_mg = effmc_utils.get_mc_pass_fail_yields_pt_sim(
-                        flav, args_mg, fail_wp, bin_lo, bin_hi, zll_alt=True
-                    )
-            except Exception as exc:
-                print(
-                    f"WARNING: map_yields flav={flav} pT=[{bin_lo},{bin_hi}]: "
-                    f"{exc}; using k_yield=1.0 for all factors"
-                )
-                yields_ok = False
-
-            # ----------------------------------------------------------------
-            # Step 2: total yields and k_yield
-            # ----------------------------------------------------------------
-            if yields_ok:
-                n_tot_sh = sum(n_pass_sh.values()) + n_fail_sh
-                n_tot_mg = sum(n_pass_mg.values()) + n_fail_mg
-                n_pass_target = dict(n_pass_mg)
-                n_fail_target = n_fail_mg
-
-                # # Optional target mode: build normalization targets from
-                # # MG yields with CDI scaling for b/c only (light unchanged).
-                # # Shapes still come from unscaled Sherpa templates.
-                # if map_target_apply_cdi_bc and flav in ("b", "c"):
-                #     pass_sf_map = {}
-                #     for wp in wps:
-                #         pass_sf_map[wp] = _get_cdi_sf_value(args, flav, wp, bin_lo, bin_hi)
-                #         n_pass_target[wp] = n_pass_mg[wp] * pass_sf_map[wp]
-
-                #     # Inclusive fail scaling aligned with FAILPCBT90:
-                #     #   SF_fail = (1 - sum_i eff_i * SF_pass_i) / (1 - sum_i eff_i)
-                #     # where eff_i are MG exclusive pass efficiencies per WP.
-                #     sf_fail_incl = 1.0
-                #     if n_tot_mg > 0:
-                #         sum_eff_raw = 0.0
-                #         sum_eff_scaled = 0.0
-                #         for wp in wps:
-                #             eff_i = n_pass_mg[wp] / n_tot_mg
-                #             sum_eff_raw += eff_i
-                #             sum_eff_scaled += eff_i * pass_sf_map[wp]
-                #         anti_eff_raw = 1.0 - sum_eff_raw
-                #         anti_eff_scaled = 1.0 - sum_eff_scaled
-                #         sf_fail_incl = (
-                #             anti_eff_scaled / anti_eff_raw if anti_eff_raw > 0 else 1.0
-                #         )
-
-                #     n_fail_target = n_fail_mg * sf_fail_incl
-
-                n_tot_target = sum(n_pass_target.values()) + n_fail_target
-                k_yield = (n_tot_target / n_tot_sh) if n_tot_sh > 0 else 1.0
-            else:
-                n_tot_sh = n_tot_mg = 1.0
-                n_tot_target = 1.0
-                n_pass_target = {wp: 1.0 for wp in wps}
-                n_pass_source = {wp: 1.0 for wp in wps}
-                n_fail_target = 1.0
-                n_fail_source = 1.0
-                k_yield = 1.0
-
-            # Optional: allow user to disable any MG-derived yield scaling for
-            # heavy flavours (b and c). When enabled, the mapping will leave
-            # b/c target yields identical to Sherpa (no scaling), and k_yield
-            # is forced to 1.0 for those flavours. This is useful for tests
-            # where MG should not alter heavy-flavour yields.
-            if getattr(args, 'map_sherpa_to_mgpy8_no_scale_bc', False) and flav in ("b", "c"):
-                print(
-                    f"INFO: map_sherpa_to_mgpy8_no_scale_bc=True; skipping MG yield-scaling for flavour={flav} pT=[{bin_lo},{bin_hi}]"
-                )
-                n_pass_target = dict(n_pass_sh)
-                n_fail_target = n_fail_sh
-                n_tot_target = n_tot_sh
-                k_yield = 1.0
-
-            if getattr(args, 'map_sherpa_to_mgpy8_verbose', False):
-                print(
-                    f"INFO Map_yield flav={flav} pT=[{bin_lo},{bin_hi}]: "
-                    f"N_tot_sh={n_tot_sh:.1f}  N_tot_mg={n_tot_mg:.1f}  "
-                    f"N_tot_target={n_tot_target:.1f}  k_yield={k_yield:.6f}"
-                )
-
-            single_factor_mode = getattr(args, "map_sherpa_to_mgpy8_single_factor", False)
-            exact_region_mode = getattr(args, "map_sherpa_to_mgpy8_exact_region_factors", False)
-
-            if single_factor_mode:
-                # One mapping factor per flavour/pT bin, applied to every
-                # WP pass sample and the fail sample in that bin.
-                samples = []
-                for wp in wps:
-                    wp_label = str(wp)
-                    samples.append(
-                        f"Zll_{flav_nm}_jets_pass_pcbt{wp_label}_{bin_lo}_{bin_hi}"
-                    )
-                # Fail region: include both naming variants as well
-                samples.append(f"Zll_{flav_nm}_jets_fail_{bin_lo}_{bin_hi}")
-                # Unified naming: do not emit separate Zll_bkg_ entries here; use
-                # unified Zll_<flav>_jets* patterns so mapping targets remain
-                # represented without split-pattern construction.
-                # Deduplicate while preserving order
-                seen = set()
-                samples_final = []
-                for s in samples:
-                    if s in seen:
-                        continue
-                    seen.add(s)
-                    samples_final.append(s)
-                single_block = {
-                    "NormFactor": f"Map_total_{flav_nm}_{bin_lo}_{bin_hi}",
-                    "Nominal":    f"{k_yield:.18g}",
-                    "Min":        f"{k_yield:.18g}",
-                    "Max":        f"{k_yield:.18g}",
-                    "Constant":   "TRUE",
-                    "Samples":    ", ".join(samples_final),
-                }
-                normfa_list.append(single_block)
-                continue
-
-            if exact_region_mode:
-                # Exact closure mode: emit one fixed factor for every pass-WP
-                # region and one for the fail region. This is the only mode that
-                # guarantees N_sherpa * factor = N_target separately for every
-                # physical region.
-                if exact_region_total_source and use_sherpa_shapes_mg_yields:
-                    if getattr(args, 'map_sherpa_to_mgpy8_verbose', False):
-                        print(
-                            f"INFO Map_region denominator flav={flav} pT=[{bin_lo},{bin_hi}]: "
-                            "using full unscaled source totals (Sherpa Z+jets + Zll backgrounds)"
-                        )
-                for wp in wps:
-                    wp_label = str(wp)
-                    source_yield = float(n_pass_source.get(wp_label, 0.0))
-                    target_yield = float(n_pass_target.get(wp_label, 0.0))
-                    k_region = (target_yield / source_yield) if source_yield > 0 else 1.0
-                    pass_samples = f"Zll_{flav_nm}_jets_pass_pcbt{wp_label}_{bin_lo}_{bin_hi}"
-                    # unified naming: no separate Zll_bkg_ entries appended
-                    region_block = {
-                        "NormFactor": f"Map_region_pass_{flav_nm}_pcbt{wp_label}_{bin_lo}_{bin_hi}",
-                        "Nominal":    f"{k_region:.18g}",
-                        "Min":        f"{k_region:.18g}",
-                        "Max":        f"{k_region:.18g}",
-                        "Constant":   "TRUE",
-                        "Samples":    pass_samples,
-                    }
-                    normfa_list.append(region_block)
-
-                source_fail = float(n_fail_source)
-                target_fail = float(n_fail_target)
-                k_fail_region = (target_fail / source_fail) if source_fail > 0 else 1.0
-                fail_samples = f"Zll_{flav_nm}_jets_fail_{bin_lo}_{bin_hi}"
-                # unified naming: do not append legacy Zll_bkg_ patterns
-                fail_region_block = {
-                    "NormFactor": f"Map_region_fail_{flav_nm}_{bin_lo}_{bin_hi}",
-                    "Nominal":    f"{k_fail_region:.18g}",
-                    "Min":        f"{k_fail_region:.18g}",
-                    "Max":        f"{k_fail_region:.18g}",
-                    "Constant":   "TRUE",
-                    "Samples":    fail_samples,
-                }
-                normfa_list.append(fail_region_block)
-                continue
-
-            # ----------------------------------------------------------------
-            # Step 3: emit per-WP yield blocks only in full-closure mode.
-            # ----------------------------------------------------------------
-            if not efficiency_only:
-                for wp in wps:
-                    # Keep mapping factors per physical WP histogram bin.
-                    # SF-parameter merging (e.g. 70/65) should not collapse
-                    # fixed map factors, because the likelihood still uses
-                    # separate templates for those bins.
-                    wp_label = str(wp)
-                    pass_sample = f"Zll_{flav_nm}_jets_pass_pcbt{wp_label}_{bin_lo}_{bin_hi}"
-                    fail_sample = f"Zll_{flav_nm}_jets_fail_{bin_lo}_{bin_hi}"
-                    # unified naming: do not append separate Zll_bkg_ samples
-                    samples = pass_sample
-                    if wp == fail_wp:
-                        samples = f"{pass_sample}, {fail_sample}"
-                    yield_block = {
-                        "NormFactor": f"Map_yield_{flav_nm}_pcbt{wp_label}_{bin_lo}_{bin_hi}",
-                        "Nominal":    f"{k_yield:.18g}",
-                        "Min":        f"{k_yield:.18g}",
-                        "Max":        f"{k_yield:.18g}",
-                        "Constant":   "TRUE",
-                        "Samples":    samples,
-                    }
-                    normfa_list.append(yield_block)
-
-            # ----------------------------------------------------------------
-            # Step 4: pass/fail correction factors (all flavours).
-            # Full-closure mode: direct yield closure formulas.
-            # Efficiency mode: efficiency-ratio + antiSF formulas.
-            # ----------------------------------------------------------------
-            if flav in ['b', 'c', 'l']:
-                # Build pass/fail mapping from Z+jets-only composition so these
-                # factors represent a pure Sherpa->MadGraph remap for the
-                # Z+jets templates they are applied to.
-                args_eff = copy.copy(args)
-                toks = [s.strip() for s in (getattr(args_eff, "samples", "") or "").split(",") if s.strip()]
-                zonly = [s for s in toks if "Zll_Z_jets" in s]
-                if zonly:
-                    args_eff.samples = ",".join(_dedupe_preserve_order(zonly))
-                else:
-                    print(
-                        f"WARNING: no Zll_Z_jets* samples found while building "
-                        f"mode-specific Map_pass/Map_fail for {flav_nm}; using unfiltered sample list"
-                    )
-
-                mode_tag = "eff" if efficiency_only else "closure"
-
-                try:
-                    if efficiency_only:
-                        if map_target_apply_cdi_bc and flav in ("b", "c"):
-                            # Efficiency mode with MG+CDI target yields:
-                            # k_pass_i = eff_target_i / eff_sh_i
-                            # k_fail   = anti_eff_target / anti_eff_sh
-                            k_pass_list = []
-                            for wp_i in wps:
-                                eff_sh_i = (
-                                    float(n_pass_sh.get(wp_i, 0.0)) / float(n_tot_sh)
-                                    if n_tot_sh > 0
-                                    else 0.0
-                                )
-                                eff_target_i = (
-                                    float(n_pass_target.get(wp_i, 0.0)) / float(n_tot_target)
-                                    if n_tot_target > 0
-                                    else 0.0
-                                )
-                                if eff_sh_i > 0:
-                                    k_pass_list.append(eff_target_i / eff_sh_i)
-                                else:
-                                    k_pass_list.append(1.0)
-
-                            anti_eff_sh = (
-                                float(n_fail_sh) / float(n_tot_sh) if n_tot_sh > 0 else 0.0
-                            )
-                            anti_eff_target = (
-                                float(n_fail_target) / float(n_tot_target)
-                                if n_tot_target > 0
-                                else 0.0
-                            )
-                            k_fail = (
-                                anti_eff_target / anti_eff_sh if anti_eff_sh > 0 else 1.0
-                            )
-                        elif use_sherpa_shapes_mg_yields:
-                            # Efficiency mode from explicit source/target yields.
-                            k_pass_list = []
-                            for wp_i in wps:
-                                eff_sh_i = (
-                                    float(n_pass_sh.get(wp_i, 0.0)) / float(n_tot_sh)
-                                    if n_tot_sh > 0
-                                    else 0.0
-                                )
-                                eff_target_i = (
-                                    float(n_pass_target.get(wp_i, 0.0)) / float(n_tot_target)
-                                    if n_tot_target > 0
-                                    else 0.0
-                                )
-                                if eff_sh_i > 0:
-                                    k_pass_list.append(eff_target_i / eff_sh_i)
-                                else:
-                                    k_pass_list.append(1.0)
-
-                            anti_eff_sh = (
-                                float(n_fail_sh) / float(n_tot_sh) if n_tot_sh > 0 else 0.0
-                            )
-                            anti_eff_target = (
-                                float(n_fail_target) / float(n_tot_target)
-                                if n_tot_target > 0
-                                else 0.0
-                            )
-                            k_fail = (
-                                anti_eff_target / anti_eff_sh if anti_eff_sh > 0 else 1.0
-                            )
-                        else:
-                            # Efficiency mode: k_pass from efficiencies, k_fail from antiSF ratio.
-                            eff_sh_list = []
-                            eff_mg_list = []
-                            k_pass_list = []
-                            for wp_i in wps:
-                                eff_sh_i, _ = effmc_utils.get_mc_eff_pt_sim(
-                                    flav, args_eff, wp_i, bin_lo, bin_hi
-                                )
-                                eff_mg_i, _ = effmc_utils.get_mc_eff_pt_sim(
-                                    flav, args_eff, wp_i, bin_lo, bin_hi, zll_alt=True
-                                )
-                                eff_sh_i = float(eff_sh_i)
-                                eff_mg_i = float(eff_mg_i)
-                                eff_sh_list.append(eff_sh_i)
-                                eff_mg_list.append(eff_mg_i)
-                                if eff_sh_i > 0:
-                                    k_pass_list.append(eff_mg_i / eff_sh_i)
-                                else:
-                                    k_pass_list.append(1.0)
-
-                            anti_eff_sh = 1.0 - sum(eff_sh_list)
-                            anti_eff_mg = 1.0 - sum(eff_mg_list)
-                            k_fail = (anti_eff_mg / anti_eff_sh) if anti_eff_sh > 0 else 1.0
-                    else:
-                        # Full-closure mode: solve k_pass/k_fail from direct yields.
-                        k_pass_list = []
-                        for wp_i in wps:
-                            nps = float(n_pass_sh.get(wp_i, 0.0))
-                            npm = float(n_pass_target.get(wp_i, 0.0))
-                            if nps > 0:
-                                k_pass_list.append(npm / (nps * k_yield))
-                            else:
-                                k_pass_list.append(1.0)
-
-                        # Fail factor aligned to the fit fail region (FAILPCBT90 here)
-                        k_fail = (
-                            n_fail_target / (n_fail_sh * k_yield)
-                        ) if n_fail_sh > 0 else 1.0
-                except Exception as exc:
-                    print(
-                        f"WARNING: Map_pass/Map_fail build failed for flav={flav} "
-                        f"pT=[{bin_lo},{bin_hi}] ({exc}); using 1.0"
-                    )
-                    k_pass_list = [1.0 for _ in wps]
-                    k_fail = 1.0
-
-                fail_samples = f"Zll_{flav_nm}_jets_fail_{bin_lo}_{bin_hi}"
-                # unified naming: do not append separate Zll_bkg_ patterns
-                fail_block = {
-                    "NormFactor": f"Map_fail_{mode_tag}_{flav_nm}_{bin_lo}_{bin_hi}",
-                    "Nominal":    f"{k_fail:.18g}",
-                    "Min":        f"{k_fail:.18g}",
-                    "Max":        f"{k_fail:.18g}",
-                    "Constant":   "TRUE",
-                    "Samples":    fail_samples,
-                }
-                normfa_list.append(fail_block)
-
-                # --- per-WP pass factors ----------------------------------
-                for wp, k_pass in zip(wps, k_pass_list):
-                    # Keep per-WP map factors separate even when the floating
-                    # SF parameter is merged (e.g. 70/65 share one SF).
-                    wp_label = str(wp)
-
-                    normfa_name = f"Map_pass_{mode_tag}_{flav_nm}_pcbt{wp_label}_{bin_lo}_{bin_hi}"
-                    sample_pattern = f"Zll_{flav_nm}_jets_pass_pcbt{wp_label}_{bin_lo}_{bin_hi}"
-                    # unified naming: do not append legacy Zll_bkg_ entries
-
-                    if normfa_name in created:
-                        created[normfa_name]["Samples"] = _merge_samples_value(
-                            created[normfa_name]["Samples"], sample_pattern
-                        )
-                    else:
-                        pass_block = {
-                            "NormFactor": normfa_name,
-                            "Nominal":    f"{k_pass:.18g}",
-                            "Min":        f"{k_pass:.18g}",
-                            "Max":        f"{k_pass:.18g}",
-                            "Constant":   "TRUE",
-                            "Samples":    sample_pattern,
-                        }
-                        normfa_list.append(pass_block)
-                        created[normfa_name] = pass_block
-
-    return normfa_list
-    # Fallback safety: ensure per-pT-bin per-flavour Norm_* blocks exist
-    # if the user requested them but earlier generation missed some bins.
-    # This guards against unexpected early returns or template-driven gaps.
-    if getattr(args, 'per_flavor_norm_ptbins', False):
-        pt_pairs = _pt_pairs_from_args(args)
-        for bin_lo, bin_hi in pt_pairs:
-            if getattr(args, 'merge_cl_norms', False):
-                names = [f"Norm_b_{bin_lo}_{bin_hi}", f"Norm_cl_{bin_lo}_{bin_hi}"]
-            else:
-                names = [f"Norm_b_{bin_lo}_{bin_hi}", f"Norm_c_{bin_lo}_{bin_hi}", f"Norm_l_{bin_lo}_{bin_hi}"]
-
-            for name in names:
-                if any(nf.get("NormFactor") == name for nf in normfa_list):
-                    continue
-                # Determine flavour from name
-                parts = name.split("_")
-                flav = parts[1] if parts[0] == 'Norm' and len(parts) >= 2 else None
-                # Default nominal/const behavior: float if requested, else use MC-derived nominal
-                is_constant = True
-                if flav is not None:
-                    if flav == 'l' and getattr(args, 'float_light_norm_factors', False):
-                        is_constant = False
-                    if _should_float_flavour(args, flav):
-                        is_constant = False
-
-                nominal = _per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi) if is_constant else 1.0
-                flav_pattern = 'light' if flav == 'l' else flav
-                samples = _zll_unified_sample_pattern(flav_pattern, bin_lo, bin_hi)
-                block = {
-                    "NormFactor": name,
-                    "Min": 0.3,
-                    "Max": 2.0,
-                    "Nominal": nominal,
-                    "Samples": samples,
-                }
-                if is_constant:
-                    block["Constant"] = True
-                normfa_list.append(block)
-    return normfa_list
-
-
 def fill_normfa_block_pcbt(dict_list, args):
     """read the norm factor block settings
     for the PCTB fit and write to final config"""
@@ -2563,66 +1597,14 @@ def fill_normfa_block_pcbt(dict_list, args):
                     )
                     continue
 
-                # Optional light-jet delta parameterisation.
-                # - official mode: fix the loosest bin directly to 1.0
-                # - relative mode: SFl65 = SFl70 * delta
-                if (
-                    getattr(args, "use_SFl_delta_PCBT", False)
-                    and jet_flavour == "l"
-                    and str(wp) in ("70", "65")
-                ):
-                    if getattr(args, "use_official_delta_mode", False) and str(wp) == "65":
-                        fixed_65_name = f"{filled_normfactor_pcbt['NormFactor']}_pcbt65_{bin_lo}_{bin_hi}"
-                        if fixed_65_name not in created_blocks_by_name:
-                            fixed_65_block = filled_normfactor_pcbt.copy()
-                            fixed_65_block["NormFactor"] = fixed_65_name
-                            fixed_65_block["Samples"] = filled_sample_list
-                            fixed_65_block["Nominal"] = 1.0
-                            fixed_65_block["Min"] = 1.0
-                            fixed_65_block["Max"] = 1.0
-                            fixed_65_block["Constant"] = "TRUE"
-                            created_blocks_by_name[fixed_65_name] = fixed_65_block
-                            normfa_list.append(fixed_65_block)
-                        continue
-
-                    if not getattr(args, "use_official_delta_mode", False) and str(wp) == "65":
-                        delta_name = f"{filled_normfactor_pcbt['NormFactor']}_pcbt65_{bin_lo}_{bin_hi}_delta"
-                        if delta_name not in created_blocks_by_name:
-                            delta_block = {
-                                "NormFactor": delta_name,
-                                "Nominal": 1.0,
-                                "Min": 0.5,
-                                "Max": 2.0,
-                            }
-                            created_blocks_by_name[delta_name] = delta_block
-                            normfa_list.append(delta_block)
-
-                        eff_name = f"{filled_normfactor_pcbt['NormFactor']}_pcbt65_{bin_lo}_{bin_hi}_effective"
-                        if eff_name not in created_blocks_by_name:
-                            base_ref = f"{filled_normfactor_pcbt['NormFactor']}_pcbt70_{bin_lo}_{bin_hi}"
-                            eff_block = {
-                                "NormFactor": eff_name,
-                                "Expression": f"{base_ref} * {delta_name}:{base_ref},{delta_name}",
-                                "Samples": filled_sample_list,
-                            }
-                            created_blocks_by_name[eff_name] = eff_block
-                            normfa_list.append(eff_block)
-                        continue
-
                 # Default behaviour for other flavours / WPs
                 filled_normfactor_pcbt["NormFactor"] = normfactor_name
                 filled_normfactor_pcbt["Samples"] = filled_sample_list
-                # Apply L2T constraint first if enabled (takes priority).
-                # If the user merged 65/70 light-jet SFs, do not apply 65-bin constraints
-                # to the shared parameter.
+                # If the user merged 65/70 light-jet SFs, do not apply the
+                # 65-bin hard constraint to the shared parameter.
                 if not (getattr(args, "merge_SFl_65_70_PCBT", False) and jet_flavour == "l" and wp == "65"):
-                    filled_normfactor_pcbt = apply_l2t_constraint(
-                        filled_normfactor_pcbt, args, jet_flavour, wp, bin_lo, bin_hi
-                    )
-                    # Otherwise, apply float_SFlight_65WP constraint if enabled
                     if (
-                        not args.apply_l2t_constraint
-                        and jet_flavour == "l"
+                        jet_flavour == "l"
                         and wp == "65"
                         and args.float_SFlight_65WP is False
                     ):
@@ -2663,10 +1645,6 @@ def fill_normfa_block_pcbt(dict_list, args):
         for normfactor_dic in AntiSF_list:
             filled_normfactor = normfactor_dic.copy()
             jet_flavour = filled_normfactor["NormFactor"].partition("AntiSF")[2]
-            # if args.float_PCBT_antiSF is False:
-            # filled_normfactor["Constant"] = "True"
-            # filled_normfactor["Max"] = 1
-            # filled_normfactor["Min"] = 1
             filled_normfactor["NormFactor"] = (
                 f"{filled_normfactor['NormFactor']}_{bin_lo}_{bin_hi}"
             )
@@ -2696,32 +1674,25 @@ def fill_normfa_block_pcbt(dict_list, args):
             # keep the Expression template so the fit will evaluate it.
             if getattr(args, "fix_SFbc_to_cdi", False) and jet_flavour in ("b", "c"):
                 try:
-                    use_mapped_eff = _should_use_mapped_antisf_for_flavour(args, jet_flavour)
                     numerator = 1.0
-                    # mapped mode: use per-WP target fractions (coeffs)
-                    if use_mapped_eff:
-                        coeffs = _build_mapping_target_fractions_for_antisf(
-                            args, wps, jet_flavour, bin_lo, bin_hi
+                    pass_yields = {}
+                    fail_wp = max([str(x) for x in wps], key=lambda x: int(x))
+                    for wp in wps:
+                        wp_str = str(wp)
+                        n_pass_i, _ = effmc_utils.get_mc_pass_fail_yields_pt_sim_allmc(
+                            jet_flavour, args, wp_str, bin_lo, bin_hi
                         )
-                        if coeffs is None:
-                            raise RuntimeError("mapped AntiSF coefficients unavailable")
-                        pass_coeffs, anti_eff = coeffs
-                        anti_eff = float(anti_eff)
-                        for wp in wps:
-                            wp_str = str(wp)
-                            coeff = float(pass_coeffs.get(wp_str, 0.0))
-                            cdi_sf = _get_cdi_sf_value(args, jet_flavour, wp_str, bin_lo, bin_hi)
-                            numerator -= float(cdi_sf) * coeff
-                    else:
-                        # pre-mapping EFFMC mode: use MC efficiencies per-WP
-                        anti_eff = 1.0
-                        for wp in wps:
-                            wp_str = str(wp)
-                            effmc_i, _ = effmc_utils.get_mc_eff_pt_sim(jet_flavour, args, wp_str, bin_lo, bin_hi)
-                            effmc_i = float(effmc_i)
-                            anti_eff -= effmc_i
-                            cdi_sf = _get_cdi_sf_value(args, jet_flavour, wp_str, bin_lo, bin_hi)
-                            numerator -= float(cdi_sf) * effmc_i
+                        pass_yields[wp_str] = float(n_pass_i)
+                    _, n_fail = effmc_utils.get_mc_pass_fail_yields_pt_sim_allmc(
+                        jet_flavour, args, fail_wp, bin_lo, bin_hi
+                    )
+                    denom = sum(float(v) for v in pass_yields.values()) + float(n_fail)
+                    anti_eff = (float(n_fail) / denom) if denom > 0 else 1e-6
+                    for wp in wps:
+                        wp_str = str(wp)
+                        coeff = (float(pass_yields.get(wp_str, 0.0)) / denom) if denom > 0 else 0.0
+                        cdi_sf = _get_cdi_sf_value(args, jet_flavour, wp_str, bin_lo, bin_hi)
+                        numerator -= float(cdi_sf) * coeff
 
                     if anti_eff <= 0:
                         print(
@@ -2734,7 +1705,7 @@ def fill_normfa_block_pcbt(dict_list, args):
                     try:
                         print(
                             f"INFO: computed numeric AntiSF={antisf_val:.6f} for flav={jet_flavour} pT=[{bin_lo},{bin_hi}] "
-                            f"(mapped={use_mapped_eff}, numerator={numerator:.6f}, anti_eff={anti_eff:.6f})"
+                            f"(numerator={numerator:.6f}, anti_eff={anti_eff:.6f})"
                         )
                     except Exception:
                         pass
@@ -2810,8 +1781,6 @@ def fill_normfa_block_pcbt(dict_list, args):
         bin_hi = value[1]
         for normfactor_dic in SquareAntiSF_list:
             filled_normfactor = normfactor_dic.copy()
-            # if args.float_PCBT_antiSF is False:
-            # filled_normfactor["Constant"] = "True"
             jet_flavour = filled_normfactor["NormFactor"].partition("SquaredAntiSF")[2]
             filled_normfactor["NormFactor"] = (
                 f"{filled_normfactor['NormFactor']}_{bin_lo}_{bin_hi}"
@@ -2830,30 +1799,25 @@ def fill_normfa_block_pcbt(dict_list, args):
             # keep the expression template.
             if getattr(args, "fix_SFbc_to_cdi", False) and jet_flavour in ("b", "c"):
                 try:
-                    use_mapped_eff = _should_use_mapped_antisf_for_flavour(args, jet_flavour)
                     numerator = 1.0
-                    if use_mapped_eff:
-                        coeffs = _build_mapping_target_fractions_for_antisf(
-                            args, wps, jet_flavour, bin_lo, bin_hi
+                    pass_yields = {}
+                    fail_wp = max([str(x) for x in wps], key=lambda x: int(x))
+                    for wp in wps:
+                        wp_str = str(wp)
+                        n_pass_i, _ = effmc_utils.get_mc_pass_fail_yields_pt_sim_allmc(
+                            jet_flavour, args, wp_str, bin_lo, bin_hi
                         )
-                        if coeffs is None:
-                            raise RuntimeError("mapped AntiSF coefficients unavailable")
-                        pass_coeffs, anti_eff = coeffs
-                        anti_eff = float(anti_eff)
-                        for wp in wps:
-                            wp_str = str(wp)
-                            coeff = float(pass_coeffs.get(wp_str, 0.0))
-                            cdi_sf = _get_cdi_sf_value(args, jet_flavour, wp_str, bin_lo, bin_hi)
-                            numerator -= float(cdi_sf) * coeff
-                    else:
-                        anti_eff = 1.0
-                        for wp in wps:
-                            wp_str = str(wp)
-                            effmc_i, _ = effmc_utils.get_mc_eff_pt_sim(jet_flavour, args, wp_str, bin_lo, bin_hi)
-                            effmc_i = float(effmc_i)
-                            anti_eff -= effmc_i
-                            cdi_sf = _get_cdi_sf_value(args, jet_flavour, wp_str, bin_lo, bin_hi)
-                            numerator -= float(cdi_sf) * effmc_i
+                        pass_yields[wp_str] = float(n_pass_i)
+                    _, n_fail = effmc_utils.get_mc_pass_fail_yields_pt_sim_allmc(
+                        jet_flavour, args, fail_wp, bin_lo, bin_hi
+                    )
+                    denom = sum(float(v) for v in pass_yields.values()) + float(n_fail)
+                    anti_eff = (float(n_fail) / denom) if denom > 0 else 1e-6
+                    for wp in wps:
+                        wp_str = str(wp)
+                        coeff = (float(pass_yields.get(wp_str, 0.0)) / denom) if denom > 0 else 0.0
+                        cdi_sf = _get_cdi_sf_value(args, jet_flavour, wp_str, bin_lo, bin_hi)
+                        numerator -= float(cdi_sf) * coeff
 
                     if anti_eff <= 0:
                         print(
@@ -2867,7 +1831,7 @@ def fill_normfa_block_pcbt(dict_list, args):
                     try:
                         print(
                             f"INFO: computed numeric SquaredAntiSF={antisf_sq:.6f} for flav={jet_flavour} pT=[{bin_lo},{bin_hi}] "
-                            f"(mapped={use_mapped_eff}, numerator={numerator:.6f}, anti_eff={anti_eff:.6f})"
+                            f"(numerator={numerator:.6f}, anti_eff={anti_eff:.6f})"
                         )
                     except Exception:
                         pass
@@ -3665,304 +2629,43 @@ def fill_normfa_block_pcbt(dict_list, args):
     return normfa_list
 
 
-def _mapping_sample_tokens(args):
-    """Return sample token groups used by Sherpa->MG mapping logic."""
-    tokens = [t.strip() for t in (getattr(args, "samples", "") or "").split(",") if t.strip()]
-
-    sherpa_tokens = [
-        s
-        for s in tokens
-        if (s.startswith("Zll_Z_jets") or s.startswith("Zll_Zjets")) and "MadGraph" not in s
-    ]
-    mg_tokens = [
-        s
-        for s in tokens
-        if s.startswith("Zll_Z_jets_MadGraph") or s.startswith("Zll_Zjets_MadGraph")
-    ]
-    zll_bkg_tokens = [
-        s
-        for s in tokens
-        if s.startswith("Zll_")
-        and "data" not in s.lower()
-        and not (s.startswith("Zll_Z_jets") or s.startswith("Zll_Zjets"))
-        and "MadGraph" not in s
-    ]
-
-    if getattr(args, "use_sherpa_shapes_mg_yields", False):
-        if not mg_tokens:
-            mg_tokens = ["Zll_Z_jets_MadGraph"]
-        if not zll_bkg_tokens:
-            zll_bkg_tokens = [
-                "Zll_diboson",
-                "Zll_ttbar_dilep",
-                "Zll_single_top",
-                "Zll_ttbar_singlelep",
-                "Zll_W_jets",
-            ]
-
-    return sherpa_tokens, mg_tokens, zll_bkg_tokens
-
-
-def _should_use_mapped_antisf_for_flavour(args, flavour):
-    """Determine if a flavour should use mapped AntiSF coefficients.
-    
-    Mapped AntiSF should be used only for flavours that have been included
-    in the mapping. If map_sherpa_to_mgpy8_light_only=True, only light jets
-    are mapped, so only light gets mapped AntiSF. Otherwise, all flavours
-    that have mapping enabled get mapped AntiSF.
-    
-    Args:
-        args: Config args object
-        flavour: 'b', 'c', or 'l'
-    
-    Returns:
-        True if this flavour should use mapped AntiSF, False otherwise
-    """
-    # Global flag must be enabled
-    if not getattr(args, "use_mapped_efficiency_for_antisf", False):
-        return False
-    
-    # Mapping must be enabled at all
-    if not getattr(args, "map_sherpa_to_mgpy8", False):
-        return False
-    
-    # If user requested mapped AntiSF for all flavours, honour that here.
-    if getattr(args, "use_mapped_efficiency_for_antisf_all", False):
-        return True
-
-    # If light-only mode, only 'l' gets mapped AntiSF
-    if getattr(args, "map_sherpa_to_mgpy8_light_only", False):
-        return flavour == "l"
-    
-    # Otherwise, all flavours that would be mapped should use mapped AntiSF
-    return True
-
-
-def _build_mapping_target_fractions_for_antisf(args, wps, flavour, bin_lo, bin_hi):
-    """Compute mapping-target pass/fail fractions per WP for AntiSF expressions.
-
-    Fractions are derived from the same target construction used by mapping logic
-    (MG-only or MG+bkg, with optional CDI heavy-flavour target scaling).
-    """
-    sherpa_tokens, mg_tokens, zll_bkg_tokens = _mapping_sample_tokens(args)
-    use_sherpa_shapes_mg_yields = getattr(args, "use_sherpa_shapes_mg_yields", False)
-    map_target_apply_cdi_bc = getattr(args, "map_target_apply_cdi_bc", False)
-
-    if not sherpa_tokens or not mg_tokens:
-        return None
-
-    args_sh = copy.copy(args)
-    args_sh.samples = ",".join(sherpa_tokens)
-    args_sh.input_dir = args.input_dir
-
-    args_target = copy.copy(args)
-    target_tokens = _dedupe_preserve_order(mg_tokens + zll_bkg_tokens) if use_sherpa_shapes_mg_yields else mg_tokens
-    args_target.samples = ",".join(target_tokens)
-    map_input_dir = (getattr(args, "map_input_dir", "") or "").strip()
-    args_target.input_dir = map_input_dir if map_input_dir else args.input_dir
-
-    # INFO: report which sample groups and input dirs will be used for AntiSF
-    try:
-        print(f"INFO: AntiSF mapping sample groups and input dirs:")
-        print(f"INFO:   Sherpa samples: {','.join(sherpa_tokens) or '<none>'}   dir: {args_sh.input_dir}")
-        if use_sherpa_shapes_mg_yields:
-            print(f"INFO:   Target (MG + bkg) samples: {','.join(target_tokens) or '<none>'}   dir: {args_target.input_dir}")
-            print(f"INFO:   MG-only tokens: {','.join(mg_tokens) or '<none>'}   dir: {args_target.input_dir}")
-            if zll_bkg_tokens:
-                print(f"INFO:   Zll background tokens: {','.join(zll_bkg_tokens) or '<none>'}   dir: {args_target.input_dir}")
-        else:
-            print(f"INFO:   Target samples (MG): {','.join(mg_tokens) or '<none>'}   dir: {args_target.input_dir}")
-    except Exception:
-        # Keep generator robust if printing fails for any unexpected reason
-        pass
-
-    fail_wp = max(wps, key=lambda x: int(x))
-
-    n_pass_target = {}
-    n_pass_mg_raw = {}
-    n_fail_target = 0.0
-    n_fail_mg_raw = 0.0
-    pass_sf_map = None
-
-    # Base target yields
-    for wp in wps:
-        wp_str = str(wp)
-        if use_sherpa_shapes_mg_yields:
-            p_target, _ = _sum_zll_pass_fail_yields_for_samples(
-                target_tokens,
-                args_target.input_dir,
-                args,
-                flavour,
-                wp_str,
-                bin_lo,
-                bin_hi,
-            )
-            p_mg, _ = _sum_zll_pass_fail_yields_for_samples(
-                mg_tokens,
-                args_target.input_dir,
-                args,
-                flavour,
-                wp_str,
-                bin_lo,
-                bin_hi,
-            )
-        else:
-            p_target, _ = effmc_utils.get_mc_pass_fail_yields_pt_sim(
-                flavour, args_target, wp_str, bin_lo, bin_hi, zll_alt=True
-            )
-            p_mg = p_target
-        n_pass_target[wp_str] = float(p_target)
-        n_pass_mg_raw[wp_str] = float(p_mg)
-
-    if use_sherpa_shapes_mg_yields:
-        _, n_fail_target = _sum_zll_pass_fail_yields_for_samples(
-            target_tokens,
-            args_target.input_dir,
-            args,
-            flavour,
-            fail_wp,
-            bin_lo,
-            bin_hi,
-        )
-        _, n_fail_mg_raw = _sum_zll_pass_fail_yields_for_samples(
-            mg_tokens,
-            args_target.input_dir,
-            args,
-            flavour,
-            fail_wp,
-            bin_lo,
-            bin_hi,
-        )
-    else:
-        _, n_fail_target = effmc_utils.get_mc_pass_fail_yields_pt_sim(
-            flavour, args_target, fail_wp, bin_lo, bin_hi, zll_alt=True
-        )
-        n_fail_mg_raw = n_fail_target
-
-    n_fail_target = float(n_fail_target)
-    n_fail_mg_raw = float(n_fail_mg_raw)
-
-    # Optional CDI target scaling for heavy flavours
-    if map_target_apply_cdi_bc and flavour in ("b", "c"):
-        n_tot_mg_raw = sum(float(v) for v in n_pass_mg_raw.values()) + float(n_fail_mg_raw)
-        pass_sf_map = {}
-        for wp in wps:
-            wp_str = str(wp)
-            pass_sf_map[wp_str] = _get_cdi_sf_value(args, flavour, wp_str, bin_lo, bin_hi)
-            n_pass_target[wp_str] = n_pass_mg_raw[wp_str] * pass_sf_map[wp_str]
-
-        # Report CDI scaling used
-        try:
-            print(f"INFO: CDI pass SF map applied for flav={flavour}, pT=[{bin_lo},{bin_hi}]: {pass_sf_map}")
-        except Exception:
-            pass
-
-        sf_fail_incl = 1.0
-        if n_tot_mg_raw > 0:
-            sum_eff_raw = 0.0
-            sum_eff_scaled = 0.0
-            for wp in wps:
-                wp_str = str(wp)
-                eff_i = n_pass_mg_raw[wp_str] / n_tot_mg_raw
-                sum_eff_raw += eff_i
-                sum_eff_scaled += eff_i * pass_sf_map[wp_str]
-            anti_eff_raw = 1.0 - sum_eff_raw
-            anti_eff_scaled = 1.0 - sum_eff_scaled
-            sf_fail_incl = anti_eff_scaled / anti_eff_raw if anti_eff_raw > 0 else 1.0
-        n_fail_target = n_fail_mg_raw * sf_fail_incl
-
-    # Optional: disable heavy-flavour MG scaling entirely
-    if getattr(args, "map_sherpa_to_mgpy8_no_scale_bc", False) and flavour in ("b", "c"):
-        n_pass_target = {}
-        for wp in wps:
-            wp_str = str(wp)
-            p_sh, _ = effmc_utils.get_mc_pass_fail_yields_pt_sim(
-                flavour, args_sh, wp_str, bin_lo, bin_hi
-            )
-            n_pass_target[wp_str] = float(p_sh)
-        _, n_fail_sh = effmc_utils.get_mc_pass_fail_yields_pt_sim(
-            flavour, args_sh, fail_wp, bin_lo, bin_hi
-        )
-        n_fail_target = float(n_fail_sh)
-
-    n_tot_target = sum(float(v) for v in n_pass_target.values()) + float(n_fail_target)
-    if n_tot_target <= 0:
-        return None
-
-    pass_frac = {str(wp): float(n_pass_target[str(wp)]) / n_tot_target for wp in wps}
-    fail_frac = float(n_fail_target) / n_tot_target
-
-    # INFO: report per-WP target and MG raw yields and resulting fractions used for AntiSF
-    try:
-        print(f"INFO: AntiSF yields used for flav={flavour} pT=[{bin_lo},{bin_hi}] (target vs mg_raw):")
-        for wp in wps:
-            wp_str = str(wp)
-            p_t = float(n_pass_target.get(wp_str, 0.0))
-            p_raw = float(n_pass_mg_raw.get(wp_str, 0.0))
-            print(f"INFO:   WP={wp_str}: n_pass_target={p_t:.1f}, n_pass_mg_raw={p_raw:.1f}")
-        print(f"INFO:   n_fail_target={n_fail_target:.1f}, n_fail_mg_raw={n_fail_mg_raw:.1f}, n_tot_target={n_tot_target:.1f}")
-        rounded_pass_frac = {k: round(v, 8) for k, v in pass_frac.items()}
-        print(f"INFO:   pass_frac={rounded_pass_frac}, fail_frac={fail_frac:.8f}")
-    except Exception:
-        pass
-
-    return pass_frac, fail_frac
-
 def get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi, option=1):
     """return string for antiSF expression
     in the case of a PCBT fit"""
 
-    use_mapped_eff = _should_use_mapped_antisf_for_flavour(args, jet_flavour)
+    pass_yields = {}
+    fail_wp = max([str(x) for x in wps], key=lambda x: int(x))
 
-    pass_coeffs = {}
-    anti_eff = 1.0
+    for wp in wps:
+        wp_str = str(wp)
+        n_pass_i, _ = effmc_utils.get_mc_pass_fail_yields_pt_sim_allmc(
+            jet_flavour, args, wp_str, bin_lo, bin_hi
+        )
+        pass_yields[wp_str] = float(n_pass_i)
 
-    if use_mapped_eff:
-        try:
-            coeffs = _build_mapping_target_fractions_for_antisf(
-                args, wps, jet_flavour, bin_lo, bin_hi
-            )
-            if coeffs is not None:
-                pass_coeffs, anti_eff = coeffs
-            else:
-                print(
-                    f"WARNING: mapped AntiSF coefficients unavailable for flav={jet_flavour} "
-                    f"pT=[{bin_lo},{bin_hi}]; falling back to pre-mapping EFFMC"
-                )
-                use_mapped_eff = False
-        except Exception as exc:
-            print(
-                f"WARNING: mapped AntiSF coefficient build failed for flav={jet_flavour} "
-                f"pT=[{bin_lo},{bin_hi}] ({exc}); falling back to pre-mapping EFFMC"
-            )
-            use_mapped_eff = False
+    _, n_fail = effmc_utils.get_mc_pass_fail_yields_pt_sim_allmc(
+        jet_flavour, args, fail_wp, bin_lo, bin_hi
+    )
+    n_fail = float(n_fail)
+
+    denom = sum(float(v) for v in pass_yields.values()) + n_fail
+    if denom > 0.0:
+        anti_eff = n_fail / denom
+        pass_coeffs = {k: float(v) / denom for k, v in pass_yields.items()}
+    else:
+        print(
+            f"WARNING: zero denominator while building AntiSF coeffs for "
+            f"flav={jet_flavour} pT=[{bin_lo},{bin_hi}]; using tiny fail fraction"
+        )
+        anti_eff = 1e-6
+        pass_coeffs = {str(wp): 0.0 for wp in wps}
 
     AntiSF_PCBT = "(1"
-    if use_mapped_eff:
-        for wp in wps:
-            wp_str = str(wp)
-            wp_param = _pcbt_wp_for_sf_param(args, jet_flavour, wp_str)
-            coeff = float(pass_coeffs.get(wp_str, 0.0))
-            AntiSF_PCBT += (
-                f"-(SF{jet_flavour}_pcbt{wp_param}_{bin_lo}_{bin_hi}*{coeff:.6f})"
-            )
-    else:
-        anti_eff = 1.0
-        for wp in wps:
-            flav = jet_flavour.capitalize()
-            wp_param = _pcbt_wp_for_sf_param(args, jet_flavour, wp)
-            subtracted_terms = (
-                f"-(SF{jet_flavour}_pcbt{wp_param}_{bin_lo}_{bin_hi}"
-                + "*{EFFMC"
-                + f"{flav}"
-                + "})"
-            )
-            # keep EFFMC lookup keyed on the *bin* WP (not the possibly-merged parameter WP)
-            subtracted_terms = fill_line(subtracted_terms, args, wp, bin_lo, bin_hi)
-            effmc_i, _ = effmc_utils.get_mc_eff_pt_sim(jet_flavour, args, wp, bin_lo, bin_hi)
-            effmc_i = float(effmc_i)
-            anti_eff -= effmc_i
-            AntiSF_PCBT += subtracted_terms
+    for wp in wps:
+        wp_str = str(wp)
+        wp_param = _pcbt_wp_for_sf_param(args, jet_flavour, wp_str)
+        coeff = float(pass_coeffs.get(wp_str, 0.0))
+        AntiSF_PCBT += f"-(SF{jet_flavour}_pcbt{wp_param}_{bin_lo}_{bin_hi}*{coeff:.6f})"
 
     if anti_eff <= 0:
         print(
@@ -3985,36 +2688,6 @@ def get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi, option=1):
     AntiSF_PCBT += ",".join(_dedupe_preserve_order(range_items))
     return AntiSF_PCBT
 
-
-
-def apply_l2t_constraint(filled_normfactor, args, jet_flavour, wp, bin_lo, bin_hi):
-    """Apply Loose-to-Tight extrapolation constraint for 65-0% WP light-jets
-    Uses 70-65% central value as nominal with L2T uncertainty.
-    Only applies for pT-binned fits and light-jets."""
-    
-    # Only apply for light-jets in pT-binned fits
-    if jet_flavour != 'l' or not args.split or not args.apply_l2t_constraint:
-        return filled_normfactor
-    
-    # Only apply for the 65-0% WP (loosest WP)
-    loosest_wp = args.working_points["wp"][-1]  # 65 is typically the last WP
-    if wp != loosest_wp:
-        return filled_normfactor
-    
-    # Get the uncertainty level for light-jets
-    unc = args.l2t_unc_l
-    
-    # Calculate nominal and min/max based on uncertainty
-    nominal = 1.0
-    min_val = nominal * (1 - unc)
-    max_val = nominal * (1 + unc)
-    
-    # Pin the parameter to nominal with constraint
-    filled_normfactor["Nominal"] = nominal
-    filled_normfactor["Min"] = min_val
-    filled_normfactor["Max"] = max_val
-    
-    return filled_normfactor
 
 
 def fill_normfa_block(dict_list, args, wp):

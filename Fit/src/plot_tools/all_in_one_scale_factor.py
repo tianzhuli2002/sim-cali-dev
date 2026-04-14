@@ -10,39 +10,6 @@ import os
 import re
 import copy
 
-
-def _args_for_mgpy8_eff(args):
-    """Return an args-like object whose sample list resolves to MG+Py8 Zll samples only."""
-    samples_raw = getattr(args, "samples", "") or ""
-    tokens = [s.strip() for s in samples_raw.split(",") if s.strip()]
-    mgpy8 = [s for s in tokens if "MadGraph" in s and "Zll" in s]
-    if not mgpy8:
-        warn(
-            "convert_sf_to_mgpy8=true but no 'Zll_Z_jets_MadGraph*' sample found "
-            "in settings — SF conversion will be skipped."
-        )
-        return None
-    args_mg = copy.copy(args)
-    # Restrict to MG+Py8 Zll samples for efficiency calculation.
-    args_mg.samples = ",".join(mgpy8)
-    return args_mg
-
-
-def _args_for_sherpa_eff(args):
-    """Return an args-like object whose sample list resolves to Sherpa Zll samples only."""
-    samples_raw = getattr(args, "samples", "") or ""
-    tokens = [s.strip() for s in samples_raw.split(",") if s.strip()]
-    sherpa = [s for s in tokens if "Zll_Z_jets" in s and "MadGraph" not in s]
-    if not sherpa:
-        warn(
-            "convert_sf_to_mgpy8=true but no Sherpa Zll_Z_jets sample found "
-            "in settings — SF conversion will be skipped."
-        )
-        return None
-    args_sh = copy.copy(args)
-    args_sh.samples = ",".join(sherpa)
-    return args_sh
-
 flav_axis = {"l": 0, "c": 1, "b": 2}
 flav_colour = {"l": "plum", "c": "blueviolet", "b": "cornflowerblue"}
 
@@ -510,15 +477,6 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
     SFs_wp_dic = {}
     errSFs_wp_dic = {}
     effmc_wp_dic = {}
-    # Use MG/mapped efficiency basis for anti-SF plotting when requested.
-    use_mg_eff_for_antisf_plot = (
-        getattr(args, "plot_mapped_efficiency_for_antisf", False)
-        or (
-            getattr(args, "map_sherpa_to_mgpy8", False)
-            and getattr(args, "use_mapped_efficiency_for_antisf", False)
-            and getattr(args, "use_mapped_efficiency_for_antisf_all", False)
-        )
-    )
     for WP in args.working_points["wp"]:
         WP = int(WP)
         SFs_wp, errSFs_wp, Pts, errPts = get_plot_values(
@@ -535,7 +493,6 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
                 i + 1,
                 jet_pt_bins,
                 str(WP),
-                zll_alt=use_mg_eff_for_antisf_plot,
             )
             effMC_pt.append(float(result))
         effmc_wp_dic[str(WP)] = np.array(effMC_pt)
@@ -729,34 +686,6 @@ def get_plot_values(WP, flav, args, jet_pt_bins):
                 SFs_70.append(1.0)
                 errSFs_70.append(0.0)
         return SFs_70, errSFs_70, Pts, errPts
-
-    # Sherpa → MG+Py8 SF conversion:
-    # SF_MGPy8 = SF_fit × (ε_Sherpa / ε_MGPy8)
-    if getattr(args, "convert_sf_to_mgpy8", False):
-        args_sh = _args_for_sherpa_eff(args)
-        args_mg = _args_for_mgpy8_eff(args)
-        if args_sh is not None and args_mg is not None:
-            wp_str = str(WP)
-            for i in range(len(jet_pt_bins) - 1):
-                wp_eff = _effective_pcbt_wp_for_sf_lookup(args, flav, WP)
-                try:
-                    eff_sherpa, _ = effmc_utils.get_mc_eff_pt_sim(
-                        flav, args_sh, wp_eff, jet_pt_bins[i], jet_pt_bins[i + 1]
-                    )
-                    eff_mgpy8, _ = effmc_utils.get_mc_eff_pt_sim(
-                        flav, args_mg, wp_eff, jet_pt_bins[i], jet_pt_bins[i + 1],
-                        zll_alt=True,
-                    )
-                    eff_sherpa_f = float(eff_sherpa)
-                    eff_mgpy8_f = float(eff_mgpy8)
-                    if eff_mgpy8_f > 0:
-                        ratio = eff_sherpa_f / eff_mgpy8_f
-                        SFs[i] = SFs[i] * ratio
-                        errSFs[i] = errSFs[i] * ratio
-                    else:
-                        warn(f"ε_MGPy8=0 for flav={flav} WP={WP} pT=[{jet_pt_bins[i]},{jet_pt_bins[i+1]}]; skipping conversion for this bin.")
-                except Exception as exc:
-                    warn(f"SF MGPy8 conversion failed for flav={flav} WP={WP} bin {i}: {exc}")
 
     return SFs, errSFs, Pts, errPts
 
