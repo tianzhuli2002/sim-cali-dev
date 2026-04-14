@@ -1469,11 +1469,10 @@ def b_enhanced_sample_filler(args, pTbin, samp_dic, wp):
         filled_samp["Regions"] = fill_line_PCBT(filled_samp["Regions"], args)
         filled_samp["HistoNames"] = fill_line(filled_samp["HistoNames"], args, f"{wps[0]}")
         filled_samp["HistoNames"] = fill_line_PCBT(filled_samp["HistoNames"], args)
-        if getattr(args, "use_pass100_for_fail_region", False):
-            fail_tag = f"failPCBTWP{wps[0]}"
-            filled_samp["HistoNames"] = filled_samp["HistoNames"].replace(
-                fail_tag, "passPCBTWP100"
-            )
+        fail_tag = f"failPCBTWP{wps[0]}"
+        filled_samp["HistoNames"] = filled_samp["HistoNames"].replace(
+            fail_tag, "passPCBTWP100"
+        )
         filled_samp["HistoFiles"] = fill_line(samp_dic["HistoFiles"], args, f"{wps[0]}")
         return filled_samp
     samp_list = []
