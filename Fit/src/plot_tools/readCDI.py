@@ -36,6 +36,12 @@ def sum_in_quadrature(values):
     return math.sqrt(sum(val**2 for val in values))
 
 
+def _normalise_cdi_number(raw_value, default):
+    if raw_value.lower() in ["nan", "-nan"]:
+        return default
+    return float(raw_value)
+
+
 def comb_CDI_txt_filename(args, flav, WP):
     WP = str(WP)
     if flav=="b":
@@ -106,7 +112,52 @@ def _resolve_cdi_file_path(args, flav, WP):
 def cdi_txt_filename(args, base_dir, flav, WP):
     _ = base_dir
     return _resolve_cdi_file_path(args, flav, WP)
-    
+
+
+def _extract_cdi_points(content, wp, show_cdi_uncertainty):
+    pTcdi = []
+    SFCDI = []
+    effSFCDI = []
+
+    bin_pattern = re.compile(r"bin\((\d+)<pt<(\d+),([^)]+)\)\s*{([^}]*)}")
+    central_value_pattern = re.compile(
+        r"central_value\(\s*([\d.]+|-?nan)\s*,\s*([\d.]+|-?nan)%?\s*\)"
+    )
+    sys_pattern = re.compile(r"sys\([a-zA-Z0-9_]+,([\d.-]+)%\)")
+    usys_pattern = re.compile(r"usys\([a-zA-Z0-9_]+,([\d.-]+)%\)")
+
+    for pt_min_raw, pt_max_raw, bin_descriptor, bin_content in bin_pattern.findall(content):
+        if not _bin_matches_wp(bin_descriptor, str(wp)):
+            continue
+
+        pt_min = int(pt_min_raw)
+        pt_max = int(pt_max_raw)
+        if pt_min not in pTcdi:
+            pTcdi.append(pt_min)
+        if pt_max not in pTcdi:
+            pTcdi.append(pt_max)
+
+        central_value_match = central_value_pattern.search(bin_content)
+        if not central_value_match:
+            continue
+
+        central_value = _normalise_cdi_number(central_value_match.group(1), 1.0)
+        central_percent = _normalise_cdi_number(central_value_match.group(2), 0.0)
+        SFCDI.append(central_value)
+
+        sys_percentages = [float(s) for s in sys_pattern.findall(bin_content)]
+        usys_percentages = [float(u) for u in usys_pattern.findall(bin_content)]
+        if show_cdi_uncertainty:
+            stat_abs = central_value * central_percent / 100.0
+            syst_abs = [
+                central_value * p / 100.0 for p in sys_percentages + usys_percentages
+            ]
+            effSFCDI.append(sum_in_quadrature([stat_abs] + syst_abs))
+        else:
+            effSFCDI.append(central_value * central_percent / 100.0)
+
+    return sorted(set(pTcdi)), SFCDI, effSFCDI
+
 
 # Read the file
 def CDI_SFs_reader(flav, WP):
@@ -121,85 +172,20 @@ def CDI_SFs_reader(flav, WP):
         fail("Please, provide settings.ini file")
         exit(1)
 
-    # Initialize lists
-    pTcdi = []
-    SFCDI = []
-    effSFCDI = []
-
-    # Regular expressions to match the desired patterns
-    bin_pattern = re.compile(
-        r"bin\((\d+)<pt<(\d+),([^)]+)\)\s*{([^}]*)}"
-    )  # Matches bin with its descriptor and contents
-    central_value_pattern = re.compile(
-        r"central_value\(\s*([\d.]+|-?nan)\s*,\s*([\d.]+|-?nan)%?\s*\)"
-    )
-    sys_pattern = re.compile(r"sys\([a-zA-Z0-9_]+,([\d.-]+)%\)")
-    usys_pattern = re.compile(r"usys\([a-zA-Z0-9_]+,([\d.-]+)%\)")
     base_dir = _resolve_cdi_base_dir(args)
     cdi_txt_flav_txt = cdi_txt_filename(args, base_dir, flav, WP)
     info(f"Reading CDI txt for {flav} WP{WP}: {cdi_txt_flav_txt}")
     if not os.path.exists(cdi_txt_flav_txt):
         fail(f"CDI file not found: {cdi_txt_flav_txt}")
-        return pTcdi, SFCDI, effSFCDI
-    with open(
-        cdi_txt_flav_txt, "r"
-    ) as file:  # Replace with your actual file name
+        return [], [], []
+    with open(cdi_txt_flav_txt, "r") as file:
         content = file.read()
 
-        # Find all bin matches
-        bins = bin_pattern.findall(content)
-        for b in bins:
-            pt_min = int(b[0])
-            pt_max = int(b[1])
-            bin_descriptor = b[2]
-            bin_content = b[3]
-
-            if not _bin_matches_wp(bin_descriptor, WP):
-                continue
-
-            # Append pt range to pTcdi
-            if pt_min not in pTcdi:
-                pTcdi.append(pt_min)
-            if pt_max not in pTcdi:
-                pTcdi.append(pt_max)
-
-            # Extract central_value for this bin
-            central_value_match = central_value_pattern.search(bin_content)
-            if central_value_match:
-                central_value_raw = central_value_match.group(1)
-                central_percent_raw = central_value_match.group(2)
-                if central_value_raw.lower() in ["nan", "-nan"]:
-                    central_value = 1.0
-                else:
-                    central_value = float(central_value_raw)
-                if central_percent_raw.lower() in ["nan", "-nan"]:
-                    central_percent = 0.0
-                else:
-                    central_percent = float(central_percent_raw)
-                SFCDI.append(central_value)
-
-                # Extract all sys and usys values for this bin
-                sys_percentages = [float(s) for s in sys_pattern.findall(bin_content)]
-                usys_percentages = [float(u) for u in usys_pattern.findall(bin_content)]
-
-                # Check if we should use only statistical or include systematics
-                show_cdi_uncertainty = getattr(args, 'show_cdi_uncertainty', True)
-                
-                if show_cdi_uncertainty:
-                    # Calculate combined stat+syst uncertainty in absolute units
-                    stat_abs = central_value * central_percent / 100.0
-                    syst_abs = [central_value * p / 100.0 for p in sys_percentages + usys_percentages]
-                    effSFCDI_val = sum_in_quadrature([stat_abs] + syst_abs)
-                else:
-                    # Only statistical uncertainty (absolute)
-                    effSFCDI_val = central_value * central_percent / 100.0
-                
-                effSFCDI.append(effSFCDI_val)
-
-    # Sort pTcdi and remove duplicates
-    pTcdi = sorted(set(pTcdi))
-
-    return pTcdi, SFCDI, effSFCDI
+    return _extract_cdi_points(
+        content,
+        WP,
+        getattr(args, "show_cdi_uncertainty", True),
+    )
 
 
 # Cache parsed CDI files to avoid rereading

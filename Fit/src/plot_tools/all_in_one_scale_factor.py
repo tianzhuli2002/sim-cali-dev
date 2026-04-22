@@ -37,6 +37,70 @@ def _plot_overlay_with_length_guard(ax, xvals, yvals, xerrs, yerrs, warn_label, 
     return True
 
 
+def _fit_results_filename(args):
+    fit_tag = f"SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}"
+    if args.fitasimov is True:
+        fit_tag = fit_tag + "_Asimov"
+    elif args.fitherwig is True or args.fitMadGraph is True:
+        fit_tag = fit_tag + "_altMC"
+    return f"{args.fit_dir}/{fit_tag}/Fits/{fit_tag}.txt"
+
+
+def _fit_output_dir(args):
+    return os.path.dirname(os.path.dirname(_fit_results_filename(args)))
+
+
+def _map_reference_to_plot_pts(ref_bins, ref_sfs, ref_errs, plot_pts):
+    if not ref_bins or not ref_sfs:
+        return [], [], []
+
+    ref_pts, _ = CDI_pt_bins(ref_bins)
+    if not ref_pts:
+        return [], [], []
+
+    mapped_pts = []
+    mapped_sfs = []
+    mapped_errs = []
+    for center in plot_pts:
+        idx = min(range(len(ref_pts)), key=lambda k: abs(ref_pts[k] - center))
+        mapped_pts.append(center)
+        mapped_sfs.append(ref_sfs[idx])
+        mapped_errs.append(ref_errs[idx] if idx < len(ref_errs) else 0.0)
+    return mapped_pts, mapped_sfs, mapped_errs
+
+
+def _build_antisf_reference(plot_pts, effmc_wp_dic, working_points, reference_reader, flav):
+    ref_sfs_wp_dic = {}
+    ref_errs_wp_dic = {}
+    for wp in working_points:
+        wp_str = str(wp)
+        ref_bins, ref_sfs, ref_errs = reference_reader(flav, int(wp))
+        _, mapped_sfs, mapped_errs = _map_reference_to_plot_pts(
+            ref_bins, ref_sfs, ref_errs, plot_pts
+        )
+        if not mapped_sfs:
+            return [], []
+        ref_sfs_wp_dic[wp_str] = np.array(mapped_sfs, dtype=float)
+        ref_errs_wp_dic[wp_str] = np.array(mapped_errs, dtype=float)
+
+    ref_effMCfail = np.ones(len(plot_pts))
+    for eff_val in effmc_wp_dic.values():
+        ref_effMCfail = ref_effMCfail - eff_val
+
+    ref_SFs = np.ones(len(plot_pts))
+    for wp_str, sf_values in ref_sfs_wp_dic.items():
+        ref_SFs = ref_SFs - sf_values * effmc_wp_dic[wp_str]
+    ref_SFs = ref_SFs / ref_effMCfail
+
+    ref_errSFs = np.zeros(len(plot_pts))
+    for wp_str, err_values in ref_errs_wp_dic.items():
+        weight = effmc_wp_dic[wp_str] / ref_effMCfail
+        ref_errSFs += (weight * err_values) ** 2
+    ref_errSFs = np.sqrt(ref_errSFs)
+
+    return ref_SFs.tolist(), ref_errSFs.tolist()
+
+
 def _effective_pcbt_wp_for_sf_lookup(args, flavour, wp):
     """Return the WP label used in fit-result parameter names.
 
@@ -178,12 +242,7 @@ def save_figure_PCBT(args, jet_pt_bin):
     if args.doEffPlot:
         which_plot = "eff"
 
-    if args.fitasimov is True:
-        fit_subDir = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_Asimov"
-    elif args.fitherwig is True or args.fitMadGraph is True:
-        fit_subDir = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_altMC"
-    else:
-        fit_subDir = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}"
+    fit_subDir = _fit_output_dir(args)
 
     SF_plots_dir = f"{fit_subDir}/SFsPlots"
     if not os.path.exists(SF_plots_dir):
@@ -218,13 +277,7 @@ def get_jet_pt_values(flav, args, jet_pt_bin):
     """return SF vs Pt for give flavour with their uncertainty"""
     SFs = []
     errSFs = []
-
-    if args.fitasimov is True:
-        filename = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_Asimov/Fits/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_Asimov.txt"
-    elif args.fitherwig is True or args.fitMadGraph is True:
-        filename = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_altMC/Fits/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_altMC.txt"
-    else:
-        filename = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}/Fits/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}.txt"
+    filename = _fit_results_filename(args)
     
     all_jet_pt_bins = args.jet_pt
     pt_bin_lo = ""
@@ -350,12 +403,7 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
     if args.doEffPlot:
         which_plot = "eff"
 
-    if args.fitasimov is True:
-        fit_subDir = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_Asimov"
-    elif args.fitherwig is True or args.fitMadGraph is True or args.fitMadGraph is True:
-        fit_subDir = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_altMC"
-    else:
-        fit_subDir = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}"
+    fit_subDir = _fit_output_dir(args)
 
     SF_plots_dir = f"{fit_subDir}/SFsPlots"
     if not os.path.exists(SF_plots_dir):
@@ -543,60 +591,54 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
             color=flav_colour[flav],
             label="",
         )
+    if args.compare_cdi and not args.doEffPlot:
+        cdi_antisf, cdi_errs = _build_antisf_reference(
+            Pts,
+            effmc_wp_dic,
+            args.working_points["wp"],
+            lambda ref_flav, wp_int: CDI_SFs_reader(ref_flav, str(wp_int)),
+            flav,
+        )
+        _plot_overlay_with_length_guard(
+            ax,
+            Pts,
+            cdi_antisf,
+            errPts,
+            cdi_errs,
+            f"CDI anti-SF overlay for {flav}-jets",
+            fmt="s",
+            mfc="none",
+            color="red",
+            label="CDI",
+            markersize=6,
+            capsize=5,
+            capthick=2,
+        )
     # Optional: overlay external-derived anti-SF (compute from external CDI file)
     if args.compare_external_sf and not args.doEffPlot:
         try:
-            # Build external SF arrays mapped to the plotting pT centers for each WP
-            ext_SFs_wp_dic = {}
-            ext_errs_wp_dic = {}
-            missing_ext = False
-            for WP in SFs_wp_dic.keys():
-                wp_int = int(WP)
-                ext_bins, ext_sfs, ext_errs = external_sf_reader(args, flav, wp_int)
-                if not ext_sfs:
-                    missing_ext = True
-                    break
-                ext_pts, ext_err_pts = CDI_pt_bins(ext_bins)
-                # Map each plotting pT center to nearest external CDI pt center
-                mapped = []
-                mapped_err = []
-                for center in Pts:
-                    idx = min(range(len(ext_pts)), key=lambda k: abs(ext_pts[k] - center))
-                    mapped.append(ext_sfs[idx])
-                    mapped_err.append(ext_errs[idx])
-                ext_SFs_wp_dic[WP] = np.array(mapped)
-                ext_errs_wp_dic[WP] = np.array(mapped_err)
-
-            if not missing_ext:
-                # Combine external SFs into anti-SF the same way as fitted values
-                ext_effMCfail = np.ones(len(effmc_wp_dic["90"]))
-                for eff_val in effmc_wp_dic.values():
-                    ext_effMCfail = ext_effMCfail - eff_val
-                ext_SFs = np.ones(len(ext_effMCfail))
-                for workp in ext_SFs_wp_dic.keys():
-                    ext_SFs = ext_SFs - ext_SFs_wp_dic[workp] * effmc_wp_dic[workp]
-                ext_SFs = ext_SFs / ext_effMCfail
-
-                # Propagate external uncertainties (weighted by eff fractions)
-                ext_errSFs = np.zeros(len(ext_effMCfail))
-                for wp in ext_SFs_wp_dic.keys():
-                    weight = effmc_wp_dic[wp] / ext_effMCfail
-                    ext_errSFs += (weight * ext_errs_wp_dic[wp]) ** 2
-                ext_errSFs = np.sqrt(ext_errSFs)
-
-                ax.errorbar(
-                    Pts,
-                    ext_SFs,
-                    xerr=errPts,
-                    yerr=ext_errSFs,
-                    fmt="^",
-                    mfc="none",
-                    color="black",
-                    label=getattr(args, "external_sf_label", "External reference") or "External reference",
-                    markersize=6,
-                    capsize=5,
-                    capthick=2,
-                )
+            ext_SFs, ext_errSFs = _build_antisf_reference(
+                Pts,
+                effmc_wp_dic,
+                args.working_points["wp"],
+                lambda ref_flav, wp_int: external_sf_reader(args, ref_flav, wp_int),
+                flav,
+            )
+            _plot_overlay_with_length_guard(
+                ax,
+                Pts,
+                ext_SFs,
+                errPts,
+                ext_errSFs,
+                "External anti-SF overlay",
+                fmt="^",
+                mfc="none",
+                color="black",
+                label=getattr(args, "external_sf_label", "External reference") or "External reference",
+                markersize=6,
+                capsize=5,
+                capthick=2,
+            )
         except Exception:
             warn("Failed to overlay external anti-SF; skipping external overlay.")
 
@@ -613,17 +655,17 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
 def extract_SF(filename, args, flavour, i, j, jet_pt_bins, wp=""):
     """read fit result file and return
     SF for a given pt range, with uncertainty"""
-    file = open(filename, "r")
     base_name = f"SF{flavour}"
     if args.doPCBT is True:
         wp_eff = _effective_pcbt_wp_for_sf_lookup(args, flavour, wp)
         base_name = f"SF{flavour}_pcbt{wp_eff}"
-    for line in file:
-        if f"{base_name}_{jet_pt_bins[i]}_{jet_pt_bins[j]}" in line:
-            values = line.split()
-            mean = float(values[1])
-            error = float(values[2])
-            return mean, error
+    with open(filename, "r") as file:
+        for line in file:
+            if f"{base_name}_{jet_pt_bins[i]}_{jet_pt_bins[j]}" in line:
+                values = line.split()
+                mean = float(values[1])
+                error = float(values[2])
+                return mean, error
     return None
 
 
@@ -633,14 +675,9 @@ def get_plot_values(WP, flav, args, jet_pt_bins):
     errSFs = []
     Pts = []
     errPts = []
+    filename = _fit_results_filename(args) if args.doPCBT is True else ""
     for i in range(len(jet_pt_bins) - 1):
         if args.doPCBT is True:
-            if args.fitasimov is True:
-                filename = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_Asimov/Fits/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_Asimov.txt"
-            elif args.fitherwig is True or args.fitMadGraph is True:
-                filename = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_altMC/Fits/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_altMC.txt"
-            else:
-                filename = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}/Fits/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}.txt"
             result = extract_SF(filename, args, flav, i, i + 1, jet_pt_bins, str(WP))
         else:
             filename = f"{args.fit_dir}/SIM_CAL_GN2v01{WP}/Fits/SIM_CAL_GN2v01{WP}.txt"
