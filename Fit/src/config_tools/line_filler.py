@@ -2155,11 +2155,7 @@ def fill_normfa_block_pcbt(dict_list, args):
                     flav_pattern = "light" if flav == "l" else flav
 
                     # Determine whether to float this flavor's norm
-                    is_constant = True
-                    if getattr(args, 'float_flavour_norms', False):
-                        is_constant = False
-                    if flav == 'l' and getattr(args, 'float_light_norm_factors', False):
-                        is_constant = False
+                    is_constant = not _should_float_flavour(args, flav)
 
                     nominal_val = 1.0 if not is_constant else norm_val
 
@@ -2340,7 +2336,6 @@ def fill_normfa_block_pcbt(dict_list, args):
 
                     return normfa_list
 
-            return normfa_list
     elif getattr(args, 'per_flavor_norm', False):
         # Per-flavor normalization factors (Norm_b, Norm_c, Norm_l)
         # Each applied only to its corresponding flavor samples
@@ -3043,6 +3038,18 @@ def fill_line(line, args, wp=90, bin_lo=-99, bin_hi=-99):
         else:
             line = line.replace(
                 "{data}",
+                samples_utils.extract_data(args.samples, args.split, args.isRun2),
+            )
+    if "{alt_MC}" in line:
+        if args.fitherwig:
+            print(args.samples, args.split, args.isRun2)
+            line = line.replace(
+                "{alt_MC}",
+                samples_utils.extract_alt(args.samples, args.split, args.isRun2),
+            )
+        else:
+            line = line.replace(
+                "{alt_MC}",
                 samples_utils.extract_data(args.samples, args.split, args.isRun2),
             )
             

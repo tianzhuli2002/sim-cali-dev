@@ -51,23 +51,61 @@ def comb_CDI_txt_filename(args, flav, WP):
         l_jets_cdi = l_jets_cdi.replace("{WP}",WP)
         return l_jets_cdi
 
+
+def _resolve_cdi_base_dir(args):
+    cdi_base = (getattr(args, "cdi_txt", "") or "").strip()
+    if not cdi_base:
+        return os.getcwd()
+    if os.path.isabs(cdi_base):
+        return cdi_base
+    return os.path.join(os.getcwd(), cdi_base)
+
+
+def _has_explicit_cdi_paths(args):
+    if (getattr(args, "cdi_txt", "") or "").strip():
+        return True
+    for attr in ("b_jets_cdi", "c_jets_cdi", "l_jets_cdi"):
+        if (getattr(args, attr, "") or "").strip():
+            return True
+    return False
+
+
+def _resolve_cdi_file_path(args, flav, WP):
+    # Prefer configured cdi_tools paths when provided, independent of local mode.
+    if _has_explicit_cdi_paths(args):
+        base_dir = _resolve_cdi_base_dir(args)
+        configured_name = (comb_CDI_txt_filename(args, flav, WP) or "").strip()
+        if configured_name:
+            if os.path.isabs(configured_name):
+                info(f"Using absolute configured CDI path for {flav} WP{WP}: {configured_name}")
+                return configured_name
+            configured_name = configured_name.lstrip("/")
+            if configured_name.startswith(("bjets/", "cjets/", "ljets/", "negative_tags/", "taujets/")):
+                resolved = os.path.join(base_dir, configured_name)
+                info(f"Using configured CDI path for {flav} WP{WP}: {resolved}")
+                return resolved
+            if configured_name.startswith((f"{flav}jets/",)):
+                resolved = os.path.join(base_dir, configured_name)
+                info(f"Using configured CDI path for {flav} WP{WP}: {resolved}")
+                return resolved
+            resolved = os.path.join(base_dir, f"{flav}jets", configured_name)
+            info(f"Using configured CDI path for {flav} WP{WP}: {resolved}")
+            return resolved
+
+    # Legacy local-mode fallback used by older settings files.
+    if getattr(args, "local_cdi_txt", False):
+        resolved = os.path.join(os.getcwd(), "CDI", f"{flav}_Fixed{WP}.txt")
+        info(f"Using legacy local CDI fallback for {flav} WP{WP}: {resolved}")
+        return resolved
+
+    # Final fallback when only cdi_txt is provided.
+    resolved = os.path.join(_resolve_cdi_base_dir(args), f"{flav}_Fixed{WP}.txt")
+    info(f"Using base-dir CDI fallback for {flav} WP{WP}: {resolved}")
+    return resolved
+
 def cdi_txt_filename(args, base_dir, flav, WP):
-    if args.local_cdi_txt:
-        return f"{base_dir}/{flav}_Fixed{WP}.txt"
-    else:
-        comb_cdi_name = comb_CDI_txt_filename(args, flav, WP)
-        # Support direct absolute file paths from settings (preferred for EOS inputs).
-        if os.path.isabs(comb_cdi_name):
-            return comb_cdi_name
-        # Backwards-compatible relative layout under cdi_txt directory.
-        # Many settings already include the flavour folder (e.g. "bjets/..." or
-        # "negative_tags/..."), so avoid accidentally doubling the prefix.
-        comb_cdi_name = (comb_cdi_name or "").lstrip("/")
-        if comb_cdi_name.startswith(("bjets/", "cjets/", "ljets/", "negative_tags/", "taujets/")):
-            return f"{base_dir}/{comb_cdi_name}"
-        if comb_cdi_name.startswith((f"{flav}jets/",)):
-            return f"{base_dir}/{comb_cdi_name}"
-        return f"{base_dir}/{flav}jets/{comb_cdi_name}"
+    _ = base_dir
+    return _resolve_cdi_file_path(args, flav, WP)
     
 
 # Read the file
@@ -93,19 +131,16 @@ def CDI_SFs_reader(flav, WP):
         r"bin\((\d+)<pt<(\d+),([^)]+)\)\s*{([^}]*)}"
     )  # Matches bin with its descriptor and contents
     central_value_pattern = re.compile(
-        r"central_value\(\s*([\d.]+)\s*,\s*([\d.]+)%?\s*\)"
+        r"central_value\(\s*([\d.]+|-?nan)\s*,\s*([\d.]+|-?nan)%?\s*\)"
     )
     sys_pattern = re.compile(r"sys\([a-zA-Z0-9_]+,([\d.-]+)%\)")
     usys_pattern = re.compile(r"usys\([a-zA-Z0-9_]+,([\d.-]+)%\)")
-    if args.local_cdi_txt:
-        base_dir = f"{os.getcwd()}/CDI"
-    else:
-        cdi_base = (args.cdi_txt or "").strip()
-        if os.path.isabs(cdi_base):
-            base_dir = cdi_base
-        else:
-            base_dir = f"{os.getcwd()}/{cdi_base}"
+    base_dir = _resolve_cdi_base_dir(args)
     cdi_txt_flav_txt = cdi_txt_filename(args, base_dir, flav, WP)
+    info(f"Reading CDI txt for {flav} WP{WP}: {cdi_txt_flav_txt}")
+    if not os.path.exists(cdi_txt_flav_txt):
+        fail(f"CDI file not found: {cdi_txt_flav_txt}")
+        return pTcdi, SFCDI, effSFCDI
     with open(
         cdi_txt_flav_txt, "r"
     ) as file:  # Replace with your actual file name
@@ -131,8 +166,16 @@ def CDI_SFs_reader(flav, WP):
             # Extract central_value for this bin
             central_value_match = central_value_pattern.search(bin_content)
             if central_value_match:
-                central_value = float(central_value_match.group(1))
-                central_percent = float(central_value_match.group(2))
+                central_value_raw = central_value_match.group(1)
+                central_percent_raw = central_value_match.group(2)
+                if central_value_raw.lower() in ["nan", "-nan"]:
+                    central_value = 1.0
+                else:
+                    central_value = float(central_value_raw)
+                if central_percent_raw.lower() in ["nan", "-nan"]:
+                    central_percent = 0.0
+                else:
+                    central_percent = float(central_percent_raw)
                 SFCDI.append(central_value)
 
                 # Extract all sys and usys values for this bin
@@ -324,25 +367,5 @@ def get_cdi_sf_for_light_bin(args, flavour: str, wp: str, bin_lo: float, bin_hi:
 
     This mirrors the older `CDI_SFs_reader` usage pattern but performs explicit range mapping.
     """
-    # Determine base_dir similar to CDI_SFs_reader
-    if getattr(args, 'local_cdi_txt', False):
-        base_dir = f"{os.getcwd()}/CDI"
-    else:
-        cdi_base = (getattr(args, 'cdi_txt', '') or '').strip()
-        if os.path.isabs(cdi_base):
-            base_dir = cdi_base
-        else:
-            base_dir = f"{os.getcwd()}/{cdi_base}"
-
-    # Determine relative filename for flavour
-    if flavour == 'b':
-        cdi_rel = getattr(args, 'b_jets_cdi', '')
-    elif flavour == 'c':
-        cdi_rel = getattr(args, 'c_jets_cdi', '')
-    else:
-        cdi_rel = getattr(args, 'l_jets_cdi', '')
-
-    if not cdi_rel:
-        raise RuntimeError(f"No CDI filename configured for flavour {flavour}")
-
-    return get_cdi_sf_for_light_bin_from_path(base_dir, cdi_rel, flavour, wp, bin_lo, bin_hi)
+    cdi_path = _resolve_cdi_file_path(args, flavour, wp)
+    return get_cdi_sf_for_light_bin_from_path("", cdi_path, flavour, wp, bin_lo, bin_hi)

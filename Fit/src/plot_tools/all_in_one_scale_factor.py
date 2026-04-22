@@ -14,6 +14,29 @@ flav_axis = {"l": 0, "c": 1, "b": 2}
 flav_colour = {"l": "plum", "c": "blueviolet", "b": "cornflowerblue"}
 
 
+def _plot_overlay_with_length_guard(ax, xvals, yvals, xerrs, yerrs, warn_label, **plot_kwargs):
+    lengths = [len(xvals), len(yvals), len(xerrs), len(yerrs)]
+    n = min(lengths) if lengths else 0
+    if n == 0:
+        warn(f"{warn_label} arrays are empty; skipping overlay.")
+        return False
+
+    if len(set(lengths)) != 1:
+        warn(
+            f"{warn_label} lengths mismatch (x={len(xvals)}, y={len(yvals)}, "
+            f"xerr={len(xerrs)}, yerr={len(yerrs)}); truncating to {n}."
+        )
+
+    ax.errorbar(
+        xvals[:n],
+        yvals[:n],
+        xerr=xerrs[:n],
+        yerr=yerrs[:n],
+        **plot_kwargs,
+    )
+    return True
+
+
 def _effective_pcbt_wp_for_sf_lookup(args, flavour, wp):
     """Return the WP label used in fit-result parameter names.
 
@@ -387,11 +410,13 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
     if args.compare_cdi is True:
         CDIPtbins, SFCDI, errSFCDI = CDI_SFs_reader(flav, str(WP))
         CDIPts, errCDIPts = CDI_pt_bins(CDIPtbins)
-        ax.errorbar(
+        _plot_overlay_with_length_guard(
+            ax,
             CDIPts,
             SFCDI,
-            xerr=errCDIPts,
-            yerr=errSFCDI,
+            errCDIPts,
+            errSFCDI,
+            f"CDI overlay for {flav}-jets WP{WP}",
             fmt="s",
             mfc="none",
             color="red",
@@ -406,42 +431,21 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
         ext_bins, ext_sfs, ext_errs = external_sf_reader(args, flav, WP)
         if ext_bins:
             ext_pts, ext_err_pts = CDI_pt_bins(ext_bins)
-            n = min(len(ext_pts), len(ext_sfs), len(ext_errs))
-            if n == 0:
-                warn(
-                    "External SF arrays are empty after size check; skipping overlay."
-                )
-            elif len(set([len(ext_pts), len(ext_sfs), len(ext_errs)])) != 1:
-                warn(
-                    f"External SF lengths mismatch (x={len(ext_pts)}, y={len(ext_sfs)}, err={len(ext_errs)}); truncating to {n}."
-                )
-                ax.errorbar(
-                    ext_pts[:n],
-                    ext_sfs[:n],
-                    xerr=ext_err_pts[:n],
-                    yerr=ext_errs[:n],
-                    fmt="^",
-                    mfc="none",
-                    color="black",
-                    label=getattr(args, "external_sf_label", "External reference") or "External reference",
-                    markersize=6,
-                    capsize=5,
-                    capthick=2,
-                )
-            else:
-                ax.errorbar(
-                    ext_pts,
-                    ext_sfs,
-                    xerr=ext_err_pts,
-                    yerr=ext_errs,
-                    fmt="^",
-                    mfc="none",
-                    color="black",
-                    label=getattr(args, "external_sf_label", "External reference") or "External reference",
-                    markersize=6,
-                    capsize=5,
-                    capthick=2,
-                )
+            _plot_overlay_with_length_guard(
+                ax,
+                ext_pts,
+                ext_sfs,
+                ext_err_pts,
+                ext_errs,
+                "External SF overlay",
+                fmt="^",
+                mfc="none",
+                color="black",
+                label=getattr(args, "external_sf_label", "External reference") or "External reference",
+                markersize=6,
+                capsize=5,
+                capthick=2,
+            )
     
     if args.doEffPlot:
         erreffMC = [0 for eff in effMC]
