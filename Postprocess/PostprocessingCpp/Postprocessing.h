@@ -32,6 +32,45 @@ class Postprocess {
     double ratioYMin = 0.5,           // Optional: ratio panel y-min
     double ratioYMax = 1.5            // Optional: ratio panel y-max
 );
+    void producePerFlavourPlots(
+    const std::string& inputFileName,
+    const std::string& regionName,
+    const std::string& variableName,
+    const std::string& xAxisTitle,
+    const std::string& outputName,
+    int rebinFactor = 1,
+    double ratioYMin = 0.5,
+    double ratioYMax = 1.5,
+    const std::vector<double>& customBins = {}
+);
+    void producePerFlavourPlotsImprovedMuon(
+    const std::string& inputFileName,
+    const std::string& regionName,
+    const std::string& variableName,
+    const std::string& xAxisTitle,
+    const std::string& outputName,
+    int rebinFactor = 1,
+    double ratioYMin = 0.5,
+    double ratioYMax = 1.5,
+    const std::vector<double>& customBins = {}
+);
+    void producePerFlavourPlots3x3Grid(
+    const std::string& inputFileName,
+    const std::string& regionName,
+    const std::string& variableName,
+    const std::string& xAxisTitle,
+    const std::string& outputName,
+    int rebinFactor = 1,
+    const std::vector<double>& customBins = {}
+);
+    void calculatePerFlavourSeparationMetrics(
+    const std::string& inputFileName,
+    const std::string& regionName,
+    const std::string& variableName,
+    int rebinFactor = 1,
+    const std::vector<double>& customBins = {},
+    const std::string& metricsOutputFile = ""
+);
     void produceSVMassPerFlavourPlotsZll(
     const std::string& inputFileName,
     bool drawRatio = true,

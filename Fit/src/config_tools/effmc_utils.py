@@ -92,14 +92,6 @@ def get_mc_eff_pt(flavour, which_jet, args, wp, bin_lo, bin_hi):
 #         ).split(",")
 #     ]
 
-#     # if args.fitherwig:
-#     #    base_name = "ttbar_herwig"
-#     #    if args.isRun2:
-#     #        base_name = base_name+"_run2.root"
-#     #    else:
-#     #        base_name = base_name+"_run3.root"
-#     #    mc_samples = [base_name]
-
 #     pass_events = 0
 #     total_events = 0
 

@@ -2,30 +2,10 @@ from messages import fail, info
 import config_tools.line_filler as line_filler
 import config_tools.samples_utils as samples_utils
 import config_tools.arguments_utils as arguments_utils
+from config_tools.fit_model import config_output_dir, config_path, write_fit_manifest
 import os
 import yaml
 import copy
-
-
-def _canonicalize_unified_zll_samples(samples_value):
-    """Collapse split Zll sample naming to unified flavour sample names.
-
-    Converts `Zll_Zjets_*` and `Zll_bkg_*` tokens to `Zll_*` and removes
-    duplicates while preserving order.
-    """
-    if not isinstance(samples_value, str):
-        return samples_value
-
-    tokens = [tok.strip() for tok in samples_value.split(",") if tok.strip()]
-    unified = []
-    seen = set()
-    for tok in tokens:
-        mapped = tok.replace("Zll_Zjets_", "Zll_").replace("Zll_bkg_", "Zll_")
-        if mapped in seen:
-            continue
-        seen.add(mapped)
-        unified.append(mapped)
-    return ", ".join(unified)
 
 
 def main():
@@ -85,89 +65,9 @@ def build_config_PCBT(dict_template, args):
     # Keep truth computations aligned with emitted HistoFiles by exposing the
     # generated sample block list to line_filler helpers.
     args._generated_sample_blocks = sample_block_list
-    if getattr(args, "use_flavfrac", False):
-        info("Mode enabled: use_flavfrac=True (flavour-fraction model)")
     normfa_block_list = line_filler.fill_normfa_block_pcbt(
         dict_template["NormFactorBlock"], args
     )
-    # Ensure global per-flavour Norm_* blocks exist only when global
-    # flavour normalization is requested by the selected mode/flags.
-    need_global_flavour_norms = (
-        getattr(args, 'per_flavor_norm', False)
-        or getattr(args, 'apply_global_flavor_norm', False)
-    )
-    if not getattr(args, 'noGlobalNorm', False) and need_global_flavour_norms:
-        # determine flavour list
-        if getattr(args, 'merge_cl_norms', False):
-            globals_expected = ["Norm_b", "Norm_cl"]
-        else:
-            globals_expected = ["Norm_b", "Norm_c", "Norm_l"]
-        # compute pT envelope for nominal derivation
-        from config_tools.line_filler import _pt_pairs_from_args
-        pt_pairs = _pt_pairs_from_args(args)
-        bin_lo, bin_hi = pt_pairs[0][0], pt_pairs[-1][1]
-        for name in globals_expected:
-            if not any(nf.get('NormFactor') == name for nf in normfa_block_list):
-                # derive nominal depending on flavour
-                if name == 'Norm_cl':
-                    nom_c = line_filler._per_flavor_total_yield_ratio(args, 'c', bin_lo, bin_hi)
-                    nom_l = line_filler._per_flavor_total_yield_ratio(args, 'l', bin_lo, bin_hi)
-                    nominal = (nom_c + nom_l) / 2.0
-                else:
-                    flav = name.replace('Norm_', '')
-                    nominal = line_filler._per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi)
-                flav_pattern = 'light' if name.endswith('l') else ('cl' if name == 'Norm_cl' else name.replace('Norm_', '').replace('Norm', ''))
-                samples = line_filler._zll_sample_pattern(args, flav_pattern)
-                constant = True
-                if getattr(args, 'float_flavour_norms', False):
-                    constant = False
-                if getattr(args, 'float_light_norm_factors', False) and name.endswith('l'):
-                    constant = False
-                # If the norm is floating, use 1.0 as the nominal (avoid using "truth" nominal)
-                if not constant:
-                    nominal = 1.0
-                block = {
-                    'NormFactor': name,
-                    'Min': 0.3,
-                    'Max': 2.0,
-                    'Nominal': nominal,
-                    'Samples': samples,
-                }
-                if constant:
-                    block['Constant'] = True
-                normfa_block_list.append(block)
-    # Ensure per-pT-bin per-flavour Norm_* blocks are present if requested.
-    if getattr(args, 'per_flavor_norm_ptbins', False):
-        from config_tools.line_filler import _pt_pairs_from_args, _per_flavor_total_yield_ratio
-        pt_pairs = _pt_pairs_from_args(args)
-        for bin_lo, bin_hi in pt_pairs:
-            if getattr(args, 'merge_cl_norms', False):
-                expected = [f"Norm_b_{bin_lo}_{bin_hi}", f"Norm_cl_{bin_lo}_{bin_hi}"]
-            else:
-                expected = [f"Norm_b_{bin_lo}_{bin_hi}", f"Norm_c_{bin_lo}_{bin_hi}", f"Norm_l_{bin_lo}_{bin_hi}"]
-            for name in expected:
-                if not any(nf.get('NormFactor') == name for nf in normfa_block_list):
-                    # derive flavour and nominal
-                    parts = name.split('_')
-                    flav = parts[1]
-                    is_constant = True
-                    if flav == 'l' and getattr(args, 'float_light_norm_factors', False):
-                        is_constant = False
-                    if getattr(args, 'float_flavour_norms', False):
-                        is_constant = False
-                    nominal = _per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi) if is_constant else 1.0
-                    flav_pattern = 'light' if flav == 'l' else flav
-                    samples = line_filler._zll_sample_pattern(args, flav_pattern, bin_lo, bin_hi)
-                    block = {
-                        'NormFactor': name,
-                        'Min': 0.3,
-                        'Max': 2.0,
-                        'Nominal': nominal,
-                        'Samples': samples
-                    }
-                    if is_constant:
-                        block['Constant'] = True
-                    normfa_block_list.append(block)
     # Optionally also emit an extra variant that uses per-flavour pT-binned
     # normalization factors in the POI header. Controlled via settings flag
     # `emit_per_flav_ptbins_variant` (defaults to False).
@@ -180,6 +80,7 @@ def build_config_PCBT(dict_template, args):
         fit_block_v = line_filler.fill_fit_block(dict_template["FitBlock"][0], args_variant)
         region_block_list_v = line_filler.fill_region_block(dict_template["RegionsBlock"], args_variant)
         sample_block_list_v = line_filler.fill_sample_block(dict_template["SamplesBlock"], args_variant)
+        args_variant._generated_sample_blocks = sample_block_list_v
         normfa_block_list_v = line_filler.fill_normfa_block_pcbt(dict_template["NormFactorBlock"], args_variant)
         out_file_name_v = output_config(args_variant, "")
         write_out_config(
@@ -190,6 +91,7 @@ def build_config_PCBT(dict_template, args):
             sample_block_list_v,
             normfa_block_list_v,
         )
+        write_fit_manifest(args_variant, out_file_name_v)
 
     out_file_name = output_config(args, "")
     write_out_config(
@@ -200,6 +102,7 @@ def build_config_PCBT(dict_template, args):
         sample_block_list,
         normfa_block_list,
     )
+    write_fit_manifest(args, out_file_name)
 
 
 def build_config(dict_template, args, wp):
@@ -220,37 +123,6 @@ def build_config(dict_template, args, wp):
     normfa_block_list = line_filler.fill_normfa_block_pcbt(
         dict_template["NormFactorBlock"], args
     )
-    # Ensure per-pT-bin per-flavour Norm_* blocks are present if requested (cumulative path)
-    if getattr(args, 'per_flavor_norm_ptbins', False):
-        from config_tools.line_filler import _pt_pairs_from_args, _per_flavor_total_yield_ratio
-        pt_pairs = _pt_pairs_from_args(args)
-        for bin_lo, bin_hi in pt_pairs:
-            if getattr(args, 'merge_cl_norms', False):
-                expected = [f"Norm_b_{bin_lo}_{bin_hi}", f"Norm_cl_{bin_lo}_{bin_hi}"]
-            else:
-                expected = [f"Norm_b_{bin_lo}_{bin_hi}", f"Norm_c_{bin_lo}_{bin_hi}", f"Norm_l_{bin_lo}_{bin_hi}"]
-            for name in expected:
-                if not any(nf.get('NormFactor') == name for nf in normfa_block_list):
-                    parts = name.split('_')
-                    flav = parts[1]
-                    is_constant = True
-                    if flav == 'l' and getattr(args, 'float_light_norm_factors', False):
-                        is_constant = False
-                    if getattr(args, 'float_flavour_norms', False):
-                        is_constant = False
-                    nominal = _per_flavor_total_yield_ratio(args, flav, bin_lo, bin_hi) if is_constant else 1.0
-                    flav_pattern = 'light' if flav == 'l' else flav
-                    samples = line_filler._zll_sample_pattern(args, flav_pattern, bin_lo, bin_hi)
-                    block = {
-                        'NormFactor': name,
-                        'Min': 0.3,
-                        'Max': 2.0,
-                        'Nominal': nominal,
-                        'Samples': samples
-                    }
-                    if is_constant:
-                        block['Constant'] = True
-                    normfa_block_list.append(block)
 
     out_file_name = output_config(args, wp)
     write_out_config(
@@ -261,6 +133,7 @@ def build_config(dict_template, args, wp):
         sample_block_list,
         normfa_block_list,
     )
+    write_fit_manifest(args, out_file_name)
 
 
 def write_out_config(
@@ -277,14 +150,8 @@ def write_out_config(
     for reg in region_block_list:
         write_block(out_file_name, reg, "Region")
     for samp in sample_block_list:
-        if "Sample" in samp:
-            samp["Sample"] = samp["Sample"].replace("Zll_Zjets_", "Zll_").replace("Zll_bkg_", "Zll_")
-        if "Samples" in samp:
-            samp["Samples"] = _canonicalize_unified_zll_samples(samp["Samples"])
         write_block(out_file_name, samp, "Sample")
     for nf in normfa_block_list:
-        if "Samples" in nf:
-            nf["Samples"] = _canonicalize_unified_zll_samples(nf["Samples"])
         write_block(out_file_name, nf, "NormFactor")
 
 
@@ -314,20 +181,10 @@ def write_block(out_file_name, block_dict, first_block_line):
 
 def output_config(args, wp):
     """create trexfitter config output dir and generates its name"""
-    if args.doPCBT:
-        args.config_dir = args.config_dir + "_pcbt"
-        wp = "PCBT"
-    if not os.path.exists(args.config_dir):
-        os.makedirs(args.config_dir)
-    fit_mode = f"_{args.reco_alg}_{args.fit_name}"
-    if args.split is False:
-        fit_mode += "_inclusive"
-    if args.fitasimov is True:
-        fit_mode += "_Asimov"
-    elif args.fitherwig is True or args.fitMadGraph is True:
-        fit_mode += "_altMC"
-    out_file_name = f"{args.config_dir}/config_{wp}{fit_mode}.config"
-    return out_file_name
+    out_dir = config_output_dir(args)
+    if not os.path.exists(out_dir):
+        os.makedirs(out_dir)
+    return config_path(args, wp)
 
 
 if __name__ == "__main__":

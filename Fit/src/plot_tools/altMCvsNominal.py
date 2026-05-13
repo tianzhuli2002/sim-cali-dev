@@ -5,6 +5,14 @@ from matplotlib.lines import Line2D
 from messages import fail, info, warn
 import config_tools.arguments_utils as arguments_utils
 import config_tools.effmc_utils as effmc_utils
+import config_tools.samples_utils as samples_utils
+from config_tools.fit_model import (
+    config_path,
+    fit_output_dir,
+    fit_results_path,
+    load_manifest_for_config,
+    manifest_summary,
+)
 import numpy as np
 import os
 import copy
@@ -15,6 +23,37 @@ flav_colour = {"l": "plum", "c": "blueviolet", "b": "cornflowerblue"}
 colour_nom = "tab:blue"
 colour_alt = "tab:orange"
 colour_truth = "black"
+
+
+def _attach_manifest(args):
+    if not getattr(args, "use_manifest_for_plotting", False):
+        args.fit_manifest_summary = None
+        return None
+    manifest = load_manifest_for_config(config_path(args, ""))
+    if manifest is None:
+        warn("Fit manifest not found next to generated config; using legacy plot sample resolution.")
+        args.fit_manifest_summary = None
+        return None
+    summary = manifest_summary(manifest)
+    args.fit_manifest_summary = summary
+    info(f"Using fit manifest for plot sample roles: {summary['config_file']}")
+    return summary
+
+
+def _manifest_sources(args, source_kind):
+    summary = getattr(args, "fit_manifest_summary", None)
+    if not summary:
+        return []
+    sample_key = "observed_samples" if source_kind == "alt" else "nominal_samples"
+    out = []
+    for regime in ("ttbar_sl", "zll"):
+        out.extend(summary.get(sample_key, {}).get(regime, []))
+    if source_kind == "alt":
+        out = [
+            sample for sample in out
+            if samples_utils.classify_sample(sample).role not in {"ttbar_data", "zll_data"}
+        ]
+    return out
 
 
 def _effective_pcbt_wp_for_sf_lookup(args, flavour, wp):
@@ -61,17 +100,9 @@ def _read_nominal_from_config(args, normfactor_name, fit_name=None):
     if not fit_name:
         return None
     
-    # Construct the config file path based on generator convention.
-    config_dir = getattr(args, "config_dir", "")
-    if not config_dir:
-        return None
-    
-    # For PCBT fits, config_dir gets appended with _pcbt
-    if getattr(args, "doPCBT", False) and not config_dir.endswith("_pcbt"):
-        config_dir = config_dir + "_pcbt"
-    
-    reco_alg = getattr(args, "reco_alg", "HyPER")
-    config_file = f"{config_dir}/config_PCBT_{reco_alg}_{fit_name}.config"
+    args_config = copy.copy(args)
+    args_config.fit_name = fit_name
+    config_file = config_path(args_config, "")
     
     try:
         with open(config_file, "r") as f:
@@ -95,18 +126,34 @@ def _read_nominal_from_config(args, normfactor_name, fit_name=None):
 
 
 def _fit_subdir(args, fit_name: str, variant: str) -> str:
-    base = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{fit_name}"
-    if variant == "altMC":
-        return base + ""
-    if variant == "nominal":
-        return base
-    raise ValueError(f"Unknown fit variant: {variant}")
+    if variant not in {"altMC", "nominal"}:
+        raise ValueError(f"Unknown fit variant: {variant}")
+    return fit_output_dir(args, fit_name)
 
 
 def _fit_result_txt(args, fit_name: str, variant: str) -> str:
-    subdir = _fit_subdir(args, fit_name, variant)
-    suffix = "" if variant == "altMC" else ""
-    return f"{subdir}/Fits/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{fit_name}{suffix}.txt"
+    if variant not in {"altMC", "nominal"}:
+        raise ValueError(f"Unknown fit variant: {variant}")
+    return fit_results_path(args, fit_name)
+
+
+def _output_extension(args):
+    fmt = str(getattr(args, "output_format", "png") or "png").strip().lstrip(".").lower()
+    return fmt if fmt in {"png", "pdf", "svg"} else "png"
+
+
+def _require_fit_results(args, fit_name: str):
+    filename = _fit_result_txt(args, fit_name, "altMC")
+    if os.path.exists(filename):
+        return filename
+    config_file = config_path(args, "")
+    fail(
+        "Missing TREx fit result file for plotting:\n"
+        f"  {filename}\n"
+        "Produce it with:\n"
+        f"  trex-fitter hwfdp {config_file}"
+    )
+    raise SystemExit(1)
 
 
 def _resolve_nominal_fit_name(args) -> str | None:
@@ -169,6 +216,12 @@ def main():
         args = arguments_utils.args_from_config(args, parser)
     else:
         fail("Please, provide settings.ini file")
+    run_from_args(args)
+
+
+def run_from_args(args):
+    """Run truth/reference SF plotting for an already parsed settings object."""
+    _attach_manifest(args)
 
     jet_pt_bins = []
     for ptrange in args.jet_pt:
@@ -182,8 +235,9 @@ def main():
         warn(
             "No nominal fit found for comparison. "
             "To overlay nominal-fit SFs, add `nominal_fit_name = <your_nominal_fit>` "
-            "to the [defaults] section of your settings.ini."
+            "to the [plotting] section of your settings.ini."
         )
+    _require_fit_results(args, args.fit_name)
 
     info("Producing SF plots for PBCT")
     # 1. first we do the SF vs pT plot
@@ -199,14 +253,27 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False, nominal_fit_name=None
     where the three flavours are compared
     and save it as png"""
 
-    fig = plt.figure()
-    gs = fig.add_gridspec(3, hspace=0)
-    axs = gs.subplots(sharex=True)
+    flavors_to_plot = list(flav_axis)
+    if getattr(args, "plot_flavor", "all") != "all":
+        if args.plot_flavor in flav_axis:
+            flavors_to_plot = [args.plot_flavor]
+
+    if len(flavors_to_plot) == 1:
+        fig, ax = plt.subplots(figsize=(10, 6))
+        axs = [None, None, None]
+        axs[flav_axis[flavors_to_plot[0]]] = ax
+        ax.set_xscale("log")
+        ax.set_xlim(15, 1500)
+        ax.set(xlabel="Jet $p_T$ [GeV]")
+    else:
+        fig = plt.figure()
+        gs = fig.add_gridspec(3, hspace=0)
+        axs = gs.subplots(sharex=True)
+        axs[2].set_xscale("log")
+        axs[2].set_xlim(15, 1500)
+        axs[2].set(xlabel="Jet $p_T$ [GeV]")
     # Leave room on the right for an external legend
     fig.subplots_adjust(right=0.78)
-    axs[2].set_xscale("log")
-    axs[2].set_xlim(15, 1500)
-    axs[2].set(xlabel="Jet $p_T$ [GeV]")
 
     PCBT_WPs = {90: "90-85", 85: "85-77", 77: "77-70", 70: "70-65", 65: "65-0"}
     gn2_label = f"Run3 166/fb, GN2v01 {PCBT_WPs[WP]}%"
@@ -216,17 +283,19 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False, nominal_fit_name=None
         #gn2_label = f"Run3 166/fb, GN2v01 {PCBT_WPs[WP]}%"
         #gn2_label = f"Run2 140/fb, GN2v01 {PCBT_WPs[WP]}%, {args.reco_alg}"
 
-    axs[0].set_title(gn2_label, fontsize=12)
+    first_axis = next(ax for ax in axs if ax is not None)
+    first_axis.set_title(gn2_label, fontsize=12)
 
-    for flav in flav_axis.keys():
+    for flav in flavors_to_plot:
         if doAntiSFPlot is True:
             plotting_antiSF(flav, axs, args, jet_pt_bins, nominal_fit_name=nominal_fit_name)
         else:
             plotting(WP, flav, axs, args, jet_pt_bins, nominal_fit_name=nominal_fit_name)
 
-    yticks = axs[2].get_yticklabels()
-    yticks[-1].set_visible(False)
-    yticks[-1].set_fontsize(5)
+    if len(flavors_to_plot) > 1:
+        yticks = axs[2].get_yticklabels()
+        yticks[-1].set_visible(False)
+        yticks[-1].set_fontsize(5)
 
     which_plot = "scale_factor"
     if args.doEffPlot:
@@ -240,9 +309,9 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False, nominal_fit_name=None
 
     compare_tag = "_nomVsAlt" if nominal_fit_name else ""
     if doAntiSFPlot is True:
-        figure_name = f"{SF_plots_dir}/{which_plot}_pcbt_10090{compare_tag}.png"
+        figure_name = f"{SF_plots_dir}/{which_plot}_pcbt_10090{compare_tag}.{_output_extension(args)}"
     else:
-        figure_name = f"{SF_plots_dir}/{which_plot}_pcbt{WP}{compare_tag}.png"
+        figure_name = f"{SF_plots_dir}/{which_plot}_pcbt{WP}{compare_tag}.{_output_extension(args)}"
     fig.savefig(figure_name, dpi=300, bbox_inches="tight")
 
 
@@ -731,13 +800,13 @@ def extract_effMC_alt(args, flavour, i, j, jet_pt_bins, wp):
     """read alt-MC effMC for PCBT from input file for a given flavour and pt range."""
     # not sure if I like this as I would like to make sure the effMC is the same as in the fit
     # ideally one should check that the effmc from this method and in the workspace are the same
-    args_eff = _args_for_truth_eff(args)
+    args_eff = _args_for_truth_eff(args, source_kind="alt")
     wp_eff = _pcbt_wp_for_truth_eff(args, wp)
 
-    # Truth-SF numerator should reflect the alternative generator whenever it is
-    # available in the provided sample list.
-    samples_raw = getattr(args_eff, "samples", "") or ""
-    zll_alt = "MadGraph" in samples_raw
+    zll_alt = any(
+        samples_utils.classify_sample(sample).role == "zll_zjets_alt"
+        for sample in samples_utils.sample_tokens(getattr(args_eff, "samples", ""))
+    )
 
     effmc, err_eff = effmc_utils.get_mc_eff_pt_sim(
         flavour,
@@ -755,7 +824,7 @@ def extract_effMC_PCBT(args, flavour, i, j, jet_pt_bins, wp):
     for a given flavour and pt range"""
     # not sure if I like this as I would like to make sure the effMC is the same as in the fit
     # ideally one should check that the effmc from this method and in the workspace are the same
-    args_eff = _args_for_truth_eff(args)
+    args_eff = _args_for_truth_eff(args, source_kind="nominal")
     wp_eff = _pcbt_wp_for_truth_eff(args, wp)
     effmc, err_eff = effmc_utils.get_mc_eff_pt_sim(
         flavour, args_eff, wp_eff, jet_pt_bins[i], jet_pt_bins[j]
@@ -763,27 +832,38 @@ def extract_effMC_PCBT(args, flavour, i, j, jet_pt_bins, wp):
     return float(effmc), float(err_eff)
 
 
-def _args_for_truth_eff(args):
+def _args_for_truth_eff(args, source_kind="nominal"):
     """Return an args-like object to use for truth-efficiency extraction.
 
     If `truth_zjets_only` is enabled, restrict samples to Zll_Z_jets* entries
     (including MadGraph variants) so truth SFs represent Z+jets only.
     """
-    if getattr(args, "truth_zjets_only", False) is not True:
-        return args
+    manifest_sources = _manifest_sources(args, source_kind)
+    args_eff = copy.copy(args)
+    if manifest_sources:
+        args_eff.samples = ",".join(manifest_sources)
+    else:
+        args_eff.samples = getattr(args, "samples", "")
 
-    samples_raw = getattr(args, "samples", "") or ""
-    tokens = [s.strip() for s in samples_raw.split(",") if s.strip()]
-    zjets_only = [s for s in tokens if "Zll_Z_jets" in s]
+    if getattr(args, "truth_zjets_only", False) is not True:
+        return args_eff
+
+    zjets_only = samples_utils.resolve_yield_source_samples(
+        args_eff,
+        "zll",
+        source_kind="alt" if source_kind == "alt" else "nominal",
+        zjets_only=True,
+        include_fallback=False,
+        with_run_tag=True,
+    )
 
     if not zjets_only:
         warn(
-            "truth_zjets_only=true but no 'Zll_Z_jets*' samples found in settings; "
+            "truth_zjets_only=true but no Zll Z+jets source was resolved; "
             "falling back to full sample mixture for truth efficiencies."
         )
-        return args
+        return args_eff
 
-    args_eff = copy.copy(args)
     args_eff.samples = ",".join(zjets_only)
     return args_eff
 

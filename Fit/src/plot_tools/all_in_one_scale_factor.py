@@ -5,13 +5,60 @@ from messages import fail, info, warn
 from plot_tools.readCDI import CDI_SFs_reader, _bin_matches_wp, sum_in_quadrature
 import config_tools.arguments_utils as arguments_utils
 import config_tools.effmc_utils as effmc_utils
+import config_tools.samples_utils as samples_utils
+from config_tools.fit_model import (
+    config_path,
+    fit_output_dir,
+    fit_results_path,
+    load_manifest_for_config,
+    manifest_summary,
+    uses_alt_ttbar_sample,
+)
 import numpy as np
 import os
 import re
 import copy
+import importlib
 
 flav_axis = {"l": 0, "c": 1, "b": 2}
 flav_colour = {"l": "plum", "c": "blueviolet", "b": "cornflowerblue"}
+
+
+def _attach_manifest(args):
+    if not getattr(args, "use_manifest_for_plotting", False):
+        args.fit_manifest_summary = None
+        return None
+    manifest = load_manifest_for_config(config_path(args, ""))
+    if manifest is None:
+        warn("Fit manifest not found next to generated config; using legacy plot sample resolution.")
+        args.fit_manifest_summary = None
+        return None
+    summary = manifest_summary(manifest)
+    args.fit_manifest_summary = summary
+    info(f"Using fit manifest for plot sample roles: {summary['config_file']}")
+    return summary
+
+
+def _uses_alt_ttbar_sample_for_plot(args):
+    summary = getattr(args, "fit_manifest_summary", None)
+    if summary:
+        observed = summary.get("observed_samples", {}).get("ttbar_sl", [])
+        return any(
+            samples_utils.classify_sample(sample).role == "ttbar_signal_alt"
+            for sample in observed
+        )
+    return uses_alt_ttbar_sample(args)
+
+
+def _manifest_ttbar_observed_samples(args):
+    summary = getattr(args, "fit_manifest_summary", None)
+    if not summary:
+        return []
+    return [
+        sample
+        for sample in summary.get("observed_samples", {}).get("ttbar_sl", [])
+        if samples_utils.classify_sample(sample).role != "ttbar_data"
+    ]
 
 
 def _plot_overlay_with_length_guard(ax, xvals, yvals, xerrs, yerrs, warn_label, **plot_kwargs):
@@ -38,16 +85,30 @@ def _plot_overlay_with_length_guard(ax, xvals, yvals, xerrs, yerrs, warn_label, 
 
 
 def _fit_results_filename(args):
-    fit_tag = f"SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}"
-    if args.fitasimov is True:
-        fit_tag = fit_tag + "_Asimov"
-    elif args.fitherwig is True or args.fitMadGraph is True:
-        fit_tag = fit_tag + "_altMC"
-    return f"{args.fit_dir}/{fit_tag}/Fits/{fit_tag}.txt"
+    return fit_results_path(args)
+
+
+def _require_fit_results(args):
+    filename = _fit_results_filename(args)
+    if os.path.exists(filename):
+        return filename
+    config_file = config_path(args, "")
+    fail(
+        "Missing TREx fit result file for plotting:\n"
+        f"  {filename}\n"
+        "Produce it with:\n"
+        f"  trex-fitter hwfdp {config_file}"
+    )
+    raise SystemExit(1)
 
 
 def _fit_output_dir(args):
-    return os.path.dirname(os.path.dirname(_fit_results_filename(args)))
+    return fit_output_dir(args)
+
+
+def _output_extension(args):
+    fmt = str(getattr(args, "output_format", "png") or "png").strip().lstrip(".").lower()
+    return fmt if fmt in {"png", "pdf", "svg"} else "png"
 
 
 def _map_reference_to_plot_pts(ref_bins, ref_sfs, ref_errs, plot_pts):
@@ -133,17 +194,9 @@ def _read_nominal_from_config(args, normfactor_name, fit_name=None):
     if not fit_name:
         return None
     
-    # Construct the config file path based on generator convention.
-    config_dir = getattr(args, "config_dir", "")
-    if not config_dir:
-        return None
-    
-    # For PCBT fits, config_dir gets appended with _pcbt
-    if getattr(args, "doPCBT", False) and not config_dir.endswith("_pcbt"):
-        config_dir = config_dir + "_pcbt"
-    
-    reco_alg = getattr(args, "reco_alg", "HyPER")
-    config_file = f"{config_dir}/config_PCBT_{reco_alg}_{fit_name}.config"
+    args_config = copy.copy(args)
+    args_config.fit_name = fit_name
+    config_file = config_path(args_config, "")
     
     try:
         with open(config_file, "r") as f:
@@ -175,6 +228,12 @@ def main():
         args = arguments_utils.args_from_config(args, parser)
     else:
         fail("Please, provide settings.ini file")
+    if getattr(args, "compare_truth", False):
+        info("plotting.comparison resolves to truth; using truth-reference SF plotting backend.")
+        truth_backend = importlib.import_module("plot_tools.altMCvsNominal")
+        truth_backend.run_from_args(args)
+        return
+    _attach_manifest(args)
 
     jet_pt_bins = []
     for ptrange in args.jet_pt:
@@ -185,6 +244,7 @@ def main():
 
     if args.doPCBT:
         info("Producing SF plots for PBCT")
+        _require_fit_results(args)
         # 1. first we do the SF vs pT plot
         for WP in wps:
             info(f"Producing SFvpT for PCBT WP={WP}")
@@ -253,7 +313,7 @@ def save_figure_PCBT(args, jet_pt_bin):
         os.makedirs(WP_SF_plots_dir)
 
     figure_name = (
-        f"{WP_SF_plots_dir}/{which_plot}_pcbt_{str(jet_pt_bin)}.png"
+        f"{WP_SF_plots_dir}/{which_plot}_pcbt_{str(jet_pt_bin)}.{_output_extension(args)}"
     )
     fig.savefig(figure_name, dpi=300)
 
@@ -421,11 +481,11 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
         flavor_suffix = f"_{args.plot_flavor}"
 
     if doAntiSFPlot is True and args.doPCBT is True:
-        figure_name = f"{WP_SF_plots_dir}/{which_plot}_pcbt_10090{flavor_suffix}.png"
+        figure_name = f"{WP_SF_plots_dir}/{which_plot}_pcbt_10090{flavor_suffix}.{_output_extension(args)}"
     elif doAntiSFPlot is False and args.doPCBT is True:
-        figure_name = f"{WP_SF_plots_dir}/{which_plot}_pcbt{WP}{flavor_suffix}.png"
+        figure_name = f"{WP_SF_plots_dir}/{which_plot}_pcbt{WP}{flavor_suffix}.{_output_extension(args)}"
     else:
-        figure_name = f"{WP_SF_plots_dir}/{which_plot}_{WP}{flavor_suffix}.png"
+        figure_name = f"{WP_SF_plots_dir}/{which_plot}_{WP}{flavor_suffix}.{_output_extension(args)}"
     fig.savefig(figure_name, dpi=300)
     plt.close(fig)
 
@@ -436,8 +496,7 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
         WP, flav, args, jet_pt_bins
     )
     effMC = get_effMC_values(WP, flav, args, jet_pt_bins)
-    if args.fitherwig:
-        #TO DO: indicate somewhere that fitHerwig=true leads to the efficiency being computed from Herwig, this is not obvious
+    if _uses_alt_ttbar_sample_for_plot(args):
         effMC = get_effMC_H7_values(WP, flav, args, jet_pt_bins)
     if args.doEffPlot:
         errSFs = [eff * abs(err / sf) for eff, err, sf in zip(effMC, errSFs, SFs)]
@@ -767,8 +826,13 @@ def extract_effMC_H7(args, flavour, i, j, jet_pt_bins, wp):
     for a given flavour and pt range"""
     # not sure if I like this as I would like to make sure the effMC is the same as in the fit
     # ideally one should check that the effmc from this method and in the workspace are the same
+    args_eff = args
+    manifest_samples = _manifest_ttbar_observed_samples(args)
+    if manifest_samples:
+        args_eff = copy.copy(args)
+        args_eff.samples = ",".join(manifest_samples)
     effmc, _ = effmc_utils.get_mc_eff_pt_sim(
-        flavour, args, wp, jet_pt_bins[i], jet_pt_bins[j]
+        flavour, args_eff, wp, jet_pt_bins[i], jet_pt_bins[j]
     )
     return float(effmc)
 
