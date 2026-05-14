@@ -94,7 +94,7 @@
 
 //     // Basic selection with number of good objects, triggers and correct ntuple branch.
 //     bool basic(const char& nTupleFlag, int numberOfElectrons, int numberOfJets,bool triggered, bool triggerMatched){
-//         return nTupleFlag && numberOfElectrons == 1 && triggered && triggerMatched && numberOfJets == 4;
+//         return nTupleFlag && numberOfElectrons == 1 && triggered && triggerMatched && (numberOfJets == 4 || numberOfJets == 5);
 //     }
 
 //     // Electron pT cut
@@ -117,7 +117,7 @@
 
 //     // Basic selection with number of good objects, triggers and correct ntuple branch.
 //     bool basic(const char& nTupleFlag, int numberOfMuons, int numberOfJets,bool triggered, bool triggerMatched){
-//         return nTupleFlag && numberOfMuons == 1 && triggered && triggerMatched && numberOfJets == 4;
+//         return nTupleFlag && numberOfMuons == 1 && triggered && triggerMatched && (numberOfJets == 4 || numberOfJets == 5);
 //     }
 
 //     // Muon pT cut
@@ -221,6 +221,8 @@ namespace CommonCuts {
     bool met(float met);
     bool transverseMass(const std::vector<float>& transverseMassVec,const std::vector<std::size_t>& ptIndex);
     bool klfitterLH(const std::vector<float>& klfitterLH);
+    bool hyperScore(float score);
+    bool fullyMatched(int truthDownIndex, int truthUpIndex, int truthBHadIndex, int truthBLepIndex, bool isTtbarSL);
 }
 
 namespace ElectronSelection {

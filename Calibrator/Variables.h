@@ -47,6 +47,33 @@ namespace CommonVariables {
                                                         const std::vector<char>& selection2);
 
     int fromKLFToNtupleIndex(const std::vector<unsigned int>& klfIndex);
+    int getPartonTruthDown(const std::vector<int>& eventJetTruthIndex);
+    int getPartonTruthUp(const std::vector<int>& eventJetTruthIndex);
+    int getPartonTruthBHad(const std::vector<int>& eventJetTruthIndex);
+    int getPartonTruthBLep(const std::vector<int>& eventJetTruthIndex);
+
+    int getHyPERbLepIndex(const std::vector<int>& HyPER_indices);
+    int getHyPERbHadIndex(const std::vector<int>& TopHad_HyPER_indices,
+                          const std::vector<int>& WHad_HyPER_indices);
+    int getHyPERW1Index(const std::vector<int>& HyPER_indices,
+                        const std::vector<float>& ptVec);
+    int getHyPERW2Index(const std::vector<int>& HyPER_indices,
+                        const std::vector<float>& ptVec);
+    int regionDependentProbeIndex(const char& isMuonEvent,
+                                  const char& isElectronEvent,
+                                  const int electronProbeIndex,
+                                  const int muonProbeIndex);
+
+    std::vector<float> GN2BDiscriminant(const std::vector<float>& pu,
+                                        const std::vector<float>& pb,
+                                        const std::vector<float>& pc,
+                                        const std::vector<float>& ptau);
+    std::vector<int> GN2ContinuousQuantile(const std::vector<float>& D_b);
+    float mult3(float a, float b, float c);
+    float sumMult2(float a, float b, float c);
+    double min2(double a, double b);
+    double max2(double a, double b);
+    double mean2(double a, double b);
 
     
     /**
@@ -278,7 +305,14 @@ namespace CommonVariables {
     float threeJetMass(const FourVectorContainer& jetContainer, const FourVectorContainer& muonContainer, const FourVectorContainer& electronContainer,
                        const char& isMuonEvent, const char& isElectronEvent);
 
-    ROOT::VecOps::RVec<float> sortedPassedChargeVector25(
+    float invariantMassLeptonProbeFromIndex(const FourVectorContainer& jetContainer,
+                                            const FourVectorContainer& muonContainer,
+                                            const FourVectorContainer& electronContainer,
+                                            const char& isMuonEvent,
+                                            const char& isElectronEvent,
+                                            const int probeIndex);
+
+    ROOT::VecOps::RVec<float> sortedPassedChargeVector18(
         const ROOT::VecOps::RVec<float>& chargeV,
         const ROOT::VecOps::RVec<float>& ptV,
         const ROOT::VecOps::RVec<char>& selection);

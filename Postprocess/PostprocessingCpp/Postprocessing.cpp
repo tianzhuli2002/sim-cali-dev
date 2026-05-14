@@ -928,45 +928,18 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
         return;
     }
 
-    for (auto recoAlgo : {"KLF","HyPER"}){
-        std::string recoAlgorithm = recoAlgo;
-        // STEP 2: Define the relevant histograms to extract.
-        std::string bottomRegion1 = Form("NOSYS/Electron_basic_final_%s_B_", recoAlgorithm.c_str());
-        std::string charmLightRegion1 = Form("NOSYS/Muon_basic_final_%s_B_", recoAlgorithm.c_str());
-        std::string bottomRegion2 = Form("jet_bLep_%s_SV_mass_Electron_basic_final_%s_B_", recoAlgorithm.c_str(), recoAlgorithm.c_str());
-        std::string charmLightRegion2 = Form("average_SV_mass_Wjets_%s_Muon_basic_final_%s_B_", recoAlgorithm.c_str(), recoAlgorithm.c_str());
-        std::vector<std::string> bRegFlavours{"l","c","b"};
-        std::vector<std::string> clRegFlavours{"ll","lc","cl","cc","lb","bl","cb","bc","bb"};
+    TDirectory* nosysDir = file->GetDirectory("NOSYS");
+    if(!nosysDir){
+        std::cerr << "Error: could not retrieve the NOSYS directory from " << absolutePath << std::endl;
+        file->Close();
+        delete file;
+        return;
+    }
 
-        std::map<std::string, int> colourMap = {
-            {"l", 46},
-            {"c", 38},
-            {"b", 41},
-        };
-
-        std::map<std::string, int> styleMap = {
-            {"ll", kSolid},
-            {"lc", kDashed},
-            {"cl", kDotted},
-            {"cc", kSolid},
-            {"lb", 5},
-            {"bl", 4},
-            {"cb", kDotted},
-            {"bc", kDashed},
-            {"bb", kSolid},
-        };
-
-
-
-        // STEP 3a: Do b-enhanced region
-        TCanvas* canvas = new TCanvas("canvas", "canvas", 800, 600);
-        auto legendZero = new TLegend(0.73,0.65,0.90,0.90,"Flavours");
-        for (const auto& flavour : bRegFlavours){
-            std::string histogramName = bottomRegion1 + flavour + "/" + bottomRegion2 + flavour;
-            TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramName.c_str()));
-            if(!histogram){
-                std::cerr << "Error: could not retrieve the histogram " << histogramName << " from the file " << absolutePath << std::endl;
-                return;
+    auto hasAnySuffix = [](const std::string& value, const std::vector<std::string>& suffixes){
+        for(const auto& suffix : suffixes){
+            if(value.size() >= suffix.size() && value.compare(value.size() - suffix.size(), suffix.size(), suffix) == 0){
+                return true;
             }
             // Normalise the histogram
             {
@@ -977,16 +950,8 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
             histogram->Draw("hist same");
             histogram->SetDirectory(nullptr);
             histogram->SetName(flavour.c_str());
-
-            //Set style
-            gPad->SetLogy();
             histogram->SetLineWidth(3);
-            if(flavour == "l"){
-                legendZero->AddEntry(histogram,"light");
-            } else {
-                legendZero->AddEntry(histogram,flavour.c_str());
-            }
-            
+            histogram->SetLineColor(colourMap[flavour]);
             histogram->GetXaxis()->SetTitle("SV mass bLep jet [MeV]");
             histogram->GetYaxis()->SetTitle("Density");
             // Set colour
@@ -1024,14 +989,52 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
 
             //Set style
             gPad->SetLogy();
+            gStyle->SetOptStat(0);
+
+            if(first) histogram->Draw("hist");
+            else histogram->Draw("hist same");
+            first = false;
+
+            legend->AddEntry(histogram, flavour == "l" ? "light" : flavour.c_str(), "l");
+        }
+
+        if(!first){
+            legend->SetTextSize(0.06);
+            legend->Draw();
+            canvas->SaveAs(Form("bEnhancedRegion_%s_%s.png", recoAlgorithm.c_str(), regionName.c_str()));
+        }
+
+        delete legend;
+        delete canvas;
+    };
+
+    auto plotMuonRegion = [&](const std::string& recoAlgorithm, const std::string& regionName){
+        std::vector<std::string> flavours{"ll","lc","cl","cc","lb","bl","cb","bc","bb"};
+        std::map<std::string, int> colourMap{{"l", 46}, {"c", 38}, {"b", 41}};
+        std::map<std::string, int> styleMap{{"ll", kSolid}, {"lc", kDashed}, {"cl", kDotted}, {"cc", kSolid}, {"lb", 5}, {"bl", 4}, {"cb", kDotted}, {"bc", kDashed}, {"bb", kSolid}};
+        std::vector<double> rebining{-10, 0, 500, 1000, 1500, 2000, 3000, 4000, 10000, 10500, 11000, 11500, 12000, 13000, 14000, 20000, 20500, 21000, 21500, 22000, 23000, 24000, 30000};
+        std::string baseName = Form("average_SV_mass_Wjets_%s_%s_", recoAlgorithm.c_str(), regionName.c_str());
+
+        TCanvas* canvas = new TCanvas(Form("c_lc_%s_%s", recoAlgorithm.c_str(), regionName.c_str()), regionName.c_str(), 800, 600);
+        auto legend = new TLegend(0.73,0.65,0.90,0.90,"Flavours");
+        bool first = true;
+
+        for(const auto& flavour : flavours){
+            std::string histogramPath = Form("NOSYS/%s/%s%s", regionName.c_str(), baseName.c_str(), flavour.c_str());
+            TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramPath.c_str()));
+            if(!histogram){
+                std::cerr << "Warning: could not retrieve the histogram " << histogramPath << " from the file " << absolutePath << std::endl;
+                continue;
+            }
+
+            histogram = static_cast<TH1D*>(histogram->Rebin(rebining.size()-1, "", rebining.data()));
+            histogram->Scale(1.0, "width");
+            double integral = histogram->Integral(0,-1);
+            if(integral > 0.0) histogram->Scale(1.0/integral);
+            histogram->SetDirectory(nullptr);
             histogram->SetTitle(flavour.c_str());
             histogram->SetName(flavour.c_str());
             histogram->SetLineWidth(3);
-            // Set colour
-            if (flavour.find("b")!=std::string::npos) histogram->SetLineColor(colourMap["b"]);
-            else if(flavour.find("c")!=std::string::npos) histogram->SetLineColor(colourMap["c"]);
-            else histogram->SetLineColor(colourMap["l"]);
-            // Set style
             histogram->SetLineStyle(styleMap[flavour]);
             gStyle->SetOptStat(0);
         }
@@ -1090,8 +1093,13 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
             histogram->Draw("hist same");
             //Set style
             gPad->SetLogy();
-            histogram->SetLineWidth(3);
             gStyle->SetOptStat(0);
+
+            if(first) histogram->Draw("hist");
+            else histogram->Draw("hist same");
+            first = false;
+
+            legend->AddEntry(histogram, flavour.c_str(), "l");
         }
         canvas->BuildLegend();
         refHistogram = static_cast<TH1*>(gPad->FindObject("bFlavourHistograms"));
@@ -1099,13 +1107,28 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
         refHistogram->GetXaxis()->SetRangeUser(refHistogram->GetXaxis()->GetXmin(),6000);
         canvas->SaveAs(Form("lcEnhancedRegionCombined_%s.png", recoAlgorithm.c_str()));
 
-        refHistogram->GetYaxis()->SetRangeUser(1e-5,1);
-        refHistogram->GetXaxis()->SetRangeUser(10000,16000);
-        canvas->SaveAs(Form("lcEnhancedRegionCombined1_%s.png", recoAlgorithm.c_str()));
+        if(!first){
+            legend->SetTextSize(0.06);
+            legend->Draw();
+            canvas->SaveAs(Form("lcEnhancedRegion_%s_%s.png", recoAlgorithm.c_str(), regionName.c_str()));
+        }
 
-        refHistogram->GetYaxis()->SetRangeUser(1e-5,1);
-        refHistogram->GetXaxis()->SetRangeUser(20000,26000);
-        canvas->SaveAs(Form("lcEnhancedRegionCombined2_%s.png", recoAlgorithm.c_str()));
+        delete legend;
+        delete canvas;
+    };
+
+    for(const auto& recoAlgo : {"KLF","HyPER"}){
+        std::string recoAlgorithm = recoAlgo;
+        std::vector<std::string> electronRegions = collectRegions(Form("Electron_basic_final_%s_B", recoAlgorithm.c_str()), {"_b", "_c", "_l"});
+        std::vector<std::string> muonRegions = collectRegions(Form("Muon_basic_final_%s_B", recoAlgorithm.c_str()), {"_ll", "_lc", "_cl", "_cc", "_lb", "_bl", "_cb", "_bc", "_bb"});
+
+        for(const auto& regionName : electronRegions){
+            plotElectronRegion(recoAlgorithm, regionName);
+        }
+
+        for(const auto& regionName : muonRegions){
+            plotMuonRegion(recoAlgorithm, regionName);
+        }
     }
     file->Close();
 }

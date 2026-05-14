@@ -1,6 +1,6 @@
 #include "Calibrator/Calibrator.h"
 #include "Calibrator/ZllCalibrationFrame.h"
-#include "Calibrator/MyFrame.h"
+#include "Calibrator/TtbarSingleLeptonCalibrationFrame.h"
 
 
 void Calibrator::classFactory(){
@@ -14,8 +14,8 @@ void Calibrator::classFactory(){
 
     if (className == "ZllCalibrationFrame") {
       m_channelFrame = std::make_unique<ZllCalibrationFrame>(this);
-     } else if (className == "MyFrame") {
-      m_channelFrame = std::make_unique<MyFrame>(this);
+     } else if (className == "TtbarSingleLeptonCalibrationFrame" || className == "MyFrame") {
+      m_channelFrame = std::make_unique<TtbarSingleLeptonCalibrationFrame>(this);
     // } else if (className == "TtbarSingleLeptonFrame") {
     //   m_channelFrame = std::make_unique<TtbarSingleLeptonFrame>(this);
     // } else if (className == "TtbarTopRecoFrame") {

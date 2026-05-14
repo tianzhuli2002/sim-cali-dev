@@ -4,12 +4,12 @@
 
 #include <memory>
 
-class MyFrame : public ChannelFrame {
+class TtbarSingleLeptonCalibrationFrame : public ChannelFrame {
 public:
 
-  explicit MyFrame(Calibrator* calibratorPtr) : ChannelFrame(calibratorPtr) {}
+  explicit TtbarSingleLeptonCalibrationFrame(Calibrator* calibratorPtr) : ChannelFrame(calibratorPtr) {}
 
-  virtual ~MyFrame() = default;
+  virtual ~TtbarSingleLeptonCalibrationFrame() = default;
 
   virtual ROOT::RDF::RNode defineVariables(ROOT::RDF::RNode mainNode,
                                            const std::shared_ptr<Sample>& sample,
@@ -27,5 +27,6 @@ public:
 
 };
 
-
+// Backward-compatible alias for older configs that still request "MyFrame".
+using MyFrame = TtbarSingleLeptonCalibrationFrame;
 

@@ -26,6 +26,12 @@ for reco in recoAlgos:
 # Define a type for a list of regions
 ListOfRegions = list[Region]
 
+MLB_SPLIT_THRESHOLD = 100.0
+HYPER_SCORE_SPLIT_THRESHOLD = 0.5
+HYPER_MULT3_SCORE = "hyper_TtbarLJets_mult3_Score_NOSYS"
+MLB_4BIN_EDGES = (0.0, 60.0, 100.0, 150.0)
+HYPER_SCORE_4BIN_EDGES = (0.0, 0.25, 0.5, 0.75, 1.0)
+
 def splitByTaggingDecision(regions : ListOfRegions, tagDecisionDict : dict):
     resultRegions = []
     for region in regions: # Append to the name of the regions and the selection criteria defining each region
@@ -48,6 +54,46 @@ def splitByFlavour(regions : ListOfRegions, flavourDict : dict):
 
     return resultRegions
 
+def splitPassPCBTWP100ByProbeVariables(regions : ListOfRegions,
+                                       m_lb_threshold : float,
+                                       hyper_score_threshold : float):
+    resultRegions = []
+    splitDefs = [
+        ("mLB_low", f"jet_bLep_HyPER_m_lb_NOSYS < {m_lb_threshold}"),
+        ("mLB_high", f"jet_bLep_HyPER_m_lb_NOSYS >= {m_lb_threshold}"),
+        ("HyPERScore_low", f"{HYPER_MULT3_SCORE} < {hyper_score_threshold}"),
+        ("HyPERScore_high", f"{HYPER_MULT3_SCORE} >= {hyper_score_threshold}"),
+        ("mLB_0_60", f"jet_bLep_HyPER_m_lb_NOSYS < {MLB_4BIN_EDGES[1]}"),
+        ("mLB_60_100", f"jet_bLep_HyPER_m_lb_NOSYS >= {MLB_4BIN_EDGES[1]} && jet_bLep_HyPER_m_lb_NOSYS < {MLB_4BIN_EDGES[2]}"),
+        ("mLB_100_150", f"jet_bLep_HyPER_m_lb_NOSYS >= {MLB_4BIN_EDGES[2]} && jet_bLep_HyPER_m_lb_NOSYS < {MLB_4BIN_EDGES[3]}"),
+        ("mLB_150_inf", f"jet_bLep_HyPER_m_lb_NOSYS >= {MLB_4BIN_EDGES[3]}"),
+        ("mult3Score_0_025", f"{HYPER_MULT3_SCORE} < {HYPER_SCORE_4BIN_EDGES[1]}"),
+        ("mult3Score_025_05", f"{HYPER_MULT3_SCORE} >= {HYPER_SCORE_4BIN_EDGES[1]} && {HYPER_MULT3_SCORE} < {HYPER_SCORE_4BIN_EDGES[2]}"),
+        ("mult3Score_05_075", f"{HYPER_MULT3_SCORE} >= {HYPER_SCORE_4BIN_EDGES[2]} && {HYPER_MULT3_SCORE} < {HYPER_SCORE_4BIN_EDGES[3]}"),
+        ("mult3Score_075_1", f"{HYPER_MULT3_SCORE} >= {HYPER_SCORE_4BIN_EDGES[3]}"),
+    ]
+    for region in regions:
+        if "passPCBTWP100" not in region.name:
+            continue
+        name_parts = region.name.rsplit("_", 1)
+        if len(name_parts) != 2:
+            continue
+        base_name, flavour = name_parts
+        if flavour not in {"l", "c", "b"}:
+            continue
+        for suffix, cut in splitDefs:
+            new_name = f"{base_name}_{suffix}_{flavour}"
+            new_selection = f"{region.selectionString} && {cut}"
+            newRegion = Region(
+                new_name,
+                new_selection,
+                histograms2D_anchor=region.histograms2D_anchor,
+                variables_list=region.variables_list
+            )
+            resultRegions.append(newRegion)
+
+    return resultRegions
+
 if __name__ == '__main__':
 
     baseRegionList = []
@@ -56,11 +102,9 @@ if __name__ == '__main__':
         # Create the base region
         baseSelectionName = f'Electron_basic_final_{reco}_B'
         baseSelection = f'Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_{reco}_NOSYS'
-        if reco == 'KLF':
-            baseSelection += ' && Common_pass_klf_NOSYS'
-        elif reco == 'HyPER':
+        if reco == 'HyPER':
             baseSelection += ' && Common_pass_hyper_NOSYS'
-        TwoDHistogramAnchor = f'*fit_2d_variables_B_{reco}'
+        TwoDHistogramAnchor = f'*Electron_basic_final_{reco}_B_histograms_2d'
         OneDHistogramAnchor = [f'*fit_variables_B_{reco}']
 
         baseRegion = Region(baseSelectionName,baseSelection,histograms2D_anchor=TwoDHistogramAnchor,variables_list=OneDHistogramAnchor)
@@ -74,6 +118,13 @@ if __name__ == '__main__':
 
     # Append the efficiency regions to the output regions
     outputRegions = outputRegionsByFailPass + outputRegions
+
+    # Add passPCBTWP100 split regions for probe m_lb and HyPER score
+    outputRegions += splitPassPCBTWP100ByProbeVariables(
+        outputRegions,
+        MLB_SPLIT_THRESHOLD,
+        HYPER_SCORE_SPLIT_THRESHOLD
+    )
 
     # Open a file in write mode
     with open('BottomEnhancedRegions.yml', 'w') as file:

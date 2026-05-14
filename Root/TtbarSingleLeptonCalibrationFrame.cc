@@ -1,11 +1,11 @@
-#include "Calibrator/MyFrame.h"
+#include "Calibrator/TtbarSingleLeptonCalibrationFrame.h"
 #include "FastFrames/DefineHelpers.h"
 #include "FastFrames/UniqueSampleID.h"
 #include "Calibrator/SelectionCuts.h"
 #include "Calibrator/Variables.h"
 
-ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
-                                              const std::shared_ptr<Sample>& /*sample*/,
+ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::RNode mainNode,
+                                              const std::shared_ptr<Sample>& sample,
                                               const UniqueSampleID& id) {
 
   // You can also use the UniqueSampleID object to apply a custom define
@@ -16,15 +16,18 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   // You can use it in your functions to apply only per sample define
 
   // Add all the variables needed for the analysisx
-  LOG(INFO) << "You are running custom class: MyFrame"<<std::endl;
+  LOG(INFO) << "You are running custom class: TtbarSingleLeptonCalibrationFrame"<<std::endl;
 
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Object multiplicity ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-  std::string el_OR_flag = "el_select_or_NOSYS"; // "el_select_or_NOSYS"
-  std::string mu_OR_flag = "mu_select_or_NOSYS"; // "mu_select_or_NOSYS"
-  std::string jet_OR_flag = "jet_select_or_NOSYS"; // "jet_select_or_NOSYS"
+  // The SL ntuples used here do not provide separate *_select_or_NOSYS columns.
+  // Follow the existing Zll/Simon ttbar convention and reuse the object
+  // selection column as the second mask.
+  std::string el_OR_flag = "el_select_tight_NOSYS";
+  std::string mu_OR_flag = "mu_select_tight_NOSYS";
+  std::string jet_OR_flag = "jet_select_baselineJvt_NOSYS";
 
   LOG(INFO) << "Adding variable: nElectrons_tight_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
@@ -88,30 +91,104 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   ////////////////////////////////////////////////////////////// Jet KLFitter indices ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+  const auto dummyKLFIndex = [](){ return -1; };
+  const auto dummyKLFFloat = [](){ return -1.0f; };
+  const auto dummyKLFFail = [](){ return false; };
+
   LOG(INFO) << "Adding variable: topHad_indexKLF_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "topHad_indexKLF_NOSYS",
-                                         CommonVariables::fromKLFToNtupleIndex,
-                                         {"b_from_tophad_jetIndex_NOSYS"});
+                                         dummyKLFIndex,
+                                         {});
     
   LOG(INFO) << "Adding variable: topLep_indexKLF_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "topLep_indexKLF_NOSYS",
-                                         CommonVariables::fromKLFToNtupleIndex,
-                                         {"b_from_toplep_jetIndex_NOSYS"});
+                                         dummyKLFIndex,
+                                         {});
 
   LOG(INFO) << "Adding variable: W1_indexKLF_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "W1_indexKLF_NOSYS",
-                                         CommonVariables::fromKLFToNtupleIndex,
-                                         {"jet1_from_W_jetIndex_NOSYS"});
+                                         dummyKLFIndex,
+                                         {});
 
   LOG(INFO) << "Adding variable: W2_indexKLF_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "W2_indexKLF_NOSYS",
-                                         CommonVariables::fromKLFToNtupleIndex,
-                                         {"jet2_from_W_jetIndex_NOSYS"});
+                                         dummyKLFIndex,
+                                         {});
 
+  //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+  ////////////////////////////////////////////////////////////// Jet HyPER indices ////////////////////////////////////////////////////
+  //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+  LOG(INFO) << "Adding variable: bHad_indexHyPER_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "bHad_indexHyPER_NOSYS",
+                                         CommonVariables::getHyPERbHadIndex,
+                                         {"hyper_TtbarLJets_TopHad_Indices_NOSYS", "hyper_TtbarLJets_WHad_Indices_NOSYS"});
+
+  LOG(INFO) << "Adding variable: bLep_indexHyPER_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "bLep_indexHyPER_NOSYS",
+                                         CommonVariables::getHyPERbLepIndex,
+                                         {"hyper_TtbarLJets_TopLep_Indices_NOSYS"});
+
+  LOG(INFO) << "Adding variable: W1_indexHyPER_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "W1_indexHyPER_NOSYS",
+                                         CommonVariables::getHyPERW1Index,
+                                         {"hyper_TtbarLJets_WHad_Indices_NOSYS", "jet_pt_NOSYS"});
+
+  LOG(INFO) << "Adding variable: W2_indexHyPER_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "W2_indexHyPER_NOSYS",
+                                         CommonVariables::getHyPERW2Index,
+                                         {"hyper_TtbarLJets_WHad_Indices_NOSYS", "jet_pt_NOSYS"});
+
+  LOG(INFO) << "Adding variable: probe_indexHyPER_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "probe_indexHyPER_NOSYS",
+                                         CommonVariables::regionDependentProbeIndex,
+                                         {"pass_mujets_NOSYS", "pass_ejets_NOSYS",
+                                          "bLep_indexHyPER_NOSYS", "W1_indexHyPER_NOSYS"});
+
+  LOG(INFO) << "Adding variable: hyper_TtbarLJets_sumMult2_Score_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "hyper_TtbarLJets_sumMult2_Score_NOSYS",
+                                         CommonVariables::sumMult2,
+                                         {"hyper_TtbarLJets_TopHad_Score_NOSYS", "hyper_TtbarLJets_TopLep_Score_NOSYS", "hyper_TtbarLJets_WHad_Score_NOSYS"});
+
+  LOG(INFO) << "Adding variable: hyper_TtbarLJets_mult3_Score_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "hyper_TtbarLJets_mult3_Score_NOSYS",
+                                         CommonVariables::mult3,
+                                         {"hyper_TtbarLJets_TopHad_Score_NOSYS", "hyper_TtbarLJets_TopLep_Score_NOSYS", "hyper_TtbarLJets_WHad_Score_NOSYS"});
+
+  LOG(INFO) << "Adding variable: HyPER_class_score_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "HyPER_class_score_NOSYS",
+                                         [](float score){ return static_cast<double>(score); },
+                                         {"hyper_TtbarLJets_Classification_Score_NOSYS"});
+
+  LOG(INFO) << "Adding variable: probe_HyPER_score_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "probe_HyPER_score_NOSYS",
+                                         [](float score){ return static_cast<double>(score); },
+                                         {"hyper_TtbarLJets_mult3_Score_NOSYS"});
+
+  LOG(INFO) << "Adding variable: probe_W1_HyPER_score_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "probe_W1_HyPER_score_NOSYS",
+                                         [](float score){ return static_cast<double>(score); },
+                                         {"hyper_TtbarLJets_mult3_Score_NOSYS"});
+
+  LOG(INFO) << "Adding variable: probe_W2_HyPER_score_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "probe_W2_HyPER_score_NOSYS",
+                                         [](float score){ return static_cast<double>(score); },
+                                         {"hyper_TtbarLJets_mult3_Score_NOSYS"});
 
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Electron + Muon kinematics ////////////////////////////////////////////////////
@@ -216,47 +293,75 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   ////////////////////////////////////////////////////////////// Jet kinematics + additional WPs ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-  const char* jetGN2Score = "jet_btagScore_GN2v01_NOSYS";
-  // Since datasets were produced in different runs and this WP was later added check if the column exists and if not add it.
   auto colNames = mainNode.GetColumnNames();
+
+  LOG(INFO) << "Adding variable: jet_GN2v01_b_discriminant_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_GN2v01_b_discriminant_NOSYS",
+                                         CommonVariables::GN2BDiscriminant,
+                                         {"jet_GN2v01_pu", "jet_GN2v01_pb", "jet_GN2v01_pc", "jet_GN2v01_ptau"});
+
+  const char* jetGN2Score = "jet_GN2v01_b_discriminant_NOSYS";
+  // Since datasets were produced in different runs and this WP was later added check if the column exists and if not add it.
   if (std::find(colNames.begin(), colNames.end(), "jet_GN2v01_FixedCutBEff_90_select") == colNames.end()){
     LOG(INFO) << "Adding variable: jet_GN2v01_FixedCutBEff_90_select\n";
     mainNode = mainNode.Define("jet_GN2v01_FixedCutBEff_90_select",
-                                           CommonVariables::defineBTagWP<double>(-1.351f),
+                                           CommonVariables::defineBTagWP<float>(-1.34f),
                                            {jetGN2Score});
   }
 
+  LOG(INFO) << "Adding variable: jet_GN2v01_Continuous_quantile_int_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_GN2v01_Continuous_quantile_int_NOSYS",
+                                         CommonVariables::GN2ContinuousQuantile,
+                                         {"jet_GN2v01_b_discriminant_NOSYS"});
+
+  LOG(INFO) << "Adding variable: jet_GN2v01_Continuous_quantile_double_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_GN2v01_Continuous_quantile_double_NOSYS",
+                                         [](const std::vector<int>& v){ return std::vector<double>(v.begin(), v.end()); },
+                                         {"jet_GN2v01_Continuous_quantile_int_NOSYS"});
+
+  LOG(INFO) << "Adding variable: jet_GN2v01_Continuous_quantile_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_GN2v01_Continuous_quantile_NOSYS",
+                                         CommonVariables::CreatePtOrderedContainer<double>(),
+                                         {"jet_GN2v01_Continuous_quantile_double_NOSYS", "jets_ptOrderIndex_NOSYS"});
+
+  const char* jetGN2v01Quantile = "jet_GN2v01_Continuous_quantile_double_NOSYS";
+  // GN2 continuous quantile bins: 1=(D_b <= -1.34), 2=(-1.34,-0.378],
+  // 3=(-0.378,0.844], 4=(0.844,1.892], 5=(1.892,2.669], 6=(D_b > 2.669).
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_100_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_100_select",
-                                         CommonVariables::definePCBTagWP<double>({-1.351},'L'),
-                                         {jetGN2Score});
+                                         CommonVariables::definePCBTagWP<double>({0.5,1.5}),
+                                         {jetGN2v01Quantile});
   
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_90_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_90_select",
-                                         CommonVariables::definePCBTagWP<double>({-1.351,-0.396}),
-                                         {jetGN2Score});
+                                         CommonVariables::definePCBTagWP<double>({1.5,2.5}),
+                                         {jetGN2v01Quantile});
 
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_85_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_85_select",
-                                         CommonVariables::definePCBTagWP<double>({-0.396,0.828}),
-                                         {jetGN2Score});
+                                         CommonVariables::definePCBTagWP<double>({2.5,3.5}),
+                                         {jetGN2v01Quantile});
 
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_77_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_77_select",
-                                         CommonVariables::definePCBTagWP<double>({0.828,1.877}),
-                                         {jetGN2Score});
+                                         CommonVariables::definePCBTagWP<double>({3.5,4.5}),
+                                         {jetGN2v01Quantile});
 
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_70_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_70_select",
-                                         CommonVariables::definePCBTagWP<double>({1.877,2.658}),
-                                         {jetGN2Score});
+                                         CommonVariables::definePCBTagWP<double>({4.5,5.5}),
+                                         {jetGN2v01Quantile});
 
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_65_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_65_select",
-                                         CommonVariables::definePCBTagWP<double>({2.658},'G'),
-                                         {jetGN2Score});
+                                         CommonVariables::definePCBTagWP<double>({5.5,6.5}),
+                                         {jetGN2v01Quantile});
   
-  std::string jet_SVMass = "jet_SVMass_NOSYS"; //"jet_SVMass"
+  std::string jet_SVMass = "jet_SV1_masssvx";
 
   LOG(INFO) << "Adding variable: jet1_SVMass_NOSYS\n";
   mainNode = mainNode.Define("jet1_SVMass_NOSYS",
@@ -281,7 +386,7 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   MultipleVariables::addVariableForNObjectsOrderedPt<float>(m_Calibrator,mainNode,"jet_pt_NOSYS","jets_ptOrderIndex_NOSYS",-1.f,1000.0f,4);
   MultipleVariables::addVariableForNObjectsOrderedPt<float>(m_Calibrator,mainNode,"jet_eta","jets_ptOrderIndex_NOSYS",-10.f,1.0f,4);
   MultipleVariables::addVariableForNObjectsOrderedPt<float>(m_Calibrator,mainNode,"jet_phi","jets_ptOrderIndex_NOSYS",4.f,1.0f,4);
-  MultipleVariables::addVariableForNObjectsOrderedPt<double>(m_Calibrator,mainNode,jetGN2Score,"jets_ptOrderIndex_NOSYS",-30.f,1.0f,4);
+  MultipleVariables::addVariableForNObjectsOrderedPt<float>(m_Calibrator,mainNode,jetGN2Score,"jets_ptOrderIndex_NOSYS",-30.f,1.0f,4);
 
   LOG(INFO) << "Adding variable: jet_topHad_SVMass_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
@@ -307,11 +412,35 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
                                          {jet_SVMass, "W2_indexKLF_NOSYS"}); 
 
+  LOG(INFO) << "Adding variable: jet_bHad_HyPER_SVMass_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_bHad_HyPER_SVMass_NOSYS",
+                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         {jet_SVMass, "bHad_indexHyPER_NOSYS"});
+
+  LOG(INFO) << "Adding variable: jet_bLep_HyPER_SVMass_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_bLep_HyPER_SVMass_NOSYS",
+                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         {jet_SVMass, "bLep_indexHyPER_NOSYS"});
+
+  LOG(INFO) << "Adding variable: jet_W1_HyPER_SVMass_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_W1_HyPER_SVMass_NOSYS",
+                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         {jet_SVMass, "W1_indexHyPER_NOSYS"});
+
+  LOG(INFO) << "Adding variable: jet_W2_HyPER_SVMass_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_W2_HyPER_SVMass_NOSYS",
+                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         {jet_SVMass, "W2_indexHyPER_NOSYS"});
+
   LOG(INFO) << "Adding variable: KLFitter_llh_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "KLFitter_llh_NOSYS",
-                                         CommonVariables::variableFromStaticIndex<float>(0,1.f,1.0f),
-                                         {"klfitter_logLikelihood_NOSYS"});                                                                                                                
+                                         dummyKLFFloat,
+                                         {});                                                                                                                
 
   if (!id.isData()){
     LOG(INFO) << "Adding variable: jet1_Flavour_NOSYS\n";
@@ -361,6 +490,30 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                           "jet_W2_Flavour_NOSYS",
                                           CommonVariables::variableFromIndexStoredInColumn<int,int>(-1,1),
                                           {"jet_TruthFlavour","W2_indexKLF_NOSYS"});
+
+    LOG(INFO) << "Adding variable: jet_bHad_HyPER_Flavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "jet_bHad_HyPER_Flavour_NOSYS",
+                                          CommonVariables::variableFromIndexStoredInColumn<int,int>(-1,1),
+                                          {"jet_TruthFlavour","bHad_indexHyPER_NOSYS"});
+
+    LOG(INFO) << "Adding variable: jet_bLep_HyPER_Flavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "jet_bLep_HyPER_Flavour_NOSYS",
+                                          CommonVariables::variableFromIndexStoredInColumn<int,int>(-1,1),
+                                          {"jet_TruthFlavour","bLep_indexHyPER_NOSYS"});
+
+    LOG(INFO) << "Adding variable: jet_W1_HyPER_Flavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "jet_W1_HyPER_Flavour_NOSYS",
+                                          CommonVariables::variableFromIndexStoredInColumn<int,int>(-1,1),
+                                          {"jet_TruthFlavour","W1_indexHyPER_NOSYS"});
+
+    LOG(INFO) << "Adding variable: jet_W2_HyPER_Flavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "jet_W2_HyPER_Flavour_NOSYS",
+                                          CommonVariables::variableFromIndexStoredInColumn<int,int>(-1,1),
+                                          {"jet_TruthFlavour","W2_indexHyPER_NOSYS"});
     }
 
   MultipleVariables::addKinematics(m_Calibrator, mainNode, "jet_topHad",
@@ -379,11 +532,99 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                         "W2_indexKLF_NOSYS",
                         "jet_pt_NOSYS", "jet_eta", "jet_phi");
 
+  MultipleVariables::addKinematics(m_Calibrator, mainNode, "jet_bHad_HyPER",
+                        "bHad_indexHyPER_NOSYS",
+                        "jet_pt_NOSYS", "jet_eta", "jet_phi");
+
+  MultipleVariables::addKinematics(m_Calibrator, mainNode, "jet_bLep_HyPER",
+                        "bLep_indexHyPER_NOSYS",
+                        "jet_pt_NOSYS", "jet_eta", "jet_phi");
+
+  MultipleVariables::addKinematics(m_Calibrator, mainNode, "jet_W1_HyPER",
+                        "W1_indexHyPER_NOSYS",
+                        "jet_pt_NOSYS", "jet_eta", "jet_phi");
+
+  MultipleVariables::addKinematics(m_Calibrator, mainNode, "jet_W2_HyPER",
+                        "W2_indexHyPER_NOSYS",
+                        "jet_pt_NOSYS", "jet_eta", "jet_phi");
+
+  LOG(INFO) << "Adding variable: jet_bLep_HyPER_GN2_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_bLep_HyPER_GN2_NOSYS",
+                                         CommonVariables::variableFromIndexStoredInColumn<double,int>(-1.0,1.0),
+                                         {"jet_GN2v01_Continuous_quantile_double_NOSYS", "bLep_indexHyPER_NOSYS"});
+
+  LOG(INFO) << "Adding variable: jet_W1_HyPER_GN2_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_W1_HyPER_GN2_NOSYS",
+                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         {"jet_GN2v01_b_discriminant_NOSYS", "W1_indexHyPER_NOSYS"});
+
+  LOG(INFO) << "Adding variable: probe_W1_HyPER_GN2_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "probe_W1_HyPER_GN2_NOSYS",
+                                         [](float score){ return static_cast<double>(score); },
+                                         {"jet_W1_HyPER_GN2_NOSYS"});
+
+  LOG(INFO) << "Adding variable: jet_W2_HyPER_GN2_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_W2_HyPER_GN2_NOSYS",
+                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         {"jet_GN2v01_b_discriminant_NOSYS", "W2_indexHyPER_NOSYS"});
+
+  LOG(INFO) << "Adding variable: probe_W2_HyPER_GN2_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "probe_W2_HyPER_GN2_NOSYS",
+                                         [](float score){ return static_cast<double>(score); },
+                                         {"jet_W2_HyPER_GN2_NOSYS"});
+
+  LOG(INFO) << "Adding variable: probe_W_min_GN2_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "probe_W_min_GN2_NOSYS",
+                                         CommonVariables::min2,
+                                         {"probe_W1_HyPER_GN2_NOSYS", "probe_W2_HyPER_GN2_NOSYS"});
+
+  LOG(INFO) << "Adding variable: probe_W_max_GN2_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "probe_W_max_GN2_NOSYS",
+                                         CommonVariables::max2,
+                                         {"probe_W1_HyPER_GN2_NOSYS", "probe_W2_HyPER_GN2_NOSYS"});
+
+  LOG(INFO) << "Adding variable: probe_W_mean_GN2_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "probe_W_mean_GN2_NOSYS",
+                                         CommonVariables::mean2,
+                                         {"probe_W1_HyPER_GN2_NOSYS", "probe_W2_HyPER_GN2_NOSYS"});
+
+  LOG(INFO) << "Adding variable: probe_W_min_HyPER_score_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "probe_W_min_HyPER_score_NOSYS",
+                                         CommonVariables::min2,
+                                         {"probe_W1_HyPER_score_NOSYS", "probe_W2_HyPER_score_NOSYS"});
+
+  LOG(INFO) << "Adding variable: probe_W_max_HyPER_score_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "probe_W_max_HyPER_score_NOSYS",
+                                         CommonVariables::max2,
+                                         {"probe_W1_HyPER_score_NOSYS", "probe_W2_HyPER_score_NOSYS"});
+
+  LOG(INFO) << "Adding variable: probe_W_mean_HyPER_score_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "probe_W_mean_HyPER_score_NOSYS",
+                                         CommonVariables::mean2,
+                                         {"probe_W1_HyPER_score_NOSYS", "probe_W2_HyPER_score_NOSYS"});
+
   LOG(INFO) << "Adding variable: ljets_SV_Mass_average_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "ljets_SV_Mass_average_NOSYS",
                                          MuonVariables::averageLightJetsSVMass,
                                          {jet_SVMass,"W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
+
+  LOG(INFO) << "Adding variable: ljets_SV_Mass_average_HyPER_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "ljets_SV_Mass_average_HyPER_NOSYS",
+                                         MuonVariables::averageLightJetsSVMass,
+                                         {jet_SVMass,"W1_indexHyPER_NOSYS","W2_indexHyPER_NOSYS"});
 
   LOG(INFO) << "Adding variable: three_jet_Mass_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
@@ -391,11 +632,86 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          CommonVariables::threeJetMass,
                                          {"jet_TLV_NOSYS","mu_TLV_NOSYS","el_TLV_NOSYS","pass_mujets_NOSYS","pass_ejets_NOSYS"});
 
+  LOG(INFO) << "Adding variable: jet_bLep_HyPER_m_lb_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_bLep_HyPER_m_lb_NOSYS",
+                                         CommonVariables::invariantMassLeptonProbeFromIndex,
+                                         {"jet_TLV_NOSYS","mu_TLV_NOSYS","el_TLV_NOSYS","pass_mujets_NOSYS","pass_ejets_NOSYS","bLep_indexHyPER_NOSYS"});
+
+  LOG(INFO) << "Adding variable: jet_W1_HyPER_mlj_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_W1_HyPER_mlj_NOSYS",
+                                         CommonVariables::invariantMassLeptonProbeFromIndex,
+                                         {"jet_TLV_NOSYS","mu_TLV_NOSYS","el_TLV_NOSYS","pass_mujets_NOSYS","pass_ejets_NOSYS","W1_indexHyPER_NOSYS"});
+
+  LOG(INFO) << "Adding variable: jet_W2_HyPER_mlj_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_W2_HyPER_mlj_NOSYS",
+                                         CommonVariables::invariantMassLeptonProbeFromIndex,
+                                         {"jet_TLV_NOSYS","mu_TLV_NOSYS","el_TLV_NOSYS","pass_mujets_NOSYS","pass_ejets_NOSYS","W2_indexHyPER_NOSYS"});
+
   LOG(INFO) << "Adding variable: nJets_bTagDl1d77_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "nJets_bTagDl1d77_NOSYS",
                                          CommonVariables::nBJets,
-                                         {"jets_ptOrderIndex_NOSYS", "jet_DL1dv01_FixedCutBEff_77_select"});
+                                         {"jets_ptOrderIndex_NOSYS", "jet_GN2v01_FixedCutBEff_77_select"});
+
+  const bool isTtbarSL = id.dsid() == 601229 || id.dsid() == 410470 || id.dsid() == 601414 ||
+                         id.dsid() == 411233 || id.dsid() == 411234 || id.dsid() == 411235 ||
+                         id.dsid() == 411236 || id.dsid() == 411237 || id.dsid() == 411238 ||
+                         id.dsid() == 411239 || id.dsid() == 410155 || id.dsid() == 410156 ||
+                         id.dsid() == 410157 || id.dsid() == 410158 || id.dsid() == 410159;
+  const bool isData = sample ? sample->isData() : id.isData();
+  auto sampleIsTtbarSL = [isTtbarSL](){ return isTtbarSL; };
+  LOG(INFO) << "Adding variable: isTtbarSL_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "isTtbarSL_NOSYS",
+                                         sampleIsTtbarSL,
+                                         {});
+
+  const bool hasTruthMatchingInput = std::find(colNames.begin(), colNames.end(), "event_jet_truth_idx") != colNames.end();
+  if (!isData && hasTruthMatchingInput) {
+    LOG(INFO) << "Adding variable: parton_truth_down_index_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                           "parton_truth_down_index_NOSYS",
+                                           CommonVariables::getPartonTruthDown,
+                                           {"event_jet_truth_idx"});
+
+    LOG(INFO) << "Adding variable: parton_truth_up_index_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                           "parton_truth_up_index_NOSYS",
+                                           CommonVariables::getPartonTruthUp,
+                                           {"event_jet_truth_idx"});
+
+    LOG(INFO) << "Adding variable: parton_truth_had_b_index_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                           "parton_truth_had_b_index_NOSYS",
+                                           CommonVariables::getPartonTruthBHad,
+                                           {"event_jet_truth_idx"});
+
+    LOG(INFO) << "Adding variable: parton_truth_lep_b_index_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                           "parton_truth_lep_b_index_NOSYS",
+                                           CommonVariables::getPartonTruthBLep,
+                                           {"event_jet_truth_idx"});
+
+    LOG(INFO) << "Adding variable: FM_events_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                           "FM_events_NOSYS",
+                                           CommonCuts::fullyMatched,
+                                           {"parton_truth_down_index_NOSYS", "parton_truth_up_index_NOSYS",
+                                            "parton_truth_had_b_index_NOSYS", "parton_truth_lep_b_index_NOSYS",
+                                            "isTtbarSL_NOSYS"});
+  } else {
+    auto fmFallback = [isData, hasTruthMatchingInput](){
+      return isData || hasTruthMatchingInput;
+    };
+    LOG(INFO) << "Adding variable: FM_events_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                           "FM_events_NOSYS",
+                                           fmFallback,
+                                           {});
+  }
                                 
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Define the common selection cuts ////////////////////////////////////////////////////
@@ -416,8 +732,14 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   LOG(INFO) << "Adding variable: Common_pass_klf_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "Common_pass_klf_NOSYS",
-                                         CommonCuts::klfitterLH,
-                                         {"klfitter_logLikelihood_NOSYS"});
+                                         dummyKLFFail,
+                                         {});
+
+  LOG(INFO) << "Adding variable: Common_pass_hyper_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "Common_pass_hyper_NOSYS",
+                                         CommonCuts::hyperScore,
+                                         {"hyper_TtbarLJets_Classification_Score_NOSYS"});
 
     LOG(INFO) << "Adding variable: Common_pass_nbjets_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
@@ -961,17 +1283,200 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                          MuonSelection::lightJetTagged,
                                          {"jet_GN2v01_PCBT_100_select","W2_indexKLF_NOSYS"});
 
+  auto defineIndexedTag = [&](const std::string& name,
+                              const std::string& algorithm,
+                              const std::string& index) {
+    LOG(INFO) << "Adding variable: " << name << "\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                           name,
+                                           CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
+                                           {algorithm, index});
+  };
+
+  defineIndexedTag("Electron_pass_bleptag_HyPER_NOSYS", "jet_GN2v01_FixedCutBEff_65_select", "bLep_indexHyPER_NOSYS");
+  defineIndexedTag("Electron_pass_bhadtag_HyPER_NOSYS", "jet_GN2v01_FixedCutBEff_65_select", "bHad_indexHyPER_NOSYS");
+  defineIndexedTag("Muon_pass_bleptag85_HyPER_NOSYS", "jet_GN2v01_FixedCutBEff_85_select", "bLep_indexHyPER_NOSYS");
+  defineIndexedTag("Muon_pass_bhadtag77_HyPER_NOSYS", "jet_GN2v01_FixedCutBEff_77_select", "bHad_indexHyPER_NOSYS");
+
+  const std::vector<std::pair<std::string, std::string>> fixedWPs = {
+    {"WP65", "jet_GN2v01_FixedCutBEff_65_select"},
+    {"WP70", "jet_GN2v01_FixedCutBEff_70_select"},
+    {"WP77", "jet_GN2v01_FixedCutBEff_77_select"},
+    {"WP85", "jet_GN2v01_FixedCutBEff_85_select"},
+    {"WP90", "jet_GN2v01_FixedCutBEff_90_select"}
+  };
+  for (const auto& [wp, algorithm] : fixedWPs) {
+    defineIndexedTag("Electron_pass_probetag_" + wp + "_HyPER_NOSYS", algorithm, "bLep_indexHyPER_NOSYS");
+    LOG(INFO) << "Adding variable: Muon_pass_W1Tag_" << wp << "_HyPER_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                           "Muon_pass_W1Tag_" + wp + "_HyPER_NOSYS",
+                                           MuonSelection::lightJetTagged,
+                                           {algorithm, "W1_indexHyPER_NOSYS"});
+    LOG(INFO) << "Adding variable: Muon_pass_W2Tag_" << wp << "_HyPER_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                           "Muon_pass_W2Tag_" + wp + "_HyPER_NOSYS",
+                                           MuonSelection::lightJetTagged,
+                                           {algorithm, "W2_indexHyPER_NOSYS"});
+    LOG(INFO) << "Adding variable: Muon_pass_2bT_" << wp << "_HyPER_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                           "Muon_pass_2bT_" + wp + "_HyPER_NOSYS",
+                                           MuonSelection::bothLightJetsTagged,
+                                           {algorithm, "W1_indexHyPER_NOSYS", "W2_indexHyPER_NOSYS"});
+    LOG(INFO) << "Adding variable: Muon_pass_1bT_" << wp << "_HyPER_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                           "Muon_pass_1bT_" + wp + "_HyPER_NOSYS",
+                                           MuonSelection::exactlyOneLightJetTagged,
+                                           {algorithm, "W1_indexHyPER_NOSYS", "W2_indexHyPER_NOSYS"});
+    LOG(INFO) << "Adding variable: Muon_pass_0bT_" << wp << "_HyPER_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                           "Muon_pass_0bT_" + wp + "_HyPER_NOSYS",
+                                           MuonSelection::noLightJetsTagged,
+                                           {algorithm, "W1_indexHyPER_NOSYS", "W2_indexHyPER_NOSYS"});
+  }
+
+  const std::vector<std::pair<std::string, std::string>> pcbtWPs = {
+    {"PCBTWP65", "jet_GN2v01_PCBT_65_select"},
+    {"PCBTWP70", "jet_GN2v01_PCBT_70_select"},
+    {"PCBTWP77", "jet_GN2v01_PCBT_77_select"},
+    {"PCBTWP85", "jet_GN2v01_PCBT_85_select"},
+    {"PCBTWP90", "jet_GN2v01_PCBT_90_select"},
+    {"PCBTWP100", "jet_GN2v01_PCBT_100_select"}
+  };
+  for (const auto& [wp, algorithm] : pcbtWPs) {
+    defineIndexedTag("Electron_pass_probetag_" + wp + "_HyPER_NOSYS", algorithm, "bLep_indexHyPER_NOSYS");
+    LOG(INFO) << "Adding variable: Muon_pass_W1Tag_" << wp << "_HyPER_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                           "Muon_pass_W1Tag_" + wp + "_HyPER_NOSYS",
+                                           MuonSelection::lightJetTagged,
+                                           {algorithm, "W1_indexHyPER_NOSYS"});
+    LOG(INFO) << "Adding variable: Muon_pass_W2Tag_" << wp << "_HyPER_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                           "Muon_pass_W2Tag_" + wp + "_HyPER_NOSYS",
+                                           MuonSelection::lightJetTagged,
+                                           {algorithm, "W2_indexHyPER_NOSYS"});
+  }
+
+  if (!id.isData()){
+    LOG(INFO) << "Adding variable: Electron_pass_HyPER_lFlavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Electron_pass_HyPER_lFlavour_NOSYS",
+                                          CommonCuts::lFlavour,
+                                          {"jet_bLep_HyPER_Flavour_NOSYS"});
+
+    LOG(INFO) << "Adding variable: Electron_pass_HyPER_cFlavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Electron_pass_HyPER_cFlavour_NOSYS",
+                                          CommonCuts::cFlavour,
+                                          {"jet_bLep_HyPER_Flavour_NOSYS"});
+
+    LOG(INFO) << "Adding variable: Electron_pass_HyPER_bFlavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Electron_pass_HyPER_bFlavour_NOSYS",
+                                          CommonCuts::bFlavour,
+                                          {"jet_bLep_HyPER_Flavour_NOSYS"});
+
+    LOG(INFO) << "Adding variable: Muon_pass_jetW1_HyPER_lFlavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Muon_pass_jetW1_HyPER_lFlavour_NOSYS",
+                                          CommonCuts::lFlavour,
+                                          {"jet_W1_HyPER_Flavour_NOSYS"});
+
+    LOG(INFO) << "Adding variable: Muon_pass_jetW1_HyPER_cFlavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Muon_pass_jetW1_HyPER_cFlavour_NOSYS",
+                                          CommonCuts::cFlavour,
+                                          {"jet_W1_HyPER_Flavour_NOSYS"});
+
+    LOG(INFO) << "Adding variable: Muon_pass_jetW1_HyPER_bFlavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Muon_pass_jetW1_HyPER_bFlavour_NOSYS",
+                                          CommonCuts::bFlavour,
+                                          {"jet_W1_HyPER_Flavour_NOSYS"});
+
+    LOG(INFO) << "Adding variable: Muon_pass_jetW2_HyPER_lFlavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Muon_pass_jetW2_HyPER_lFlavour_NOSYS",
+                                          CommonCuts::lFlavour,
+                                          {"jet_W2_HyPER_Flavour_NOSYS"});
+
+    LOG(INFO) << "Adding variable: Muon_pass_jetW2_HyPER_cFlavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Muon_pass_jetW2_HyPER_cFlavour_NOSYS",
+                                          CommonCuts::cFlavour,
+                                          {"jet_W2_HyPER_Flavour_NOSYS"});
+
+    LOG(INFO) << "Adding variable: Muon_pass_jetW2_HyPER_bFlavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Muon_pass_jetW2_HyPER_bFlavour_NOSYS",
+                                          CommonCuts::bFlavour,
+                                          {"jet_W2_HyPER_Flavour_NOSYS"});
+
+    LOG(INFO) << "Adding variable: Muon_pass_HyPER_llFlavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Muon_pass_HyPER_llFlavour_NOSYS",
+                                          MuonSelection::llFlavour,
+                                          {"jet_W1_HyPER_Flavour_NOSYS","jet_W2_HyPER_Flavour_NOSYS"});
+
+    LOG(INFO) << "Adding variable: Muon_pass_HyPER_lcFlavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Muon_pass_HyPER_lcFlavour_NOSYS",
+                                          MuonSelection::lcFlavour,
+                                          {"jet_W1_HyPER_Flavour_NOSYS","jet_W2_HyPER_Flavour_NOSYS"});
+
+    LOG(INFO) << "Adding variable: Muon_pass_HyPER_clFlavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Muon_pass_HyPER_clFlavour_NOSYS",
+                                          MuonSelection::clFlavour,
+                                          {"jet_W1_HyPER_Flavour_NOSYS","jet_W2_HyPER_Flavour_NOSYS"});
+
+    LOG(INFO) << "Adding variable: Muon_pass_HyPER_lbFlavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Muon_pass_HyPER_lbFlavour_NOSYS",
+                                          MuonSelection::lbFlavour,
+                                          {"jet_W1_HyPER_Flavour_NOSYS","jet_W2_HyPER_Flavour_NOSYS"});
+
+    LOG(INFO) << "Adding variable: Muon_pass_HyPER_blFlavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Muon_pass_HyPER_blFlavour_NOSYS",
+                                          MuonSelection::blFlavour,
+                                          {"jet_W1_HyPER_Flavour_NOSYS","jet_W2_HyPER_Flavour_NOSYS"});
+
+    LOG(INFO) << "Adding variable: Muon_pass_HyPER_bcFlavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Muon_pass_HyPER_bcFlavour_NOSYS",
+                                          MuonSelection::bcFlavour,
+                                          {"jet_W1_HyPER_Flavour_NOSYS","jet_W2_HyPER_Flavour_NOSYS"});
+
+    LOG(INFO) << "Adding variable: Muon_pass_HyPER_cbFlavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Muon_pass_HyPER_cbFlavour_NOSYS",
+                                          MuonSelection::cbFlavour,
+                                          {"jet_W1_HyPER_Flavour_NOSYS","jet_W2_HyPER_Flavour_NOSYS"});
+
+    LOG(INFO) << "Adding variable: Muon_pass_HyPER_ccFlavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Muon_pass_HyPER_ccFlavour_NOSYS",
+                                          MuonSelection::ccFlavour,
+                                          {"jet_W1_HyPER_Flavour_NOSYS","jet_W2_HyPER_Flavour_NOSYS"});
+
+    LOG(INFO) << "Adding variable: Muon_pass_HyPER_bbFlavour_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Muon_pass_HyPER_bbFlavour_NOSYS",
+                                          MuonSelection::bbFlavour,
+                                          {"jet_W1_HyPER_Flavour_NOSYS","jet_W2_HyPER_Flavour_NOSYS"});
+  }
+
   return mainNode;
 }
 
-ROOT::RDF::RNode MyFrame::defineVariablesNtuple(ROOT::RDF::RNode mainNode,
+ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariablesNtuple(ROOT::RDF::RNode mainNode,
                                                     const std::shared_ptr<Sample>& sample,
                                                     const UniqueSampleID& id) {
   mainNode = this->defineVariables(mainNode, sample, id);
   return mainNode;
 }
 
-ROOT::RDF::RNode MyFrame::defineVariablesTruth(ROOT::RDF::RNode node,
+ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariablesTruth(ROOT::RDF::RNode node,
                                                    const std::string& treeName,
                                                    const std::shared_ptr<Sample>& /*sample*/,
                                                    const UniqueSampleID& /*sampleID*/) {

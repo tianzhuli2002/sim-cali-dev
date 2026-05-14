@@ -82,6 +82,128 @@ int fromKLFToNtupleIndex(const std::vector<unsigned int>& klfIndex){
     return klfIndex[0];
 }
 
+int getPartonTruthDown(const std::vector<int>& eventJetTruthIndex){
+    if (eventJetTruthIndex.size() <= 5) return -1;
+    if (eventJetTruthIndex[2] != -1 && eventJetTruthIndex[5] == -1) return eventJetTruthIndex[2];
+    if (eventJetTruthIndex[2] == -1 && eventJetTruthIndex[5] != -1) return eventJetTruthIndex[5];
+    return -1;
+}
+
+int getPartonTruthUp(const std::vector<int>& eventJetTruthIndex){
+    if (eventJetTruthIndex.size() <= 5) return -1;
+    if (eventJetTruthIndex[1] != -1 && eventJetTruthIndex[4] == -1) return eventJetTruthIndex[1];
+    if (eventJetTruthIndex[1] == -1 && eventJetTruthIndex[4] != -1) return eventJetTruthIndex[4];
+    return -1;
+}
+
+int getPartonTruthBHad(const std::vector<int>& eventJetTruthIndex){
+    if (eventJetTruthIndex.size() <= 5) return -1;
+    if (eventJetTruthIndex[0] != -1 && eventJetTruthIndex[1] != -1 && eventJetTruthIndex[2] != -1) return eventJetTruthIndex[0];
+    if (eventJetTruthIndex[3] != -1 && eventJetTruthIndex[4] != -1 && eventJetTruthIndex[5] != -1) return eventJetTruthIndex[3];
+    return -1;
+}
+
+int getPartonTruthBLep(const std::vector<int>& eventJetTruthIndex){
+    if (eventJetTruthIndex.size() <= 5) return -1;
+    if (eventJetTruthIndex[0] != -1 && eventJetTruthIndex[1] == -1 && eventJetTruthIndex[2] == -1) return eventJetTruthIndex[0];
+    if (eventJetTruthIndex[3] != -1 && eventJetTruthIndex[4] == -1 && eventJetTruthIndex[5] == -1) return eventJetTruthIndex[3];
+    return -1;
+}
+
+int getHyPERbLepIndex(const std::vector<int>& HyPER_indices){
+    if (HyPER_indices.empty()) return -1;
+    return HyPER_indices[0];
+}
+
+int getHyPERbHadIndex(const std::vector<int>& TopHad_HyPER_indices,
+                      const std::vector<int>& WHad_HyPER_indices){
+    if (TopHad_HyPER_indices.size() < 3 || WHad_HyPER_indices.size() < 2) return -1;
+    for (const int index : TopHad_HyPER_indices){
+        if (index != WHad_HyPER_indices[0] && index != WHad_HyPER_indices[1]) return index;
+    }
+    return -1;
+}
+
+int getHyPERW1Index(const std::vector<int>& HyPER_indices,
+                    const std::vector<float>& ptVec){
+    if (HyPER_indices.size() < 2) return -1;
+    const int first = HyPER_indices[0];
+    const int second = HyPER_indices[1];
+    if (first < 0 || second < 0) return -1;
+    if (static_cast<std::size_t>(first) >= ptVec.size() || static_cast<std::size_t>(second) >= ptVec.size()) return -1;
+    return (ptVec[first] >= ptVec[second]) ? first : second;
+}
+
+int getHyPERW2Index(const std::vector<int>& HyPER_indices,
+                    const std::vector<float>& ptVec){
+    if (HyPER_indices.size() < 2) return -1;
+    const int first = HyPER_indices[0];
+    const int second = HyPER_indices[1];
+    if (first < 0 || second < 0) return -1;
+    if (static_cast<std::size_t>(first) >= ptVec.size() || static_cast<std::size_t>(second) >= ptVec.size()) return -1;
+    return (ptVec[first] < ptVec[second]) ? first : second;
+}
+
+int regionDependentProbeIndex(const char& isMuonEvent,
+                              const char& isElectronEvent,
+                              const int electronProbeIndex,
+                              const int muonProbeIndex){
+    if (isMuonEvent && isElectronEvent) return -1;
+    if (isElectronEvent) return electronProbeIndex;
+    if (isMuonEvent) return muonProbeIndex;
+    return -1;
+}
+
+std::vector<float> GN2BDiscriminant(const std::vector<float>& pu,
+                                    const std::vector<float>& pb,
+                                    const std::vector<float>& pc,
+                                    const std::vector<float>& ptau){
+    const double f_c = 0.2;
+    const double f_tau = 0.01;
+    std::vector<float> D_b;
+    D_b.reserve(pb.size());
+    for (std::size_t i = 0; i < pb.size(); ++i){
+        D_b.push_back(std::log(pb.at(i)/(f_c * pc.at(i) + f_tau * ptau.at(i) + (1 - f_c - f_tau) * pu.at(i))));
+    }
+    return D_b;
+}
+
+std::vector<int> GN2ContinuousQuantile(const std::vector<float>& D_b){
+    std::vector<int> tagBins;
+    tagBins.reserve(D_b.size());
+    for (const float discriminant : D_b){
+        int tagBin = -1;
+        if (discriminant <= -1.34f) tagBin = 1;
+        if (discriminant > -1.34f && discriminant <= -0.378f) tagBin = 2;
+        if (discriminant > -0.378f && discriminant <= 0.844f) tagBin = 3;
+        if (discriminant > 0.844f && discriminant <= 1.892f) tagBin = 4;
+        if (discriminant > 1.892f && discriminant <= 2.669f) tagBin = 5;
+        if (discriminant > 2.669f) tagBin = 6;
+        tagBins.push_back(tagBin);
+    }
+    return tagBins;
+}
+
+float mult3(float a, float b, float c){
+    return a * b * c;
+}
+
+float sumMult2(float a, float b, float c){
+    return a * b + a * c + b * c;
+}
+
+double min2(double a, double b){
+    return std::min(a, b);
+}
+
+double max2(double a, double b){
+    return std::max(a, b);
+}
+
+double mean2(double a, double b){
+    return 0.5 * (a + b);
+}
+
 // ----------------------------------------------------
 // Functor implementations are header-only templates
 // ----------------------------------------------------
@@ -108,6 +230,25 @@ float threeJetMass(const FourVectorContainer& jetContainer,
 
     FourVector threeJetSystem = sortedJets[0] + sortedJets[1] + sortedJets[2];
     return threeJetSystem.M() / 1000.0;
+}
+
+float invariantMassLeptonProbeFromIndex(const FourVectorContainer& jetContainer,
+                                        const FourVectorContainer& muonContainer,
+                                        const FourVectorContainer& electronContainer,
+                                        const char& isMuonEvent,
+                                        const char& isElectronEvent,
+                                        const int probeIndex){
+    if (isMuonEvent && isElectronEvent) return -1.0f;
+    if (probeIndex < 0 || static_cast<std::size_t>(probeIndex) >= jetContainer.size()) return -1.0f;
+    if (isMuonEvent){
+        if (muonContainer.empty()) return -1.0f;
+        return static_cast<float>((jetContainer[probeIndex] + muonContainer[0]).M()/1000.0);
+    }
+    if (isElectronEvent){
+        if (electronContainer.empty()) return -1.0f;
+        return static_cast<float>((jetContainer[probeIndex] + electronContainer[0]).M()/1000.0);
+    }
+    return -1.0f;
 }
 
 float sVMass(const std::vector<float>& SVMassVec, std::size_t indexJet){
@@ -238,7 +379,36 @@ float pTZ(
 
 namespace MultipleVariables {
 
-// Template functions are header-only
+// Template functions are header-only. This helper is non-template and must be
+// compiled into libCalibrator for custom frames that decorate indexed objects.
+void addKinematics(MainFrame* mainFrame, ROOT::RDF::RNode& mainNode,
+                   const char* baseVariableName, const char* objectIndex,
+                   const char* pTContainer, const char* etaContainer,
+                   const char* phiContainer) {
+  const std::string originalVariableName = baseVariableName;
+  const std::string postfix = "NOSYS";
+
+  std::string variableName = originalVariableName + "_pt_" + postfix;
+  LOG(INFO) << "Adding variable: " << variableName << std::endl;
+  mainNode = mainFrame->systematicDefine(
+      mainNode, variableName,
+      CommonVariables::variableFromIndexStoredInColumn<float, int>(-100.0f, 1000.0f),
+      {pTContainer, objectIndex});
+
+  variableName = originalVariableName + "_eta_" + postfix;
+  LOG(INFO) << "Adding variable: " << variableName << std::endl;
+  mainNode = mainFrame->systematicDefine(
+      mainNode, variableName,
+      CommonVariables::variableFromIndexStoredInColumn<float, int>(-10.0f, 1.0f),
+      {etaContainer, objectIndex});
+
+  variableName = originalVariableName + "_phi_" + postfix;
+  LOG(INFO) << "Adding variable: " << variableName << std::endl;
+  mainNode = mainFrame->systematicDefine(
+      mainNode, variableName,
+      CommonVariables::variableFromIndexStoredInColumn<float, int>(4.0f, 1.0f),
+      {phiContainer, objectIndex});
+}
 
 } // namespace MultipleVariables
 

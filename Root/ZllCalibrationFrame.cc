@@ -480,30 +480,37 @@ if (!sample->isData() && hasBeamspot) {
   ////////////////////////////////////////////////////////////// Jet kinematics + additional WPs ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-  // Calculate GN2 discriminants from probabilities (following LJetCali approach)
-  auto GN2BDiscriminant = [](const std::vector<float> pu, const std::vector<float> pb, const std::vector<float> pc, const std::vector<float> ptau) {
+  
+
+
+   auto BDiscriminant = [](const std::vector<float> pu, const std::vector<float> pb, const std::vector<float> pc, const std::vector<float> ptau) {
     const double f_c = 0.2;
-    const double f_tau = 0.01; // FTAG recommended values
+    const double f_tau = 0.01; //Alex, June 2025: The values of f_c and f_tau recommended as per the FTAG docs for b-tagging discriminant score
     std::vector<float> D_b;
     for (int i = 0; i < pu.size(); i++){
       float D_b_jet;
       D_b_jet = std::log( pb.at(i)/( f_c * pc.at(i) + f_tau * ptau.at(i) + (1 - f_c - f_tau) * pu.at(i)) );
       D_b.push_back(D_b_jet);
     }
+
+    // std::vector<float> D_b = std::log( pu_flip/( f_c * pc_flip + f_tau * ptau_flip + (1 - f_c - f_tau) * pu_flip) );
+
     return D_b;
   };
 
-  auto GN2CDiscriminant = [](const std::vector<float> pu, const std::vector<float> pb, const std::vector<float> pc, const std::vector<float> ptau) {
+  auto CDiscriminant = [](const std::vector<float> pu, const std::vector<float> pb, const std::vector<float> pc, const std::vector<float> ptau) {
     const double f_b = 0.3;
-    const double f_tau = 0.05; // FTAG recommended values
+    const double f_tau = 0.05; //Alex, June 2025: The values of f_c and f_tau recommended as per the FTAG docs for b-tagging discriminant score
     std::vector<float> D_c;
     for (int i = 0; i < pu.size(); i++){
       float D_c_jet;
       D_c_jet = std::log( pc.at(i)/( f_b * pb.at(i) + f_tau * ptau.at(i) + (1 - f_b - f_tau) * pu.at(i)) );
       D_c.push_back(D_c_jet);
     }
+
     return D_c;
   };
+
 
   auto GN2ContinuousQuantile = [](const std::vector<float> D_b) {
     std::vector<int> TagBin;
@@ -564,17 +571,18 @@ if (!sample->isData() && hasBeamspot) {
     return TagBin;
   };
 
+
   // Calculate b and c discriminants
   LOG(INFO) << "Adding variable: jet_GN2v01_b_discriminant_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                           "jet_GN2v01_b_discriminant_NOSYS",
-                                          GN2BDiscriminant,
+                                          BDiscriminant,
                                           {"jet_GN2v01_pu", "jet_GN2v01_pb", "jet_GN2v01_pc", "jet_GN2v01_ptau"});
 
   LOG(INFO) << "Adding variable: jet_GN2v01_c_discriminant_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                           "jet_GN2v01_c_discriminant_NOSYS",
-                                          GN2CDiscriminant,
+                                          CDiscriminant,
                                           {"jet_GN2v01_pu", "jet_GN2v01_pb", "jet_GN2v01_pc", "jet_GN2v01_ptau"});
 
   // Calculate quantiles from discriminants
@@ -583,6 +591,23 @@ if (!sample->isData() && hasBeamspot) {
                                           "jet_GN2v01_Continuous_quantile_int_NOSYS",
                                           GN2ContinuousQuantile,
                                           {"jet_GN2v01_b_discriminant_NOSYS"});
+  // Define GN2 and GN2FLip discriminants
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "jet_GN2Flip_b_NOSYS",
+                                          BDiscriminant,
+                                          {"jet_GN2Flip_pu", "jet_GN2Flip_pb", "jet_GN2Flip_pc", "jet_GN2Flip_ptau"});
+
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "jet_GN2Flip_c_NOSYS",
+                                          CDiscriminant,
+                                          {"jet_GN2Flip_pu", "jet_GN2Flip_pb", "jet_GN2Flip_pc", "jet_GN2Flip_ptau"});
+
+  // GN2 Flip continuous quantile
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                        "jet_GN2Flip_Continuous_quantile_int_NOSYS",
+                                        GN2ContinuousQuantile,
+                                        {"jet_GN2Flip_b_NOSYS"});
+                                        
 
   // Convert to double for downstream consistency
   mainNode = m_Calibrator->systematicDefine(
@@ -591,7 +616,17 @@ if (!sample->isData() && hasBeamspot) {
     [](const std::vector<int>& v){ return std::vector<double>(v.begin(), v.end()); },
     {"jet_GN2v01_Continuous_quantile_int_NOSYS"});
 
-  const char* jetGN2Quantile = "jet_GN2v01_Continuous_quantile_double_NOSYS";
+  mainNode = m_Calibrator->systematicDefine(
+    mainNode,
+    "jet_GN2Flip_Continuous_quantile_double_NOSYS",
+    [](const std::vector<int>& v){ return std::vector<double>(v.begin(), v.end()); },
+    {"jet_GN2Flip_Continuous_quantile_int_NOSYS"});
+
+
+    ///GN2v01 continuous quantile as double for use in defining WPs as well as for consumers that expect doubles (e.g. BDTs)
+
+  const char* jetGN2v01Quantile = "jet_GN2v01_Continuous_quantile_double_NOSYS";
+
   
   LOG(INFO) << "Adding variable: jet_GN2v01_Continuous_quantile_NOSYS\n";
   // Use the double-cast alias as the source so downstream consumers expecting doubles stay consistent
@@ -631,40 +666,42 @@ if (!sample->isData() && hasBeamspot) {
   },
   {"jet_GN2v01_Continuous_quantile_NOSYS"});
 
+
+  
   // LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_100_select\n";
   // mainNode = mainNode.Define("jet_GN2v01_PCBT_100_select",
   //                                        CommonVariables::definePCBTagWP<double>({-0.5,0.5},),
-  //                                        {jetGN2Quantile});
+  //                                        {jetGN2v01Quantile});
   
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_100_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_100_select",
                                          CommonVariables::definePCBTagWP<double>({0.5,1.5}),
-                                         {jetGN2Quantile});
+                                         {jetGN2v01Quantile});
 
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_90_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_90_select",
                                          CommonVariables::definePCBTagWP<double>({1.5,2.5}),
-                                         {jetGN2Quantile});
+                                         {jetGN2v01Quantile});
 
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_85_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_85_select",
                                          CommonVariables::definePCBTagWP<double>({2.5,3.5}),
-                                         {jetGN2Quantile});
+                                         {jetGN2v01Quantile});
 
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_77_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_77_select",
                                          CommonVariables::definePCBTagWP<double>({3.5,4.5}),
-                                         {jetGN2Quantile});
+                                         {jetGN2v01Quantile});
 
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_70_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_70_select",
                                          CommonVariables::definePCBTagWP<double>({4.5,5.5}),
-                                         {jetGN2Quantile});
+                                         {jetGN2v01Quantile});
   
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_65_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_65_select",
                                          CommonVariables::definePCBTagWP<double>({5.5,6.5}),
-                                         {jetGN2Quantile});                                       
+                                         {jetGN2v01Quantile});                                       
                                        
 
   // LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_100_select\n";
@@ -760,43 +797,179 @@ mainNode = m_Calibrator->systematicDefine(
   {"jet_GN2v01_Continuous_quantile_NOSYS"}
 );                   
 
-//  mainNode = m_Calibrator->systematicDefine(
-//   mainNode,
-//   "Zll_jet1_pass_PCBTWP100_NOSYS",
-//   CommonVariables::variableAtPtIndex<char>(0, false,true),
-//   {"jet_GN2v01_PCBT_100_select", "jets_ptOrderIndex_NOSYS"}
-// );
-// mainNode = m_Calibrator->systematicDefine(
-//   mainNode,
-//   "Zll_jet1_pass_PCBTWP90_NOSYS",
-//   CommonVariables::variableAtPtIndex<char>(0, false,true),
-//   {"jet_GN2v01_PCBT_90_select", "jets_ptOrderIndex_NOSYS"}
-// );
-// mainNode = m_Calibrator->systematicDefine(
-//   mainNode,
-//   "Zll_jet1_pass_PCBTWP85_NOSYS",
-//   CommonVariables::variableAtPtIndex<char>(0, false,true),
-//   {"jet_GN2v01_PCBT_85_select", "jets_ptOrderIndex_NOSYS"}
-// );
-// mainNode = m_Calibrator->systematicDefine(
-//   mainNode,
-//   "Zll_jet1_pass_PCBTWP77_NOSYS",
-//   CommonVariables::variableAtPtIndex<char>(0, false,true),
-//   {"jet_GN2v01_PCBT_77_select", "jets_ptOrderIndex_NOSYS"}
-// );
-// mainNode = m_Calibrator->systematicDefine(
-//   mainNode,
-//   "Zll_jet1_pass_PCBTWP70_NOSYS",
-//   CommonVariables::variableAtPtIndex<char>(0, false,true),
-//   {"jet_GN2v01_PCBT_70_select", "jets_ptOrderIndex_NOSYS"}
-// );
-// mainNode = m_Calibrator->systematicDefine(
-//   mainNode,
-//   "Zll_jet1_pass_PCBTWP65_NOSYS",
-//   CommonVariables::variableAtPtIndex<char>(0, false,true),
-//   {"jet_GN2v01_PCBT_65_select", "jets_ptOrderIndex_NOSYS"}
-// );
-                         
+
+///GN2Flip continuous quantile as double for use in defining WPs as well as for consumers that expect doubles (e.g. BDTs)
+
+  const char* jetGN2FlipQuantile = "jet_GN2Flip_Continuous_quantile_double_NOSYS";
+
+  
+  LOG(INFO) << "Adding variable: jet_GN2Flip_Continuous_quantile_NOSYS\n";
+  // Use the double-cast alias as the source so downstream consumers expecting doubles stay consistent
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_GN2Flip_Continuous_quantile_NOSYS",
+                                         CommonVariables::CreatePtOrderedContainer<double>(),
+                                         {"jet_GN2Flip_Continuous_quantile_double_NOSYS" , "jets_ptOrderIndex_NOSYS"});
+  mainNode = m_Calibrator->systematicDefine(
+  mainNode,
+  "jet1_GN2Flip_Continuous_quantile_NOSYS",
+  [](const std::vector<double>& v) {
+    return v.empty() ? 0.0 : v[0];
+  },
+  {"jet_GN2Flip_Continuous_quantile_NOSYS"});
+  
+    mainNode = m_Calibrator->systematicDefine(
+  mainNode,
+  "jet2_GN2Flip_Continuous_quantile_NOSYS",
+  [](const std::vector<double>& v) {
+    return v.empty() ? 0.0 : v[1];
+  },
+  {"jet_GN2Flip_Continuous_quantile_NOSYS"});
+
+    mainNode = m_Calibrator->systematicDefine(
+  mainNode,
+  "jet3_GN2Flip_Continuous_quantile_NOSYS",
+  [](const std::vector<double>& v) {
+    return v.empty() ? 0.0 : v[2];
+  },
+  {"jet_GN2Flip_Continuous_quantile_NOSYS"});
+
+    mainNode = m_Calibrator->systematicDefine(
+  mainNode,
+  "jet4_GN2Flip_Continuous_quantile_NOSYS",
+  [](const std::vector<double>& v) {
+    return v.empty() ? 0.0 : v[3];
+  },
+  {"jet_GN2Flip_Continuous_quantile_NOSYS"});
+
+  // LOG(INFO) << "Adding variable: jet_GN2Flip_PCBT_100_select\n";
+  // mainNode = mainNode.Define("jet_GN2Flip_PCBT_100_select",
+  //                                        CommonVariables::definePCBTagWP<double>({-0.5,0.5},),
+  //                                        {jetGN2FlipQuantile});
+  
+  LOG(INFO) << "Adding variable: jet_GN2Flip_PCBT_100_select\n";
+  mainNode = mainNode.Define("jet_GN2Flip_PCBT_100_select",
+                                         CommonVariables::definePCBTagWP<double>({0.5,1.5}),
+                                         {jetGN2FlipQuantile});
+
+  LOG(INFO) << "Adding variable: jet_GN2Flip_PCBT_90_select\n";
+  mainNode = mainNode.Define("jet_GN2Flip_PCBT_90_select",
+                                         CommonVariables::definePCBTagWP<double>({1.5,2.5}),
+                                         {jetGN2FlipQuantile});
+
+  LOG(INFO) << "Adding variable: jet_GN2Flip_PCBT_85_select\n";
+  mainNode = mainNode.Define("jet_GN2Flip_PCBT_85_select",
+                                         CommonVariables::definePCBTagWP<double>({2.5,3.5}),
+                                         {jetGN2FlipQuantile});
+
+  LOG(INFO) << "Adding variable: jet_GN2Flip_PCBT_77_select\n";
+  mainNode = mainNode.Define("jet_GN2Flip_PCBT_77_select",
+                                         CommonVariables::definePCBTagWP<double>({3.5,4.5}),
+                                         {jetGN2FlipQuantile});
+
+  LOG(INFO) << "Adding variable: jet_GN2Flip_PCBT_70_select\n";
+  mainNode = mainNode.Define("jet_GN2Flip_PCBT_70_select",
+                                         CommonVariables::definePCBTagWP<double>({4.5,5.5}),
+                                         {jetGN2FlipQuantile});
+  
+  LOG(INFO) << "Adding variable: jet_GN2Flip_PCBT_65_select\n";
+  mainNode = mainNode.Define("jet_GN2Flip_PCBT_65_select",
+                                         CommonVariables::definePCBTagWP<double>({5.5,6.5}),
+                                         {jetGN2FlipQuantile});                                       
+                                       
+
+  // LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_100_select\n";
+  // mainNode = mainNode.Define("jet_GN2v01_PCBT_100_select",
+  //                                        CommonVariables::definePCBTagWP<double>({-1.351},'L'),
+  //                                        {jetGN2Score});
+  
+  // LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_90_select\n";
+  // mainNode = mainNode.Define("jet_GN2v01_PCBT_90_select",
+  //                                        CommonVariables::definePCBTagWP<double>({-1.351,-0.396}),
+  //                                        {jetGN2Score});
+
+  // LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_85_select\n";
+  // mainNode = mainNode.Define("jet_GN2v01_PCBT_85_select",
+  //                                        CommonVariables::definePCBTagWP<double>({-0.396,0.828}),
+  //                                        {jetGN2Score});
+
+  // LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_77_select\n";
+  // mainNode = mainNode.Define("jet_GN2v01_PCBT_77_select",
+  //                                        CommonVariables::definePCBTagWP<double>({0.828,1.877}),
+  //                                        {jetGN2Score});
+
+  // LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_70_select\n";
+  // mainNode = mainNode.Define("jet_GN2v01_PCBT_70_select",
+  //                                        CommonVariables::definePCBTagWP<double>({1.877,2.658}),
+  //                                        {jetGN2Score});
+
+  // LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_65_select\n";
+  // mainNode = mainNode.Define("jet_GN2v01_PCBT_65_select",
+  //                                        CommonVariables::definePCBTagWP<double>({2.658},'G'),
+  //                 
+  // 
+                         //'{jetGN2Score});
+  LOG(INFO) << "Adding variable: Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS\n";                       
+  mainNode = m_Calibrator->systematicDefine(
+  mainNode,
+  "Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS",
+  [](const std::vector<double>& q) -> char {
+    if (q.empty()) return 0;
+    return static_cast<int>(q[0]) == 1;
+  },
+  {"jet_GN2Flip_Continuous_quantile_NOSYS"}
+);
+
+LOG(INFO) << "Adding variable: Zll_jet1_pass_GN2Flip_PCBTWP90_NOSYS\n";
+mainNode = m_Calibrator->systematicDefine(
+  mainNode,
+  "Zll_jet1_pass_GN2Flip_PCBTWP90_NOSYS",
+  [](const std::vector<double>& q) -> char {
+    if (q.empty()) return 0;
+    return static_cast<int>(q[0]) == 2;
+  },
+  {"jet_GN2Flip_Continuous_quantile_NOSYS"}
+);
+LOG(INFO) << "Adding variable: Zll_jet1_pass_GN2Flip_PCBTWP85_NOSYS\n";
+mainNode = m_Calibrator->systematicDefine(
+  mainNode,
+  "Zll_jet1_pass_GN2Flip_PCBTWP85_NOSYS",
+  [](const std::vector<double>& q) -> char {
+    if (q.empty()) return 0;
+    return static_cast<int>(q[0]) == 3;
+  },
+  {"jet_GN2Flip_Continuous_quantile_NOSYS"}
+);
+LOG(INFO) << "Adding variable: Zll_jet1_pass_GN2Flip_PCBTWP77_NOSYS\n";
+mainNode = m_Calibrator->systematicDefine(
+  mainNode,
+  "Zll_jet1_pass_GN2Flip_PCBTWP77_NOSYS",
+  [](const std::vector<double>& q) -> char {
+    if (q.empty()) return 0;
+    return static_cast<int>(q[0]) == 4;
+  },
+  {"jet_GN2Flip_Continuous_quantile_NOSYS"}
+); 
+LOG(INFO) << "Adding variable: Zll_jet1_pass_GN2Flip_PCBTWP70_NOSYS\n";
+mainNode = m_Calibrator->systematicDefine(
+  mainNode,
+  "Zll_jet1_pass_GN2Flip_PCBTWP70_NOSYS",
+  [](const std::vector<double>& q) -> char {
+    if (q.empty()) return 0;
+    return static_cast<int>(q[0]) == 5;
+  },
+  {"jet_GN2Flip_Continuous_quantile_NOSYS"}
+);  
+LOG(INFO) << "Adding variable: Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS\n";
+mainNode = m_Calibrator->systematicDefine(
+  mainNode,
+  "Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS",
+  [](const std::vector<double>& q) -> char {
+    if (q.empty()) return 0;
+    return static_cast<int>(q[0]) == 6;
+  },
+  {"jet_GN2Flip_Continuous_quantile_NOSYS"}
+);                   
+
 
   LOG(INFO) << "Adding variable: jet_GN2v01_pb_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
@@ -883,7 +1056,7 @@ mainNode = m_Calibrator->systematicDefine(
   MultipleVariables::addVariableForNObjectsOrderedPt<float>(m_Calibrator,mainNode,"jet_pt_NOSYS","jets_ptOrderIndex_NOSYS",-1.f,1000.0f,4);
   MultipleVariables::addVariableForNObjectsOrderedPt<float>(m_Calibrator,mainNode,"jet_eta","jets_ptOrderIndex_NOSYS",-10.f,1.0f,4);
   MultipleVariables::addVariableForNObjectsOrderedPt<float>(m_Calibrator,mainNode,"jet_phi","jets_ptOrderIndex_NOSYS",4.f,1.0f,4);
-  MultipleVariables::addVariableForNObjectsOrderedPt<double>(m_Calibrator,mainNode,jetGN2Quantile,"jets_ptOrderIndex_NOSYS",-30.f,1.0f,4);
+  MultipleVariables::addVariableForNObjectsOrderedPt<double>(m_Calibrator,mainNode,jetGN2v01Quantile,"jets_ptOrderIndex_NOSYS",-30.f,1.0f,4);
   
   // MultipleVariables::addVariableForNObjectsOrderedPt<double>(m_Calibrator,mainNode,"jet_GN2v01_PCBT_100_select","jets_ptOrderIndex_NOSYS",-30.f,1.0f,4);
   // MultipleVariables::addVariableForNObjectsOrderedPt<double>(m_Calibrator,mainNode,"jet_GN2v01_PCBT_90_select","jets_ptOrderIndex_NOSYS",-30.f,1.0f,4);

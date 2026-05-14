@@ -32,7 +32,7 @@ class Region:
 # This dictionary contains the mapping between the name of the region and the variable used to indicate the number of b-tags.
 # Like: {'2bTWP65' : 'Muon_pass_2bT_WP65_NOSYS'}
 WPs = ['PCBTWP65','PCBTWP70','PCBTWP77','PCBTWP85','PCBTWP90','PCBTWP100']
-recoAlgos = ['KLF','HyPER']
+recoAlgos = ['HyPER']
 
 numberOfBTagsDictionary={} # For inclusive calibration
 for reco in recoAlgos:
@@ -92,6 +92,8 @@ for reco in recoAlgos:
 
 # Define a type for a list of regions
 ListOfRegions = list[Region]
+
+MUON_GN2_SPLIT_THRESHOLD = -2.0
 
 def splitByNumberOfBTags(regions : ListOfRegions, nBTagsDictionary : dict):
     resultRegions = []
@@ -204,6 +206,73 @@ def splitByTaggingAndFlavour(regions : ListOfRegions, tagDecisionDict : dict, fl
 
     return resultRegions
 
+def splitPassPCBTWP100ByGN2(regions : ListOfRegions, threshold : float):
+    resultRegions = []
+    w1_tokens = {"W1l", "W1c", "W1b"}
+    w2_tokens = {"W2l", "W2c", "W2b"}
+    eventLevelSplits = [
+        ("WMinGN2_low", f"probe_W_min_GN2_NOSYS < {threshold}"),
+        ("WMinGN2_high", f"probe_W_min_GN2_NOSYS >= {threshold}"),
+        ("WMaxGN2_low", f"probe_W_max_GN2_NOSYS < {threshold}"),
+        ("WMaxGN2_high", f"probe_W_max_GN2_NOSYS >= {threshold}"),
+        ("WMeanGN2_low", f"probe_W_mean_GN2_NOSYS < {threshold}"),
+        ("WMeanGN2_high", f"probe_W_mean_GN2_NOSYS >= {threshold}"),
+    ]
+    w1Splits = [
+        ("W1GN2_low", f"probe_W1_HyPER_GN2_NOSYS < {threshold}"),
+        ("W1GN2_high", f"probe_W1_HyPER_GN2_NOSYS >= {threshold}"),
+    ]
+    w2Splits = [
+        ("W2GN2_low", f"probe_W2_HyPER_GN2_NOSYS < {threshold}"),
+        ("W2GN2_high", f"probe_W2_HyPER_GN2_NOSYS >= {threshold}"),
+    ]
+
+    for region in regions:
+        if "passPCBTWP100" not in region.name:
+            continue
+        name_parts = region.name.rsplit("_", 1)
+        if len(name_parts) != 2:
+            continue
+        base_name, token = name_parts
+        if token not in w1_tokens and token not in w2_tokens:
+            continue
+
+        if token in w1_tokens:
+            for suffix, cut in w1Splits:
+                new_name = f"{base_name}_{suffix}_{token}"
+                new_selection = f"{region.selectionString} && {cut}"
+                resultRegions.append(Region(
+                    new_name,
+                    new_selection,
+                    histograms2D_anchor=region.histograms2D_anchor,
+                    histograms3D_anchor=region.histograms3D_anchor,
+                    variables_list=region.variables_list
+                ))
+        if token in w2_tokens:
+            for suffix, cut in w2Splits:
+                new_name = f"{base_name}_{suffix}_{token}"
+                new_selection = f"{region.selectionString} && {cut}"
+                resultRegions.append(Region(
+                    new_name,
+                    new_selection,
+                    histograms2D_anchor=region.histograms2D_anchor,
+                    histograms3D_anchor=region.histograms3D_anchor,
+                    variables_list=region.variables_list
+                ))
+
+        for suffix, cut in eventLevelSplits:
+            new_name = f"{base_name}_{suffix}_{token}"
+            new_selection = f"{region.selectionString} && {cut}"
+            resultRegions.append(Region(
+                new_name,
+                new_selection,
+                histograms2D_anchor=region.histograms2D_anchor,
+                histograms3D_anchor=region.histograms3D_anchor,
+                variables_list=region.variables_list
+            ))
+
+    return resultRegions
+
 if __name__ == '__main__':
 
     baseRegionList = []
@@ -213,12 +282,10 @@ if __name__ == '__main__':
         # Create the base region
         baseSelectionName = f'Muon_basic_final_{reco}_B'
         baseSelection = f'Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Muon_pass_bleptag85_{reco}_NOSYS && Muon_pass_bhadtag77_{reco}_NOSYS'
-        if reco == 'KLF':
-            baseSelection += ' && Common_pass_klf_NOSYS'
-        elif reco == 'HyPER':
+        if reco == 'HyPER':
             baseSelection += ' && Common_pass_hyper_NOSYS'
-        TwoDHistogramAnchor = ''
-        ThreeDHistogramAnchor = f'*3d_variables_{reco}'
+        TwoDHistogramAnchor = f'*Muon_basic_final_{reco}_B_histograms_2d'
+        ThreeDHistogramAnchor = ''
         OneDHistogramAnchor = [f'*fit_variables_LC_{reco}']
 
         baseRegion = Region(baseSelectionName,baseSelection,histograms2D_anchor=TwoDHistogramAnchor,histograms3D_anchor=ThreeDHistogramAnchor,variables_list=OneDHistogramAnchor)
@@ -247,6 +314,9 @@ if __name__ == '__main__':
 
     # Append the efficiency regions to the output regions
     outputRegions = outputEffRegions + outputRegionsByNtags + outputRegionsByPCBTCombinations + outputRegions + outputRegionsPCBT
+
+    # Add passPCBTWP100 GN2 split regions for W1/W2 pass selections
+    outputRegions += splitPassPCBTWP100ByGN2(outputEffRegions, MUON_GN2_SPLIT_THRESHOLD)
 
     # Open a file in write mode
     with open('LightCharmEnhancedRegions.yml', 'w') as file:

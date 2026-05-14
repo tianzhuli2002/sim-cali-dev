@@ -103,6 +103,11 @@ void produceMSVRatioPlots(const std::string& inputFile1,
                         bool loopOverRegions = false); // Optional: auto-generated if empty
 
     void produceSVMassPerFlavourSuperPlot(const std::string& inputFileName);
+    void producePerFlavourPlots(const std::string& inputFileName, const std::string& regionName, 
+                                const std::string& variableName, const std::string& xAxisTitle, 
+                                const std::string& outputName, int rebinFactor, 
+                                double ratioYMin, double ratioYMax, 
+                                const std::vector<double>& customBins);
 
     private:
     std::string m_inputFilesPath;

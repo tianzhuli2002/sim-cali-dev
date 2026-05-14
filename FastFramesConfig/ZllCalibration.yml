@@ -1,8 +1,8 @@
 general:
   debug_level: INFO
-  input_filelist_path: "/data/leet/FFTutorial/metadata_calibration_mc23ad/filelist_valid_mc23ad.txt" #"/data/leet/FFTutorial/metadata_cali_28_1/filelist_run3.txt"  #"../metadata_calibration_mc23ad/filelist_valid_mc23ad.txt" "/data/leet/FFTutorial/metadata_cali_28_1/filelist_run3.txt" #"../metadata_calibration_mc23ad/filelist_valid_mc23ad.txt" #"/data/leet/FFTutorial/Zll_run2_samples/filelist_valid.txt" #
-  input_sumweights_path: "/data/leet/FFTutorial/metadata_calibration_mc23ad/sumofweights_run3.txt" #"/data/leet/FFTutorial/metadata_calibration_mc23ad/filelist_mc23ad.txt" #"/data/leet/FFTutorial/metadata_cali_28_1/sumofweights_run3.txt" #"../metadata_calibration_mc23ad/sum_of_weights_mc23ad.txt" #"/data/leet/FFTutorial/Zll_run2_samples/sum_of_weights.txt" #"../metadata_calibration_mc23ad/sum_of_weights_mc23ad.txt"
-  output_path_histograms: "/data/leet/FFTutorial/output_histograms_calibration_29_1_Zjets" #"../output_histograms_calibration_20_1_1jet"
+  input_filelist_path: "/home/leet/FF/metadata_calibration_11_3/filelist_run3.txt" #"/data/leet/FFTutorial/metadata_cali_28_1/filelist_run3.txt"  #"../metadata_calibration_mc23ad/filelist_valid_mc23ad.txt" "/data/leet/FFTutorial/metadata_cali_28_1/filelist_run3.txt" #"../metadata_calibration_mc23ad/filelist_valid_mc23ad.txt" #"/data/leet/FFTutorial/Zll_run2_samples/filelist_valid.txt" #
+  input_sumweights_path: "/home/leet/FF/metadata_calibration_11_3/sum_of_weights.txt" #"/data/leet/FFTutorial/metadata_calibration_mc23ad/filelist_mc23ad.txt" #"/data/leet/FFTutorial/metadata_cali_28_1/sumofweights_run3.txt" #"../metadata_calibration_mc23ad/sum_of_weights_mc23ad.txt" #"/data/leet/FFTutorial/Zll_run2_samples/sum_of_weights.txt" #"../metadata_calibration_mc23ad/sum_of_weights_mc23ad.txt"
+  output_path_histograms: "/data/leet/FFTutorial/output_histograms_calibration_9_4" #"../output_histograms_calibration_20_1_1jet"
   output_path_ntuples: "/data/leet/FFTutorial/output_ntuples_calibration"
   default_sumweights: "NOSYS"
   default_event_weights: "weight_mc_NOSYS * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS
@@ -979,12 +979,314 @@ regions:
     variables:
       - *fit_variables_Zll
     histograms_2d: *fit_2d_variables
-  # - name: Zll_basic_final
-  #   selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
-  #     && nJets_good_NOSYS >= 1 
-  #   variables:
-  #     - *fit_variables_Zll
-  #   histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP65
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP65
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP70
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP70_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP70
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP70_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP77
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP77_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP77
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP77_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP85
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP85_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP85
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP85_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP90
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP90_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP90
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP90_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP100
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP100
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP65_b
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP65_c
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP65_l
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP65_b
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP65_c
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP65_l
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP70_b
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP70_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP70_c
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP70_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP70_l
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP70_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP70_b
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP70_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP70_c
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP70_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP70_l
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP70_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP77_b
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP77_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP77_c
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP77_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP77_l
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP77_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP77_b
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP77_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP77_c
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP77_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP77_l
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP77_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP85_b
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP85_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP85_c
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP85_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP85_l
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP85_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP85_b
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP85_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP85_c
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP85_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP85_l
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP85_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP90_b
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP90_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP90_c
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP90_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP90_l
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP90_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP90_b
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP90_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP90_c
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP90_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP90_l
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP90_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP100_b
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP100_c
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_passPCBTWP100_l
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP100_b
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP100_c
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_failPCBTWP100_l
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_b
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_c
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_GN2Flip_l
+    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50) && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+
+
 
 
 ntuples:
@@ -1094,728 +1396,1786 @@ samples:
     simulation_type: "data"
     exclude_variables: *mcOnlyVariables
     exclude_regions: *mcOnlyRegions
-  # Z+jets: use Sherpa maxHTpTV2 samples (B/C/CVeto filters live in 700786/700787/700788 etc).
-  # Avoid mixing these with the MGPy8 HT-sliced samples (55848x/55849x), otherwise the CVetoBVeto phase-space is double-counted.
-  - name: Zee_3_jets_2022
-    dsids: [700788]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: &no_beamspot_weight "weight_mc_NOSYS * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS * weight_leptonSF_tight_NOSYS * globalTriggerEffSF_NOSYS"
-    #"weight_mc_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS * weight_jvt_effSF_NOSYS" 
-    #"weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS"
-  - name: Zee_3_jets_2023
-    dsids: [700788]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-  - name: Zmumu_3_jets_2022
-    dsids: [700791]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: Zmumu_3_jets_2023
-    dsids: [700791]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-
-  # - name: "Zee_3_jets_2022"
-  #   dsids: [700788]
-  #   campaigns: ["mc23a"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "Zee_3_jets_2023"
-  #   dsids: [700788]
-  #   campaigns: ["mc23d"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-
-  #   - name: "Zmumu_3_jets_2022"
-  #   dsids: [700791]
-  #   campaigns: ["mc23a"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "Zmumu_3_jets_2023"
-  #   dsids: [700791]
-  #   campaigns: ["mc23d"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # ttbar
-  - name: "ttbar_singlelep_2023" # For run3 ttbar is split into 3 samples: ttbar-> single lep + jets, ttbar_other-> all_had, ttbar_dilep-> ttbar_dilep. All should be used for ttbar.
-    dsids: [601229]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim" # mc is full sim
-    event_weights: *no_beamspot_weight #&no_beamspot_weight "weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS"
-  - name: "ttbar_singlelep_2022" # For run3 ttbar is split into 3 samples: ttbar-> single lep + jets, ttbar_other-> all_had, ttbar_dilep-> ttbar_dilep. All should be used for ttbar.
-    dsids: [601229]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim" # mc is full sim
-    event_weights: *no_beamspot_weight
-  # - name: "ttbar_nonallhad_2018"
-  #   dsids: [410470]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  # - name: "ttbar_nonallhad_2017"
-  #   dsids: [410470]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "ttbar_nonallhad_2016"
-  #   dsids: [410470]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "ttbar_allhad_2023"
-  #   dsids: [601237]
-  #   campaigns: ["mc23d"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "ttbar_allhad_2022"
-  #   dsids: [601237]
-  #   campaigns: ["mc23a"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "ttbar_allhad_2018"
-  #   dsids: [410471]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  # - name: "ttbar_allhad_2017"
-  #   dsids: [410471]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "ttbar_allhad_2016"
-  #   dsids: [410471]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  - name: "ttbar_dilep_2023"
-    dsids: [601230]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "ttbar_dilep_2022"
-    dsids: [601230]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "ttbar_dilep_filtered_2018"
-  #   dsids: [410472]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  # - name: "ttbar_dilep_filtered_2017"
-  #   dsids: [410472]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "ttbar_dilep_filtered_2016"
-  #   dsids: [410472]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "ttbar_cb_2023"
-  #   dsids: [601412,601413]
-  #   campaigns: ["mc23d"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "ttbar_cb_2022"
-  #   dsids: [601412,601413]
-  #   campaigns: ["mc23a"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "ttbar_cb_2018"
-  #   dsids: [600642,600643]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  # - name: "ttbar_cb_2017"
-  #   dsids: [600642,600643]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "ttbar_cb_2016"
-  #   dsids: [600642,600643]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # # ttbar - herwig
-  # - name: "ttbar_singlelep_herwig_2023"
-  #   dsids: [601414]
-  #   campaigns: ["mc23d"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "ttbar_dilep_herwig_2023"
-  #   dsids: [601415]
-  #   campaigns: ["mc23d"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "ttbar_singlelep_herwig_2022"
-  #   dsids: [601414]
-  #   campaigns: ["mc23a"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "ttbar_dilep_herwig_2022"
-  #   dsids: [601415]
-  #   campaigns: ["mc23a"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "ttbar_singlelep_herwig_2018"
-  #   dsids: [411233]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fastsim"
-  # - name: "ttbar_dilep_herwig_2018"
-  #   dsids: [411234]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fastsim"
-  # - name: "ttbar_allhad_herwig_2018"
-  #   dsids: [411316]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fastsim"
-  # - name: "ttbar_singlelep_herwig_2017"
-  #   dsids: [411233]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fastsim"
-  # - name: "ttbar_dilep_herwig_2017"
-  #   dsids: [411234]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fastsim"
-  # - name: "ttbar_allhad_herwig_2017"
-  #   dsids: [411316]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fastsim"
-  # - name: "ttbar_singlelep_herwig_2016"
-  #   dsids: [411233]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fastsim"
-  # - name: "ttbar_dilep_herwig_2016"
-  #   dsids: [411234]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fastsim"
-  # - name: "ttbar_allhad_herwig_2016"
-  #   dsids: [411316]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fastsim"  
-  # # single top
-  - name: "single_top_1_2023"
-    dsids: [601352,601355]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "single_top_1_2022"
-    dsids: [601352,601355]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "single_top_1_2018"
-  #   dsids: [601352,601355]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  # - name: "single_top_1_2017"
-  #   dsids: [601352,601355]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "single_top_1_2016"
-  #   dsids: [601352,601355]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  - name: "single_top_2_2023"
-    dsids: [601348,601349]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "single_top_2_2022"
-    dsids: [601348,601349]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "single_top_2_2018"
-  #   dsids: [410644,410645]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  # - name: "single_top_2_2017"
-  #   dsids: [410644,410645]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "single_top_2_2016"
-  #   dsids: [410644,410645]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  - name: "single_top_3_2023"
-    dsids: [601350,601351]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "single_top_3_2022"
-    dsids: [601350,601351]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "single_top_3_2018"
-  #   dsids: [410658,410659]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  # - name: "single_top_3_2017"
-  #   dsids: [410658,410659]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "single_top_3_2016"
-  #   dsids: [410658,410659]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # # W->enu + jets
-  # - name: "Wenu_1_jets_2016"
-  #   dsids: [700338]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "Wenu_1_jets_2017"
-  #   dsids: [700338]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "Wenu_1_jets_2018"
-  #   dsids: [700338]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  - name: "Wenu_1_jets_2022"
-    dsids: [700777]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Wenu_1_jets_2023"
-    dsids: [700777]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Wenu_2_jets_2016"
-  #   dsids: [700339]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "Wenu_2_jets_2017"
-  #   dsids: [700339]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "Wenu_2_jets_2018"
-  #   dsids: [700339]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  - name: "Wenu_2_jets_2022"
-    dsids: [700778]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Wenu_2_jets_2023"
-    dsids: [700778]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Wenu_3_jets_2016"
-  #   dsids: [700340]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "Wenu_3_jets_2017"
-  #   dsids: [700340]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "Wenu_3_jets_2018"
-  #   dsids: [700340]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  - name: "Wenu_3_jets_2022"
-    dsids: [700779]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Wenu_3_jets_2023"
-    dsids: [700779]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # # W->munu + jets
-  # - name: "Wmunu_1_jets_2016"
-  #   dsids: [700341]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "Wmunu_1_jets_2017"
-  #   dsids: [700341]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "Wmunu_1_jets_2018"
-  #   dsids: [700341]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  - name: "Wmunu_1_jets_2022"
-    dsids: [700780]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Wmunu_1_jets_2023"
-    dsids: [700780]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Wmunu_2_jets_2016"
-  #   dsids: [700342]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "Wmunu_2_jets_2017"
-  #   dsids: [700342]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "Wmunu_2_jets_2018"
-  #   dsids: [700342]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  - name: "Wmunu_2_jets_2022"
-    dsids: [700781]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Wmunu_2_jets_2023"
-    dsids: [700781]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Wmunu_3_jets_2016"
-  #   dsids: [700343]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "Wmunu_3_jets_2017"
-  #   dsids: [700343]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "Wmunu_3_jets_2018"
-  #   dsids: [700343]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  - name: "Wmunu_3_jets_2022"
-    dsids: [700782]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Wmunu_3_jets_2023"
-    dsids: [700782]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # # W->taunu + jets
-  # - name: "Wtaunu_jets_2016"
-  #   dsids: [700344,700345,700346,700347,700348,700349]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "Wtaunu_jets_2017"
-  #   dsids: [700344,700345,700346,700347,700348,700349]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "Wtaunu_jets_2018"
-  #   dsids: [700344,700345,700346,700347,700348,700349]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  - name: "Wtaunu_jets_2022"
-    dsids: [700783,700784,700785]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Wtaunu_jets_2023"
-    dsids: [700783,700784,700785]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # Z->ee + jets
-  # - name: "Zee_1_jets_2016"
-  #   dsids: [700320]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "Zee_1_jets_2017"
-  #   dsids: [700320]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "Zee_1_jets_2018"
-  #   dsids: [700320]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  - name: "Zee_1_jets_2022"
-    dsids: [700786]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Zee_1_jets_2023"
-    dsids: [700786]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Zee_2_jets_2016"
-  #   dsids: [700321]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "Zee_2_jets_2017"
-  #   dsids: [700321]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "Zee_2_jets_2018"
-  #   dsids: [700321]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  - name: "Zee_2_jets_2022"
-    dsids: [700787]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight #&no_beamspot_weight "weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS" #*no_beamspot_weight
-  - name: "Zee_2_jets_2023"
-    dsids: [700787]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Zee_3_jets_2016"
-  #   dsids: [700322]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "Zee_3_jets_2017"
-  #   dsids: [700322]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "Zee_3_jets_2018"
-  #   dsids: [700322]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  # - name: "Zee_3_jets_2022"
-  #   dsids: [700788]
-  #   campaigns: ["mc23a"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "Zee_3_jets_2023"
-  #   dsids: [700788]
-  #   campaigns: ["mc23d"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # Z->mumu + jets
-  # - name: "Zmumu_1_jets_2016"
-  #   dsids: [700323]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "Zmumu_1_jets_2017"
-  #   dsids: [700323]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "Zmumu_1_jets_2018"
-  #   dsids: [700323]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  - name: "Zmumu_1_jets_2022"
-    dsids: [700789]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Zmumu_1_jets_2023"
-    dsids: [700789]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Zmumu_2_jets_2016"
-  #   dsids: [700324]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "Zmumu_2_jets_2017"
-  #   dsids: [700324]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "Zmumu_2_jets_2018"
-  #   dsids: [700324]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  - name: "Zmumu_2_jets_2022"
-    dsids: [700790]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Zmumu_2_jets_2023"
-    dsids: [700790]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Zmumu_3_jets_2016"
-  #   dsids: [700325]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "Zmumu_3_jets_2017"
-  #   dsids: [700325]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "Zmumu_3_jets_2018"
-  #   dsids: [700325]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  # - name: "Zmumu_3_jets_2022"
-  #   dsids: [700791]
-  #   campaigns: ["mc23a"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "Zmumu_3_jets_2023"
-  #   dsids: [700791]
-  #   campaigns: ["mc23d"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # Z->tautau + jets
-  # - name: "Ztautau_1_jets_2016"
-  #   dsids: [700792]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "Ztautau_1_jets_2017"
-  #   dsids: [700792]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "Ztautau_1_jets_2018"
-  #   dsids: [700792]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  - name: "Ztautau_1_jets_2022"
-    dsids: [700792]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Ztautau_1_jets_2023"
-    dsids: [700792]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Ztautau_2_jets_2016"
-  #   dsids: [700793]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "Ztautau_2_jets_2017"
-  #   dsids: [700793]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "Ztautau_2_jets_2018"
-  #   dsids: [700793]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  - name: "Ztautau_2_jets_2022"
-    dsids: [700793]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Ztautau_2_jets_2023"
-    dsids: [700793]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Ztautau_3_jets_2016"
-  #   dsids: [700794]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "Ztautau_3_jets_2017"
-  #   dsids: [700794]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "Ztautau_3_jets_2018"
-  #   dsids: [700794]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  - name: "Ztautau_3_jets_2022"
-    dsids: [700794]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Ztautau_3_jets_2023"
-    dsids: [700794]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # Z nunu
-  # - name: "Z_nunu_2023"
-  #   dsids: [700795,700796,700797]
-  #   campaigns: ["mc23d"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "Z_nunu_2022"
-  #   dsids: [700795,700796,700797]
-  #   campaigns: ["mc23a"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "Z_nunu_2018"
-  #   dsids: [700335,700336,700337]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  # - name: "Z_nunu_2017"
-  #   dsids: [700335,700336,700337]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "Z_nunu_2016"
-  #   dsids: [700335,700336,700337]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # # Diboson all lepton
-  # - name: "diboson_lep_2016"
-  #   dsids: [701055,701040,701060,701045]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "diboson_lep_2017"
-  #   dsids: [701055,701040,701060,701045]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "diboson_lep_2018"
-  #   dsids: [701055,701040,701060,701045]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  - name: "diboson_lep_2022"
-    dsids: [701045,701050,701055,701060,701065] #701040,
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "diboson_lep_2023"
-    dsids: [701045,701050,701055,701060,701065] #701040,
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # # Diboson semi leptonic W
-  # - name: "diboson_hadW_2016"
-  #   dsids: [701125,701115,701105]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "diboson_hadW_2017"
-  #   dsids: [701125,701115,701105]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "diboson_hadW_2018"
-  #   dsids: [701125,701115,701105]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  - name: "diboson_hadW_2022"
-    dsids: [701105,701110,701125]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "diboson_hadW_2023"
-    dsids: [701105,701110,701125]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # # Diboson semi leptonic Z
-  # - name: "diboson_hadZ_2016"
-  #   dsids: [701085,701090,701120]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "diboson_hadZ_2017"
-  #   dsids: [701085,701090,701120]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "diboson_hadZ_2018"
-  #   dsids: [701085,701090,701120]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  - name: "diboson_hadZ_2022"
-    dsids: [701085,701090,701095,701100,701115,701120]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "diboson_hadZ_2023"
-    dsids: [701085,701090,701095,701100,701115,701120]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # # Diboson EWK ?
-  # - name: "diboson_EWK_2022"
-  #   dsids: [701000,701005,701010,701015,701020,701025,701030,701035]
-  #   campaigns: ["mc23a"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "diboson_EWK_2023"
-  #   dsids: [701000,701005,701010,701015,701020,701025,701030,701035]
-  #   campaigns: ["mc23d"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-
-  # # mc test
-  # - name: "mc_test"
-  #   dsids: [410658]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
+  - name: "data_2024"
+    dsids: [0]
+    campaigns: ["2024"]
+    simulation_type: "data"
+    exclude_variables: *mcOnlyVariables
+    exclude_regions: *mcOnlyRegions
+  - name: ZjetsCalib.558509.PeriodA
+    dsids:
+    - 558509
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558509.PeriodD
+    dsids:
+    - 558509
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558508.PeriodA
+    dsids:
+    - 558508
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558508.PeriodD
+    dsids:
+    - 558508
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558507.PeriodA
+    dsids:
+    - 558507
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558507.PeriodD
+    dsids:
+    - 558507
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558506.PeriodA
+    dsids:
+    - 558506
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558506.PeriodD
+    dsids:
+    - 558506
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558505.PeriodA
+    dsids:
+    - 558505
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558505.PeriodD
+    dsids:
+    - 558505
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558504.PeriodA
+    dsids:
+    - 558504
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558504.PeriodD
+    dsids:
+    - 558504
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558503.PeriodA
+    dsids:
+    - 558503
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558503.PeriodD
+    dsids:
+    - 558503
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558502.PeriodA
+    dsids:
+    - 558502
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558502.PeriodD
+    dsids:
+    - 558502
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558501.PeriodA
+    dsids:
+    - 558501
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558501.PeriodD
+    dsids:
+    - 558501
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558500.PeriodA
+    dsids:
+    - 558500
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558500.PeriodD
+    dsids:
+    - 558500
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558499.PeriodA
+    dsids:
+    - 558499
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558499.PeriodD
+    dsids:
+    - 558499
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558498.PeriodA
+    dsids:
+    - 558498
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558498.PeriodD
+    dsids:
+    - 558498
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558497.PeriodA
+    dsids:
+    - 558497
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558497.PeriodD
+    dsids:
+    - 558497
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558496.PeriodA
+    dsids:
+    - 558496
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558496.PeriodD
+    dsids:
+    - 558496
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558494.PeriodA
+    dsids:
+    - 558494
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558494.PeriodD
+    dsids:
+    - 558494
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558493.PeriodA
+    dsids:
+    - 558493
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558493.PeriodD
+    dsids:
+    - 558493
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558492.PeriodA
+    dsids:
+    - 558492
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558492.PeriodD
+    dsids:
+    - 558492
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558491.PeriodA
+    dsids:
+    - 558491
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558491.PeriodD
+    dsids:
+    - 558491
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558490.PeriodA
+    dsids:
+    - 558490
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558490.PeriodD
+    dsids:
+    - 558490
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558489.PeriodA
+    dsids:
+    - 558489
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558489.PeriodD
+    dsids:
+    - 558489
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558488.PeriodA
+    dsids:
+    - 558488
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558488.PeriodD
+    dsids:
+    - 558488
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558487.PeriodA
+    dsids:
+    - 558487
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558487.PeriodD
+    dsids:
+    - 558487
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558486.PeriodA
+    dsids:
+    - 558486
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558486.PeriodD
+    dsids:
+    - 558486
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558485.PeriodA
+    dsids:
+    - 558485
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558485.PeriodD
+    dsids:
+    - 558485
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558484.PeriodA
+    dsids:
+    - 558484
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558484.PeriodD
+    dsids:
+    - 558484
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558483.PeriodA
+    dsids:
+    - 558483
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558483.PeriodD
+    dsids:
+    - 558483
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558482.PeriodA
+    dsids:
+    - 558482
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558482.PeriodD
+    dsids:
+    - 558482
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558481.PeriodA
+    dsids:
+    - 558481
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558481.PeriodD
+    dsids:
+    - 558481
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558480.PeriodA
+    dsids:
+    - 558480
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558480.PeriodD
+    dsids:
+    - 558480
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700797.PeriodA
+    dsids:
+    - 700797
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700797.PeriodD
+    dsids:
+    - 700797
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700796.PeriodA
+    dsids:
+    - 700796
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700796.PeriodD
+    dsids:
+    - 700796
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700795.PeriodA
+    dsids:
+    - 700795
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700795.PeriodD
+    dsids:
+    - 700795
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700794.PeriodA
+    dsids:
+    - 700794
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700794.PeriodD
+    dsids:
+    - 700794
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700793.PeriodA
+    dsids:
+    - 700793
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700793.PeriodD
+    dsids:
+    - 700793
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700792.PeriodA
+    dsids:
+    - 700792
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700792.PeriodD
+    dsids:
+    - 700792
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700791.PeriodA
+    dsids:
+    - 700791
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700791.PeriodD
+    dsids:
+    - 700791
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700790.PeriodA
+    dsids:
+    - 700790
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700790.PeriodD
+    dsids:
+    - 700790
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700789.PeriodA
+    dsids:
+    - 700789
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700789.PeriodD
+    dsids:
+    - 700789
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700788.PeriodA
+    dsids:
+    - 700788
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700788.PeriodD
+    dsids:
+    - 700788
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700787.PeriodA
+    dsids:
+    - 700787
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700787.PeriodD
+    dsids:
+    - 700787
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700786.PeriodA
+    dsids:
+    - 700786
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700786.PeriodD
+    dsids:
+    - 700786
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700785.PeriodA
+    dsids:
+    - 700785
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700785.PeriodD
+    dsids:
+    - 700785
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700784.PeriodA
+    dsids:
+    - 700784
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700784.PeriodD
+    dsids:
+    - 700784
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700783.PeriodA
+    dsids:
+    - 700783
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700783.PeriodD
+    dsids:
+    - 700783
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700782.PeriodA
+    dsids:
+    - 700782
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700782.PeriodD
+    dsids:
+    - 700782
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700781.PeriodA
+    dsids:
+    - 700781
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700781.PeriodD
+    dsids:
+    - 700781
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700780.PeriodA
+    dsids:
+    - 700780
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700780.PeriodD
+    dsids:
+    - 700780
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700779.PeriodA
+    dsids:
+    - 700779
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700779.PeriodD
+    dsids:
+    - 700779
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700778.PeriodA
+    dsids:
+    - 700778
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700778.PeriodD
+    dsids:
+    - 700778
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700777.PeriodA
+    dsids:
+    - 700777
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700777.PeriodD
+    dsids:
+    - 700777
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701125.PeriodA
+    dsids:
+    - 701125
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701125.PeriodD
+    dsids:
+    - 701125
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701120.PeriodA
+    dsids:
+    - 701120
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701120.PeriodD
+    dsids:
+    - 701120
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701115.PeriodA
+    dsids:
+    - 701115
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701115.PeriodD
+    dsids:
+    - 701115
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701110.PeriodA
+    dsids:
+    - 701110
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701110.PeriodD
+    dsids:
+    - 701110
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701105.PeriodA
+    dsids:
+    - 701105
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701105.PeriodD
+    dsids:
+    - 701105
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701100.PeriodA
+    dsids:
+    - 701100
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701100.PeriodD
+    dsids:
+    - 701100
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701095.PeriodA
+    dsids:
+    - 701095
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701095.PeriodD
+    dsids:
+    - 701095
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701090.PeriodA
+    dsids:
+    - 701090
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701090.PeriodD
+    dsids:
+    - 701090
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701085.PeriodA
+    dsids:
+    - 701085
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701085.PeriodD
+    dsids:
+    - 701085
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701065.PeriodA
+    dsids:
+    - 701065
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701065.PeriodD
+    dsids:
+    - 701065
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701060.PeriodA
+    dsids:
+    - 701060
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701060.PeriodD
+    dsids:
+    - 701060
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701055.PeriodA
+    dsids:
+    - 701055
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701055.PeriodD
+    dsids:
+    - 701055
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701050.PeriodA
+    dsids:
+    - 701050
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701050.PeriodD
+    dsids:
+    - 701050
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701045.PeriodA
+    dsids:
+    - 701045
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701045.PeriodD
+    dsids:
+    - 701045
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701040.PeriodA
+    dsids:
+    - 701040
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701040.PeriodD
+    dsids:
+    - 701040
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601355.PeriodA
+    dsids:
+    - 601355
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601355.PeriodD
+    dsids:
+    - 601355
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601352.PeriodA
+    dsids:
+    - 601352
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601352.PeriodD
+    dsids:
+    - 601352
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601351.PeriodA
+    dsids:
+    - 601351
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601351.PeriodD
+    dsids:
+    - 601351
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601350.PeriodA
+    dsids:
+    - 601350
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601350.PeriodD
+    dsids:
+    - 601350
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601349.PeriodA
+    dsids:
+    - 601349
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601349.PeriodD
+    dsids:
+    - 601349
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601348.PeriodA
+    dsids:
+    - 601348
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601348.PeriodD
+    dsids:
+    - 601348
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601230.PeriodA
+    dsids:
+    - 601230
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601230.PeriodD
+    dsids:
+    - 601230
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601229.PeriodA
+    dsids:
+    - 601229
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601229.PeriodD
+    dsids:
+    - 601229
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558495.PeriodA
+    dsids:
+    - 558495
+    campaigns:
+    - mc23a
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558495.PeriodD
+    dsids:
+    - 558495
+    campaigns:
+    - mc23d
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  #mc23e samples
+  - name: ZjetsCalib.558509.PeriodE
+    dsids:
+    - 558509
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558508.PeriodE
+    dsids:
+    - 558508
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558507.PeriodE
+    dsids:
+    - 558507
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558506.PeriodE
+    dsids:
+    - 558506
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558505.PeriodE
+    dsids:
+    - 558505
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558504.PeriodE
+    dsids:
+    - 558504
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558503.PeriodE
+    dsids:
+    - 558503
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558502.PeriodE
+    dsids:
+    - 558502
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558501.PeriodE
+    dsids:
+    - 558501
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558500.PeriodE
+    dsids:
+    - 558500
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558499.PeriodE
+    dsids:
+    - 558499
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558498.PeriodE
+    dsids:
+    - 558498
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558497.PeriodE
+    dsids:
+    - 558497
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558496.PeriodE
+    dsids:
+    - 558496
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558494.PeriodE
+    dsids:
+    - 558494
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558493.PeriodE
+    dsids:
+    - 558493
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558492.PeriodE
+    dsids:
+    - 558492
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558491.PeriodE
+    dsids:
+    - 558491
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558490.PeriodE
+    dsids:
+    - 558490
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558489.PeriodE
+    dsids:
+    - 558489
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558488.PeriodE
+    dsids:
+    - 558488
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558487.PeriodE
+    dsids:
+    - 558487
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558486.PeriodE
+    dsids:
+    - 558486
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558485.PeriodE
+    dsids:
+    - 558485
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558484.PeriodE
+    dsids:
+    - 558484
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558483.PeriodE
+    dsids:
+    - 558483
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558482.PeriodE
+    dsids:
+    - 558482
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558481.PeriodE
+    dsids:
+    - 558481
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558480.PeriodE
+    dsids:
+    - 558480
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700797.PeriodE
+    dsids:
+    - 700797
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700796.PeriodE
+    dsids:
+    - 700796
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700795.PeriodE
+    dsids:
+    - 700795
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700794.PeriodE
+    dsids:
+    - 700794
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700793.PeriodE
+    dsids:
+    - 700793
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700792.PeriodE
+    dsids:
+    - 700792
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700791.PeriodE
+    dsids:
+    - 700791
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700790.PeriodE
+    dsids:
+    - 700790
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700789.PeriodE
+    dsids:
+    - 700789
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700788.PeriodE
+    dsids:
+    - 700788
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700787.PeriodE
+    dsids:
+    - 700787
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700786.PeriodE
+    dsids:
+    - 700786
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700785.PeriodE
+    dsids:
+    - 700785
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700784.PeriodE
+    dsids:
+    - 700784
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700783.PeriodE
+    dsids:
+    - 700783
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700782.PeriodE
+    dsids:
+    - 700782
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700781.PeriodE
+    dsids:
+    - 700781
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700780.PeriodE
+    dsids:
+    - 700780
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700779.PeriodE
+    dsids:
+    - 700779
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700778.PeriodE
+    dsids:
+    - 700778
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.700777.PeriodE
+    dsids:
+    - 700777
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701125.PeriodE
+    dsids:
+    - 701125
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701120.PeriodE
+    dsids:
+    - 701120
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701115.PeriodE
+    dsids:
+    - 701115
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701110.PeriodE
+    dsids:
+    - 701110
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701105.PeriodE
+    dsids:
+    - 701105
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701100.PeriodE
+    dsids:
+    - 701100
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701095.PeriodE
+    dsids:
+    - 701095
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701090.PeriodE
+    dsids:
+    - 701090
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701085.PeriodE
+    dsids:
+    - 701085
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701065.PeriodE
+    dsids:
+    - 701065
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701060.PeriodE
+    dsids:
+    - 701060
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701055.PeriodE
+    dsids:
+    - 701055
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701050.PeriodE
+    dsids:
+    - 701050
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701045.PeriodE
+    dsids:
+    - 701045
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.701040.PeriodE
+    dsids:
+    - 701040
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601355.PeriodE
+    dsids:
+    - 601355
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601352.PeriodE
+    dsids:
+    - 601352
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601351.PeriodE
+    dsids:
+    - 601351
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601350.PeriodE
+    dsids:
+    - 601350
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601349.PeriodE
+    dsids:
+    - 601349
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601348.PeriodE
+    dsids:
+    - 601348
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601230.PeriodE
+    dsids:
+    - 601230
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.601229.PeriodE
+    dsids:
+    - 601229
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
+  - name: ZjetsCalib.558495.PeriodE
+    dsids:
+    - 558495
+    campaigns:
+    - mc23e
+    simulation_type: fullsim
+    selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
+      !=-1) && (ZPt_NOSYS>50)
