@@ -1,6 +1,4 @@
 #!/bin/bash
-set -euo pipefail
-
 CONFIG="${1:?Usage: $0 /path/to/config.config}"
 
 echo "Host: $(hostname)"
