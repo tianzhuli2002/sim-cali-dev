@@ -10,10 +10,10 @@
 #include <vector>
 
 int RunPerFlavourHyPERB(){
-    std::string resultsDirectory = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_30_4";
+    std::string resultsDirectory = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_28_4";
     Postprocess process{resultsDirectory};
 
-    const std::string input = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_30_4/ttbar_singlelep_2023.root";
+    const std::string input = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_28_4/ttbar_singlelep_2023.root";
     const std::string electronPrefix = "Electron_basic_final_HyPER_B";
     const std::string muonPrefix = "Muon_basic_final_HyPER_B";
 
@@ -136,6 +136,34 @@ int RunPerFlavourHyPERB(){
             "HyPERB_class_score",
             25, 0.0, 1.0,
             0.0, 5.0
+        },
+        {
+            "probe_HyPER_score",
+            "Probe HyPER class score",
+            "HyPERB_probe_HyPER_score",
+            25, 0.0, 1.0,
+            0.0, 5.0
+        },
+        {
+            "probe_HyPER_m_lb",
+            "m_{lb} [GeV]",
+            "HyPERB_probe_m_lb",
+            25, 0.0, 500.0,
+            0.0, 5.0
+        },
+        {
+            "probe_HyPER_GN2",
+            "Probe GN2 quantile",
+            "HyPERB_probe_GN2",
+            7, 0.0, 7.0,
+            0.0, 5.0
+        },
+        {
+            "probe_HyPER_eta",
+            "#eta(probe)",
+            "HyPERB_probe_eta_new",
+            30, -3.0, 3.0,
+            0.0, 5.0
         }
     };
 
@@ -231,6 +259,104 @@ int RunPerFlavourHyPERB(){
             "HyPERB_class_score",
             25, 0.0, 1.0,
             0.0, 5.0
+        },
+        {
+            "probe_W1_HyPER_score",
+            "W1 probe HyPER class score",
+            "HyPERB_W1_HyPER_score",
+            25, 0.0, 1.0,
+            0.0, 5.0
+        },
+        {
+            "probe_W1_HyPER_mlj",
+            "m_{lj}(W1) [GeV]",
+            "HyPERB_W1_mlj",
+            25, 0.0, 500.0,
+            0.0, 5.0
+        },
+        {
+            "probe_W1_HyPER_GN2",
+            "W1 probe GN2 discriminant",
+            "HyPERB_W1_GN2",
+            7, 0.0, 7.0,
+            0.0, 5.0
+        },
+        {
+            "probe_W1_HyPER_eta",
+            "#eta(W1 probe)",
+            "HyPERB_W1_eta",
+            30, -3.0, 3.0,
+            0.0, 5.0
+        },
+        {
+            "probe_W2_HyPER_score",
+            "W2 probe HyPER class score",
+            "HyPERB_W2_HyPER_score",
+            25, 0.0, 1.0,
+            0.0, 5.0
+        },
+        {
+            "probe_W2_HyPER_mlj",
+            "m_{lj}(W2) [GeV]",
+            "HyPERB_W2_mlj",
+            25, 0.0, 500.0,
+            0.0, 5.0
+        },
+        {
+            "probe_W2_HyPER_GN2",
+            "W2 probe GN2 discriminant",
+            "HyPERB_W2_GN2",
+            7, 0.0, 7.0,
+            0.0, 5.0
+        },
+        {
+            "probe_W2_HyPER_eta",
+            "#eta(W2 probe)",
+            "HyPERB_W2_eta",
+            30, -3.0, 3.0,
+            0.0, 5.0
+        },
+        {
+            "probe_W_min_GN2",
+            "min(W1,W2) GN2 discriminant",
+            "HyPERB_W_min_GN2",
+            7, 0.0, 7.0,
+            0.0, 5.0
+        },
+        {
+            "probe_W_max_GN2",
+            "max(W1,W2) GN2 discriminant",
+            "HyPERB_W_max_GN2",
+            7, 0.0, 7.0,
+            0.0, 5.0
+        },
+        {
+            "probe_W_mean_GN2",
+            "mean(W1,W2) GN2 discriminant",
+            "HyPERB_W_mean_GN2",
+            7, 0.0, 7.0,
+            0.0, 5.0
+        },
+        {
+            "probe_W_min_HyPER_score",
+            "min W-probe HyPER class score",
+            "HyPERB_W_min_HyPER_score",
+            25, 0.0, 1.0,
+            0.0, 5.0
+        },
+        {
+            "probe_W_max_HyPER_score",
+            "max W-probe HyPER class score",
+            "HyPERB_W_max_HyPER_score",
+            25, 0.0, 1.0,
+            0.0, 5.0
+        },
+        {
+            "probe_W_mean_HyPER_score",
+            "mean W-probe HyPER class score",
+            "HyPERB_W_mean_HyPER_score",
+            25, 0.0, 1.0,
+            0.0, 5.0
         }
     };
 
@@ -274,18 +400,62 @@ int RunPerFlavourHyPERB(){
     std::vector<std::string> muonRegions = collectRegions(
         muonPrefix, {"_ll", "_lc", "_cl", "_cc", "_lb", "_bl", "_cb", "_bc", "_bb"});
 
+    const std::vector<std::string> electronSplitBases{
+        "Electron_basic_final_HyPER_B_passPCBTWP100_mLB_low",
+        "Electron_basic_final_HyPER_B_passPCBTWP100_mLB_high",
+        "Electron_basic_final_HyPER_B_passPCBTWP100_HyPERScore_low",
+        "Electron_basic_final_HyPER_B_passPCBTWP100_HyPERScore_high",
+        "Electron_basic_final_HyPER_B_passPCBTWP100_mLB_0_60",
+        "Electron_basic_final_HyPER_B_passPCBTWP100_mLB_60_100",
+        "Electron_basic_final_HyPER_B_passPCBTWP100_mLB_100_150",
+        "Electron_basic_final_HyPER_B_passPCBTWP100_mLB_150_inf",
+        "Electron_basic_final_HyPER_B_passPCBTWP100_mult3Score_0_025",
+        "Electron_basic_final_HyPER_B_passPCBTWP100_mult3Score_025_05",
+        "Electron_basic_final_HyPER_B_passPCBTWP100_mult3Score_05_075",
+        "Electron_basic_final_HyPER_B_passPCBTWP100_mult3Score_075_1"
+    };
+    electronRegions.insert(electronRegions.end(),
+                           electronSplitBases.begin(),
+                           electronSplitBases.end());
+
+    const std::vector<std::string> muonW1Flavours{"W1l", "W1c", "W1b"};
+    const std::vector<std::string> muonW2Flavours{"W2l", "W2c", "W2b"};
+    const std::vector<std::string> muonW1GN2SplitBases{
+        "Muon_basic_final_HyPER_B_passPCBTWP100_W1GN2_low",
+        "Muon_basic_final_HyPER_B_passPCBTWP100_W1GN2_high"
+    };
+    const std::vector<std::string> muonW2GN2SplitBases{
+        "Muon_basic_final_HyPER_B_passPCBTWP100_W2GN2_low",
+        "Muon_basic_final_HyPER_B_passPCBTWP100_W2GN2_high"
+    };
+    const std::vector<std::string> muonWEventSplitBases{
+        "Muon_basic_final_HyPER_B_passPCBTWP100_WMinGN2_low",
+        "Muon_basic_final_HyPER_B_passPCBTWP100_WMinGN2_high",
+        "Muon_basic_final_HyPER_B_passPCBTWP100_WMaxGN2_low",
+        "Muon_basic_final_HyPER_B_passPCBTWP100_WMaxGN2_high",
+        "Muon_basic_final_HyPER_B_passPCBTWP100_WMeanGN2_low",
+        "Muon_basic_final_HyPER_B_passPCBTWP100_WMeanGN2_high"
+    };
+
     if (electronRegions.empty()) electronRegions.push_back(electronPrefix);
     if (muonRegions.empty()) muonRegions.push_back(muonPrefix);
 
     auto runPlots = [&](const std::vector<std::string>& regions,
                         const std::vector<PlotConfig>& plots,
                         const std::string& outDir,
-                        const std::string& referenceFlavour){
+                        const std::string& referenceFlavour,
+                        const std::vector<std::string>& customFlavours = {},
+                        const std::string& customReferenceFlavour = "",
+                        const std::string& outputSuffix = ""){
         TFile* file = TFile::Open(input.c_str(), "READ");
         if (!file) return;
+        const bool hasCustomFlavours = !customFlavours.empty();
+        const std::string resolvedReference = hasCustomFlavours
+            ? (customReferenceFlavour.empty() ? customFlavours.front() : customReferenceFlavour)
+            : referenceFlavour;
 
         for (const auto& region : regions) {
-            const std::string flavourRegion = region + "_" + referenceFlavour;
+            const std::string flavourRegion = region + "_" + resolvedReference;
             for (const auto& plot : plots) {
                 const std::string histPath = "NOSYS/" + flavourRegion + "/" +
                     plot.variable + "_" + flavourRegion;
@@ -294,10 +464,17 @@ int RunPerFlavourHyPERB(){
                 const std::vector<double> bins = (plot.variable == "mSV")
                     ? makeMSVBins()
                     : makeUniformBins(plot.nBins, plot.xMin, plot.xMax);
-                std::string outputName = outDir + "/" + region + "_" + plot.outputStem + ".png";
-                process.producePerFlavourPlots(input, region,
-                    plot.variable, plot.xAxisTitle, outputName,
-                    1, plot.ratioYMin, plot.ratioYMax, bins);
+                std::string outputName = outDir + "/" + region + "_" + plot.outputStem + outputSuffix + ".png";
+                if (hasCustomFlavours) {
+                    process.producePerFlavourPlots(input, region,
+                        plot.variable, plot.xAxisTitle, outputName,
+                        1, plot.ratioYMin, plot.ratioYMax, bins,
+                        customFlavours, resolvedReference);
+                } else {
+                    process.producePerFlavourPlots(input, region,
+                        plot.variable, plot.xAxisTitle, outputName,
+                        1, plot.ratioYMin, plot.ratioYMax, bins);
+                }
             }
         }
 
@@ -307,6 +484,14 @@ int RunPerFlavourHyPERB(){
 
     runPlots(electronRegions, electronPlots, "plots_Electron/HyPERB_PerFlavour", "l");
     runPlots(muonRegions, muonPlots, "plots_Muon/HyPERB_PerFlavour", "ll");
+    runPlots(muonW1GN2SplitBases, muonPlots, "plots_Muon/HyPERB_PerFlavour", "ll",
+             muonW1Flavours, "W1l", "_W1");
+    runPlots(muonW2GN2SplitBases, muonPlots, "plots_Muon/HyPERB_PerFlavour", "ll",
+             muonW2Flavours, "W2l", "_W2");
+    runPlots(muonWEventSplitBases, muonPlots, "plots_Muon/HyPERB_PerFlavour", "ll",
+             muonW1Flavours, "W1l", "_W1");
+    runPlots(muonWEventSplitBases, muonPlots, "plots_Muon/HyPERB_PerFlavour", "ll",
+             muonW2Flavours, "W2l", "_W2");
 
     // === Enhanced muon-region diagnostics with improved overlay, 3x3 grid, and KS metrics ===
     gSystem->mkdir("plots_Muon/HyPERB_ImprovedDiagnostics", kTRUE);
@@ -332,7 +517,21 @@ int RunPerFlavourHyPERB(){
         {"hyper_TtbarLJets_WHad_Score",   "WHad score",   0.4, 1.6},
         {"hyper_TtbarLJets_sumMult2_Score","sumMult2 score",0.4,1.6},
         {"hyper_TtbarLJets_mult3_Score",  "mult3 score",  0.4, 1.6},
-        {"HyPER_class_score",             "HyPER class score", 0.4, 1.6}
+        {"HyPER_class_score",             "HyPER class score", 0.4, 1.6},
+        {"probe_W1_HyPER_score",          "W1 probe HyPER class score", 0.4, 1.6},
+        {"probe_W1_HyPER_mlj",            "m_{lj}(W1) [GeV]", 0.4, 1.6},
+        {"probe_W1_HyPER_GN2",            "W1 probe GN2 discriminant", 0.4, 1.6},
+        {"probe_W1_HyPER_eta",            "#eta(W1 probe)", 0.4, 1.6},
+        {"probe_W2_HyPER_score",          "W2 probe HyPER class score", 0.4, 1.6},
+        {"probe_W2_HyPER_mlj",            "m_{lj}(W2) [GeV]", 0.4, 1.6},
+        {"probe_W2_HyPER_GN2",            "W2 probe GN2 discriminant", 0.4, 1.6},
+        {"probe_W2_HyPER_eta",            "#eta(W2 probe)", 0.4, 1.6},
+        {"probe_W_min_GN2",               "min(W1,W2) GN2 discriminant", 0.4, 1.6},
+        {"probe_W_max_GN2",               "max(W1,W2) GN2 discriminant", 0.4, 1.6},
+        {"probe_W_mean_GN2",              "mean(W1,W2) GN2 discriminant", 0.4, 1.6},
+        {"probe_W_min_HyPER_score",       "min W-probe HyPER class score", 0.4, 1.6},
+        {"probe_W_max_HyPER_score",       "max W-probe HyPER class score", 0.4, 1.6},
+        {"probe_W_mean_HyPER_score",      "mean W-probe HyPER class score", 0.4, 1.6}
     };
     
     for (int idx = 0; idx < (int)muonVars.size(); ++idx) {
