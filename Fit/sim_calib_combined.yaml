@@ -9,7 +9,7 @@ JobBlock:
     SystControlPlots: TRUE
     UseGammaPulls: TRUE
     Label: "GN2v01 {WP}% OP"
-    MCstatThreshold: 200 #0.0
+    MCstatThreshold: 0.02 #0.0
     SystErrorBars: TRUE
     RatioYmax: 1.20
     RatioYmin: 0.80

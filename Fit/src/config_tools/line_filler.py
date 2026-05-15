@@ -1185,6 +1185,7 @@ def fill_region_block(dict_list, args):
             else:
                 regions_list.append(cl_reg_dic)
 
+    regions_list.extend(split_region_blocks(args))
     return regions_list
 
 
@@ -1279,6 +1280,173 @@ def cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps):
     return reg_list
 
 
+def electron_split_suffixes(args):
+    """Return enabled electron passPCBTWP100 split suffixes."""
+    suffixes = []
+    if getattr(args, "enable_electron_mlb_splits", False):
+        mode = getattr(args, "electron_mlb_split_mode", "none")
+        if mode == "low_high":
+            suffixes.extend(["mLB_low", "mLB_high"])
+        elif mode == "four_bin":
+            suffixes.extend(["mLB_0_60", "mLB_60_100", "mLB_100_150", "mLB_150_inf"])
+    if getattr(args, "enable_electron_mult3_splits", False):
+        mode = getattr(args, "electron_mult3_split_mode", "none")
+        if mode == "low_high":
+            suffixes.extend(["HyPERScore_low", "HyPERScore_high"])
+        elif mode == "four_bin":
+            suffixes.extend(
+                [
+                    "mult3Score_0_025",
+                    "mult3Score_025_05",
+                    "mult3Score_05_075",
+                    "mult3Score_075_1",
+                ]
+            )
+    return suffixes
+
+
+def muon_gn2_split_specs(args):
+    """Return enabled muon passPCBTWP100 GN2 split specs.
+
+    Each spec is `(basis, state, probe_side, flavour)`. These are native
+    FastFrames diagnostic categories and intentionally do not define new POIs.
+    """
+    if not getattr(args, "enable_muon_gn2_splits", False):
+        return []
+    if getattr(args, "muon_gn2_split_mode", "low_high") != "low_high":
+        return []
+
+    basis = getattr(args, "muon_gn2_split_basis", "none")
+    bases = []
+    if basis in {"w1w2", "all"}:
+        bases.extend(["W1GN2", "W2GN2"])
+    if basis in {"minmaxmean", "all"}:
+        bases.extend(["WMinGN2", "WMaxGN2", "WMeanGN2"])
+
+    specs = []
+    for base in bases:
+        sides = ["W1"] if base == "W1GN2" else ["W2"] if base == "W2GN2" else ["W1", "W2"]
+        for state in ("low", "high"):
+            for side in sides:
+                for flavour in ("l", "c", "b"):
+                    specs.append((base, state, side, flavour))
+    return specs
+
+
+def split_region_blocks(args):
+    regions = []
+    data_type = "ASIMOV" if getattr(args, "fitasimov", False) else "DATA"
+    if getattr(args, "has_ttbar_sl_samples", False):
+        for bin_lo, bin_hi in (tuple(v) for v in args.jet_pt.values()):
+            for suffix in electron_split_suffixes(args):
+                regions.append(
+                    {
+                        "Region": f"B_ENHANCED_SPLIT_PCBT100_{suffix}_{bin_lo}_{bin_hi}",
+                        "Type": "SIGNAL",
+                        "Label": f"b-enh. PCBT100 {suffix}, [{bin_lo}-{bin_hi}] GeV",
+                        "VariableTitle": "SV Mass [a.u.]",
+                        "Binning": "-10,0,2000,6000",
+                        "DataType": data_type,
+                    }
+                )
+        for base, state, side, flavour in muon_gn2_split_specs(args):
+            side_flavour = f"{side}{flavour}"
+            regions.append(
+                {
+                    "Region": f"CL_ENHANCED_SPLIT_PCBT100_{base}_{state}_{side_flavour}",
+                    "Type": "SIGNAL",
+                    "Label": f"c/l-enh. PCBT100 {base} {state} {side_flavour}",
+                    "VariableTitle": "SV Mass [a.u.]",
+                    "LogScale": True,
+                    "Binning": "-10,0,2000,6000",
+                    "DataType": data_type,
+                }
+            )
+    return regions
+
+
+def _electron_split_histoname(args, suffix, flavour, bin_lo, bin_hi):
+    base = f"Electron_basic_final_{args.reco_alg}_B_passPCBTWP100_{suffix}"
+    region = f"{base}_{flavour}" if flavour else base
+    return (
+        f"pTSplits/{region}/"
+        f"jet_bLep_HyPER_SV_mass_pt{bin_lo}to{bin_hi}_{region}"
+    )
+
+
+def _muon_split_histoname(args, base, state, side, flavour):
+    region = f"Muon_basic_final_{args.reco_alg}_B_passPCBTWP100_{base}_{state}_{side}{flavour}"
+    variable = f"jet_{side}_{args.reco_alg}_SV_mass"
+    return f"NOSYS/{region}/{variable}_{region}"
+
+
+def split_sample_blocks(args):
+    samples = []
+    if not getattr(args, "has_ttbar_sl_samples", False):
+        return samples
+
+    flavour_meta = {
+        "b": ("b", "b-jets", 41),
+        "c": ("c", "c-jets", 38),
+        "l": ("light", "light-jets", 50),
+    }
+    for bin_lo, bin_hi in (tuple(v) for v in args.jet_pt.values()):
+        for suffix in electron_split_suffixes(args):
+            region_name = f"B_ENHANCED_SPLIT_PCBT100_{suffix}_{bin_lo}_{bin_hi}"
+            for flavour, (sample_flavour, title, color) in flavour_meta.items():
+                samples.append(
+                    {
+                        "Sample": f"{sample_flavour}_jets_fail_split_{suffix}_{bin_lo}_{bin_hi}",
+                        "Type": "BACKGROUND" if flavour != "b" else "SIGNAL",
+                        "HistoFiles": fill_line("{MCsamples}", args),
+                        "Title": f"{title} {suffix} [{bin_lo}-{bin_hi}] GeV",
+                        "HistoNames": _electron_split_histoname(args, suffix, flavour, bin_lo, bin_hi),
+                        "FillColor": color,
+                        "LineColor": color,
+                        "Regions": region_name,
+                    }
+                )
+            samples.append(
+                {
+                    "Sample": f"data_jets_fail_split_{suffix}_{bin_lo}_{bin_hi}",
+                    "Type": "DATA",
+                    "HistoFiles": fill_line("{data}", args),
+                    "Title": "data",
+                    "HistoNames": _electron_split_histoname(args, suffix, "", bin_lo, bin_hi),
+                    "Regions": region_name,
+                }
+            )
+
+    colour = {"b": 41, "c": 38, "l": 50}
+    title = {"b": "b", "c": "c", "l": "light"}
+    for base, state, side, flavour in muon_gn2_split_specs(args):
+        side_flavour = f"{side}{flavour}"
+        region_name = f"CL_ENHANCED_SPLIT_PCBT100_{base}_{state}_{side_flavour}"
+        samples.append(
+            {
+                "Sample": f"clenh_split_{base}_{state}_{side_flavour}",
+                "Type": "BACKGROUND",
+                "HistoFiles": fill_line("{MCsamples}", args),
+                "Title": f"{side} {title[flavour]}",
+                "HistoNames": _muon_split_histoname(args, base, state, side, flavour),
+                "FillColor": colour[flavour],
+                "LineColor": colour[flavour],
+                "Regions": region_name,
+            }
+        )
+        samples.append(
+            {
+                "Sample": f"clenh_split_{base}_{state}_{side_flavour}_data",
+                "Type": "DATA",
+                "HistoFiles": fill_line("{data}", args),
+                "Title": "data",
+                "HistoNames": _muon_split_histoname(args, base, state, side, flavour),
+                "Regions": region_name,
+            }
+        )
+    return samples
+
+
 
 def fill_sample_block(dict_list, args, wp="90"):
     """read the sample block settings and write to final config"""
@@ -1328,6 +1496,7 @@ def fill_sample_block(dict_list, args, wp="90"):
                     samples_list.append(samp)
             else:
                 samples_list.append(cl_samp_dic)
+    samples_list.extend(split_sample_blocks(args))
     return samples_list
 
 
@@ -1910,6 +2079,9 @@ def pt_binned_samples_list(
                 samp = samp.replace("pass", f"pass_pcbt{wp}")
             entry = f"{samp}_{bin_lo}_{bin_hi}"
             filled_sample_list = f"{filled_sample_list},{entry}" if filled_sample_list else entry
+            if which_sf == "AntiSF" and samp.endswith("_jets_fail") and electron_split_suffixes(args):
+                split_entry = f"{samp}_split_*_{bin_lo}_{bin_hi}"
+                filled_sample_list = f"{filled_sample_list},{split_entry}"
     return filled_sample_list
 
 

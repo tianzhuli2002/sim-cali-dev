@@ -19,6 +19,12 @@ def main():
         fail("Please, provide settings.ini file")
         exit(1)
 
+    if getattr(args, "enable_muon_gn2_splits", False):
+        info(
+            "Muon GN2 split regions are diagnostic-only in the current fit model; "
+            "no Norm_W_ij mapping is applied to clenh_split_* samples."
+        )
+
     # Make some sanity checks about the samples passed
     samples_utils.check_samples(args.samples)
 

@@ -16,6 +16,7 @@ CANONICAL_SECTIONS = {
     "working_points",
     "jet_pt",
     "plotting",
+    "region_splits",
 }
 
 LEGACY_ACTIVE_SECTIONS = {"defaults", "special", "cdi_tools"}
@@ -39,6 +40,9 @@ REMOVED_ACTIVE_OPTIONS = {
 FIT_TARGETS = {"data", "alt_mc", "asimov"}
 CALIBRATION_PROFILES = {"combined", "ttbar_sl", "zll"}
 ALT_MC_SOURCES = {"none", "auto", "herwig", "madgraph"}
+ELECTRON_SPLIT_MODES = {"none", "low_high", "four_bin"}
+MUON_GN2_SPLIT_BASES = {"none", "w1w2", "minmaxmean", "all"}
+MUON_GN2_SPLIT_MODES = {"low_high"}
 PARAMETER_POLICIES = {
     "float",
     "fix",
@@ -216,6 +220,16 @@ def _config_getboolean(config, section, option, fallback=False):
     if not config.has_section(section):
         return fallback
     return config.getboolean(section, option, fallback=fallback)
+
+
+def _choice(config, section, option, allowed, fallback):
+    value = _config_get(config, section, option, fallback=fallback)
+    value = str(value).strip().lower()
+    if value not in allowed:
+        raise ValueError(
+            f"{section}.{option} must be one of {sorted(allowed)}; got {value!r}"
+        )
+    return value
 
 
 def _policy(config, name, fallback="float"):
@@ -630,6 +644,53 @@ def _args_from_canonical_config(args, config, settings_file):
     args.show_cdi_uncertainty = _config_getboolean(config, "plotting", "show_cdi_uncertainty", fallback=True)
     args.output_format = _config_get(config, "plotting", "output_format", fallback="pdf").strip()
     args.use_manifest_for_plotting = _config_getboolean(config, "plotting", "use_manifest", fallback=False)
+
+    args.enable_electron_mlb_splits = _config_getboolean(
+        config, "region_splits", "enable_electron_mlb_splits", fallback=False
+    )
+    args.electron_mlb_split_mode = _choice(
+        config,
+        "region_splits",
+        "electron_mlb_split_mode",
+        ELECTRON_SPLIT_MODES,
+        "none",
+    )
+    args.enable_electron_mult3_splits = _config_getboolean(
+        config, "region_splits", "enable_electron_mult3_splits", fallback=False
+    )
+    args.electron_mult3_split_mode = _choice(
+        config,
+        "region_splits",
+        "electron_mult3_split_mode",
+        ELECTRON_SPLIT_MODES,
+        "none",
+    )
+    args.enable_muon_gn2_splits = _config_getboolean(
+        config, "region_splits", "enable_muon_gn2_splits", fallback=False
+    )
+    args.muon_gn2_split_basis = _choice(
+        config,
+        "region_splits",
+        "muon_gn2_split_basis",
+        MUON_GN2_SPLIT_BASES,
+        "none",
+    )
+    args.muon_gn2_split_mode = _choice(
+        config,
+        "region_splits",
+        "muon_gn2_split_mode",
+        MUON_GN2_SPLIT_MODES,
+        "low_high",
+    )
+    args.region_splits = {
+        "enable_electron_mlb_splits": args.enable_electron_mlb_splits,
+        "electron_mlb_split_mode": args.electron_mlb_split_mode,
+        "enable_electron_mult3_splits": args.enable_electron_mult3_splits,
+        "electron_mult3_split_mode": args.electron_mult3_split_mode,
+        "enable_muon_gn2_splits": args.enable_muon_gn2_splits,
+        "muon_gn2_split_basis": args.muon_gn2_split_basis,
+        "muon_gn2_split_mode": args.muon_gn2_split_mode,
+    }
 
     # Optional: compare fitted SFs to an external reference CDI/text file
     args.compare_external_sf = False

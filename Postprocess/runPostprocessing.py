@@ -75,6 +75,15 @@ def CheckOutputs(pathToResults):
     import os
     from PostprocessingPython import checkOuputs
     checkOuputs.main(pathToResults)
+
+def ProducePerFlavourHyperB():
+    import os
+    os.chdir('PostprocessingCpp')
+    from ROOT import gROOT
+    gROOT.ProcessLine(".L Postprocessing.cpp+")
+    gROOT.ProcessLine(".x RunPerFlavourHyPERB.cpp")
+    # Clean up
+    os.system("rm *.d *.so *.pcm")
     
 
 def CheckArguments(jobParamsDict,numberExpectedParams):
@@ -122,6 +131,11 @@ def MasterExecuter(jobsToRun):
         print(INFO("Running job 6..."))
         CheckArguments(jobParamsDict['6'],1)
         CheckOutputs(jobParamsDict['6'][0])
+
+    if '7' in jobParamsDict:
+        print(INFO("Running job 7..."))
+        CheckArguments(jobParamsDict['7'],0)
+        ProducePerFlavourHyperBMassPerFlavour()
         
 
 def PrintJobs():
@@ -133,7 +147,7 @@ def PrintJobs():
     print (HEADER("4.")+" Produce the plots showing SV mass split by flavour for final selection.")
     print (HEADER("5.")+" Make plots (using TRexFitter) with the settings defined under PostprocessingPython/Plotter.")
     print (HEADER("6.")+" Check the outputs from condor jobs to see which samples are missing from the results directory."+WARNING(" Parameters: Path to the .root results"))
-
+    print(HEADER("7.")+" Produce the per flavour plots for HyPER B regions")
 def main():
     parser = ArgumentParser()
     group = parser.add_mutually_exclusive_group()  

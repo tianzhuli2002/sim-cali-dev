@@ -74,13 +74,18 @@ def zll_merged_cl_normfactor_name(bin_lo: Optional[int] = None, bin_hi: Optional
     return name
 
 
-def samples_for_blep_normfactor(flavour: str, bin_lo: int, bin_hi: int) -> str:
+def samples_for_blep_normfactor(
+    flavour: str, bin_lo: int, bin_hi: int, include_split: bool = False
+) -> str:
     """Samples for ttbar SL electron b-leptonic-probe normalization factors."""
     flav_name = config_flavour_name(flavour)
-    return (
-        f"{flav_name}_jets_pass_pcbt*_{bin_lo}_{bin_hi}, "
-        f"{flav_name}_jets_fail_{bin_lo}_{bin_hi}"
-    )
+    samples = [
+        f"{flav_name}_jets_pass_pcbt*_{bin_lo}_{bin_hi}",
+        f"{flav_name}_jets_fail_{bin_lo}_{bin_hi}",
+    ]
+    if include_split:
+        samples.append(f"{flav_name}_jets_fail_split_*_{bin_lo}_{bin_hi}")
+    return ", ".join(samples)
 
 
 def samples_for_w_probe_normfactor(combo: str, pt1: tuple, pt2: tuple) -> str:
@@ -785,7 +790,15 @@ def build_blep_norm_factors(args):
             norm_factors.append(
                 normfactor_block(
                     full_name,
-                    samples_for_blep_normfactor(flavour, bin_lo, bin_hi),
+                    samples_for_blep_normfactor(
+                        flavour,
+                        bin_lo,
+                        bin_hi,
+                        include_split=bool(
+                            getattr(args, "enable_electron_mlb_splits", False)
+                            or getattr(args, "enable_electron_mult3_splits", False)
+                        ),
+                    ),
                     floating,
                     nominal=nominal,
                     tau=tau,

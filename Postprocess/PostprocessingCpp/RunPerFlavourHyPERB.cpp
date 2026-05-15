@@ -10,10 +10,10 @@
 #include <vector>
 
 int RunPerFlavourHyPERB(){
-    std::string resultsDirectory = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_28_4";
+    std::string resultsDirectory = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_14_5";
     Postprocess process{resultsDirectory};
 
-    const std::string input = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_28_4/ttbar_singlelep_2023.root";
+    const std::string input = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_14_5/ttbar_singlelep_2023.root";
     const std::string electronPrefix = "Electron_basic_final_HyPER_B";
     const std::string muonPrefix = "Muon_basic_final_HyPER_B";
 

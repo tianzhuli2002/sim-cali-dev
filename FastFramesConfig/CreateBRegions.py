@@ -111,19 +111,40 @@ if __name__ == '__main__':
         # Create a list with the base region, this is expected by the next function.
         baseRegionList.append(baseRegion)
 
+    # Initial inclusive flavour regions before pass/fail PCBT splitting.
+# These are useful as no-passPCBT baseline b/c/l regions.
+    baseRegionsByFlavour = splitByFlavour(baseRegionList, flavourOfProbeJetDictionary)
+
     # Split the base region by fail and pass.
-    outputRegionsByFailPass = splitByTaggingDecision(baseRegionList,tagDecisionDictionary)
-    # Split the regions by the flavour of the jet.
-    outputRegions = splitByFlavour(outputRegionsByFailPass,flavourOfProbeJetDictionary)
+    outputRegionsByFailPass = splitByTaggingDecision(baseRegionList, tagDecisionDictionary)
 
-    # Append the efficiency regions to the output regions
-    outputRegions = outputRegionsByFailPass + outputRegions
+    # Split the pass/fail regions by probe flavour.
+    outputRegionsByFailPassAndFlavour = splitByFlavour(
+        outputRegionsByFailPass,
+        flavourOfProbeJetDictionary
+    )
 
-    # Add passPCBTWP100 split regions for probe m_lb and HyPER score
+    # Initial inclusive flavour regions before pass/fail PCBT splitting.
+    baseRegionsByFlavour = splitByFlavour(
+        baseRegionList,
+        flavourOfProbeJetDictionary
+    )
+
+    # Keep:
+    # - pass/fail efficiency regions
+    # - pass/fail flavour regions
+    # - inclusive no-passPCBT flavour regions
+    outputRegions = (
+        outputRegionsByFailPass
+        + outputRegionsByFailPassAndFlavour
+        + baseRegionsByFlavour
+    )
+
+    # Add passPCBTWP100 split regions for probe m_lb and HyPER score.
     outputRegions += splitPassPCBTWP100ByProbeVariables(
         outputRegions,
         MLB_SPLIT_THRESHOLD,
-        HYPER_SCORE_SPLIT_THRESHOLD
+        HYPER_SCORE_SPLIT_THRESHOLD,
     )
 
     # Open a file in write mode

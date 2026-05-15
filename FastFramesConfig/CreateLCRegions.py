@@ -1,5 +1,9 @@
 # Description: This script creates a YML file with the light/charm-enhanced regions for the analysis
 import yaml
+
+ENABLE_MUON_EFF_REGIONS = False
+ENABLE_MUON_GN2_SPLITS = False
+
 # To increase indentation of lists in the YML file
 class MyDumper(yaml.Dumper):
 
@@ -93,7 +97,6 @@ for reco in recoAlgos:
 # Define a type for a list of regions
 ListOfRegions = list[Region]
 
-MUON_GN2_SPLIT_THRESHOLD = -2.0
 
 def splitByNumberOfBTags(regions : ListOfRegions, nBTagsDictionary : dict):
     resultRegions = []
@@ -297,6 +300,12 @@ if __name__ == '__main__':
         # Create a list with the base region, this is expected by the next function.
         baseEffRegionList.append(baseEffRegion)
 
+    # Initial inclusive W-flavour regions before n-tag/PCBT splitting.
+# These are useful as no-PCBT baseline ll/lc/cl/... regions.
+    baseRegionsByFlavour = splitByFlavourOfJetsPCBT(
+        baseRegionList,
+        flavourOfLightJetsDictionary
+    )
     # Inclusive calibration
     # Split the base region by the number of b-tags
     outputRegionsByNtags = splitByNumberOfBTags(baseRegionList,numberOfBTagsDictionary)
@@ -310,13 +319,26 @@ if __name__ == '__main__':
     outputRegionsPCBT = splitByFlavourOfJetsPCBT(outputRegionsByPCBTCombinations,flavourOfLightJetsDictionary)
 
     # Split the efficiency regions
-    outputEffRegions = splitByTaggingAndFlavour(baseEffRegionList,tagDecisionDictionary,flavourOfProbeJetDictionary)
-
+    outputEffRegions = []
+    if ENABLE_MUON_EFF_REGIONS:
+        outputEffRegions = splitByTaggingAndFlavour(
+            baseEffRegionList,
+            tagDecisionDictionary,
+            flavourOfProbeJetDictionary
+        )
     # Append the efficiency regions to the output regions
-    outputRegions = outputEffRegions + outputRegionsByNtags + outputRegionsByPCBTCombinations + outputRegions + outputRegionsPCBT
-
+    # Append the efficiency regions to the output regions
+    outputRegions = (
+        outputEffRegions
+        + outputRegionsByNtags
+        + outputRegionsByPCBTCombinations
+        + outputRegions
+        + outputRegionsPCBT
+        + baseRegionsByFlavour
+    )
     # Add passPCBTWP100 GN2 split regions for W1/W2 pass selections
-    outputRegions += splitPassPCBTWP100ByGN2(outputEffRegions, MUON_GN2_SPLIT_THRESHOLD)
+    if ENABLE_MUON_GN2_SPLITS:
+        outputRegions += splitPassPCBTWP100ByGN2(outputEffRegions, MUON_GN2_SPLIT_THRESHOLD)
 
     # Open a file in write mode
     with open('LightCharmEnhancedRegions.yml', 'w') as file:

@@ -406,6 +406,7 @@ def fit_manifest(args, config_file):
     model = get_fit_model(args)
     is_run2 = getattr(args, "isRun2", True)
     parameter_policies = getattr(args, "parameter_policies", {}) or {}
+    muon_split_enabled = bool(getattr(args, "enable_muon_gn2_splits", False))
     return {
         "settings_file": getattr(args, "settings_file", ""),
         "config_file": config_file,
@@ -437,6 +438,16 @@ def fit_manifest(args, config_file):
                 getattr(args, "constrain_benhanced_charm_norms", False)
             ),
             "benhanced_charm_norm_tau": getattr(args, "benhanced_charm_norm_tau", None),
+        },
+        "region_splits": dict(getattr(args, "region_splits", {}) or {}),
+        "split_model_notes": {
+            "electron_split_regions_fit_ready": True,
+            "muon_gn2_splits_enabled": muon_split_enabled,
+            "muon_gn2_normw_mapping": (
+                "diagnostic_only_no_norm_w_ij_mapping"
+                if muon_split_enabled
+                else "disabled"
+            ),
         },
         "resolved_references": {
             "SF_b": _sf_reference_from_policy(args, "b"),

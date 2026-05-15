@@ -2,6 +2,8 @@ Universe = vanilla
 
 Executable = pcbt_fit.sh
 
++JobBatchName = "sim_calib_fit"
+
 CONFIG = /data/leet/FFTutorial/myanalysis-fastframes/Fit/trex-output-sim-ttbar_sl/configs_pcbt/config_PCBT_HyPER_ttbar_sl_alt.config
 Arguments = $(CONFIG)
 
