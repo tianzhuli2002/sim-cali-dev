@@ -2,7 +2,9 @@
 import yaml
 
 ENABLE_MUON_EFF_REGIONS = False
-ENABLE_MUON_GN2_SPLITS = False
+ENABLE_MUON_65WP_GN2_SPLITS = True
+MUON_65WP_SPLIT_WPS = ("100", "90", "85", "77", "70")
+MUON_65WP_GN2_THRESHOLD = 6
 
 # To increase indentation of lists in the YML file
 class MyDumper(yaml.Dumper):
@@ -167,6 +169,44 @@ def splitByFlavourOfJetsPCBT(regions : ListOfRegions, trueFlavourDictionary : di
 
     return resultRegions
 
+def split65WPRegionsByRawGN2(regions : ListOfRegions, splitWPs : tuple[str, ...], threshold : float):
+    resultRegions = []
+    pairFlavours = ("ll", "lc", "cl", "cc", "lb", "bl", "cb", "bc", "bb")
+
+    def with_split_suffix(name: str, suffix: str) -> str:
+        for pair in pairFlavours:
+            pair_suffix = f"_{pair}"
+            if name.endswith(pair_suffix):
+                return f"{name[:-len(pair_suffix)]}_{suffix}{pair_suffix}"
+        return f"{name}_{suffix}"
+
+    for region in regions:
+        if "PCBTWP65_PCBTWP65" in region.name:
+            continue
+        split_variable = ""
+        for wp in splitWPs:
+            if f"PCBTWP65_PCBTWP{wp}" in region.name:
+                split_variable = "probe_W1_HyPER_GN2_NOSYS"
+                break
+            if f"PCBTWP{wp}_PCBTWP65" in region.name:
+                split_variable = "probe_W2_HyPER_GN2_NOSYS"
+                break
+        if not split_variable:
+            continue
+        for suffix, cut in (
+            ("GN2lt6", f"{split_variable} < {threshold}"),
+            ("GN2ge6", f"{split_variable} >= {threshold}"),
+        ):
+            resultRegions.append(Region(
+                with_split_suffix(region.name, suffix),
+                f"{region.selectionString} && {cut}",
+                histograms2D_anchor=region.histograms2D_anchor,
+                histograms3D_anchor=region.histograms3D_anchor,
+                variables_list=region.variables_list
+            ))
+
+    return resultRegions
+
 # This dictionary contains the mapping between the name of the region and the variable used to select if the probe W jet passed or failed the b-tagging WP.
 tagDecisionDictionary={}
 for reco in recoAlgos:
@@ -206,73 +246,6 @@ def splitByTaggingAndFlavour(regions : ListOfRegions, tagDecisionDict : dict, fl
                                     # key[2:] to remove the 'W1' or 'W2' from the key and avoid redundancy
                                     newRegion = Region(region.name+'_'+key[2:]+'_'+key2,region.selectionString+' && '+values+' && '+values2,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
                                     resultRegions.append(newRegion)
-
-    return resultRegions
-
-def splitPassPCBTWP100ByGN2(regions : ListOfRegions, threshold : float):
-    resultRegions = []
-    w1_tokens = {"W1l", "W1c", "W1b"}
-    w2_tokens = {"W2l", "W2c", "W2b"}
-    eventLevelSplits = [
-        ("WMinGN2_low", f"probe_W_min_GN2_NOSYS < {threshold}"),
-        ("WMinGN2_high", f"probe_W_min_GN2_NOSYS >= {threshold}"),
-        ("WMaxGN2_low", f"probe_W_max_GN2_NOSYS < {threshold}"),
-        ("WMaxGN2_high", f"probe_W_max_GN2_NOSYS >= {threshold}"),
-        ("WMeanGN2_low", f"probe_W_mean_GN2_NOSYS < {threshold}"),
-        ("WMeanGN2_high", f"probe_W_mean_GN2_NOSYS >= {threshold}"),
-    ]
-    w1Splits = [
-        ("W1GN2_low", f"probe_W1_HyPER_GN2_NOSYS < {threshold}"),
-        ("W1GN2_high", f"probe_W1_HyPER_GN2_NOSYS >= {threshold}"),
-    ]
-    w2Splits = [
-        ("W2GN2_low", f"probe_W2_HyPER_GN2_NOSYS < {threshold}"),
-        ("W2GN2_high", f"probe_W2_HyPER_GN2_NOSYS >= {threshold}"),
-    ]
-
-    for region in regions:
-        if "passPCBTWP100" not in region.name:
-            continue
-        name_parts = region.name.rsplit("_", 1)
-        if len(name_parts) != 2:
-            continue
-        base_name, token = name_parts
-        if token not in w1_tokens and token not in w2_tokens:
-            continue
-
-        if token in w1_tokens:
-            for suffix, cut in w1Splits:
-                new_name = f"{base_name}_{suffix}_{token}"
-                new_selection = f"{region.selectionString} && {cut}"
-                resultRegions.append(Region(
-                    new_name,
-                    new_selection,
-                    histograms2D_anchor=region.histograms2D_anchor,
-                    histograms3D_anchor=region.histograms3D_anchor,
-                    variables_list=region.variables_list
-                ))
-        if token in w2_tokens:
-            for suffix, cut in w2Splits:
-                new_name = f"{base_name}_{suffix}_{token}"
-                new_selection = f"{region.selectionString} && {cut}"
-                resultRegions.append(Region(
-                    new_name,
-                    new_selection,
-                    histograms2D_anchor=region.histograms2D_anchor,
-                    histograms3D_anchor=region.histograms3D_anchor,
-                    variables_list=region.variables_list
-                ))
-
-        for suffix, cut in eventLevelSplits:
-            new_name = f"{base_name}_{suffix}_{token}"
-            new_selection = f"{region.selectionString} && {cut}"
-            resultRegions.append(Region(
-                new_name,
-                new_selection,
-                histograms2D_anchor=region.histograms2D_anchor,
-                histograms3D_anchor=region.histograms3D_anchor,
-                variables_list=region.variables_list
-            ))
 
     return resultRegions
 
@@ -318,6 +291,14 @@ if __name__ == '__main__':
     # Split the regions by the flavour of the jets.
     outputRegionsPCBT = splitByFlavourOfJetsPCBT(outputRegionsByPCBTCombinations,flavourOfLightJetsDictionary)
 
+    output65WPGN2Regions = []
+    if ENABLE_MUON_65WP_GN2_SPLITS:
+        output65WPGN2Regions = split65WPRegionsByRawGN2(
+            outputRegionsByPCBTCombinations + outputRegionsPCBT,
+            MUON_65WP_SPLIT_WPS,
+            MUON_65WP_GN2_THRESHOLD
+        )
+
     # Split the efficiency regions
     outputEffRegions = []
     if ENABLE_MUON_EFF_REGIONS:
@@ -334,12 +315,9 @@ if __name__ == '__main__':
         + outputRegionsByPCBTCombinations
         + outputRegions
         + outputRegionsPCBT
+        + output65WPGN2Regions
         + baseRegionsByFlavour
     )
-    # Add passPCBTWP100 GN2 split regions for W1/W2 pass selections
-    if ENABLE_MUON_GN2_SPLITS:
-        outputRegions += splitPassPCBTWP100ByGN2(outputEffRegions, MUON_GN2_SPLIT_THRESHOLD)
-
     # Open a file in write mode
     with open('LightCharmEnhancedRegions.yml', 'w') as file:
         for region in outputRegions:

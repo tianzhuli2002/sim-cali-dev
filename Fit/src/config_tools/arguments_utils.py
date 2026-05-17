@@ -4,6 +4,7 @@ import configparser
 
 from .fit_model import has_ttbar_sl_samples, has_zll_samples, resolve_fit_model
 from .parameter_policy import W_PROBE_FLAVOUR_COMBOS, W_PROBE_OVERRIDE_GROUPS
+from .region_splits import normalize_muon_65wp_split_wps
 
 
 CANONICAL_SECTIONS = {
@@ -682,6 +683,12 @@ def _args_from_canonical_config(args, config, settings_file):
         MUON_GN2_SPLIT_MODES,
         "low_high",
     )
+    args.enable_muon_65wp_gn2_splits = _config_getboolean(
+        config, "region_splits", "enable_muon_65wp_gn2_splits", fallback=False
+    )
+    args.muon_65wp_split_wps = normalize_muon_65wp_split_wps(
+        _config_get(config, "region_splits", "muon_65wp_split_wps", fallback="all")
+    )
     args.region_splits = {
         "enable_electron_mlb_splits": args.enable_electron_mlb_splits,
         "electron_mlb_split_mode": args.electron_mlb_split_mode,
@@ -690,6 +697,8 @@ def _args_from_canonical_config(args, config, settings_file):
         "enable_muon_gn2_splits": args.enable_muon_gn2_splits,
         "muon_gn2_split_basis": args.muon_gn2_split_basis,
         "muon_gn2_split_mode": args.muon_gn2_split_mode,
+        "enable_muon_65wp_gn2_splits": args.enable_muon_65wp_gn2_splits,
+        "muon_65wp_split_wps": list(args.muon_65wp_split_wps),
     }
 
     # Optional: compare fitted SFs to an external reference CDI/text file

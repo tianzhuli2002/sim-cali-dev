@@ -135,7 +135,7 @@ def MasterExecuter(jobsToRun):
     if '7' in jobParamsDict:
         print(INFO("Running job 7..."))
         CheckArguments(jobParamsDict['7'],0)
-        ProducePerFlavourHyperBMassPerFlavour()
+        ProducePerFlavourHyperB()
         
 
 def PrintJobs():

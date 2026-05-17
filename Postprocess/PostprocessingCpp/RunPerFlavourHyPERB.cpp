@@ -16,6 +16,11 @@ int RunPerFlavourHyPERB(){
     const std::string input = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_14_5/ttbar_singlelep_2023.root";
     const std::string electronPrefix = "Electron_basic_final_HyPER_B";
     const std::string muonPrefix = "Muon_basic_final_HyPER_B";
+    const bool plotOriginalRegions = true;
+    const bool plotElectronSplits = true;
+    const bool plotMuonSplits = true;
+    const bool plotMuon65WPGN2Splits = true;
+    const bool plotImprovedMuonOriginal = true;
 
     gSystem->mkdir("plots_Electron/HyPERB_PerFlavour", kTRUE);
     gSystem->mkdir("plots_Muon/HyPERB_PerFlavour", kTRUE);
@@ -52,6 +57,13 @@ int RunPerFlavourHyPERB(){
     };
 
     const std::vector<PlotConfig> electronPlots{
+        {
+            "jet_bLep_HyPER_SV_mass",
+            "m_{SV}(b_{lep}) [MeV]",
+            "HyPERB_bLep_mSV",
+            24, 0.0, 6000.0,
+            0.0, 5.0
+        },
         {
             "jet1_pt",
             "p_{T}(probe) [GeV]",
@@ -131,15 +143,8 @@ int RunPerFlavourHyPERB(){
             0.0, 5.0
         },
         {
-            "HyPER_class_score",
-            "HyPER class score",
-            "HyPERB_class_score",
-            25, 0.0, 1.0,
-            0.0, 5.0
-        },
-        {
             "probe_HyPER_score",
-            "Probe HyPER class score",
+            "Probe HyPER mult3 score",
             "HyPERB_probe_HyPER_score",
             25, 0.0, 1.0,
             0.0, 5.0
@@ -168,6 +173,27 @@ int RunPerFlavourHyPERB(){
     };
 
     const std::vector<PlotConfig> muonPlots{
+        {
+            "jet_W1_HyPER_SV_mass",
+            "m_{SV}(W1) [MeV]",
+            "HyPERB_W1_mSV",
+            24, 0.0, 6000.0,
+            0.0, 10.0
+        },
+        {
+            "jet_W2_HyPER_SV_mass",
+            "m_{SV}(W2) [MeV]",
+            "HyPERB_W2_mSV",
+            24, 0.0, 6000.0,
+            0.0, 10.0
+        },
+        {
+            "average_SV_mass_Wjets_HyPER",
+            "average m_{SV}(W jets) [MeV]",
+            "HyPERB_W_average_mSV",
+            24, 0.0, 6000.0,
+            0.0, 10.0
+        },
         {
             "jet1_pt",
             "p_{T}(probe) [GeV]",
@@ -278,7 +304,7 @@ int RunPerFlavourHyPERB(){
             "probe_W1_HyPER_GN2",
             "W1 probe GN2 discriminant",
             "HyPERB_W1_GN2",
-            7, 0.0, 7.0,
+            60, -15.0, 15.0,
             0.0, 5.0
         },
         {
@@ -306,7 +332,7 @@ int RunPerFlavourHyPERB(){
             "probe_W2_HyPER_GN2",
             "W2 probe GN2 discriminant",
             "HyPERB_W2_GN2",
-            7, 0.0, 7.0,
+            60, -15.0, 15.0,
             0.0, 5.0
         },
         {
@@ -320,21 +346,21 @@ int RunPerFlavourHyPERB(){
             "probe_W_min_GN2",
             "min(W1,W2) GN2 discriminant",
             "HyPERB_W_min_GN2",
-            7, 0.0, 7.0,
+            60, -15.0, 15.0,
             0.0, 5.0
         },
         {
             "probe_W_max_GN2",
             "max(W1,W2) GN2 discriminant",
             "HyPERB_W_max_GN2",
-            7, 0.0, 7.0,
+            60, -15.0, 15.0,
             0.0, 5.0
         },
         {
             "probe_W_mean_GN2",
             "mean(W1,W2) GN2 discriminant",
             "HyPERB_W_mean_GN2",
-            7, 0.0, 7.0,
+            60, -15.0, 15.0,
             0.0, 5.0
         },
         {
@@ -395,14 +421,18 @@ int RunPerFlavourHyPERB(){
         return regionNames;
     };
 
-    std::vector<std::string> electronRegions = collectRegions(
-        electronPrefix, {"_l", "_c", "_b"});
-    std::vector<std::string> muonRegions = collectRegions(
-        muonPrefix, {"_ll", "_lc", "_cl", "_cc", "_lb", "_bl", "_cb", "_bc", "_bb"});
+    std::vector<std::string> electronRegions;
+    std::vector<std::string> muonRegions;
+    if (plotOriginalRegions) {
+        electronRegions.push_back(electronPrefix);
+        muonRegions.push_back(muonPrefix);
+    }
 
     const std::vector<std::string> electronSplitBases{
         "Electron_basic_final_HyPER_B_passPCBTWP100_mLB_low",
         "Electron_basic_final_HyPER_B_passPCBTWP100_mLB_high",
+        // Historical region name; the booked variable is probe_HyPER_score,
+        // an alias of hyper_TtbarLJets_mult3_Score_NOSYS.
         "Electron_basic_final_HyPER_B_passPCBTWP100_HyPERScore_low",
         "Electron_basic_final_HyPER_B_passPCBTWP100_HyPERScore_high",
         "Electron_basic_final_HyPER_B_passPCBTWP100_mLB_0_60",
@@ -414,31 +444,37 @@ int RunPerFlavourHyPERB(){
         "Electron_basic_final_HyPER_B_passPCBTWP100_mult3Score_05_075",
         "Electron_basic_final_HyPER_B_passPCBTWP100_mult3Score_075_1"
     };
-    electronRegions.insert(electronRegions.end(),
-                           electronSplitBases.begin(),
-                           electronSplitBases.end());
+    if (plotElectronSplits) {
+        electronRegions.insert(electronRegions.end(),
+                               electronSplitBases.begin(),
+                               electronSplitBases.end());
+    }
 
-    const std::vector<std::string> muonW1Flavours{"W1l", "W1c", "W1b"};
-    const std::vector<std::string> muonW2Flavours{"W2l", "W2c", "W2b"};
-    const std::vector<std::string> muonW1GN2SplitBases{
-        "Muon_basic_final_HyPER_B_passPCBTWP100_W1GN2_low",
-        "Muon_basic_final_HyPER_B_passPCBTWP100_W1GN2_high"
-    };
-    const std::vector<std::string> muonW2GN2SplitBases{
-        "Muon_basic_final_HyPER_B_passPCBTWP100_W2GN2_low",
-        "Muon_basic_final_HyPER_B_passPCBTWP100_W2GN2_high"
-    };
-    const std::vector<std::string> muonWEventSplitBases{
-        "Muon_basic_final_HyPER_B_passPCBTWP100_WMinGN2_low",
-        "Muon_basic_final_HyPER_B_passPCBTWP100_WMinGN2_high",
-        "Muon_basic_final_HyPER_B_passPCBTWP100_WMaxGN2_low",
-        "Muon_basic_final_HyPER_B_passPCBTWP100_WMaxGN2_high",
-        "Muon_basic_final_HyPER_B_passPCBTWP100_WMeanGN2_low",
-        "Muon_basic_final_HyPER_B_passPCBTWP100_WMeanGN2_high"
+    const std::vector<std::string> muon65WPGN2Bases{
+        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP70_GN2lt6",
+        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP70_GN2ge6",
+        "Muon_basic_final_HyPER_B_PCBTWP70_PCBTWP65_GN2lt6",
+        "Muon_basic_final_HyPER_B_PCBTWP70_PCBTWP65_GN2ge6",
+        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP77_GN2lt6",
+        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP77_GN2ge6",
+        "Muon_basic_final_HyPER_B_PCBTWP77_PCBTWP65_GN2lt6",
+        "Muon_basic_final_HyPER_B_PCBTWP77_PCBTWP65_GN2ge6",
+        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP85_GN2lt6",
+        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP85_GN2ge6",
+        "Muon_basic_final_HyPER_B_PCBTWP85_PCBTWP65_GN2lt6",
+        "Muon_basic_final_HyPER_B_PCBTWP85_PCBTWP65_GN2ge6",
+        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP90_GN2lt6",
+        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP90_GN2ge6",
+        "Muon_basic_final_HyPER_B_PCBTWP90_PCBTWP65_GN2lt6",
+        "Muon_basic_final_HyPER_B_PCBTWP90_PCBTWP65_GN2ge6",
+        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100_GN2lt6",
+        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100_GN2ge6",
+        "Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP65_GN2lt6",
+        "Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP65_GN2ge6"
     };
 
-    if (electronRegions.empty()) electronRegions.push_back(electronPrefix);
-    if (muonRegions.empty()) muonRegions.push_back(muonPrefix);
+    if (electronRegions.empty() && !plotElectronSplits) electronRegions.push_back(electronPrefix);
+    if (muonRegions.empty() && !plotMuonSplits) muonRegions.push_back(muonPrefix);
 
     auto runPlots = [&](const std::vector<std::string>& regions,
                         const std::vector<PlotConfig>& plots,
@@ -484,14 +520,9 @@ int RunPerFlavourHyPERB(){
 
     runPlots(electronRegions, electronPlots, "plots_Electron/HyPERB_PerFlavour", "l");
     runPlots(muonRegions, muonPlots, "plots_Muon/HyPERB_PerFlavour", "ll");
-    runPlots(muonW1GN2SplitBases, muonPlots, "plots_Muon/HyPERB_PerFlavour", "ll",
-             muonW1Flavours, "W1l", "_W1");
-    runPlots(muonW2GN2SplitBases, muonPlots, "plots_Muon/HyPERB_PerFlavour", "ll",
-             muonW2Flavours, "W2l", "_W2");
-    runPlots(muonWEventSplitBases, muonPlots, "plots_Muon/HyPERB_PerFlavour", "ll",
-             muonW1Flavours, "W1l", "_W1");
-    runPlots(muonWEventSplitBases, muonPlots, "plots_Muon/HyPERB_PerFlavour", "ll",
-             muonW2Flavours, "W2l", "_W2");
+    if (plotMuonSplits && plotMuon65WPGN2Splits) {
+        runPlots(muon65WPGN2Bases, muonPlots, "plots_Muon/HyPERB_PerFlavour", "ll");
+    }
 
     // === Enhanced muon-region diagnostics with improved overlay, 3x3 grid, and KS metrics ===
     gSystem->mkdir("plots_Muon/HyPERB_ImprovedDiagnostics", kTRUE);
@@ -534,43 +565,60 @@ int RunPerFlavourHyPERB(){
         {"probe_W_mean_HyPER_score",      "mean W-probe HyPER class score", 0.4, 1.6}
     };
     
+    if (!plotImprovedMuonOriginal) {
+        std::cout << "\n=== MUON DIAGNOSTICS DISABLED ===" << std::endl;
+        return 0;
+    }
+
+    std::vector<std::string> improvedMuonBases{muonPrefix};
+    if (plotMuon65WPGN2Splits) {
+        improvedMuonBases.insert(improvedMuonBases.end(),
+                                 muon65WPGN2Bases.begin(),
+                                 muon65WPGN2Bases.end());
+    }
+
     for (int idx = 0; idx < (int)muonVars.size(); ++idx) {
         const auto& var = muonVars[idx];
         const std::string idxStr = Form("%02d", idx + 1);
         
         std::cout << "\n=== GENERATING MUON DIAGNOSTICS: " << var.name << " ===" << std::endl;
-        
-        // A. Improved all-9 overlay with better layout and styling
-        std::cout << "  A. Improved overlay..." << std::endl;
-        process.producePerFlavourPlotsImprovedMuon(
-            input, 
-            muonPrefix, 
-            var.name, 
-            var.xAxisTitle,
-            Form("plots_Muon/HyPERB_ImprovedDiagnostics/%s_%s_improved_overlay.pdf", idxStr.c_str(), var.name.c_str()),
-            1,                    // rebinFactor
-            var.ratioMin, 
-            var.ratioMax);        // ratio y-range
-        
-        // B. 3x3 small-multiple grid for direct comparison of all 9 flavours
-        std::cout << "  B. 3x3 grid..." << std::endl;
-        process.producePerFlavourPlots3x3Grid(
-            input,
-            muonPrefix,
-            var.name,
-            var.xAxisTitle,
-            Form("plots_Muon/HyPERB_ImprovedDiagnostics/%s_%s_3x3_grid.pdf", idxStr.c_str(), var.name.c_str()),
-            1);                   // rebinFactor
-        
-        // C. Calculate KS separation metrics between ll and all other flavours
-        std::cout << "  C. KS metrics..." << std::endl;
-        process.calculatePerFlavourSeparationMetrics(
-            input,
-            muonPrefix,
-            var.name,
-            1,                                                                          // rebinFactor
-            {},                                                                         // customBins
-            Form("plots_Muon/HyPERB_ImprovedDiagnostics/%s_%s_KS_metrics.csv", idxStr.c_str(), var.name.c_str()));
+
+        for (const auto& muonBase : improvedMuonBases) {
+            // A. Improved all-9 overlay with better layout and styling
+            std::cout << "  A. Improved overlay: " << muonBase << std::endl;
+            process.producePerFlavourPlotsImprovedMuon(
+                input,
+                muonBase,
+                var.name,
+                var.xAxisTitle,
+                Form("plots_Muon/HyPERB_ImprovedDiagnostics/%s_%s_%s_improved_overlay.pdf",
+                     idxStr.c_str(), var.name.c_str(), muonBase.c_str()),
+                1,                    // rebinFactor
+                var.ratioMin,
+                var.ratioMax);        // ratio y-range
+
+            // B. 3x3 small-multiple grid for direct comparison of all 9 flavours
+            std::cout << "  B. 3x3 grid: " << muonBase << std::endl;
+            process.producePerFlavourPlots3x3Grid(
+                input,
+                muonBase,
+                var.name,
+                var.xAxisTitle,
+                Form("plots_Muon/HyPERB_ImprovedDiagnostics/%s_%s_%s_3x3_grid.pdf",
+                     idxStr.c_str(), var.name.c_str(), muonBase.c_str()),
+                1);                   // rebinFactor
+
+            // C. Calculate KS separation metrics between ll and all other flavours
+            std::cout << "  C. KS metrics: " << muonBase << std::endl;
+            process.calculatePerFlavourSeparationMetrics(
+                input,
+                muonBase,
+                var.name,
+                1,                                                                          // rebinFactor
+                {},                                                                         // customBins
+                Form("plots_Muon/HyPERB_ImprovedDiagnostics/%s_%s_%s_KS_metrics.csv",
+                     idxStr.c_str(), var.name.c_str(), muonBase.c_str()));
+        }
     }
     
     std::cout << "\n=== MUON DIAGNOSTICS COMPLETE ===" << std::endl;

@@ -1,6 +1,7 @@
 from messages import fail
 import config_tools.samples_utils as samples_utils
 import config_tools.effmc_utils as effmc_utils
+from config_tools import region_splits
 from config_tools.parameter_policy import (
     build_unitary_norm_factors as _build_unitary_norm_factors,
     build_poi_items as _build_poi_items,
@@ -24,7 +25,6 @@ import re
 import os
 import copy
 from typing import Optional
-
 
 # CDI value cache to avoid repeated file reads
 _CDI_SF_CACHE = {}
@@ -127,6 +127,19 @@ def _sum_ttbar_histograms(args, source_kind: str, hist_paths: list[str]) -> floa
         for hist_path in hist_paths:
             total += _root_file_integral(args, sample_stem, hist_path)
     return total
+
+
+def _w_probe_pt_pairs_from_args(args) -> list[tuple[tuple[int, int], tuple[int, int]]]:
+    """Return W1/W2 pT pairs in the same order used by CL sample filling."""
+    return region_splits.w_probe_pt_pairs_from_jet_pt(args.jet_pt)
+
+
+def _muon_65wp_gn2_sample_name(
+    w1_wp: str, w2_wp: str, gn2_state: str, pair: str, w1_pt: tuple[int, int], w2_pt: tuple[int, int]
+) -> str:
+    return region_splits.compact_muon_sample_name(
+        w1_wp, w2_wp, gn2_state, pair, w1_pt, w2_pt
+    )
 
 
 def _blep_norm_truth_hist_paths(args, flavour: str, bin_lo: int, bin_hi: int) -> list[str]:
@@ -1306,31 +1319,24 @@ def electron_split_suffixes(args):
 
 
 def muon_gn2_split_specs(args):
-    """Return enabled muon passPCBTWP100 GN2 split specs.
+    """Deprecated single-side GN2 diagnostic splits.
 
-    Each spec is `(basis, state, probe_side, flavour)`. These are native
-    FastFrames diagnostic categories and intentionally do not define new POIs.
+    Fit-ready muon split regions use `muon_65wp_gn2_split_specs`, preserving
+    pair flavour and the original PCBTWP naming convention.
     """
-    if not getattr(args, "enable_muon_gn2_splits", False):
-        return []
-    if getattr(args, "muon_gn2_split_mode", "low_high") != "low_high":
-        return []
+    return []
 
-    basis = getattr(args, "muon_gn2_split_basis", "none")
-    bases = []
-    if basis in {"w1w2", "all"}:
-        bases.extend(["W1GN2", "W2GN2"])
-    if basis in {"minmaxmean", "all"}:
-        bases.extend(["WMinGN2", "WMaxGN2", "WMeanGN2"])
 
-    specs = []
-    for base in bases:
-        sides = ["W1"] if base == "W1GN2" else ["W2"] if base == "W2GN2" else ["W1", "W2"]
-        for state in ("low", "high"):
-            for side in sides:
-                for flavour in ("l", "c", "b"):
-                    specs.append((base, state, side, flavour))
-    return specs
+def muon_65wp_gn2_split_specs(args):
+    """Return enabled pair-preserving 65WP raw-GN2 split specs.
+
+    Each spec is `(w1_wp, w2_wp, gn2_state, pair_flavour)`.  The 65WP side
+    is split using the corresponding raw GN2 probe alias in FastFrames.
+    """
+    return region_splits.muon_65wp_gn2_specs(
+        getattr(args, "enable_muon_65wp_gn2_splits", False),
+        getattr(args, "muon_65wp_split_wps", []) or [],
+    )
 
 
 def split_region_blocks(args):
@@ -1349,19 +1355,35 @@ def split_region_blocks(args):
                         "DataType": data_type,
                     }
                 )
-        for base, state, side, flavour in muon_gn2_split_specs(args):
-            side_flavour = f"{side}{flavour}"
-            regions.append(
-                {
-                    "Region": f"CL_ENHANCED_SPLIT_PCBT100_{base}_{state}_{side_flavour}",
-                    "Type": "SIGNAL",
-                    "Label": f"c/l-enh. PCBT100 {base} {state} {side_flavour}",
-                    "VariableTitle": "SV Mass [a.u.]",
-                    "LogScale": True,
-                    "Binning": "-10,0,2000,6000",
-                    "DataType": data_type,
-                }
-            )
+        for bin_lo, bin_hi in (tuple(v) for v in args.jet_pt.values()):
+            seen_muon_split_regions = set()
+            for w1_wp, w2_wp, gn2_state, _pair in muon_65wp_gn2_split_specs(args):
+                # Keep the TREx region pT suffix convention aligned with the
+                # existing CL-enhanced W1/W2 region expansion.
+                for w1_pt, w2_pt in _w_probe_pt_pairs_from_args(args):
+                    if w1_pt[0] != bin_lo or w1_pt[1] != bin_hi:
+                        continue
+                    region_name = region_splits.trex_muon_region_name(
+                        w1_wp, w2_wp, gn2_state, w1_pt, w2_pt
+                    )
+                    if region_name in seen_muon_split_regions:
+                        continue
+                    seen_muon_split_regions.add(region_name)
+                    regions.append(
+                        {
+                            "Region": region_name,
+                            "Type": "SIGNAL",
+                            "Label": (
+                                f"c/l-enh. PCBT{w1_wp}/PCBT{w2_wp} {gn2_state}, "
+                                f"W1 [{w1_pt[0]}-{w1_pt[1]}] GeV, "
+                                f"W2 [{w2_pt[0]}-{w2_pt[1]}] GeV"
+                            ),
+                            "VariableTitle": "SV Mass [a.u.]",
+                            "LogScale": True,
+                            "Binning": "-10,0,2000,6000",
+                            "DataType": data_type,
+                        }
+                    )
     return regions
 
 
@@ -1378,6 +1400,12 @@ def _muon_split_histoname(args, base, state, side, flavour):
     region = f"Muon_basic_final_{args.reco_alg}_B_passPCBTWP100_{base}_{state}_{side}{flavour}"
     variable = f"jet_{side}_{args.reco_alg}_SV_mass"
     return f"NOSYS/{region}/{variable}_{region}"
+
+
+def _muon_65wp_gn2_histoname(args, w1_wp, w2_wp, gn2_state, pair, w1_pt, w2_pt):
+    return region_splits.muon_histoname(
+        args.reco_alg, w1_wp, w2_wp, gn2_state, pair, w1_pt, w2_pt
+    )
 
 
 def split_sample_blocks(args):
@@ -1418,32 +1446,25 @@ def split_sample_blocks(args):
             )
 
     colour = {"b": 41, "c": 38, "l": 50}
-    title = {"b": "b", "c": "c", "l": "light"}
-    for base, state, side, flavour in muon_gn2_split_specs(args):
-        side_flavour = f"{side}{flavour}"
-        region_name = f"CL_ENHANCED_SPLIT_PCBT100_{base}_{state}_{side_flavour}"
-        samples.append(
-            {
-                "Sample": f"clenh_split_{base}_{state}_{side_flavour}",
-                "Type": "BACKGROUND",
-                "HistoFiles": fill_line("{MCsamples}", args),
-                "Title": f"{side} {title[flavour]}",
-                "HistoNames": _muon_split_histoname(args, base, state, side, flavour),
-                "FillColor": colour[flavour],
-                "LineColor": colour[flavour],
-                "Regions": region_name,
-            }
-        )
-        samples.append(
-            {
-                "Sample": f"clenh_split_{base}_{state}_{side_flavour}_data",
-                "Type": "DATA",
-                "HistoFiles": fill_line("{data}", args),
-                "Title": "data",
-                "HistoNames": _muon_split_histoname(args, base, state, side, flavour),
-                "Regions": region_name,
-            }
-        )
+    for w1_wp, w2_wp, gn2_state, pair in muon_65wp_gn2_split_specs(args):
+        for w1_pt, w2_pt in _w_probe_pt_pairs_from_args(args):
+            region_name = region_splits.trex_muon_region_name(
+                w1_wp, w2_wp, gn2_state, w1_pt, w2_pt
+            )
+            sample_name = _muon_65wp_gn2_sample_name(w1_wp, w2_wp, gn2_state, pair, w1_pt, w2_pt)
+            dominant = "b" if "b" in pair else "c" if "c" in pair else "l"
+            samples.append(
+                {
+                    "Sample": sample_name,
+                    "Type": "BACKGROUND",
+                    "HistoFiles": fill_line("{MCsamples}", args),
+                    "Title": f"{pair} PCBT{w1_wp}/PCBT{w2_wp} {gn2_state}",
+                    "HistoNames": _muon_65wp_gn2_histoname(args, w1_wp, w2_wp, gn2_state, pair, w1_pt, w2_pt),
+                    "FillColor": colour[dominant],
+                    "LineColor": colour[dominant],
+                    "Regions": region_name,
+                }
+            )
     return samples
 
 
@@ -2082,7 +2103,54 @@ def pt_binned_samples_list(
             if which_sf == "AntiSF" and samp.endswith("_jets_fail") and electron_split_suffixes(args):
                 split_entry = f"{samp}_split_*_{bin_lo}_{bin_hi}"
                 filled_sample_list = f"{filled_sample_list},{split_entry}"
+    split_samples = muon_65wp_gn2_parameter_samples(
+        args, which_sf, jet_flavour, bin_lo, bin_hi, wp
+    )
+    if split_samples:
+        filled_sample_list = _merge_samples_value(filled_sample_list, split_samples)
     return filled_sample_list
+
+
+def muon_65wp_gn2_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi, wp=""):
+    """Samples for 65WP raw-GN2 split regions that inherit existing SF/AntiSF blocks."""
+    if not getattr(args, "enable_muon_65wp_gn2_splits", False):
+        return ""
+
+    target_pt = (int(bin_lo), int(bin_hi))
+    samples = []
+    for w1_wp, w2_wp, gn2_state, pair in muon_65wp_gn2_split_specs(args):
+        w1_flavour, w2_flavour = pair[0], pair[1]
+        for w1_pt, w2_pt in _w_probe_pt_pairs_from_args(args):
+            sample = _muon_65wp_gn2_sample_name(w1_wp, w2_wp, gn2_state, pair, w1_pt, w2_pt)
+            if (
+                which_sf == "SF"
+                and str(wp) == w1_wp
+                and jet_flavour == w1_flavour
+                and target_pt == w1_pt
+            ):
+                samples.append(sample)
+            if (
+                which_sf == "SF"
+                and str(wp) == w2_wp
+                and jet_flavour == w2_flavour
+                and target_pt == w2_pt
+            ):
+                samples.append(sample)
+            if (
+                which_sf == "AntiSF"
+                and w1_wp == get_fail_region_wp()
+                and jet_flavour == w1_flavour
+                and target_pt == w1_pt
+            ):
+                samples.append(sample)
+            if (
+                which_sf == "AntiSF"
+                and w2_wp == get_fail_region_wp()
+                and jet_flavour == w2_flavour
+                and target_pt == w2_pt
+            ):
+                samples.append(sample)
+    return ", ".join(_dedupe_preserve_order(samples))
 
 
 def attach_wps_pcbt_perms(

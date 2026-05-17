@@ -1423,7 +1423,13 @@ void Postprocess::producePerFlavourPlots(
         {"bl", kBlue+1},
         {"cb", kViolet+1},
         {"bc", kGreen+2},
-        {"bb", kGray+2}
+        {"bb", kGray+2},
+        {"W1l", 46},
+        {"W1c", 38},
+        {"W1b", 41},
+        {"W2l", 46},
+        {"W2c", 38},
+        {"W2b", 41}
     };
     std::map<std::string, int> muonStyleMap{
         {"ll", kSolid},
@@ -1434,7 +1440,13 @@ void Postprocess::producePerFlavourPlots(
         {"bl", 6},
         {"cb", 3},
         {"bc", 4},
-        {"bb", kSolid}
+        {"bb", kSolid},
+        {"W1l", kSolid},
+        {"W1c", kDashed},
+        {"W1b", kDotted},
+        {"W2l", kSolid},
+        {"W2c", kDashed},
+        {"W2b", kDotted}
     };
 
     TCanvas* canvas = new TCanvas("canvas", "canvas", 800, 800);

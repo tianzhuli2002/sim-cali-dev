@@ -407,6 +407,7 @@ def fit_manifest(args, config_file):
     is_run2 = getattr(args, "isRun2", True)
     parameter_policies = getattr(args, "parameter_policies", {}) or {}
     muon_split_enabled = bool(getattr(args, "enable_muon_gn2_splits", False))
+    muon_65wp_gn2_enabled = bool(getattr(args, "enable_muon_65wp_gn2_splits", False))
     return {
         "settings_file": getattr(args, "settings_file", ""),
         "config_file": config_file,
@@ -446,6 +447,12 @@ def fit_manifest(args, config_file):
             "muon_gn2_normw_mapping": (
                 "diagnostic_only_no_norm_w_ij_mapping"
                 if muon_split_enabled
+                else "disabled"
+            ),
+            "muon_65wp_gn2_splits_enabled": muon_65wp_gn2_enabled,
+            "muon_65wp_gn2_normw_mapping": (
+                "existing_pair_flavour_norm_w_ij_mapping"
+                if muon_65wp_gn2_enabled
                 else "disabled"
             ),
         },

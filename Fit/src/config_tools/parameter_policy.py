@@ -2,13 +2,15 @@ import itertools
 import re
 from typing import Optional
 
+from . import region_splits
+
 
 CANONICAL_FLAVOURS = ("b", "c", "l")
 CONFIG_FLAVOUR_NAME = {"b": "b", "c": "c", "l": "light"}
 REGION_NORM_PREFIX = {
     "zll": "Norm_Zll",
 }
-W_PROBE_FLAVOUR_COMBOS = ("ll", "lc", "cl", "cc", "lb", "bl", "cb", "bc", "bb")
+W_PROBE_FLAVOUR_COMBOS = region_splits.W_PROBE_PAIR_FLAVOURS
 W_PROBE_OVERRIDE_GROUPS = {
     # Ordered, non-overlapping grouped controls for the native Norm_W_ij basis.
     # Light-containing categories are assigned to Norm_W_l first; remaining
@@ -88,15 +90,28 @@ def samples_for_blep_normfactor(
     return ", ".join(samples)
 
 
-def samples_for_w_probe_normfactor(combo: str, pt1: tuple, pt2: tuple) -> str:
+def samples_for_w_probe_normfactor(combo: str, pt1: tuple, pt2: tuple, args=None) -> str:
     """Samples for ttbar SL muon W-probe flavour-combination NormFactors."""
     if combo not in W_PROBE_SAMPLE_VARIANTS:
         raise ValueError(f"Unsupported W-probe flavour combo '{combo}'")
     probe_pt_suffix = f"{pt_suffix(pt1[0], pt1[1])}_{pt_suffix(pt2[0], pt2[1])}"
-    return ", ".join(
+    samples = [
         f"clenh_PCBT*_PCBT*_{variant}_{probe_pt_suffix}"
         for variant in W_PROBE_SAMPLE_VARIANTS[combo]
-    )
+    ]
+    if args is not None:
+        for w1_wp, w2_wp, state, split_combo in region_splits.muon_65wp_gn2_specs(
+            getattr(args, "enable_muon_65wp_gn2_splits", False),
+            getattr(args, "muon_65wp_split_wps", []) or [],
+        ):
+            if split_combo != combo:
+                continue
+            samples.append(
+                region_splits.compact_muon_sample_name(
+                    w1_wp, w2_wp, state, combo, pt1, pt2
+                )
+            )
+    return ", ".join(dedupe_preserve_order(samples))
 
 
 def samples_for_light_normfactor(args, bin_lo: int, bin_hi: int) -> str:
@@ -414,6 +429,7 @@ def floating_region_flavour_norm_pois(args):
 def build_poi_items(args):
     """Build the ordered POI item list shared by Job and Fit blocks."""
     wps = args.working_points["wp"]
+    policies = getattr(args, "parameter_policies", {}) or {}
 
     if args.noSFc:
         flavours = ("b", "l")
@@ -421,6 +437,13 @@ def build_poi_items(args):
         flavours = ("b", "l", "c")
     if args.fitLCali:
         flavours = ("l")
+
+    active_sf_policies = {"float", "constrain"}
+    flavours = tuple(
+        flav
+        for flav in flavours
+        if policies.get(f"SF_{flav}", "float") in active_sf_policies
+    )
 
     pt_items = []
     for key, value in args.jet_pt.items():
@@ -435,64 +458,6 @@ def build_poi_items(args):
             for flav in flavours:
                 wp_param = pcbt_wp_for_sf_param(args, flav, wp_i)
                 poi_items.append(f"SF{flav}_pcbt{wp_param}_{pt_low}_{pt_high}")
-
-    unitary_norm_mode = getattr(args, "use_unitary_norm_model", False)
-    if unitary_norm_mode:
-        poi_items = ["Norm.", "Norm_b", "Norm_c", "Norm_l"] + poi_items
-
-    has_zll_norms = has_zll_normfactor_samples(args)
-    ttbar_norm_pois = floating_ttbar_norm_pois(args)
-    if ttbar_norm_pois:
-        poi_items = ttbar_norm_pois + poi_items
-
-    if (
-        has_zll_norms
-        and getattr(args, "per_flavor_norm_ptbins", False)
-        and not unitary_norm_mode
-    ):
-        pt_pairs = pt_pairs_from_args(args)
-        poi_items = floating_region_flavour_norm_pois(args) + poi_items
-
-    if (
-        has_zll_norms
-        and getattr(args, "per_flavor_norm", False)
-        and not unitary_norm_mode
-        and not (
-            getattr(args, "per_flavor_norm_wp", False)
-            or getattr(args, "per_flavor_norm_ptbins", False)
-        )
-    ):
-        pref = []
-        if getattr(args, "merge_cl_norms", False):
-            if should_float_flavour(args, "b"):
-                pref.append(zll_normfactor_name("b"))
-            if should_float_merged_cl(args):
-                pref.append(zll_merged_cl_normfactor_name())
-        else:
-            if should_float_flavour(args, "b"):
-                pref.append(zll_normfactor_name("b"))
-            if should_float_flavour(args, "c"):
-                pref.append(zll_normfactor_name("c"))
-            if should_float_flavour(args, "l"):
-                pref.append(zll_normfactor_name("l"))
-        poi_items = pref + poi_items
-
-    if (
-        getattr(args, "float_flavour_norms", False)
-        or getattr(args, "float_flavour_norms_list", [])
-    ) and not unitary_norm_mode:
-        norm_items = []
-        if not (
-            getattr(args, "per_flavor_norm", False)
-            or getattr(args, "per_flavor_norm_wp", False)
-            or getattr(args, "per_flavor_norm_ptbins", False)
-        ):
-            norm_items.append("Norm.")
-
-        poi_items = norm_items + poi_items
-
-    if getattr(args, "include_global_norm_poi", False):
-        poi_items.insert(0, "Norm.")
 
     return dedupe_preserve_order(poi_items)
 
@@ -752,7 +717,7 @@ def build_w_probe_norm_factors(args):
             norm_factors.append(
                 normfactor_block(
                     full_name,
-                    samples_for_w_probe_normfactor(combo, pt1, pt2),
+                    samples_for_w_probe_normfactor(combo, pt1, pt2, args),
                     floating,
                     nominal=nominal,
                     tau=tau,

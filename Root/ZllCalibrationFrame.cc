@@ -87,9 +87,6 @@ if (!sample->isData() && hasBeamspot) {
   ////////////////////////////////////////////////////////////// Object multiplicity ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-  // std::string el_OR_flag = "el_select_or_NOSYS"; // "el_select_or_NOSYS"
-  // std::string mu_OR_flag = "mu_select_or_NOSYS"; // "mu_select_or_NOSYS"
-  // std::string jet_OR_flag = "jet_select_or_NOSYS"; // "jet_select_or_NOSYS"
 //mainNode = m_partonMatcher->systematicDefine(
   LOG(INFO) << "Adding variable: nElectrons_tight_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
