@@ -17,31 +17,6 @@ source setup.sh
 
 Use `setup.sh` for `genconfig`, `plotsf`, and Python plotting modules.
 Use `condor_setup.sh` only for running `trex-fitter`.
-Do not run a separate `asetup` before `setup.sh`.
-
-## Environment Sanity Check
-
-```bash
-which genconfig
-which plotsf
-which trex-fitter
-python -c "import config_tools.generate_config as m; print(m.__file__)"
-python -c "import plot_tools.all_in_one_scale_factor as m; print(m.__file__)"
-python -c "import ROOT; print(ROOT.gROOT.GetVersion())"
-```
-
-The expected import roots are under `/home/leet/FF/myanalysis-fastframes/Fit/src`.
-
-## Shutdown-Safe Wrapper
-
-PyROOT can still segfault during interpreter teardown even when the command
-itself succeeds. If that happens, use the wrapper form below to exit cleanly:
-
-```bash
-python -u -c "from config_tools.generate_config import main; main(); import os; os._exit(0)" --settings settings_ttbar_sl_alt.ini
-python -u -c "from plot_tools.all_in_one_scale_factor import main; main(); import os; os._exit(0)" --settings settings_ttbar_sl_alt.ini
-```
-
 ---
 
 # Basic Workflow
@@ -60,33 +35,9 @@ genconfig --settings settings_zll_alt.ini
 genconfig --settings settings_combined.ini
 genconfig --settings settings_combined_alt.ini
 ```
-
-Generated configs are written to:
-
-```text
-trex-output-sim/configs_pcbt/
-```
-
 ---
 
-## 2. Run TRExFitter
-
-```bash
-trex-fitter hwfdp trex-output-sim/configs_pcbt/config_PCBT_HyPER_all.config
-```
-
-Examples:
-
-```bash
-trex-fitter hwfdp trex-output-sim/configs_pcbt/config_PCBT_HyPER_ttbar_sl_alt.config
-
-trex-fitter hwfdp trex-output-sim/configs_pcbt/config_PCBT_HyPER_zll_alt.config
-
-trex-fitter hwfdp trex-output-sim-combined/configs_pcbt/config_PCBT_HyPER_combined.config
-
-trex-fitter hwfdp trex-output-sim-combined/configs_pcbt/config_PCBT_HyPER_combined_alt.config
-```
-
+## 2. Run TRExFitter using pcbt_fit.sub (sources modified ROOT environment)
 ---
 
 ## 3. Plot Results
@@ -109,16 +60,14 @@ plotsf --settings settings_combined_alt.ini
 plot_altMC_comp --settings settings_zll_alt.ini
 ```
 
-If `plotsf` or `genconfig` exits with a PyROOT shutdown segfault, rerun with
-the shutdown-safe wrapper shown above.
-
-`plot_altMC_comp` is a legacy entry point for the truth-reference backend.
-Prefer `plotsf --settings ...` with `[plotting] comparison = truth|auto` for
-new workflows.
-
----
-
 # Active Settings Files
+
+Active settings are canonical-only.  The supported sections are:
+
+```text
+[fit] [paths] [samples] [parameters] [constraints] [cdi]
+[working_points] [jet_pt] [plotting] [region_splits]
+```
 
 | Settings File | Description |
 |---|---|
@@ -152,7 +101,6 @@ new workflows.
 | `fix_to_truth` | Fixed to generator truth |
 | `off` | Disable parameter family |
 | `fix_to_constant:<value>` | Fixed to explicit constant |
-| `constrain:<value>` | Gaussian-constrained parameter |
 
 For `target = alt_mc`, `fix_to_truth` uses the active calibration profile:
 
@@ -199,12 +147,6 @@ floating `Norm_bLep_c_*` parameters.  The configured
 it is not inverted or rescaled by the generator.  This dedicated constraint
 does not affect `Norm_bLep_b_*`, fixed/off `Norm_bLep_c_*`, `Norm_bLep_l_*`,
 Zll NormFactors, or the `POI:` list.
-
-Notes:
-
-- `Norm_ttbarSL_b/c/l(pt)` names are reserved for future ttbarSL-owned flavour normalization factors.
-- These parameters are currently not emitted.
-
 ---
 
 # Alt-MC Closure
@@ -218,8 +160,6 @@ Reference handling:
 | `alt_mc` | Generator truth |
 | `data` | CDI/reference values |
 | `asimov` | CDI/reference values |
-
-For Zll normalization factors, the CDI/reference convention corresponds to unit normalization.
 
 Plotting comparison is configured in `[plotting]`, not `[cdi]`:
 

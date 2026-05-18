@@ -1,0 +1,148 @@
+import itertools
+
+
+MUON_65WP_REFERENCE_WP = "65"
+MUON_65WP_ALLOWED_OTHER_WPS = ("100", "90", "85", "77", "70")
+MUON_65WP_GN2_STATES = ("GN2lt6", "GN2ge6")
+W_PROBE_PAIR_FLAVOURS = ("ll", "lc", "cl", "cc", "lb", "bl", "cb", "bc", "bb")
+
+
+def _tokens(value) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [
+            token.strip()
+            for token in value.replace("|", ",").split(",")
+            if token.strip()
+        ]
+    return [str(token).strip() for token in value if str(token).strip()]
+
+
+def normalize_muon_65wp_split_wps(value) -> list[str]:
+    """Return ordered non-65 PCBT WPs for the 65WP raw-GN2 split.
+
+    The fit-ready split is only defined for exactly one W probe in PCBTWP65
+    and the other probe in one configured looser PCBT bin.
+    """
+    tokens = _tokens(value)
+    if not tokens:
+        return []
+
+    allowed = set(MUON_65WP_ALLOWED_OTHER_WPS)
+    normalised = []
+    for token in tokens:
+        if token == "all":
+            normalised.extend(MUON_65WP_ALLOWED_OTHER_WPS)
+            continue
+        if token == MUON_65WP_REFERENCE_WP:
+            raise ValueError(
+                "muon_65wp_split_wps must list WPs paired with 65; "
+                "PCBTWP65_PCBTWP65 is intentionally not split"
+            )
+        if token not in allowed:
+            allowed_text = ", ".join(MUON_65WP_ALLOWED_OTHER_WPS + ("all",))
+            raise ValueError(
+                f"Unsupported muon_65wp_split_wps token '{token}'. "
+                f"Allowed values: {allowed_text}"
+            )
+        normalised.append(token)
+
+    return list(dict.fromkeys(normalised))
+
+
+def muon_65wp_ordered_pairs(wps) -> list[tuple[str, str]]:
+    pairs = []
+    for wp in normalize_muon_65wp_split_wps(wps):
+        pairs.append((MUON_65WP_REFERENCE_WP, wp))
+        pairs.append((wp, MUON_65WP_REFERENCE_WP))
+    return pairs
+
+
+def muon_65wp_gn2_specs(enabled: bool, wps) -> list[tuple[str, str, str, str]]:
+    if not enabled:
+        return []
+    return [
+        (w1_wp, w2_wp, state, pair)
+        for w1_wp, w2_wp in muon_65wp_ordered_pairs(wps)
+        for state in MUON_65WP_GN2_STATES
+        for pair in W_PROBE_PAIR_FLAVOURS
+    ]
+
+
+def compact_pt_label(pt_pair: tuple[int, int]) -> str:
+    return f"{int(pt_pair[0])}{int(pt_pair[1])}"
+
+
+def w_probe_pt_pairs_from_jet_pt(jet_pt: dict) -> list[tuple[tuple[int, int], tuple[int, int]]]:
+    """Return W1/W2 pT pairs in the existing CL-enhanced sample order."""
+    pairs = []
+    for pT_perm in itertools.combinations_with_replacement(jet_pt.keys(), 2):
+        w1_pt = tuple(jet_pt[pT_perm[1]])
+        w2_pt = tuple(jet_pt[pT_perm[0]])
+        pairs.append((w1_pt, w2_pt))
+    return pairs
+
+
+def split_variable_for_order(w1_wp: str, w2_wp: str) -> str:
+    w1_wp = str(w1_wp)
+    w2_wp = str(w2_wp)
+    if w1_wp == MUON_65WP_REFERENCE_WP and w2_wp != MUON_65WP_REFERENCE_WP:
+        return "probe_W1_HyPER_GN2_NOSYS"
+    if w2_wp == MUON_65WP_REFERENCE_WP and w1_wp != MUON_65WP_REFERENCE_WP:
+        return "probe_W2_HyPER_GN2_NOSYS"
+    raise ValueError(
+        f"Muon 65WP GN2 split requires exactly one PCBTWP65 side, got {w1_wp}/{w2_wp}"
+    )
+
+
+def fastframes_muon_region_suffix(w1_wp: str, w2_wp: str, state: str, pair: str) -> str:
+    return f"PCBTWP{w1_wp}_PCBTWP{w2_wp}_{state}_{pair}"
+
+
+def fastframes_muon_region_name(reco_alg: str, w1_wp: str, w2_wp: str, state: str, pair: str) -> str:
+    return (
+        f"Muon_basic_final_{reco_alg}_B_"
+        f"{fastframes_muon_region_suffix(w1_wp, w2_wp, state, pair)}"
+    )
+
+
+def trex_muon_region_name(
+    w1_wp: str, w2_wp: str, state: str, w1_pt: tuple[int, int], w2_pt: tuple[int, int]
+) -> str:
+    return (
+        f"CL_ENHANCED_PCBT{w1_wp}_PCBT{w2_wp}_{state}_"
+        f"{int(w1_pt[0])}_{int(w1_pt[1])}_{int(w2_pt[0])}_{int(w2_pt[1])}"
+    )
+
+
+def compact_muon_sample_name(
+    w1_wp: str,
+    w2_wp: str,
+    state: str,
+    pair: str,
+    w1_pt: tuple[int, int],
+    w2_pt: tuple[int, int],
+) -> str:
+    return (
+        f"clenh_PCBT{w1_wp}_PCBT{w2_wp}_{state}_{pair}_"
+        f"{compact_pt_label(w1_pt)}_{compact_pt_label(w2_pt)}"
+    )
+
+
+def muon_histoname(
+    reco_alg: str,
+    w1_wp: str,
+    w2_wp: str,
+    state: str,
+    pair: str,
+    w1_pt: tuple[int, int],
+    w2_pt: tuple[int, int],
+    variable: str = "jet_bLep_SV_mass",
+) -> str:
+    region = fastframes_muon_region_name(reco_alg, w1_wp, w2_wp, state, pair)
+    return (
+        f"pTSplits/{region}/"
+        f"{variable}_ptW1_{int(w1_pt[0])}to{int(w1_pt[1])}_"
+        f"ptW2_{int(w2_pt[0])}to{int(w2_pt[1])}_{region}"
+    )

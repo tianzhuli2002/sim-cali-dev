@@ -760,8 +760,13 @@ def _args_from_canonical_config(args, config, settings_file):
     args.enable_muon_65wp_gn2_splits = _config_getboolean(
         config, "region_splits", "enable_muon_65wp_gn2_splits", fallback=False
     )
-    args.muon_65wp_split_wps = normalize_muon_65wp_split_wps(
-        _config_get(config, "region_splits", "muon_65wp_split_wps", fallback="all")
+    muon_65wp_split_wps_raw = _config_get(
+        config, "region_splits", "muon_65wp_split_wps", fallback="all"
+    )
+    args.muon_65wp_split_wps = (
+        normalize_muon_65wp_split_wps(muon_65wp_split_wps_raw)
+        if args.enable_muon_65wp_gn2_splits
+        else []
     )
     args.region_splits = {
         "enable_electron_mlb_splits": args.enable_electron_mlb_splits,
