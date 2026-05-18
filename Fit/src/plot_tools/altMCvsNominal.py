@@ -6,6 +6,7 @@ from messages import fail, info, warn
 import config_tools.arguments_utils as arguments_utils
 import config_tools.effmc_utils as effmc_utils
 import config_tools.samples_utils as samples_utils
+import config_tools.truth_reference as truth_reference
 from config_tools.fit_model import (
     config_path,
     fit_output_dir,
@@ -23,6 +24,8 @@ flav_colour = {"l": "plum", "c": "blueviolet", "b": "cornflowerblue"}
 colour_nom = "tab:blue"
 colour_alt = "tab:orange"
 colour_truth = "black"
+_FIXED_SF_INFO_SHOWN = set()
+_TRUTH_REFERENCE_WARNINGS_SHOWN = set()
 
 
 def _attach_manifest(args):
@@ -231,13 +234,8 @@ def run_from_args(args):
     wps = args.working_points["wp"]
 
     nominal_fit_name = _resolve_nominal_fit_name(args)
-    if nominal_fit_name is None:
-        warn(
-            "No nominal fit found for comparison. "
-            "To overlay nominal-fit SFs, add `nominal_fit_name = <your_nominal_fit>` "
-            "to the [plotting] section of your settings.ini."
-        )
     _require_fit_results(args, args.fit_name)
+    _print_truth_reference_diagnostics(args, jet_pt_bins, wps)
 
     info("Producing SF plots for PBCT")
     # 1. first we do the SF vs pT plot
@@ -331,12 +329,14 @@ def plotting(WP, flav, axs, args, jet_pt_bins, nominal_fit_name=None):
     effMC, err_effMC = get_effMC_values(WP, flav, args, jet_pt_bins)
     eff_alt, err_eff_alt = get_effMC_alt_values(WP, flav, args, jet_pt_bins)
 
-    #TO DO: add error on truth efficiencies, need to consider that the bkg is the same in both, as well as how good the processes are described
-    truth_SFs = [eff_alt_i / eff_nom_i for eff_alt_i, eff_nom_i in zip(eff_alt, effMC)]
-    err_truth_SFs = [
-        np.sqrt((err_eff_alt_i / eff_nom_i) ** 2 + (eff_alt_i * err_eff_nom_i / eff_nom_i ** 2) ** 2)
-        for eff_alt_i, err_eff_alt_i, eff_nom_i, err_eff_nom_i in zip(eff_alt, err_eff_alt, effMC, err_effMC)
-    ]
+    truth_SFs, err_truth_SFs = _truth_ratios(
+        eff_alt,
+        err_eff_alt,
+        effMC,
+        err_effMC,
+        label=f"SF_{flav} WP{WP}",
+        pt_bins=list(zip(jet_pt_bins[:-1], jet_pt_bins[1:])),
+    )
 
     if nom_SFs is not None:
         # Small x-jitter so points don't overlap (log scale -> multiplicative shift)
@@ -526,7 +526,15 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins, nominal_fit_name=None):
     for eff_val in effaltMC_wp_dic.values():
         effaltMCfail = effaltMCfail - eff_val
 
-    truth_SFs = [eff_Herwig / eff_Pythia for eff_Herwig, eff_Pythia in zip(effaltMCfail, effMCfail)]
+    truth_SFs, _ = _truth_ratios(
+        effaltMCfail,
+        np.zeros(len(effaltMCfail)),
+        effMCfail,
+        np.zeros(len(effMCfail)),
+        label=f"AntiSF_{flav}",
+        pt_bins=list(zip(jet_pt_bins[:-1], jet_pt_bins[1:])),
+    )
+    truth_SFs = np.array(truth_SFs, dtype=float)
 
     SFs_alt = np.ones(len(effmc_wp_dic["90"]))
     errSFs_alt = np.zeros(len(effmc_wp_dic["90"]))
@@ -723,13 +731,22 @@ def get_plot_values(WP, flav, args, jet_pt_bins, fit_name=None, variant="altMC")
             result_config = _read_nominal_from_config(args, normfactor_name, fit_name)
             if result_config is not None:
                 mean, error = result_config
+                _info_fixed_sf_once(args, flav)
                 SFs.append(mean)
                 errSFs.append(error)
             else:
-                warn(f"SF value not found in fit file for flav='{flav}', WP='{WP}', pT=[{jet_pt_bins[i]},{jet_pt_bins[i+1]}].")
-                # If not in fit result or config, default to 1.0 with zero uncertainty.
-                SFs.append(1.0)
-                errSFs.append(0.0)
+                policy = (getattr(args, "parameter_policies", {}) or {}).get(f"SF_{flav}", "float")
+                if policy not in {"float", "constrain"}:
+                    _info_fixed_sf_once(args, flav)
+                    SFs.append(np.nan)
+                    errSFs.append(np.nan)
+                else:
+                    warn(
+                        f"Floating SF value not found in fit file for flav='{flav}', WP='{WP}', "
+                        f"pT=[{jet_pt_bins[i]},{jet_pt_bins[i+1]}]."
+                    )
+                    SFs.append(np.nan)
+                    errSFs.append(np.nan)
     # Backwards-compat override: if requested, override WP=65 light-jet SFs
     # with the values from WP=70. This is useful when WP65 should inherit
     # the fitted central value from the neighbouring WP70. Only the SF
@@ -803,18 +820,13 @@ def extract_effMC_alt(args, flavour, i, j, jet_pt_bins, wp):
     args_eff = _args_for_truth_eff(args, source_kind="alt")
     wp_eff = _pcbt_wp_for_truth_eff(args, wp)
 
-    zll_alt = any(
-        samples_utils.classify_sample(sample).role == "zll_zjets_alt"
-        for sample in samples_utils.sample_tokens(getattr(args_eff, "samples", ""))
-    )
-
     effmc, err_eff = effmc_utils.get_mc_eff_pt_sim(
         flavour,
         args_eff,
         wp_eff,
         jet_pt_bins[i],
         jet_pt_bins[j],
-        zll_alt=zll_alt,
+        zll_alt=truth_reference.contains_zll_alt(args_eff),
     )
     return float(effmc), float(err_eff)
 
@@ -833,39 +845,86 @@ def extract_effMC_PCBT(args, flavour, i, j, jet_pt_bins, wp):
 
 
 def _args_for_truth_eff(args, source_kind="nominal"):
-    """Return an args-like object to use for truth-efficiency extraction.
-
-    If `truth_zjets_only` is enabled, restrict samples to Zll_Z_jets* entries
-    (including MadGraph variants) so truth SFs represent Z+jets only.
-    """
     manifest_sources = _manifest_sources(args, source_kind)
-    args_eff = copy.copy(args)
-    if manifest_sources:
-        args_eff.samples = ",".join(manifest_sources)
-    else:
-        args_eff.samples = getattr(args, "samples", "")
-
-    if getattr(args, "truth_zjets_only", False) is not True:
-        return args_eff
-
-    zjets_only = samples_utils.resolve_yield_source_samples(
-        args_eff,
-        "zll",
-        source_kind="alt" if source_kind == "alt" else "nominal",
-        zjets_only=True,
-        include_fallback=False,
-        with_run_tag=True,
-    )
-
-    if not zjets_only:
+    args_eff = truth_reference.args_for_truth_eff(args, source_kind, manifest_sources)
+    if getattr(args, "truth_zjets_only", False) is True and not samples_utils.sample_tokens(getattr(args_eff, "samples", "")):
         warn(
             "truth_zjets_only=true but no Zll Z+jets source was resolved; "
             "falling back to full sample mixture for truth efficiencies."
         )
-        return args_eff
-
-    args_eff.samples = ",".join(zjets_only)
     return args_eff
+
+
+def _truth_ratios(eff_alt, err_eff_alt, eff_nom, err_eff_nom, *, label, pt_bins):
+    ratios = []
+    errors = []
+    for idx, (alt, alt_err, nom, nom_err) in enumerate(
+        zip(eff_alt, err_eff_alt, eff_nom, err_eff_nom)
+    ):
+        pt_label = pt_bins[idx] if idx < len(pt_bins) else ("?", "?")
+        if not np.isfinite(alt) or not np.isfinite(nom) or nom <= 0:
+            key = (label, pt_label)
+            if key not in _TRUTH_REFERENCE_WARNINGS_SHOWN:
+                _TRUTH_REFERENCE_WARNINGS_SHOWN.add(key)
+                warn(
+                    f"Truth reference unavailable for {label} pT={pt_label}: "
+                    f"alt_eff={alt}, nominal_eff={nom}. Plotting NaN, not a unit fallback."
+                )
+            ratios.append(np.nan)
+            errors.append(np.nan)
+            continue
+        ratio = float(alt) / float(nom)
+        ratios.append(ratio)
+        if not np.isfinite(alt_err) or not np.isfinite(nom_err):
+            errors.append(np.nan)
+        else:
+            errors.append(
+                np.sqrt((float(alt_err) / float(nom)) ** 2 + (float(alt) * float(nom_err) / float(nom) ** 2) ** 2)
+            )
+    return ratios, errors
+
+
+def _info_fixed_sf_once(args, flav):
+    policy = (getattr(args, "parameter_policies", {}) or {}).get(f"SF_{flav}", "float")
+    if policy in {"float", "constrain"}:
+        return
+    key = (getattr(args, "fit_name", ""), flav, policy)
+    if key in _FIXED_SF_INFO_SHOWN:
+        return
+    _FIXED_SF_INFO_SHOWN.add(key)
+    info(f"SF_{flav} is fixed ({policy}); using resolved reference value rather than fit result when available.")
+
+
+def _print_truth_reference_diagnostics(args, jet_pt_bins, wps):
+    requested_flavours = [flav for flav in ("b", "c", "l") if getattr(args, "plot_flavor", "all") in {"all", flav}]
+    requested_wps = [wp for wp in ("90", "65") if wp in {str(item) for item in wps}]
+    requested_bins = [(20, 40), (40, 60)]
+    nominal_sources = samples_utils.sample_tokens(getattr(_args_for_truth_eff(args, "nominal"), "samples", ""))
+    alt_sources = samples_utils.sample_tokens(getattr(_args_for_truth_eff(args, "alt"), "samples", ""))
+    rows = []
+    for flav in requested_flavours:
+        for wp in requested_wps:
+            for lo, hi in requested_bins:
+                if lo not in jet_pt_bins or hi not in jet_pt_bins:
+                    continue
+                i = jet_pt_bins.index(lo)
+                if i + 1 >= len(jet_pt_bins) or jet_pt_bins[i + 1] != hi:
+                    continue
+                try:
+                    nom, _ = extract_effMC_PCBT(args, flav, i, i + 1, jet_pt_bins, str(wp))
+                    alt, _ = extract_effMC_alt(args, flav, i, i + 1, jet_pt_bins, str(wp))
+                    ratio = float(alt) / float(nom) if float(nom) > 0 else np.nan
+                    rows.append((f"SF_{flav}", f"WP{wp}", f"{lo}-{hi}", float(nom), float(alt), ratio))
+                except Exception as exc:
+                    warn(f"Truth reference diagnostic failed for SF_{flav} WP{wp} pT={lo}-{hi}: {exc}")
+    if not rows:
+        return
+    info("Truth reference diagnostic (alt/nom efficiency ratios):")
+    info(f"  nominal sources: {','.join(nominal_sources)}")
+    info(f"  alt sources: {','.join(alt_sources)}")
+    info("  parameter  WP    pT       nominal_eff  alt_eff     ratio")
+    for param, wp, pt, nom, alt, ratio in rows:
+        info(f"  {param:<9} {wp:<5} {pt:<8} {nom:11.6f} {alt:9.6f} {ratio:9.6f}")
 
 
 if __name__ == "__main__":

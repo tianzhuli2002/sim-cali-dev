@@ -169,41 +169,65 @@ def splitByFlavourOfJetsPCBT(regions : ListOfRegions, trueFlavourDictionary : di
 
     return resultRegions
 
-def split65WPRegionsByRawGN2(regions : ListOfRegions, splitWPs : tuple[str, ...], threshold : float):
+def split65WPRegionsByRawGN2(regions: ListOfRegions,
+                             splitWPs: tuple[str, ...],
+                             threshold: float):
     resultRegions = []
+    seen = set()
+
     pairFlavours = ("ll", "lc", "cl", "cc", "lb", "bl", "cb", "bc", "bb")
 
-    def with_split_suffix(name: str, suffix: str) -> str:
+    def strip_pair_flavour(name: str) -> tuple[str, str | None]:
         for pair in pairFlavours:
-            pair_suffix = f"_{pair}"
-            if name.endswith(pair_suffix):
-                return f"{name[:-len(pair_suffix)]}_{suffix}{pair_suffix}"
-        return f"{name}_{suffix}"
+            suffix = f"_{pair}"
+            if name.endswith(suffix):
+                return name[:-len(suffix)], pair
+        return name, None
+
+    def get_split_variable(name: str) -> str:
+        if "PCBTWP65_PCBTWP65" in name:
+            return ""
+
+        for wp in splitWPs:
+            if f"PCBTWP65_PCBTWP{wp}" in name:
+                return "probe_W1_HyPER_GN2_NOSYS"
+            if f"PCBTWP{wp}_PCBTWP65" in name:
+                return "probe_W2_HyPER_GN2_NOSYS"
+
+        return ""
 
     for region in regions:
-        if "PCBTWP65_PCBTWP65" in region.name:
-            continue
-        split_variable = ""
-        for wp in splitWPs:
-            if f"PCBTWP65_PCBTWP{wp}" in region.name:
-                split_variable = "probe_W1_HyPER_GN2_NOSYS"
-                break
-            if f"PCBTWP{wp}_PCBTWP65" in region.name:
-                split_variable = "probe_W2_HyPER_GN2_NOSYS"
-                break
+        split_variable = get_split_variable(region.name)
         if not split_variable:
             continue
+
+        base_name, flavour = strip_pair_flavour(region.name)
+
         for suffix, cut in (
             ("GN2lt6", f"{split_variable} < {threshold}"),
             ("GN2ge6", f"{split_variable} >= {threshold}"),
         ):
-            resultRegions.append(Region(
-                with_split_suffix(region.name, suffix),
-                f"{region.selectionString} && {cut}",
-                histograms2D_anchor=region.histograms2D_anchor,
-                histograms3D_anchor=region.histograms3D_anchor,
-                variables_list=region.variables_list
-            ))
+            candidate_names = [
+                f"{base_name}_{suffix}",
+            ]
+
+            if flavour is not None:
+                candidate_names.append(f"{base_name}_{suffix}_{flavour}")
+
+            for new_name in candidate_names:
+                if new_name in seen:
+                    continue
+                seen.add(new_name)
+
+                resultRegions.append(
+                    Region(
+                        new_name,
+                        f"{region.selectionString} && {cut}",
+                        histograms2D_anchor=region.histograms2D_anchor,
+                        histograms3D_anchor=region.histograms3D_anchor,
+                        variables_list=region.variables_list,
+                    )
+                )
 
     return resultRegions
 

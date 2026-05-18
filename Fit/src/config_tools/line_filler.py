@@ -2,6 +2,8 @@ from messages import fail
 import config_tools.samples_utils as samples_utils
 import config_tools.effmc_utils as effmc_utils
 from config_tools import region_splits
+from config_tools import truth_reference
+from config_tools import normfactor_policy
 from config_tools.parameter_policy import (
     build_unitary_norm_factors as _build_unitary_norm_factors,
     build_poi_items as _build_poi_items,
@@ -73,62 +75,6 @@ def _get_cdi_sf_value(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> 
         return 1.0
 
 
-def _safe_ratio_with_warning(num: float, den: float, context: str) -> float:
-    """Compute num/den with low-stat protection and warning logs."""
-    if den <= 0.0:
-        print(f"WARNING: denominator <= 0 for {context}; using 1.0")
-        return 1.0
-    return float(num) / float(den)
-
-
-def _root_file_integral(args, sample_stem: str, hist_path: str) -> float:
-    try:
-        import ROOT as root
-    except Exception:
-        return 0.0
-
-    candidate_dirs = [args.input_dir]
-    parent_dir = os.path.dirname(args.input_dir.rstrip("/"))
-    if hist_path.startswith("pTSplits/"):
-        candidate_dirs.append(os.path.join(parent_dir, "splitByPt"))
-    candidate_dirs.append(os.path.join(args.input_dir, "all"))
-    candidate_dirs.append(os.path.join(parent_dir, "all"))
-
-    for directory in _dedupe_preserve_order(candidate_dirs):
-        path = f"{directory}/{sample_stem}.root"
-        root_file = root.TFile.Open(path, "READ")
-        if not root_file or root_file.IsZombie():
-            continue
-        hist = root_file.Get(hist_path) or root_file.Get(f"NOSYS/{hist_path}")
-        if hist:
-            value = float(hist.Integral(0, hist.GetNbinsX()))
-            root_file.Close()
-            return value
-        root_file.Close()
-
-    print(f"WARNING: missing histogram {hist_path} for {sample_stem}.root")
-    return 0.0
-
-
-def _ttbar_source_samples_for_norm(args, source_kind: str) -> list[str]:
-    return [
-        sample
-        for sample in samples_utils.resolve_yield_source_samples(
-            args, "ttbar_sl", source_kind=source_kind, with_run_tag=True
-        )
-        if sample
-    ]
-
-
-def _sum_ttbar_histograms(args, source_kind: str, hist_paths: list[str]) -> float:
-    total = 0.0
-    for sample in _ttbar_source_samples_for_norm(args, source_kind):
-        sample_stem = sample[:-5] if sample.endswith(".root") else sample
-        for hist_path in hist_paths:
-            total += _root_file_integral(args, sample_stem, hist_path)
-    return total
-
-
 def _w_probe_pt_pairs_from_args(args) -> list[tuple[tuple[int, int], tuple[int, int]]]:
     """Return W1/W2 pT pairs in the same order used by CL sample filling."""
     return region_splits.w_probe_pt_pairs_from_jet_pt(args.jet_pt)
@@ -142,35 +88,6 @@ def _muon_65wp_gn2_sample_name(
     )
 
 
-def _blep_norm_truth_hist_paths(args, flavour: str, bin_lo: int, bin_hi: int) -> list[str]:
-    reco = args.reco_alg
-    paths = [
-        (
-            f"pTSplits/Electron_basic_final_{reco}_B_passPCBTWP{wp}_{flavour}/"
-            f"jet_bLep_SV_mass_pt{bin_lo}to{bin_hi}_Electron_basic_final_{reco}_B_passPCBTWP{wp}_{flavour}"
-        )
-        for wp in args.working_points["wp"]
-    ]
-    paths.append(
-        f"pTSplits/Electron_basic_final_{reco}_B_passPCBTWP100_{flavour}/"
-        f"jet_bLep_SV_mass_pt{bin_lo}to{bin_hi}_Electron_basic_final_{reco}_B_passPCBTWP100_{flavour}"
-    )
-    return paths
-
-
-def _w_norm_truth_hist_paths(args, combo: str, pt1: tuple[int, int], pt2: tuple[int, int]) -> list[str]:
-    reco = args.reco_alg
-    paths = []
-    for wp1 in args.working_points["wp"]:
-        for wp2 in args.working_points["wp"]:
-            paths.append(
-                f"pTSplits/Muon_basic_final_{reco}_B_PCBTWP{wp1}_PCBTWP{wp2}_{combo}/"
-                f"jet_bLep_SV_mass_ptW1_{pt1[0]}to{pt1[1]}_ptW2_{pt2[0]}to{pt2[1]}_"
-                f"Muon_basic_final_{reco}_B_PCBTWP{wp1}_PCBTWP{wp2}_{combo}"
-            )
-    return paths
-
-
 def _ttbar_norm_truth_value(args, norm_name: str) -> float:
     """Return pseudo-data/nominal yield ratio for native ttbar SL norm blocks."""
     cache_key = (
@@ -182,41 +99,7 @@ def _ttbar_norm_truth_value(args, norm_name: str) -> float:
     if cache_key in _TTBAR_NORM_TRUTH_CACHE:
         return _TTBAR_NORM_TRUTH_CACHE[cache_key]
 
-    try:
-        if norm_name.startswith("Norm_bLep_"):
-            match = re.fullmatch(r"Norm_bLep_([bcl])_(\d+)_(\d+)", norm_name)
-            if not match:
-                raise ValueError(f"Unsupported Norm_bLep name '{norm_name}'")
-            flavour, lo, hi = match.group(1), int(match.group(2)), int(match.group(3))
-            hist_paths = _blep_norm_truth_hist_paths(args, flavour, lo, hi)
-        elif norm_name.startswith("Norm_W_"):
-            match = re.fullmatch(
-                r"Norm_W_([bcl]{2})_(\d+)_(\d+)_(\d+)_(\d+)", norm_name
-            )
-            if not match:
-                raise ValueError(f"Unsupported Norm_W name '{norm_name}'")
-            combo = match.group(1)
-            pt1 = (int(match.group(2)), int(match.group(3)))
-            pt2 = (int(match.group(4)), int(match.group(5)))
-            hist_paths = _w_norm_truth_hist_paths(args, combo, pt1, pt2)
-        else:
-            raise ValueError(f"Unsupported ttbar NormFactor name '{norm_name}'")
-
-        numerator = _sum_ttbar_histograms(args, "alt", hist_paths)
-        denominator = _sum_ttbar_histograms(args, "nominal", hist_paths)
-        ratio = _safe_ratio_with_warning(
-            numerator,
-            denominator,
-            f"{norm_name} truth ratio (ttbar alt/nominal source)",
-        )
-        print(
-            f"INFO: ttbar NormFactor truth ratio {norm_name}: "
-            f"alt={numerator:.6g}, nominal={denominator:.6g}, ratio={ratio:.6g}"
-        )
-    except Exception as exc:
-        print(f"WARNING: failed to compute ttbar NormFactor truth ratio for {norm_name}: {exc}; using 1.0")
-        ratio = 1.0
-
+    ratio = normfactor_policy.ttbar_norm_truth_value(args, norm_name)
     _TTBAR_NORM_TRUTH_CACHE[cache_key] = ratio
     return ratio
 
@@ -390,6 +273,14 @@ def _sum_zll_pass_fail_yields_for_samples(sample_tokens, input_dir: str, args, f
 
 
 _TRUTH_SF_CACHE = {}
+
+
+def _truth_sf_source_regime(args) -> str:
+    return truth_reference.source_regime(args)
+
+
+def _truth_sf_source_samples(args, regime: str, source_kind: str) -> list[str]:
+    return truth_reference.source_samples(args, regime, source_kind)
 
 
 def _truth_tokens_from_histofiles(args, flavour: Optional[str] = None):
@@ -589,83 +480,7 @@ def _global_yield_data_over_mc(args) -> float:
 
 
 def _truth_sf_ratio_pcbt(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> float:
-    """Compute a truth SF ratio for Zll as eff_alt/eff_nom.
-
-    Intended for closure tests where pseudo-data corresponds to an alternative
-    Zll generator (currently MadGraph) and the prediction is the nominal Zll.
-
-    If the MadGraph sample is not present in the settings sample list, this will
-    temporarily add it for the purpose of computing the ratio.
-    """
-
-    cache_key = (
-        getattr(args, "input_dir", ""),
-        getattr(args, "samples", ""),
-        getattr(args, "isRun2", False),
-        getattr(args, "doPCBT", False),
-        getattr(args, "reco_alg", ""),
-        flavour,
-        wp,
-        int(bin_lo),
-        int(bin_hi),
-    )
-    if cache_key in _TRUTH_SF_CACHE:
-        return _TRUTH_SF_CACHE[cache_key]
-
-    args_eff = copy.copy(args)
-    tokens = _truth_tokens_from_histofiles(args, flavour)
-
-    try:
-        # In unified Z+jets-only mode, truth SFs are always computed from
-        # nominal Z+jets vs alt Z+jets efficiencies for all flavours.
-        zll_nom = samples_utils.zll_truth_source_samples(
-            args_eff,
-            tokens=tokens,
-            alt=False,
-            zjets_only=getattr(args_eff, "truth_zjets_only", False),
-        )
-        zll_alt = samples_utils.zll_truth_source_samples(
-            args_eff,
-            tokens=tokens,
-            alt=True,
-            zjets_only=getattr(args_eff, "truth_zjets_only", False),
-        )
-
-        zll_tokens = []
-        if zll_nom:
-            zll_tokens.extend(zll_nom)
-        if zll_alt:
-            zll_tokens.extend(zll_alt)
-
-        args_eff_zll = copy.copy(args_eff)
-        args_eff_zll.samples = ",".join(_dedupe_preserve_order(zll_tokens))
-
-        eff_nom_str, _ = effmc_utils.get_mc_eff_pt_sim(
-            flavour, args_eff_zll, wp, bin_lo, bin_hi, zll_alt=False
-        )
-        eff_alt_str, _ = effmc_utils.get_mc_eff_pt_sim(
-            flavour, args_eff_zll, wp, bin_lo, bin_hi, zll_alt=True
-        )
-        eff_nom = float(eff_nom_str)
-        eff_alt = float(eff_alt_str)
-        if eff_nom <= 0:
-            raise ZeroDivisionError("Nominal efficiency is <= 0")
-        ratio = eff_alt / eff_nom
-        print(
-            f"INFO: Truth SF for {flavour} WP={wp} pT=[{bin_lo},{bin_hi}] "
-            f"(Z+jets only): eff_nom={eff_nom:.6f}, eff_alt={eff_alt:.6f}, ratio={ratio:.6f}"
-        )
-    except Exception as exc:
-        # Keep generator robust; if truth SF can't be computed,
-        # fall back to 1.0 and let the user proceed.
-        print(
-            f"WARNING: failed to compute truth SF ratio for flavour='{flavour}', WP='{wp}', "
-            f"pT=[{bin_lo},{bin_hi}] ({exc}); falling back to 1.0"
-        )
-        ratio = 1.0
-
-    _TRUTH_SF_CACHE[cache_key] = ratio
-    return ratio
+    return truth_reference.truth_sf_ratio_pcbt(args, flavour, wp, bin_lo, bin_hi)
 
 
 def _global_norm_yield_ratio(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> float:

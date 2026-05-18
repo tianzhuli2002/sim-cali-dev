@@ -54,10 +54,11 @@ def splitByFlavour(regions : ListOfRegions, flavourDict : dict):
 
     return resultRegions
 
-def splitPassPCBTWP100ByProbeVariables(regions : ListOfRegions,
-                                       m_lb_threshold : float,
-                                       hyper_score_threshold : float):
+def splitPassPCBTWP100ByProbeVariables(regions: ListOfRegions,
+                                       m_lb_threshold: float,
+                                       hyper_score_threshold: float):
     resultRegions = []
+
     splitDefs = [
         ("mLB_low", f"jet_bLep_HyPER_m_lb_NOSYS < {m_lb_threshold}"),
         ("mLB_high", f"jet_bLep_HyPER_m_lb_NOSYS >= {m_lb_threshold}"),
@@ -72,25 +73,40 @@ def splitPassPCBTWP100ByProbeVariables(regions : ListOfRegions,
         ("mult3Score_05_075", f"{HYPER_MULT3_SCORE} >= {HYPER_SCORE_4BIN_EDGES[2]} && {HYPER_MULT3_SCORE} < {HYPER_SCORE_4BIN_EDGES[3]}"),
         ("mult3Score_075_1", f"{HYPER_MULT3_SCORE} >= {HYPER_SCORE_4BIN_EDGES[3]}"),
     ]
+
+    seen = set()
+
     for region in regions:
         if "passPCBTWP100" not in region.name:
             continue
+
         name_parts = region.name.rsplit("_", 1)
-        if len(name_parts) != 2:
-            continue
-        base_name, flavour = name_parts
-        if flavour not in {"l", "c", "b"}:
-            continue
+        has_flavour_suffix = len(name_parts) == 2 and name_parts[1] in {"l", "c", "b"}
+
+        if has_flavour_suffix:
+            base_name, flavour = name_parts
+        else:
+            base_name = region.name
+            flavour = None
+
         for suffix, cut in splitDefs:
-            new_name = f"{base_name}_{suffix}_{flavour}"
-            new_selection = f"{region.selectionString} && {cut}"
-            newRegion = Region(
-                new_name,
-                new_selection,
-                histograms2D_anchor=region.histograms2D_anchor,
-                variables_list=region.variables_list
+            if flavour is None:
+                new_name = f"{base_name}_{suffix}"
+            else:
+                new_name = f"{base_name}_{suffix}_{flavour}"
+
+            if new_name in seen:
+                continue
+            seen.add(new_name)
+
+            resultRegions.append(
+                Region(
+                    new_name,
+                    f"{region.selectionString} && {cut}",
+                    histograms2D_anchor=region.histograms2D_anchor,
+                    variables_list=region.variables_list,
+                )
             )
-            resultRegions.append(newRegion)
 
     return resultRegions
 

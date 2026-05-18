@@ -190,6 +190,7 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
 
     for sample_name in mc_samples:
         mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
+        use_ptsplits = False
 
         if "Zll" not in sample_name:
             region_prefix = f"bLep_{reco_alg}_pt_Electron_basic_final_{reco_alg}_B"
@@ -258,21 +259,23 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
         var_pass += errP.value**2
         var_tot += errT.value**2
 
-        print(f"pass_events: {pass_events}")
-        print(f"total_events: {total_events}")
+        if getattr(args, "debug_effmc", False):
+            print(f"pass_events: {pass_events}")
+            print(f"total_events: {total_events}")
     
     # stddev_eff = ((var_pass / (pass_events**2)) + (pass_events**2 * var_tot / (total_events**4)) - (2 * pass_events * var_pass / (total_events**3)))**0.5
     eff = pass_events / total_events
     stddev_eff = (eff * (1 - eff) / total_events) ** 0.5
     #stddev_eff = (eff*(1-eff)*var_tot / (total_events**2))**0.5
 
-    print("final values")
-    print(f"pass_events: {pass_events}")
-    print(f"std_dev_pass: {var_pass**0.5 :.4f}")
-    print(f"total_events: {total_events}")
-    print(f"std_dev_total: {var_tot**0.5 :.4f}")
-    print(f"stddev_eff: {stddev_eff :.6f}")
-    print(f"efficiency: {eff :.6f} ± {stddev_eff :.6f}")
+    if getattr(args, "debug_effmc", False):
+        print("final values")
+        print(f"pass_events: {pass_events}")
+        print(f"std_dev_pass: {var_pass**0.5 :.4f}")
+        print(f"total_events: {total_events}")
+        print(f"std_dev_total: {var_tot**0.5 :.4f}")
+        print(f"stddev_eff: {stddev_eff :.6f}")
+        print(f"efficiency: {eff :.6f} ± {stddev_eff :.6f}")
     return f"{eff :.6f}", f"{stddev_eff :.6f}"
 
 
@@ -518,10 +521,11 @@ def get_pass_fail_histos(region_prefix, in_file, args, wp, flavour):
         pass_hist_nm = f"NOSYS/{region_dir}_pass{which_wp}{wp}_{flavour}/jet1_{region_prefix}_pass{which_wp}{wp}_{flavour}"
         fail_hist_nm = f"NOSYS/{region_dir}_fail{which_wp}{wp}_{flavour}/jet1_{region_prefix}_fail{which_wp}{wp}_{flavour}"
 
-    print(f"Getting histograms {pass_hist_nm} and {fail_hist_nm}")
-    print(f"from file {in_file.GetName()}")
-    print(f"for flavour {flavour} and WP {wp}")
-    print(f"for region {region_prefix}")
+    if getattr(args, "debug_effmc", False):
+        print(f"Getting histograms {pass_hist_nm} and {fail_hist_nm}")
+        print(f"from file {in_file.GetName()}")
+        print(f"for flavour {flavour} and WP {wp}")
+        print(f"for region {region_prefix}")
 
     pass_hist = in_file.Get(pass_hist_nm)
     fail_hist = in_file.Get(fail_hist_nm)

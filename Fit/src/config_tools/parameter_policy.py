@@ -2,7 +2,7 @@ import itertools
 import re
 from typing import Optional
 
-from . import region_splits
+from . import normfactor_policy, region_splits
 
 
 CANONICAL_FLAVOURS = ("b", "c", "l")
@@ -734,23 +734,19 @@ def build_blep_norm_factors(args):
         return []
 
     norm_factors = []
-    constrain_charm = getattr(args, "constrain_benhanced_charm_norms", False)
-    charm_tau = getattr(args, "benhanced_charm_norm_tau", 0.05)
     for bin_lo, bin_hi in pt_pairs_from_args(args):
         pt_name = pt_label(bin_lo, bin_hi)
         for flavour in CANONICAL_FLAVOURS:
             short_name = f"Norm_bLep_{flavour}"
             full_name = f"{short_name}_{pt_name}"
+            policy = ttbar_norm_policy(args, "Norm_bLep", short_name)
             nominal, floating, tau = ttbar_norm_block_state(
                 args, "Norm_bLep", short_name, full_name
             )
-            if (
-                tau is None
-                and constrain_charm
-                and flavour == "c"
-                and short_name not in parameter_overrides(args)
-            ):
-                tau = charm_tau
+            tau = normfactor_policy.charm_constraint_tau(
+                args, flavour, policy, tau
+            )
+            if tau is not None:
                 floating = True
             norm_factors.append(
                 normfactor_block(

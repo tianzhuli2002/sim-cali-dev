@@ -28,3 +28,7 @@ fi
 export VIRTUAL_ENV="$PWD/.venv"
 export PATH="$VIRTUAL_ENV/bin:$PATH"
 export PYTHONPATH="$PWD/src:${PYTHONPATH:-}"
+
+if [ -f "pyproject.toml" ]; then
+    python -m pip install -e . >/dev/null
+fi

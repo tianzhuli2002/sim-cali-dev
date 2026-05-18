@@ -198,6 +198,20 @@ def resolve_yield_source_samples(
 
 def extract_MC_samples(samples, split, is_run2, isHerwig=False):
     """Compatibility wrapper for nominal ttbar SL prediction samples."""
+    tokens = sample_tokens(samples)
+    infos = [classify_sample(token) for token in tokens]
+
+    if isHerwig or (
+        any(info.role == "ttbar_signal_alt" for info in infos)
+        and not any(info.role == "ttbar_signal" for info in infos)
+    ):
+        selected = [
+            info.base
+            for info in infos
+            if info.role in {"ttbar_signal_alt", "ttbar_background"}
+        ]
+        return _join_with_run_tag(dict.fromkeys(selected), is_run2)
+
     class _Args:
         pass
 

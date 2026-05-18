@@ -19,6 +19,7 @@ import os
 import re
 import copy
 import importlib
+import sys
 
 flav_axis = {"l": 0, "c": 1, "b": 2}
 flav_colour = {"l": "plum", "c": "blueviolet", "b": "cornflowerblue"}
@@ -99,7 +100,9 @@ def _require_fit_results(args):
         "Produce it with:\n"
         f"  trex-fitter hwfdp {config_file}"
     )
-    raise SystemExit(1)
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(1)
 
 
 def _fit_output_dir(args):
@@ -231,8 +234,14 @@ def main():
     if getattr(args, "compare_truth", False):
         info("plotting.comparison resolves to truth; using truth-reference SF plotting backend.")
         truth_backend = importlib.import_module("plot_tools.altMCvsNominal")
-        truth_backend.run_from_args(args)
-        return
+        exit_code = 0
+        try:
+            truth_backend.run_from_args(args)
+        except SystemExit as exc:
+            exit_code = int(exc.code) if isinstance(exc.code, int) else 1
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(exit_code)
     _attach_manifest(args)
 
     jet_pt_bins = []

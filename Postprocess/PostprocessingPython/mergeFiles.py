@@ -23,11 +23,11 @@ def ERROR(text):
     return bcolors.FAIL+text+bcolors.ENDC
 
 # Paths/config 
-OUTPUT_DIR = "/data/sdellasa/QT_SimCalib/ntuples/postFastFrames/all"  #also contains input files
-HOME_DIR   = "/home/sdellasa/QT_SimCalib" #chicago no longer wants condor jobs in /data
+OUTPUT_DIR = "/data/leet/FFTutorial/sim_cali_ntuples/all"  #also contains input files
+HOME_DIR   = "/home/leet" #chicago no longer wants condor jobs in /data
 JOBS_DIR   = os.path.join(HOME_DIR, "hadd_jobs") #directory containing the bash scripts and submit files
 LOGS_DIR   = os.path.join(JOBS_DIR, "logs")
-SETUP_SRC  = "/home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame/Fit/condor_setup.sh" 
+SETUP_SRC  = "/home/leet/FF/myanalysis-fastframes/Fit/hadd_setup.sh" 
 HADD_J     = 8  # number of cores per job
 
 SamplesDict = {

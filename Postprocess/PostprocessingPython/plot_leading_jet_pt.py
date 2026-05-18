@@ -2,6 +2,15 @@ import ROOT
 import os
 import argparse
 
+from plot_utils import (
+    draw_ratio_compare,
+    get_histogram,
+    open_root_file,
+    project_x_in_abs_eta_bin,
+    project_x_in_y_bin,
+    rebin_hist,
+)
+
 ROOT.gROOT.SetBatch(True)
 ROOT.gStyle.SetOptStat(0)
 
@@ -41,57 +50,8 @@ def build_hist_path(region_name, yvar):
 # HELPERS
 # ==========================
 
-def get_hist(file, path): 
-    h = file.Get(path)
-    if not h:
-        raise RuntimeError(f"Histogram not found: {path}")
-    h.SetDirectory(0)
-    return h
-
-
-def project_pt_in_bin(th2, y_min, y_max):
-    yaxis = th2.GetYaxis()
-    bin_min = yaxis.FindBin(y_min)
-    bin_max = yaxis.FindBin(y_max - 1e-6)
-
-    proj = th2.ProjectionX(
-        f"pt_{y_min}_{y_max}",
-        bin_min,
-        bin_max
-    )
-    proj.SetDirectory(0)
-    return proj
-
-
-def rebin_hist(hist, bins):
-    nbins = len(bins) - 1
-    arr = ROOT.std.vector("double")(bins)
-    rebinned = hist.Rebin(nbins, hist.GetName() + "_rebin", arr.data())
-    rebinned.SetDirectory(0)
-    return rebinned
-
 def project_pt_in_abs_eta_bin(th2, eta_min, eta_max):
-    yaxis = th2.GetYaxis()
-    xaxis = th2.GetXaxis()
-
-    proj = ROOT.TH1D(
-        f"pt_absEta_{eta_min}_{eta_max}",
-        "",
-        xaxis.GetNbins(),
-        xaxis.GetXbins().GetArray()
-        if xaxis.GetXbins().GetSize() > 0
-        else xaxis.GetXmin(),
-        xaxis.GetXmax()
-    )
-
-    for ybin in range(1, yaxis.GetNbins() + 1):
-        eta_center = yaxis.GetBinCenter(ybin)
-        if eta_min <= abs(eta_center) < eta_max:
-            temp = th2.ProjectionX("_px", ybin, ybin)
-            proj.Add(temp)
-
-    proj.SetDirectory(0)
-    return proj
+    return project_x_in_abs_eta_bin(th2, eta_min, eta_max)
 
 # ==========================
 # MAIN PLOT FUNCTION
@@ -108,8 +68,8 @@ def plot_leading_jet_pt(
     y_range
 ):
 
-    nominal_file = ROOT.TFile.Open(nominal_path)
-    alt_file = ROOT.TFile.Open(alt_path)
+    nominal_file = open_root_file(nominal_path, "nominal")
+    alt_file = open_root_file(alt_path, "alternative")
 
     # Build region name: Zll_basic_final[_channel][_flavour]
     channel_suffix = CHANNELS[channel]
@@ -117,12 +77,12 @@ def plot_leading_jet_pt(
     region_name = f"Zll_basic_final{channel_suffix}{flavour_suffix}"
     if yvar == "none":
         hist_path = f"NOSYS/{region_name}/jet1_pt_{region_name}"
-        h_nom = get_hist(nominal_file, hist_path)
-        h_alt = get_hist(alt_file, hist_path)
+        h_nom = get_histogram(nominal_file, hist_path)
+        h_alt = get_histogram(alt_file, hist_path)
     else:
         hist_path = build_hist_path(region_name, yvar)
-        h2_nom = get_hist(nominal_file, hist_path)
-        h2_alt = get_hist(alt_file, hist_path)
+        h2_nom = get_histogram(nominal_file, hist_path)
+        h2_alt = get_histogram(alt_file, hist_path)
 
     if yvar == "none":
         pass  # already 1D
@@ -130,42 +90,11 @@ def plot_leading_jet_pt(
         h_nom = project_pt_in_abs_eta_bin(h2_nom, y_range[0], y_range[1])
         h_alt = project_pt_in_abs_eta_bin(h2_alt, y_range[0], y_range[1])
     else:
-        h_nom = project_pt_in_bin(h2_nom, y_range[0], y_range[1])
-        h_alt = project_pt_in_bin(h2_alt, y_range[0], y_range[1])
+        h_nom = project_x_in_y_bin(h2_nom, y_range[0], y_range[1])
+        h_alt = project_x_in_y_bin(h2_alt, y_range[0], y_range[1])
         
     h_nom = rebin_hist(h_nom, pt_bins)
     h_alt = rebin_hist(h_alt, pt_bins)
-
-    # ==========================
-    # CANVAS + PADS
-    # ==========================
-
-    canvas = ROOT.TCanvas("c", "", 800, 750)
-
-    pad1 = ROOT.TPad("pad1", "", 0, 0.32, 1, 1.0)
-    pad2 = ROOT.TPad("pad2", "", 0, 0.0, 1, 0.32)
-
-    pad1.SetLeftMargin(0.14)
-    pad2.SetLeftMargin(0.14)
-
-    pad1.SetBottomMargin(0.02)
-    pad2.SetTopMargin(0.02)
-    pad2.SetBottomMargin(0.38)
-
-    pad1.Draw()
-    pad2.Draw()
-
-    # ==========================
-    # TOP PAD
-    # ==========================
-
-    pad1.cd()
-
-    h_nom.SetLineColor(ROOT.kBlack)
-    h_nom.SetLineWidth(2)
-
-    h_alt.SetLineColor(ROOT.kRed + 1)
-    h_alt.SetLineWidth(2)
 
     y_min, y_max = y_range
 
@@ -193,59 +122,7 @@ def plot_leading_jet_pt(
     title = f"{chan_label}, {flav_label}, {y_min} < {y_title} < {y_max}"
     h_nom.SetTitle(title)
 
-    h_nom.GetYaxis().SetTitle("Entries")
-    h_nom.GetYaxis().SetTitleSize(0.055)
-    h_nom.GetYaxis().SetTitleOffset(1.2)
-    h_nom.GetYaxis().SetLabelSize(0.045)
-
-    h_nom.GetXaxis().SetLabelSize(0)
-
-    ymax = 1.25 * max(h_nom.GetMaximum(), h_alt.GetMaximum())
-    h_nom.SetMaximum(ymax)
-
-    h_nom.Draw("HIST")
-    h_alt.Draw("HIST SAME")
-
-    legend = ROOT.TLegend(0.65, 0.78, 0.88, 0.88)
-    legend.SetBorderSize(0)
-    legend.SetFillStyle(0)
-    legend.AddEntry(h_nom, "Nominal", "l")
-    legend.AddEntry(h_alt, "Alternative", "l")
-    legend.Draw()
-
-    # ==========================
-    # BOTTOM PAD (Ratio)
-    # ==========================
-
-    pad2.cd()
-
-    ratio = h_alt.Clone("ratio")
-    ratio.Divide(h_nom)
-
-    ratio.SetMarkerStyle(20)
-    ratio.SetMarkerSize(1.0)
-    ratio.SetLineWidth(1)
-
-    ratio.GetYaxis().SetTitle("Alt / Nom")
-    ratio.GetYaxis().SetTitleSize(0.12)
-    ratio.GetYaxis().SetTitleOffset(0.5)
-    ratio.GetYaxis().SetLabelSize(0.10)
-    ratio.GetYaxis().SetNdivisions(505)
-
-    ratio.GetXaxis().SetTitle("Leading jet p_{T} [GeV]")
-    ratio.GetXaxis().SetTitleSize(0.12)
-    ratio.GetXaxis().SetLabelSize(0.10)
-
-    ratio.SetMaximum(1.4)
-    ratio.SetMinimum(0.6)
-
-    ratio.Draw("E1")
-
-    line = ROOT.TLine(pt_bins[0], 1.0, pt_bins[-1], 1.0)
-    line.SetLineStyle(2)
-    line.Draw()
-
-    canvas.SaveAs(out_name)
+    draw_ratio_compare(h_nom, h_alt, out_name, title, "Leading jet p_{T} [GeV]")
 
     nominal_file.Close()
     alt_file.Close()

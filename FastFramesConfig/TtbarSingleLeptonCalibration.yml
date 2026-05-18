@@ -2,8 +2,8 @@ general:
   debug_level: INFO
   input_filelist_path: /home/leet/FF/metadata_SL_FTAG/filelist.txt
   input_sumweights_path: /home/leet/FF/metadata_SL_FTAG/sum_of_weights.txt
-  output_path_histograms: /data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_15_5
-  output_path_ntuples: /data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_15_5
+  output_path_histograms: /data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_18_5
+  output_path_ntuples: /data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_18_5
   default_sumweights: NOSYS
   default_event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot * weight_leptonSF_tight_NOSYS
   default_reco_tree_name: reco
@@ -34,6 +34,7 @@ general:
     - el
     - mu
   number_of_cpus: 8
+  split_processing_per_unique_samples: true
   use_region_subfolders: true
   custom_options:
     class_name: TtbarSingleLeptonCalibrationFrame
@@ -984,6 +985,102 @@ regions:
     selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_HyPER_bFlavour_NOSYS
+    histograms_2d: *Electron_basic_final_HyPER_B_histograms_2d
+    variables:
+      - *fit_variables_B_HyPER
+  - name: Electron_basic_final_HyPER_B_passPCBTWP100_mLB_low
+    selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
+      && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
+      && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && jet_bLep_HyPER_m_lb_NOSYS <
+      100.0
+    histograms_2d: *Electron_basic_final_HyPER_B_histograms_2d
+    variables:
+      - *fit_variables_B_HyPER
+  - name: Electron_basic_final_HyPER_B_passPCBTWP100_mLB_high
+    selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
+      && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
+      && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && jet_bLep_HyPER_m_lb_NOSYS >=
+      100.0
+    histograms_2d: *Electron_basic_final_HyPER_B_histograms_2d
+    variables:
+      - *fit_variables_B_HyPER
+  - name: Electron_basic_final_HyPER_B_passPCBTWP100_HyPERScore_low
+    selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
+      && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
+      && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && hyper_TtbarLJets_mult3_Score_NOSYS
+      < 0.5
+    histograms_2d: *Electron_basic_final_HyPER_B_histograms_2d
+    variables:
+      - *fit_variables_B_HyPER
+  - name: Electron_basic_final_HyPER_B_passPCBTWP100_HyPERScore_high
+    selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
+      && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
+      && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && hyper_TtbarLJets_mult3_Score_NOSYS
+      >= 0.5
+    histograms_2d: *Electron_basic_final_HyPER_B_histograms_2d
+    variables:
+      - *fit_variables_B_HyPER
+  - name: Electron_basic_final_HyPER_B_passPCBTWP100_mLB_0_60
+    selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
+      && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
+      && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && jet_bLep_HyPER_m_lb_NOSYS <
+      60.0
+    histograms_2d: *Electron_basic_final_HyPER_B_histograms_2d
+    variables:
+      - *fit_variables_B_HyPER
+  - name: Electron_basic_final_HyPER_B_passPCBTWP100_mLB_60_100
+    selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
+      && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
+      && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && jet_bLep_HyPER_m_lb_NOSYS >=
+      60.0 && jet_bLep_HyPER_m_lb_NOSYS < 100.0
+    histograms_2d: *Electron_basic_final_HyPER_B_histograms_2d
+    variables:
+      - *fit_variables_B_HyPER
+  - name: Electron_basic_final_HyPER_B_passPCBTWP100_mLB_100_150
+    selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
+      && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
+      && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && jet_bLep_HyPER_m_lb_NOSYS >=
+      100.0 && jet_bLep_HyPER_m_lb_NOSYS < 150.0
+    histograms_2d: *Electron_basic_final_HyPER_B_histograms_2d
+    variables:
+      - *fit_variables_B_HyPER
+  - name: Electron_basic_final_HyPER_B_passPCBTWP100_mLB_150_inf
+    selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
+      && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
+      && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && jet_bLep_HyPER_m_lb_NOSYS >=
+      150.0
+    histograms_2d: *Electron_basic_final_HyPER_B_histograms_2d
+    variables:
+      - *fit_variables_B_HyPER
+  - name: Electron_basic_final_HyPER_B_passPCBTWP100_mult3Score_0_025
+    selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
+      && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
+      && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && hyper_TtbarLJets_mult3_Score_NOSYS
+      < 0.25
+    histograms_2d: *Electron_basic_final_HyPER_B_histograms_2d
+    variables:
+      - *fit_variables_B_HyPER
+  - name: Electron_basic_final_HyPER_B_passPCBTWP100_mult3Score_025_05
+    selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
+      && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
+      && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && hyper_TtbarLJets_mult3_Score_NOSYS
+      >= 0.25 && hyper_TtbarLJets_mult3_Score_NOSYS < 0.5
+    histograms_2d: *Electron_basic_final_HyPER_B_histograms_2d
+    variables:
+      - *fit_variables_B_HyPER
+  - name: Electron_basic_final_HyPER_B_passPCBTWP100_mult3Score_05_075
+    selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
+      && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
+      && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && hyper_TtbarLJets_mult3_Score_NOSYS
+      >= 0.5 && hyper_TtbarLJets_mult3_Score_NOSYS < 0.75
+    histograms_2d: *Electron_basic_final_HyPER_B_histograms_2d
+    variables:
+      - *fit_variables_B_HyPER
+  - name: Electron_basic_final_HyPER_B_passPCBTWP100_mult3Score_075_1
+    selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
+      && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
+      && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && hyper_TtbarLJets_mult3_Score_NOSYS
+      >= 0.75
     histograms_2d: *Electron_basic_final_HyPER_B_histograms_2d
     variables:
       - *fit_variables_B_HyPER
@@ -6192,7 +6289,7 @@ samples:
     campaigns:
       - '2015'
     simulation_type: data
-    exclude_variables:
+    exclude_variables: &mcvariables
       - jet1_Flavour
       - jet2_Flavour
       - jet3_Flavour
@@ -6210,216 +6307,84 @@ samples:
       - jvtSF
       - pileupSF
       - beamspotSF
-    exclude_regions:
-      - Electron_basic_final_.+_B_[lcb]+
-      - Electron_basic_final_.+_B_passWP\d+_[lcbx]+
-      - Electron_basic_final_.+_B_failWP\d+_[lcbx]+
-      - Electron_basic_final_.+_B_passPCBTWP\d+_[lcbx]+
-      - Electron_basic_final_.+_B_failPCBTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_[lcbx]+
-      - Muon_basic_final_.+_B_0bTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_1bTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_2bTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_failWP\d+_[W12lcbx]+
-      - Muon_basic_final_.+_B_passWP\d+_[W12lcbx]+
-      - Muon_basic_final_.+_B_PCBTWP\d+_PCBTWP\d+_[lcb]+
-      - Muon_basic_final_.+_B_failPCBTWP\d+_[W12lcbx]+
-      - Muon_basic_final_.+_B_passPCBTWP\d+_[W12lcbx]+
+    exclude_regions: &mcregions
+    - Electron_basic_final_.+_B_[lcbx]+
+    - Electron_basic_final_.+_B_passPCBTWP\d+.*_[lcbx]+
+    - Electron_basic_final_.+_B_failPCBTWP\d+.*_[lcbx]+
+    - Muon_basic_final_.+_B_[lcbx]+
+    - Muon_basic_final_.+_B_PCBTWP\d+_PCBTWP\d+.*_(ll|lc|cl|cc|lb|bl|cb|bc|bb)
   - name: data_2016
     dsids:
       - 0
     campaigns:
       - '2016'
     simulation_type: data
-    exclude_variables:
-      - jet1_Flavour
-      - jet2_Flavour
-      - jet3_Flavour
-      - jet4_Flavour
-      - jet_bHad_.+_Flavour
-      - jet_bLep_.+_Flavour
-      - jet_W1_.+_Flavour
-      - jet_W2_.+_Flavour
-      - totalLepSF
-      - recoSF
-      - idSF
-      - ttvaSF
-      - isolSF
-      - triggerSF
-      - jvtSF
-      - pileupSF
-      - beamspotSF
-    exclude_regions:
-      - Electron_basic_final_.+_B_[lcb]+
-      - Electron_basic_final_.+_B_passWP\d+_[lcbx]+
-      - Electron_basic_final_.+_B_failWP\d+_[lcbx]+
-      - Electron_basic_final_.+_B_passPCBTWP\d+_[lcbx]+
-      - Electron_basic_final_.+_B_failPCBTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_[lcbx]+
-      - Muon_basic_final_.+_B_0bTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_1bTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_2bTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_failWP\d+_[W12lcbx]+
-      - Muon_basic_final_.+_B_passWP\d+_[W12lcbx]+
-      - Muon_basic_final_.+_B_PCBTWP\d+_PCBTWP\d+_[lcb]+
-      - Muon_basic_final_.+_B_failPCBTWP\d+_[W12lcbx]+
-      - Muon_basic_final_.+_B_passPCBTWP\d+_[W12lcbx]+
+    exclude_variables: *mcvariables
+    exclude_regions: *mcregions
   - name: data_2017
     dsids:
       - 0
     campaigns:
       - '2017'
     simulation_type: data
-    exclude_variables:
-      - jet1_Flavour
-      - jet2_Flavour
-      - jet3_Flavour
-      - jet4_Flavour
-      - jet_bHad_.+_Flavour
-      - jet_bLep_.+_Flavour
-      - jet_W1_.+_Flavour
-      - jet_W2_.+_Flavour
-      - totalLepSF
-      - recoSF
-      - idSF
-      - ttvaSF
-      - isolSF
-      - triggerSF
-      - jvtSF
-      - pileupSF
-      - beamspotSF
-    exclude_regions:
-      - Electron_basic_final_.+_B_[lcb]+
-      - Electron_basic_final_.+_B_passWP\d+_[lcbx]+
-      - Electron_basic_final_.+_B_failWP\d+_[lcbx]+
-      - Electron_basic_final_.+_B_passPCBTWP\d+_[lcbx]+
-      - Electron_basic_final_.+_B_failPCBTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_[lcbx]+
-      - Muon_basic_final_.+_B_0bTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_1bTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_2bTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_failWP\d+_[W12lcbx]+
-      - Muon_basic_final_.+_B_passWP\d+_[W12lcbx]+
-      - Muon_basic_final_.+_B_PCBTWP\d+_PCBTWP\d+_[lcb]+
-      - Muon_basic_final_.+_B_failPCBTWP\d+_[W12lcbx]+
-      - Muon_basic_final_.+_B_passPCBTWP\d+_[W12lcbx]+
+    exclude_variables: *mcvariables
+    exclude_regions: *mcregions
   - name: data_2018
     dsids:
       - 0
     campaigns:
       - '2018'
     simulation_type: data
-    exclude_variables:
-      - jet1_Flavour
-      - jet2_Flavour
-      - jet3_Flavour
-      - jet4_Flavour
-      - jet_bHad_.+_Flavour
-      - jet_bLep_.+_Flavour
-      - jet_W1_.+_Flavour
-      - jet_W2_.+_Flavour
-      - totalLepSF
-      - recoSF
-      - idSF
-      - ttvaSF
-      - isolSF
-      - triggerSF
-      - jvtSF
-      - pileupSF
-      - beamspotSF
-    exclude_regions:
-      - Electron_basic_final_.+_B_[lcb]+
-      - Electron_basic_final_.+_B_passWP\d+_[lcbx]+
-      - Electron_basic_final_.+_B_failWP\d+_[lcbx]+
-      - Electron_basic_final_.+_B_passPCBTWP\d+_[lcbx]+
-      - Electron_basic_final_.+_B_failPCBTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_[lcbx]+
-      - Muon_basic_final_.+_B_0bTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_1bTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_2bTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_failWP\d+_[W12lcbx]+
-      - Muon_basic_final_.+_B_passWP\d+_[W12lcbx]+
-      - Muon_basic_final_.+_B_PCBTWP\d+_PCBTWP\d+_[lcb]+
-      - Muon_basic_final_.+_B_failPCBTWP\d+_[W12lcbx]+
-      - Muon_basic_final_.+_B_passPCBTWP\d+_[W12lcbx]+
+    exclude_variables: *mcvariables
+    exclude_regions: *mcregions
   - name: data_2022
     dsids:
       - 0
     campaigns:
       - '2022'
     simulation_type: data
-    exclude_variables:
-      - jet1_Flavour
-      - jet2_Flavour
-      - jet3_Flavour
-      - jet4_Flavour
-      - jet_bHad_.+_Flavour
-      - jet_bLep_.+_Flavour
-      - jet_W1_.+_Flavour
-      - jet_W2_.+_Flavour
-      - totalLepSF
-      - recoSF
-      - idSF
-      - ttvaSF
-      - isolSF
-      - triggerSF
-      - jvtSF
-      - pileupSF
-      - beamspotSF
-    exclude_regions:
-      - Electron_basic_final_.+_B_[lcb]+
-      - Electron_basic_final_.+_B_passWP\d+_[lcbx]+
-      - Electron_basic_final_.+_B_failWP\d+_[lcbx]+
-      - Electron_basic_final_.+_B_passPCBTWP\d+_[lcbx]+
-      - Electron_basic_final_.+_B_failPCBTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_[lcbx]+
-      - Muon_basic_final_.+_B_0bTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_1bTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_2bTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_failWP\d+_[W12lcbx]+
-      - Muon_basic_final_.+_B_passWP\d+_[W12lcbx]+
-      - Muon_basic_final_.+_B_PCBTWP\d+_PCBTWP\d+_[lcb]+
-      - Muon_basic_final_.+_B_failPCBTWP\d+_[W12lcbx]+
-      - Muon_basic_final_.+_B_passPCBTWP\d+_[W12lcbx]+
+    exclude_variables: *mcvariables
+    exclude_regions: *mcregions
+  - name: data_2018
+    dsids:
+      - 0
+    campaigns:
+      - '2018'
+    simulation_type: data
+    exclude_variables: *mcvariables
+    exclude_regions: *mcregions
+  - name: data_2022
+    dsids:
+      - 0
+    campaigns:
+      - '2022'
+    simulation_type: data
+    exclude_variables: *mcvariables
+    exclude_regions: *mcregions
   - name: data_2023
     dsids:
       - 0
     campaigns:
       - '2023'
     simulation_type: data
-    exclude_variables:
-      - jet1_Flavour
-      - jet2_Flavour
-      - jet3_Flavour
-      - jet4_Flavour
-      - jet_bHad_.+_Flavour
-      - jet_bLep_.+_Flavour
-      - jet_W1_.+_Flavour
-      - jet_W2_.+_Flavour
-      - totalLepSF
-      - recoSF
-      - idSF
-      - ttvaSF
-      - isolSF
-      - triggerSF
-      - jvtSF
-      - pileupSF
-      - beamspotSF
-    exclude_regions:
-      - Electron_basic_final_.+_B_[lcb]+
-      - Electron_basic_final_.+_B_passWP\d+_[lcbx]+
-      - Electron_basic_final_.+_B_failWP\d+_[lcbx]+
-      - Electron_basic_final_.+_B_passPCBTWP\d+_[lcbx]+
-      - Electron_basic_final_.+_B_failPCBTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_[lcbx]+
-      - Muon_basic_final_.+_B_0bTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_1bTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_2bTWP\d+_[lcbx]+
-      - Muon_basic_final_.+_B_failWP\d+_[W12lcbx]+
-      - Muon_basic_final_.+_B_passWP\d+_[W12lcbx]+
-      - Muon_basic_final_.+_B_PCBTWP\d+_PCBTWP\d+_[lcb]+
-      - Muon_basic_final_.+_B_failPCBTWP\d+_[W12lcbx]+
-      - Muon_basic_final_.+_B_passPCBTWP\d+_[W12lcbx]+
+    exclude_variables: *mcvariables
+    exclude_regions: *mcregions
+  - name: data_2024
+    dsids:
+      - 0
+    campaigns:
+      - '2024'
+    simulation_type: data
+    exclude_variables: *mcvariables
+    exclude_regions: *mcregions
+  - name: data_2024
+    dsids:
+      - 0
+    campaigns:
+      - '2024'
+    simulation_type: data
+    exclude_variables: *mcvariables
+    exclude_regions: *mcregions
   - name: ttbar_singlelep_2023
     dsids:
       - 601229

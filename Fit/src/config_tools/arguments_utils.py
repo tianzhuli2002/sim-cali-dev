@@ -21,6 +21,7 @@ CANONICAL_SECTIONS = {
 }
 
 LEGACY_ACTIVE_SECTIONS = {"defaults", "special", "cdi_tools"}
+_WARNED_DEPRECATED_CDI_OPTIONS = set()
 
 REMOVED_ACTIVE_OPTIONS = {
     "fitHerwig": "use [fit] target=alt_mc and alt_mc_source=herwig",
@@ -221,6 +222,60 @@ def _config_getboolean(config, section, option, fallback=False):
     if not config.has_section(section):
         return fallback
     return config.getboolean(section, option, fallback=fallback)
+
+
+def _warn_deprecated_cdi_option(option, replacement):
+    key = option.lower()
+    if key in _WARNED_DEPRECATED_CDI_OPTIONS:
+        return
+    _WARNED_DEPRECATED_CDI_OPTIONS.add(key)
+    print(
+        f"WARNING: [cdi] {option} is deprecated; {replacement}. "
+        "Canonical [cdi] only describes CDI/reference file locations."
+    )
+
+
+def _plot_comparison_from_config(config, target, alt_mc_source):
+    old_compare = None
+    if config.has_option("cdi", "compare"):
+        old_compare = config.getboolean("cdi", "compare")
+        _warn_deprecated_cdi_option(
+            "compare",
+            "use [plotting] comparison = cdi|truth|none|auto",
+        )
+    if config.has_option("cdi", "local"):
+        _warn_deprecated_cdi_option(
+            "local",
+            "use explicit [cdi] base_dir/b_jets/c_jets/l_jets paths",
+        )
+
+    if config.has_option("plotting", "comparison"):
+        requested = config.get("plotting", "comparison").strip().lower()
+    elif old_compare is not None:
+        requested = "cdi" if old_compare else "none"
+    else:
+        requested = "auto"
+
+    if requested not in {"auto", "cdi", "truth", "none"}:
+        raise ValueError("plotting.comparison must be auto, cdi, truth, or none")
+
+    resolved = "truth" if requested == "auto" and target == "alt_mc" else requested
+    if requested == "auto" and target != "alt_mc":
+        resolved = "cdi"
+
+    if resolved == "truth":
+        if target != "alt_mc":
+            raise ValueError(
+                "plotting.comparison=truth is only valid for fit.target=alt_mc. "
+                "Use comparison=cdi, none, or auto for data/asimov fits."
+            )
+        if alt_mc_source in {"", "none"}:
+            raise ValueError(
+                "plotting.comparison=truth requires fit.alt_mc_source=herwig, "
+                "madgraph, or auto."
+            )
+
+    return requested, resolved
 
 
 def _choice(config, section, option, allowed, fallback):
@@ -578,15 +633,37 @@ def _args_from_canonical_config(args, config, settings_file):
     # and b-lep probe NormFactors automatically; Zll-only configs do not.
     args.disable_ttbar_sl_norm_factors = False
     default_use_ttbar_sl_norms = has_ttbar_sl_samples and not args.disable_ttbar_sl_norm_factors
+    w_probe_override_policies = [
+        policy
+        for name, policy in args.parameter_overrides.items()
+        if name.startswith("Norm_W_")
+    ]
+    blep_override_policies = [
+        policy
+        for name, policy in args.parameter_overrides.items()
+        if name.startswith("Norm_bLep_")
+    ]
     args.use_ttbar_sl_norm_factors = default_use_ttbar_sl_norms
-    args.use_w_probe_norm_factors = default_use_ttbar_sl_norms and parameter_policies["Norm_W"] != "off"
-    args.use_blep_norm_factors = default_use_ttbar_sl_norms and parameter_policies["Norm_bLep"] != "off"
+    args.use_w_probe_norm_factors = default_use_ttbar_sl_norms and (
+        parameter_policies["Norm_W"] != "off"
+        or any(policy != "off" for policy in w_probe_override_policies)
+    )
+    args.use_blep_norm_factors = default_use_ttbar_sl_norms and (
+        parameter_policies["Norm_bLep"] != "off"
+        or any(policy != "off" for policy in blep_override_policies)
+    )
     args.fix_w_probe_norms = parameter_policies["Norm_W"] != "float"
     args.fix_blep_norms = parameter_policies["Norm_bLep"] != "float"
     args._conflicting_w_probe_norm_settings = False
     args._conflicting_blep_norm_settings = False
-    args.float_w_probe_norm_factors = has_ttbar_sl_samples and parameter_policies["Norm_W"] == "float"
-    args.float_blep_norm_factors = has_ttbar_sl_samples and parameter_policies["Norm_bLep"] == "float"
+    args.float_w_probe_norm_factors = has_ttbar_sl_samples and (
+        parameter_policies["Norm_W"] == "float"
+        or any(policy == "float" for policy in w_probe_override_policies)
+    )
+    args.float_blep_norm_factors = has_ttbar_sl_samples and (
+        parameter_policies["Norm_bLep"] == "float"
+        or any(policy == "float" for policy in blep_override_policies)
+    )
     args.constrain_benhanced_charm_norms = config.getboolean(
         "constraints", "constrain_benhanced_charm_norms", fallback=False
     )
@@ -625,21 +702,18 @@ def _args_from_canonical_config(args, config, settings_file):
     
     # 5. inputs for cdi comparison plot
     args.cdi_txt = config["cdi"]["base_dir"]
-    args.local_cdi_txt = config.getboolean("cdi", "local", fallback=False)
-    args.compare_cdi = config.getboolean("cdi", "compare", fallback=True)
+    args.local_cdi_txt = False
     args.b_jets_cdi = config["cdi"]["b_jets"]
     args.c_jets_cdi = config["cdi"]["c_jets"]
     args.l_jets_cdi = config["cdi"]["l_jets"]
 
     # 6. Optional plot flavor filtering (for single-flavor plots)
     args.plot_flavor = _config_get(config, "plotting", "plot_flavours", fallback="all").strip()
-    args.plot_comparison = _config_get(config, "plotting", "comparison", fallback="auto").strip().lower()
-    if args.plot_comparison not in {"auto", "cdi", "truth", "none"}:
-        raise ValueError("plotting.comparison must be auto, cdi, truth, or none")
-    if args.plot_comparison == "auto":
-        args.plot_comparison_resolved = "truth" if target == "alt_mc" else "cdi"
-    else:
-        args.plot_comparison_resolved = args.plot_comparison
+    args.plot_comparison, args.plot_comparison_resolved = _plot_comparison_from_config(
+        config,
+        target,
+        alt_mc_source,
+    )
     args.compare_cdi = args.plot_comparison_resolved == "cdi"
     args.compare_truth = args.plot_comparison_resolved == "truth"
     args.show_cdi_uncertainty = _config_getboolean(config, "plotting", "show_cdi_uncertainty", fallback=True)
@@ -766,7 +840,7 @@ def _validate_mode_combinations(args):
         )
 
     if getattr(args, "benhanced_charm_norm_tau", 0.05) <= 0:
-        raise ValueError("special.benhanced_charm_norm_tau must be > 0")
+        raise ValueError("constraints.benhanced_charm_norm_tau must be > 0")
 
     if getattr(args, "per_flavor_norm_wp", False):
         raise ValueError(

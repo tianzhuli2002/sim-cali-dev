@@ -36,7 +36,7 @@ FitBlock:
     FitType: SPLUSB
     #FitBlind: TRUE
     FitRegion: CRSR
-    doLHscan: SF
+    #doLHscan: SF
     #UseMinos: all
     # DoNonProfileFit: TRUE
     NumCPU: 16
