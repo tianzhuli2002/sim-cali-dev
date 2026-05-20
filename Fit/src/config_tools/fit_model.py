@@ -188,36 +188,21 @@ def _zll_observed_samples(tokens, fit_target, alt_mc_source, explicit_file):
 
 
 def resolve_fit_model(args):
-    raw_fit_mode = getattr(args, "fit_mode", "nominal")
+    fit_target = getattr(args, "fit_target", "data")
     raw_alt_source = getattr(args, "alt_mc_source", "none")
-    fitasimov = bool(getattr(args, "fitasimov", False))
 
-    valid_fit_modes = {"nominal", "alt_mc"}
+    valid_targets = {"data", "alt_mc", "asimov"}
     valid_alt_sources = {"none", "auto", "herwig", "madgraph"}
-    if raw_fit_mode not in valid_fit_modes:
-        raise ValueError(f"special.fit_mode must be one of {sorted(valid_fit_modes)}")
+    if fit_target not in valid_targets:
+        raise ValueError(f"fit.target must be one of {sorted(valid_targets)}")
     if raw_alt_source not in valid_alt_sources:
         raise ValueError(
-            f"special.alt_mc_source must be one of {sorted(valid_alt_sources)}"
+            f"fit.alt_mc_source must be one of {sorted(valid_alt_sources)}"
         )
-    if raw_fit_mode == "nominal" and raw_alt_source != "none":
-        raise ValueError("special.alt_mc_source is only meaningful with fit_mode=alt_mc")
-    if raw_fit_mode == "alt_mc" and raw_alt_source == "none":
-        raise ValueError(
-            "special.fit_mode=alt_mc requires alt_mc_source=auto, herwig, or madgraph"
-        )
-    if raw_fit_mode == "alt_mc" and fitasimov:
-        raise ValueError(
-            "fitAsimov=true cannot be combined with fit_mode=alt_mc; choose one "
-            "fit target."
-        )
-
-    if fitasimov:
-        fit_target = "asimov"
-    elif raw_fit_mode == "alt_mc":
-        fit_target = "alt_mc"
-    else:
-        fit_target = "data"
+    if fit_target != "alt_mc" and raw_alt_source != "none":
+        raise ValueError("fit.alt_mc_source must be none unless fit.target=alt_mc")
+    if fit_target == "alt_mc" and raw_alt_source == "none":
+        raise ValueError("fit.target=alt_mc requires alt_mc_source=auto, herwig, or madgraph")
 
     tokens = sample_tokens(getattr(args, "samples", ""))
     ttbar_nominal = _ttbar_nominal_samples(tokens)
@@ -288,25 +273,22 @@ def uses_alt_zll_sample(args):
 
 def config_output_dir(args):
     config_dir = getattr(args, "config_dir", "")
-    if getattr(args, "doPCBT", False) and not config_dir.endswith("_pcbt"):
+    if not config_dir.endswith("_pcbt"):
         return config_dir + "_pcbt"
     return config_dir
 
 
 def config_name_suffix(args):
     suffix = f"_{args.reco_alg}_{args.fit_name}"
-    if getattr(args, "split", True) is False:
-        suffix += "_inclusive"
     if get_fit_model(args).fit_target == "asimov":
         suffix += "_Asimov"
     return suffix
 
 
 def config_path(args, wp):
-    wp_label = "PCBT" if getattr(args, "doPCBT", False) else str(wp)
     return os.path.join(
         config_output_dir(args),
-        f"config_{wp_label}{config_name_suffix(args)}.config",
+        f"config_PCBT{config_name_suffix(args)}.config",
     )
 
 
@@ -359,6 +341,7 @@ def manifest_summary(manifest):
         "fit": manifest.get("fit", {}) if manifest else {},
         "parameter_policies": manifest.get("parameter_policies", {}) if manifest else {},
         "resolved_references": manifest.get("resolved_references", {}) if manifest else {},
+        "excluded_w_probe_norms": manifest.get("excluded_w_probe_norms", []) if manifest else [],
         "observed_samples": {
             "ttbar_sl": samples.get("ttbar_sl", {}).get("observed", []),
             "zll": samples.get("zll", {}).get("observed", []),
@@ -373,6 +356,8 @@ def manifest_summary(manifest):
 def _sf_reference_from_policy(args, flavour):
     policies = getattr(args, "parameter_policies", {}) or {}
     policy = policies.get(f"SF_{flavour}")
+    if str(policy).startswith("constrain:"):
+        return "constrained"
     if policy == "fix_to_cdi":
         return "cdi"
     if policy == "fix":
@@ -385,8 +370,15 @@ def _sf_reference_from_policy(args, flavour):
 
 
 def _norm_reference_from_policy(args, name):
-    policies = getattr(args, "parameter_policies", {}) or {}
-    policy = policies.get(name, "off")
+    policy = _policy_for_manifest(args, name)
+    if name == "Norm_bLep" and policy == "off":
+        child_refs = [
+            _norm_reference_from_policy(args, f"Norm_bLep_{flavour}")
+            for flavour in ("b", "c", "l")
+            if f"Norm_bLep_{flavour}" in (getattr(args, "parameter_overrides", {}) or {})
+        ]
+        if child_refs:
+            return child_refs[0] if len(set(child_refs)) == 1 else "mixed"
     if policy == "float":
         return "floating"
     if policy == "off":
@@ -397,9 +389,17 @@ def _norm_reference_from_policy(args, name):
         return "truth" if get_fit_model(args).fit_target == "alt_mc" else "cdi"
     if str(policy).startswith("fix_to_constant:"):
         return "constant"
-    if policy == "constrain":
+    if str(policy).startswith("constrain:"):
         return "constrained"
     return "unknown"
+
+
+def _policy_for_manifest(args, name):
+    policies = getattr(args, "parameter_policies", {}) or {}
+    overrides = getattr(args, "parameter_overrides", {}) or {}
+    if name in overrides:
+        return overrides[name]
+    return policies.get(name, "off")
 
 
 def fit_manifest(args, config_file):
@@ -428,6 +428,7 @@ def fit_manifest(args, config_file):
         },
         "parameter_policies": dict(parameter_policies),
         "parameter_overrides": dict(getattr(args, "parameter_overrides", {}) or {}),
+        "excluded_w_probe_norms": list(getattr(args, "exclude_w_probe_norms", []) or []),
         "constraints": {
             "merge_sfl_tail_bins": bool(
                 getattr(args, "merge_SFl_65_70_PCBT", False)
@@ -465,6 +466,9 @@ def fit_manifest(args, config_file):
             "Norm_Zll_l": _norm_reference_from_policy(args, "Norm_Zll_l"),
             "Norm_W": _norm_reference_from_policy(args, "Norm_W"),
             "Norm_bLep": _norm_reference_from_policy(args, "Norm_bLep"),
+            "Norm_bLep_b": _norm_reference_from_policy(args, "Norm_bLep_b"),
+            "Norm_bLep_c": _norm_reference_from_policy(args, "Norm_bLep_c"),
+            "Norm_bLep_l": _norm_reference_from_policy(args, "Norm_bLep_l"),
         },
         "sample_groups": getattr(args, "sample_groups", {}),
         "samples": {

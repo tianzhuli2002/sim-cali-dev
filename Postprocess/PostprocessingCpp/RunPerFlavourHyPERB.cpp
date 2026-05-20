@@ -48,7 +48,7 @@ int RunPerFlavourHyPERB(){
     };
 
     auto makeMSVBins = [](){
-        std::vector<double> bins{-10.0, 0.0};
+        std::vector<double> bins{-1000.0, 0.0};
         bins.reserve(26);
         for (double edge = 250.0; edge <= 6000.0; edge += 250.0) {
             bins.push_back(edge);

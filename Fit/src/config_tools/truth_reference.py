@@ -63,7 +63,7 @@ def source_samples(args, regime: str | None = None, source_kind: str = "nominal"
         args,
         regime,
         source_kind=source_kind,
-        zjets_only=(regime == "zll" and getattr(args, "truth_zjets_only", False)),
+        zjets_only=(regime == "zll"),
         include_fallback=(regime == "zll"),
         with_run_tag=True,
     )
@@ -78,7 +78,7 @@ def args_for_truth_eff(args, source_kind: str = "nominal", manifest_sources: Ite
     else:
         args_eff.samples = ",".join(source_samples(args, source_kind=source_kind)) or getattr(args, "samples", "")
 
-    if getattr(args, "truth_zjets_only", False) is not True:
+    if source_regime(args) != "zll":
         return args_eff
 
     zjets_only = samples_utils.resolve_yield_source_samples(

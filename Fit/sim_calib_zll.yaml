@@ -51,7 +51,7 @@ RegionsBlock:
     Label: "Zll-enh. tagged, [{Bin_lo}-{Bin_hi}] GeV"
     VariableTitle: SV Mass [a.u.]
     #Binning: "0,250,500,1000,1500,2000,2500,3000,3500,4000,5000,6000"
-    Binning: "-10,0,3000,6000"
+    Binning: "-1000,0,3000,6000"
     # "-10,0,3000,6000"
     DataType: "{data_type}"
   - Region: "Zll_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}"
@@ -59,7 +59,7 @@ RegionsBlock:
     Label: "Zll-enh. anti-tagged, [{Bin_lo}-{Bin_hi}] GeV"
     VariableTitle: SV Mass [a.u.]
     LogScale: TRUE
-    Binning: "-10,0,3000,6000"
+    Binning: "-1000,0,3000,6000"
     DataType: "{data_type}"
   
 

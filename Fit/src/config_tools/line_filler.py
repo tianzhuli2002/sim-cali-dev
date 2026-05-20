@@ -1,32 +1,23 @@
 from messages import fail
 import config_tools.samples_utils as samples_utils
 import config_tools.effmc_utils as effmc_utils
+import config_tools.yield_io as yield_io
 from config_tools import region_splits
 from config_tools import truth_reference
 from config_tools import normfactor_policy
+from config_tools import antisf_policy
 from config_tools.parameter_policy import (
-    build_unitary_norm_factors as _build_unitary_norm_factors,
     build_poi_items as _build_poi_items,
     build_ttbar_sl_norm_factors as _build_ttbar_sl_norm_factors,
-    build_zll_global_norm_factors as _build_zll_global_norm_factors,
     build_zll_ptbin_norm_factors as _build_zll_ptbin_norm_factors,
     dedupe_preserve_order as _dedupe_preserve_order,
     has_zll_normfactor_samples as _has_zll_normfactor_samples,
     pcbt_wp_for_sf_param as _pcbt_wp_for_sf_param,
-    pt_pairs_from_args as _pt_pairs_from_args,
-    samples_for_light_normfactor,
-    samples_for_zll_normfactor,
-    global_normfactor_block as _global_normfactor_block,
-    should_float_flavour as _should_float_flavour,
-    should_float_merged_cl as _should_float_merged_cl,
     sf_parameter_update as _sf_parameter_update,
     sf_reference_source as _sf_reference_source,
 )
 import itertools
 import re
-import os
-import copy
-from typing import Optional
 
 # CDI value cache to avoid repeated file reads
 _CDI_SF_CACHE = {}
@@ -92,7 +83,7 @@ def _ttbar_norm_truth_value(args, norm_name: str) -> float:
     """Return pseudo-data/nominal yield ratio for native ttbar SL norm blocks."""
     cache_key = (
         getattr(args, "input_dir", ""),
-        getattr(args, "fit_mode", ""),
+        getattr(args, "fit_target", ""),
         getattr(args, "alt_mc_source", ""),
         norm_name,
     )
@@ -137,144 +128,6 @@ def _append_logged_zll_norms(normfa_list, norm_blocks, scope: str):
         )
 
 
-def _as_trex_histofile_stem(file_value: str) -> str:
-    """Convert a user-provided ROOT file (path/URL/stem) into a TREx HistoFiles stem.
-
-    With SplitHistoFiles=True, TRExFitter opens: HistoPath + "/" + HistoFiles + ".root".
-    So we must return only the file stem (no directories, no trailing .root).
-    """
-    file_value = (file_value or "").strip()
-    if not file_value:
-        return ""
-
-    if file_value.startswith("root://"):
-        file_value = file_value.rsplit("/", 1)[-1]
-    elif "/" in file_value:
-        file_value = os.path.basename(file_value)
-
-    if file_value.endswith(".root"):
-        file_value = file_value[: -len(".root")]
-    return file_value
-
-
-def _sample_with_run_tag(sample: str, args) -> str:
-    run_tag = "run2" if getattr(args, "isRun2", False) else "run3"
-    if sample.endswith("_run2") or sample.endswith("_run3"):
-        return sample
-    return f"{sample}_{run_tag}"
-
-
-def _pt_bin_indices_half_open(hist, bin_lo: int, bin_hi: int):
-    """Return ROOT bin indices implementing a half-open pT interval [bin_lo, bin_hi)."""
-    nbins = int(hist.GetNbinsX())
-    lo_idx = int(hist.FindBin(bin_lo))
-    hi_idx = int(hist.FindBin(bin_hi)) - 1
-
-    lo_idx = max(1, min(lo_idx, nbins))
-    hi_idx = max(0, min(hi_idx, nbins))
-    return lo_idx, hi_idx
-
-
-def _integral_half_open(hist, bin_lo: int, bin_hi: int) -> float:
-    """Integrate histogram in [bin_lo, bin_hi), excluding under/overflow bins."""
-    lo_idx, hi_idx = _pt_bin_indices_half_open(hist, bin_lo, bin_hi)
-    if hi_idx < lo_idx:
-        return 0.0
-    return float(hist.Integral(lo_idx, hi_idx))
-
-
-def _get_zll_pass_fail_yields_from_file(file_handle, wp: str, flavour: str, bin_lo: int, bin_hi: int):
-    """Read Zll pass/fail yields for one sample from either pTSplits or NOSYS layout."""
-    # Prefer pTSplits layout used by LCali split templates.
-    pass_dir = f"pTSplits/Zll_basic_final_passPCBTWP{wp}_{flavour}"
-    fail_dir = f"pTSplits/Zll_basic_final_failPCBTWP{wp}_{flavour}"
-    pass_name = (
-        f"{pass_dir}/jet1_SV_mass_pt{bin_lo}to{bin_hi}_"
-        f"Zll_basic_final_passPCBTWP{wp}_{flavour}"
-    )
-    fail_name = (
-        f"{fail_dir}/jet1_SV_mass_pt{bin_lo}to{bin_hi}_"
-        f"Zll_basic_final_failPCBTWP{wp}_{flavour}"
-    )
-
-    pass_hist = file_handle.Get(pass_name)
-    fail_hist = file_handle.Get(fail_name)
-    if pass_hist and fail_hist:
-        p = float(pass_hist.Integral(0, pass_hist.GetNbinsX()))
-        f = float(fail_hist.Integral(0, fail_hist.GetNbinsX()))
-        return p, f
-
-    # Fallback for inclusive/NOSYS layout.
-    pass_name_nosys = f"NOSYS/Zll_basic_final_passPCBTWP{wp}_{flavour}/jet1_pt_Zll_basic_final_passPCBTWP{wp}_{flavour}"
-    fail_name_nosys = f"NOSYS/Zll_basic_final_failPCBTWP{wp}_{flavour}/jet1_pt_Zll_basic_final_failPCBTWP{wp}_{flavour}"
-    pass_hist = file_handle.Get(pass_name_nosys)
-    fail_hist = file_handle.Get(fail_name_nosys)
-    if pass_hist and fail_hist:
-        p = _integral_half_open(pass_hist, int(bin_lo), int(bin_hi))
-        f = _integral_half_open(fail_hist, int(bin_lo), int(bin_hi))
-        return p, f
-
-    raise RuntimeError(
-        f"Missing Zll pass/fail histograms for WP={wp}, flavour={flavour}, pT=[{bin_lo},{bin_hi}]"
-    )
-
-
-def _sum_zll_pass_fail_yields_for_samples(sample_tokens, input_dir: str, args, flavour: str, wp: str, bin_lo: int, bin_hi: int):
-    """Sum Zll pass/fail yields over a list of sample tokens.
-
-    This implementation delegates to the central histogram reader
-    `effmc_utils.get_mc_pass_fail_yields_pt_sim` by constructing a
-    temporary `args` object with `input_dir` and `samples` set from the
-    provided tokens. MadGraph-tagged tokens (containing 'MadGraph') are
-    queried with `zll_alt=True` while nominal Zll tokens are queried with
-    `zll_alt=False`, and results are summed. This keeps behavior aligned
-    with the previous per-file summation while reusing shared reading
-    logic.
-    """
-    samples = _dedupe_preserve_order([s.strip() for s in sample_tokens if s and str(s).strip()])
-    if not samples:
-        raise RuntimeError("No target samples provided for mapping-target yield sum")
-
-    # Split tokens into nominal vs MadGraph-tagged sets so we can call
-    # the effmc reader with the appropriate `zll_alt` flag.
-    nom_tokens = [s for s in samples if "MadGraph" not in s]
-    mg_tokens = [s for s in samples if "MadGraph" in s]
-
-    pass_total = 0.0
-    fail_total = 0.0
-
-    # Use a copy of args so we can safely mutate samples/input_dir
-    args_local = copy.copy(args)
-    args_local.input_dir = input_dir
-
-    if nom_tokens:
-        args_local.samples = ",".join(nom_tokens)
-        try:
-            p, f = effmc_utils.get_mc_pass_fail_yields_pt_sim(
-                flavour, args_local, str(wp), bin_lo, bin_hi, zll_alt=False
-            )
-            pass_total += float(p)
-            fail_total += float(f)
-        except Exception as exc:
-            print(f"WARNING: get_mc_pass_fail_yields_pt_sim (nominal) failed for samples={nom_tokens}: {exc}")
-
-    if mg_tokens:
-        args_local.samples = ",".join(mg_tokens)
-        try:
-            p, f = effmc_utils.get_mc_pass_fail_yields_pt_sim(
-                flavour, args_local, str(wp), bin_lo, bin_hi, zll_alt=True
-            )
-            pass_total += float(p)
-            fail_total += float(f)
-        except Exception as exc:
-            print(f"WARNING: get_mc_pass_fail_yields_pt_sim (MadGraph) failed for samples={mg_tokens}: {exc}")
-
-    return pass_total, fail_total
-
-
-_TRUTH_SF_CACHE = {}
-
-
 def _truth_sf_source_regime(args) -> str:
     return truth_reference.source_regime(args)
 
@@ -283,641 +136,28 @@ def _truth_sf_source_samples(args, regime: str, source_kind: str) -> list[str]:
     return truth_reference.source_samples(args, regime, source_kind)
 
 
-def _truth_tokens_from_histofiles(args, flavour: Optional[str] = None):
-    """Return MC sample tokens derived from generated SampleBlock HistoFiles.
-
-    This keeps truth calculations aligned with the actual sample composition
-    declared in generated config `HistoFiles` entries.
-    """
-    sample_blocks = getattr(args, "_generated_sample_blocks", None)
-    if not sample_blocks:
-        samples_raw = getattr(args, "samples", "") or ""
-        return [s.strip() for s in samples_raw.split(",") if s.strip()]
-
-    flav_tag = None
-    if flavour == "b":
-        flav_tag = "_b_jets_"
-    elif flavour == "c":
-        flav_tag = "_c_jets_"
-    elif flavour == "l":
-        flav_tag = "_light_jets_"
-
-    tokens = []
-    for block in sample_blocks:
-        # Truth calculations should only use MC composition, not pseudo-data.
-        if str(block.get("Type", "")).upper() == "DATA":
-            continue
-        sample_name = str(block.get("Sample", ""))
-        if flav_tag and flav_tag not in sample_name:
-            continue
-        histofiles = str(block.get("HistoFiles", ""))
-        if not histofiles:
-            continue
-        for tok in histofiles.split(","):
-            tok = tok.strip()
-            if tok:
-                tokens.append(tok)
-
-    tokens = _dedupe_preserve_order(tokens)
-    if tokens:
-        return tokens
-
-    samples_raw = getattr(args, "samples", "") or ""
-    return [s.strip() for s in samples_raw.split(",") if s.strip()]
+def _is_asimov(args) -> bool:
+    return getattr(args, "fit_target", "data") == "asimov"
 
 
-def _global_yield_data_over_mc(args) -> float:
-    """Compute global normalization factor as data_yield / mc_yield across all samples.
-    
-    This computes the ratio so that when applied as a normalization factor,
-    the total MC yield will match the data yield.
-    
-    Returns 1.0 on error or if data sample is not found.
-    """
-    cache_key = (
-        "global_data_mc",
-        getattr(args, "input_dir", ""),
-        getattr(args, "samples", ""),
-        getattr(args, "isRun2", False),
-        getattr(args, "reco_alg", ""),
-        getattr(args, "global_norm_zjets_source", "nominal"),
-    )
-    if cache_key in _TRUTH_SF_CACHE:
-        return _TRUTH_SF_CACHE[cache_key]
-    
-    try:
-        import ROOT as root
-
-        samples_raw = getattr(args, "samples", "") or ""
-        tokens = [s.strip() for s in samples_raw.split(",") if s.strip()]
-
-        input_dir = getattr(args, "input_dir", "")
-        run_tag = "run2" if getattr(args, "isRun2", False) else "run3"
-
-        data_sample = None
-        mc_samples = []
-        for sample in tokens:
-            sample_info = samples_utils.classify_sample(sample)
-            if sample_info.role in {"ttbar_data", "zll_data"}:
-                data_sample = sample
-            else:
-                mc_samples.append(sample)
-
-        # Avoid double-counting Z+jets when both nominal and MadGraph are
-        # present in settings. Default behavior: keep nominal only.
-        zjets_source = str(
-            getattr(args, "global_norm_zjets_source", "nominal")
-        ).strip().lower()
-
-        selected_zjets = None
-        if zjets_source in ("nominal", "madgraph"):
-            requested = samples_utils.zll_truth_source_samples(
-                args,
-                tokens=mc_samples,
-                alt=zjets_source == "madgraph",
-                zjets_only=True,
-                include_fallback=False,
-                with_run_tag=False,
-            )
-            fallback = samples_utils.zll_truth_source_samples(
-                args,
-                tokens=mc_samples,
-                alt=zjets_source != "madgraph",
-                zjets_only=True,
-                include_fallback=False,
-                with_run_tag=False,
-            )
-
-            selected_zjets = requested[0] if requested else None
-            if selected_zjets is None:
-                selected_zjets = fallback[0] if fallback else None
-                if selected_zjets is not None:
-                    print(
-                        "WARNING: Requested global_norm_zjets_source="
-                        f"'{zjets_source}' but matching sample was not found; "
-                        f"falling back to '{selected_zjets}'"
-                    )
-
-            filtered_mc = []
-            for s in mc_samples:
-                if samples_utils.classify_sample(s).role in {"zll_zjets", "zll_zjets_alt"}:
-                    if samples_utils.classify_sample(s).base == selected_zjets:
-                        filtered_mc.append(s)
-                    continue
-                filtered_mc.append(s)
-            mc_samples = filtered_mc
-
-        print(
-            "INFO: Global norm MC Z+jets source mode = "
-            f"{zjets_source}; MC samples used: {','.join(mc_samples)}"
-        )
-
-        if not data_sample:
-            print("WARNING: No data sample found for global norm computation, falling back to 1.0")
-            return 1.0
-        if not mc_samples:
-            print("WARNING: No MC samples found for global norm computation, falling back to 1.0")
-            return 1.0
-
-        def _yield_from_file(file_handle):
-            # Prefer unflavoured histogram available in both data and MC.
-            candidates = [
-                "NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final",
-            ]
-            for hist_path in candidates:
-                hist = file_handle.Get(hist_path)
-                if hist:
-                    return float(hist.Integral())
-            return 0.0
-
-        def _yield_from_path(file_path: str) -> float:
-            file_handle = root.TFile.Open(file_path, "READ")
-            if not file_handle:
-                return 0.0
-            try:
-                return _yield_from_file(file_handle)
-            finally:
-                file_handle.Close()
-
-        data_file_path = f"{input_dir}/{data_sample}_{run_tag}.root"
-        data_yield = _yield_from_path(data_file_path)
-
-        # If the prepared input_dir contains only pTSplits templates (no inclusive jet1_pt),
-        # try the original FastFrames "all/" files if present.
-        if data_yield <= 0 and os.path.isdir(f"{input_dir}/all"):
-            data_yield = _yield_from_path(f"{input_dir}/all/{data_sample}_{run_tag}.root")
-
-        if data_yield <= 0:
-            raise ValueError(f"Data yield is {data_yield}, expected > 0")
-
-        mc_yield = 0.0
-        for mc_sample in mc_samples:
-            mc_file_path = f"{input_dir}/{mc_sample}_{run_tag}.root"
-            yield_i = _yield_from_path(mc_file_path)
-            if yield_i <= 0 and os.path.isdir(f"{input_dir}/all"):
-                yield_i = _yield_from_path(f"{input_dir}/all/{mc_sample}_{run_tag}.root")
-            if yield_i <= 0:
-                print(f"WARNING: Could not compute yield from MC file {mc_file_path}, skipping")
-                continue
-            mc_yield += yield_i
-
-        if mc_yield <= 0:
-            raise ValueError(f"MC yield is {mc_yield}, expected > 0")
-
-        ratio = data_yield / mc_yield
-        print(
-            f"INFO: Global yield ratio (data/MC) = {ratio:.6f} "
-            f"(data={data_yield:.0f}, MC={mc_yield:.0f})"
-        )
-
-        _TRUTH_SF_CACHE[cache_key] = ratio
-        return ratio
-
-    except Exception as exc:
-        print(f"WARNING: Failed to compute global data/MC yield ratio: {exc}")
-        print("         Falling back to normalization factor = 1.0")
-        return 1.0
+def _zjets_only_for_truth(args) -> bool:
+    return truth_reference.source_regime(args) == "zll"
 
 
 def _truth_sf_ratio_pcbt(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> float:
     return truth_reference.truth_sf_ratio_pcbt(args, flavour, wp, bin_lo, bin_hi)
 
 
-def _global_norm_yield_ratio(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> float:
-    """Compute a global normalization factor as the yield ratio of events passing WP.
-    
-    This is pass_events_alt / pass_events_nom (not efficiency, just raw event counts).
-    If flavour=='all', computes the total yield across b, c, and l flavors combined.
-    Used to scale the overall prediction to match the MadGraph (alt) yield before
-    per-WP SFs are applied.
-    """
-    
-    yield_cache_key = (
-        "yield",
-        getattr(args, "input_dir", ""),
-        getattr(args, "samples", ""),
-        getattr(args, "isRun2", False),
-        getattr(args, "doPCBT", False),
-        getattr(args, "reco_alg", ""),
-        flavour,
-        wp,
-        int(bin_lo),
-        int(bin_hi),
-    )
-    if yield_cache_key in _TRUTH_SF_CACHE:
-        return _TRUTH_SF_CACHE[yield_cache_key]
-    
-    args_eff = copy.copy(args)
-    samples_raw = getattr(args_eff, "samples", "") or ""
-    tokens = [s.strip() for s in samples_raw.split(",") if s.strip()]
-    nom_tokens = samples_utils.zll_truth_source_samples(
-        args_eff,
-        tokens=tokens,
-        alt=False,
-        zjets_only=getattr(args_eff, "truth_zjets_only", False),
-        with_run_tag=True,
-    )
-    alt_tokens = samples_utils.zll_truth_source_samples(
-        args_eff,
-        tokens=tokens,
-        alt=True,
-        zjets_only=getattr(args_eff, "truth_zjets_only", False),
-        with_run_tag=True,
-    )
-    
-    try:
-        # Read histograms directly via ROOT
-        import ROOT as root
-
-        if not nom_tokens or not alt_tokens:
-            raise RuntimeError("Could not resolve nominal/alt Zll sources for yield ratio")
-
-        nom_file = root.TFile.Open(f"{args_eff.input_dir}/{nom_tokens[0]}.root", "READ")
-        alt_file = root.TFile.Open(f"{args_eff.input_dir}/{alt_tokens[0]}.root", "READ")
-        
-        if not nom_file or not alt_file:
-            raise RuntimeError("Could not open input files for yield ratio")
-        
-        # If flavour=='all', sum over b, c, l; otherwise use single flavor
-        flavors_to_sum = ['b', 'c', 'l'] if flavour == 'all' else [flavour]
-        
-        pass_nom_total = 0.0
-        pass_alt_total = 0.0
-        
-        for flav in flavors_to_sum:
-            # Build histogram name: NOSYS/Zll_basic_final_passPCBTWP{wp}_{flav}/jet1_pt_...
-            pass_dir_name = f"Zll_basic_final_passPCBTWP{wp}_{flav}"
-            pass_hist_name = f"jet1_pt_{pass_dir_name}"
-            
-            nom_pass_hist = nom_file.Get(f"NOSYS/{pass_dir_name}/{pass_hist_name}")
-            alt_pass_hist = alt_file.Get(f"NOSYS/{pass_dir_name}/{pass_hist_name}")
-            
-            if not nom_pass_hist or not alt_pass_hist:
-                raise RuntimeError(f"Could not find histograms: NOSYS/{pass_dir_name}/{pass_hist_name}")
-            
-            pass_nom_total += _integral_half_open(
-                nom_pass_hist, int(bin_lo), int(bin_hi)
-            )
-            pass_alt_total += _integral_half_open(
-                alt_pass_hist, int(bin_lo), int(bin_hi)
-            )
-        
-        if pass_nom_total <= 0:
-            raise ZeroDivisionError("Nominal total pass events <= 0")
-        
-        ratio = pass_alt_total / pass_nom_total
-        
-        nom_file.Close()
-        alt_file.Close()
-        
-    except Exception as exc:
-        print(
-            f"WARNING: failed to compute global norm yield ratio for flavour='{flavour}', WP='{wp}', "
-            f"pT=[{bin_lo},{bin_hi}] ({exc}); falling back to 1.0"
-        )
-        ratio = 1.0
-    
-    _TRUTH_SF_CACHE[yield_cache_key] = ratio
-    return ratio
-
-
 def _per_flavor_total_yield_ratio(args, flavour: str, bin_lo: int, bin_hi: int) -> float:
-    """Compute total yield ratio for a specific flavor (all events, not just passing a WP).
-    
-    This is total_events_alt / total_events_nom for the given flavor.
-    In unified Z+jets-only mode, this uses only Z+jets nominal vs alt yields.
-    """
-    
-    total_yield_cache_key = (
-        "total_yield",
-        getattr(args, "input_dir", ""),
-        flavour,
-        int(bin_lo),
-        int(bin_hi),
-    )
-    if total_yield_cache_key in _TRUTH_SF_CACHE:
-        return _TRUTH_SF_CACHE[total_yield_cache_key]
-    
-    try:
-        import ROOT as root
-        
-        # Helper to read a histogram and integrate
-        def read_and_integrate_sample(sample_token, flav, lo, hi):
-            try:
-                sample_stem = _sample_with_run_tag(sample_token, args)
-                primary = f"{args.input_dir}/{sample_stem}.root"
-                fallback = f"{args.input_dir}/all/{sample_stem}.root"
-                f = root.TFile.Open(primary, "READ")
-                if (not f or f.IsZombie()) and os.path.isdir(f"{args.input_dir}/all"):
-                    f = root.TFile.Open(fallback, "READ")
-                if not f or f.IsZombie():
-                    return 0.0
-                basic_dir = f"Zll_basic_final_{flav}"
-                basic_hist = f"jet1_pt_{basic_dir}"
-                h = f.Get(f"NOSYS/{basic_dir}/{basic_hist}")
-                if not h:
-                    val = 0.0
-                else:
-                    val = _integral_half_open(h, int(lo), int(hi))
-                f.Close()
-                return val
-            except Exception:
-                return 0.0
-        
-        tokens = _truth_tokens_from_histofiles(args, flavour)
-        nom_tokens = samples_utils.zll_truth_source_samples(
-            args,
-            tokens=tokens,
-            alt=False,
-            zjets_only=getattr(args, "truth_zjets_only", False),
-            with_run_tag=False,
-        )
-        alt_tokens = samples_utils.zll_truth_source_samples(
-            args,
-            tokens=tokens,
-            alt=True,
-            zjets_only=getattr(args, "truth_zjets_only", False),
-            with_run_tag=False,
-        )
-
-        # In LCali templates, MC HistoFiles are often nominal-only by design.
-        # If alt Z+jets is not present in HistoFiles, fall back to configured
-        # sample list so truth-norm ratio still evaluates alt/nominal.
-        if not alt_tokens:
-            alt_tokens = samples_utils.zll_truth_source_samples(
-                args,
-                alt=True,
-                zjets_only=getattr(args, "truth_zjets_only", False),
-                with_run_tag=False,
-            )
-
-        total_nom = sum(
-            read_and_integrate_sample(tok, flavour, bin_lo, bin_hi) for tok in nom_tokens
-        )
-        total_alt = sum(
-            read_and_integrate_sample(tok, flavour, bin_lo, bin_hi) for tok in alt_tokens
-        )
-        
-        if total_nom <= 0:
-            raise ZeroDivisionError(f"Nominal total events <= 0 for flavor {flavour}")
-        
-        ratio = total_alt / total_nom
-        
-        print(
-            f"INFO: Norm factor ratio for {flavour} pT=[{bin_lo},{bin_hi}]: "
-            f"nom={total_nom:.1f}, alt={total_alt:.1f}, ratio={ratio:.6f} "
-        )
-        
-    except Exception as exc:
-        print(
-            f"WARNING: failed to compute total yield ratio for flavour='{flavour}', "
-            f"pT=[{bin_lo},{bin_hi}] ({exc}); falling back to 1.0"
-        )
-        ratio = 1.0
-    
-    _TRUTH_SF_CACHE[total_yield_cache_key] = ratio
-    return ratio
-
-
-def _per_flavor_nominal_yield(args, flavour: str, bin_lo: int, bin_hi: int, wp: Optional[str] = None) -> float:
-    """Return the nominal (baseline) total yield for a flavour in a pT range.
-
-    If `wp` is provided, sum pass+fail histograms for that WP; otherwise use the
-    total basic histogram for the flavour. Returns 0 on error.
-    """
-    try:
-        import ROOT as root
-
-        nominal_sources = samples_utils.resolve_yield_source_samples(
-            args, "zll", source_kind="nominal", zjets_only=True
-        )
-        if not nominal_sources:
-            raise RuntimeError("Could not resolve nominal Zll source for yield lookup")
-        nom_file = root.TFile.Open(f"{args.input_dir}/{nominal_sources[0]}.root", "READ")
-        if not nom_file:
-            raise RuntimeError("Could not open nominal Zll file for yield lookup")
-
-        bin_lo_idx = None
-        bin_hi_idx = None
-        total = 0.0
-
-        if wp is None:
-            basic_dir = f"Zll_basic_final_{flavour}"
-            hist_name = f"jet1_pt_{basic_dir}"
-            nom_h = nom_file.Get(f"NOSYS/{basic_dir}/{hist_name}")
-            if not nom_h:
-                raise RuntimeError(f"Could not find histogram NOSYS/{basic_dir}/{hist_name}")
-            total = _integral_half_open(nom_h, int(bin_lo), int(bin_hi))
-        else:
-            pass_dir = f"Zll_basic_final_passPCBTWP{wp}_{flavour}"
-            fail_dir = f"Zll_basic_final_failPCBTWP{wp}_{flavour}"
-            pass_hist = f"jet1_pt_{pass_dir}"
-            fail_hist = f"jet1_pt_{fail_dir}"
-            nom_pass = nom_file.Get(f"NOSYS/{pass_dir}/{pass_hist}")
-            nom_fail = nom_file.Get(f"NOSYS/{fail_dir}/{fail_hist}")
-            if not nom_pass or not nom_fail:
-                raise RuntimeError("Could not find pass/fail histograms for nominal yield lookup")
-            total = _integral_half_open(nom_pass, int(bin_lo), int(bin_hi)) + _integral_half_open(
-                nom_fail, int(bin_lo), int(bin_hi)
-            )
-
-        nom_file.Close()
-        return float(total)
-    except Exception:
-        return 0.0
-
-
-def _global_unitary_flavour_fractions(args):
-    """Compute global flavour fractions from unscaled unified Zll source.
-
-    Uses Sherpa Z+jets + unscaled Zll backgrounds from args.samples and args.input_dir.
-    Fractions are integrated over all configured pT bins and WP pass/fail regions.
-    """
-
-    cache_key = (
-        "unitary_global_fractions",
-        getattr(args, "input_dir", ""),
-        getattr(args, "samples", ""),
-        tuple((str(x) for x in getattr(args, "working_points", {}).get("wp", []))),
-        tuple(_pt_pairs_from_args(args)),
-        bool(getattr(args, "isRun2", False)),
-    )
-    if cache_key in _TRUTH_SF_CACHE:
-        return _TRUTH_SF_CACHE[cache_key]
-
-    tokens = [t.strip() for t in (getattr(args, "samples", "") or "").split(",") if t.strip()]
-    source_tokens = samples_utils.zll_truth_source_samples(
+    """Compute alt/nominal total yield ratio for a Zll flavor pT bin."""
+    return yield_io.total_zll_yield_ratio(
         args,
-        tokens=tokens,
-        alt=False,
-        zjets_only=False,
-        include_fallback=False,
-        with_run_tag=False,
-    )
-
-    if not source_tokens:
-        print("WARNING: unitary norm model could not resolve source samples; using fallback fractions")
-        out = (0.3, 0.2, 0.3)
-        _TRUTH_SF_CACHE[cache_key] = out
-        return out
-
-    wps = list(getattr(args, "working_points", {}).get("wp", []))
-    if not wps:
-        print("WARNING: unitary norm model has no working points; using fallback fractions")
-        out = (0.3, 0.2, 0.3)
-        _TRUTH_SF_CACHE[cache_key] = out
-        return out
-
-    fail_wp = max(wps, key=lambda x: int(x))
-    pt_pairs = _pt_pairs_from_args(args)
-
-    totals = {"b": 0.0, "c": 0.0, "l": 0.0}
-    for flav in ("b", "c", "l"):
-        flav_sum = 0.0
-        for bin_lo, bin_hi in pt_pairs:
-            pass_sum = 0.0
-            for wp in wps:
-                p_i, _ = _sum_zll_pass_fail_yields_for_samples(
-                    source_tokens,
-                    args.input_dir,
-                    args,
-                    flav,
-                    str(wp),
-                    int(bin_lo),
-                    int(bin_hi),
-                )
-                pass_sum += float(p_i)
-
-            _, fail_val = _sum_zll_pass_fail_yields_for_samples(
-                source_tokens,
-                args.input_dir,
-                args,
-                flav,
-                str(fail_wp),
-                int(bin_lo),
-                int(bin_hi),
-            )
-            flav_sum += pass_sum + float(fail_val)
-        totals[flav] = max(0.0, float(flav_sum))
-
-    denom = totals["b"] + totals["c"] + totals["l"]
-    if denom <= 0:
-        print("WARNING: unitary norm model found zero total yield; using fallback fractions")
-        out = (0.3, 0.2, 0.3)
-        _TRUTH_SF_CACHE[cache_key] = out
-        return out
-
-    fb = totals["b"] / denom
-    fc = totals["c"] / denom
-    fl = totals["l"] / denom
-
-    min_fl = float(getattr(args, "unitary_min_fl", 1e-6))
-    if fl < min_fl:
-        if getattr(args, "unitary_warn_on_unphysical", True):
-            print(
-                f"WARNING: unitary norm model got tiny f_l={fl:.6g}; "
-                f"renormalizing with minimum {min_fl:.6g}"
-            )
-        heavy_sum = fb + fc
-        if heavy_sum > 0 and min_fl < 1.0:
-            scale = (1.0 - min_fl) / heavy_sum
-            fb *= scale
-            fc *= scale
-            fl = min_fl
-        else:
-            fb, fc, fl = 0.3, 0.2, 0.3
-
-    print(
-        "INFO unitary fractions (Sherpa+bkg, unscaled): "
-        f"N_b={totals['b']:.3f}, N_c={totals['c']:.3f}, N_l={totals['l']:.3f}; "
-        f"f_b={fb:.6f}, f_c={fc:.6f}, f_l={fl:.6f}"
-    )
-
-    out = (fb, fc, fl)
-    _TRUTH_SF_CACHE[cache_key] = out
-    return out
-
-
-def _per_flavor_wp_yield_ratio(
-    args, flavour: str, wp: str, bin_lo: int, bin_hi: int
-) -> float:
-    """Compute total yield ratio for a specific flavor and WP.
-
-    This is (pass+fail)_alt / (pass+fail)_nom for the given flavor and WP.
-    Used for per-flavor, per-WP normalization factors.
-    """
-
-    total_yield_cache_key = (
-        "total_yield_wp",
-        getattr(args, "input_dir", ""),
         flavour,
-        str(wp),
-        int(bin_lo),
-        int(bin_hi),
+        bin_lo,
+        bin_hi,
+        zjets_only=_zjets_only_for_truth(args),
+        sample_blocks=getattr(args, "_generated_sample_blocks", None),
     )
-    if total_yield_cache_key in _TRUTH_SF_CACHE:
-        return _TRUTH_SF_CACHE[total_yield_cache_key]
-
-    try:
-        import ROOT as root
-
-        nominal_sources = samples_utils.resolve_yield_source_samples(
-            args, "zll", source_kind="nominal", zjets_only=True
-        )
-        alt_sources = samples_utils.resolve_yield_source_samples(
-            args, "zll", source_kind="alt", zjets_only=True
-        )
-        if not nominal_sources or not alt_sources:
-            raise RuntimeError("Could not resolve nominal/alt Zll sources for per-WP yield lookup")
-        nom_file = root.TFile.Open(f"{args.input_dir}/{nominal_sources[0]}.root", "READ")
-        alt_file = root.TFile.Open(f"{args.input_dir}/{alt_sources[0]}.root", "READ")
-
-        if not nom_file or not alt_file:
-            raise RuntimeError("Could not open input files for per-WP total yield ratio")
-
-        pass_dir = f"Zll_basic_final_passPCBTWP{wp}_{flavour}"
-        fail_dir = f"Zll_basic_final_failPCBTWP{wp}_{flavour}"
-        pass_hist = f"jet1_pt_{pass_dir}"
-        fail_hist = f"jet1_pt_{fail_dir}"
-
-        nom_pass = nom_file.Get(f"NOSYS/{pass_dir}/{pass_hist}")
-        nom_fail = nom_file.Get(f"NOSYS/{fail_dir}/{fail_hist}")
-        alt_pass = alt_file.Get(f"NOSYS/{pass_dir}/{pass_hist}")
-        alt_fail = alt_file.Get(f"NOSYS/{fail_dir}/{fail_hist}")
-
-        if not nom_pass or not nom_fail or not alt_pass or not alt_fail:
-            raise RuntimeError(
-                "Could not find pass/fail histograms for per-WP total yield ratio"
-            )
-
-        total_nom = (
-            _integral_half_open(nom_pass, int(bin_lo), int(bin_hi))
-            + _integral_half_open(nom_fail, int(bin_lo), int(bin_hi))
-        )
-        total_alt = (
-            _integral_half_open(alt_pass, int(bin_lo), int(bin_hi))
-            + _integral_half_open(alt_fail, int(bin_lo), int(bin_hi))
-        )
-
-        if total_nom <= 0:
-            raise ZeroDivisionError(
-                f"Nominal total events <= 0 for flavor {flavour}, WP {wp}"
-            )
-
-        ratio = total_alt / total_nom
-
-        nom_file.Close()
-        alt_file.Close()
-
-    except Exception as exc:
-        print(
-            f"WARNING: failed to compute per-WP total yield ratio for flavour='{flavour}', "
-            f"WP='{wp}', pT=[{bin_lo},{bin_hi}] ({exc}); falling back to 1.0"
-        )
-        ratio = 1.0
-
-    _TRUTH_SF_CACHE[total_yield_cache_key] = ratio
-    return ratio
 
 
 def fill_job_block(jobdict, args, wp="90"):
@@ -928,17 +168,12 @@ def fill_job_block(jobdict, args, wp="90"):
     # PCBT-only workflow: always generate PCBt-style job name and POI list
     job_block["Job"] = job_block["Job"] + "_PCBT" + f"_{args.reco_alg}_{args.fit_name}"
     job_block["Job"] = job_block["Job"].replace("{WP}", "")
-    if args.fitasimov is True:
+    if _is_asimov(args):
         job_block["Job"] = job_block["Job"] + "_Asimov"
 
     poi_string = ",".join(_build_poi_items(args))
     job_block["POI"] = poi_string
     job_block["RankingPOIName"] = poi_string
-
-    # (legacy cumulative-WP path removed)
-
-    if args.split is False:
-        job_block["Job"] = job_block["Job"] + "_inclusive"
 
     job_block["HistoPath"] = fill_line(jobdict["HistoPath"], args, wp)
     job_block["Label"] = fill_line(jobdict["Label"], args, wp)
@@ -963,10 +198,7 @@ def fill_region_block(dict_list, args):
     """read the region block settings
     and fill fit parameter values"""
 
-    if args.split is False:
-        jet_pt = {"pt0": [0, 0]}
-    else:
-        jet_pt = args.jet_pt
+    jet_pt = args.jet_pt
 
     b_enhanced_list = []
     lc_enhanced_list = []
@@ -1019,8 +251,7 @@ def fill_region_block(dict_list, args):
 
 def b_enhanced_region_filler(args, pTbin, reg_dic, wps):
     """return a b-enhanced region dictionary
-    which is properly filled with settings
-    according to PCBT or cumulative fit"""
+    which is properly filled with PCBT settings"""
 
     bin_lo = pTbin[0]
     bin_hi = pTbin[1]
@@ -1049,8 +280,7 @@ def b_enhanced_region_filler(args, pTbin, reg_dic, wps):
 
 def Zll_enhanced_region_filler(args, pTbin, reg_dic, wps):
     """return a Zll-enhanced region dictionary
-    which is properly filled with settings
-    according to PCBT or cumulative fit"""
+    which is properly filled with PCBT settings"""
 
     bin_lo = pTbin[0]
     bin_hi = pTbin[1]
@@ -1076,35 +306,43 @@ def Zll_enhanced_region_filler(args, pTbin, reg_dic, wps):
         reg_list.append(filled_reg_pcbt)
     return reg_list
 
-
 def cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps):
     """return a c/l-enhanced region dictionary
-    which is properly filled with settings
-    according to PCBT or cumulative fit"""
+    which is properly filled with PCBT settings"""
 
     ptW1_lo = str(pTbin[pT_perm[1]][0])
     ptW1_hi = str(pTbin[pT_perm[1]][1])
     ptW2_lo = str(pTbin[pT_perm[0]][0])
     ptW2_hi = str(pTbin[pT_perm[0]][1])
+
     filled_reg = reg_dic.copy()
     filled_reg["Region"] = (
         f"{filled_reg['Region']}_{ptW1_lo}{ptW1_hi}_{ptW2_lo}{ptW2_hi}"
     )
-    filled_reg["Label"] = f"{filled_reg['Label']}_{ptW1_lo}{ptW1_hi}_{ptW2_lo}{ptW2_hi}"
-    filled_reg["DataType"]  = fill_line(filled_reg["DataType"], args)
+    filled_reg["Label"] = (
+        f"{filled_reg['Label']}_{ptW1_lo}{ptW1_hi}_{ptW2_lo}{ptW2_hi}"
+    )
+    filled_reg["DataType"] = fill_line(filled_reg["DataType"], args)
 
     reg_list = []
     all_bins = wps.copy()
     all_bins.append("100")
+
     for wp_perm in itertools.product(all_bins, repeat=2):
+        wp1, wp2 = str(wp_perm[0]), str(wp_perm[1])
+
         filled_reg_pcbt = filled_reg.copy()
         filled_reg_pcbt["Region"] = fill_line_PCBT(
-            filled_reg_pcbt["Region"], args, wp1=wp_perm[0], wp2=wp_perm[1]
+            filled_reg_pcbt["Region"], args, wp1=wp1, wp2=wp2
         )
         filled_reg_pcbt["Label"] = filled_reg_pcbt["Label"].replace(
-            "2 b-tagged", f"{wp_perm[0]}_{wp_perm[1]}"
+            "2 b-tagged", f"{wp1}_{wp2}"
         )
+
+        filled_reg_pcbt["Binning"] = cl_enhanced_sv_mass_binning(wp1, wp2)
+
         reg_list.append(filled_reg_pcbt)
+
     return reg_list
 
 
@@ -1156,7 +394,7 @@ def muon_65wp_gn2_split_specs(args):
 
 def split_region_blocks(args):
     regions = []
-    data_type = "ASIMOV" if getattr(args, "fitasimov", False) else "DATA"
+    data_type = "ASIMOV" if _is_asimov(args) else "DATA"
     if getattr(args, "has_ttbar_sl_samples", False):
         for bin_lo, bin_hi in (tuple(v) for v in args.jet_pt.values()):
             for suffix in electron_split_suffixes(args):
@@ -1166,7 +404,7 @@ def split_region_blocks(args):
                         "Type": "SIGNAL",
                         "Label": f"b-enh. PCBT100 {suffix}, [{bin_lo}-{bin_hi}] GeV",
                         "VariableTitle": "SV Mass [a.u.]",
-                        "Binning": "-10,0,2000,6000",
+                        "Binning": "-1000,0,2000,6000",
                         "DataType": data_type,
                     }
                 )
@@ -1195,7 +433,7 @@ def split_region_blocks(args):
                             ),
                             "VariableTitle": "SV Mass [a.u.]",
                             "LogScale": True,
-                            "Binning": "-10,0,2000,6000",
+                            "Binning": "-1000,0,2000,6000",
                             "DataType": data_type,
                         }
                     )
@@ -1287,10 +525,7 @@ def split_sample_blocks(args):
 def fill_sample_block(dict_list, args, wp="90"):
     """read the sample block settings and write to final config"""
 
-    if args.split is False:
-        jet_pt = {"pt0": [0, 0]}
-    else:
-        jet_pt = args.jet_pt
+    jet_pt = args.jet_pt
 
     b_enhanced_list = []
     lc_enhanced_list = []
@@ -1338,8 +573,7 @@ def fill_sample_block(dict_list, args, wp="90"):
 
 def b_enhanced_sample_filler(args, pTbin, samp_dic, wp):
     """return a sample for b-enhanced reg dictionary
-    which is properly filled with settings
-    according to PCBT or cumulative fit"""
+    which is properly filled with PCBT settings"""
 
     bin_lo = pTbin[0]
     bin_hi = pTbin[1]
@@ -1374,11 +608,15 @@ def b_enhanced_sample_filler(args, pTbin, samp_dic, wp):
         samp_list.append(filled_samp_pcbt)
     return samp_list
 #can just use the same fn as b_enhanced sample filler for Zll here
+def cl_enhanced_sv_mass_binning(wp1: str, wp2: str) -> str:
+    if str(wp1) == "100" or str(wp2) == "100":
+        return "-1000,0,10000,26000"
+    return "-1000,26000"
+
 
 def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, wp):
     """return a sample for c/l-enhanced reg dictionary
-    which is properly filled with settings
-    according to PCBT or cumulative fit"""
+    which is properly filled with PCBT settings"""
 
     ptW1_lo = str(pTbin[pT_perm[1]][0])
     ptW1_hi = str(pTbin[pT_perm[1]][1])
@@ -1392,10 +630,12 @@ def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, wp):
         f"{filled_samp['Sample']}_{ptW1_lo}{ptW1_hi}_{ptW2_lo}{ptW2_hi}"
     )
     filled_samp["HistoFiles"] = fill_line(samp_dic["HistoFiles"], args, wp)
-    pt_suff = ""
-    if args.split is True:
-        pt_suff = f"_ptW1_{ptW1_lo}to{ptW1_hi}_ptW2_{ptW2_lo}to{ptW2_hi}"
-    filled_samp["HistoNames"] = filled_samp["HistoNames"].replace("SV_mass", f"SV_mass{pt_suff}")
+
+    pt_suff = f"_ptW1_{ptW1_lo}to{ptW1_hi}_ptW2_{ptW2_lo}to{ptW2_hi}"
+
+    filled_samp["HistoNames"] = filled_samp["HistoNames"].replace(
+        "SV_mass", f"SV_mass{pt_suff}"
+    )
     filled_samp["HistoNames"] = fill_line(filled_samp["HistoNames"], args, wp)
     filled_samp["Regions"] = (
         f"{filled_samp['Regions']}_{ptW1_lo}{ptW1_hi}_{ptW2_lo}{ptW2_hi}"
@@ -1404,6 +644,7 @@ def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, wp):
     samp_list = []
     all_bins = wps.copy()
     all_bins.append("100")
+
     for wp_perm in itertools.product(all_bins, repeat=2):
         filled_samp_pcbt = filled_samp.copy()
         filled_samp_pcbt["Sample"] = fill_line_PCBT(
@@ -1416,19 +657,14 @@ def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, wp):
             filled_samp_pcbt["HistoNames"], args, wp1=wp_perm[0], wp2=wp_perm[1]
         )
         samp_list.append(filled_samp_pcbt)
+
     return samp_list
-
-
-
 
 def fill_normfa_block_pcbt(dict_list, args):
     """read the norm factor block settings
     for the PCTB fit and write to final config"""
 
-    if args.split is False:
-        jet_pt = {"pt0": [0, 0]}
-    else:
-        jet_pt = args.jet_pt
+    jet_pt = args.jet_pt
 
     SF_list = []
     SquareSF_list = []
@@ -1549,7 +785,8 @@ def fill_normfa_block_pcbt(dict_list, args):
             # the AntiSF expression numerically using per-WP CDI SF values
             # and emit a constant Nominal for the AntiSF block. Otherwise
             # keep the Expression template so the fit will evaluate it.
-            if _sf_reference_source(args, jet_flavour) == "cdi":
+            sf_source = _sf_reference_source(args, jet_flavour)
+            if sf_source == "cdi":
                 try:
                     numerator = 1.0
                     pass_yields = {}
@@ -1595,9 +832,14 @@ def fill_normfa_block_pcbt(dict_list, args):
                 except Exception as exc:
                     print(f"WARNING: failed to compute numeric AntiSF for flav={jet_flavour} pT=[{bin_lo},{bin_hi}] ({exc}); falling back to expression")
                     filled_normfactor["Expression"] = AntiSF_PCBT
-                    # Still mark as Constant when user requested fix_SFbc_to_cdi
+                    # Still mark as Constant when the source SF is fixed.
                     filled_normfactor.pop("Nominal", None)
                     filled_normfactor["Constant"] = "TRUE"
+                normfa_list.append(filled_normfactor)
+            elif sf_source in ("constant", "one"):
+                filled_normfactor["Expression"] = AntiSF_PCBT
+                filled_normfactor.pop("Nominal", None)
+                filled_normfactor["Constant"] = "TRUE"
                 normfa_list.append(filled_normfactor)
             else:
                 filled_normfactor["Expression"] = AntiSF_PCBT
@@ -1674,7 +916,8 @@ def fill_normfa_block_pcbt(dict_list, args):
             # If user requested fixing heavy-flavour SFs to CDI, compute the
             # numeric squared AntiSF and emit it as a constant. Otherwise
             # keep the expression template.
-            if _sf_reference_source(args, jet_flavour) == "cdi":
+            sf_source = _sf_reference_source(args, jet_flavour)
+            if sf_source == "cdi":
                 try:
                     numerator = 1.0
                     pass_yields = {}
@@ -1720,9 +963,14 @@ def fill_normfa_block_pcbt(dict_list, args):
                 except Exception as exc:
                     print(f"WARNING: failed to compute numeric SquaredAntiSF for flav={jet_flavour} pT=[{bin_lo},{bin_hi}] ({exc}); falling back to expression")
                     filled_normfactor["Expression"] = AntiSFSquared_PCBT
-                    # Still mark as Constant when user requested fix_SFbc_to_cdi
+                    # Still mark as Constant when the source SF is fixed.
                     filled_normfactor.pop("Nominal", None)
                     filled_normfactor["Constant"] = "TRUE"
+                normfa_list.append(filled_normfactor)
+            elif sf_source in ("constant", "one"):
+                filled_normfactor["Expression"] = AntiSFSquared_PCBT
+                filled_normfactor.pop("Nominal", None)
+                filled_normfactor["Constant"] = "TRUE"
                 normfa_list.append(filled_normfactor)
             else:
                 filled_normfactor["Expression"] = AntiSFSquared_PCBT
@@ -1736,150 +984,23 @@ def fill_normfa_block_pcbt(dict_list, args):
     args.ttbar_norm_truth_value = lambda norm_name: _ttbar_norm_truth_value(args, norm_name)
     normfa_list.extend(_build_ttbar_sl_norm_factors(args))
 
-    if getattr(args, 'use_unitary_norm_model', False):
-        fb, fc, fl = _global_unitary_flavour_fractions(args)
-
-        include_global = not args.noGlobalNorm and not any(
-            nf.get("NormFactor") == "Norm." for nf in normfa_list
-        )
-        if args.noGlobalNorm:
-            print("WARNING: use_unitary_norm_model=True with noGlobalNorm=True; global Norm. will not be emitted")
-
-        norm_l_nominal = (1.0 - fb - fc) / fl if fl > 0 else 1.0
-        if getattr(args, "unitary_warn_on_unphysical", True) and not (0.0 <= norm_l_nominal <= 7.0):
-            print(
-                f"WARNING: nominal implied Norm_l={norm_l_nominal:.6g} is outside [0,5]"
-            )
-
-        normfa_list.extend(
-            _build_unitary_norm_factors(fb, fc, fl, include_global=include_global)
-        )
-        print("INFO: Using unitary norm model with floating Norm_b/Norm_c and derived Norm_l")
-        return normfa_list
-
     has_zll_norms = _has_zll_normfactor_samples(args)
-    if not has_zll_norms and (
-        getattr(args, "per_flavor_norm_ptbins", False)
-        or getattr(args, "per_flavor_norm", False)
-    ):
-        print(
-            "INFO: Skipping Zll per-flavour NormFactors because no Zll samples "
-            "are configured."
-        )
-
-    if getattr(args, 'per_flavor_norm_ptbins', False):
-        if not has_zll_norms:
-            return normfa_list
+    if has_zll_norms:
         norm_blocks = _build_zll_ptbin_norm_factors(
             args,
             lambda flav, lo, hi: _per_flavor_total_yield_ratio(args, flav, lo, hi),
-            lambda flav, lo, hi, wp=None: _per_flavor_nominal_yield(
-                args, flav, lo, hi, wp=wp
-            ),
         )
         _append_logged_zll_norms(normfa_list, norm_blocks, "per-flavor pT-bin")
-        return normfa_list
-
-    elif getattr(args, 'per_flavor_norm', False):
-        if not has_zll_norms:
-            return normfa_list
-
-        norm_blocks = _build_zll_global_norm_factors(
-            args,
-            lambda flav, lo, hi: _per_flavor_total_yield_ratio(args, flav, lo, hi),
-        )
-        _append_logged_zll_norms(normfa_list, norm_blocks, "global per-flavor")
-        return normfa_list
-    elif not args.noGlobalNorm:
-        overall_norm = _global_normfactor_block(
-            "Norm.", "*", nominal=3.0, floating=True
-        )
-        
-        # If fix_global_norm_to_truth is enabled, compute data/MC ratio and fix it
-        if getattr(args, 'fix_global_norm_to_truth', False):
-            norm_val = _global_yield_data_over_mc(args)
-            overall_norm["Nominal"] = norm_val
-            overall_norm["Constant"] = True
-            print(f"INFO: Fixing global normalization to truth (data/MC): {norm_val:.6f}")
-        # Otherwise, if apply_global_norm_constant is enabled, set Nominal to precomputed value and fix it
-        elif getattr(args, 'apply_global_norm_constant', False):
-            norm_val = getattr(args, 'global_norm_factor_value', 1.0)
-            overall_norm["Nominal"] = norm_val
-            overall_norm["Constant"] = True
-            print(f"INFO: Applying global normalization factor as Constant: {norm_val}")
-
-        normfa_list.append(overall_norm)
     return normfa_list
 
 
-def get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi, option=1):
+def get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi, option=1, yield_reader=None):
     """return string for antiSF expression
     in the case of a PCBT fit"""
-
-    pass_yields = {}
-    fail_wp = max([str(x) for x in wps], key=lambda x: int(x))
-
-    for wp in wps:
-        wp_str = str(wp)
-        n_pass_i, _ = effmc_utils.get_mc_pass_fail_yields_pt_sim_allmc(
-            jet_flavour, args, wp_str, bin_lo, bin_hi
-        )
-        pass_yields[wp_str] = float(n_pass_i)
-
-    _, n_fail = effmc_utils.get_mc_pass_fail_yields_pt_sim_allmc(
-        jet_flavour, args, fail_wp, bin_lo, bin_hi
+    reader = yield_reader or antisf_policy.default_yield_reader
+    return antisf_policy.build_antisf_expression(
+        args, wps, jet_flavour, bin_lo, bin_hi, option=option, yield_reader=reader
     )
-    n_fail = float(n_fail)
-
-    denom = sum(float(v) for v in pass_yields.values()) + n_fail
-    if denom > 0.0:
-        anti_eff = n_fail / denom
-        pass_coeffs = {k: float(v) / denom for k, v in pass_yields.items()}
-    else:
-        print(
-            f"WARNING: zero denominator while building AntiSF coeffs for "
-            f"flav={jet_flavour} pT=[{bin_lo},{bin_hi}]; using tiny fail fraction"
-        )
-        anti_eff = 1e-6
-        pass_coeffs = {str(wp): 0.0 for wp in wps}
-
-    AntiSF_PCBT = "(1"
-    for wp in wps:
-        wp_str = str(wp)
-        wp_param = _pcbt_wp_for_sf_param(args, jet_flavour, wp_str)
-        coeff = float(pass_coeffs.get(wp_str, 0.0))
-        AntiSF_PCBT += f"-(SF{jet_flavour}_pcbt{wp_param}_{bin_lo}_{bin_hi}*{coeff:.6f})"
-
-    if anti_eff <= 0:
-        print(
-            f"WARNING: anti_eff <= 0 for flav={jet_flavour} pT=[{bin_lo},{bin_hi}] "
-            f"(anti_eff={anti_eff}); using 1e-6"
-        )
-        anti_eff = 1e-6
-
-    normalise_antisf = f")/({anti_eff:.6f})"
-    AntiSF_PCBT += normalise_antisf
-    if option == 2:
-        AntiSF_PCBT = "(" + AntiSF_PCBT + ")*(" + AntiSF_PCBT + ")"
-    AntiSF_PCBT += ":"
-    range_items = []
-    for wp in wps:
-        wp_param = _pcbt_wp_for_sf_param(args, jet_flavour, wp)
-        range_items.append(
-            f"SF{jet_flavour}_pcbt{wp_param}_{bin_lo}_{bin_hi}" #[1,0.1,5.0]"
-        )
-    AntiSF_PCBT += ",".join(_dedupe_preserve_order(range_items))
-    return AntiSF_PCBT
-
-
-
-def fill_normfa_block(dict_list, args, wp):
-    """Legacy entrypoint kept for compatibility.
-
-    Delegate to the PCBT-specific implementation. The original cumulative-WP
-    implementation was removed as this codebase is PCBt-only.
-    """
-    return fill_normfa_block_pcbt(dict_list, args)
 
 
 
@@ -2198,34 +1319,18 @@ def fill_line(line, args, wp=90, bin_lo=-99, bin_hi=-99):
         line = line.replace("{WP}", wp)
     if "{input_dir}" in line:
         line = line.replace("{input_dir}", args.input_dir)
-        if args.split is True:
-            line = line.replace("all", "splitByPt")
+        line = line.replace("all", "splitByPt")
     if "{fit_dir}" in line:
         line = line.replace("{fit_dir}", args.fit_dir)
     if "{EFFMCB}" in line:
-        if args.split is True:
-            effmc, _ = effmc_utils.get_mc_eff_pt_sim("b", args, wp, bin_lo, bin_hi)
-            line = line.replace(
-                "{EFFMCB}", effmc
-            )
-        else:
-            line = line.replace("{EFFMCB}", effmc_utils.get_mc_eff_sim("b", args, wp))
+        effmc, _ = effmc_utils.get_mc_eff_pt_sim("b", args, wp, bin_lo, bin_hi)
+        line = line.replace("{EFFMCB}", effmc)
     if "{EFFMCC}" in line:
-        if args.split is True:
-            effmc, _ = effmc_utils.get_mc_eff_pt_sim("c", args, wp, bin_lo, bin_hi)
-            line = line.replace(
-                "{EFFMCC}", effmc
-            )
-        else:
-            line = line.replace("{EFFMCC}", effmc_utils.get_mc_eff_sim("c", args, wp))
+        effmc, _ = effmc_utils.get_mc_eff_pt_sim("c", args, wp, bin_lo, bin_hi)
+        line = line.replace("{EFFMCC}", effmc)
     if "{EFFMCL}" in line:
-        if args.split is True:
-            effmc, _ = effmc_utils.get_mc_eff_pt_sim("l", args, wp, bin_lo, bin_hi)
-            line = line.replace(
-                "{EFFMCL}", effmc
-            )
-        else:
-            line = line.replace("{EFFMCL}", effmc_utils.get_mc_eff_sim("l", args, wp))
+        effmc, _ = effmc_utils.get_mc_eff_pt_sim("l", args, wp, bin_lo, bin_hi)
+        line = line.replace("{EFFMCL}", effmc)
             
     if "{MCsamples}" in line:
         line = line.replace(
@@ -2262,7 +1367,7 @@ def fill_line(line, args, wp=90, bin_lo=-99, bin_hi=-99):
         line = line.replace("{Zll_fake_data}", samples_utils.zll_data_samples(args))
         
     if "{data_type}" in line:
-        if args.fitasimov:
+        if _is_asimov(args):
             line = line.replace("{data_type}", "ASIMOV")
         else:
             line = line.replace("{data_type}", "DATA")

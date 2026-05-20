@@ -25,14 +25,14 @@ def ERROR(text): return bcolors.FAIL+text+bcolors.ENDC
 # ============================================================================
 # Paths/config
 # ============================================================================
-SOURCE_DIR = "/data/leet/FFTutorial/output_histograms_calibration_GN2Flip_9_4"
+SOURCE_DIR = "/data/leet/FFTutorial/output_histograms_calibration_Z_jets_19_5"
 TARGET_DIR = SOURCE_DIR
 HOME_DIR   = "/home/leet"
 
 JOBS_DIR = os.path.join(HOME_DIR, "hadd_jobs")
 LOGS_DIR = os.path.join(JOBS_DIR, "logs")
 
-SETUP_SRC = "/data/leet/FFTutorial/myanalysis-fastframes/Fit/condor_setup.sh"
+SETUP_SRC = "/home/leet/FF/myanalysis-fastframes/Fit/hadd_setup.sh"
 HADD_J = 8
 
 # ============================================================================
@@ -129,6 +129,7 @@ def write_submit(path, script, tag):
         f.write(f"output = {LOGS_DIR}/{tag}.out\n")
         f.write(f"error  = {LOGS_DIR}/{tag}.err\n")
         f.write(f"log    = {LOGS_DIR}/{tag}.log\n")
+        f.write(f"request_memory = 32GB\n")
         f.write("queue\n")
 
 def submit_job(name, inputs):

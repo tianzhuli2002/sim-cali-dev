@@ -18,26 +18,11 @@ CANONICAL_SECTIONS = {
     "jet_pt",
     "plotting",
     "region_splits",
+    "wprobe",
 }
 
-LEGACY_ACTIVE_SECTIONS = {"defaults", "special", "cdi_tools"}
+CANONICAL_ONLY_ERROR = "Only canonical settings are supported."
 _WARNED_DEPRECATED_CDI_OPTIONS = set()
-
-REMOVED_ACTIVE_OPTIONS = {
-    "fitHerwig": "use [fit] target=alt_mc and alt_mc_source=herwig",
-    "fitMadGraph": "use [fit] target=alt_mc and alt_mc_source=madgraph",
-    "fitAsimov": "use [fit] target=asimov",
-    "per_flavor_norm_ptbins": "use region-owned [parameters] Norm_Zll_l=float",
-    "float_per_flavour_norm": "use region-owned [parameters] Norm_Zll_l=float",
-    "float_SFlight_65WP": "removed; SF policy is set with [parameters] SF_l",
-    "fix_SFl_to_cdi": "use [parameters] SF_l=fix_to_cdi",
-    "split": "removed from active settings; canonical generation is split PCBT",
-    "doPCBT": "removed from active settings; canonical generation is PCBT",
-    "doEffPlot": "plotting mode is no longer part of active generation settings",
-    "merge_SFl_65_70_PCBT": "use [constraints] merge_sfl_tail_bins=true|false",
-    "use_sfl65_from_7065": "use [constraints] merge_sfl_tail_bins=true|false",
-    "merge_sfl_70_65_and_65_0": "use [constraints] merge_sfl_tail_bins=true|false",
-}
 
 FIT_TARGETS = {"data", "alt_mc", "asimov"}
 CALIBRATION_PROFILES = {"combined", "ttbar_sl", "zll"}
@@ -52,32 +37,6 @@ PARAMETER_POLICIES = {
     "fix_to_truth",
     "constrain",
     "off",
-}
-
-UNSUPPORTED_TRUE_SPECIAL_OPTIONS = {
-    "map_sherpa_to_mgpy8",
-    "map_sherpa_to_mgpy8_efficiency",
-    "map_sherpa_to_mgpy8_light_only",
-    "map_sherpa_to_mgpy8_per_sample_factors",
-    "map_sherpa_to_mgpy8_exact_region_factors",
-    "map_sherpa_to_mgpy8_single_factor",
-    "map_exact_region_use_total_source",
-    "map_target_apply_cdi_bc",
-    "use_mapped_efficiency_for_antisf",
-    "use_mapped_efficiency_for_antisf_all",
-    "plot_mapped_efficiency_for_antisf",
-    "split_zll_samples_per_process",
-    "use_flavfrac",
-    "use_flavour_fraction_model",
-    "per_flavor_flavfrac_ptbins",
-    "fix_flavfrac_to_truth_ptbins",
-    "flavfrac_samples_simple",
-    "apply_global_flavor_norm",
-}
-
-DEPRECATED_SPECIAL_OPTIONS = {
-    "fitHerwig": "fitHerwig is deprecated; use fit_mode=alt_mc and alt_mc_source=herwig",
-    "fitMadGraph": "fitMadGraph is deprecated; use fit_mode=alt_mc and alt_mc_source=madgraph",
 }
 
 
@@ -153,32 +112,15 @@ def args_from_config(args, parser):
     if not config.read(settings_file):
         raise FileNotFoundError(f"Could not read settings file: {settings_file}")
 
-    if _looks_canonical(config):
-        return _args_from_canonical_config(args, config, settings_file)
-
-    _reject_legacy_active_config(config)
-
-    # This is only reachable for malformed files with neither canonical nor
-    # legacy sections. Keep the error explicit instead of guessing.
-    raise ValueError(
-        "Settings must use canonical sections [fit], [paths], [samples], "
-        "[parameters], [constraints], [cdi], [working_points], and [jet_pt]."
-    )
+    if not _looks_canonical(config):
+        raise ValueError(CANONICAL_ONLY_ERROR)
+    return _args_from_canonical_config(args, config, settings_file)
 
 
 def _looks_canonical(config):
-    return config.has_section("fit") or config.has_section("paths")
-
-
-def _reject_legacy_active_config(config):
-    legacy_sections = [section for section in LEGACY_ACTIVE_SECTIONS if config.has_section(section)]
-    if legacy_sections:
-        raise ValueError(
-            "Legacy settings sections are archived and no longer supported in active "
-            f"workflows: {', '.join(f'[{section}]' for section in legacy_sections)}. "
-            "Use canonical sections [fit], [paths], [samples], [parameters], "
-            "[constraints], [cdi], [working_points], and [jet_pt]."
-        )
+    if any(section not in CANONICAL_SECTIONS for section in config.sections()):
+        return False
+    return config.has_section("fit") and config.has_section("paths")
 
 
 def _require_sections(config, sections):
@@ -190,17 +132,6 @@ def _require_sections(config, sections):
         )
 
 
-def _validate_no_removed_active_options(config):
-    for section in config.sections():
-        for option in config.options(section):
-            for legacy_name, replacement in REMOVED_ACTIVE_OPTIONS.items():
-                if option.lower() == legacy_name.lower():
-                    raise ValueError(
-                        f"{section}.{legacy_name} is removed from active settings; "
-                        f"{replacement}."
-                    )
-
-
 def _literal_section(config, section):
     values = {}
     for key, value in config.items(section):
@@ -210,6 +141,27 @@ def _literal_section(config, section):
 
 def _csv(value):
     return ",".join(_csv_tokens(value))
+
+
+def _parse_excluded_w_probe_norms(config):
+    raw = _config_get(config, "wprobe", "exclude_norm_combos", fallback="")
+    combos = []
+    seen = set()
+    valid = set(W_PROBE_FLAVOUR_COMBOS)
+    for combo in _csv_tokens(raw):
+        combo = combo.lower()
+        if combo not in valid:
+            raise ValueError(
+                "wprobe.exclude_norm_combos must contain only "
+                f"{list(W_PROBE_FLAVOUR_COMBOS)}; got {combo!r}"
+            )
+        if combo in seen:
+            continue
+        seen.add(combo)
+        combos.append(combo)
+    if len(combos) == len(W_PROBE_FLAVOUR_COMBOS):
+        raise ValueError("Cannot exclude all W-probe NormFactor combinations")
+    return combos
 
 
 def _config_get(config, section, option, fallback=None):
@@ -292,6 +244,9 @@ def _policy(config, name, fallback="float"):
     value = config.get("parameters", name, fallback=fallback).strip().lower()
     if value.startswith("fix_to_constant:"):
         return value
+    if value.startswith("constrain:"):
+        _positive_float_policy_value(name, value, "constrain")
+        return value
     if value == "fix_to_constant":
         raise ValueError(
             f"parameters.{name}=fix_to_constant requires an explicit value, "
@@ -300,18 +255,25 @@ def _policy(config, name, fallback="float"):
     if value not in PARAMETER_POLICIES:
         raise ValueError(
             f"parameters.{name} must be one of {sorted(PARAMETER_POLICIES)} "
-            "or fix_to_constant:<value>"
+            "or fix_to_constant:<value> or constrain:<tau>"
         )
     return value
 
 
-# def _override_policy(config, name, value):
-#     value = value.strip().lower()
-#     if value in {"float", "fix", "fix_to_truth"}:
-#         return value
-#     raise ValueError(
-#         f"parameters.{name} must be float, fix, or fix_to_truth"
-#     )
+def _positive_float_policy_value(name, value, prefix):
+    raw = value.split(":", 1)[1].strip()
+    try:
+        parsed = float(raw)
+    except ValueError as exc:
+        raise ValueError(
+            f"parameters.{name}={value} has invalid {prefix} value; "
+            f"use {prefix}:<number>, for example {prefix}:20"
+        ) from exc
+    if parsed <= 0:
+        raise ValueError(f"parameters.{name}={value} requires {prefix} value > 0")
+    return parsed
+
+
 def _override_policy(config, name, value):
     value = value.strip().lower()
 
@@ -325,6 +287,9 @@ def _override_policy(config, name, value):
                 "use fix_to_constant:<number>, for example fix_to_constant:1.0"
             ) from exc
         return value
+    if value.startswith("constrain:"):
+        _positive_float_policy_value(name, value, "constrain")
+        return value
 
     if value == "fix_to_constant":
         raise ValueError(
@@ -332,12 +297,12 @@ def _override_policy(config, name, value):
             "for example fix_to_constant:1.0"
         )
 
-    if value in {"float", "fix", "fix_to_truth"}:
+    if value in {"float", "fix", "fix_to_truth", "off"}:
         return value
 
     raise ValueError(
-        f"parameters.{name} must be float, fix, fix_to_truth, "
-        "or fix_to_constant:<number>"
+        f"parameters.{name} must be float, fix, fix_to_truth, off, "
+        "fix_to_constant:<number>, or constrain:<tau>"
     )
 
 def _expand_parameter_override(raw_name, raw_value, config, overrides, source):
@@ -412,11 +377,11 @@ def _validate_norm_policy(name, policy):
         return
     if str(policy).startswith("fix_to_constant:"):
         return
-    if name == "Norm_bLep" and policy == "constrain":
+    if name == "Norm_bLep" and str(policy).startswith("constrain:"):
         return
     raise ValueError(
         f"parameters.{name}={policy} is not supported for NormFactor families; "
-        "use float, fix, fix_to_truth, or off."
+        "use float, fix, fix_to_truth, off, or constrain:<tau>."
     )
 
 
@@ -425,7 +390,6 @@ def _args_from_canonical_config(args, config, settings_file):
         config,
         ["fit", "paths", "samples", "parameters", "constraints", "cdi", "working_points", "jet_pt"],
     )
-    _validate_no_removed_active_options(config)
 
     args = argparse.Namespace(**vars(args))
     args.settings_file = settings_file
@@ -452,9 +416,7 @@ def _args_from_canonical_config(args, config, settings_file):
     args.isRun2 = _bool_from_run_period(config.get("fit", "run_period", fallback="run2"))
     args.calibration_profile = profile
     args.fit_target = target
-    args.fit_mode = "alt_mc" if target == "alt_mc" else "nominal"
     args.alt_mc_source = alt_mc_source
-    args.fitasimov = target == "asimov"
 
     args.input_dir = config.get("paths", "input_dir")
     args.config_dir = config.get("paths", "config_dir")
@@ -511,28 +473,12 @@ def _args_from_canonical_config(args, config, settings_file):
                 f"parameters.{name} is not supported; use native ttbar "
                 "Norm_bLep_b/c/l and Norm_W_b/c/l controls."
             )
-    if config.has_option("parameters", "merge_cl_norms"):
-        raise ValueError(
-            "parameters.merge_cl_norms is removed from active settings; use "
-            "explicit region-owned Norm_Zll_b/c/l policies."
-        )
-
     parameter_policies = {name: _policy(config, name) for name in sf_names}
     parameter_policies.update({name: _policy(config, name, fallback="off") for name in family_norm_names})
     args.parameter_policies = parameter_policies
     args.parameter_overrides = _parse_parameter_overrides(config)
     for name in family_norm_names:
         _validate_norm_policy(name, parameter_policies[name])
-
-    # Internal compatibility attributes. They are not accepted in active
-    # settings but keep the existing rendering code on the same physics path.
-    args.split = True
-    args.doEffPlot = False
-    args.doPCBT = True
-    args.float_SFlight_65WP = False
-    args.noSFc = False
-    args.fitLCali = profile == "zll"
-    args.noGlobalNorm = True
 
     # PCBT-only option: merge the two loosest PCBT light-jet SF bins
     # (70-65% and 65-0%) onto a single parameter. Default is conservative:
@@ -551,30 +497,14 @@ def _args_from_canonical_config(args, config, settings_file):
     for name, policy in (("SF_b", sf_b), ("SF_c", sf_c), ("SF_l", sf_l)):
         if policy == "off":
             raise ValueError(f"parameters.{name}=off is not supported for shared SFs")
-        # if policy.startswith("fix_to_constant:"):
-        #     raise ValueError(
-        #         f"parameters.{name}={policy} is debug-only and not supported in "
-        #         "active canonical workflows; use fix_to_truth or fix_to_cdi."
-        #     )
-    args.fix_SFbc_to_truth = sf_b == "fix_to_truth" and sf_c == "fix_to_truth"
-    args.fix_SFl_to_truth = sf_l == "fix_to_truth"
-    args.fix_SFbc_to_cdi = sf_b == "fix_to_cdi" and sf_c == "fix_to_cdi"
-    args.fix_SFl_to_cdi = sf_l == "fix_to_cdi"
-    args.fix_SFbc_to_one = False
 
-    args.fix_global_norm_to_truth = False
-    args.global_norm_zjets_source = "nominal"
     args.zll_fake_data_file = config.get("samples", "zll_pseudodata_file", fallback="").strip() or None
-    args.truth_zjets_only = profile == "zll"
 
     # Zll sample names are always emitted in the unified namespace
     # (`Zll_b_jets*`, `Zll_c_jets*`, `Zll_light_jets*`).
 
     # Optional: use SFl(70-65) central values for SFl(65-0) in post-fit plotting
     args.use_sfl65_from_7065 = args.merge_SFl_65_70_PCBT
-
-    # Optional: include the global normalization parameter in the POI list
-    args.include_global_norm_poi = False
 
     # Optional: control whether to generate the LH scan line in the Fit block
     # If false, the generator will comment out the doLHscan line in the config.
@@ -595,38 +525,17 @@ def _args_from_canonical_config(args, config, settings_file):
             )
         )
 
-    # Optional: merge c and light flavour normalization factors into a single norm
-    # (keeps b separate). When true, generator will produce Norm_cl_* instead
-    # of separate Norm_c_* and Norm_l_* entries.
-    args.merge_cl_norms = False
-    
     # Optional: restrict config to a single working point (e.g., "90")
     args.only_wp = config.get("fit", "only_wp", fallback=None)
     if args.only_wp:
         args.only_wp = str(args.only_wp).strip()
-    
-    # Per-flavor normalization factors (instead of single global norm)
-    args.per_flavor_norm = False
-    args.per_flavor_norm_ptbins = any(
-        parameter_policies[name] != "off"
-        for name in ("Norm_Zll_b", "Norm_Zll_c", "Norm_Zll_l")
-    )
-    args.per_flavor_norm_wp = False
     
     args.fit_model = resolve_fit_model(args)
     has_ttbar_sl_samples = args.fit_model.ttbar_sl.enabled
     has_zll_samples = args.fit_model.zll.enabled
     args.has_ttbar_sl_samples = has_ttbar_sl_samples
     args.has_zll_samples = has_zll_samples
-
-    # Normalization factors float by default in the current calibration model.
-    # Public settings should usually fix or constrain them, not enable floating.
-    args.fix_light_norms = parameter_policies["Norm_Zll_l"] != "float"
-    args._conflicting_light_norm_settings = False
-    args.float_light_norm_factors = bool(has_zll_samples and parameter_policies["Norm_Zll_l"] == "float")
-    args.float_light_norm_factors_per_wp = False
-    args.float_light_norm_factors_per_pt = True
-    args.apply_light_norm_factors_to_ttbar_sl = False
+    args.exclude_w_probe_norms = _parse_excluded_w_probe_norms(config)
 
     # ttbar SL normalization model for simultaneous ttbar SL + Zll fits.
     # Defaults are workflow-aware: configs with ttbar SL samples get the W-probe
@@ -670,35 +579,10 @@ def _args_from_canonical_config(args, config, settings_file):
     args.benhanced_charm_norm_tau = config.getfloat(
         "constraints", "benhanced_charm_norm_tau", fallback=0.05
     )
+    _validate_blep_charm_constraint_config(args)
 
-    # Optional: float per-flavor/merged flavor normalization factors
-    # When true, generated Norm_* blocks will be produced with Nominal=1.0
-    # and not fixed (fit will float them). Useful to avoid pre-setting
-    # nominal values to MC-truth for closure tests.
-    args.float_flavour_norms = False
-    args.float_flavour_norms_list = [
-        flavour
-        for flavour in ("b", "c", "l")
-        if parameter_policies.get(f"Norm_Zll_{flavour}") == "float"
-    ]
-    
-    args.apply_global_flavor_norm = False
     args.use_flavfrac = False
     args.use_flavour_fraction_model = False
-    args.use_unitary_norm_model = False
-
-    # Optional safety controls for the unitary Norm_* model.
-    args.unitary_min_fl = 1e-6
-    args.unitary_warn_on_unphysical = True
-
-    # Optional: generate an extra config variant where per-flavour pT-binned
-    # normalization factors are used in the POI header. When true, an
-    # additional config will be written to <config_dir>_perflavptbins.
-    args.emit_per_flav_ptbins_variant = False
-
-    # Legacy: precomputed global normalization factor value (use if auto-compute is disabled)
-    args.global_norm_factor_value = 1.0
-    args.apply_global_norm_constant = False
     
     # 5. inputs for cdi comparison plot
     args.cdi_txt = config["cdi"]["base_dir"]
@@ -789,33 +673,19 @@ def _args_from_canonical_config(args, config, settings_file):
     return args
 
 
-def _validate_removed_options(config):
-    """Reject removed generator modes instead of silently ignoring them."""
-    if not config.has_section("special"):
+def _validate_blep_charm_constraint_config(args):
+    override_policy = (getattr(args, "parameter_overrides", {}) or {}).get("Norm_bLep_c")
+    if not str(override_policy or "").startswith("constrain:"):
         return
-
-    for option in sorted(UNSUPPORTED_TRUE_SPECIAL_OPTIONS):
-        if not config.has_option("special", option):
-            continue
-        try:
-            enabled = config["special"].getboolean(option, fallback=False)
-        except ValueError:
-            enabled = bool(config.get("special", option, fallback="").strip())
-        if enabled:
-            raise ValueError(
-                f"special.{option}=true is no longer supported by genconfig. "
-                "Use prebuilt input templates for that workflow or remove the setting."
-            )
-
-
-def _validate_deprecated_aliases(config):
-    """Reject migrated legacy aliases even when they are set false."""
-    if not config.has_section("special"):
+    policy_tau = _positive_float_policy_value("Norm_bLep_c", override_policy, "constrain")
+    if not getattr(args, "constrain_benhanced_charm_norms", False):
         return
-
-    for option, message in DEPRECATED_SPECIAL_OPTIONS.items():
-        if config.has_option("special", option):
-            raise ValueError(f"special.{message}; remove special.{option}.")
+    legacy_tau = float(getattr(args, "benhanced_charm_norm_tau", 0.05))
+    if abs(policy_tau - legacy_tau) > 1e-12:
+        raise ValueError(
+            "parameters.Norm_bLep_c constrain tau disagrees with "
+            "constraints.benhanced_charm_norm_tau"
+        )
 
 
 def _validate_mode_combinations(args):
@@ -827,11 +697,6 @@ def _validate_mode_combinations(args):
         raise ValueError(
             "Use either disable_ttbar_sl_norm_factors=true or "
             "use_ttbar_sl_norm_factors=true, not both."
-        )
-    if getattr(args, "_conflicting_light_norm_settings", False):
-        raise ValueError(
-            "Cannot fix and float Norm_l: use either fix_light_norms=true or "
-            "float_light_norm_factors=true, not both."
         )
     if getattr(args, "_conflicting_w_probe_norm_settings", False):
         raise ValueError(
@@ -846,20 +711,6 @@ def _validate_mode_combinations(args):
 
     if getattr(args, "benhanced_charm_norm_tau", 0.05) <= 0:
         raise ValueError("constraints.benhanced_charm_norm_tau must be > 0")
-
-    if getattr(args, "per_flavor_norm_wp", False):
-        raise ValueError(
-            "special.per_flavor_norm_wp=true is no longer supported; use "
-            "per_flavor_norm_ptbins=true or an explicit Norm_l/Norm_b/Norm_c policy."
-        )
-
-    if getattr(args, "per_flavor_norm", False) and getattr(
-        args, "per_flavor_norm_ptbins", False
-    ):
-        raise ValueError(
-            "Choose one normalization mode: per_flavor_norm or "
-            "per_flavor_norm_ptbins, not both."
-        )
 
 
 def parser_arguments():

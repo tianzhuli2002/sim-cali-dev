@@ -37,6 +37,7 @@ general:
   use_region_subfolders: true
   custom_options:
     class_name: TtbarSingleLeptonCalibrationFrame
+    
 regions:
   - name: Electron_basic_final_HyPER_B
     selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Electron_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS
@@ -47,7 +48,7 @@ regions:
         type: float
         binning:
           bin_edges: &SV_mass_bins
-            - -10
+            - -1000
             - 0
             - 250
             - 500

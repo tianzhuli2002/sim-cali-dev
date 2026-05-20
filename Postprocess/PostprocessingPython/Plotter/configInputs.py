@@ -70,10 +70,10 @@ k = 1000.0
 # Define the list of variables to plot
 variables = [
   # B_ENHANCED KLF
-  Variable('B_ENHANCED_SV_BLEP_KLF',"SV Mass j(bLep) [MeV]", 'b-enhanced', 'NOSYS/Electron_basic_final_KLF_B/jet_bLep_KLF_SV_mass_Electron_basic_final_KLF_B', 'VALIDATION',logPlot=True,rebinning=[-10,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
-  Variable('B_ENHANCED_SV_BHAD_KLF','SV Mass j(bHad) [MeV]', 'b-enhanced', 'NOSYS/Electron_basic_final_KLF_B/jet_bHad_KLF_SV_mass_Electron_basic_final_KLF_B', 'VALIDATION',rebinning=[-10,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
-  Variable('B_ENHANCED_SV_W1_KLF','SV Mass j(W1) [MeV]', 'b-enhanced', 'NOSYS/Electron_basic_final_KLF_B/jet_W1_KLF_SV_mass_Electron_basic_final_KLF_B', 'VALIDATION',logPlot=True,rebinning=[-10,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
-  Variable('B_ENHANCED_SV_W2_KLF','SV Mass j(W2) [MeV]', 'b-enhanced', 'NOSYS/Electron_basic_final_KLF_B/jet_W2_KLF_SV_mass_Electron_basic_final_KLF_B', 'VALIDATION',logPlot=True,rebinning=[-10,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
+    Variable('B_ENHANCED_SV_BLEP_KLF',"SV Mass j(bLep) [MeV]", 'b-enhanced', 'NOSYS/Electron_basic_final_KLF_B/jet_bLep_KLF_SV_mass_Electron_basic_final_KLF_B', 'VALIDATION',logPlot=True,rebinning=[-1000,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
+    Variable('B_ENHANCED_SV_BHAD_KLF','SV Mass j(bHad) [MeV]', 'b-enhanced', 'NOSYS/Electron_basic_final_KLF_B/jet_bHad_KLF_SV_mass_Electron_basic_final_KLF_B', 'VALIDATION',rebinning=[-1000,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
+    Variable('B_ENHANCED_SV_W1_KLF','SV Mass j(W1) [MeV]', 'b-enhanced', 'NOSYS/Electron_basic_final_KLF_B/jet_W1_KLF_SV_mass_Electron_basic_final_KLF_B', 'VALIDATION',logPlot=True,rebinning=[-1000,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
+    Variable('B_ENHANCED_SV_W2_KLF','SV Mass j(W2) [MeV]', 'b-enhanced', 'NOSYS/Electron_basic_final_KLF_B/jet_W2_KLF_SV_mass_Electron_basic_final_KLF_B', 'VALIDATION',logPlot=True,rebinning=[-1000,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
   Variable('B_ENHANCED_3JET_MASS_KLF','3-jet mass [GeV]', 'b-enhanced', 'NOSYS/Electron_basic_final_KLF_B/three_jet_mass_Electron_basic_final_KLF_B', 'SIGNAL', rebin=4),
   Variable('B_ENHANCED_GN2_J1_KLF','GN2 Score j1', 'b-enhanced', 'NOSYS/Electron_basic_final_KLF_B/jet1_GN2Score_Electron_basic_final_KLF_B', 'VALIDATION', rebin=5),
   Variable('B_ENHANCED_GN2_J2_KLF','GN2 Score j2', 'b-enhanced', 'NOSYS/Electron_basic_final_KLF_B/jet2_GN2Score_Electron_basic_final_KLF_B', 'VALIDATION', rebin=5),
@@ -86,10 +86,10 @@ variables = [
   Variable('B_ENHANCED_MET_KLF','MET [MeV]', 'b-enhanced', 'NOSYS/Electron_basic_final_KLF_B_met/met_met_Electron_basic_final_KLF_B_met', 'VALIDATION',rebinning=[20*k,30*k,40*k,50*k,60*k,70*k,80*k,100*k,125*k,150*k,200*k,300*k],perBinNorm=10*k,cutValues=[2]),
   
   # B_ENHANCED HyPER
-  Variable('B_ENHANCED_SV_BLEP_HYPER',"SV Mass j(bLep) [MeV]", 'b-enhanced', 'NOSYS/Electron_basic_final_HyPER_B/jet_bLep_HyPER_SV_mass_Electron_basic_final_HyPER_B', 'VALIDATION',logPlot=True,rebinning=[-10,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
-  Variable('B_ENHANCED_SV_BHAD_HYPER','SV Mass j(bHad) [MeV]', 'b-enhanced', 'NOSYS/Electron_basic_final_HyPER_B/jet_bHad_HyPER_SV_mass_Electron_basic_final_HyPER_B', 'VALIDATION',rebinning=[-10,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
-  Variable('B_ENHANCED_SV_W1_HYPER','SV Mass j(W1) [MeV]', 'b-enhanced', 'NOSYS/Electron_basic_final_HyPER_B/jet_W1_HyPER_SV_mass_Electron_basic_final_HyPER_B', 'VALIDATION',logPlot=True,rebinning=[-10,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
-  Variable('B_ENHANCED_SV_W2_HYPER','SV Mass j(W2) [MeV]', 'b-enhanced', 'NOSYS/Electron_basic_final_HyPER_B/jet_W2_HyPER_SV_mass_Electron_basic_final_HyPER_B', 'VALIDATION',logPlot=True,rebinning=[-10,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
+    Variable('B_ENHANCED_SV_BLEP_HYPER',"SV Mass j(bLep) [MeV]", 'b-enhanced', 'NOSYS/Electron_basic_final_HyPER_B/jet_bLep_HyPER_SV_mass_Electron_basic_final_HyPER_B', 'VALIDATION',logPlot=True,rebinning=[-1000,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
+    Variable('B_ENHANCED_SV_BHAD_HYPER','SV Mass j(bHad) [MeV]', 'b-enhanced', 'NOSYS/Electron_basic_final_HyPER_B/jet_bHad_HyPER_SV_mass_Electron_basic_final_HyPER_B', 'VALIDATION',rebinning=[-1000,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
+    Variable('B_ENHANCED_SV_W1_HYPER','SV Mass j(W1) [MeV]', 'b-enhanced', 'NOSYS/Electron_basic_final_HyPER_B/jet_W1_HyPER_SV_mass_Electron_basic_final_HyPER_B', 'VALIDATION',logPlot=True,rebinning=[-1000,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
+    Variable('B_ENHANCED_SV_W2_HYPER','SV Mass j(W2) [MeV]', 'b-enhanced', 'NOSYS/Electron_basic_final_HyPER_B/jet_W2_HyPER_SV_mass_Electron_basic_final_HyPER_B', 'VALIDATION',logPlot=True,rebinning=[-1000,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
   Variable('B_ENHANCED_3JET_MASS_HYPER','3-jet mass [GeV]', 'b-enhanced', 'NOSYS/Electron_basic_final_HyPER_B/three_jet_mass_Electron_basic_final_HyPER_B', 'SIGNAL', rebin=4),
   Variable('B_ENHANCED_GN2_J1_HYPER','GN2 Score j1', 'b-enhanced', 'NOSYS/Electron_basic_final_HyPER_B/jet1_GN2Score_Electron_basic_final_HyPER_B', 'VALIDATION', rebin=5),
   Variable('B_ENHANCED_GN2_J2_HYPER','GN2 Score j2', 'b-enhanced', 'NOSYS/Electron_basic_final_HyPER_B/jet2_GN2Score_Electron_basic_final_HyPER_B', 'VALIDATION', rebin=5),
@@ -120,10 +120,10 @@ variables = [
   Variable('NON_ENHANCED_EL_TOPHAD_PT','p_{T}(topHad) [GeV]', 'non-enhanced', 'NOSYS/Electron_basic_final_HyPER/jet_bHad_HyPER_pt_Electron_basic_final_HyPER', 'VALIDATION', rebin=5),
 
   # LC_ENHANCED KLF
-  Variable('LC_ENHANCED_SV_BLEP_KLF','SV Mass j(bLep) [MeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_KLF_B/jet_bLep_KLF_SV_mass_Muon_basic_final_KLF_B', 'VALIDATION',rebinning=[-10,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
-  Variable('LC_ENHANCED_SV_BHAD_KLF','SV Mass j(bHad) [MeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_KLF_B/jet_bHad_KLF_SV_mass_Muon_basic_final_KLF_B', 'VALIDATION',rebinning=[-10,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
-  Variable('LC_ENHANCED_SV_W1_KLF','SV Mass j(W1) [MeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_KLF_B/jet_W1_KLF_SV_mass_Muon_basic_final_KLF_B', 'VALIDATION',logPlot=True,rebinning=[-10,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
-  Variable('LC_ENHANCED_SV_W2_KLF','SV Mass j(W2) [MeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_KLF_B/jet_W2_KLF_SV_mass_Muon_basic_final_KLF_B', 'VALIDATION',logPlot=True,rebinning=[-10,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
+    Variable('LC_ENHANCED_SV_BLEP_KLF','SV Mass j(bLep) [MeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_KLF_B/jet_bLep_KLF_SV_mass_Muon_basic_final_KLF_B', 'VALIDATION',rebinning=[-1000,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
+    Variable('LC_ENHANCED_SV_BHAD_KLF','SV Mass j(bHad) [MeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_KLF_B/jet_bHad_KLF_SV_mass_Muon_basic_final_KLF_B', 'VALIDATION',rebinning=[-1000,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
+    Variable('LC_ENHANCED_SV_W1_KLF','SV Mass j(W1) [MeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_KLF_B/jet_W1_KLF_SV_mass_Muon_basic_final_KLF_B', 'VALIDATION',logPlot=True,rebinning=[-1000,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
+    Variable('LC_ENHANCED_SV_W2_KLF','SV Mass j(W2) [MeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_KLF_B/jet_W2_KLF_SV_mass_Muon_basic_final_KLF_B', 'VALIDATION',logPlot=True,rebinning=[-1000,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
   Variable('LC_ENHANCED_3JET_MASS_KLF','3-jet mass [GeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_KLF_B/three_jet_mass_Muon_basic_final_KLF_B', 'SIGNAL', rebin=4),
   Variable('LC_ENHANCED_GN2_J1_KLF','GN2 Score j1', 'lc-enhanced', 'NOSYS/Muon_basic_final_KLF_B/jet1_GN2Score_Muon_basic_final_KLF_B', 'VALIDATION', rebin=5),
   Variable('LC_ENHANCED_GN2_J2_KLF','GN2 Score j2', 'lc-enhanced', 'NOSYS/Muon_basic_final_KLF_B/jet2_GN2Score_Muon_basic_final_KLF_B', 'VALIDATION', rebin=5),
@@ -136,10 +136,10 @@ variables = [
   Variable('LC_ENHANCED_MET_KLF','MET [MeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_KLF_B_met/met_met_Muon_basic_final_KLF_B_met', 'VALIDATION',rebinning=[20*k,30*k,40*k,50*k,60*k,70*k,80*k,100*k,125*k,150*k,200*k,300*k],perBinNorm=10*k,cutValues=[2]),
 
   # LC_ENHANCED HyPER
-  Variable('LC_ENHANCED_SV_BLEP_HYPER','SV Mass j(bLep) [MeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_HyPER_B/jet_bLep_HyPER_SV_mass_Muon_basic_final_HyPER_B', 'VALIDATION',rebinning=[-10,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
-  Variable('LC_ENHANCED_SV_BHAD_HYPER','SV Mass j(bHad) [MeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_HyPER_B/jet_bHad_HyPER_SV_mass_Muon_basic_final_HyPER_B', 'VALIDATION',rebinning=[-10,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
-  Variable('LC_ENHANCED_SV_W1_HYPER','SV Mass j(W1) [MeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_HyPER_B/jet_W1_HyPER_SV_mass_Muon_basic_final_HyPER_B', 'VALIDATION',logPlot=True,rebinning=[-10,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
-  Variable('LC_ENHANCED_SV_W2_HYPER','SV Mass j(W2) [MeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_HyPER_B/jet_W2_HyPER_SV_mass_Muon_basic_final_HyPER_B', 'VALIDATION',logPlot=True,rebinning=[-10,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
+    Variable('LC_ENHANCED_SV_BLEP_HYPER','SV Mass j(bLep) [MeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_HyPER_B/jet_bLep_HyPER_SV_mass_Muon_basic_final_HyPER_B', 'VALIDATION',rebinning=[-1000,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
+    Variable('LC_ENHANCED_SV_BHAD_HYPER','SV Mass j(bHad) [MeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_HyPER_B/jet_bHad_HyPER_SV_mass_Muon_basic_final_HyPER_B', 'VALIDATION',rebinning=[-1000,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
+    Variable('LC_ENHANCED_SV_W1_HYPER','SV Mass j(W1) [MeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_HyPER_B/jet_W1_HyPER_SV_mass_Muon_basic_final_HyPER_B', 'VALIDATION',logPlot=True,rebinning=[-1000,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
+    Variable('LC_ENHANCED_SV_W2_HYPER','SV Mass j(W2) [MeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_HyPER_B/jet_W2_HyPER_SV_mass_Muon_basic_final_HyPER_B', 'VALIDATION',logPlot=True,rebinning=[-1000,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=0.5*k),
   Variable('LC_ENHANCED_3JET_MASS_HYPER','3-jet mass [GeV]', 'lc-enhanced', 'NOSYS/Muon_basic_final_HyPER_B/three_jet_mass_Muon_basic_final_HyPER_B', 'SIGNAL', rebin=4),
   Variable('LC_ENHANCED_GN2_J1_HYPER','GN2 Score j1', 'lc-enhanced', 'NOSYS/Muon_basic_final_HyPER_B/jet1_GN2Score_Muon_basic_final_HyPER_B', 'VALIDATION', rebin=5),
   Variable('LC_ENHANCED_GN2_J2_HYPER','GN2 Score j2', 'lc-enhanced', 'NOSYS/Muon_basic_final_HyPER_B/jet2_GN2Score_Muon_basic_final_HyPER_B', 'VALIDATION', rebin=5),

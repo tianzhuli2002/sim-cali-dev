@@ -19,7 +19,7 @@ JobBlock:
     RankingMaxNP: 20
     RankingPOIName: SF
     DoTables: TRUE
-    CorrelationThreshold: 0.20
+    CorrelationThreshold: 1.00
     PlotOptions: CHI2
     OutputDir: "{fit_dir}"
     SystPruningNorm: 0.005
@@ -51,21 +51,21 @@ RegionsBlock:
     Label: "b-enh. tagged, [{Bin_lo}-{Bin_hi}] GeV"
     VariableTitle: SV Mass [a.u.]
     #Binning: "0,250,500,1000,1500,2000,2500,3000,3500,4000,5000,6000"
-    Binning: "-10,0,2000,6000"
+    Binning: "-1000,0,2000,6000"
     DataType: "{data_type}"
   - Region: "B_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}"
     Type: SIGNAL
     Label: "b-enh. anti-tagged, [{Bin_lo}-{Bin_hi}] GeV"
     VariableTitle: SV Mass [a.u.]
     LogScale: TRUE
-    Binning: "-10,0,2000,6000"
+    Binning: "-1000,0,2000,6000"
     DataType: "{data_type}"
   - Region: "CL_ENHANCED_2B"
     Type: SIGNAL
     Label: "c/l-enh. 2 b-tagged"
     VariableTitle: mean(SV Mass) [a.u.]
     LogScale: TRUE
-    Binning: "-10,26000"
+    Binning: "-1000,26000"
     DataType: "{data_type}"
   - Region: "CL_ENHANCED_1B"
     Type: SIGNAL
@@ -73,7 +73,7 @@ RegionsBlock:
     VariableTitle: mean(SV Mass) [a.u.]
     LogScale: TRUE
     #Binning: "0,250,500,1000,2000,10000,10250,10500,11000,11500,12000,20000,20250,20500,21000,21500,22000,26000"
-    Binning: "-10,26000"
+    Binning: "-1000,26000"
     DataType: "{data_type}"
   - Region: "CL_ENHANCED_0B"
     Type: SIGNAL
@@ -81,7 +81,7 @@ RegionsBlock:
     VariableTitle: mean(SV Mass) [a.u.]
     LogScale: TRUE
     #Binning: "0,250,1000,2000,10000,10250,11000,12000,20000,20250,21000,22000,26000"
-    Binning: "-10,26000"
+    Binning: "-1000,26000"
     DataType: "{data_type}"
 
 

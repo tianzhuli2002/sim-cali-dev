@@ -42,12 +42,32 @@ int RunPtSplit(bool writeToNewFile){
     "Z_jets_run2.root",
     "ttbar_nonallhad_herwig_run2.root"
 };
-    for (const auto& rootFileName : rootFilesNames){
-        process.splitByPt(rootFileName, "jet_bLep_KLF_SV_mass_vs_jet_bLep_KLF_pt", {20, 40, 60, 140, 400}, writeToNewFile);
-        process.splitByPt(rootFileName, "average_SV_mass_Wjets_KLF_vs_jet_W1_KLF_pt_vs_jet_W2_KLF_pt", {20, 40,60,140, 400}, writeToNewFile);
-        process.splitByPt(rootFileName, "jet_bLep_HyPER_SV_mass_vs_jet_bLep_HyPER_pt", {20, 40,60,140, 400}, writeToNewFile);
-        process.splitByPt(rootFileName, "average_SV_mass_Wjets_HyPER_vs_jet_W1_HyPER_pt_vs_jet_W2_HyPER_pt", {20, 40, 60,140,400}, writeToNewFile);   
+
+using VecFloat = std::vector<float>;
+
+    const std::vector<VecFloat> ptEdgeSets = {
+        //{20, 400},
+        //{20, 60, 400},
+        //{20, 60, 140, 400},
+        {20, 40, 60, 140, 400},
+        //{20, 300},
+        {20, 50, 100, 150, 300, 500}
+    };
+
+    for (const auto& ptEdges : ptEdgeSets) {
+        for (const auto& rootFileName : rootFilesNames){
+        process.splitByPt(rootFileName, "jet_bLep_KLF_SV_mass_vs_jet_bLep_KLF_pt", ptEdges, writeToNewFile);
+        process.splitByPt(rootFileName, "average_SV_mass_Wjets_KLF_vs_jet_W1_KLF_pt_vs_jet_W2_KLF_pt", ptEdges, writeToNewFile);
+        process.splitByPt(rootFileName, "jet_bLep_HyPER_SV_mass_vs_jet_bLep_HyPER_pt", ptEdges, writeToNewFile);
+        process.splitByPt(rootFileName, "average_SV_mass_Wjets_HyPER_vs_jet_W1_HyPER_pt_vs_jet_W2_HyPER_pt", ptEdges, writeToNewFile);   
     }
+    }
+
+    std::cout << "Finished Zll jet1 pT splitting!" << std::endl;
+    return 0;
+}
+
+    
     
     std::cout<< "Finished!" << std::endl; 
     return 0;

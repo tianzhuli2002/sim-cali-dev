@@ -2,15 +2,19 @@ import itertools
 import re
 from typing import Optional
 
-from . import normfactor_policy, region_splits
+from . import normfactor_policy
+from .histonames import (
+    CANONICAL_FLAVOURS,
+    W_PROBE_FLAVOUR_COMBOS,
+    check_flavour,
+    dedupe_preserve_order,
+    pt_label,
+    samples_for_blep_normfactor,
+    samples_for_w_probe_normfactor,
+    samples_for_zll_normfactor,
+    zll_normfactor_name,
+)
 
-
-CANONICAL_FLAVOURS = ("b", "c", "l")
-CONFIG_FLAVOUR_NAME = {"b": "b", "c": "c", "l": "light"}
-REGION_NORM_PREFIX = {
-    "zll": "Norm_Zll",
-}
-W_PROBE_FLAVOUR_COMBOS = region_splits.W_PROBE_PAIR_FLAVOURS
 W_PROBE_OVERRIDE_GROUPS = {
     # Ordered, non-overlapping grouped controls for the native Norm_W_ij basis.
     # Light-containing categories are assigned to Norm_W_l first; remaining
@@ -19,111 +23,6 @@ W_PROBE_OVERRIDE_GROUPS = {
     "Norm_W_c": ("cc", "cb", "bc"),
     "Norm_W_b": ("bb",),
 }
-W_PROBE_SAMPLE_VARIANTS = {
-    # fill_line_PCBT strips the historical "x" marker from 1B sample names, so
-    # generated CL-enhanced samples use the canonical two-letter combination.
-    combo: (combo,) for combo in W_PROBE_FLAVOUR_COMBOS
-}
-
-
-def check_flavour(flavour: str) -> str:
-    flavour = str(flavour).strip()
-    if flavour not in CANONICAL_FLAVOURS:
-        raise ValueError(f"Unsupported flavour '{flavour}'")
-    return flavour
-
-
-def config_flavour_name(flavour: str) -> str:
-    return CONFIG_FLAVOUR_NAME[check_flavour(flavour)]
-
-
-def pt_label(bin_lo: int, bin_hi: int) -> str:
-    return f"{bin_lo}_{bin_hi}"
-
-
-def pt_suffix(bin_lo: int, bin_hi: int) -> str:
-    return f"{bin_lo}{bin_hi}"
-
-
-def zll_sample_pattern(
-    flav_pattern: str, bin_lo: Optional[int] = None, bin_hi: Optional[int] = None
-) -> str:
-    """Return the unified Zll sample pattern for a flavor."""
-    if bin_lo is None or bin_hi is None:
-        return f"Zll_{flav_pattern}_jets*"
-    return f"Zll_{flav_pattern}_jets*_{bin_lo}_{bin_hi}*"
-
-
-def samples_for_zll_normfactor(
-    flavour: str, bin_lo: Optional[int] = None, bin_hi: Optional[int] = None
-) -> str:
-    """Samples for Zll-only flavour normalization factors."""
-    return zll_sample_pattern(config_flavour_name(flavour), bin_lo, bin_hi)
-
-
-def zll_normfactor_name(flavour: str, bin_lo: Optional[int] = None, bin_hi: Optional[int] = None) -> str:
-    flavour = check_flavour(flavour)
-    name = f"{REGION_NORM_PREFIX['zll']}_{flavour}"
-    if bin_lo is not None and bin_hi is not None:
-        name += f"_{bin_lo}_{bin_hi}"
-    return name
-
-
-def zll_merged_cl_normfactor_name(bin_lo: Optional[int] = None, bin_hi: Optional[int] = None) -> str:
-    name = f"{REGION_NORM_PREFIX['zll']}_cl"
-    if bin_lo is not None and bin_hi is not None:
-        name += f"_{bin_lo}_{bin_hi}"
-    return name
-
-
-def samples_for_blep_normfactor(
-    flavour: str, bin_lo: int, bin_hi: int, include_split: bool = False
-) -> str:
-    """Samples for ttbar SL electron b-leptonic-probe normalization factors."""
-    flav_name = config_flavour_name(flavour)
-    samples = [
-        f"{flav_name}_jets_pass_pcbt*_{bin_lo}_{bin_hi}",
-        f"{flav_name}_jets_fail_{bin_lo}_{bin_hi}",
-    ]
-    if include_split:
-        samples.append(f"{flav_name}_jets_fail_split_*_{bin_lo}_{bin_hi}")
-    return ", ".join(samples)
-
-
-def samples_for_w_probe_normfactor(combo: str, pt1: tuple, pt2: tuple, args=None) -> str:
-    """Samples for ttbar SL muon W-probe flavour-combination NormFactors."""
-    if combo not in W_PROBE_SAMPLE_VARIANTS:
-        raise ValueError(f"Unsupported W-probe flavour combo '{combo}'")
-    probe_pt_suffix = f"{pt_suffix(pt1[0], pt1[1])}_{pt_suffix(pt2[0], pt2[1])}"
-    samples = [
-        f"clenh_PCBT*_PCBT*_{variant}_{probe_pt_suffix}"
-        for variant in W_PROBE_SAMPLE_VARIANTS[combo]
-    ]
-    if args is not None:
-        for w1_wp, w2_wp, state, split_combo in region_splits.muon_65wp_gn2_specs(
-            getattr(args, "enable_muon_65wp_gn2_splits", False),
-            getattr(args, "muon_65wp_split_wps", []) or [],
-        ):
-            if split_combo != combo:
-                continue
-            samples.append(
-                region_splits.compact_muon_sample_name(
-                    w1_wp, w2_wp, state, combo, pt1, pt2
-                )
-            )
-    return ", ".join(dedupe_preserve_order(samples))
-
-
-def samples_for_light_normfactor(args, bin_lo: int, bin_hi: int) -> str:
-    """Samples for existing light NormFactors.
-
-    By default these are Zll-only. A separate opt-in toggle is kept for any
-    future workflow that deliberately wants the same light norm on ttbar SL.
-    """
-    samples = [samples_for_zll_normfactor("l", bin_lo, bin_hi)]
-    if getattr(args, "apply_light_norm_factors_to_ttbar_sl", False):
-        samples.append(samples_for_blep_normfactor("l", bin_lo, bin_hi))
-    return ", ".join(samples)
 
 
 def has_zll_normfactor_samples(args) -> bool:
@@ -136,17 +35,6 @@ def has_zll_normfactor_samples(args) -> bool:
         for token in str(samples_value).split(",")
         if token.strip()
     )
-
-
-def dedupe_preserve_order(items):
-    seen = set()
-    out = []
-    for item in items:
-        if item in seen:
-            continue
-        seen.add(item)
-        out.append(item)
-    return out
 
 
 def pt_pairs_from_args(args):
@@ -180,8 +68,7 @@ def w_probe_pt_combinations(args):
 def pcbt_wp_for_sf_param(args, jet_flavour: str, wp: str) -> str:
     """Map a PCBT WP bin to the SF parameter WP label."""
     if (
-        getattr(args, "doPCBT", False)
-        and getattr(args, "merge_SFl_65_70_PCBT", False)
+        getattr(args, "merge_SFl_65_70_PCBT", False)
         and jet_flavour == "l"
         and wp in ("70", "65")
     ):
@@ -189,40 +76,11 @@ def pcbt_wp_for_sf_param(args, jet_flavour: str, wp: str) -> str:
     return wp
 
 
-def should_float_flavour(args, flavour: str) -> bool:
-    """Decide whether a flavour's normalization should be floated."""
-    float_list = getattr(args, "float_flavour_norms_list", None)
-    if float_list:
-        try:
-            return str(flavour) in [s.strip() for s in float_list]
-        except Exception:
-            return False
-    if (
-        str(flavour) == "l"
-        and getattr(args, "float_light_norm_factors", False)
-        and (
-            getattr(args, "float_light_norm_factors_per_pt", True)
-            or getattr(args, "float_light_norm_factors_per_wp", False)
-        )
-    ):
-        return True
-    return getattr(args, "float_flavour_norms", False)
-
-
-def should_float_merged_cl(args) -> bool:
-    """Return True if merged c+l Norm_cl should be floated."""
-    return should_float_flavour(args, "c") or should_float_flavour(args, "l")
-
-
 def fit_target(args) -> str:
     fit_model = getattr(args, "fit_model", None)
     if fit_model is not None:
         return getattr(fit_model, "fit_target", "data")
-    if getattr(args, "fitasimov", False):
-        return "asimov"
-    if getattr(args, "fit_mode", "nominal") == "alt_mc":
-        return "alt_mc"
-    return "data"
+    return getattr(args, "fit_target", "data")
 
 
 def truth_reference_source_for_fit(args) -> str:
@@ -342,24 +200,23 @@ def ttbar_norm_block_state(args, family: str, short_name: str, full_name: str) -
     raise ValueError(f"Unsupported ttbar NormFactor source '{source}'")
 
 
-def ttbar_norm_is_floating_or_constrained(args, family: str, short_name: str) -> bool:
-    source = norm_reference_source(args, ttbar_norm_policy(args, family, short_name))
-    return source in {"float", "constrain"}
-
-
 def sf_reference_source(args, flavour: str):
     flavour = check_flavour(flavour)
-    if flavour in ("b", "c") and getattr(args, "fix_SFbc_to_one", False):
+    policies = getattr(args, "parameter_policies", {}) or {}
+    policy = str(policies.get(f"SF_{flavour}", "float")).strip().lower()
+    if policy == "float":
+        return None
+    if policy == "fix":
         return "one"
-    if flavour in ("b", "c") and getattr(args, "fix_SFbc_to_cdi", False):
+    if policy == "fix_to_cdi":
         return "cdi"
-    if flavour == "l" and getattr(args, "fix_SFl_to_cdi", False):
-        return "cdi"
-    if flavour in ("b", "c") and getattr(args, "fix_SFbc_to_truth", False):
+    if policy == "fix_to_truth":
         return truth_reference_source_for_fit(args)
-    if flavour == "l" and getattr(args, "fix_SFl_to_truth", False):
-        return truth_reference_source_for_fit(args)
-    return None
+    if policy.startswith("fix_to_constant:"):
+        return "constant"
+    if policy.startswith("constrain:"):
+        return "constrain"
+    raise ValueError(f"Unsupported SF policy '{policy}' for SF_{flavour}")
 
 
 def sf_parameter_update(args, flavour: str, cdi_value, truth_value) -> dict:
@@ -368,62 +225,21 @@ def sf_parameter_update(args, flavour: str, cdi_value, truth_value) -> dict:
         return {}
     if source == "one":
         nominal = 1.0
+    elif source == "constant":
+        policies = getattr(args, "parameter_policies", {}) or {}
+        policy = policies.get(f"SF_{flavour}")
+        nominal = norm_constant_value(policy)
     elif source == "cdi":
         nominal = cdi_value()
     elif source == "truth":
         nominal = truth_value()
+    elif source == "constrain":
+        policies = getattr(args, "parameter_policies", {}) or {}
+        policy = policies.get(f"SF_{flavour}")
+        return {"Tau": norm_constraint_tau(policy)}
     else:
         raise ValueError(f"Unsupported SF reference source '{source}'")
     return {"Nominal": float(f"{float(nominal):.6g}"), "Constant": "TRUE"}
-
-
-def floating_ttbar_norm_pois(args):
-    pois = []
-    if not getattr(args, "use_ttbar_sl_norm_factors", False):
-        return pois
-
-    if getattr(args, "use_w_probe_norm_factors", False):
-        for pt1, pt2 in w_probe_pt_combinations(args):
-            pt_name = f"{pt_label(pt1[0], pt1[1])}_{pt_label(pt2[0], pt2[1])}"
-            for combo in W_PROBE_FLAVOUR_COMBOS:
-                short_name = f"Norm_W_{combo}"
-                if ttbar_norm_is_floating_or_constrained(args, "Norm_W", short_name):
-                    pois.append(f"{short_name}_{pt_name}")
-
-    if getattr(args, "use_blep_norm_factors", False):
-        for bin_lo, bin_hi in pt_pairs_from_args(args):
-            for flavour in CANONICAL_FLAVOURS:
-                is_constrained_charm = (
-                    flavour == "c"
-                    and getattr(args, "constrain_benhanced_charm_norms", False)
-                )
-                short_name = f"Norm_bLep_{flavour}"
-                if (
-                    ttbar_norm_is_floating_or_constrained(args, "Norm_bLep", short_name)
-                    or is_constrained_charm
-                ):
-                    pois.append(f"Norm_bLep_{flavour}_{pt_label(bin_lo, bin_hi)}")
-
-    return pois
-
-
-def floating_region_flavour_norm_pois(args):
-    pois = []
-    policies = getattr(args, "parameter_policies", {}) or {}
-
-    if has_zll_normfactor_samples(args) and getattr(args, "per_flavor_norm_ptbins", False):
-        for bin_lo, bin_hi in pt_pairs_from_args(args):
-            if getattr(args, "merge_cl_norms", False):
-                if policies.get("Norm_Zll_b") == "float":
-                    pois.append(zll_normfactor_name("b", bin_lo, bin_hi))
-                if policies.get("Norm_Zll_c") == "float" or policies.get("Norm_Zll_l") == "float":
-                    pois.append(zll_merged_cl_normfactor_name(bin_lo, bin_hi))
-                continue
-            for flavour in CANONICAL_FLAVOURS:
-                if policies.get(f"Norm_Zll_{flavour}") == "float":
-                    pois.append(zll_normfactor_name(flavour, bin_lo, bin_hi))
-
-    return pois
 
 
 def build_poi_items(args):
@@ -431,18 +247,15 @@ def build_poi_items(args):
     wps = args.working_points["wp"]
     policies = getattr(args, "parameter_policies", {}) or {}
 
-    if args.noSFc:
-        flavours = ("b", "l")
-    else:
-        flavours = ("b", "l", "c")
-    if args.fitLCali:
+    flavours = ("b", "l", "c")
+    if getattr(args, "calibration_profile", "") == "zll":
         flavours = ("l")
 
-    active_sf_policies = {"float", "constrain"}
     flavours = tuple(
         flav
         for flav in flavours
-        if policies.get(f"SF_{flav}", "float") in active_sf_policies
+        if policies.get(f"SF_{flav}", "float") == "float"
+        or str(policies.get(f"SF_{flav}", "float")).startswith("constrain:")
     )
 
     pt_items = []
@@ -507,12 +320,6 @@ def normfactor_block(
     return block
 
 
-def new_normfactor_block(
-    name: str, samples: str, floating: bool, tau: Optional[float] = None
-) -> dict:
-    return normfactor_block(name, samples, floating=floating, tau=tau)
-
-
 def zll_normfactor_block(
     name: str,
     samples: str,
@@ -529,98 +336,11 @@ def zll_normfactor_block(
     )
 
 
-def global_normfactor_block(
-    name: str,
-    samples: str,
-    nominal: float,
-    floating: bool,
-    minimum: float = 0.0,
-    maximum: float = 7.0,
-) -> dict:
-    """Build legacy/global NormFactor blocks while preserving their shape."""
-    validate_normfactor_samples(name, samples)
-    block = {
-        "NormFactor": name,
-        "Min": minimum,
-        "Max": maximum,
-        "Nominal": nominal,
-        "Samples": samples,
-    }
-    if not floating:
-        block["Constant"] = True
-    return block
-
-
-def expression_normfactor_block(name: str, expression: str, samples: str) -> dict:
-    """Build expression-backed NormFactor blocks with the data-sample guard."""
-    validate_normfactor_samples(name, samples)
-    return {
-        "NormFactor": name,
-        "Expression": expression,
-        "Samples": samples,
-    }
-
-
-def build_unitary_norm_factors(
-    fb: float, fc: float, fl: float, *, include_global: bool
-) -> list[dict]:
-    """Build legacy unitary flavour NormFactors from resolved fractions."""
-    blocks = []
-    if include_global:
-        blocks.append(global_normfactor_block("Norm.", "*", nominal=1.0, floating=True))
-    blocks.append(global_normfactor_block("Norm_b", "*b_jets*", nominal=1.0, floating=True))
-    blocks.append(global_normfactor_block("Norm_c", "*c_jets*", nominal=1.0, floating=True))
-    norm_l_expr = (
-        f"(1 - ({fb:.12g})*Norm_b - ({fc:.12g})*Norm_c)/({fl:.12g}):Norm_b,Norm_c"
-    )
-    blocks.append(expression_normfactor_block("Norm_l", norm_l_expr, "*light_jets*"))
-    return blocks
-
-
-def merged_cl_nominal(norm_c: float, norm_l: float, yield_c: float, yield_l: float) -> float:
-    try:
-        if (yield_c + yield_l) > 0:
-            return (norm_c * yield_c + norm_l * yield_l) / (yield_c + yield_l)
-        return (norm_c + norm_l) / 2.0
-    except Exception:
-        return (norm_c + norm_l) / 2.0
-
-
-def build_zll_ptbin_norm_factors(args, total_yield_ratio, nominal_yield):
+def build_zll_ptbin_norm_factors(args, total_yield_ratio):
     norm_factors = []
+    policies = getattr(args, "parameter_policies", {}) or {}
     for bin_lo, bin_hi in pt_pairs_from_args(args):
-        if getattr(args, "merge_cl_norms", False):
-            norm_val_b = total_yield_ratio("b", bin_lo, bin_hi)
-            norm_factors.append(
-                zll_normfactor_block(
-                    zll_normfactor_name("b", bin_lo, bin_hi),
-                    samples_for_zll_normfactor("b", bin_lo, bin_hi),
-                    norm_val_b,
-                    should_float_flavour(args, "b"),
-                    include_constant_when_floating=True,
-                )
-            )
-
-            norm_val_c = total_yield_ratio("c", bin_lo, bin_hi)
-            norm_val_l = total_yield_ratio("l", bin_lo, bin_hi)
-            yield_c = nominal_yield("c", bin_lo, bin_hi, wp=None)
-            yield_l = nominal_yield("l", bin_lo, bin_hi, wp=None)
-            norm_factors.append(
-                zll_normfactor_block(
-                    zll_merged_cl_normfactor_name(bin_lo, bin_hi),
-                    (
-                        f"{samples_for_zll_normfactor('c', bin_lo, bin_hi)}, "
-                        f"{samples_for_light_normfactor(args, bin_lo, bin_hi)}"
-                    ),
-                    merged_cl_nominal(norm_val_c, norm_val_l, yield_c, yield_l),
-                    should_float_merged_cl(args),
-                    include_constant_when_floating=True,
-                )
-            )
-            continue
-
         for flavour in CANONICAL_FLAVOURS:
-            policies = getattr(args, "parameter_policies", {}) or {}
             policy = policies.get(f"Norm_Zll_{flavour}", "off")
             if policy == "off":
                 continue
@@ -631,70 +351,14 @@ def build_zll_ptbin_norm_factors(args, total_yield_ratio, nominal_yield):
                     flavour, bin_lo, bin_hi
                 ),
             )
-            samples = (
-                samples_for_light_normfactor(args, bin_lo, bin_hi)
-                if flavour == "l"
-                else samples_for_zll_normfactor(flavour, bin_lo, bin_hi)
-            )
             norm_factors.append(
                 zll_normfactor_block(
                     zll_normfactor_name(flavour, bin_lo, bin_hi),
-                    samples,
+                    samples_for_zll_normfactor(flavour, bin_lo, bin_hi),
                     norm_val,
                     floating,
                 )
             )
-    return norm_factors
-
-
-def build_zll_global_norm_factors(args, total_yield_ratio):
-    pt_pairs = pt_pairs_from_args(args)
-    bin_lo, bin_hi = pt_pairs[0][0], pt_pairs[-1][1]
-    norm_factors = []
-
-    if getattr(args, "merge_cl_norms", False):
-        norm_val_b = total_yield_ratio("b", bin_lo, bin_hi)
-        norm_val_c = total_yield_ratio("c", bin_lo, bin_hi)
-        norm_val_l = total_yield_ratio("l", bin_lo, bin_hi)
-        merged_nominal = (norm_val_c + norm_val_l) / 2.0
-
-        norm_b = zll_normfactor_block(
-            zll_normfactor_name("b"),
-            samples_for_zll_normfactor("b"),
-            norm_val_b,
-            should_float_flavour(args, "b"),
-            include_constant_when_floating=True,
-        )
-        norm_cl = zll_normfactor_block(
-            zll_merged_cl_normfactor_name(),
-            f"{samples_for_zll_normfactor('c')}, {samples_for_zll_normfactor('l')}",
-            merged_nominal,
-            should_float_merged_cl(args),
-            include_constant_when_floating=True,
-        )
-        norm_factors.extend([norm_b, norm_cl])
-        return norm_factors
-
-    for flavour in CANONICAL_FLAVOURS:
-        policies = getattr(args, "parameter_policies", {}) or {}
-        policy = policies.get(f"Norm_Zll_{flavour}", "off")
-        if policy == "off":
-            continue
-        norm_val, floating = norm_nominal_from_policy(
-            args,
-            policy,
-            lambda flavour=flavour: total_yield_ratio(flavour, bin_lo, bin_hi),
-        )
-
-        norm_factors.append(
-            zll_normfactor_block(
-                zll_normfactor_name(flavour),
-                samples_for_zll_normfactor(flavour),
-                norm_val,
-                floating,
-            )
-        )
-
     return norm_factors
 
 
@@ -709,6 +373,8 @@ def build_w_probe_norm_factors(args):
     for pt1, pt2 in w_probe_pt_combinations(args):
         pt_name = f"{pt_label(pt1[0], pt1[1])}_{pt_label(pt2[0], pt2[1])}"
         for combo in W_PROBE_FLAVOUR_COMBOS:
+            if combo in getattr(args, "exclude_w_probe_norms", []):
+                continue
             short_name = f"Norm_W_{combo}"
             full_name = f"{short_name}_{pt_name}"
             nominal, floating, tau = ttbar_norm_block_state(

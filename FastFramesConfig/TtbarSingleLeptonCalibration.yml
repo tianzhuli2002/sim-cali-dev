@@ -2,8 +2,8 @@ general:
   debug_level: INFO
   input_filelist_path: /home/leet/FF/metadata_SL_FTAG/filelist.txt
   input_sumweights_path: /home/leet/FF/metadata_SL_FTAG/sum_of_weights.txt
-  output_path_histograms: /data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_18_5
-  output_path_ntuples: /data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_18_5
+  output_path_histograms: /data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_20_5_repro
+  output_path_ntuples: /data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_20_5_repro
   default_sumweights: NOSYS
   default_event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot * weight_leptonSF_tight_NOSYS
   default_reco_tree_name: reco
@@ -48,7 +48,7 @@ regions:
         type: float
         binning:
           bin_edges: &SV_mass_bins
-            - -10
+            - -1000
             - 0
             - 250
             - 500
@@ -1406,6 +1406,8 @@ regions:
         y: probe_W_max_GN2
       - x: probe_W2_HyPER_pt
         y: probe_W_max_GN2
+      - x: probe_W1_HyPER_pt
+        y: probe_W2_HyPER_pt
     variables: &fit_variables_LC_HyPER
       - name: average_SV_mass_Wjets_HyPER
         title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
@@ -6312,7 +6314,7 @@ samples:
     - Electron_basic_final_.+_B_passPCBTWP\d+.*_[lcbx]+
     - Electron_basic_final_.+_B_failPCBTWP\d+.*_[lcbx]+
     - Muon_basic_final_.+_B_[lcbx]+
-    - Muon_basic_final_.+_B_PCBTWP\d+_PCBTWP\d+.*_(ll|lc|cl|cc|lb|bl|cb|bc|bb)
+    - Muon_basic_final_.+_B_PCBTWP\d+_PCBTWP\d+.*_(ll|lc|cl|cc|lb|bl|cb|bc|bb)(_.+)?
   - name: data_2016
     dsids:
       - 0
@@ -6345,35 +6347,11 @@ samples:
     simulation_type: data
     exclude_variables: *mcvariables
     exclude_regions: *mcregions
-  - name: data_2018
-    dsids:
-      - 0
-    campaigns:
-      - '2018'
-    simulation_type: data
-    exclude_variables: *mcvariables
-    exclude_regions: *mcregions
-  - name: data_2022
-    dsids:
-      - 0
-    campaigns:
-      - '2022'
-    simulation_type: data
-    exclude_variables: *mcvariables
-    exclude_regions: *mcregions
   - name: data_2023
     dsids:
       - 0
     campaigns:
       - '2023'
-    simulation_type: data
-    exclude_variables: *mcvariables
-    exclude_regions: *mcregions
-  - name: data_2024
-    dsids:
-      - 0
-    campaigns:
-      - '2024'
     simulation_type: data
     exclude_variables: *mcvariables
     exclude_regions: *mcregions
@@ -6512,6 +6490,7 @@ samples:
     event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
   - name: ttbar_cb_2022
     dsids:
+      - 601412
       - 601413
     campaigns:
       - mc23a
@@ -6519,6 +6498,7 @@ samples:
     event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
   - name: ttbar_cb_2024
     dsids:
+      - 601412
       - 601413
     campaigns:
       - mc23e

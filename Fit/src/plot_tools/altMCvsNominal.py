@@ -21,8 +21,8 @@ import re
 
 flav_axis = {"l": 0, "c": 1, "b": 2}
 flav_colour = {"l": "plum", "c": "blueviolet", "b": "cornflowerblue"}
-colour_nom = "tab:blue"
-colour_alt = "tab:orange"
+# flav_colour[flav] = "tab:blue"
+# flav_colour[flav] = "tab:orange"
 colour_truth = "black"
 _FIXED_SF_INFO_SHOWN = set()
 _TRUTH_REFERENCE_WARNINGS_SHOWN = set()
@@ -349,9 +349,9 @@ def plotting(WP, flav, axs, args, jet_pt_bins, nominal_fit_name=None):
             xerr=errPts,
             yerr=nom_errSFs,
             fmt="o",
-            color=colour_nom,
-            mfc=colour_nom,
-            mec=colour_nom,
+            color=flav_colour[flav],
+            mfc=flav_colour[flav],
+            mec=flav_colour[flav],
             ms=4,
             label="",
             zorder=3,
@@ -362,9 +362,9 @@ def plotting(WP, flav, axs, args, jet_pt_bins, nominal_fit_name=None):
             xerr=errPts,
             yerr=alt_errSFs,
             fmt="o",
-            color=colour_alt,
-            mfc=colour_alt,
-            mec=colour_alt,
+            color=flav_colour[flav],
+            mfc=flav_colour[flav],
+            mec=flav_colour[flav],
             ms=4,
             label="",
             zorder=4,
@@ -376,7 +376,7 @@ def plotting(WP, flav, axs, args, jet_pt_bins, nominal_fit_name=None):
             xerr=errPts,
             yerr=alt_errSFs,
             fmt="o",
-            color=colour_alt,
+            color=flav_colour[flav],
             label="",
         )
 
@@ -415,8 +415,8 @@ def plotting(WP, flav, axs, args, jet_pt_bins, nominal_fit_name=None):
             [0],
             marker="o",
             linestyle="None",
-            color=colour_alt,
-            markerfacecolor=colour_alt,
+            color=flav_colour[flav],
+            markerfacecolor=flav_colour[flav],
             markersize=5,
         )
 
@@ -426,8 +426,8 @@ def plotting(WP, flav, axs, args, jet_pt_bins, nominal_fit_name=None):
                 [0],
                 marker="o",
                 linestyle="None",
-                color=colour_nom,
-                markerfacecolor=colour_nom,
+                color=flav_colour[flav],
+                markerfacecolor=flav_colour[flav],
                 markersize=5,
             )
             axs[0].legend(
@@ -582,9 +582,9 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins, nominal_fit_name=None):
             xerr=errPts,
             yerr=errSFs_nom,
             fmt="o",
-            color=colour_nom,
-            mfc=colour_nom,
-            mec=colour_nom,
+            color=flav_colour[flav],
+            mfc=flav_colour[flav],
+            mec=flav_colour[flav],
             ms=4,
             label="",
             zorder=3,
@@ -595,9 +595,9 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins, nominal_fit_name=None):
             xerr=errPts,
             yerr=errSFs_alt,
             fmt="o",
-            color=colour_alt,
-            mfc=colour_alt,
-            mec=colour_alt,
+            color=flav_colour[flav],
+            mfc=flav_colour[flav],
+            mec=flav_colour[flav],
             ms=4,
             label="",
             zorder=4,
@@ -609,7 +609,7 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins, nominal_fit_name=None):
             xerr=errPts,
             yerr=errSFs_alt,
             fmt="o",
-            color=colour_alt,
+            color=flav_colour[flav],
             label="",
         )
 
@@ -646,8 +646,8 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins, nominal_fit_name=None):
             [0],
             marker="o",
             linestyle="None",
-            color=colour_alt,
-            markerfacecolor=colour_alt,
+            color=flav_colour[flav],
+            markerfacecolor=flav_colour[flav],
             markersize=5,
         )
 
@@ -657,8 +657,8 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins, nominal_fit_name=None):
                 [0],
                 marker="o",
                 linestyle="None",
-                color=colour_nom,
-                markerfacecolor=colour_nom,
+                color=flav_colour[flav],
+                markerfacecolor=flav_colour[flav],
                 markersize=5,
             )
             axs[0].legend(

@@ -121,7 +121,7 @@ k = 1000.0
 # ]
 variables = [
   # L_ENHANCED KLF
-  Variable('L_ENHANCED_SV_MASS',"m_{SV} [MeV]", 'l-enhanced', 'NOSYS/Zll_basic_final/jet1_SV_mass_Zll_basic_final', 'VALIDATION',logPlot=True,rebinning=[-10,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=1),  #perBinNorm=0.5*k)
+    Variable('L_ENHANCED_SV_MASS',"m_{SV} [MeV]", 'l-enhanced', 'NOSYS/Zll_basic_final/jet1_SV_mass_Zll_basic_final', 'VALIDATION',logPlot=True,rebinning=[-1000,0,0.5*k,1.0*k,1.5*k,2.0*k,2.5*k,3.0*k,4.0*k,5.0*k,6.0*k],perBinNorm=1),  #perBinNorm=0.5*k)
   #Variable('L_ENHANCED_GN2_J1','GN2 Score j1', 'l-enhanced', 'NOSYS/Zll_basic_final/jet1_GN2Score_Zll_basic_final', 'VALIDATION', rebin=8), 
   Variable('L_ENHANCED_JET1_PT','Leading Jet p_{T} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final', 'VALIDATION',rebinning=[25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175,185,195,205,215,225,235,245,255,265,275,285,295,300],perBinNorm=1),#,cutValues=[2]),
 #   Variable('L_ENHANCED_EL1_PT','Leading Lepton p_{T} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/el1_pt_Zll_basic_final', 'VALIDATION',rebinning=[25,30,40,50,60,75,100,125,150,200],perBinNorm=1),#,cutValues=[2]),

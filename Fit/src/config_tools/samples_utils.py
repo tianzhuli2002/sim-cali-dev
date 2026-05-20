@@ -196,7 +196,7 @@ def resolve_yield_source_samples(
     raise ValueError(f"Unsupported sample regime '{regime}'")
 
 
-def extract_MC_samples(samples, split, is_run2, isHerwig=False):
+def extract_MC_samples(samples, is_run2, isHerwig=False):
     """Compatibility wrapper for nominal ttbar SL prediction samples."""
     tokens = sample_tokens(samples)
     infos = [classify_sample(token) for token in tokens]
@@ -217,11 +217,10 @@ def extract_MC_samples(samples, split, is_run2, isHerwig=False):
 
     args = _Args()
     args.samples = samples
-    args.split = split
     args.isRun2 = is_run2
     return ttbar_prediction_samples(args)
 
-def extract_MC_Zll_samples(samples, split, is_run2, isAlt=False):
+def extract_MC_Zll_samples(samples, is_run2, isAlt=False):
     """Extract nominal or MadGraph-closure Zll MC samples."""
     class _Args:
         pass
@@ -229,14 +228,13 @@ def extract_MC_Zll_samples(samples, split, is_run2, isAlt=False):
     args = _Args()
     args.samples = samples
     args.isRun2 = is_run2
-    args.fitasimov = False
     args.zll_fake_data_file = None
     if isAlt:
-        args.fit_mode = "alt_mc"
+        args.fit_target = "alt_mc"
         args.alt_mc_source = "madgraph"
         return zll_data_samples(args)
 
-    args.fit_mode = "nominal"
+    args.fit_target = "data"
     args.alt_mc_source = "none"
     return zll_prediction_samples(args)
 

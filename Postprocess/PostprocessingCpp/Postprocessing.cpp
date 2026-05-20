@@ -94,7 +94,7 @@ void Postprocess::calculateFlavourFractions(const std::string& inputFile,const s
         }
         double integral = svMassHistogram->Integral(1,-1);
         if (DEBUG_MODE) std::cout << "SV mass histogram integral: " << integral << std::endl;
-        if (DEBUG_MODE) std::cout << "SV mass bin (-10,0): " << svMassHistogram->GetBinContent(1) << std::endl;
+        if (DEBUG_MODE) std::cout << "SV mass bin (-1000,0): " << svMassHistogram->GetBinContent(1) << std::endl;
         std::string title = "Flavour Fractions Njets = " + std::to_string(integral);
         histogram->SetTitle(title.c_str());
 
@@ -176,7 +176,7 @@ void Postprocess::calculateFlavourFractionsZll(const std::string& inputFile,cons
         }
         double integral = svMassHistogram->Integral(1,-1);
         if (DEBUG_MODE) std::cout << "SV mass histogram integral: " << integral << std::endl;
-        if (DEBUG_MODE) std::cout << "SV mass bin (-10,0): " << svMassHistogram->GetBinContent(1) << std::endl;
+        if (DEBUG_MODE) std::cout << "SV mass bin (-1000,0): " << svMassHistogram->GetBinContent(1) << std::endl;
         std::string title = "Flavour Fractions Njets = " + std::to_string(integral);
         histogram->SetTitle(title.c_str());
 
@@ -1003,7 +1003,7 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
         // STEP 3b: Do blc-enhanced region
         delete canvas;
         canvas = new TCanvas("canvas", "canvas", 800, 600);
-        std::vector<double> rebining{-10, 0, 500, 1000, 1500, 2000, 3000, 4000, 10000, 10500, 11000, 11500, 12000, 13000, 14000, 20000, 20500, 21000, 21500, 22000, 23000, 24000, 30000};
+        std::vector<double> rebining{-1000, 0, 500, 1000, 1500, 2000, 3000, 4000, 10000, 10500, 11000, 11500, 12000, 13000, 14000, 20000, 20500, 21000, 21500, 22000, 23000, 24000, 30000};
         for (const auto& flavour : clRegFlavours){
             std::string histogramName = charmLightRegion1 + flavour + "/" + charmLightRegion2 + flavour;
             TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramName.c_str()));
@@ -3138,7 +3138,7 @@ void Postprocess::produceSVMassPerFlavourSuperPlot(const std::string& inputFileN
         std::vector<TH1D> cHistogramsCol0;
         std::vector<TH1D> lHistogramsCol0;
 
-        std::vector<double> rebining{-10, 0, 500, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000, 10000, 10500, 11000, 11500, 12000, 13000, 16000, 18000, 20000, 20500, 21000, 21500, 22000, 23000, 26000, 28000, 30000};
+        std::vector<double> rebining{-1000, 0, 500, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000, 10000, 10500, 11000, 11500, 12000, 13000, 16000, 18000, 20000, 20500, 21000, 21500, 22000, 23000, 26000, 28000, 30000};
     
         int nbBins1 = 11;
         int nbBins2 = 8;

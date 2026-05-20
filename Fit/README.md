@@ -72,9 +72,10 @@ Active settings are canonical-only.  The supported sections are:
 | Settings File | Description |
 |---|---|
 | `settings_combined.ini` | Real-data combined ttbar SL + Zll calibration |
+| `settings_ttbar_sl.ini` | Real-data ttbar SL calibration |
 | `settings_ttbar_sl_alt.ini` | ttbar SL Herwig pseudo-data closure |
 | `settings_zll_alt.ini` | Zll MadGraph pseudo-data closure |
-| `settings_all.ini` | Alias of `settings_combined.ini` |
+| `settings_combined_alt.ini` | Combined Herwig + MadGraph pseudo-data closure |
 
 ---
 
@@ -101,6 +102,7 @@ Active settings are canonical-only.  The supported sections are:
 | `fix_to_truth` | Fixed to generator truth |
 | `off` | Disable parameter family |
 | `fix_to_constant:<value>` | Fixed to explicit constant |
+| `constrain:<tau>` | Floating parameter with TREx `Tau` constraint |
 
 For `target = alt_mc`, `fix_to_truth` uses the active calibration profile:
 
@@ -141,12 +143,18 @@ Normalization factors are region-owned:
 | ttbar SL muon l/c-enhanced | `Norm_W_ij(pt1, pt2)` |
 | Zll | `Norm_Zll_b/c/l(pt)` |
 
-`[constraints] constrain_benhanced_charm_norms = true` applies only to
-floating `Norm_bLep_c_*` parameters.  The configured
-`benhanced_charm_norm_tau` value is emitted verbatim as the TREx `Tau` field;
-it is not inverted or rescaled by the generator.  This dedicated constraint
-does not affect `Norm_bLep_b_*`, fixed/off `Norm_bLep_c_*`, `Norm_bLep_l_*`,
-Zll NormFactors, or the `POI:` list.
+Use `Norm_bLep_c = constrain:<tau>` for constrained b-enhanced charm
+normalization factors, for example:
+
+```ini
+[parameters]
+Norm_bLep_c = constrain:20
+```
+
+The configured Tau is emitted verbatim as the TREx `Tau` field; it is not
+inverted or rescaled by the generator.  This dedicated constraint does not
+affect `Norm_bLep_b_*`, fixed/off `Norm_bLep_c_*`, `Norm_bLep_l_*`, Zll
+NormFactors, or the `POI:` list.
 ---
 
 # Alt-MC Closure
