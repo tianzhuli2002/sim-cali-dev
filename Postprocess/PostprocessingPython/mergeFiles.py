@@ -23,7 +23,7 @@ def ERROR(text):
     return bcolors.FAIL+text+bcolors.ENDC
 
 # Paths/config 
-OUTPUT_DIR = "/data/leet/FFTutorial/sim_cali_ntuples/all"  #also contains input files
+OUTPUT_DIR = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_20_5_repro"  #also contains input files
 HOME_DIR   = "/home/leet" #chicago no longer wants condor jobs in /data
 JOBS_DIR   = os.path.join(HOME_DIR, "hadd_jobs") #directory containing the bash scripts and submit files
 LOGS_DIR   = os.path.join(JOBS_DIR, "logs")
@@ -135,6 +135,7 @@ def write_submit_file(path: str, job_script: str, tag: str):
         f.write(f"output     = {out}\n")
         f.write(f"error      = {err}\n")
         f.write(f"log        = {log}\n\n")
+        f.write("request_memory = 32GB\n")
         f.write(f"+queue=\"short\"\n")
         f.write("queue\n")
 

@@ -14,6 +14,9 @@ class AntiSFCoefficients:
     pass_coefficients: dict[str, float]
     fail_efficiency: float
     denominator: float
+    pass_yields: dict[str, float] | None = None
+    fail_yield: float | None = None
+    fail_source_wp: str = "100"
 
 
 def default_yield_reader(flavour, args, wp, bin_lo, bin_hi):
@@ -37,17 +40,16 @@ def antisf_coefficients(
     AntiSF = (1 - sum(SF_i * tagged_eff_i)) / fail_eff
     """
     pass_yields = {}
-    fail_wp = max([str(x) for x in wps], key=lambda x: int(x))
+    fail_wp = "100"
 
     for wp in wps:
         wp_str = str(wp)
         n_pass_i, _ = yield_reader(jet_flavour, args, wp_str, bin_lo, bin_hi)
         pass_yields[wp_str] = float(n_pass_i)
 
-    _, n_fail = yield_reader(jet_flavour, args, fail_wp, bin_lo, bin_hi)
+    n_fail, _ = yield_reader(jet_flavour, args, fail_wp, bin_lo, bin_hi)
     n_fail = float(n_fail)
     denominator = sum(float(v) for v in pass_yields.values()) + n_fail
-
     if denominator > 0.0:
         fail_eff = n_fail / denominator
         pass_coeffs = {wp: float(value) / denominator for wp, value in pass_yields.items()}
@@ -66,7 +68,28 @@ def antisf_coefficients(
         )
         fail_eff = 1e-6
 
-    return AntiSFCoefficients(pass_coeffs, fail_eff, denominator)
+    coefficients = AntiSFCoefficients(
+        pass_coeffs,
+        fail_eff,
+        denominator,
+        pass_yields=dict(pass_yields),
+        fail_yield=n_fail,
+        fail_source_wp=fail_wp,
+    )
+    if getattr(args, "debug_antisf", False):
+        closure = sum(coefficients.pass_coefficients.values()) + coefficients.fail_efficiency
+        print(
+            "AntiSF debug "
+            f"flav={jet_flavour} pT=[{bin_lo},{bin_hi}] "
+            f"pass_yields={pass_yields} "
+            f"fail_histogram=passPCBTWP{fail_wp} "
+            f"fail_yield={n_fail:.6f} "
+            f"denominator={denominator:.6f} "
+            f"coefficients={pass_coeffs} "
+            f"fail_eff={fail_eff:.6f} "
+            f"closure_sum={closure:.12f}"
+        )
+    return coefficients
 
 
 def validate_antisf_closure(coefficients: AntiSFCoefficients, tolerance=1e-9) -> bool:
@@ -94,7 +117,6 @@ def build_antisf_expression(
     coefficients = antisf_coefficients(
         args, wps, jet_flavour, bin_lo, bin_hi, yield_reader=yield_reader
     )
-
     expression = "(1"
     for wp in wps:
         wp_str = str(wp)

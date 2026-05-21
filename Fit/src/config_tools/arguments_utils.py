@@ -388,7 +388,7 @@ def _validate_norm_policy(name, policy):
 def _args_from_canonical_config(args, config, settings_file):
     _require_sections(
         config,
-        ["fit", "paths", "samples", "parameters", "constraints", "cdi", "working_points", "jet_pt"],
+        ["fit", "paths", "samples", "parameters","working_points", "jet_pt"], # "constraints", "cdi", 
     )
 
     args = argparse.Namespace(**vars(args))

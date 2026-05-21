@@ -62,12 +62,6 @@ using VecFloat = std::vector<float>;
         process.splitByPt(rootFileName, "average_SV_mass_Wjets_HyPER_vs_jet_W1_HyPER_pt_vs_jet_W2_HyPER_pt", ptEdges, writeToNewFile);   
     }
     }
-
-    std::cout << "Finished Zll jet1 pT splitting!" << std::endl;
-    return 0;
-}
-
-    
     
     std::cout<< "Finished!" << std::endl; 
     return 0;

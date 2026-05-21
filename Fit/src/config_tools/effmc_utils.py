@@ -2,7 +2,7 @@ import ROOT as root
 import ctypes
 import config_tools.samples_utils as samples_utils
 import config_tools.yield_io as yield_io
-
+debug_effmc = True
 
 def _pt_bin_indices_half_open(hist, bin_lo: int, bin_hi: int):
     """Return ROOT bin indices implementing [bin_lo, bin_hi) on a pT axis."""
@@ -79,6 +79,7 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
             fail_hist = fail_hist_b.Clone()
             fail_hist.Add(fail_hist_cl1)
             fail_hist.Add(fail_hist_cl2)
+            #print(pass)
         else:
             # Prefer pTSplits layout (used by LCali templates), where the pT bin
             # is encoded in the histogram name. Try the pTSplits layout first and

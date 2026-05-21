@@ -25,13 +25,20 @@ _TTBAR_NORM_TRUTH_CACHE = {}
 
 
 def get_fail_region_wp() -> str:
-    """Return the PCBT bin used for FAIL regions.
+    """Return the FastFrames PCBT bin used for untagged FAIL-region inputs.
 
-    In the PCBT scheme the generated FAIL region is the untagged bin:
+    In the PCBT scheme the generated FAIL region reads the untagged bin:
     jets passing PCBTWP100, i.e. the complement of the tighter 90/85/77/70/65
-    tagged bins. This bin is used for anti-SF construction.
+    tagged bins. This bin is used for anti-SF construction, but generated
+    TREx region names describe it as an inclusive WP90 fail region to avoid
+    confusion with FastFrames' exclusive failPCBTWP90 histogram.
     """
     return "100"
+
+
+def get_fail_region_name() -> str:
+    """Return the TREx region suffix for the untagged inclusive-WP90 bin."""
+    return "FAILWP90"
 
 
 def _fail_histoname_to_untagged_pass(histo_name: str) -> str:
@@ -260,7 +267,7 @@ def b_enhanced_region_filler(args, pTbin, reg_dic, wps):
     filled_reg["Region"]    = fill_pt_range(reg_dic["Region"], bin_lo, bin_hi)
     filled_reg["DataType"]  = fill_line(filled_reg["DataType"], args)
     
-    # PCBt: pass regions expand per WP; FAIL is the explicit untagged PCBT100 bin.
+    # PCBt: pass regions expand per WP; FAIL is the explicit untagged bin.
     if "FAIL" in filled_reg["Region"]:
         filled_reg["Region"] = fill_line_PCBT(filled_reg["Region"], args)
         filled_reg["Label"] = fill_line_PCBT(filled_reg["Label"], args)
@@ -289,7 +296,7 @@ def Zll_enhanced_region_filler(args, pTbin, reg_dic, wps):
     filled_reg["Region"]    = fill_pt_range(reg_dic["Region"], bin_lo, bin_hi)
     filled_reg["DataType"]  = fill_line(filled_reg["DataType"], args)
     
-    # PCBt: pass regions expand per WP; FAIL is the explicit untagged PCBT100 bin.
+    # PCBt: pass regions expand per WP; FAIL is the explicit untagged bin.
     if "FAIL" in filled_reg["Region"]:
         filled_reg["Region"] = fill_line_PCBT(filled_reg["Region"], args)
         filled_reg["Label"] = fill_line_PCBT(filled_reg["Label"], args)
@@ -1380,9 +1387,9 @@ def fill_line_PCBT(line, args, wp="90", wp1="-99", wp2="-99"):
     if "PASS" in line:
         line = line.replace("PASS", f"PASSPCBT{wp}")
     if "FAIL" in line:
-        line = line.replace("FAIL", f"FAILPCBT{get_fail_region_wp()}")
+        line = line.replace("FAIL", get_fail_region_name())
     if "anti-tagged" in line:
-        line = line.replace("anti-tagged", "anti-tagged PCBT100")
+        line = line.replace("anti-tagged", "inclusive WP90 fail")
     elif "tagged" in line:
         line = line.replace("tagged", f"tagged PCBT{wp}")
     if "passWP" in line:

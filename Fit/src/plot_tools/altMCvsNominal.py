@@ -296,8 +296,8 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False, nominal_fit_name=None
         yticks[-1].set_fontsize(5)
 
     which_plot = "scale_factor"
-    if args.doEffPlot:
-        which_plot = "eff"
+    # if args.doEffPlot:
+    #     which_plot = "eff"
 
     fit_subDir = _fit_subdir(args, args.fit_name, "altMC")
 
