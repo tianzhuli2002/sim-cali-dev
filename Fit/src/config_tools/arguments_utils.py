@@ -21,6 +21,11 @@ def args_from_config(args, parser):
     jet_pt.update(dict(config.items("jet_pt")))
     args.jet_pt = {key: ast.literal_eval(value) for key, value in jet_pt.items()}
 
+    #2.1 Set bLep_split_var_bins (unbinned b-enhanced split) binning for norm factors
+    bLep_split_var_bins = {}
+    bLep_split_var_bins.update(dict(config.items("bLep_split_var_bins")))
+    args.bLep_split_var_bins = {key: ast.literal_eval(value) for key, value in bLep_split_var_bins.items()}
+
     # 3. Set working points for calibration
     working_points = {}
     working_points.update(dict(config.items("working_points")))
@@ -34,6 +39,12 @@ def args_from_config(args, parser):
     args.doPCBT = config["special"].getboolean("doPCBT")
     args.float_PCBT_antiSF = config["special"].getboolean("float_PCBT_antiSF")
     args.float_SFlight_65WP = config["special"].getboolean("float_SFlight_65WP")
+    args.fixed_SFcharm = config["special"].getboolean("fix_SFcharm")
+    args.fixed_SFlight = config["special"].getboolean("fix_SFlight")
+    args.fixed_SFbottom = config["special"].getboolean("fix_SFbottom")
+    args.fixed_NFlight = config["special"].getboolean("fix_NFlight")
+    args.fixed_NFcharm = config["special"].getboolean("fix_NFcharm")
+    args.fixed_NFbottom = config["special"].getboolean("fix_NFbottom")
     args.isRun2 = config["special"].getboolean("isRun2")
     args.fitherwig = config["special"].getboolean("fitHerwig")
     args.fitasimov = config["special"].getboolean("fitAsimov")

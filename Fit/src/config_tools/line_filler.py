@@ -1,7 +1,9 @@
 from messages import fail
 import config_tools.samples_utils as samples_utils
 import config_tools.effmc_utils as effmc_utils
+import plot_tools.readCDI as readCDI
 import itertools
+from itertools import product
 import re
 
 
@@ -18,13 +20,6 @@ def fill_job_block(jobdict, args, wp="90"):
             job_block["Job"] = job_block["Job"] + "_Asimov"
         elif args.fitherwig is True:
             job_block["Job"] = job_block["Job"] + "_altMC"
-        
-        # POI must always be define so picking a safe one
-        # loosest_wp = args.working_points["wp"][0]
-        # jetpt = args.jet_pt
-        # pt1 = str(jetpt["pt1"][0])
-        # pt2 = str(jetpt["pt1"][1])
-        # job_block["POI"] = f"SFb_pcbt{loosest_wp}_{pt1}_{pt2},SFl_pcbt{loosest_wp}_{pt1}_{pt2},SFc_pcbt{loosest_wp}_{pt1}_{pt2}"
         
         wps = args.working_points["wp"]
 
@@ -70,14 +65,24 @@ def fill_fit_block(fitdict, args):
 
     pt_items.sort(key=lambda x: x[0])  # sort by pt index
 
-    fit_block["doLHscan"] = ",".join(["Norm."] +
-        [
-            f"SF{flav}_pcbt{wp}_{pt_low}_{pt_high}"
-            for wp in wps
-            for _, pt_low, pt_high in pt_items
-            for flav in ("b", "l", "c")
-        ]
-    )
+    flavs = ["b", "l", "c"]
+
+    if args.fixed_SFcharm:
+        flavs.remove("c")
+    if args.fixed_SFbottom:
+        flavs.remove("b")
+    if args.fixed_SFlight:
+        flavs.remove("l")
+
+    if fit_block.get("doLHscan") == "SF":
+        fit_block["doLHscan"] = ",".join(
+            [
+                f"SF{flav}_pcbt{wp}_{pt_low}_{pt_high}"
+                for wp in wps
+                for _, pt_low, pt_high in pt_items
+                for flav in flavs
+            ]
+        )
 
     return fit_block
 
@@ -108,12 +113,21 @@ def fill_region_block(dict_list, args):
     # b-enhanced loop
     for key, value in jet_pt.items():
         for reg_dic in b_enhanced_list:
-            b_reg_dic = b_enhanced_region_filler(args, value, reg_dic, wps)
-            if isinstance(b_reg_dic, list):
-                for reg in b_reg_dic:
-                    regions_list.append(reg)
+            if "FAIL" in reg_dic["Region"]:
+                for keySplitVar, valueSplitVar in args.bLep_split_var_bins.items():
+                    b_reg_dic = b_enhanced_region_filler(args, value, reg_dic, wps, split_var_bin=valueSplitVar)
+                    if isinstance(b_reg_dic, list):
+                        for reg in b_reg_dic:
+                            regions_list.append(reg)
+                    else:
+                        regions_list.append(b_reg_dic)
             else:
-                regions_list.append(b_reg_dic)
+                b_reg_dic = b_enhanced_region_filler(args, value, reg_dic, wps)
+                if isinstance(b_reg_dic, list):
+                    for reg in b_reg_dic:
+                        regions_list.append(reg)
+                else:
+                    regions_list.append(b_reg_dic)
 
     # cl-enhanced permutations
     for pT_perm in itertools.combinations_with_replacement(jet_pt.keys(), 2):
@@ -128,7 +142,7 @@ def fill_region_block(dict_list, args):
     return regions_list
 
 
-def b_enhanced_region_filler(args, pTbin, reg_dic, wps):
+def b_enhanced_region_filler(args, pTbin, reg_dic, wps, split_var_bin=None):
     """return a b-enhanced region dictionary
     which is properly filled with settings
     according to PCBT or cumulative fit"""
@@ -136,14 +150,18 @@ def b_enhanced_region_filler(args, pTbin, reg_dic, wps):
     bin_lo = pTbin[0]
     bin_hi = pTbin[1]
     filled_reg = reg_dic.copy()
-    filled_reg["Label"]     = fill_pt_range(reg_dic["Label"], bin_lo, bin_hi)
-    filled_reg["Region"]    = fill_pt_range(reg_dic["Region"], bin_lo, bin_hi)
+    if split_var_bin is not None:
+        split_var_lo = split_var_bin[0]
+        split_var_hi = split_var_bin[1]
+        filled_reg["Label"]     = fill_pt_split_var_range(args, reg_dic["Label"], bin_lo, bin_hi, split_var_lo, split_var_hi)
+        filled_reg["Region"]    = fill_pt_split_var_range(args, reg_dic["Region"], bin_lo, bin_hi, split_var_lo, split_var_hi)
+    else:
+        filled_reg["Label"]     = fill_pt_split_var_range(args, reg_dic["Label"], bin_lo, bin_hi)
+        filled_reg["Region"]    = fill_pt_split_var_range(args, reg_dic["Region"], bin_lo, bin_hi)
     filled_reg["DataType"]  = fill_line(filled_reg["DataType"], args)
     
     if args.doPCBT:
         if "FAIL" in filled_reg["Region"]:
-            # if args.float_PCBT_antiSF is False:
-            #    filled_reg["Type"] = "VALIDATION"
             filled_reg["Region"]    = fill_line_PCBT(filled_reg["Region"], args)
             filled_reg["Label"]     = fill_line_PCBT(filled_reg["Label"], args)
             return filled_reg
@@ -185,14 +203,14 @@ def cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps):
         all_bins.append("100")
         for wp_perm in itertools.product(all_bins, repeat=2):
             filled_reg_pcbt = filled_reg.copy()
-            # if (wp_perm[0]=="100" or wp_perm[1] == "100") and args.float_PCBT_antiSF is False:
-            #    filled_reg_pcbt["Type"] = "VALIDATION"
             filled_reg_pcbt["Region"] = fill_line_PCBT(
                 filled_reg_pcbt["Region"], args, wp1=wp_perm[0], wp2=wp_perm[1]
             )
             filled_reg_pcbt["Label"] = filled_reg_pcbt["Label"].replace(
                 "2 b-tagged", f"{wp_perm[0]}_{wp_perm[1]}"
             )
+            if float(wp_perm[0]) < 100 and float(wp_perm[1]) < 100:
+                filled_reg_pcbt["Binning"] = "-1000,26000"
             reg_list.append(filled_reg_pcbt)
         return reg_list
     else:
@@ -223,12 +241,26 @@ def fill_sample_block(dict_list, args, wp="90"):
     # b-enhanced loop
     for key, value in jet_pt.items():
         for samp_dic in b_enhanced_list:
-            b_samp_dic = b_enhanced_sample_filler(args, value, samp_dic, wp)
-            if isinstance(b_samp_dic, list):
-                for samp in b_samp_dic:
-                    samples_list.append(samp)
+            is_data = "data" in samp_dic.get("Sample", "").lower() 
+            is_untagged = "fail" in samp_dic.get("Sample", "").lower() or "untagged" in samp_dic.get("Sample", "").lower()
+
+            if is_data and not is_untagged:
+                # run only once, with no bLep split if not untagged bin
+                b_samp_dic = b_enhanced_sample_filler(args, value, [0,0], samp_dic, wp)
+
+                if isinstance(b_samp_dic, list):
+                    samples_list.extend(b_samp_dic)
+                else:
+                    samples_list.append(b_samp_dic)
+
             else:
-                samples_list.append(b_samp_dic)
+                for keySplitVar, valueSplitVar in args.bLep_split_var_bins.items():
+                    b_samp_dic = b_enhanced_sample_filler(args, value, valueSplitVar, samp_dic, wp)
+
+                    if isinstance(b_samp_dic, list):
+                        samples_list.extend(b_samp_dic)
+                    else:
+                        samples_list.append(b_samp_dic)
 
     # cl-enhanced permutations
     for pT_perm in itertools.combinations_with_replacement(jet_pt.keys(), 2):
@@ -242,21 +274,23 @@ def fill_sample_block(dict_list, args, wp="90"):
     return samples_list
 
 
-def b_enhanced_sample_filler(args, pTbin, samp_dic, wp):
+def b_enhanced_sample_filler(args, pTbin, split_var_bin, samp_dic, wp):
     """return a sample for b-enhanced reg dictionary
     which is properly filled with settings
     according to PCBT or cumulative fit"""
 
     bin_lo = pTbin[0]
     bin_hi = pTbin[1]
+    split_var_lo = split_var_bin[0]
+    split_var_hi = split_var_bin[1]
 
     wps = args.working_points["wp"]
 
     filled_samp = samp_dic.copy()
-    filled_samp["Sample"] = fill_pt_range(samp_dic["Sample"], bin_lo, bin_hi)
-    filled_samp["Title"] = fill_pt_range(samp_dic["Title"], bin_lo, bin_hi)
-    filled_samp["Regions"] = fill_pt_range(samp_dic["Regions"], bin_lo, bin_hi)
-    filled_samp["HistoNames"] = fill_pt_range(samp_dic["HistoNames"], bin_lo, bin_hi)
+    filled_samp["Sample"] = fill_pt_split_var_range(args, samp_dic["Sample"], bin_lo, bin_hi, split_var_lo, split_var_hi)
+    filled_samp["Title"] = fill_pt_split_var_range(args, samp_dic["Title"], bin_lo, bin_hi, split_var_lo, split_var_hi)
+    filled_samp["Regions"] = fill_pt_split_var_range(args, samp_dic["Regions"], bin_lo, bin_hi, split_var_lo, split_var_hi)
+    filled_samp["HistoNames"] = fill_pt_split_var_range(args, samp_dic["HistoNames"], bin_lo, bin_hi, split_var_lo, split_var_hi)
 
     if args.doPCBT:
         if "fail" in filled_samp["Sample"]:
@@ -356,6 +390,8 @@ def fill_normfa_block_pcbt(dict_list, args):
     SquareSF_list = []
     AntiSF_list = []
     SquareAntiSF_list = []
+    Norm_bLep_list = []
+    Norm_W_list = []
     for norm_dic in dict_list:
         if norm_dic["NormFactor"].startswith("SF"):
             SF_list.append(norm_dic)
@@ -365,6 +401,10 @@ def fill_normfa_block_pcbt(dict_list, args):
             SquareAntiSF_list.append(norm_dic)
         elif norm_dic["NormFactor"].startswith("Anti"):
             AntiSF_list.append(norm_dic)
+        elif norm_dic["NormFactor"].startswith("Norm_bLep"):
+            Norm_bLep_list.append(norm_dic)
+        elif norm_dic["NormFactor"].startswith("Norm_W"):
+            Norm_W_list.append(norm_dic)
         else:
             fail(f"NormFactor named {norm_dic['NormFactor']} format not allowed")
 
@@ -398,6 +438,20 @@ def fill_normfa_block_pcbt(dict_list, args):
                 if jet_flavour == "l" and wp == "65" and args.float_SFlight_65WP is False:
                     filled_normfactor_pcbt["Max"] = 1
                     filled_normfactor_pcbt["Min"] = 1
+
+                if args.fitherwig and ((jet_flavour == "c" and args.fixed_SFcharm is True) or (jet_flavour == "l" and args.fixed_SFlight is True) or (jet_flavour == "b" and args.fixed_SFbottom is True)):
+                    effMC, _ = effmc_utils.get_mc_eff_pt_sim(jet_flavour, args, wp, bin_lo, bin_hi)
+                    eff_Herwig, _ = effmc_utils.get_mc_eff_pt_sim(jet_flavour, args, wp, bin_lo, bin_hi, isHerwig=True)
+
+                    truth_SF = float(eff_Herwig)/float(effMC)
+                    filled_normfactor_pcbt["Nominal"] = round(truth_SF, 6)
+                    filled_normfactor_pcbt["Min"] = round(truth_SF, 6)
+                    filled_normfactor_pcbt["Max"] = round(truth_SF, 6)
+                elif (jet_flavour == "c" and args.fixed_SFcharm is True) or (jet_flavour == "l" and args.fixed_SFlight is True) or (jet_flavour == "b" and args.fixed_SFbottom is True):
+                    filled_normfactor_pcbt["Min"] = round(readCDI.get_cdi_sf_for_bin(args, jet_flavour, wp, bin_lo, bin_hi), 6)
+                    filled_normfactor_pcbt["Max"] = round(readCDI.get_cdi_sf_for_bin(args, jet_flavour, wp, bin_lo, bin_hi), 6)
+                    filled_normfactor_pcbt["Nominal"] = round(readCDI.get_cdi_sf_for_bin(args, jet_flavour, wp, bin_lo, bin_hi), 6)
+
                 normfa_list.append(filled_normfactor_pcbt)
 
     # here we deal with the Anti SF terms
@@ -425,8 +479,21 @@ def fill_normfa_block_pcbt(dict_list, args):
                 bin_hi,
             )
             filled_normfactor["Samples"] = filled_sample_list
-            AntiSF_PCBT = get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi)
-            filled_normfactor["Expression"] = AntiSF_PCBT
+            AntiSF_PCBT, truth_AntiSF = get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi)
+            
+            if args.fitherwig and ((jet_flavour == "c" and args.fixed_SFcharm is True) or (jet_flavour == "l" and args.fixed_SFlight is True) or (jet_flavour == "b" and args.fixed_SFbottom is True)):
+                filled_normfactor["Nominal"] = round(truth_AntiSF, 6)
+                filled_normfactor["Min"] = round(truth_AntiSF, 6)
+                filled_normfactor["Max"] = round(truth_AntiSF, 6)
+
+                filled_normfactor.pop("Expression", None)
+            elif (jet_flavour == "c" and args.fixed_SFcharm is True) or (jet_flavour == "l" and args.fixed_SFlight is True) or (jet_flavour == "b" and args.fixed_SFbottom is True):
+                filled_normfactor["Min"] = round(truth_AntiSF, 6)
+                filled_normfactor["Max"] = round(truth_AntiSF, 6)
+                filled_normfactor["Nominal"] = round(truth_AntiSF, 6)
+                filled_normfactor.pop("Expression", None)
+            else:
+                filled_normfactor["Expression"] = AntiSF_PCBT
             normfa_list.append(filled_normfactor)
 
     # here we deal with the Square SF terms
@@ -448,18 +515,35 @@ def fill_normfa_block_pcbt(dict_list, args):
                 filled_normfactor_pcbt["Samples"] = fill_line_PCBT(
                     filled_normfactor_pcbt["Samples"], args, wp1=wp, wp2=wp
                 )
-                filled_normfactor_pcbt["Expression"] = fill_line(
-                    filled_normfactor_pcbt["Expression"], args, wp, bin_lo, bin_hi
-                )
-                filled_normfactor_pcbt["Expression"] = filled_normfactor_pcbt[
-                    "Expression"
-                ].replace("SFb", f"SFb_pcbt{wp}_{bin_lo}_{bin_hi}")
-                filled_normfactor_pcbt["Expression"] = filled_normfactor_pcbt[
-                    "Expression"
-                ].replace("SFc", f"SFc_pcbt{wp}_{bin_lo}_{bin_hi}")
-                filled_normfactor_pcbt["Expression"] = filled_normfactor_pcbt[
-                    "Expression"
-                ].replace("SFl", f"SFl_pcbt{wp}_{bin_lo}_{bin_hi}")
+                if args.fitherwig and ((jet_flavour == "c" and args.fixed_SFcharm is True) or (jet_flavour == "l" and args.fixed_SFlight is True) or (jet_flavour == "b" and args.fixed_SFbottom is True)):
+                    effMC, _ = effmc_utils.get_mc_eff_pt_sim(jet_flavour, args, wp, bin_lo, bin_hi)
+                    eff_Herwig, _ = effmc_utils.get_mc_eff_pt_sim(jet_flavour, args, wp, bin_lo, bin_hi, isHerwig=True)
+
+                    truth_SF_squared = (float(eff_Herwig)/float(effMC))**2
+                    filled_normfactor_pcbt["Nominal"] = round(truth_SF_squared, 6)
+                    filled_normfactor_pcbt["Min"] = round(truth_SF_squared, 6)
+                    filled_normfactor_pcbt["Max"] = round(truth_SF_squared, 6)
+
+                    filled_normfactor_pcbt.pop("Expression", None)
+                elif (jet_flavour == "c" and args.fixed_SFcharm is True) or (jet_flavour == "l" and args.fixed_SFlight is True) or (jet_flavour == "b" and args.fixed_SFbottom is True):
+                    filled_normfactor_pcbt["Min"] = round(readCDI.get_cdi_sf_for_bin(args, jet_flavour, wp, bin_lo, bin_hi)**2, 6)
+                    filled_normfactor_pcbt["Max"] = round(readCDI.get_cdi_sf_for_bin(args, jet_flavour, wp, bin_lo, bin_hi)**2, 6)
+                    filled_normfactor_pcbt["Nominal"] = round(readCDI.get_cdi_sf_for_bin(args, jet_flavour, wp, bin_lo, bin_hi)**2, 6)
+
+                    filled_normfactor_pcbt.pop("Expression", None)
+                else:
+                    filled_normfactor_pcbt["Expression"] = fill_line(
+                        filled_normfactor_pcbt["Expression"], args, wp, bin_lo, bin_hi
+                    )
+                    filled_normfactor_pcbt["Expression"] = filled_normfactor_pcbt[
+                        "Expression"
+                    ].replace("SFb", f"SFb_pcbt{wp}_{bin_lo}_{bin_hi}")
+                    filled_normfactor_pcbt["Expression"] = filled_normfactor_pcbt[
+                        "Expression"
+                    ].replace("SFc", f"SFc_pcbt{wp}_{bin_lo}_{bin_hi}")
+                    filled_normfactor_pcbt["Expression"] = filled_normfactor_pcbt[
+                        "Expression"
+                    ].replace("SFl", f"SFl_pcbt{wp}_{bin_lo}_{bin_hi}")
                 normfa_list.append(filled_normfactor_pcbt)
 
     # here we deal with the Square AntiSF terms
@@ -480,30 +564,153 @@ def fill_normfa_block_pcbt(dict_list, args):
             filled_normfactor["Samples"] = fill_line_PCBT(
                 filled_normfactor["Samples"], args, wp1="100", wp2="100"
             )
-            AntiSFSquared_PCBT = get_antiSF_pcbt(
+            AntiSFSquared_PCBT, truth_AntiSF_squared = get_antiSF_pcbt(
                 args, wps, jet_flavour, bin_lo, bin_hi, option=2
             )
-            filled_normfactor["Expression"] = AntiSFSquared_PCBT
+
+            if args.fitherwig and ((jet_flavour == "c" and args.fixed_SFcharm is True) or (jet_flavour == "l" and args.fixed_SFlight is True) or (jet_flavour == "b" and args.fixed_SFbottom is True)):
+                filled_normfactor["Nominal"] = round(truth_AntiSF_squared, 6)
+                filled_normfactor["Min"] = round(truth_AntiSF_squared, 6)
+                filled_normfactor["Max"] = round(truth_AntiSF_squared, 6)
+
+                filled_normfactor.pop("Expression", None)
+            elif (jet_flavour == "c" and args.fixed_SFcharm is True) or (jet_flavour == "l" and args.fixed_SFlight is True) or (jet_flavour == "b" and args.fixed_SFbottom is True):
+                filled_normfactor["Min"] = round(truth_AntiSF_squared, 6)
+                filled_normfactor["Max"] = round(truth_AntiSF_squared, 6)  
+                filled_normfactor["Nominal"] = round(truth_AntiSF_squared, 6)
+
+                filled_normfactor.pop("Expression", None)
+            else:
+                filled_normfactor["Expression"] = AntiSFSquared_PCBT
             normfa_list.append(filled_normfactor)
 
-    overall_norm = {
-        "NormFactor": "Norm.",
-        "Min": 0.8,
-        "Max": 1.2,
-        "Nominal": 1,
-        "Samples": "*",
-    }
+    #And now the norm factors per flavour/pT
+    for key, value in jet_pt.items():
+        bin_lo = value[0]
+        bin_hi = value[1]  
+        for normfactor_dic in Norm_bLep_list:
+            filled_normfactor = normfactor_dic.copy()
 
-    normfa_list.append(overall_norm)
+            jet_flavour = filled_normfactor["NormFactor"].partition("Norm_bLep_")[2]
+
+            filled_normfactor["NormFactor"] = (
+                f"{filled_normfactor['NormFactor']}_{bin_lo}_{bin_hi}"
+            )
+            samples_list = filled_normfactor["Samples"]
+            filled_sample_list = pt_binned_samples_list_norm(
+                args,
+                jet_pt,
+                samples_list,
+                jet_flavour,
+                bin_lo,
+                bin_hi,
+                wps,
+            )
+            filled_normfactor["Samples"] = filled_sample_list
+
+            if args.fitherwig and ((jet_flavour == "c" and args.fixed_NFcharm is True) or (jet_flavour == "l" and args.fixed_NFlight is True) or (jet_flavour == "b" and args.fixed_NFbottom is True)):
+                #TO DO: change function, should not rely on eta histograms to exist
+                totalMC = effmc_utils.get_tot_events_pt_eta(jet_flavour, args, wps[0], bin_lo, bin_hi, eta_lo=0, eta_hi=2.5)
+                totalHerwig = effmc_utils.get_tot_events_pt_eta(jet_flavour, args, wps[0], bin_lo, bin_hi, eta_lo=0, eta_hi=2.5, isHerwig=True)
+
+                truth_Norm = totalHerwig/totalMC
+                filled_normfactor["Nominal"] = round(truth_Norm, 6)
+                filled_normfactor["Min"] = round(truth_Norm, 6)
+                filled_normfactor["Max"] = round(truth_Norm, 6)
+            elif (jet_flavour == "c" and args.fixed_NFcharm is True) or (jet_flavour == "l" and args.fixed_NFlight is True) or (jet_flavour == "b" and args.fixed_NFbottom is True):
+                filled_normfactor["Min"] = 1
+                filled_normfactor["Max"] = 1
+
+            
+            normfa_list.append(filled_normfactor)
+        
+        for normfactor_dic in Norm_W_list:
+            filled_normfactor1 = normfactor_dic.copy()
+            jet_flavour = filled_normfactor1["NormFactor"].partition("Norm_W_")[2]
+
+            for key2, value2 in jet_pt.items():
+                filled_normfactor = filled_normfactor1.copy()
+                bin_lo2 = value2[0]
+                bin_hi2 = value2[1]
+                if bin_hi2 > bin_hi:
+                    continue
+
+                filled_normfactor["NormFactor"] = (
+                    f"{filled_normfactor['NormFactor']}_{bin_lo}{bin_hi}_{bin_lo2}{bin_hi2}"
+                )
+                samples_list = filled_normfactor["Samples"]
+                filled_sample_list = pt_binned_samples_list_norm_cl(
+                    args,
+                    samples_list,
+                    bin_lo,
+                    bin_hi,
+                    bin_lo2,
+                    bin_hi2,
+                    wps,
+                )
+                filled_normfactor["Samples"] = filled_sample_list
+
+                if args.fitherwig and ((jet_flavour == "cc" and args.fixed_NFcharm is True) or (jet_flavour == "ll" and args.fixed_NFlight is True) or (jet_flavour == "bb" and args.fixed_NFbottom is True) or ((jet_flavour == "cl" or jet_flavour == "lc") and args.fixed_NFcharm is True and args.fixed_NFlight is True) or ((jet_flavour == "cb" or jet_flavour == "bc") and args.fixed_NFcharm is True and args.fixed_NFbottom is True) or ((jet_flavour == "lb" or jet_flavour == "bl") and args.fixed_NFlight is True and args.fixed_NFbottom is True)):
+                    totalMC = effmc_utils.get_mc_eff_pt_sim(jet_flavour, args, wps[0], bin_lo, bin_hi, returnTotalEvents=True, bin_lo2=bin_lo2, bin_hi2=bin_hi2)
+                    totalHerwig = effmc_utils.get_mc_eff_pt_sim(jet_flavour, args, wps[0], bin_lo, bin_hi, isHerwig=True, returnTotalEvents=True, bin_lo2=bin_lo2, bin_hi2=bin_hi2)
+
+                    truth_Norm = totalHerwig/totalMC
+                    filled_normfactor["Nominal"] = round(truth_Norm, 6)
+                    filled_normfactor["Min"] = round(truth_Norm, 6)
+                    filled_normfactor["Max"] = round(truth_Norm, 6)
+                elif (jet_flavour == "cc" and args.fixed_NFcharm is True) or (jet_flavour == "ll" and args.fixed_NFlight is True) or (jet_flavour == "bb" and args.fixed_NFbottom is True) or ((jet_flavour == "cl" or jet_flavour == "lc") and args.fixed_NFcharm is True and args.fixed_NFlight is True) or ((jet_flavour == "cb" or jet_flavour == "bc") and args.fixed_NFcharm is True and args.fixed_NFbottom is True) or ((jet_flavour == "lb" or jet_flavour == "bl") and args.fixed_NFlight is True and args.fixed_NFbottom is True):
+                    filled_normfactor["Min"] = 1
+                    filled_normfactor["Max"] = 1
+
+                
+                normfa_list.append(filled_normfactor)
+
+        # for normfactor_dic in Norm_W2_list:
+        #     filled_normfactor = normfactor_dic.copy()
+        #     jet_flavour = filled_normfactor["NormFactor"].partition("Norm_W2_")[2]
+
+        #     filled_normfactor["NormFactor"] = (
+        #         f"{filled_normfactor['NormFactor']}_{bin_lo}_{bin_hi}"
+        #     )
+        #     samples_list = filled_normfactor["Samples"]
+        #     filled_sample_list = pt_binned_samples_list_norm(
+        #         args,
+        #         jet_pt,
+        #         samples_list,
+        #         jet_flavour,
+        #         bin_lo,
+        #         bin_hi,
+        #         wps,
+        #     )
+        #     filled_normfactor["Samples"] = filled_sample_list
+
+        #     if args.fitherwig and ((jet_flavour == "c" and args.fixed_SFcharm is True) or (jet_flavour == "l" and args.fixed_SFlight is True) or (jet_flavour == "b" and args.fixed_SFbottom is True)):
+        #         totalMC = effmc_utils.get_mc_eff_pt_sim(jet_flavour, args, wps[0], bin_lo, bin_hi, returnTotalEvents=True, regions="W2")
+        #         totalHerwig = effmc_utils.get_mc_eff_pt_sim(jet_flavour, args, wps[0], bin_lo, bin_hi, isHerwig=True, returnTotalEvents=True, regions="W2")
+
+        #         truth_Norm = totalHerwig/totalMC
+        #         filled_normfactor["Nominal"] = round(truth_Norm, 6)
+        #         filled_normfactor["Min"] = round(truth_Norm, 6)
+        #         filled_normfactor["Max"] = round(truth_Norm, 6)
+
+        #     elif (jet_flavour == "c" and args.fixed_SFcharm is True) or (jet_flavour == "l" and args.fixed_SFlight is True) or (jet_flavour == "b" and args.fixed_SFbottom is True):
+        #         filled_normfactor["Min"] = 1
+        #         filled_normfactor["Max"] = 1
+
+            
+        #     normfa_list.append(filled_normfactor)
+    
     return normfa_list
-
 
 def get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi, option=1):
     """return string for antiSF expression
     in the case of a PCBT fit"""
 
     AntiSF_PCBT = "(1"
-    anti_eff = 1
+    anti_eff = 1.0
+    anti_eff_Herwig = 1.0
+    anti_eff_CDI = 1.0
+
     for wp in wps:
         flav = jet_flavour.capitalize()
         subtracted_terms = (
@@ -513,21 +720,55 @@ def get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi, option=1):
             + "})"
         )
         subtracted_terms = fill_line(subtracted_terms, args, wp, bin_lo, bin_hi)
-        effmc_i, _ = effmc_utils.get_mc_eff_pt_sim(jet_flavour, args, wp, bin_lo, bin_hi)
+
+        effmc_i, _ = effmc_utils.get_mc_eff_pt_sim(
+            jet_flavour, args, wp, bin_lo, bin_hi
+        )
         effmc_i = float(effmc_i)
-        anti_eff = anti_eff - effmc_i
+        anti_eff -= effmc_i
+
+        if args.fitherwig:
+            effHerwig_i, _ = effmc_utils.get_mc_eff_pt_sim(
+                jet_flavour, args, wp, bin_lo, bin_hi, isHerwig=True
+            )
+            effHerwig_i = float(effHerwig_i)
+            anti_eff_Herwig -= effHerwig_i
+        else:
+            cdi_sf_i = readCDI.get_cdi_sf_for_bin(args, jet_flavour, wp, bin_lo, bin_hi)
+
+            if cdi_sf_i is None:
+                warn(
+                    f"No CDI SF found for {jet_flavour}, WP{wp}, "
+                    f"bin {bin_lo}-{bin_hi}; using SF=1 for antiSF."
+                )
+                cdi_sf_i = 1.0
+
+            anti_eff_CDI -= float(cdi_sf_i) * effmc_i
+
         AntiSF_PCBT += subtracted_terms
-    anti_eff = f"{anti_eff:.4f}"
-    normalise_antisf = f")/({anti_eff})"
+
+    if args.fitherwig:
+        truth_AntiSF = anti_eff_Herwig / anti_eff
+    else:
+        truth_AntiSF = anti_eff_CDI / anti_eff
+
+    anti_eff_str = f"{anti_eff:.6f}"
+    normalise_antisf = f")/({anti_eff_str})"
     AntiSF_PCBT += normalise_antisf
+
     if option == 2:
         AntiSF_PCBT = "(" + AntiSF_PCBT + ")*(" + AntiSF_PCBT + ")"
+        truth_AntiSF = truth_AntiSF**2
+
     AntiSF_PCBT += ":"
+
     for wp in wps:
         ranges = f"SF{jet_flavour}_pcbt{wp}_{bin_lo}_{bin_hi}[1,0.1,3.0],"
         AntiSF_PCBT += ranges
+
     AntiSF_PCBT = AntiSF_PCBT[:-1]
-    return AntiSF_PCBT
+
+    return AntiSF_PCBT, truth_AntiSF
 
 
 def fill_normfa_block(dict_list, args, wp):
@@ -681,8 +922,90 @@ def pt_binned_samples_list(
                 samp = samp.replace("pass", f"pass_pcbt{wp}")
             # if "fail" in samp and args.doPCBT is True:
             #    samp = samp.replace("fail",f"fail_pcbt{wp}")
-            filled_sample_list = f"{samp}_{bin_lo}_{bin_hi}"
+            for key, value in args.bLep_split_var_bins.items():
+                split_var_lo = value[0]
+                split_var_hi = value[1]
+                if args.blep_split_var == "eta" or args.blep_split_var == "HyPERScore":
+                    split_var_lo = format_decimal(split_var_lo)
+                    split_var_hi = format_decimal(split_var_hi)
+                filled_sample_list = filled_sample_list + f",{samp}_{bin_lo}_{bin_hi}_{split_var_lo}_{split_var_hi}"
     return filled_sample_list
+
+def pt_binned_samples_list_norm(
+    args, jet_pt, samples_list, jet_flavour, bin_lo, bin_hi, wps=None, 
+):
+    """
+    Build the sample list for a flavour-normalisation NP like Norm_b.
+
+    NP is PCBT-independent.
+    """
+
+    if wps is None:
+        wps = []
+
+    wps.append("100")
+
+    filled_samples = []
+
+    for samp in samples_list:
+        if samp.startswith("clenh_"):
+            for wp in wps:
+                # collect the SF-like construction where relevant
+                if samp.startswith("clenh_2B"):
+                    filled_samples.append(
+                        two_dimension_flavour_SF(
+                            args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, wp
+                        )
+                    )
+        else:
+            if "pass" in samp:
+                for wp in wps:
+                    if wp == "100":
+                        continue
+                    else:
+                        for key, value in args.bLep_split_var_bins.items():
+                            split_var_lo = value[0]
+                            split_var_hi = value[1]
+                            if args.blep_split_var == "eta" or args.blep_split_var == "HyPERScore":
+                                split_var_lo = format_decimal(split_var_lo)
+                                split_var_hi = format_decimal(split_var_hi)
+                            filled_samples.append(
+                                f"{samp.replace('pass', f'pass_pcbt{wp}')}_{bin_lo}_{bin_hi}_{split_var_lo}_{split_var_hi}"
+                            )
+            else:
+                for key, value in args.bLep_split_var_bins.items():
+                    split_var_lo = value[0]
+                    split_var_hi = value[1]
+                    if args.blep_split_var == "eta" or args.blep_split_var == "HyPERScore":
+                        split_var_lo = format_decimal(split_var_lo)
+                        split_var_hi = format_decimal(split_var_hi)
+                    filled_samples.append(f"{samp}_{bin_lo}_{bin_hi}_{split_var_lo}_{split_var_hi}")
+    return ",".join(dict.fromkeys(filled_samples))
+
+def pt_binned_samples_list_norm_cl(
+    args, samples_list, bin_lo, bin_hi, bin_lo2, bin_hi2, wps=None
+):
+    """
+    Build the sample list for norm factors in C/L enhanced region.
+    """
+
+    if wps is None:
+        wps = []
+
+    wps.append("100")
+
+    filled_samples = []
+
+    for samp in samples_list:
+        for wp in wps:
+            for wp2 in wps:
+                filled_samples.append(
+                    f"{samp}_{bin_lo}{bin_hi}_{bin_lo2}{bin_hi2}"
+                )
+                filled_samples[-1] = fill_line_PCBT(
+                    filled_samples[-1], args, wp1=wp, wp2=wp2
+                )
+    return ",".join(dict.fromkeys(filled_samples))
 
 
 def attach_wps_pcbt_perms(
@@ -901,13 +1224,28 @@ def two_dimension_flavour_AntiSF(
 
     return perm_samples
 
+def format_decimal(x):
+    return f"{x:.1f}".replace(".", "p")
 
-def fill_pt_range(line, bin_lo, bin_hi):
-    """replace low and hig pt values"""
+def fill_pt_split_var_range(args, line, bin_lo, bin_hi, split_var_lo=None, split_var_hi=None):
+    """replace low and high pt and split variable values"""
     if "{Bin_lo}" in line:
         line = line.replace("{Bin_lo}", str(bin_lo))
     if "{Bin_hi}" in line:
         line = line.replace("{Bin_hi}", str(bin_hi))
+    if split_var_lo is not None and split_var_hi is not None:
+        if args.blep_split_var == "eta" or args.blep_split_var == "HyPERScore":
+            split_var_lo = format_decimal(split_var_lo)
+            split_var_hi = format_decimal(split_var_hi)
+        else:
+            split_var_lo = str(split_var_lo)
+            split_var_hi = str(split_var_hi)
+        if "{Split_var_lo}" in line:
+            line = line.replace("{Split_var_lo}", split_var_lo)
+        if "{Split_var_hi}" in line:
+            line = line.replace("{Split_var_hi}", split_var_hi)
+        if "{Split_var}" in line:
+            line = line.replace("{Split_var}", args.blep_split_var)
     return line
 
 
@@ -979,15 +1317,13 @@ def fill_line_PCBT(line, args, wp="90", wp1="-99", wp2="-99"):
     if "PASS" in line:
         line = line.replace("PASS", f"PASSPCBT{wp}")
     if "FAIL" in line:
-        line = line.replace("FAIL", f"FAILPCBT{wps[0]}")
+        line = line.replace("FAIL", f"FAILWP{wps[0]}")
     if "tagged" in line:
         line = line.replace("tagged", f"tagged PCBT{wp}")
     if "anti-tagged" in line:
         line = line.replace("anti-tagged", f"anti-tagged PCBT{wps[0]}")
     if "passWP" in line:
         line = line.replace("passWP", "passPCBTWP")
-    if "failWP" in line:
-        line = line.replace("failWP", "failPCBTWP")
     if "CL_ENHANCED_2B" in line:
         line = line.replace("CL_ENHANCED_2B", f"CL_ENHANCED_PCBT{wp1}_PCBT{wp2}")
     if "clenh_0B" in line:

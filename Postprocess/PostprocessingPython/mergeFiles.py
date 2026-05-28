@@ -22,42 +22,51 @@ def WARNING(text):
 def ERROR(text):
     return bcolors.FAIL+text+bcolors.ENDC
 
-# Paths/config 
-OUTPUT_DIR = "/data/sdellasa/QT_SimCalib/ntuples/postFastFrames/all"  #also contains input files
-HOME_DIR   = "/home/sdellasa/QT_SimCalib" #chicago no longer wants condor jobs in /data
-JOBS_DIR   = os.path.join(HOME_DIR, "hadd_jobs") #directory containing the bash scripts and submit files
-LOGS_DIR   = os.path.join(JOBS_DIR, "logs")
-SETUP_SRC  = "/home/sdellasa/QT_SimCalib/fastframes/SimCalibFrame/Fit/condor_setup.sh" 
-HADD_J     = 8  # number of cores per job
+# Paths/config
+with open("../Fit/settings.ini") as f:
+    for line in f:
+        if "input_dir" in line:
+            OUTPUT_DIR = line.split("=", 1)[1].strip()
+            break
+
+HOME_DIR  = os.getcwd()
+
+JOBS_DIR  = os.path.join(HOME_DIR, "hadd_jobs")
+LOGS_DIR  = os.path.join(JOBS_DIR, "logs")
+
+SETUP_SRC = os.path.abspath(
+    os.path.join(HOME_DIR, "../Fit/condor_setup.sh")
+)
+
+HADD_J = 8
 
 SamplesDict = {
     # For the other ttbar samples we need special treatment se dicts below
     'data' : ['data'],
-    'ttbar_allhad': ['ttbar_allhad'],
-    'ttbar_cb': ['ttbar_cb'],
     'W_jets' : ['Wenu_1_jets','Wmunu_1_jets']+['Wenu_2_jets','Wmunu_2_jets']+['Wenu_3_jets','Wmunu_3_jets']+['Wtaunu_jets'],
     'Z_jets' : ['Zee_1_jets','Zmumu_1_jets','Ztautau_1_jets']+['Zee_2_jets','Zmumu_2_jets','Ztautau_2_jets']+['Zee_3_jets','Zmumu_3_jets','Ztautau_3_jets']+['Z_nunu'],
     'single_top' : ['single_top_1','single_top_2','single_top_3'],
-    'diboson' : ['diboson_hadW','diboson_hadZ','diboson_lep'],
 }
 
 specialRulesCombos = {
     'ttbar_nonallhad.root' : ['ttbar_nonallhad_2018.root','ttbar_nonallhad_2017.root','ttbar_nonallhad_2016.root',
-                                          'ttbar_singlelep_2022.root','ttbar_singlelep_2023.root','ttbar_singlelep_2024.root'
-                                          'ttbar_dilep_2022.root','ttbar_dilep_2023.root','ttbar_dilep_2024.root'],
+                                          'ttbar_singlelep_2022.root','ttbar_singlelep_2023.root', #'ttbar_singlelep_2024.root',
+                                          'ttbar_dilep_2022.root','ttbar_dilep_2023.root'], #,'ttbar_dilep_2024.root'],
     'ttbar_nonallhad_run2.root' : ['ttbar_nonallhad_2018.root','ttbar_nonallhad_2017.root','ttbar_nonallhad_2016.root'],
-    'ttbar_nonallhad_run3.root' : ['ttbar_singlelep_2022.root','ttbar_singlelep_2023.root','ttbar_singlelep_2024.root','ttbar_dilep_2022.root','ttbar_dilep_2023.root','ttbar_dilep_2024.root'],
+    'ttbar_nonallhad_run3.root' : ['ttbar_singlelep_2022.root','ttbar_singlelep_2023.root', #'ttbar_singlelep_2024.root',
+                                            'ttbar_dilep_2022.root','ttbar_dilep_2023.root'], #,'ttbar_dilep_2024.root'],
     'ttbar_dilep_filtered_run2.root' : ['ttbar_dilep_filtered_2018.root','ttbar_dilep_filtered_2017.root','ttbar_dilep_filtered_2016.root'],
-    'ttbar_singlelep_run3.root':['ttbar_singlelep_2022.root','ttbar_singlelep_2023.root','ttbar_singlelep_2024.root'],
-    'ttbar_dilep_run3.root':['ttbar_dilep_2022.root','ttbar_dilep_2023.root','ttbar_dilep_2024.root'],     
+    'ttbar_singlelep_run3.root':['ttbar_singlelep_2022.root','ttbar_singlelep_2023.root'], #,'ttbar_singlelep_2024.root'],
+    'ttbar_dilep_run3.root':['ttbar_dilep_2022.root','ttbar_dilep_2023.root'], #,'ttbar_dilep_2024.root'],     
     'ttbar_singlelep_herwig_run2.root':['ttbar_singlelep_herwig_2018.root','ttbar_singlelep_herwig_2017.root','ttbar_singlelep_herwig_2016.root'],
     'ttbar_dilep_herwig_run2.root':['ttbar_dilep_herwig_2018.root','ttbar_dilep_herwig_2017.root','ttbar_dilep_herwig_2016.root'],
     'ttbar_allhad_herwig_run2.root':['ttbar_allhad_herwig_2018.root','ttbar_allhad_herwig_2017.root','ttbar_allhad_herwig_2016.root'],
-    'ttbar_singlelep_herwig_run3.root':['ttbar_singlelep_herwig_2022.root','ttbar_singlelep_herwig_2023.root','ttbar_singlelep_herwig_2024.root'],
-    'ttbar_dilep_herwig_run3.root':['ttbar_dilep_herwig_2022.root','ttbar_dilep_herwig_2023.root','ttbar_dilep_herwig_2024.root'],
+    'ttbar_singlelep_herwig_run3.root':['ttbar_singlelep_herwig_2022.root','ttbar_singlelep_herwig_2023.root'], #, 'ttbar_singlelep_herwig_2024.root'],
+    'ttbar_dilep_herwig_run3.root':['ttbar_dilep_herwig_2022.root','ttbar_dilep_herwig_2023.root'], # ,'ttbar_dilep_herwig_2024.root'],
     'ttbar_herwig_run2.root':['ttbar_singlelep_herwig_2018.root','ttbar_singlelep_herwig_2017.root','ttbar_singlelep_herwig_2016.root','ttbar_dilep_herwig_2018.root','ttbar_dilep_herwig_2017.root','ttbar_dilep_herwig_2016.root','ttbar_allhad_herwig_2018.root','ttbar_allhad_herwig_2017.root','ttbar_allhad_herwig_2016.root'], 
     'ttbar_nonallhad_herwig_run2.root':['ttbar_singlelep_herwig_2018.root','ttbar_singlelep_herwig_2017.root','ttbar_singlelep_herwig_2016.root','ttbar_dilep_herwig_2018.root','ttbar_dilep_herwig_2017.root','ttbar_dilep_herwig_2016.root'], 
-    'ttbar_nonallhad_herwig_run3.root':['ttbar_singlelep_herwig_2022.root','ttbar_singlelep_herwig_2023.root','ttbar_singlelep_herwig_2024.root','ttbar_dilep_herwig_2022.root','ttbar_dilep_herwig_2023.root','ttbar_dilep_herwig_2024.root'], 
+    'ttbar_nonallhad_herwig_run3.root':['ttbar_singlelep_herwig_2022.root','ttbar_singlelep_herwig_2023.root', # 'ttbar_singlelep_herwig_2024.root',
+                                            'ttbar_dilep_herwig_2022.root','ttbar_dilep_herwig_2023.root'], #'ttbar_dilep_herwig_2024.root'], 
 }
 
 def createSampleCombosForRun(samplesDict, runName, runYears):
@@ -76,7 +85,7 @@ def createSampleCombosForRun(samplesDict, runName, runYears):
 
 def createSampleCombos(samplesDict):
     combos = {}
-    years = ['2016','2017','2018','2022','2023','2024']
+    years = ['2016','2017','2018','2022','2023'] #,'2024']
     for comboName, samples in samplesDict.items():
         if comboName == 'data':
             years.append('2015')
@@ -101,19 +110,6 @@ def createSampleCombosPerYear(year : str, combos : dict[str,list[str]]):
 
         comboPerYear[comboName[:-5]+'_'+year+'.root'] = comboListPerYear
     return comboPerYear
-
-
-# def haddCombo(comboName : str, comboList : list[str]): #if you want to run the script locally
-#     if len(comboList) == 0:
-#         print('ERROR: No files to hadd for ' + comboName)
-#         exit(1)
-#     if len(comboList) == 1:
-#         return
-    
-#     haddCommand = 'hadd -f -j 8 ' + comboName + ' ' + ' '.join(comboList)
-#     print(INFO(haddCommand))
-#     os.system(haddCommand)
-#     print('\n')
 
 # Condor helpers
 def write_job_script(path: str, out_name: str, inputs: list[str]):
@@ -166,19 +162,19 @@ def main():
     print('\n\n')
 
      # Do the hadd for RUN2 and RUN3
-    runTowYears = ['2015','2016','2017','2018']
-    combosRunTwo = createSampleCombosForRun(SamplesDict,'_run2',runTowYears)
+    runTwoYears = ['2015','2016','2017','2018']
+    combosRunTwo = createSampleCombosForRun(SamplesDict,'_run2',runTwoYears)
     for name, lst in combosRunTwo.items():
         queue_combo(name, lst)
 
-    runThreeYears = ['2022','2023','2024']
+    runThreeYears = ['2022','2023'] #,'2024']
     combosRunThree = createSampleCombosForRun(SamplesDict,'_run3',runThreeYears)
     for name, lst in combosRunThree.items():
         queue_combo(name, lst)
     print('\n\n')
 
     # Do the hadd for each year
-    years = ['2016','2017','2018','2022','2023','2024']
+    years = ['2016','2017','2018','2022','2023'] #,'2024']
     for y in years:
         per = createSampleCombosPerYear(y, combos)
         for name, lst in per.items():

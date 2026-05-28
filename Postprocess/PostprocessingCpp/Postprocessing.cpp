@@ -62,6 +62,7 @@ void Postprocess::calculateFlavourFractions(const std::string& inputFile,const s
     int nJets = jetNames.size();
     // Create the histogram
     std::string histogramName = "flavourFractions_" + channelName;
+    cout << "Creating histogram: " << histogramName.c_str() << endl;
     TH1D* histogram = new TH1D(histogramName.c_str(), "Flavour Fractions", nJets*nFlavours, 0, nJets*nFlavours);
     // Set the labels for the x-axis
     for(int i{0}; i < nJets; i++){
@@ -115,102 +116,142 @@ void Postprocess::calculateFlavourFractions(const std::string& inputFile,const s
         if (DEBUG_MODE) std::cout << std::endl;
     }
   
-    TFile* outputFile = new TFile("FlavourFractions.root", "UPDATE");
-    gDirectory = outputFile;
-    histogram->SetDirectory(outputFile);
-    outputFile->Write();
-    outputFile->Close(); // THIS DELETES ALL OBJECTS IN MEMORY!
-    file->Close();
+    TFile* outputFile = TFile::Open("FlavourFractions.root", "UPDATE");
+    if (!outputFile || outputFile->IsZombie()) {
+        std::cerr << "Error: could not open FlavourFractions.root\n";
+        delete histogram;
+        file->Close();
+        delete file;
+        return;
+    }
+
+    outputFile->cd();
+
+    // write only this histogram, overwrite old cycle
+    histogram->Write(histogram->GetName(), TObject::kOverwrite);
+
+    // dsmthch before closing file so ROOT doesn't delete it behind your back
+    histogram->SetDirectory(nullptr);
 
     std::cout << "Saved at " << outputFile->GetName() << "!" << std::endl;
+
+    outputFile->Close();
+    delete outputFile;
+
+    file->Close();
+    delete file;
+
+    delete histogram;
+
 }
 
-void Postprocess::flavourFractionNominalComparison(VecStr& jetNames){ //Draw nominal flavour fractions on same canvas for HyPER and KLF
+void Postprocess::flavourFractionNominalComparison(VecStr& jetNames){
     std::string flavourPath = "FlavourFractions.root";
-    // STEP 1: Open the input file
-    TFile* file = TFile::Open(flavourPath.c_str(),"READ");
-    if(!file){
+
+    TFile* file = TFile::Open(flavourPath.c_str(), "READ");
+    if (!file || file->IsZombie()) {
         std::cerr << "Error: could not open the file " << flavourPath << std::endl;
         return;
     }
 
-    // STEP 2: Get the wanted flavour fraction histograms
-    std::vector<std::string> histNames = {"flavourFractions_Electron_basic_final_KLF_B", "flavourFractions_Electron_basic_final_HyPER_B","flavourFractions_Muon_basic_final_KLF_B","flavourFractions_Muon_basic_final_HyPER_B"};
-    std::vector<TH1D*> histograms(histNames.size());
-    for (size_t i=0; i < histNames.size(); i++){
-        histograms[i] = dynamic_cast<TH1D*>(file->Get(histNames[i].c_str()));
-        if(!histograms[i]){
-            std::cerr << "Error: could not retrieve the histogram " << histNames[i] << " from the file " << flavourPath << std::endl;
+    std::vector<std::string> histNames = {
+        "flavourFractions_Electron_basic_final_KLF_B",
+        "flavourFractions_Electron_basic_final_HyPER_B",
+        "flavourFractions_Muon_basic_final_KLF_B",
+        "flavourFractions_Muon_basic_final_HyPER_B"
+    };
+
+    std::vector<TH1D*> histograms(histNames.size(), nullptr);
+
+    for (size_t i = 0; i < histNames.size(); i++) {
+        TH1D* h = dynamic_cast<TH1D*>(file->Get(histNames[i].c_str()));
+        if (!h) {
+            std::cerr << "Error: could not retrieve the histogram "
+                      << histNames[i] << " from the file "
+                      << flavourPath << std::endl;
+
+            for (auto* hist : histograms) delete hist;
+            file->Close();
+            delete file;
             return;
         }
+
+        histograms[i] = dynamic_cast<TH1D*>(
+            h->Clone((histNames[i] + "_clone").c_str())
+        );
+        histograms[i]->SetDirectory(nullptr);
     }
 
-    // Draw the KLF and HyPER histograms together
-    Double_t legX1=0.70;
-    Double_t legY1=0.78;
-    Double_t legX2=0.90; 
-    Double_t legY2=0.90;
+    file->Close();
+    delete file;
 
-    //First the electron (b-enhanced) channel
-    auto legend_b = new TLegend(legX1,legY1,legX2,legY2);
+    Double_t legX1 = 0.70;
+    Double_t legY1 = 0.78;
+    Double_t legX2 = 0.90;
+    Double_t legY2 = 0.90;
 
-    TCanvas* c_b = new TCanvas("c_b", "b-enhanced", 800, 600);
     gStyle->SetOptStat(0);
+
+    // Electron b-enhanced channel
+    TCanvas* c_b = new TCanvas("c_b", "b-enhanced", 800, 600);
+    TLegend* legend_b = new TLegend(legX1, legY1, legX2, legY2);
 
     histograms[0]->SetLineColor(kRed);
     histograms[0]->SetMarkerColor(kRed);
     histograms[0]->SetTitle("Flavour Fractions");
 
-    for(int i{0}; i < 4; i++){
-        histograms[0]->GetXaxis()->SetBinLabel(i*3+1, (jetNames[i]+"_light").c_str());
-        histograms[0]->GetXaxis()->SetBinLabel(i*3+2, (jetNames[i]+"_charm").c_str());
-        histograms[0]->GetXaxis()->SetBinLabel(i*3+3, (jetNames[i]+"_bottom").c_str());
-    }
-
-    legend_b->AddEntry(histograms[0],"KLF","l");
-    legend_b->AddEntry(histograms[1],"HyPER","l");
-    
     histograms[1]->SetLineColor(kBlue);
     histograms[1]->SetMarkerColor(kBlue);
 
+    for (int i = 0; i < 4; i++) {
+        histograms[0]->GetXaxis()->SetBinLabel(i*3 + 1, (jetNames[i] + "_light").c_str());
+        histograms[0]->GetXaxis()->SetBinLabel(i*3 + 2, (jetNames[i] + "_charm").c_str());
+        histograms[0]->GetXaxis()->SetBinLabel(i*3 + 3, (jetNames[i] + "_bottom").c_str());
+    }
+
+    legend_b->AddEntry(histograms[0], "KLF", "l");
+    legend_b->AddEntry(histograms[1], "HyPER", "l");
+
     histograms[0]->Draw();
     histograms[1]->Draw("SAME");
-
     legend_b->Draw();
 
     c_b->SaveAs("flavourFractions_KLF_HyPER_Electron.png");
 
-    //Then the muon (lc-enhanced) channel
-    auto legend_lc = new TLegend(legX1,legY1,legX2,legY2);
-
+    // Muon lc-enhanced channel
     TCanvas* c_lc = new TCanvas("c_lc", "lc-enhanced", 800, 600);
-    gStyle->SetOptStat(0);
+    TLegend* legend_lc = new TLegend(legX1, legY1, legX2, legY2);
 
     histograms[2]->SetLineColor(kRed);
     histograms[2]->SetMarkerColor(kRed);
     histograms[2]->SetTitle("Flavour Fractions");
 
-    for(int i{0}; i < 4; i++){
-        histograms[2]->GetXaxis()->SetBinLabel(i*3+1, (jetNames[i]+"_light").c_str());
-        histograms[2]->GetXaxis()->SetBinLabel(i*3+2, (jetNames[i]+"_charm").c_str());
-        histograms[2]->GetXaxis()->SetBinLabel(i*3+3, (jetNames[i]+"_bottom").c_str());
-    }
-
-    legend_lc->AddEntry(histograms[2],"KLF","l");
-    legend_lc->AddEntry(histograms[3],"HyPER","l");
-    
     histograms[3]->SetLineColor(kBlue);
     histograms[3]->SetMarkerColor(kBlue);
 
+    for (int i = 0; i < 4; i++) {
+        histograms[2]->GetXaxis()->SetBinLabel(i*3 + 1, (jetNames[i] + "_light").c_str());
+        histograms[2]->GetXaxis()->SetBinLabel(i*3 + 2, (jetNames[i] + "_charm").c_str());
+        histograms[2]->GetXaxis()->SetBinLabel(i*3 + 3, (jetNames[i] + "_bottom").c_str());
+    }
+
+    legend_lc->AddEntry(histograms[2], "KLF", "l");
+    legend_lc->AddEntry(histograms[3], "HyPER", "l");
+
     histograms[2]->Draw();
     histograms[3]->Draw("SAME");
-
     legend_lc->Draw();
 
     c_lc->SaveAs("flavourFractions_KLF_HyPER_Muon.png");
 
-    file->Close();
-    delete file;
+    delete c_b;
+    delete c_lc;
+    delete legend_b;
+    delete legend_lc;
+
+    for (auto* hist : histograms) {
+        delete hist;
+    }
 }
 
 void Postprocess::splitByPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile){
@@ -243,7 +284,7 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
         TList* listH = regDir->GetListOfKeys();
         for (TObject* hist : *listH) {
             std::string histName = hist->GetName();
-            if (histName.find(baseNameMultiDHistogram) != std::string::npos) {
+            if ((histName.find(baseNameMultiDHistogram) != std::string::npos) && ((baseNameMultiDHistogram.find("pt_vs") != std::string::npos) || (histName.find("pt_vs") == std::string::npos))) {
                 histogramNameRegionNameMap[histName] = regionName;
             }
         }
@@ -293,9 +334,20 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
 
             // Store the histograms by projecting the 2D histogram
             for(std::size_t i{0}; i < binNumbers.size()-1; i++){
+
+                //Lets not count the boundary bins twice
+                int firstBinY = binNumbers[i];
+                int lastBinY  = binNumbers[i + 1] - 1;
+
+                // Highest pT bin has to be included
+                if (i == binNumbers.size() - 2) {
+                    lastBinY = binNumbers[i + 1];
+                }
+
                 std::string resultHistogramName = "jet_bLep_SV_mass_pt"+std::to_string(int(ptValues[i]))+"to"+std::to_string(int(ptValues[i+1]))+"_"+regionName;
-                TH1D* histogram = twoDHistogram->ProjectionX(resultHistogramName.c_str(),binNumbers[i],binNumbers[i+1]);
+                TH1D* histogram = twoDHistogram->ProjectionX(resultHistogramName.c_str(),firstBinY,lastBinY);
                 resultHistograms.push_back({regionName, histogram});
+                
             }
         }
 
@@ -327,17 +379,31 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
             }
             VecInt binNumbersZ{};
             for (const auto& ptValue : ptValues){
-                int binNumber = threeDHistogram->GetYaxis()->FindBin(ptValue);
+                int binNumber = threeDHistogram->GetZaxis()->FindBin(ptValue);
                 binNumbersZ.push_back(binNumber);
             }
 
             // Store the histograms by projecting the 3D histogram
             for(std::size_t y{0}; y < binNumbersY.size()-1; y++){
+                int firstBinY = binNumbersY[y];
+                int lastBinY  = binNumbersY[y + 1] - 1;
+                if (y == binNumbersY.size() - 2) {
+                    lastBinY = binNumbersY[y + 1];
+                }
+
                 for(std::size_t z{0}; z < binNumbersZ.size()-1; z++){
+                    int firstBinZ = binNumbersZ[z];
+                    int lastBinZ  = binNumbersZ[z + 1] - 1;
+                    if (z == binNumbersZ.size() - 2) {
+                        lastBinZ = binNumbersZ[z + 1];
+                    }
+
+
                     std::string yLabel = std::to_string(int(ptValues[y]))+"to"+std::to_string(int(ptValues[y+1]));
                     std::string zLabel = std::to_string(int(ptValues[z]))+"to"+std::to_string(int(ptValues[z+1]));
+                    // TO DO: change name here and in the fit config making to average SV mass, ofc its not the bLep
                     std::string resultHistogramName = "jet_bLep_SV_mass_ptW1_"+yLabel+"_ptW2_"+zLabel+"_"+regionName;
-                    TH1D* histogram = threeDHistogram->ProjectionX(resultHistogramName.c_str(),binNumbersY[y],binNumbersY[y+1],binNumbersZ[z],binNumbersZ[z+1]);
+                    TH1D* histogram = threeDHistogram->ProjectionX(resultHistogramName.c_str(),firstBinY,lastBinY,firstBinZ,lastBinZ);
                     resultHistograms.push_back({regionName, histogram});
                 }
             }
@@ -392,6 +458,170 @@ void Postprocess::splitByPt(const std::string& inputFileName, const std::string&
     }
 }
 
+void Postprocess::splitByPtSmth(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, const VecFloat& smthValues, const std::string& smthName, bool writeToNewFile){
+    // This fct extracts slices from 3D SV/pT/smth histo in b-enhanced region
+    std::cout<< "Processing file " << inputFileName << std::endl;
+    std::string absolutePath = Form("%s/all/%s",m_inputFilesPath.c_str(),inputFileName.c_str());
+    std::string inputFileOpenMode = writeToNewFile ? "READ" : "UPDATE";
+    // STEP 1: Open the input file
+    TFile* file = TFile::Open(absolutePath.c_str(),inputFileOpenMode.c_str());
+    if(!file){
+        std::cerr << "Error: could not open the file " << inputFileName << std::endl;
+        return;
+    }
+
+    using StrStrMap = std::map<std::string, std::string>;
+
+    // STEP 2: Get the relevant histograms and extract the name of the regions
+    file->cd(m_systematicName.c_str());
+    TList* list = gDirectory->GetListOfKeys();
+    StrStrMap histogramNameRegionNameMap{};
+
+    for (TObject* obj : *list) {
+        TKey* key = dynamic_cast<TKey*>(obj);
+        
+        std::string regionName = key->GetName();
+
+        TObject* regPtr = key->ReadObj();
+        TDirectory* regDir = dynamic_cast<TDirectory*>(regPtr);
+
+    
+        TList* listH = regDir->GetListOfKeys();
+        for (TObject* hist : *listH) {
+            std::string histName = hist->GetName();
+            if (histName.find(baseNameMultiDHistogram) != std::string::npos) {
+                histogramNameRegionNameMap[histName] = regionName;
+            }
+        }
+    }
+
+    // Step3: Create the histogram split by pT. 
+    // Define the result histograms
+    std::vector<std::pair<std::string, TH1D*>> resultHistograms;
+
+    for (const auto& [histogramName,regionName] : histogramNameRegionNameMap){
+        
+        TH3D* threeDHistogram = nullptr;
+        gDirectory->GetObject(Form("%s/%s",regionName.c_str(),histogramName.c_str()),threeDHistogram);
+
+        // Processing 3D histograms
+        // We assume that the variable that is going to be split by pT and smth is the x-axis
+        // pT/smth split for the electron channel only
+        if (regionName.find("Muon") != std::string::npos) continue;
+        if (DEBUG_MODE) std::cout << "Processing 3D histogram " << histogramName << std::endl;
+        
+        int nBinsY = threeDHistogram->GetNbinsY();
+        float rangeY = threeDHistogram->GetYaxis()->GetXmax() - threeDHistogram->GetYaxis()->GetXmin();
+        int nBinsZ = threeDHistogram->GetNbinsZ();
+        float rangeZ = threeDHistogram->GetZaxis()->GetXmax() - threeDHistogram->GetZaxis()->GetXmin();
+
+
+        // Get the Y bin numbers for each pT value, this is expected by the projection function applied in the next step.
+        VecInt binNumbersY{};
+        for (const auto& ptValue : ptValues){
+            int binNumber = threeDHistogram->GetYaxis()->FindBin(ptValue);
+            binNumbersY.push_back(binNumber);
+        }
+
+        // Store the histograms by projecting the 3D histogram
+        for(std::size_t y{0}; y < binNumbersY.size()-1; y++){
+            int firstBinY = binNumbersY[y];
+            int lastBinY  = binNumbersY[y + 1] - 1;
+
+            for(std::size_t z{0}; z < smthValues.size()-1; z++){
+                double smthMin = smthValues[z];
+                double smthMax = smthValues[z + 1];
+
+                // Positive smth range: [smthMin, smthMax]
+                int posFirstBinZ = threeDHistogram->GetZaxis()->FindBin(smthMin);
+                int posLastBinZ  = threeDHistogram->GetZaxis()->FindBin(smthMax) - 1;
+                
+                std::string yLabel = std::to_string(int(ptValues[y])) + "to" + std::to_string(int(ptValues[y+1]));
+                std::string zLabel;
+                if (smthName == "eta" || smthName == "HyPERScore"){
+                    zLabel = std::to_string(smthValues[z]).substr(0,3) + "to" + std::to_string(smthValues[z+1]).substr(0,3);
+                    std::replace(zLabel.begin(), zLabel.end(), '.', 'p');
+                }else{
+                    zLabel = std::to_string(int(smthValues[z])) + "to" + std::to_string(int(smthValues[z+1]));
+                }
+                
+                std::string baseName = "jet_bLep_SV_mass_pt" + yLabel + "_" + smthName + "_" + zLabel + "_" + regionName;
+                
+                TH1D* hPos = threeDHistogram->ProjectionX(
+                    (baseName + "_pos").c_str(),
+                    firstBinY, lastBinY,
+                    posFirstBinZ, posLastBinZ
+                );
+
+                TH1D* histogram = (TH1D*)hPos->Clone(baseName.c_str());
+
+                if (smthName == "eta"){
+                    // Negative smth range: [-smthMax, -smthMin]
+                    int negFirstBinZ = threeDHistogram->GetZaxis()->FindBin(-smthMax);
+                    int negLastBinZ  = threeDHistogram->GetZaxis()->FindBin(-smthMin) - 1;
+                    TH1D* hNeg = threeDHistogram->ProjectionX(
+                    (baseName + "_neg").c_str(),
+                    firstBinY, lastBinY,
+                    negFirstBinZ, negLastBinZ);
+
+                    histogram->Add(hNeg);
+                    delete hNeg;
+                }
+
+                delete hPos;
+
+                resultHistograms.push_back({regionName, histogram});
+            }
+        }    
+    }
+
+    // Finally, write the histograms to the respective file
+    if (writeToNewFile){
+        std::string outputFileName = Form("%s/splitByPt/%s",m_inputFilesPath.c_str(),inputFileName.c_str());
+        TFile* outputFile = new TFile(outputFileName.c_str(), "UPDATE");
+        if(!outputFile->GetDirectory("pTSplits")){ // Create directory if it's the first time we open the file
+            outputFile->cd();
+            outputFile->mkdir("pTSplits");
+        }
+        std::cout << "Number of 2D histograms " << resultHistograms.size() << std::endl;
+
+        for (auto regHistpair : resultHistograms){
+            std::string regionName = regHistpair.first;
+            TH1D* histogram = regHistpair.second;
+            std::string regionDir = "pTSplits/" + regionName;
+            if(!outputFile->GetDirectory(regionDir.c_str())){ // Create directory if it's the first time we open the file
+                outputFile->cd();
+                outputFile->mkdir(regionDir.c_str());
+            }
+            outputFile->cd(regionDir.c_str());
+            histogram->Write();
+        }
+        outputFile->Close(); // THIS DELETES ALL OBJECTS IN MEMORY!
+        file->Close();
+     } else {
+        if(!file->GetDirectory("pTSplits")){ // Create directory if it's the first time we open the file
+            file->cd();
+            file->mkdir("pTSplits");
+        }
+        std::cout << "Number of 3D histograms " << resultHistograms.size() << std::endl;
+        file->cd("pTSplits");
+
+        for (auto regHistpair : resultHistograms){
+            std::string regionName = regHistpair.first;
+            TH1D* histogram = regHistpair.second;
+            std::string regionDir = "pTSplits/" + regionName;
+            if(!file->GetDirectory(regionDir.c_str())){ // Create directory if it's the first time we open the file
+                file->cd();
+                file->mkdir(regionDir.c_str());
+            }
+            file->cd(regionDir.c_str());
+            histogram->Write();
+        }
+        file->Close(); // THIS DELETES ALL OBJECTS IN MEMORY!
+    }
+}
+
+
 void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName){
     std::string absolutePath = Form("%s/all/%s",m_inputFilesPath.c_str(),inputFileName.c_str());
     // STEP 1: Open the input file
@@ -408,6 +638,7 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
         std::string charmLightRegion1 = Form("NOSYS/Muon_basic_final_%s_B_", recoAlgorithm.c_str());
         std::string bottomRegion2 = Form("jet_bLep_%s_SV_mass_Electron_basic_final_%s_B_", recoAlgorithm.c_str(), recoAlgorithm.c_str());
         std::string charmLightRegion2 = Form("average_SV_mass_Wjets_%s_Muon_basic_final_%s_B_", recoAlgorithm.c_str(), recoAlgorithm.c_str());
+        std::string bottomRegion2Eta = Form("jet_bLep_%s_eta_Electron_basic_final_%s_B_", recoAlgorithm.c_str(), recoAlgorithm.c_str());
         std::vector<std::string> bRegFlavours{"l","c","b"};
         std::vector<std::string> clRegFlavours{"ll","lc","cl","cc","lb","bl","cb","bc","bb"};
 
@@ -468,6 +699,44 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
         legendZero->Draw();
         canvas->SaveAs(Form("bEnhancedRegion_%s.png", recoAlgorithm.c_str()));
         delete legendZero;
+
+        // STEP 3a secret plot: Draw eta for different flavours
+        TCanvas* canvas2 = new TCanvas("canvas2", "canvas2", 800, 600);
+        auto legendZero2 = new TLegend(0.73,0.65,0.90,0.90,"Flavours");
+        for (const auto& flavour : bRegFlavours){
+            std::string histogramName = bottomRegion1 + flavour + "/" + bottomRegion2Eta + flavour;
+            TH1D* histogram = dynamic_cast<TH1D*>(file->Get(histogramName.c_str()));
+            if(!histogram){
+                std::cerr << "Error: could not retrieve the histogram " << histogramName << " from the file " << absolutePath << std::endl;
+                return;
+            }
+            // Normalise the histogram
+            histogram->Scale(1.0/histogram->Integral(0,-1));
+            histogram->Draw("hist same");
+            histogram->SetDirectory(nullptr);
+            histogram->SetName(flavour.c_str());
+
+            //Set style
+            gPad->SetLogy();
+            histogram->SetLineWidth(3);
+            if(flavour == "l"){
+                legendZero2->AddEntry(histogram,"light");
+            } else {
+                legendZero2->AddEntry(histogram,flavour.c_str());
+            }
+            
+            histogram->GetXaxis()->SetTitle("SV mass bLep jet [MeV]");
+            histogram->GetYaxis()->SetTitle("Density");
+            // Set colour
+            if (flavour.find("b")!=std::string::npos) histogram->SetLineColor(colourMap["b"]);
+            else if(flavour.find("c")!=std::string::npos) histogram->SetLineColor(colourMap["c"]);
+            else histogram->SetLineColor(colourMap["l"]);
+            gStyle->SetOptStat(0);
+        }
+        legendZero2->SetTextSize(0.06);
+        legendZero2->Draw();
+        canvas2->SaveAs(Form("bEnhancedRegionEta_%s.png", recoAlgorithm.c_str()));
+        delete legendZero2;
 
         // STEP 3b: Do blc-enhanced region
         delete canvas;

@@ -8,6 +8,8 @@ import config_tools.arguments_utils as arguments_utils
 import config_tools.effmc_utils as effmc_utils
 import numpy as np
 import os
+import json
+from pathlib import Path
 
 flav_axis = {"l": 0, "c": 1, "b": 2}
 flav_colour = {"l": "plum", "c": "blueviolet", "b": "cornflowerblue"}
@@ -30,13 +32,22 @@ def main():
 
     wps = args.working_points["wp"]
 
+    json_dic = {}
+
     info("Producing SF plots for PBCT")
     # 1. first we do the SF vs pT plot
     for WP in wps:
         info(f"Producing SFvpT for PCBT WP={WP}")
-        save_figure(int(WP), args, jet_pt_bins)
+        save_figure(int(WP), args, jet_pt_bins, json_dic=json_dic)
     # 2. derive value of SF for 100-90 bin from the other WPs
-    save_figure(int(WP), args, jet_pt_bins, doAntiSFPlot=True)
+    save_figure(int(WP), args, jet_pt_bins, doAntiSFPlot=True, json_dic=json_dic)
+
+    # 3. save the residuals in a json file
+    fit_subDir = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_altMC"
+    SF_plots_dir = f"{fit_subDir}/SFsPlots_truthVSfit"
+    json_file_name = f"{SF_plots_dir}/residuals.json"
+    with open(json_file_name, "w") as json_file:
+        json.dump(json_dic, json_file, indent=4)
 
 #TO DO: those functions should be shared with all_in_one_scale_factor.py to avoid duplicating code
 def extract_SF(filename, args, flavour, i, j, jet_pt_bins, wp=""):
@@ -53,7 +64,7 @@ def extract_SF(filename, args, flavour, i, j, jet_pt_bins, wp=""):
     return None
 
 
-def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
+def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False, json_dic=None):
     """create a figure with a panel split in 3
     where the three flavours are compared
     and save it as png"""
@@ -66,17 +77,22 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
     axs[2].set(xlabel="Jet $p_T$ [GeV]")
 
     PCBT_WPs = {90: "90-85", 85: "85-77", 77: "77-70", 70: "70-65", 65: "65-0"}
-    gn2_label = f"Run2 140/fb, GN2v01 {PCBT_WPs[WP]}%, {args.reco_alg}"
+    if args.isRun2:
+        RunNb = 2
+    else:        
+        RunNb = 3
+    gn2_label = f"Run{RunNb} 140/fb, GN2v01 {PCBT_WPs[WP]}%, {args.reco_alg}"
     if doAntiSFPlot:
-        gn2_label = f"Run2 140/fb, GN2v01 100-90%, {args.reco_alg}"
+        gn2_label = f"Run{RunNb} 140/fb, GN2v01 100-90%, {args.reco_alg}"
 
     axs[0].set_title(gn2_label, fontsize=12)
 
     for flav in flav_axis.keys():
         if doAntiSFPlot is True:
-            plotting_antiSF(flav, axs, args, jet_pt_bins)
+            plotting_antiSF(flav, axs, args, jet_pt_bins, json_dic=json_dic)
         else:
-            plotting(WP, flav, axs, args, jet_pt_bins)
+            plotting(WP, flav, axs, args, jet_pt_bins, json_dic=json_dic)
+
 
     yticks = axs[2].get_yticklabels()
     yticks[-1].set_visible(False)
@@ -99,7 +115,7 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
     fig.savefig(figure_name, dpi=300)
 
 
-def plotting(WP, flav, axs, args, jet_pt_bins):
+def plotting(WP, flav, axs, args, jet_pt_bins, json_dic):
     """get SFs and plot them in one canvas split in three"""
     SFs, errSFs, Pts, errPts = get_plot_values(
         WP, flav, args, jet_pt_bins
@@ -108,13 +124,14 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
     effMC, err_effMC = get_effMC_values(WP, flav, args, jet_pt_bins)
     eff_Herwig, err_eff_Herwig = get_effMC_H7_values(WP, flav, args, jet_pt_bins)
 
-    #TO DO: add error on truth efficiencies, need to consider that the bkg is the same in both, as well as how good the processes are described
     truth_SFs = [eff_Herwig / eff_Pythia for eff_Herwig, eff_Pythia in zip(eff_Herwig, effMC)]
     err_truth_SFs = [np.sqrt((err_eff_Herwig / eff_Pythia)**2 + (eff_Herwig * err_eff_Pythia / eff_Pythia**2)**2) for eff_Herwig, err_eff_Herwig, eff_Pythia, err_eff_Pythia in zip(eff_Herwig, err_eff_Herwig, effMC, err_effMC)]
 
     axs[flav_axis[flav]].errorbar(
         Pts, SFs, xerr=errPts, yerr=errSFs, fmt="o", color=flav_colour[flav], label=""
     )
+
+    print(f"Truth SFs for WP {WP} {flav}-jets: {truth_SFs}")
 
     axs[flav_axis[flav]].errorbar(
         Pts,
@@ -132,6 +149,17 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
     which_plot = "SF"
 
     axs[flav_axis[flav]].set(ylabel=f"{flav}-jets {which_plot}")
+
+    #Put residual between truth and fit in json dic
+    if flav not in json_dic:
+        json_dic[flav] = {}
+    if WP not in json_dic[flav]:
+        json_dic[flav][WP] = {}
+    for i, (pt_bin, sf, err_sf, truth_sf, err_truth_sf) in enumerate(zip(Pts, SFs, errSFs, truth_SFs, err_truth_SFs)):
+        pt_bin_str = f"{jet_pt_bins[i]}_{jet_pt_bins[i+1]}"
+        residual = abs(sf - truth_sf)
+        err_residual = np.sqrt(err_sf**2 + err_truth_sf**2)
+        json_dic[flav][WP][pt_bin_str] = {"residual_abs": residual, "err_residual": err_residual}
 
     #Add the legend
     fit_sf_handles = (
@@ -168,7 +196,7 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
     )
 
 
-def plotting_antiSF(flav, axs, args, jet_pt_bins):
+def plotting_antiSF(flav, axs, args, jet_pt_bins, json_dic):
     """get SFs and plot them in one canvas split in three"""
 
     Pts = []
@@ -247,6 +275,8 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
         Pts, SFs, xerr=errPts, yerr=errSFs, fmt="o", color=flav_colour[flav], label=""
     )
 
+    print(f"Truth 90-100 SFs for {flav}-jets: {truth_SFs}")
+
     axs[flav_axis[flav]].errorbar(
         Pts,
         truth_SFs,
@@ -263,6 +293,17 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
     axs[flav_axis[flav]].yaxis.set_major_formatter(FormatStrFormatter("%.2f"))
     which_plot = "SF"
     axs[flav_axis[flav]].set(ylabel=f"{flav}-jets {which_plot}")
+
+    #Save to json
+    if flav not in json_dic:
+        json_dic[flav] = {}
+    if "100" not in json_dic[flav]:
+        json_dic[flav]["100"] = {}
+    for i, (pt_bin, sf, err_sf, truth_sf, err_truth_sf) in enumerate(zip(Pts, SFs, errSFs, truth_SFs, err_truth_SFs)):
+        pt_bin_str = f"{jet_pt_bins[i]}_{jet_pt_bins[i+1]}"
+        residual = abs(sf - truth_sf)
+        err_residual = np.sqrt(err_sf**2 + err_truth_sf**2)
+        json_dic[flav]["100"][pt_bin_str] = {"residual_abs": residual, "err_residual": err_residual}
 
     #Add the legend
     fit_sf_handles = (

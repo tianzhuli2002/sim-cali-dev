@@ -286,38 +286,38 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
   if (std::find(colNames.begin(), colNames.end(), "jet_GN2v01_FixedCutBEff_90_select") == colNames.end()){
     LOG(INFO) << "Adding variable: jet_GN2v01_FixedCutBEff_90_select\n";
     mainNode = mainNode.Define("jet_GN2v01_FixedCutBEff_90_select",
-                                           CommonVariables::defineBTagWP<float>(-1.351f),
+                                           CommonVariables::defineBTagWP<float>(-1.340f),
                                            {jetGN2Score});
   }
 
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_100_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_100_select",
-                                         CommonVariables::definePCBTagWP<float>({-1.351},'L'),
+                                         CommonVariables::definePCBTagWP<float>({-1.340},'L'),
                                          {jetGN2Score});
   
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_90_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_90_select",
-                                         CommonVariables::definePCBTagWP<float>({-1.351,-0.396}),
+                                         CommonVariables::definePCBTagWP<float>({-1.340,-0.378}),
                                          {jetGN2Score});
 
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_85_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_85_select",
-                                         CommonVariables::definePCBTagWP<float>({-0.396,0.828}),
+                                         CommonVariables::definePCBTagWP<float>({-0.378,0.844}),
                                          {jetGN2Score});
 
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_77_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_77_select",
-                                         CommonVariables::definePCBTagWP<float>({0.828,1.877}),
+                                         CommonVariables::definePCBTagWP<float>({0.844,1.892}),
                                          {jetGN2Score});
 
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_70_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_70_select",
-                                         CommonVariables::definePCBTagWP<float>({1.877,2.658}),
+                                         CommonVariables::definePCBTagWP<float>({1.892,2.669}),
                                          {jetGN2Score});
 
   LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_65_select\n";
   mainNode = mainNode.Define("jet_GN2v01_PCBT_65_select",
-                                         CommonVariables::definePCBTagWP<float>({2.658},'G'),
+                                         CommonVariables::definePCBTagWP<float>({2.669},'G'),
                                          {jetGN2Score});
   
   std::string jet_SVMass = "jet_SV1_masssvx"; //"jet_SVMass_NOSYS"
@@ -483,6 +483,57 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                           {"jet_TruthFlavour","W2_indexHyPER_NOSYS"});
     }
 
+    // Add GN2 scores
+    LOG(INFO) << "Adding variable: jet_bHad_KLF_GN2_score_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "jet_bHad_KLF_GN2_score_NOSYS",
+                                          CommonVariables::variableFromIndexStoredInColumn<float,int>(-100,1),
+                                          {jetGN2Score,"bHad_indexKLF_NOSYS"});
+    
+    LOG(INFO) << "Adding variable: jet_bLep_KLF_GN2_score_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "jet_bLep_KLF_GN2_score_NOSYS",
+                                          CommonVariables::variableFromIndexStoredInColumn<float,int>(-100,1),
+                                          {jetGN2Score,"bLep_indexKLF_NOSYS"});
+
+    LOG(INFO) << "Adding variable: jet_W1_KLF_GN2_score_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "jet_W1_KLF_GN2_score_NOSYS",
+                                          CommonVariables::variableFromIndexStoredInColumn<float,int>(-100,1),
+                                          {jetGN2Score,"W1_indexKLF_NOSYS"});
+
+    LOG(INFO) << "Adding variable: jet_W2_KLF_GN2_score_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "jet_W2_KLF_GN2_score_NOSYS",
+                                          CommonVariables::variableFromIndexStoredInColumn<float,int>(-100,1),
+                                          {jetGN2Score,"W2_indexKLF_NOSYS"});
+
+    LOG(INFO) << "Adding variable: jet_bHad_HyPER_GN2_score_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "jet_bHad_HyPER_GN2_score_NOSYS",
+                                          CommonVariables::variableFromIndexStoredInColumn<float,int>(-100,1),
+                                          {jetGN2Score,"bHad_indexHyPER_NOSYS"});
+    
+    LOG(INFO) << "Adding variable: jet_bLep_HyPER_GN2_score_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "jet_bLep_HyPER_GN2_score_NOSYS",
+                                          CommonVariables::variableFromIndexStoredInColumn<float,int>(-100,1),
+                                          {jetGN2Score,"bLep_indexHyPER_NOSYS"});
+
+    LOG(INFO) << "Adding variable: jet_W1_HyPER_GN2_score_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "jet_W1_HyPER_GN2_score_NOSYS",
+                                          CommonVariables::variableFromIndexStoredInColumn<float,int>(-100,1),
+                                          {jetGN2Score,"W1_indexHyPER_NOSYS"});
+
+    LOG(INFO) << "Adding variable: jet_W2_HyPER_GN2_score_NOSYS\n";
+    mainNode = MainFrame::systematicDefine(mainNode,
+                                          "jet_W2_HyPER_GN2_score_NOSYS",
+                                          CommonVariables::variableFromIndexStoredInColumn<float,int>(-100,1),
+                                          {jetGN2Score,"W2_indexHyPER_NOSYS"});
+    
+
+
   MultipleVariables::addKinematics(this, mainNode, "jet_bHad_KLF",
                         "bHad_indexKLF_NOSYS",
                         "jet_pt_NOSYS", "jet_eta", "jet_phi");
@@ -569,6 +620,32 @@ ROOT::RDF::RNode MyFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                           CommonVariables::getPartonTruthBLep,
                                           {"event_jet_truth_idx"});
   }
+
+  //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+  ////////////////////////////////////////////////////////////// Define m(bl) ////////////////////////////////////////////////////
+  //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+  LOG(INFO) << "Adding variable: mass_bl_KLF_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                        "mass_bl_KLF_NOSYS",
+                                        CommonVariables::massJetLepton,
+                                        {"jet_TLV_NOSYS",
+                                          "mu_TLV_NOSYS",
+                                          "el_TLV_NOSYS",
+                                          "bLep_indexKLF_NOSYS",
+                                          "pass_mujets_NOSYS",
+                                          "pass_ejets_NOSYS"});
+
+  LOG(INFO) << "Adding variable: mass_bl_HyPER_NOSYS\n";
+  mainNode = MainFrame::systematicDefine(mainNode,
+                                        "mass_bl_HyPER_NOSYS",
+                                        CommonVariables::massJetLepton,
+                                        {"jet_TLV_NOSYS",
+                                          "mu_TLV_NOSYS",
+                                          "el_TLV_NOSYS",
+                                          "bLep_indexHyPER_NOSYS",
+                                          "pass_mujets_NOSYS",
+                                          "pass_ejets_NOSYS"});
   
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Define the common selection cuts ////////////////////////////////////////////////////

@@ -52,7 +52,7 @@ cutflows:
       - selection: nElectrons_tight_NOSYS == 1
         title: "pass_ne"
         associated_var: nElectrons
-      - selection: nJets_good_NOSYS == 4
+      - selection: nJets_good_NOSYS == 4 || nJets_good_NOSYS == 5
         title: "pass_nj"
         associated_var: nJets
 
@@ -76,7 +76,7 @@ cutflows:
       - selection: nMuons_tight_NOSYS == 1
         title: "pass_nmu"
         associated_var: nMuons
-      - selection: nJets_good_NOSYS == 4
+      - selection: nJets_good_NOSYS == 4 || nJets_good_NOSYS == 5
         title: "pass_nj"
         associated_var: nJets
 
@@ -403,7 +403,7 @@ regions:
         definition: jet1_SVMass_NOSYS
         type: float
         binning:
-          bin_edges: &SV_mass_bins [-10, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750, 4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000]
+          bin_edges: &SV_mass_bins [-1000, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750, 4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000]
       - name: jet2_SV_mass
         title: Secondary vertex mass jet2;SV mass jet2 [MeV];Events
         definition: jet2_SVMass_NOSYS
@@ -428,32 +428,32 @@ regions:
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
       - name: jet2_pt
         title: Transverse momentum jet2;p_{T} jet2 [GeV];Events
         definition: jet2_pt_NOSYS
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
       - name: jet3_pt
         title: Transverse momentum jet3;p_{T} jet3 [GeV];Events
         definition: jet3_pt_NOSYS
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
       - name: jet4_pt
         title: Transverse momentum jet4;p_{T} jet4 [GeV];Events
         definition: jet4_pt_NOSYS
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
       - name: jet1_eta
         title: Pseudorapidity jet1;#eta jet1 ;Events
         definition: jet1_eta_NOSYS
@@ -566,8 +566,8 @@ regions:
         type: float
         binning:
           min: 20000
-          max: 300000
-          number_of_bins: 56
+          max: 400000
+          number_of_bins: 76
       - name: "met_phi"
         title : "histo title;X axis title;Y axis title"
         definition: "met_phi_NOSYS"
@@ -919,8 +919,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
       - name: jet_bHad_KLF_eta
         title: Pseudorapidity jet from bHad (KLF);#eta jet-bHad ;Events
         definition: jet_bHad_KLF_eta_NOSYS
@@ -943,8 +943,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
       - name: jet_bLep_KLF_eta
         title: Pseudorapidity jet from bLep (KLF);#eta jet-bLep ;Events
         definition: jet_bLep_KLF_eta_NOSYS
@@ -967,8 +967,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
       - name: jet_W1_KLF_eta
         title: Pseudorapidity jet from W1 (KLF);#eta jet-W1 ;Events
         definition: jet_W1_KLF_eta_NOSYS
@@ -991,8 +991,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
       - name: jet_W2_KLF_eta
         title: Pseudorapidity jet from W2 (KLF);#eta jet-W2 ;Events
         definition: jet_W2_KLF_eta_NOSYS
@@ -1009,6 +1009,14 @@ regions:
           min: -3.2
           max: 3.2
           number_of_bins: 64
+      - name: mass_bl_KLF
+        title: Mass of bLep and lepton (KLF); m(bLep,lep) [GeV];Events
+        definition: mass_bl_KLF_NOSYS
+        type: float
+        binning:
+          min: 0
+          max: 500
+          number_of_bins: 100
 
   - name: "Electron_basic_mtl_HyPER"
     selection: "Electron_pass_basic_NOSYS && Common_pass_met_NOSYS && Electron_pass_pt_NOSYS && Common_pass_hyper_NOSYS"
@@ -1136,8 +1144,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
       - name: jet_bHad_HyPER_eta
         title: Pseudorapidity jet from bHad (HyPER);#eta jet-bHad ;Events
         definition: jet_bHad_HyPER_eta_NOSYS
@@ -1160,8 +1168,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
       - name: jet_bLep_HyPER_eta
         title: Pseudorapidity jet from bLep (HyPER);#eta jet-bLep ;Events
         definition: jet_bLep_HyPER_eta_NOSYS
@@ -1184,8 +1192,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
       - name: jet_W1_HyPER_eta
         title: Pseudorapidity jet from W1 (HyPER);#eta jet-W1 ;Events
         definition: jet_W1_HyPER_eta_NOSYS
@@ -1208,8 +1216,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
       - name: jet_W2_HyPER_eta
         title: Pseudorapidity jet from W2 (HyPER);#eta jet-W2 ;Events
         definition: jet_W2_HyPER_eta_NOSYS
@@ -1226,6 +1234,14 @@ regions:
           min: -3.2
           max: 3.2
           number_of_bins: 64
+      - name: mass_bl_HyPER
+        title: Mass of bLep and lepton (HyPER); m(bLep,lep) [GeV];Events
+        definition: mass_bl_HyPER_NOSYS
+        type: float
+        binning:
+          min: 0
+          max: 500
+          number_of_bins: 100
 
 #  //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 #  ////////////////////////////////////////////////////////////// Define the b-enhanced regions /////////////////////////////////////////////////////////
@@ -1243,11 +1259,28 @@ regions:
         y: "jet_W1_KLF_pt"
       - x: "jet_W2_KLF_SV_mass"
         y: "jet_W2_KLF_pt"
+      - x: "jet_bHad_KLF_eta"
+        y: "jet_bHad_KLF_pt"
+      - x: "jet_bLep_KLF_eta"
+        y: "jet_bLep_KLF_pt"
+      - x: "jet_W1_KLF_eta"
+        y: "jet_W1_KLF_pt"
+      - x: "jet_W2_KLF_eta"
+        y: "jet_W2_KLF_pt"
+    histograms_3d: &3d_variables_KLF_Electron
+      - x: "jet_bLep_KLF_SV_mass"
+        y: "jet_bLep_KLF_pt"
+        z: "jet_bLep_KLF_eta"
+      - x: "jet_bLep_KLF_SV_mass"
+        y: "jet_bLep_KLF_pt"
+        z: "mass_bl_KLF"
+
 
   - name: "Electron_basic_final_KLF_B"
     selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Electron_pass_pt_NOSYS && Common_pass_klf_NOSYS && Electron_pass_bhadtag_KLF_NOSYS"
     variables: *final_selec_variables_KLF
     histograms_2d: *2d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
 
   - name: Electron_basic_final_KLF_B_l
     selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
@@ -1255,18 +1288,21 @@ regions:
       && Electron_pass_KLF_lFlavour_NOSYS
     variables: *final_selec_variables_KLF
     histograms_2d: *2d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
   - name: Electron_basic_final_KLF_B_c
     selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
       && Electron_pass_pt_NOSYS && Common_pass_klf_NOSYS && Electron_pass_bhadtag_KLF_NOSYS
       && Electron_pass_KLF_cFlavour_NOSYS
     variables: *final_selec_variables_KLF
     histograms_2d: *2d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
   - name: Electron_basic_final_KLF_B_b
     selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
       && Electron_pass_pt_NOSYS && Common_pass_klf_NOSYS && Electron_pass_bhadtag_KLF_NOSYS
       && Electron_pass_KLF_bFlavour_NOSYS
     variables: *final_selec_variables_KLF
     histograms_2d: *2d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
 
   - name: "Electron_basic_final_KLF_B_mtl"
     selection: "Electron_pass_basic_NOSYS && Common_pass_met_NOSYS && Electron_pass_pt_NOSYS && Common_pass_klf_NOSYS && Electron_pass_bhadtag_KLF_NOSYS"
@@ -1300,11 +1336,33 @@ regions:
         y: "jet_W1_HyPER_pt"
       - x: "jet_W2_HyPER_SV_mass"
         y: "jet_W2_HyPER_pt"
+      - x: "jet_bHad_HyPER_eta"
+        y: "jet_bHad_HyPER_pt"
+      - x: "jet_bLep_HyPER_eta"
+        y: "jet_bLep_HyPER_pt"
+      - x: "jet_W1_HyPER_eta"
+        y: "jet_W1_HyPER_pt"
+      - x: "jet_W2_HyPER_eta"
+        y: "jet_W2_HyPER_pt"
+    histograms_3d: &3d_variables_HyPER_Electron
+      - x: "jet_bLep_HyPER_SV_mass"
+        y: "jet_bLep_HyPER_pt"
+        z: "jet_bLep_HyPER_eta"
+      - x: "jet_bLep_HyPER_SV_mass"
+        y: "jet_bLep_HyPER_pt"
+        z: "mass_bl_HyPER"
+      - x: "jet_bLep_HyPER_SV_mass"
+        y: "jet_bLep_HyPER_pt"
+        z: "hyper_TtbarLJets_mult3_Score"
+      - x: "jet_bLep_HyPER_SV_mass"
+        y: "jet_bLep_HyPER_pt"
+        z: "hyper_TtbarLJets_WHad_Score"
 
   - name: "Electron_basic_final_HyPER_B"
     selection: "Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Electron_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS"
     variables: *final_selec_variables_HyPER
     histograms_2d: *2d_variables_HyPER
+    histograms_3d: *3d_variables_HyPER_Electron
 
   - name: Electron_basic_final_HyPER_B_l
     selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
@@ -1312,18 +1370,21 @@ regions:
       && Electron_pass_HyPER_lFlavour_NOSYS
     variables: *final_selec_variables_HyPER
     histograms_2d: *2d_variables_HyPER
+    histograms_3d: *3d_variables_HyPER_Electron
   - name: Electron_basic_final_HyPER_B_c
     selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
       && Electron_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS
       && Electron_pass_HyPER_cFlavour_NOSYS
     variables: *final_selec_variables_HyPER
     histograms_2d: *2d_variables_HyPER
+    histograms_3d: *3d_variables_HyPER_Electron
   - name: Electron_basic_final_HyPER_B_b
     selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
       && Electron_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS
       && Electron_pass_HyPER_bFlavour_NOSYS
     variables: *final_selec_variables_HyPER
     histograms_2d: *2d_variables_HyPER
+    histograms_3d: *3d_variables_HyPER_Electron
 
   - name: "Electron_basic_final_HyPER_B_mtl"
     selection: "Electron_pass_basic_NOSYS && Common_pass_met_NOSYS && Electron_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS"
@@ -1358,6 +1419,16 @@ regions:
     histograms_2d: &fit_2d_variables_B_KLF
       - x: "jet_bLep_KLF_SV_mass"
         y: "jet_bLep_KLF_pt"
+    histograms_3d: &fit_3d_variables_B_KLF
+      - x: "jet_bLep_KLF_SV_mass"
+        y: "jet_bLep_KLF_pt"
+        z: "jet_bLep_KLF_eta"
+      - x: "jet_bLep_KLF_SV_mass"
+        y: "jet_bLep_KLF_pt"
+        z: "mass_bl_KLF"
+      - x: "jet_bLep_KLF_SV_mass"
+        y: "jet_bLep_KLF_pt"
+        z: "KLFitter_llh"
     variables: &fit_variables_B_KLF
       - name: jet_bLep_KLF_SV_mass
         title: Secondary vertex mass jet from top lep (KLF);SV mass taggedJet [MeV];Events
@@ -1371,8 +1442,32 @@ regions:
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
+      - name: jet_bLep_KLF_eta
+        title: Pseudorapidity jet from bLep (KLF);#eta jet-bLep ;Events
+        definition: jet_bLep_KLF_eta_NOSYS
+        type: float
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: mass_bl_KLF
+        title: Mass of bLep and lepton (KLF); m(bLep,lep) [GeV];Events
+        definition: mass_bl_KLF_NOSYS
+        type: float
+        binning:
+          min: 0
+          max: 500
+          number_of_bins: 100
+      - name: "KLFitter_llh"
+        title : "KLFitter LogLikelihood;KLF LH;Events"
+        definition: "KLFitter_llh_NOSYS"
+        type: float
+        binning:
+          min: -80
+          max: -46
+          number_of_bins: 34
 
   - name: Electron_basic_final_HyPER_B_passWP65
     selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
@@ -1380,6 +1475,19 @@ regions:
     histograms_2d: &fit_2d_variables_B_HyPER
       - x: "jet_bLep_HyPER_SV_mass"
         y: "jet_bLep_HyPER_pt"
+    histograms_3d: &fit_3d_variables_B_HyPER
+      - x: "jet_bLep_HyPER_SV_mass"
+        y: "jet_bLep_HyPER_pt"
+        z: "jet_bLep_HyPER_eta"
+      - x: "jet_bLep_HyPER_SV_mass"
+        y: "jet_bLep_HyPER_pt"
+        z: "mass_bl_HyPER"
+      - x: "jet_bLep_HyPER_SV_mass"
+        y: "jet_bLep_HyPER_pt"
+        z: "hyper_TtbarLJets_mult3_Score"
+      - x: "jet_bLep_HyPER_SV_mass"
+        y: "jet_bLep_HyPER_pt"
+        z: "hyper_TtbarLJets_WHad_Score"
     variables: &fit_variables_B_HyPER
       - name: jet_bLep_HyPER_SV_mass
         title: Secondary vertex mass jet from top lep (HyPER);SV mass taggedJet [MeV];Events
@@ -1393,14 +1501,47 @@ regions:
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
+      - name: jet_bLep_HyPER_eta
+        title: Pseudorapidity jet from bLep (HyPER);#eta jet-bLep ;Events
+        definition: jet_bLep_HyPER_eta_NOSYS
+        type: float
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: mass_bl_HyPER
+        title: Mass of bLep and lepton (HyPER); m(bLep,lep) [GeV];Events
+        definition: mass_bl_HyPER_NOSYS
+        type: float
+        binning:
+          min: 0
+          max: 500
+          number_of_bins: 100
+      - name: "hyper_TtbarLJets_mult3_Score"
+        title : "HyPER TopLep*TopHad*WHad score;HyPER TopLep*TopHad*WHad score;Events"
+        definition: "hyper_TtbarLJets_mult3_Score_NOSYS"
+        type: float
+        binning:
+          min: 0
+          max: 1
+          number_of_bins: 50
+      - name: "hyper_TtbarLJets_WHad_Score"
+        title : "HyPER hadronic W score;HyPER WHad score;Events"
+        definition: "hyper_TtbarLJets_WHad_Score_NOSYS"
+        type: float
+        binning:
+          min: 0
+          max: 1
+          number_of_bins: 50
 
   - name: Electron_basic_final_KLF_B_failWP65
     selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP65_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passWP70
@@ -1408,6 +1549,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP70_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP70
@@ -1415,6 +1557,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP70_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passWP77
@@ -1422,6 +1565,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP77_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP77
@@ -1429,6 +1573,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP77_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passWP85
@@ -1436,6 +1581,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP85_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP85
@@ -1443,6 +1589,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP85_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passWP90
@@ -1450,6 +1597,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP90_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP90
@@ -1457,6 +1605,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP90_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP65
@@ -1464,6 +1613,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP65_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP65
@@ -1471,6 +1621,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP65_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP70
@@ -1478,6 +1629,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP70_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP70
@@ -1485,6 +1637,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP70_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP77
@@ -1492,6 +1645,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP77_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP77
@@ -1499,6 +1653,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP77_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP85
@@ -1506,6 +1661,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP85_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP85
@@ -1513,6 +1669,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP85_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP90
@@ -1520,6 +1677,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP90_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP90
@@ -1527,6 +1685,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP90_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP100
@@ -1534,6 +1693,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP100_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP100
@@ -1541,6 +1701,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP100_KLF_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_HyPER_B_failWP65
@@ -1548,6 +1709,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP65_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passWP70
@@ -1555,6 +1717,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP70_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP70
@@ -1562,6 +1725,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP70_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passWP77
@@ -1569,6 +1733,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP77_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP77
@@ -1576,6 +1741,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP77_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passWP85
@@ -1583,6 +1749,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP85_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP85
@@ -1590,6 +1757,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP85_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passWP90
@@ -1597,6 +1765,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP90_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP90
@@ -1604,6 +1773,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP90_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP65
@@ -1611,6 +1781,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP65_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP65
@@ -1618,6 +1789,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP65_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP70
@@ -1625,6 +1797,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP70_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP70
@@ -1632,6 +1805,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP70_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP77
@@ -1639,6 +1813,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP77_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP77
@@ -1646,6 +1821,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP77_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP85
@@ -1653,6 +1829,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP85_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP85
@@ -1660,6 +1837,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP85_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP90
@@ -1667,6 +1845,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP90_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP90
@@ -1674,6 +1853,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP90_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP100
@@ -1681,6 +1861,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP100
@@ -1688,6 +1869,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP100_HyPER_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_KLF_B_passWP65_l
@@ -1695,6 +1877,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP65_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passWP65_c
@@ -1702,6 +1885,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP65_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passWP65_b
@@ -1709,6 +1893,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP65_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP65_l
@@ -1716,6 +1901,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP65_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP65_c
@@ -1723,6 +1909,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP65_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP65_b
@@ -1730,6 +1917,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP65_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passWP70_l
@@ -1737,6 +1925,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP70_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passWP70_c
@@ -1744,6 +1933,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP70_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passWP70_b
@@ -1751,6 +1941,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP70_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP70_l
@@ -1758,6 +1949,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP70_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP70_c
@@ -1765,6 +1957,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP70_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP70_b
@@ -1772,6 +1965,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP70_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passWP77_l
@@ -1779,6 +1973,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP77_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passWP77_c
@@ -1786,6 +1981,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP77_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passWP77_b
@@ -1793,6 +1989,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP77_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP77_l
@@ -1800,6 +1997,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP77_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP77_c
@@ -1807,6 +2005,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP77_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP77_b
@@ -1814,6 +2013,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP77_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passWP85_l
@@ -1821,6 +2021,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP85_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passWP85_c
@@ -1828,6 +2029,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP85_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passWP85_b
@@ -1835,6 +2037,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP85_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP85_l
@@ -1842,6 +2045,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP85_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP85_c
@@ -1849,6 +2053,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP85_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP85_b
@@ -1856,6 +2061,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP85_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passWP90_l
@@ -1863,6 +2069,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP90_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passWP90_c
@@ -1870,6 +2077,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP90_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passWP90_b
@@ -1877,6 +2085,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_WP90_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP90_l
@@ -1884,6 +2093,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP90_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP90_c
@@ -1891,6 +2101,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP90_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failWP90_b
@@ -1898,6 +2109,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_WP90_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP65_l
@@ -1905,6 +2117,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP65_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP65_c
@@ -1912,6 +2125,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP65_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP65_b
@@ -1919,6 +2133,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP65_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP65_l
@@ -1926,6 +2141,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP65_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP65_c
@@ -1933,6 +2149,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP65_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP65_b
@@ -1940,6 +2157,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP65_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP70_l
@@ -1947,6 +2165,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP70_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP70_c
@@ -1954,6 +2173,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP70_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP70_b
@@ -1961,6 +2181,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP70_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP70_l
@@ -1968,6 +2189,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP70_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP70_c
@@ -1975,6 +2197,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP70_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP70_b
@@ -1982,6 +2205,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP70_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP77_l
@@ -1989,6 +2213,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP77_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP77_c
@@ -1996,6 +2221,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP77_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP77_b
@@ -2003,6 +2229,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP77_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP77_l
@@ -2010,6 +2237,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP77_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP77_c
@@ -2017,6 +2245,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP77_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP77_b
@@ -2024,6 +2253,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP77_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP85_l
@@ -2031,6 +2261,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP85_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP85_c
@@ -2038,6 +2269,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP85_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP85_b
@@ -2045,6 +2277,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP85_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP85_l
@@ -2052,6 +2285,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP85_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP85_c
@@ -2059,6 +2293,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP85_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP85_b
@@ -2066,6 +2301,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP85_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP90_l
@@ -2073,6 +2309,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP90_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP90_c
@@ -2080,6 +2317,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP90_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP90_b
@@ -2087,6 +2325,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP90_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP90_l
@@ -2094,6 +2333,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP90_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP90_c
@@ -2101,6 +2341,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP90_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP90_b
@@ -2108,6 +2349,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP90_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP100_l
@@ -2115,6 +2357,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP100_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP100_c
@@ -2122,6 +2365,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP100_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_passPCBTWP100_b
@@ -2129,6 +2373,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && Electron_pass_probetag_PCBTWP100_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP100_l
@@ -2136,6 +2381,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP100_KLF_NOSYS && Electron_pass_KLF_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP100_c
@@ -2143,6 +2389,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP100_KLF_NOSYS && Electron_pass_KLF_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_KLF_B_failPCBTWP100_b
@@ -2150,6 +2397,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_KLF_NOSYS && Common_pass_klf_NOSYS
       && !Electron_pass_probetag_PCBTWP100_KLF_NOSYS && Electron_pass_KLF_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_KLF
+    histograms_3d: *fit_3d_variables_B_KLF
     variables:
       - *fit_variables_B_KLF
   - name: Electron_basic_final_HyPER_B_passWP65_l
@@ -2157,6 +2405,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP65_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passWP65_c
@@ -2164,6 +2413,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP65_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passWP65_b
@@ -2171,6 +2421,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP65_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP65_l
@@ -2178,6 +2429,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP65_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP65_c
@@ -2185,6 +2437,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP65_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP65_b
@@ -2192,6 +2445,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP65_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passWP70_l
@@ -2199,6 +2453,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP70_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passWP70_c
@@ -2206,6 +2461,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP70_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passWP70_b
@@ -2213,6 +2469,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP70_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP70_l
@@ -2220,6 +2477,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP70_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP70_c
@@ -2227,6 +2485,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP70_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP70_b
@@ -2234,6 +2493,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP70_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passWP77_l
@@ -2241,6 +2501,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP77_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passWP77_c
@@ -2248,6 +2509,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP77_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passWP77_b
@@ -2255,6 +2517,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP77_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP77_l
@@ -2262,6 +2525,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP77_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP77_c
@@ -2269,6 +2533,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP77_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP77_b
@@ -2276,6 +2541,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP77_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passWP85_l
@@ -2283,6 +2549,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP85_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passWP85_c
@@ -2290,6 +2557,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP85_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passWP85_b
@@ -2297,6 +2565,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP85_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP85_l
@@ -2304,6 +2573,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP85_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP85_c
@@ -2311,6 +2581,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP85_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP85_b
@@ -2318,6 +2589,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP85_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passWP90_l
@@ -2325,6 +2597,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP90_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passWP90_c
@@ -2332,6 +2605,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP90_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passWP90_b
@@ -2339,6 +2613,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_WP90_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP90_l
@@ -2346,6 +2621,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP90_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP90_c
@@ -2353,6 +2629,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP90_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failWP90_b
@@ -2360,6 +2637,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_WP90_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP65_l
@@ -2367,6 +2645,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP65_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP65_c
@@ -2374,6 +2653,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP65_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP65_b
@@ -2381,6 +2661,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP65_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP65_l
@@ -2388,6 +2669,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP65_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP65_c
@@ -2395,6 +2677,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP65_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP65_b
@@ -2402,6 +2685,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP65_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP70_l
@@ -2409,6 +2693,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP70_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP70_c
@@ -2416,6 +2701,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP70_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP70_b
@@ -2423,6 +2709,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP70_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP70_l
@@ -2430,6 +2717,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP70_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP70_c
@@ -2437,6 +2725,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP70_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP70_b
@@ -2444,6 +2733,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP70_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP77_l
@@ -2451,6 +2741,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP77_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP77_c
@@ -2458,6 +2749,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP77_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP77_b
@@ -2465,6 +2757,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP77_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP77_l
@@ -2472,6 +2765,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP77_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP77_c
@@ -2479,6 +2773,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP77_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP77_b
@@ -2486,6 +2781,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP77_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP85_l
@@ -2493,6 +2789,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP85_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP85_c
@@ -2500,6 +2797,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP85_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP85_b
@@ -2507,6 +2805,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP85_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP85_l
@@ -2514,6 +2813,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP85_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP85_c
@@ -2521,6 +2821,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP85_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP85_b
@@ -2528,6 +2829,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP85_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP90_l
@@ -2535,6 +2837,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP90_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP90_c
@@ -2542,6 +2845,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP90_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP90_b
@@ -2549,6 +2853,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP90_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP90_l
@@ -2556,6 +2861,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP90_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP90_c
@@ -2563,6 +2869,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP90_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP90_b
@@ -2570,6 +2877,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP90_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP100_l
@@ -2577,6 +2885,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP100_c
@@ -2584,6 +2893,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP100_b
@@ -2591,6 +2901,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP100_l
@@ -2598,6 +2909,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP100_c
@@ -2605,6 +2917,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP100_b
@@ -2612,6 +2925,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && !Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *fit_2d_variables_B_HyPER
+    histograms_3d: *fit_3d_variables_B_HyPER
     variables:
       - *fit_variables_B_HyPER
   
@@ -2654,32 +2968,32 @@ regions:
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
       - name: jet2_pt
         title: Transverse momentum jet2;p_{T} jet2 [GeV];Events
         definition: jet2_pt_NOSYS
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
       - name: jet3_pt
         title: Transverse momentum jet3;p_{T} jet3 [GeV];Events
         definition: jet3_pt_NOSYS
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
       - name: jet4_pt
         title: Transverse momentum jet4;p_{T} jet4 [GeV];Events
         definition: jet4_pt_NOSYS
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
       - name: jet1_eta
         title: Pseudorapidity jet1;#eta jet1 ;Events
         definition: jet1_eta_NOSYS
@@ -2792,8 +3106,8 @@ regions:
         type: float
         binning:
           min: 20000
-          max: 300000
-          number_of_bins: 56
+          max: 400000
+          number_of_bins: 76
       - name: "met_phi"
         title : "histo title;X axis title;Y axis title"
         definition: "met_phi_NOSYS"
@@ -3048,7 +3362,7 @@ regions:
         definition: ljets_SV_Mass_average_KLF_NOSYS
         type: float
         binning:
-          bin_edges: [-10, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750, 4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000, 8000, 10000, 10000, 10250, 10500, 10750, 11000, 11250, 11500, 11750, 12000, 12250, 12500, 12750, 13000, 13250, 13500, 13750, 14000, 14250, 14500, 14750, 15000, 15250, 15500, 15750, 16000, 16000, 18000, 20000, 20000, 20250, 20500, 20750, 21000, 21250, 21500, 21750, 22000, 22250, 22500, 22750, 23000, 23250, 23500, 23750, 24000, 24250, 24500, 24750, 25000, 25250, 25500, 25750, 26000, 26000, 28000, 30000]
+          bin_edges: [-1000, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750, 4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000, 8000, 10000, 10000, 10250, 10500, 10750, 11000, 11250, 11500, 11750, 12000, 12250, 12500, 12750, 13000, 13250, 13500, 13750, 14000, 14250, 14500, 14750, 15000, 15250, 15500, 15750, 16000, 16000, 18000, 20000, 20000, 20250, 20500, 20750, 21000, 21250, 21500, 21750, 22000, 22250, 22500, 22750, 23000, 23250, 23500, 23750, 24000, 24250, 24500, 24750, 25000, 25250, 25500, 25750, 26000, 26000, 28000, 30000]
       - *variables_muon
       - *final_selec_variables_KLF
 
@@ -3067,7 +3381,7 @@ regions:
       && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag85_KLF_NOSYS &&
       Muon_pass_bhadtag77_KLF_NOSYS && Muon_pass_KLF_llFlavour_NOSYS
     histograms_2d: *2d_variables_KLF
-    histograms_3d: *3d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
     variables:
       - *final_selec_variables_muon_KLF
   - name: Muon_basic_final_KLF_B_lc
@@ -3075,7 +3389,7 @@ regions:
       && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag85_KLF_NOSYS &&
       Muon_pass_bhadtag77_KLF_NOSYS && Muon_pass_KLF_lcFlavour_NOSYS
     histograms_2d: *2d_variables_KLF
-    histograms_3d: *3d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
     variables:
       - *final_selec_variables_muon_KLF
   - name: Muon_basic_final_KLF_B_cl
@@ -3083,7 +3397,7 @@ regions:
       && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag85_KLF_NOSYS &&
       Muon_pass_bhadtag77_KLF_NOSYS && Muon_pass_KLF_clFlavour_NOSYS
     histograms_2d: *2d_variables_KLF
-    histograms_3d: *3d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
     variables:
       - *final_selec_variables_muon_KLF
   - name: Muon_basic_final_KLF_B_lb
@@ -3091,7 +3405,7 @@ regions:
       && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag85_KLF_NOSYS &&
       Muon_pass_bhadtag77_KLF_NOSYS && Muon_pass_KLF_lbFlavour_NOSYS
     histograms_2d: *2d_variables_KLF
-    histograms_3d: *3d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
     variables:
       - *final_selec_variables_muon_KLF
   - name: Muon_basic_final_KLF_B_bl
@@ -3099,7 +3413,7 @@ regions:
       && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag85_KLF_NOSYS &&
       Muon_pass_bhadtag77_KLF_NOSYS && Muon_pass_KLF_blFlavour_NOSYS
     histograms_2d: *2d_variables_KLF
-    histograms_3d: *3d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
     variables:
       - *final_selec_variables_muon_KLF
   - name: Muon_basic_final_KLF_B_cb
@@ -3107,7 +3421,7 @@ regions:
       && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag85_KLF_NOSYS &&
       Muon_pass_bhadtag77_KLF_NOSYS && Muon_pass_KLF_cbFlavour_NOSYS
     histograms_2d: *2d_variables_KLF
-    histograms_3d: *3d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
     variables:
       - *final_selec_variables_muon_KLF
   - name: Muon_basic_final_KLF_B_bc
@@ -3115,7 +3429,7 @@ regions:
       && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag85_KLF_NOSYS &&
       Muon_pass_bhadtag77_KLF_NOSYS && Muon_pass_KLF_bcFlavour_NOSYS
     histograms_2d: *2d_variables_KLF
-    histograms_3d: *3d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
     variables:
       - *final_selec_variables_muon_KLF
   - name: Muon_basic_final_KLF_B_cc
@@ -3123,7 +3437,7 @@ regions:
       && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag85_KLF_NOSYS &&
       Muon_pass_bhadtag77_KLF_NOSYS && Muon_pass_KLF_ccFlavour_NOSYS
     histograms_2d: *2d_variables_KLF
-    histograms_3d: *3d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
     variables:
       - *final_selec_variables_muon_KLF
   - name: Muon_basic_final_KLF_B_bb
@@ -3131,7 +3445,7 @@ regions:
       && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag85_KLF_NOSYS &&
       Muon_pass_bhadtag77_KLF_NOSYS && Muon_pass_KLF_bbFlavour_NOSYS
     histograms_2d: *2d_variables_KLF
-    histograms_3d: *3d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
     variables:
       - *final_selec_variables_muon_KLF
   
@@ -3186,7 +3500,7 @@ regions:
         definition: ljets_SV_Mass_average_HyPER_NOSYS
         type: float
         binning:
-          bin_edges: [-10, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750, 4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000, 8000, 10000, 10000, 10250, 10500, 10750, 11000, 11250, 11500, 11750, 12000, 12250, 12500, 12750, 13000, 13250, 13500, 13750, 14000, 14250, 14500, 14750, 15000, 15250, 15500, 15750, 16000, 16000, 18000, 20000, 20000, 20250, 20500, 20750, 21000, 21250, 21500, 21750, 22000, 22250, 22500, 22750, 23000, 23250, 23500, 23750, 24000, 24250, 24500, 24750, 25000, 25250, 25500, 25750, 26000, 26000, 28000, 30000]
+          bin_edges: [-1000, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750, 4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000, 8000, 10000, 10000, 10250, 10500, 10750, 11000, 11250, 11500, 11750, 12000, 12250, 12500, 12750, 13000, 13250, 13500, 13750, 14000, 14250, 14500, 14750, 15000, 15250, 15500, 15750, 16000, 16000, 18000, 20000, 20000, 20250, 20500, 20750, 21000, 21250, 21500, 21750, 22000, 22250, 22500, 22750, 23000, 23250, 23500, 23750, 24000, 24250, 24500, 24750, 25000, 25250, 25500, 25750, 26000, 26000, 28000, 30000]
       - *variables_muon
       - *final_selec_variables_HyPER
 
@@ -3301,49 +3615,49 @@ regions:
   - name: "Muon_basic_final_KLF_G"
     selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag70_KLF_NOSYS && Muon_pass_bhadtag70_KLF_NOSYS"
     histograms_2d: *2d_variables_KLF
-    histograms_3d: *3d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
     variables:
       - *final_selec_variables_muon_KLF
 
   - name: "Muon_basic_final_KLF_C"
     selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag70_KLF_NOSYS && Muon_pass_bhadtag77_KLF_NOSYS"
     histograms_2d: *2d_variables_KLF
-    histograms_3d: *3d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
     variables:
       - *final_selec_variables_muon_KLF
 
   - name: "Muon_basic_final_KLF_D"
     selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag77_KLF_NOSYS && Muon_pass_bhadtag70_KLF_NOSYS"
     histograms_2d: *2d_variables_KLF
-    histograms_3d: *3d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
     variables:
       - *final_selec_variables_muon_KLF
   
   - name: "Muon_basic_final_KLF_E"
     selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag77_KLF_NOSYS && Muon_pass_bhadtag77_KLF_NOSYS"
     histograms_2d: *2d_variables_KLF
-    histograms_3d: *3d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
     variables:
       - *final_selec_variables_muon_KLF
 
   - name: "Muon_basic_final_KLF_F"
     selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag77_KLF_NOSYS && Muon_pass_bhadtag85_KLF_NOSYS"
     histograms_2d: *2d_variables_KLF
-    histograms_3d: *3d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
     variables:
       - *final_selec_variables_muon_KLF
 
   - name: "Muon_basic_final_KLF_B"
     selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag85_KLF_NOSYS && Muon_pass_bhadtag77_KLF_NOSYS"
     histograms_2d: *2d_variables_KLF
-    histograms_3d: *3d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
     variables:
       - *final_selec_variables_muon_KLF
 
   - name: "Muon_basic_final_KLF_H"
     selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_klf_NOSYS && Muon_pass_bleptag85_KLF_NOSYS && Muon_pass_bhadtag85_KLF_NOSYS"
     histograms_2d: *2d_variables_KLF
-    histograms_3d: *3d_variables_KLF
+    histograms_3d: *3d_variables_KLF_Electron
     variables:
       - *final_selec_variables_muon_KLF
 
@@ -3352,49 +3666,49 @@ regions:
   - name: "Muon_basic_final_HyPER_G"
     selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag70_HyPER_NOSYS && Muon_pass_bhadtag70_HyPER_NOSYS"
     histograms_2d: *2d_variables_HyPER
-    histograms_3d: *3d_variables_HyPER
+    histograms_3d: *3d_variables_HyPER_Electron
     variables:
       - *final_selec_variables_muon_HyPER
 
   - name: "Muon_basic_final_HyPER_C"
     selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag70_HyPER_NOSYS && Muon_pass_bhadtag77_HyPER_NOSYS"
     histograms_2d: *2d_variables_HyPER
-    histograms_3d: *3d_variables_HyPER
+    histograms_3d: *3d_variables_HyPER_Electron
     variables:
       - *final_selec_variables_muon_HyPER
 
   - name: "Muon_basic_final_HyPER_D"
     selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag77_HyPER_NOSYS && Muon_pass_bhadtag70_HyPER_NOSYS"
     histograms_2d: *2d_variables_HyPER
-    histograms_3d: *3d_variables_HyPER
+    histograms_3d: *3d_variables_HyPER_Electron
     variables:
       - *final_selec_variables_muon_HyPER
   
   - name: "Muon_basic_final_HyPER_E"
     selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag77_HyPER_NOSYS && Muon_pass_bhadtag77_HyPER_NOSYS"
     histograms_2d: *2d_variables_HyPER
-    histograms_3d: *3d_variables_HyPER
+    histograms_3d: *3d_variables_HyPER_Electron
     variables:
       - *final_selec_variables_muon_HyPER
 
   - name: "Muon_basic_final_HyPER_F"
     selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag77_HyPER_NOSYS && Muon_pass_bhadtag85_HyPER_NOSYS"
     histograms_2d: *2d_variables_HyPER
-    histograms_3d: *3d_variables_HyPER
+    histograms_3d: *3d_variables_HyPER_Electron
     variables:
       - *final_selec_variables_muon_HyPER
 
   - name: "Muon_basic_final_HyPER_B"
     selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS && Muon_pass_bhadtag77_HyPER_NOSYS"
     histograms_2d: *2d_variables_HyPER
-    histograms_3d: *3d_variables_HyPER
+    histograms_3d: *3d_variables_HyPER_Electron
     variables:
       - *final_selec_variables_muon_HyPER
 
   - name: "Muon_basic_final_HyPER_H"
     selection: "Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS && Muon_pass_bhadtag85_HyPER_NOSYS"
     histograms_2d: *2d_variables_HyPER
-    histograms_3d: *3d_variables_HyPER
+    histograms_3d: *3d_variables_HyPER_Electron
     variables:
       - *final_selec_variables_muon_HyPER
 
@@ -3413,23 +3727,23 @@ regions:
         definition: ljets_SV_Mass_average_KLF_NOSYS
         type: float
         binning:
-          bin_edges: [-10, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750, 4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000, 8000, 10000, 10000, 10250, 10500, 10750, 11000, 11250, 11500, 11750, 12000, 12250, 12500, 12750, 13000, 13250, 13500, 13750, 14000, 14250, 14500, 14750, 15000, 15250, 15500, 15750, 16000, 16000, 18000, 20000, 20000, 20250, 20500, 20750, 21000, 21250, 21500, 21750, 22000, 22250, 22500, 22750, 23000, 23250, 23500, 23750, 24000, 24250, 24500, 24750, 25000, 25250, 25500, 25750, 26000, 26000, 28000, 30000]
+          bin_edges: [-1000, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750, 4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000, 8000, 10000, 10000, 10250, 10500, 10750, 11000, 11250, 11500, 11750, 12000, 12250, 12500, 12750, 13000, 13250, 13500, 13750, 14000, 14250, 14500, 14750, 15000, 15250, 15500, 15750, 16000, 16000, 18000, 20000, 20000, 20250, 20500, 20750, 21000, 21250, 21500, 21750, 22000, 22250, 22500, 22750, 23000, 23250, 23500, 23750, 24000, 24250, 24500, 24750, 25000, 25250, 25500, 25750, 26000, 26000, 28000, 30000]
       - name: jet_W1_KLF_pt
         title: Transverse momentum jet from W1 (KLF);p_{T} jet-W1 [GeV];Events
         definition: jet_W1_KLF_pt_NOSYS
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
       - name: jet_W2_KLF_pt
         title: Transverse momentum jet from W2 (KLF);p_{T} jet-W2 [GeV];Events
         definition: jet_W2_KLF_pt_NOSYS
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
 
   - name: Muon_basic_final_HyPER_B_2bTWP65
     selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
@@ -3442,23 +3756,23 @@ regions:
         definition: ljets_SV_Mass_average_HyPER_NOSYS
         type: float
         binning:
-          bin_edges: [-10, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750, 4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000, 8000, 10000, 10000, 10250, 10500, 10750, 11000, 11250, 11500, 11750, 12000, 12250, 12500, 12750, 13000, 13250, 13500, 13750, 14000, 14250, 14500, 14750, 15000, 15250, 15500, 15750, 16000, 16000, 18000, 20000, 20000, 20250, 20500, 20750, 21000, 21250, 21500, 21750, 22000, 22250, 22500, 22750, 23000, 23250, 23500, 23750, 24000, 24250, 24500, 24750, 25000, 25250, 25500, 25750, 26000, 26000, 28000, 30000]
+          bin_edges: [-1000, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750, 4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000, 8000, 10000, 10000, 10250, 10500, 10750, 11000, 11250, 11500, 11750, 12000, 12250, 12500, 12750, 13000, 13250, 13500, 13750, 14000, 14250, 14500, 14750, 15000, 15250, 15500, 15750, 16000, 16000, 18000, 20000, 20000, 20250, 20500, 20750, 21000, 21250, 21500, 21750, 22000, 22250, 22500, 22750, 23000, 23250, 23500, 23750, 24000, 24250, 24500, 24750, 25000, 25250, 25500, 25750, 26000, 26000, 28000, 30000]
       - name: jet_W1_HyPER_pt
         title: Transverse momentum jet from W1 (HyPER);p_{T} jet-W1 [GeV];Events
         definition: jet_W1_HyPER_pt_NOSYS
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
       - name: jet_W2_HyPER_pt
         title: Transverse momentum jet from W2 (HyPER);p_{T} jet-W2 [GeV];Events
         definition: jet_W2_HyPER_pt_NOSYS
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 400
+          number_of_bins: 76
 
   - name: Muon_basic_final_KLF_B_1bTWP65
     selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
@@ -12061,16 +12375,16 @@ regions:
           type: float
           binning:
             min: 20
-            max: 300
-            number_of_bins: 56
+            max: 400
+            number_of_bins: 76
         - name: jet_W2_KLF_pt
           title: Transverse momentum jet from W2 (KLF);p_{T} jet-W2 [GeV];Events
           definition: jet_W2_KLF_pt_NOSYS
           type: float
           binning:
             min: 20
-            max: 300
-            number_of_bins: 56
+            max: 400
+            number_of_bins: 76
 
   - name: Muon_basic_final_HyPER_B_passWP65_W1l
     selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
@@ -12083,16 +12397,16 @@ regions:
           type: float
           binning:
             min: 20
-            max: 300
-            number_of_bins: 56
+            max: 400
+            number_of_bins: 76
         - name: jet_W2_HyPER_pt
           title: Transverse momentum jet from W2 (HyPER);p_{T} jet-W2 [GeV];Events
           definition: jet_W2_HyPER_pt_NOSYS
           type: float
           binning:
             min: 20
-            max: 300
-            number_of_bins: 56
+            max: 400
+            number_of_bins: 76
   
   - name: Muon_basic_final_KLF_B_passWP65_W1c
     selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
@@ -13740,6 +14054,12 @@ samples:
     simulation_type: "data"
     exclude_variables: *mcOnlyVariables
     exclude_regions: *mcOnlyRegions
+  # - name: "data_2024"
+  #   dsids: [0]
+  #   campaigns: ["2024"]
+  #   simulation_type: "data"
+  #   exclude_variables: *mcOnlyVariables
+  #   exclude_regions: *mcOnlyRegions
   # ttbar
   - name: "ttbar_singlelep_2023" # For run3 ttbar is split into 3 samples: ttbar-> single lep + jets, ttbar_other-> all_had, ttbar_dilep-> ttbar_dilep. All should be used for ttbar.
     dsids: [601229]
@@ -13751,11 +14071,11 @@ samples:
     campaigns: ["mc23a"]
     simulation_type: "fullsim" # mc is full sim
     event_weights: *no_beamspot_weight
-  - name: "ttbar_singlelep_2024" # For run3 ttbar is split into 3 samples: ttbar-> single lep + jets, ttbar_other-> all_had, ttbar_dilep-> ttbar_dilep. All should be used for ttbar.
-    dsids: [601229]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim" # mc is full sim
-    event_weights: *no_beamspot_weight
+  # - name: "ttbar_singlelep_2024" # For run3 ttbar is split into 3 samples: ttbar-> single lep + jets, ttbar_other-> all_had, ttbar_dilep-> ttbar_dilep. All should be used for ttbar.
+  #   dsids: [601229]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim" # mc is full sim
+  #   event_weights: *no_beamspot_weight
   - name: "ttbar_nonallhad_2018"
     dsids: [410470]
     campaigns: ["mc20e"]
@@ -13768,33 +14088,33 @@ samples:
     dsids: [410470]
     campaigns: ["mc20a"]
     simulation_type: "fullsim"
-  - name: "ttbar_allhad_2023"
-    dsids: [601237]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "ttbar_allhad_2022"
-    dsids: [601237]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "ttbar_allhad_2024"
-    dsids: [601237]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "ttbar_allhad_2018"
-    dsids: [410471]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "ttbar_allhad_2017"
-    dsids: [410471]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "ttbar_allhad_2016"
-    dsids: [410471]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
+  # - name: "ttbar_allhad_2023"
+  #   dsids: [601237]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "ttbar_allhad_2022"
+  #   dsids: [601237]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # # - name: "ttbar_allhad_2024"
+  #   dsids: [601237]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "ttbar_allhad_2018"
+  #   dsids: [410471]
+  #   campaigns: ["mc20e"]
+  #   simulation_type: "fullsim"
+  # - name: "ttbar_allhad_2017"
+  #   dsids: [410471]
+  #   campaigns: ["mc20d"]
+  #   simulation_type: "fullsim"
+  # - name: "ttbar_allhad_2016"
+  #   dsids: [410471]
+  #   campaigns: ["mc20a"]
+  #   simulation_type: "fullsim"
   - name: "ttbar_dilep_2023"
     dsids: [601230]
     campaigns: ["mc23d"]
@@ -13805,11 +14125,11 @@ samples:
     campaigns: ["mc23a"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "ttbar_dilep_2024"
-    dsids: [601230]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "ttbar_dilep_2024"
+  #   dsids: [601230]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   - name: "ttbar_dilep_filtered_2018"
     dsids: [410472]
     campaigns: ["mc20e"]
@@ -13820,33 +14140,6 @@ samples:
     simulation_type: "fullsim"
   - name: "ttbar_dilep_filtered_2016"
     dsids: [410472]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "ttbar_cb_2023"
-    dsids: [601412,601413]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "ttbar_cb_2022"
-    dsids: [601413] #601412,
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "ttbar_cb_2024"
-    dsids: [601413] #601412,
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "ttbar_cb_2018"
-    dsids: [600642,600643]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "ttbar_cb_2017"
-    dsids: [600642,600643]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "ttbar_cb_2016"
-    dsids: [600642,600643]
     campaigns: ["mc20a"]
     simulation_type: "fullsim"
   # ttbar - herwig
@@ -13870,16 +14163,16 @@ samples:
     campaigns: ["mc23a"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "ttbar_singlelep_herwig_2024"
-    dsids: [601414]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "ttbar_dilep_herwig_2024"
-    dsids: [601415]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "ttbar_singlelep_herwig_2024"
+  #   dsids: [601414]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "ttbar_dilep_herwig_2024"
+  #   dsids: [601415]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   - name: "ttbar_singlelep_herwig_2018"
     dsids: [411233]
     campaigns: ["mc20e"]
@@ -13888,10 +14181,10 @@ samples:
     dsids: [411234]
     campaigns: ["mc20e"]
     simulation_type: "fastsim"
-  - name: "ttbar_allhad_herwig_2018"
-    dsids: [411316]
-    campaigns: ["mc20e"]
-    simulation_type: "fastsim"
+  # - name: "ttbar_allhad_herwig_2018"
+  #   dsids: [411316]
+  #   campaigns: ["mc20e"]
+  #   simulation_type: "fastsim"
   - name: "ttbar_singlelep_herwig_2017"
     dsids: [411233]
     campaigns: ["mc20d"]
@@ -13900,10 +14193,10 @@ samples:
     dsids: [411234]
     campaigns: ["mc20d"]
     simulation_type: "fastsim"
-  - name: "ttbar_allhad_herwig_2017"
-    dsids: [411316]
-    campaigns: ["mc20d"]
-    simulation_type: "fastsim"
+  # - name: "ttbar_allhad_herwig_2017"
+  #   dsids: [411316]
+  #   campaigns: ["mc20d"]
+  #   simulation_type: "fastsim"
   - name: "ttbar_singlelep_herwig_2016"
     dsids: [411233]
     campaigns: ["mc20a"]
@@ -13912,10 +14205,10 @@ samples:
     dsids: [411234]
     campaigns: ["mc20a"]
     simulation_type: "fastsim"
-  - name: "ttbar_allhad_herwig_2016"
-    dsids: [411316]
-    campaigns: ["mc20a"]
-    simulation_type: "fastsim"  
+  # - name: "ttbar_allhad_herwig_2016"
+  #   dsids: [411316]
+  #   campaigns: ["mc20a"]
+  #   simulation_type: "fastsim"  
   # single top
   - name: "single_top_1_2023"
     dsids: [601352,601355]
@@ -13927,11 +14220,11 @@ samples:
     campaigns: ["mc23a"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "single_top_1_2024"
-    dsids: [601352,601355]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "single_top_1_2024"
+  #   dsids: [601352,601355]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   - name: "single_top_1_2018"
     dsids: [601352,601355]
     campaigns: ["mc20e"]
@@ -13954,11 +14247,11 @@ samples:
     campaigns: ["mc23a"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "single_top_2_2024"
-    dsids: [601348,601349]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "single_top_2_2024"
+  #   dsids: [601348,601349]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   - name: "single_top_2_2018"
     dsids: [410644,410645]
     campaigns: ["mc20e"]
@@ -13981,11 +14274,11 @@ samples:
     campaigns: ["mc23a"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "single_top_3_2024"
-    dsids: [601350,601351]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "single_top_3_2024"
+  #   dsids: [601350,601351]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   - name: "single_top_3_2018"
     dsids: [410658,410659]
     campaigns: ["mc20e"]
@@ -14021,11 +14314,11 @@ samples:
     campaigns: ["mc23d"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "Wenu_1_jets_2024"
-    dsids: [700777]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "Wenu_1_jets_2024"
+  #   dsids: [700777]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   - name: "Wenu_2_jets_2016"
     dsids: [700339]
     campaigns: ["mc20a"]
@@ -14048,11 +14341,11 @@ samples:
     campaigns: ["mc23d"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "Wenu_2_jets_2024"
-    dsids: [700778]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "Wenu_2_jets_2024"
+  #   dsids: [700778]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   - name: "Wenu_3_jets_2016"
     dsids: [700340]
     campaigns: ["mc20a"]
@@ -14075,11 +14368,11 @@ samples:
     campaigns: ["mc23d"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "Wenu_3_jets_2024"
-    dsids: [700779]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "Wenu_3_jets_2024"
+  #   dsids: [700779]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   # W->munu + jets
   - name: "Wmunu_1_jets_2016"
     dsids: [700341]
@@ -14103,11 +14396,11 @@ samples:
     campaigns: ["mc23d"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "Wmunu_1_jets_2024"
-    dsids: [700780]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "Wmunu_1_jets_2024"
+  #   dsids: [700780]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   - name: "Wmunu_2_jets_2016"
     dsids: [700342]
     campaigns: ["mc20a"]
@@ -14130,11 +14423,11 @@ samples:
     campaigns: ["mc23d"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "Wmunu_2_jets_2024"
-    dsids: [700781]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "Wmunu_2_jets_2024"
+  #   dsids: [700781]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   - name: "Wmunu_3_jets_2016"
     dsids: [700343]
     campaigns: ["mc20a"]
@@ -14157,11 +14450,11 @@ samples:
     campaigns: ["mc23d"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "Wmunu_3_jets_2024"
-    dsids: [700782]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "Wmunu_3_jets_2024"
+  #   dsids: [700782]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   # W->taunu + jets
   - name: "Wtaunu_jets_2016"
     dsids: [700344,700345,700346,700347,700348,700349]
@@ -14185,11 +14478,11 @@ samples:
     campaigns: ["mc23d"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "Wtaunu_jets_2024"
-    dsids: [700783,700784,700785]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "Wtaunu_jets_2024"
+  #   dsids: [700783,700784,700785]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   # Z->ee + jets
   - name: "Zee_1_jets_2016"
     dsids: [700320]
@@ -14213,11 +14506,11 @@ samples:
     campaigns: ["mc23d"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "Zee_1_jets_2024"
-    dsids: [700786]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "Zee_1_jets_2024"
+  #   dsids: [700786]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   - name: "Zee_2_jets_2016"
     dsids: [700321]
     campaigns: ["mc20a"]
@@ -14240,11 +14533,11 @@ samples:
     campaigns: ["mc23d"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "Zee_2_jets_2024"
-    dsids: [700787]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "Zee_2_jets_2024"
+  #   dsids: [700787]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   - name: "Zee_3_jets_2016"
     dsids: [700322]
     campaigns: ["mc20a"]
@@ -14267,11 +14560,11 @@ samples:
     campaigns: ["mc23d"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "Zee_3_jets_2024"
-    dsids: [700788]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "Zee_3_jets_2024"
+  #   dsids: [700788]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   # Z->mumu + jets
   - name: "Zmumu_1_jets_2016"
     dsids: [700323]
@@ -14295,11 +14588,11 @@ samples:
     campaigns: ["mc23d"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "Zmumu_1_jets_2024"
-    dsids: [700789]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "Zmumu_1_jets_2024"
+  #   dsids: [700789]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   - name: "Zmumu_2_jets_2016"
     dsids: [700324]
     campaigns: ["mc20a"]
@@ -14322,11 +14615,11 @@ samples:
     campaigns: ["mc23d"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "Zmumu_2_jets_2024"
-    dsids: [700790]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "Zmumu_2_jets_2024"
+  #   dsids: [700790]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   - name: "Zmumu_3_jets_2016"
     dsids: [700325]
     campaigns: ["mc20a"]
@@ -14349,11 +14642,11 @@ samples:
     campaigns: ["mc23d"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "Zmumu_3_jets_2024"
-    dsids: [700791]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "Zmumu_3_jets_2024"
+  #   dsids: [700791]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   # Z->tautau + jets
   - name: "Ztautau_1_jets_2016"
     dsids: [700792]
@@ -14377,11 +14670,11 @@ samples:
     campaigns: ["mc23d"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "Ztautau_1_jets_2024"
-    dsids: [700792]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "Ztautau_1_jets_2024"
+  #   dsids: [700792]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   - name: "Ztautau_2_jets_2016"
     dsids: [700793]
     campaigns: ["mc20a"]
@@ -14404,11 +14697,11 @@ samples:
     campaigns: ["mc23d"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "Ztautau_2_jets_2024"
-    dsids: [700793]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "Ztautau_2_jets_2024"
+  #   dsids: [700793]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   - name: "Ztautau_3_jets_2016"
     dsids: [700794]
     campaigns: ["mc20a"]
@@ -14431,11 +14724,11 @@ samples:
     campaigns: ["mc23d"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "Ztautau_3_jets_2024"
-    dsids: [700794]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "Ztautau_3_jets_2024"
+  #   dsids: [700794]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   # Z nunu
   - name: "Z_nunu_2023"
     dsids: [700795,700796,700797]
@@ -14447,11 +14740,11 @@ samples:
     campaigns: ["mc23a"]
     simulation_type: "fullsim"
     event_weights: *no_beamspot_weight
-  - name: "Z_nunu_2024"
-    dsids: [700795,700796,700797]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "Z_nunu_2024"
+  #   dsids: [700795,700796,700797]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   - name: "Z_nunu_2018"
     dsids: [700335,700336,700337]
     campaigns: ["mc20e"]
@@ -14465,105 +14758,105 @@ samples:
     campaigns: ["mc20a"]
     simulation_type: "fullsim"
   # Diboson all lepton
-  - name: "diboson_lep_2016"
-    dsids: [701055,701040,701060,701045]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "diboson_lep_2017"
-    dsids: [701055,701040,701060,701045]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "diboson_lep_2018"
-    dsids: [701055,701040,701060,701045]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "diboson_lep_2022"
-    dsids: [701040,701045,701050,701055,701060,701065]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "diboson_lep_2023"
-    dsids: [701040,701045,701050,701055,701060,701065]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "diboson_lep_2024"
-    dsids: [701040,701045,701050,701055,701060,701065]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # Diboson semi leptonic W
-  - name: "diboson_hadW_2016"
-    dsids: [701125,701115,701105]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "diboson_hadW_2017"
-    dsids: [701125,701115,701105]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "diboson_hadW_2018"
-    dsids: [701125,701115,701105]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "diboson_hadW_2022"
-    dsids: [701105,701110,701125]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "diboson_hadW_2023"
-    dsids: [701105,701110,701125]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "diboson_hadW_2024"
-    dsids: [701105,701110,701125]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "diboson_lep_2016"
+  #   dsids: [701055,701040,701060,701045]
+  #   campaigns: ["mc20a"]
+  #   simulation_type: "fullsim"
+  # - name: "diboson_lep_2017"
+  #   dsids: [701055,701040,701060,701045]
+  #   campaigns: ["mc20d"]
+  #   simulation_type: "fullsim"
+  # - name: "diboson_lep_2018"
+  #   dsids: [701055,701040,701060,701045]
+  #   campaigns: ["mc20e"]
+  #   simulation_type: "fullsim"
+  # - name: "diboson_lep_2022"
+  #   dsids: [701040,701045,701050,701055,701060,701065]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "diboson_lep_2023"
+  #   dsids: [701040,701045,701050,701055,701060,701065]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # # - name: "diboson_lep_2024"
+  # #   dsids: [701040,701045,701050,701055,701060,701065]
+  # #   campaigns: ["mc23e"]
+  # #   simulation_type: "fullsim"
+  # #   event_weights: *no_beamspot_weight
+  # # Diboson semi leptonic W
+  # - name: "diboson_hadW_2016"
+  #   dsids: [701125,701115,701105]
+  #   campaigns: ["mc20a"]
+  #   simulation_type: "fullsim"
+  # - name: "diboson_hadW_2017"
+  #   dsids: [701125,701115,701105]
+  #   campaigns: ["mc20d"]
+  #   simulation_type: "fullsim"
+  # - name: "diboson_hadW_2018"
+  #   dsids: [701125,701115,701105]
+  #   campaigns: ["mc20e"]
+  #   simulation_type: "fullsim"
+  # - name: "diboson_hadW_2022"
+  #   dsids: [701105,701110,701125]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "diboson_hadW_2023"
+  #   dsids: [701105,701110,701125]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "diboson_hadW_2024"
+  #   dsids: [701105,701110,701125]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   # Diboson semi leptonic Z
-  - name: "diboson_hadZ_2016"
-    dsids: [701085,701090,701120]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "diboson_hadZ_2017"
-    dsids: [701085,701090,701120]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "diboson_hadZ_2018"
-    dsids: [701085,701090,701120]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "diboson_hadZ_2022"
-    dsids: [701085,701090,701095,701100,701115,701120]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "diboson_hadZ_2023"
-    dsids: [701085,701090,701095,701100,701115,701120]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "diboson_hadZ_2024"
-    dsids: [701085,701090,701095,701100,701115,701120]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "diboson_hadZ_2016"
+  #   dsids: [701085,701090,701120]
+  #   campaigns: ["mc20a"]
+  #   simulation_type: "fullsim"
+  # - name: "diboson_hadZ_2017"
+  #   dsids: [701085,701090,701120]
+  #   campaigns: ["mc20d"]
+  #   simulation_type: "fullsim"
+  # - name: "diboson_hadZ_2018"
+  #   dsids: [701085,701090,701120]
+  #   campaigns: ["mc20e"]
+  #   simulation_type: "fullsim"
+  # - name: "diboson_hadZ_2022"
+  #   dsids: [701085,701090,701095,701100,701115,701120]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "diboson_hadZ_2023"
+  #   dsids: [701085,701090,701095,701100,701115,701120]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "diboson_hadZ_2024"
+  #   dsids: [701085,701090,701095,701100,701115,701120]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
   # Diboson EWK ?
-  - name: "diboson_EWK_2022"
-    dsids: [701000,701005,701010,701015,701020,701025,701030,701035]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "diboson_EWK_2023"
-    dsids: [701000,701005,701010,701015,701020,701025,701030,701035]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "diboson_EWK_2024"
-    dsids: [701000,701005,701010,701015,701020,701025,701030,701035]
-    campaigns: ["mc23e"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
+  # - name: "diboson_EWK_2022"
+  #   dsids: [701000,701005,701010,701015,701020,701025,701030,701035]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "diboson_EWK_2023"
+  #   dsids: [701000,701005,701010,701015,701020,701025,701030,701035]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "diboson_EWK_2024"
+  #   dsids: [701000,701005,701010,701015,701020,701025,701030,701035]
+  #   campaigns: ["mc23e"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
 
   # mc test
   - name: "mc_test"

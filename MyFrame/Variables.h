@@ -206,11 +206,11 @@ namespace CommonVariables{
         Int_t myIndex = -1;
         
         if (!event_jet_truth_idx.empty()) {
-            if((event_jet_truth_idx[0] != -1) && (event_jet_truth_idx[1] == -1) && (event_jet_truth_idx[2] == -1)){
+            if((event_jet_truth_idx[0] != -1) && (event_jet_truth_idx[1] != -1) && (event_jet_truth_idx[2] != -1)){
 
                 myIndex = event_jet_truth_idx[0];
             
-            }else if((event_jet_truth_idx[3] == -1) && (event_jet_truth_idx[4] == -1) && (event_jet_truth_idx[5] == -1)){
+            }else if((event_jet_truth_idx[3] != -1) && (event_jet_truth_idx[4] != -1) && (event_jet_truth_idx[5] != -1)){
                 
                 myIndex = event_jet_truth_idx[3];
             }
@@ -573,6 +573,30 @@ namespace CommonVariables{
      float sumMult2(float a, float b, float c){
         return a*b + a*c + b*c;
      }
+
+     float massJetLepton(
+            const std::vector<ROOT::Math::LorentzVector<ROOT::Math::PtEtaPhiE4D<double>>>& jet_TLV,
+            const std::vector<ROOT::Math::LorentzVector<ROOT::Math::PtEtaPhiE4D<double>>>& mu_TLV,
+            const std::vector<ROOT::Math::LorentzVector<ROOT::Math::PtEtaPhiE4D<double>>>& el_TLV,
+            int bLep_index,
+            char pass_mujets,
+            char pass_ejets){
+        
+        if (bLep_index < 0 || bLep_index >= static_cast<int>(jet_TLV.size())) {
+            return -1.f;
+        }
+
+        if (pass_mujets && !mu_TLV.empty()) {
+            return static_cast<float>((jet_TLV[bLep_index] + mu_TLV[0]).M()/1000.0); // Return in GeV
+        }
+
+        if (pass_ejets && !el_TLV.empty()) {
+            return static_cast<float>((jet_TLV[bLep_index] + el_TLV[0]).M()/1000.0);
+        }
+
+        std::cerr << "Error: No valid lepton TLV found." << std::endl;
+        return -1.f;
+    }
 }
 
 // These functions add multiple variables at the same time.
