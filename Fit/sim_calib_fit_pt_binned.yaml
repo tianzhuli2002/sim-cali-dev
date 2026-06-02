@@ -587,7 +587,7 @@ NormFactorBlock:
     Nominal: 1
     Min: 0.4
     Max: 1.6
-    Tau: 100
+    Tau: 5
     Samples: [c_jets_pass,c_jets_fail]
   - NormFactor: "Norm_bLep_l"
     Nominal: 1

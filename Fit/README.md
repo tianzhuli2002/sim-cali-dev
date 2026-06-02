@@ -11,7 +11,12 @@ source setup.sh
 pip install -e .
 ```
 
-## Generate config
+This setup wont work with TRexFitter, so when you are using it in another terminal with the following environment:
+```bash
+source setup_trex.sh
+```
+
+## Generate TRexFitter config
 
 ``` bash
 genconfig --settings_file settings.ini
@@ -31,20 +36,26 @@ The different settings are grouped into four categories depending on their forma
 |fit_dir | Path to directory that will contain the TRExFitter output |
 |samples | List of sample to be considered from content of `input_dir |
 |config_file | Template TRExFitter configuration file from generating fitting config files |
-|reco_alg | Either HyPER or KLF |
+|reco_alg | Reconstruction algorithm: either HyPER or KLF |
+|bLep_split_var| The variable in which your are splitting the untagged b-enhanced regions: eta, mass_bl or HyPERScore
 | | |
 | **[special]** | |
-|split | Set to `true` if you want to run a calibration fit split in Jet pT |
+|split | Always set to `true`, this option will be removed in the near future |
 |doEffPlot | Set to `true` if you want to produce plots comparing the MC and data efficiency as estimate from the the fit |
-|doPCBT | Set to `true` if you want to generate config files or SF/eff plots for the PCBT working points. Set to `false` if you wanto to do the same for the Cumulative working points |
-|float_PCBT_antiSF | Set to `true` if you want to let the antiSF float in the PCBT fit (**WARNING: this function is not fully supported in the code anymore**)|
+|doPCBT | Always set to `true`, this option will be removed in the near future |
 |float_SFlight_65WP | Set to `true` if you want to let the light-jet SFs float in the tightest PCBT bin |
+|fix_SFlight | Set to `true` if you want to fix the light SFs in the fit to their truth value (fit to alternative ttbar MC) or to their CDI value (fit to data) |
+|fix_SFcharm | Set to `true` if you want to fix the charm SFs in the fit to their truth value (fit to alternative ttbar MC) or to their CDI value (fit to data) |
+|fix_SFbottom | Set to `true` if you want to fix the b SFs in the fit to their truth value (fit to alternative ttbar MC) or to their CDI value (fit to data) |
+|fix_NFlight | Set to `true` if you want to fix the light SFs in the fit to their truth value (fit to alternative ttbar MC) or to their CDI value (fit to data) |
+|fix_NFcharm | Set to `true` if you want to fix the charm SFs in the fit to their truth value (fit to alternative ttbar MC) or to their CDI value (fit to data) |
+|fix_NFbottom | Set to `true` if you want to fix the b SFs in the fit to their truth value (fit to alternative ttbar MC) or to their CDI value (fit to data) |
 |isRun2 | Set to `true` is you want to perform fit over MC20/Run2, `false` for MC23/Run3 |
-|fitHerwig | Set to `true` if you want to replace data with ttbar PowhegHerwig MC |
+|fitHerwig | Set to `true` if you want to perform the alternative ttbar MC (Herwig) fit |
 |fitAsimov | Set to `true` if you want to perform an Asimov fit |
 | | |
 | **[cdi_tools]** | |
-|compare_cdi| Set to `true` if you want to compare the simultaneous fit SFs with those from CDI txt files under CDI (**WARNING: these files need updating, they don't match the latest content of GN2v01 CDI!**)|
+|compare_cdi| Set to `true` if you want to compare the simultaneous fit SFs with those from CDI txt files under CDI |
 |local_cdi_txt| Set to `true` if you want to plot CDI SFs from local txt files stored under `CDI/`. `false` option is currently not fully supported as those txt files have dummy SF=1|
 |cdi_txt | specify which dir in submodule `comb_CDI` should be used as CDI input |
 | | |
@@ -52,40 +63,50 @@ The different settings are grouped into four categories depending on their forma
 |wp | List of working point from loosest to tighest ["90","85","77","70","65"] |
 | | |
 | **[jet_pt]** | Ordered list of jet pT binning for calibration |
-|pt1 | [20, 30] |
-|pt2 | [30, 40] |
-|pt3 | [40, 50] |
-|pt4 | [50, 60] |
-|pt5 | [60, 80] |
-|pt6 | [80, 100] |
-|pt7 | [100, 1000] |
+|pt1 | [20, 40] |
+|pt2 | [40, 60] |
+|pt3 | [60, 120] |
+|pt4 | [120, 400] |
 
-## Create the workspace and histograms
+| **[bLep_split_var_bins]** | Binning of the untagged bin split in the b-enhanced region |
+|splitvar1 | [0, 0.8] |
+|splitvar2 | [0.8, 1.6] |
+|splitvar3 | [1.6, 2.5] |
 
-Create the histograms and workspace:
-``` bash
-trex-fitter hw $yourFitConfig.config 
+### Asimov fit 
+
+To run the Asimov fit, i.e. fitting Pythia ttbar + backgrounds to itself, set the `fitAsimov` parameter in your `Fit/settings.ini` file to `true`. You should also ensure that every `fix_<parameter>` variable is set to false and that all the paths are set as you want them.
+
+You can then create the histograms, the workspace and run the fit to derive the SFs:
+```
+trex-fitter hwf <yourTRexFitterConfig>
 ```
 
-## Run fit
+### Alternative MC fit
 
-Fit:
-``` bash
-trex-fitter f $yourFitConfig.config 
+Create the histograms:
+```
+trex-fitter h <yourTRexFitterConfig>
 ```
 
-You just calibrated GN2. Well done!
-
-## Run Inclusive fit (Not supported anymore)
-If you want to run the fit inclusively in pt set
-```python
-split = false
+To have the Herwig histograms behave like pseudodata (integer number of events, Poissonian uncertainty), run `Fit/trexHist_altMCToData.sh` from your `Fit` directory:
+```bash
+bash trexHist_altMCToData.sh
 ```
-```warning
-The code will use as reference template whatever is specified as `config_file` and will drop the substring `_pt_binned`.
 
-I know this is ugly but did not have time to do better, sorry VV
+You can now create the workspace and derive the SFs in the fit:
 ```
+trex-fitter wf <yourTRexFitterConfig>
+```
+
+### Data fit
+
+Create the histograms, the workspace and run the fit to derive the SFs:
+```
+trex-fitter hwf <yourTRexFitterConfig>
+```
+
+You just calibrated GN2! Well done.
 
 ## To produce SF and eff plot run
 ```bash
@@ -100,5 +121,10 @@ plot_altMC_comp --settings settings.ini
 ## To compare HyPER and KLF uncertainties
 ```bash
 plot_HyPERvsKLF --settings settings.ini
+```
+
+## To plot a readable correlation matrix
+```bash
+python3 plot_corr.py <yourFitDirectory>
 ```
 

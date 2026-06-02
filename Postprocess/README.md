@@ -1,4 +1,4 @@
-## Postprocess
+# Postprocess
 
 This directory contains a set of scripts (C++ and Python) used to process the outputs from FastFrames. There is a master script (`runPostprocessing.py`) that allows to execute the different jobs in sequence or standalone.
 
