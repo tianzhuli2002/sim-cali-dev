@@ -20,6 +20,7 @@ class Postprocess {
     void calculateFlavourFractionsZll(const std::string& inputFile,const std::string& channelName,VecStr& jetNames);
     void flavourFractionNominalComparison(VecStr& jetNames);
     void splitByPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile = true);
+    void splitByTwoJetPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram, const std::string& outputHistogramBaseName, const VecFloat& ptValues, bool writeToNewFile = true);
     void splitByPtZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile = true);
     void splitByPtEtaZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram, const VecFloat& ptValues, const VecFloat& etaValues, bool writeToNewFile = true);
     void produceSVMassPerFlavourPlots(const std::string& inputFileName);

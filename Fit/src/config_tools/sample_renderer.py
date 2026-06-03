@@ -215,9 +215,27 @@ def split_sample_blocks(args, helpers: SampleRenderHelpers):
             )
 
     colour = {"b": 41, "c": 38, "l": 50}
+    emitted_data_samples = set()
     for w1_wp, w2_wp, gn2_state, pair in helpers.muon_65wp_gn2_split_specs(args):
         for w1_pt, w2_pt in helpers.w_probe_pt_pairs_from_args(args):
             region_name = region_splits.trex_muon_region_name(w1_wp, w2_wp, gn2_state, w1_pt, w2_pt)
+            data_sample_name = _muon_65wp_gn2_data_sample_name(
+                w1_wp, w2_wp, gn2_state, w1_pt, w2_pt
+            )
+            if data_sample_name not in emitted_data_samples:
+                emitted_data_samples.add(data_sample_name)
+                samples.append(
+                    {
+                        "Sample": data_sample_name,
+                        "Type": "DATA",
+                        "HistoFiles": helpers.fill_line("{data}", args),
+                        "Title": "data",
+                        "HistoNames": _muon_65wp_gn2_data_histoname(
+                            args, w1_wp, w2_wp, gn2_state, w1_pt, w2_pt
+                        ),
+                        "Regions": region_name,
+                    }
+                )
             sample_name = _muon_65wp_gn2_sample_name(w1_wp, w2_wp, gn2_state, pair, w1_pt, w2_pt)
             dominant = "b" if "b" in pair else "c" if "c" in pair else "l"
             samples.append(
@@ -236,10 +254,10 @@ def split_sample_blocks(args, helpers: SampleRenderHelpers):
 
 
 def _replace_electron_fail_with_mlb_templates(args, sample_name: str) -> bool:
-    """Return True when an unsplit b-enhanced fail MC sample is decomposed by mLB templates."""
+    """Return True when an unsplit b-enhanced fail sample is decomposed by mLB templates."""
     if not getattr(args, "enable_electron_mlb_splits", False):
         return False
-    return bool(re.match(r"^(b|c|light)_jets_fail_\d+_\d+$", sample_name))
+    return bool(re.match(r"^(b|c|light|data)_jets_fail_\d+_\d+$", sample_name))
 
 
 def _replace_muon_parent_with_gn2_templates(args, sample_name: str) -> bool:
@@ -247,19 +265,17 @@ def _replace_muon_parent_with_gn2_templates(args, sample_name: str) -> bool:
     if not getattr(args, "enable_muon_65wp_gn2_splits", False):
         return False
     match = re.match(
-        r"^clenh_PCBT(?P<w1>\d+)_PCBT(?P<w2>\d+)_(?P<pair>[bcl]{2})_\d+_\d+$",
+        r"^clenh_PCBT(?P<w1>\d+)_PCBT(?P<w2>\d+)_(?P<kind>[bcl]{2}|data)_\d+_\d+$",
         sample_name,
     )
     if not match:
         return False
     w1_wp = match.group("w1")
     w2_wp = match.group("w2")
-    if w1_wp == w2_wp:
-        return False
-    split_wps = set(getattr(args, "muon_65wp_split_wps", []) or [])
-    return (
-        (w1_wp == region_splits.MUON_65WP_REFERENCE_WP and w2_wp in split_wps)
-        or (w2_wp == region_splits.MUON_65WP_REFERENCE_WP and w1_wp in split_wps)
+    return region_splits.is_active_muon_65wp_split_pair(
+        w1_wp,
+        w2_wp,
+        getattr(args, "muon_65wp_split_wps", []) or [],
     )
 
 
@@ -278,9 +294,29 @@ def _muon_65wp_gn2_histoname(args, w1_wp, w2_wp, gn2_state, pair, w1_pt, w2_pt):
     )
 
 
+def _muon_65wp_gn2_data_histoname(args, w1_wp, w2_wp, gn2_state, w1_pt, w2_pt):
+    region = (
+        f"Muon_basic_final_{args.reco_alg}_B_"
+        f"PCBTWP{w1_wp}_PCBTWP{w2_wp}_{gn2_state}"
+    )
+    return (
+        f"pTSplits/{region}/"
+        f"jet_bLep_SV_mass_ptW1_{int(w1_pt[0])}to{int(w1_pt[1])}_"
+        f"ptW2_{int(w2_pt[0])}to{int(w2_pt[1])}_{region}"
+    )
+
+
 def _muon_65wp_gn2_sample_name(
     w1_wp: str, w2_wp: str, gn2_state: str, pair: str, w1_pt: tuple[int, int], w2_pt: tuple[int, int]
 ) -> str:
     return region_splits.compact_muon_sample_name(
         w1_wp, w2_wp, gn2_state, pair, w1_pt, w2_pt
+    )
+
+
+def _muon_65wp_gn2_data_sample_name(
+    w1_wp: str, w2_wp: str, gn2_state: str, w1_pt: tuple[int, int], w2_pt: tuple[int, int]
+) -> str:
+    return region_splits.compact_muon_sample_name(
+        w1_wp, w2_wp, gn2_state, "data", w1_pt, w2_pt
     )

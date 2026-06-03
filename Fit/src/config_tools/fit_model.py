@@ -429,6 +429,7 @@ def fit_manifest(args, config_file):
         "parameter_policies": dict(parameter_policies),
         "parameter_overrides": dict(getattr(args, "parameter_overrides", {}) or {}),
         "excluded_w_probe_norms": list(getattr(args, "exclude_w_probe_norms", []) or []),
+        "blep_mlb_flavours": list(getattr(args, "blep_mlb_flavours", []) or []),
         "constraints": {
             "merge_sfl_tail_bins": bool(
                 getattr(args, "merge_SFl_65_70_PCBT", False)
@@ -436,10 +437,6 @@ def fit_manifest(args, config_file):
             "fix_sfl_65_0_to_one": bool(
                 getattr(args, "fix_SFl_65_0_to_one", False)
             ),
-            "constrain_benhanced_charm_norms": bool(
-                getattr(args, "constrain_benhanced_charm_norms", False)
-            ),
-            "benhanced_charm_norm_tau": getattr(args, "benhanced_charm_norm_tau", None),
         },
         "region_splits": dict(getattr(args, "region_splits", {}) or {}),
         "split_model_notes": {

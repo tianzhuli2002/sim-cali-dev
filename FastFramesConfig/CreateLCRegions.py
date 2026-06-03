@@ -1,7 +1,7 @@
 # Description: This script creates a YML file with the light/charm-enhanced regions for the analysis
 import yaml
 
-ENABLE_MUON_EFF_REGIONS = False
+ENABLE_MUON_EFF_REGIONS = True
 ENABLE_MUON_65WP_GN2_SPLITS = True
 MUON_65WP_SPLIT_WPS = ("100", "90", "85", "77", "70")
 MUON_65WP_GN2_THRESHOLD = 6
@@ -262,14 +262,14 @@ def splitByTaggingAndFlavour(regions : ListOfRegions, tagDecisionDict : dict, fl
                 for reco2, subDict2 in flavourDict.items():
                     if reco2 == reco:
                         for key,values in subDict.items():
+                            tag_side = key[:2]
+                            tag_state = key[2:]
                             for key2,values2 in subDict2.items():
-                                # Only match same W jets
-                                if ('W1' in values and 'W2' in values2) or ('W2' in values and 'W1' in values2):
+                                flavour_side = key2[:2]
+                                if tag_side != flavour_side:
                                     continue
-                                else :
-                                    # key[2:] to remove the 'W1' or 'W2' from the key and avoid redundancy
-                                    newRegion = Region(region.name+'_'+key[2:]+'_'+key2,region.selectionString+' && '+values+' && '+values2,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
-                                    resultRegions.append(newRegion)
+                                newRegion = Region(region.name+'_'+tag_state+'_'+key2,region.selectionString+' && '+values+' && '+values2,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
+                                resultRegions.append(newRegion)
 
     return resultRegions
 
@@ -285,7 +285,7 @@ if __name__ == '__main__':
         if reco == 'HyPER':
             baseSelection += ' && Common_pass_hyper_NOSYS'
         TwoDHistogramAnchor = f'*Muon_basic_final_{reco}_B_histograms_2d'
-        ThreeDHistogramAnchor = ''
+        ThreeDHistogramAnchor = f'*Muon_basic_final_{reco}_B_histograms_3d'
         OneDHistogramAnchor = [f'*fit_variables_LC_{reco}']
 
         baseRegion = Region(baseSelectionName,baseSelection,histograms2D_anchor=TwoDHistogramAnchor,histograms3D_anchor=ThreeDHistogramAnchor,variables_list=OneDHistogramAnchor)
@@ -293,7 +293,7 @@ if __name__ == '__main__':
         baseRegionList.append(baseRegion)
 
         # Create efficiency regions
-        baseEffRegion = Region(baseSelectionName,baseSelection,variables_list=[f'*eff_variablesLC_{reco}'])
+        baseEffRegion = Region(baseSelectionName,baseSelection,variables_list=[f'*fit_variables_LC_{reco}'])
         # Create a list with the base region, this is expected by the next function.
         baseEffRegionList.append(baseEffRegion)
 

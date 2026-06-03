@@ -5,10 +5,13 @@ from typing import Optional
 from . import normfactor_policy
 from .histonames import (
     CANONICAL_FLAVOURS,
+    ELECTRON_MLB_SPLIT_SUFFIXES,
     W_PROBE_FLAVOUR_COMBOS,
+    blep_mlb_normfactor_name,
     check_flavour,
     dedupe_preserve_order,
     pt_label,
+    samples_for_blep_mlb_normfactor,
     samples_for_blep_normfactor,
     samples_for_w_probe_normfactor,
     samples_for_zll_normfactor,
@@ -23,6 +26,86 @@ W_PROBE_OVERRIDE_GROUPS = {
     "Norm_W_c": ("cc", "cb", "bc"),
     "Norm_W_b": ("bb",),
 }
+
+POLICY_BASES = {
+    "float",
+    "fix",
+    "fix_to_truth",
+    "fix_to_cdi",
+    "fix_to_constant",
+    "constrain",
+    "off",
+}
+
+
+def parse_parameter_policy(
+    name: str,
+    value: str,
+    *,
+    allow_off: bool,
+    context: str = "parameters",
+) -> str:
+    """Validate and normalize one canonical parameter policy string."""
+    policy = str(value).strip().lower()
+    prefix = f"{context}.{name}"
+
+    if policy.startswith("fix_to_constant:"):
+        raw = policy.split(":", 1)[1].strip()
+        if not raw:
+            raise ValueError(
+                f"{prefix}=fix_to_constant requires an explicit value, "
+                "for example fix_to_constant:1.0"
+            )
+        try:
+            float(raw)
+        except ValueError as exc:
+            raise ValueError(
+                f"{prefix}={policy} has invalid constant value; "
+                "use fix_to_constant:<number>, for example fix_to_constant:1.0"
+            ) from exc
+        return policy
+
+    if policy == "fix_to_constant":
+        raise ValueError(
+            f"{prefix}=fix_to_constant requires an explicit value, "
+            "for example fix_to_constant:1.0"
+        )
+
+    if policy.startswith("constrain:"):
+        raw = policy.split(":", 1)[1].strip()
+        if not raw:
+            raise ValueError(
+                f"{prefix}=constrain requires an explicit tau, "
+                "for example constrain:5"
+            )
+        try:
+            tau = float(raw)
+        except ValueError as exc:
+            raise ValueError(
+                f"{prefix}={policy} has invalid constrain value; "
+                "use constrain:<number>, for example constrain:5"
+            ) from exc
+        if tau <= 0:
+            raise ValueError(f"{prefix}={policy} requires constrain value > 0")
+        return policy
+
+    if policy == "constrain":
+        raise ValueError(
+            f"{prefix}=constrain requires an explicit tau, "
+            "for example constrain:5"
+        )
+
+    allowed = {"float", "fix", "fix_to_truth", "fix_to_cdi"}
+    if allow_off:
+        allowed.add("off")
+    if policy in allowed:
+        return policy
+
+    suffix = ", off" if allow_off else ""
+    raise ValueError(
+        f"{prefix} must be float, fix, fix_to_truth, fix_to_cdi{suffix}, "
+        "fix_to_constant:<value>, or constrain:<tau>"
+    )
 
 
 def has_zll_normfactor_samples(args) -> bool:
@@ -95,7 +178,9 @@ def truth_reference_source_for_fit(args) -> str:
 
 def norm_reference_source(args, policy: str) -> str:
     """Resolve a fixed NormFactor policy to the source available for this fit."""
-    policy = str(policy).strip().lower()
+    policy = parse_parameter_policy(
+        "NormFactor", policy, allow_off=True, context="internal"
+    )
     if policy == "fix_to_truth":
         return truth_reference_source_for_fit(args)
     if policy == "fix_to_cdi":
@@ -113,9 +198,10 @@ def norm_reference_source(args, policy: str) -> str:
 
 def norm_constant_value(policy: str) -> float:
     """Return the explicit value from fix_to_constant:<value>."""
-    _, _, raw_value = str(policy).partition(":")
-    if not raw_value:
-        raise ValueError("fix_to_constant requires an explicit value, e.g. fix_to_constant:1.0")
+    policy = parse_parameter_policy(
+        "parameter", policy, allow_off=True, context="internal"
+    )
+    _, _, raw_value = policy.partition(":")
     return float(raw_value)
 
 
@@ -123,6 +209,8 @@ def norm_nominal_from_policy(args, policy: str, truth_value) -> tuple[float, boo
     """Return (nominal, floating) for a region-owned NormFactor policy."""
     source = norm_reference_source(args, policy)
     if source == "float":
+        return 1.0, True
+    if source == "constrain":
         return 1.0, True
     if source == "truth":
         return float(truth_value()), False
@@ -138,12 +226,11 @@ def norm_nominal_from_policy(args, policy: str, truth_value) -> tuple[float, boo
 
 
 def norm_constraint_tau(policy: str) -> float:
-    _, _, raw_value = str(policy).partition(":")
-    if not raw_value:
-        raise ValueError("constrain requires an explicit tau, e.g. constrain:0.05")
+    policy = parse_parameter_policy(
+        "parameter", policy, allow_off=True, context="internal"
+    )
+    _, _, raw_value = policy.partition(":")
     tau = float(raw_value)
-    if tau <= 0:
-        raise ValueError("constrain:<tau> requires tau > 0")
     return tau
 
 
@@ -159,11 +246,16 @@ def parameter_overrides(args) -> dict:
     return expanded
 
 
-def ttbar_norm_policy(args, family: str, short_name: str) -> str:
+def normfactor_policy_for_name(args, family: str, short_name: str, full_name: str) -> str:
+    """Resolve NormFactor policy using full-name, short-name, family precedence."""
     overrides = parameter_overrides(args)
+    if full_name in overrides:
+        return overrides[full_name]
     if short_name in overrides:
         return overrides[short_name]
     policies = getattr(args, "parameter_policies", {}) or {}
+    if short_name in policies:
+        return policies[short_name]
     if family in policies:
         return policies[family]
     if family == "Norm_W":
@@ -171,6 +263,10 @@ def ttbar_norm_policy(args, family: str, short_name: str) -> str:
     if family == "Norm_bLep":
         return "float" if getattr(args, "float_blep_norm_factors", False) else "fix_to_cdi"
     return "float"
+
+
+def ttbar_norm_policy(args, family: str, short_name: str) -> str:
+    return normfactor_policy_for_name(args, family, short_name, short_name)
 
 
 def ttbar_norm_truth_value(args, full_name: str) -> float:
@@ -181,7 +277,7 @@ def ttbar_norm_truth_value(args, full_name: str) -> float:
 
 
 def ttbar_norm_block_state(args, family: str, short_name: str, full_name: str) -> tuple[float, bool, Optional[float]]:
-    policy = ttbar_norm_policy(args, family, short_name)
+    policy = normfactor_policy_for_name(args, family, short_name, full_name)
     source = norm_reference_source(args, policy)
     if source == "float":
         return 1.0, True, None
@@ -200,10 +296,32 @@ def ttbar_norm_block_state(args, family: str, short_name: str, full_name: str) -
     raise ValueError(f"Unsupported ttbar NormFactor source '{source}'")
 
 
-def sf_reference_source(args, flavour: str):
+def sf_parameter_name(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> str:
     flavour = check_flavour(flavour)
+    wp_param = pcbt_wp_for_sf_param(args, flavour, str(wp))
+    return f"SF{flavour}_pcbt{wp_param}_{int(bin_lo)}_{int(bin_hi)}"
+
+
+def sf_policy_for_name(args, flavour: str, wp=None, bin_lo=None, bin_hi=None) -> str:
+    """Resolve SF policy using exact-bin, WP-level, family precedence."""
+    flavour = check_flavour(flavour)
+    overrides = getattr(args, "sf_parameter_overrides", {}) or {}
+    if wp is not None:
+        wp_param = pcbt_wp_for_sf_param(args, flavour, str(wp))
+        if bin_lo is not None and bin_hi is not None:
+            exact_name = f"SF{flavour}_pcbt{wp_param}_{int(bin_lo)}_{int(bin_hi)}"
+            if exact_name in overrides:
+                return overrides[exact_name]
+        wp_name = f"SF{flavour}_pcbt{wp_param}"
+        if wp_name in overrides:
+            return overrides[wp_name]
     policies = getattr(args, "parameter_policies", {}) or {}
-    policy = str(policies.get(f"SF_{flavour}", "float")).strip().lower()
+    return str(policies.get(f"SF_{flavour}", "float")).strip().lower()
+
+
+def sf_reference_source(args, flavour: str, wp=None, bin_lo=None, bin_hi=None):
+    flavour = check_flavour(flavour)
+    policy = sf_policy_for_name(args, flavour, wp, bin_lo, bin_hi)
     if policy == "float":
         return None
     if policy == "fix":
@@ -219,23 +337,21 @@ def sf_reference_source(args, flavour: str):
     raise ValueError(f"Unsupported SF policy '{policy}' for SF_{flavour}")
 
 
-def sf_parameter_update(args, flavour: str, cdi_value, truth_value) -> dict:
-    source = sf_reference_source(args, flavour)
+def sf_parameter_update(args, flavour: str, cdi_value, truth_value, wp=None, bin_lo=None, bin_hi=None) -> dict:
+    source = sf_reference_source(args, flavour, wp, bin_lo, bin_hi)
     if source is None:
         return {}
     if source == "one":
         nominal = 1.0
     elif source == "constant":
-        policies = getattr(args, "parameter_policies", {}) or {}
-        policy = policies.get(f"SF_{flavour}")
+        policy = sf_policy_for_name(args, flavour, wp, bin_lo, bin_hi)
         nominal = norm_constant_value(policy)
     elif source == "cdi":
         nominal = cdi_value()
     elif source == "truth":
         nominal = truth_value()
     elif source == "constrain":
-        policies = getattr(args, "parameter_policies", {}) or {}
-        policy = policies.get(f"SF_{flavour}")
+        policy = sf_policy_for_name(args, flavour, wp, bin_lo, bin_hi)
         return {"Tau": norm_constraint_tau(policy)}
     else:
         raise ValueError(f"Unsupported SF reference source '{source}'")
@@ -245,18 +361,9 @@ def sf_parameter_update(args, flavour: str, cdi_value, truth_value) -> dict:
 def build_poi_items(args):
     """Build the ordered POI item list shared by Job and Fit blocks."""
     wps = args.working_points["wp"]
-    policies = getattr(args, "parameter_policies", {}) or {}
-
     flavours = ("b", "l", "c")
     if getattr(args, "calibration_profile", "") == "zll":
         flavours = ("l")
-
-    flavours = tuple(
-        flav
-        for flav in flavours
-        if policies.get(f"SF_{flav}", "float") == "float"
-        or str(policies.get(f"SF_{flav}", "float")).startswith("constrain:")
-    )
 
     pt_items = []
     for key, value in args.jet_pt.items():
@@ -269,8 +376,10 @@ def build_poi_items(args):
     for wp_i in wps:
         for _, pt_low, pt_high in pt_items:
             for flav in flavours:
-                wp_param = pcbt_wp_for_sf_param(args, flav, wp_i)
-                poi_items.append(f"SF{flav}_pcbt{wp_param}_{pt_low}_{pt_high}")
+                policy = sf_policy_for_name(args, flav, wp_i, pt_low, pt_high)
+                if policy == "float" or policy.startswith("constrain:"):
+                    wp_param = pcbt_wp_for_sf_param(args, flav, wp_i)
+                    poi_items.append(f"SF{flav}_pcbt{wp_param}_{pt_low}_{pt_high}")
 
     return dedupe_preserve_order(poi_items)
 
@@ -303,6 +412,9 @@ def normfactor_block(
     include_constant_when_floating: bool = False,
 ) -> dict:
     validate_normfactor_samples(name, samples)
+    if not floating:
+        minimum = min(float(minimum), float(nominal))
+        maximum = max(float(maximum), float(nominal))
     block = {
         "NormFactor": name,
         "Nominal": 1.0 if floating else nominal,
@@ -325,6 +437,7 @@ def zll_normfactor_block(
     samples: str,
     nominal: float,
     floating: bool,
+    tau: Optional[float] = None,
     include_constant_when_floating: bool = False,
 ) -> dict:
     return normfactor_block(
@@ -332,6 +445,7 @@ def zll_normfactor_block(
         samples,
         floating=floating,
         nominal=nominal,
+        tau=tau,
         include_constant_when_floating=include_constant_when_floating,
     )
 
@@ -341,7 +455,9 @@ def build_zll_ptbin_norm_factors(args, total_yield_ratio):
     policies = getattr(args, "parameter_policies", {}) or {}
     for bin_lo, bin_hi in pt_pairs_from_args(args):
         for flavour in CANONICAL_FLAVOURS:
-            policy = policies.get(f"Norm_Zll_{flavour}", "off")
+            short_name = f"Norm_Zll_{flavour}"
+            full_name = zll_normfactor_name(flavour, bin_lo, bin_hi)
+            policy = normfactor_policy_for_name(args, "Norm_Zll", short_name, full_name)
             if policy == "off":
                 continue
             norm_val, floating = norm_nominal_from_policy(
@@ -351,12 +467,14 @@ def build_zll_ptbin_norm_factors(args, total_yield_ratio):
                     flavour, bin_lo, bin_hi
                 ),
             )
+            tau = norm_constraint_tau(policy) if str(policy).startswith("constrain:") else None
             norm_factors.append(
                 zll_normfactor_block(
-                    zll_normfactor_name(flavour, bin_lo, bin_hi),
+                    full_name,
                     samples_for_zll_normfactor(flavour, bin_lo, bin_hi),
                     norm_val,
                     floating,
+                    tau=tau,
                 )
             )
     return norm_factors
@@ -370,13 +488,52 @@ def build_w_probe_norm_factors(args):
         return []
 
     norm_factors = []
+    light_charm_combos = ("ll", "lc", "cl")
     for pt1, pt2 in w_probe_pt_combinations(args):
         pt_name = f"{pt_label(pt1[0], pt1[1])}_{pt_label(pt2[0], pt2[1])}"
+        if getattr(args, "merge_wprobe_light_charm_norms", False):
+            included_lcl = [
+                combo
+                for combo in light_charm_combos
+                if combo not in getattr(args, "exclude_w_probe_norms", [])
+                and (combo, pt_label(pt1[0], pt1[1]), pt_label(pt2[0], pt2[1]))
+                not in getattr(args, "exclude_w_probe_norm_bins", set())
+            ]
+            if included_lcl:
+                short_name = "Norm_W_lcl"
+                full_name = f"{short_name}_{pt_name}"
+                policy = normfactor_policy_for_name(args, "Norm_W", short_name, full_name)
+                if policy != "off":
+                    nominal, floating, tau = ttbar_norm_block_state(
+                        args, "Norm_W", short_name, full_name
+                    )
+                    samples = ", ".join(
+                        samples_for_w_probe_normfactor(combo, pt1, pt2, args)
+                        for combo in included_lcl
+                    )
+                    norm_factors.append(
+                        normfactor_block(
+                            full_name,
+                            samples,
+                            floating,
+                            nominal=nominal,
+                            tau=tau,
+                        )
+                    )
         for combo in W_PROBE_FLAVOUR_COMBOS:
+            if getattr(args, "merge_wprobe_light_charm_norms", False) and combo in light_charm_combos:
+                continue
             if combo in getattr(args, "exclude_w_probe_norms", []):
+                continue
+            if (combo, pt_label(pt1[0], pt1[1]), pt_label(pt2[0], pt2[1])) in getattr(
+                args, "exclude_w_probe_norm_bins", set()
+            ):
                 continue
             short_name = f"Norm_W_{combo}"
             full_name = f"{short_name}_{pt_name}"
+            policy = normfactor_policy_for_name(args, "Norm_W", short_name, full_name)
+            if policy == "off":
+                continue
             nominal, floating, tau = ttbar_norm_block_state(
                 args, "Norm_W", short_name, full_name
             )
@@ -400,12 +557,25 @@ def build_blep_norm_factors(args):
         return []
 
     norm_factors = []
+    mlb_flavours = tuple(getattr(args, "blep_mlb_flavours", []) or [])
+    use_mlb_split_norms = bool(mlb_flavours)
+    mlb_suffixes = []
+    if use_mlb_split_norms:
+        if not getattr(args, "enable_electron_mlb_splits", False):
+            raise ValueError(
+                "norm_factors.blep_mlb_flavours requires region_splits.electron_mlb"
+            )
+        mlb_mode = getattr(args, "electron_mlb_split_mode", "none")
+        mlb_suffixes = list(ELECTRON_MLB_SPLIT_SUFFIXES.get(mlb_mode, ()))
+        if not mlb_suffixes:
+            raise ValueError("bLep mLB NormFactors require electron_mlb = four_bin")
+
     for bin_lo, bin_hi in pt_pairs_from_args(args):
         pt_name = pt_label(bin_lo, bin_hi)
         for flavour in CANONICAL_FLAVOURS:
             short_name = f"Norm_bLep_{flavour}"
             full_name = f"{short_name}_{pt_name}"
-            policy = ttbar_norm_policy(args, "Norm_bLep", short_name)
+            policy = normfactor_policy_for_name(args, "Norm_bLep", short_name, full_name)
             nominal, floating, tau = ttbar_norm_block_state(
                 args, "Norm_bLep", short_name, full_name
             )
@@ -421,16 +591,37 @@ def build_blep_norm_factors(args):
                         flavour,
                         bin_lo,
                         bin_hi,
+                        include_fail=not getattr(args, "enable_electron_mlb_splits", False),
                         include_split=bool(
                             getattr(args, "enable_electron_mlb_splits", False)
                             or getattr(args, "enable_electron_mult3_splits", False)
-                        ),
+                        )
+                        and flavour not in mlb_flavours,
                     ),
                     floating,
                     nominal=nominal,
                     tau=tau,
                 )
             )
+            if flavour not in mlb_flavours:
+                continue
+            for mlb_suffix in mlb_suffixes:
+                split_full_name = blep_mlb_normfactor_name(
+                    flavour, bin_lo, bin_hi, mlb_suffix
+                )
+                split_nominal, split_floating, split_tau = ttbar_norm_block_state(
+                    args, "Norm_bLep", short_name, split_full_name
+                )
+                norm_factors.append(
+                    normfactor_block(
+                        split_full_name,
+                        samples_for_blep_mlb_normfactor(
+                            flavour, bin_lo, bin_hi, mlb_suffix
+                        ),
+                        split_floating,
+                        nominal=split_nominal,
+                    )
+                )
     return norm_factors
 
 

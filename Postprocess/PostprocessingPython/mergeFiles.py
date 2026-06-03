@@ -23,7 +23,7 @@ def ERROR(text):
     return bcolors.FAIL+text+bcolors.ENDC
 
 # Paths/config 
-OUTPUT_DIR = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_20_5_repro"  #also contains input files
+OUTPUT_DIR = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_2_6"  #also contains input files
 HOME_DIR   = "/home/leet" #chicago no longer wants condor jobs in /data
 JOBS_DIR   = os.path.join(HOME_DIR, "hadd_jobs") #directory containing the bash scripts and submit files
 LOGS_DIR   = os.path.join(JOBS_DIR, "logs")
@@ -43,7 +43,7 @@ SamplesDict = {
 
 specialRulesCombos = {
     'ttbar_nonallhad.root' : ['ttbar_nonallhad_2018.root','ttbar_nonallhad_2017.root','ttbar_nonallhad_2016.root',
-                                          'ttbar_singlelep_2022.root','ttbar_singlelep_2023.root','ttbar_singlelep_2024.root'
+                                          'ttbar_singlelep_2022.root','ttbar_singlelep_2023.root','ttbar_singlelep_2024.root',
                                           'ttbar_dilep_2022.root','ttbar_dilep_2023.root','ttbar_dilep_2024.root'],
     'ttbar_nonallhad_run2.root' : ['ttbar_nonallhad_2018.root','ttbar_nonallhad_2017.root','ttbar_nonallhad_2016.root'],
     'ttbar_nonallhad_run3.root' : ['ttbar_singlelep_2022.root','ttbar_singlelep_2023.root','ttbar_singlelep_2024.root','ttbar_dilep_2022.root','ttbar_dilep_2023.root','ttbar_dilep_2024.root'],
@@ -102,18 +102,6 @@ def createSampleCombosPerYear(year : str, combos : dict[str,list[str]]):
         comboPerYear[comboName[:-5]+'_'+year+'.root'] = comboListPerYear
     return comboPerYear
 
-
-# def haddCombo(comboName : str, comboList : list[str]): #if you want to run the script locally
-#     if len(comboList) == 0:
-#         print('ERROR: No files to hadd for ' + comboName)
-#         exit(1)
-#     if len(comboList) == 1:
-#         return
-    
-#     haddCommand = 'hadd -f -j 8 ' + comboName + ' ' + ' '.join(comboList)
-#     print(INFO(haddCommand))
-#     os.system(haddCommand)
-#     print('\n')
 
 # Condor helpers
 def write_job_script(path: str, out_name: str, inputs: list[str]):
@@ -189,4 +177,3 @@ def main():
 
 if __name__=='__main__':
     main()
-

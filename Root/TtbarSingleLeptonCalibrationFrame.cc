@@ -391,49 +391,49 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
   LOG(INFO) << "Adding variable: jet_topHad_SVMass_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "jet_topHad_SVMass_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         CommonVariables::svMassFromIndexStoredInColumn(),
                                          {jet_SVMass, "topHad_indexKLF_NOSYS"});
 
   LOG(INFO) << "Adding variable: jet_topLep_SVMass_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "jet_topLep_SVMass_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         CommonVariables::svMassFromIndexStoredInColumn(),
                                          {jet_SVMass, "topLep_indexKLF_NOSYS"});
                                          
   LOG(INFO) << "Adding variable: jet_W1_SVMass_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "jet_W1_SVMass_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         CommonVariables::svMassFromIndexStoredInColumn(),
                                          {jet_SVMass, "W1_indexKLF_NOSYS"});    
 
   LOG(INFO) << "Adding variable: jet_W2_SVMass_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "jet_W2_SVMass_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         CommonVariables::svMassFromIndexStoredInColumn(),
                                          {jet_SVMass, "W2_indexKLF_NOSYS"}); 
 
   LOG(INFO) << "Adding variable: jet_bHad_HyPER_SVMass_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "jet_bHad_HyPER_SVMass_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         CommonVariables::svMassFromIndexStoredInColumn(),
                                          {jet_SVMass, "bHad_indexHyPER_NOSYS"});
 
   LOG(INFO) << "Adding variable: jet_bLep_HyPER_SVMass_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "jet_bLep_HyPER_SVMass_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         CommonVariables::svMassFromIndexStoredInColumn(),
                                          {jet_SVMass, "bLep_indexHyPER_NOSYS"});
 
   LOG(INFO) << "Adding variable: jet_W1_HyPER_SVMass_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "jet_W1_HyPER_SVMass_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         CommonVariables::svMassFromIndexStoredInColumn(),
                                          {jet_SVMass, "W1_indexHyPER_NOSYS"});
 
   LOG(INFO) << "Adding variable: jet_W2_HyPER_SVMass_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "jet_W2_HyPER_SVMass_NOSYS",
-                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         CommonVariables::svMassFromIndexStoredInColumn(),
                                          {jet_SVMass, "W2_indexHyPER_NOSYS"});
 
   LOG(INFO) << "Adding variable: KLFitter_llh_NOSYS\n";
@@ -768,12 +768,63 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
                                          {"pass_ejets_NOSYS"}); 
   }
 
+
+  if (id.campaign() == "mc23e" || (id.isData() && id.campaign() == "2024")) {
+
+  LOG(INFO)
+    << "Campaign is mc23e or 2024 data. "
+    << "Defining Electron_pass_triggers_NOSYS = true because trigger branches are absent.\n";
+
+  mainNode = m_Calibrator->systematicDefine(
+    mainNode,
+    "Electron_pass_triggers_NOSYS",
+    []() -> bool { return true; },
+    {}
+  );
+
+  LOG(INFO)
+    << "Campaign is mc23e or 2024 data. "
+    << "Defining Muon_pass_triggers_NOSYS = true because trigger branches are absent.\n";
+
+  mainNode = m_Calibrator->systematicDefine(
+    mainNode,
+    "Muon_pass_triggers_NOSYS",
+    []() -> bool { return true; },
+    {}
+  );
+
+} else {
+
   LOG(INFO) << "Adding variable: Electron_pass_triggers_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                         "Electron_pass_triggers_NOSYS",
-                                         ElectronSelection::triggers,
-                                         {"trigPassed_HLT_e60_lhmedium_L1EM22VHI", "trigPassed_HLT_e140_lhloose_L1EM22VHI","trigPassed_HLT_e26_lhtight_ivarloose_L1EM22VHI",
-                                         "trigPassed_HLT_e26_lhtight_nod0_ivarloose","trigPassed_HLT_e140_lhloose_nod0","trigPassed_HLT_e60_lhmedium_nod0"});
+
+  mainNode = m_Calibrator->systematicDefine(
+    mainNode,
+    "Electron_pass_triggers_NOSYS",
+    ElectronSelection::triggers,
+    {
+      "trigPassed_HLT_e60_lhmedium_L1EM22VHI",
+      "trigPassed_HLT_e140_lhloose_L1EM22VHI",
+      "trigPassed_HLT_e26_lhtight_ivarloose_L1EM22VHI",
+      "trigPassed_HLT_e26_lhtight_nod0_ivarloose",
+      "trigPassed_HLT_e140_lhloose_nod0",
+      "trigPassed_HLT_e60_lhmedium_nod0"
+    }
+  );
+
+  LOG(INFO) << "Adding variable: Muon_pass_triggers_NOSYS\n";
+
+  mainNode = m_Calibrator->systematicDefine(
+    mainNode,
+    "Muon_pass_triggers_NOSYS",
+    MuonSelection::triggers,
+    {
+      "trigPassed_HLT_mu24_ivarmedium_L1MU14FCH",
+      "trigPassed_HLT_mu50_L1MU14FCH",
+      "trigPassed_HLT_mu50",
+      "trigPassed_HLT_mu26_ivarmedium"
+    }
+  );
+}
 
   LOG(INFO) << "Adding variable: Electron_pass_basic_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
@@ -895,12 +946,12 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
   ////////////////////////////////////////////////////////////// Define the muon selection cuts ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-  LOG(INFO) << "Adding variable: Muon_pass_triggers_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                         "Muon_pass_triggers_NOSYS",
-                                         MuonSelection::triggers,
-                                         {"trigPassed_HLT_mu24_ivarmedium_L1MU14FCH", "trigPassed_HLT_mu50_L1MU14FCH",
-                                         "trigPassed_HLT_mu50","trigPassed_HLT_mu26_ivarmedium"});
+  // LOG(INFO) << "Adding variable: Muon_pass_triggers_NOSYS\n";
+  // mainNode = m_Calibrator->systematicDefine(mainNode,
+  //                                        "Muon_pass_triggers_NOSYS",
+  //                                        MuonSelection::triggers,
+  //                                        {"trigPassed_HLT_mu24_ivarmedium_L1MU14FCH", "trigPassed_HLT_mu50_L1MU14FCH",
+  //                                        "trigPassed_HLT_mu50","trigPassed_HLT_mu26_ivarmedium"});
 
   LOG(INFO) << "Adding variable: Muon_pass_basic_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,

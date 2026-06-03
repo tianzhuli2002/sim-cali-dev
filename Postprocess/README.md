@@ -1,91 +1,110 @@
-## Postprocess
+# Postprocess
 
-This directory contains a set of scripts (C++ and Python) used to process the outputs from FastFrames. There is a master script (`runPostprocessing.py`) that allows to execute the different jobs in sequence or standalone.
+Postprocess turns FastFrames ROOT outputs into the merged, flavour-split, and
+pT-split ROOT files used by the Fit config-generation workflow.
 
-## Beforehand
+Use the wrapper scripts first:
 
-Please make sure to have the following structure for the directories containing the histograms:
+```bash
+python3 Postprocess/runPostprocessing.py --print-jobs
+python3 Postprocess/runPostprocessing.py --jobs 1
+python3 Postprocess/runPostprocessing.py --jobs 1,3-true,7
 
-```
-yourFavDirectory
-|-- all
-|-- splitByPt
-```
-
-### Project structure
-
-As mentioned above, we organised this project into three pieces:
-- `runPostprocessing.py` is the master script that controls the execution of jobs.
-- `PostprocessingCpp` is where all the jobs defined in C++ are located.
-- `PostprocessingPython` is where all the jobs defined in Python are located.
-
-### Project usage
-
-Running 
-
-```
-python3 runPostprocessing.py --help
+python3 Postprocess/runPostprocessingZll.py --print-jobs
+python3 Postprocess/runPostprocessingZll.py --jobs 3-true
 ```
 
-will give you the following description:
+The numeric `--jobs` interface is the stable compatibility workflow. Job
+parameters are passed after the job number with hyphens, for example
+`--jobs 3-true`.
 
+## Dry Runs
+
+Use `--dry-run` to print what would run without executing ROOT macros or Python
+jobs:
+
+```bash
+python3 Postprocess/runPostprocessing.py --jobs 3-true --dry-run
+python3 Postprocess/runPostprocessing.py --jobs 1,3-true,7 --dry-run
+python3 Postprocess/runPostprocessingZll.py --jobs 3-true --dry-run
 ```
-usage: runPostprocessing.py [-h] [--jobs JOBS | --print-jobs]
 
-options:
-  -h, --help    show this help message and exit
-  --jobs JOBS   A list of comma separated numbers representing the jobs to be run. If a jobs needs parameters pass them with a hyphen after the job
-                number. Like 1,2-true-abc,3-false .
-  --print-jobs  Input file
+Use `--compile-only` to compile the shared C++ ROOT helper without running the
+selected macro.
+
+## Named Tasks
+
+Named tasks are additive aliases. They do not replace the numeric `--jobs`
+workflow:
+
+```bash
+python3 Postprocess/runPostprocessing.py --task merge
+python3 Postprocess/runPostprocessing.py --task pt-split --write-new-files true --dry-run
+
+python3 Postprocess/runPostprocessingZll.py --task pt-split --write-new-files true --dry-run
+python3 Postprocess/runPostprocessingZll.py --task pt-eta-split --write-new-files true --pt-edges 20:40:60:140
 ```
 
-If you pass the `--print-jobs` flag the script will give you a list of available jobs:
+## ttbar SL Jobs
 
-```
-python3 runPostprocessing.py --print-jobs
+`runPostprocessing.py` currently exposes:
 
-The list of possible jobs to run are:
 1. Merge output files.
-2. Produce the flavour fractions histograms.
-3. Split output files in pT bins. Parameters: CreateNewFiles->True/False
-4. Produce the plots showing SV mass split by flavour for final selection.
-5. Make plots (using TRexFitter) with the settings defined under PostprocessingPython/Plotter.
-6. Check the outputs from condor jobs to see which samples are missing from the results directory. Parameters: Path to the .root results
+2. Produce flavour-fraction histograms.
+3. Split output files in pT bins. Parameter: `CreateNewFiles` true/false.
+4. Produce SV-mass per-flavour plots.
+5. Make TRExFitter plots from `PostprocessingPython/Plotter`.
+6. Check condor output files. Parameter: path to the ROOT results.
+7. Produce per-flavour plots for HyPER B regions.
+
+## Zll Jobs
+
+`runPostprocessingZll.py` currently exposes:
+
+1. Merge Zll output files.
+2. Produce Zll flavour-fraction histograms.
+3. Split Zll output files in pT bins. Optional pT edges use `:` or `;`.
+4. Produce Zll SV-mass per-flavour plots.
+5. Make TRExFitter plots from `PostprocessingPython/PlotterZll`.
+6. Check condor output files.
+7. Split Zll output files in pT x eta bins.
+8. Produce per-flavour Zll histograms.
+9. Run the newer Zll pT splitter.
+
+## Directory Layout
+
+Expected ROOT output layout:
+
+```text
+<input-base>/
+  all/
+  splitByPt/
 ```
 
-it will also warn you about which jobs need input parameters. To run certain jobs from the list just pass the jobs numbers separated by commas:
+`PostprocessingCpp/` owns the ROOT C++ helpers and macros.
+`PostprocessingPython/` owns merging, output checks, and plotting helpers.
+`PostprocessingPython/archive/` keeps old standalone helpers that are no longer
+called by the wrappers.
 
+## FastFrames Caveat
+
+The muon pTSplit workflow depends on updated FastFrames YAML booking the TH3
+inputs consumed by `Postprocessing.cpp::splitByTwoJetPt(...)`. After changing
+FastFrames region booking, regenerate FastFrames outputs and rerun the pT split
+postprocessing before using existing `splitByPt` ROOT files for TRExFitter.
+
+## Plotting Smoke
+
+The canonical ttbar data/MC plotting smoke is:
+
+```bash
+python3 Postprocess/PostprocessingPython/plotDataMCTtbarSL.py \
+  --input-dir /data/leet/FFTutorial/sim_cali_ntuples/all \
+  --channel electron \
+  --region Electron_basic_final_HyPER_B \
+  --variable mult3_score \
+  --outdir /home/leet/FF/myanalysis-fastframes/Postprocess/dataMC_var_plots
 ```
-python3 runPostprocessing.py --jobs 1,2
-```
 
-when parameters are need you should pass them separated by hyphens (`-`) to the job number, like:
-
-
-```
-python3 runPostprocessing.py --jobs 1,2,3-true,4-/your/fav/path
-```
-
-- `Postprocessing.cpp` : This script contains the tools to:
-    - Calculate the flavour fractions for a sample.
-    - Split the SV_mass histogramas by pT of the jets.
-    -- How to run: `root Postprocessing.cpp`.
-- `mergeFiles.py`: This script merges the outputs from different years into a single file per physics process.
-    -- How to run: modify the input parameters in the main function and do: `python mergeFiles.py`.
-
-### Brief job description
-
-1. Merge the output files into campaings/runs/physics process. For instance, this job combines data_2015, data_2016, data_2017 and data_2018 into data_run2.
-2. Produce a root file containing a histogram with the flavour fractions for each jet in the ttbar topology.
-3. After file merging, go to the samples that are used in the fit and split the SV mass histograms by pT ranges.
-4. Produce plots of the fitting observables (SV mass and average SV mass) split by jet flavour.
-5. Make plots for the regions and variables defined under PostprocessingPython/Plotter.
-6. Check the outputs in the results directory and compare this list with the samples defined in the FastFrames configuration. Returns a list of the .root samples missing.
-
-
---- 
-### NOTE
-
-All the jobs can be internally changed in their corresponding scripts, but be careful when doing this. You can expose more parameters to the jobs as well by modifying both the individual job scripts and the master executing script.
-
----
+`plotDataMCTtbarSL.py` resolves FastFrames region-suffixed histograms and falls
+back from `probe_HyPER_score` to `hyper_TtbarLJets_mult3_Score` when needed.

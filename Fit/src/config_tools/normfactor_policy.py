@@ -13,21 +13,10 @@ def dedupe_preserve_order(items):
 
 
 def charm_constraint_tau(args, flavour: str, policy: str, existing_tau):
-    """Return the b-enhanced charm constraint tau for floating Norm_bLep_c.
-
-    The dedicated `[constraints] constrain_benhanced_charm_norms` setting is a
-    targeted modifier for the floating charm bLep normalization.  It should not
-    resurrect disabled/fixed NormFactors or change b/light bLep norms.
-    """
+    """Return the b-enhanced charm constraint tau from canonical policy syntax."""
     if existing_tau is not None:
         return existing_tau
-    if flavour != "c":
-        return None
-    if not getattr(args, "constrain_benhanced_charm_norms", False):
-        return None
-    if str(policy).strip().lower() != "float":
-        return None
-    return float(getattr(args, "benhanced_charm_norm_tau", 0.05))
+    return None
 
 
 def safe_sparse_ratio(num: float, den: float, context: str) -> float:
@@ -125,13 +114,28 @@ def ttbar_norm_truth_value(args, norm_name: str) -> float:
         flavour, lo, hi = match.group(1), int(match.group(2)), int(match.group(3))
         hist_paths = blep_norm_truth_hist_paths(args, flavour, lo, hi)
     elif norm_name.startswith("Norm_W_"):
-        match = re.fullmatch(r"Norm_W_([bcl]{2})_(\d+)_(\d+)_(\d+)_(\d+)", norm_name)
+        match = re.fullmatch(r"Norm_W_([bcl]{2}|lcl)_(\d+)_(\d+)_(\d+)_(\d+)", norm_name)
         if not match:
             raise ValueError(f"Unsupported Norm_W name '{norm_name}'")
         combo = match.group(1)
         pt1 = (int(match.group(2)), int(match.group(3)))
         pt2 = (int(match.group(4)), int(match.group(5)))
-        hist_paths = w_norm_truth_hist_paths(args, combo, pt1, pt2)
+        if combo == "lcl":
+            pt1_label = f"{pt1[0]}_{pt1[1]}"
+            pt2_label = f"{pt2[0]}_{pt2[1]}"
+            combos = [
+                item
+                for item in ("ll", "lc", "cl")
+                if item not in getattr(args, "exclude_w_probe_norms", [])
+                and (item, pt1_label, pt2_label) not in getattr(args, "exclude_w_probe_norm_bins", set())
+            ]
+            hist_paths = [
+                path
+                for item in combos
+                for path in w_norm_truth_hist_paths(args, item, pt1, pt2)
+            ]
+        else:
+            hist_paths = w_norm_truth_hist_paths(args, combo, pt1, pt2)
     else:
         raise ValueError(f"Unsupported ttbar NormFactor name '{norm_name}'")
 

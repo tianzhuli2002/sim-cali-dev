@@ -18,6 +18,9 @@ W_PROBE_SAMPLE_VARIANTS = {
     # generated CL-enhanced samples use the canonical two-letter combination.
     combo: (combo,) for combo in W_PROBE_FLAVOUR_COMBOS
 }
+ELECTRON_MLB_SPLIT_SUFFIXES = {
+    "four_bin": ("mLB_0_60", "mLB_60_100", "mLB_100_150", "mLB_150_inf"),
+}
 
 
 def dedupe_preserve_order(items):
@@ -75,17 +78,31 @@ def zll_normfactor_name(flavour: str, bin_lo: Optional[int] = None, bin_hi: Opti
 
 
 def samples_for_blep_normfactor(
-    flavour: str, bin_lo: int, bin_hi: int, include_split: bool = False
+    flavour: str,
+    bin_lo: int,
+    bin_hi: int,
+    include_split: bool = False,
+    include_fail: bool = True,
 ) -> str:
     """Samples for ttbar SL electron b-leptonic-probe normalization factors."""
     flav_name = config_flavour_name(flavour)
-    samples = [
-        f"{flav_name}_jets_pass_pcbt*_{bin_lo}_{bin_hi}",
-        f"{flav_name}_jets_fail_{bin_lo}_{bin_hi}",
-    ]
+    samples = [f"{flav_name}_jets_pass_pcbt*_{bin_lo}_{bin_hi}"]
+    if include_fail:
+        samples.append(f"{flav_name}_jets_fail_{bin_lo}_{bin_hi}")
     if include_split:
         samples.append(f"{flav_name}_jets_fail_split_*_{bin_lo}_{bin_hi}")
     return ", ".join(samples)
+
+
+def samples_for_blep_mlb_normfactor(flavour: str, bin_lo: int, bin_hi: int, mlb_suffix: str) -> str:
+    """Sample owned by an electron mLB-split b-leptonic-probe NormFactor."""
+    flav_name = config_flavour_name(flavour)
+    return f"{flav_name}_jets_fail_split_{mlb_suffix}_{bin_lo}_{bin_hi}"
+
+
+def blep_mlb_normfactor_name(flavour: str, bin_lo: int, bin_hi: int, mlb_suffix: str) -> str:
+    """Name for an electron mLB-split bLep NormFactor."""
+    return f"Norm_bLep_{check_flavour(flavour)}_{pt_label(bin_lo, bin_hi)}_{mlb_suffix}"
 
 
 def samples_for_w_probe_normfactor(combo: str, pt1: tuple, pt2: tuple, args=None) -> str:

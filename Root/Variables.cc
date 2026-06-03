@@ -252,9 +252,9 @@ float invariantMassLeptonProbeFromIndex(const FourVectorContainer& jetContainer,
 }
 
 float sVMass(const std::vector<float>& SVMassVec, std::size_t indexJet){
-    if (SVMassVec.size() <= indexJet) return -1000.0;
+    if (SVMassVec.size() <= indexJet) return -1000.0f;
     if (SVMassVec[indexJet] > 0.0) return SVMassVec[indexJet];
-    return -1.0;
+    return -1000.0f;
 }
 
 ROOT::VecOps::RVec<float> sortedPassedChargeVector25(

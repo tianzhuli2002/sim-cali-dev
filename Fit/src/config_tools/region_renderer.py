@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import itertools
 
+from config_tools import region_splits
+
 
 @dataclass(frozen=True)
 class RegionRenderHelpers:
@@ -77,6 +79,8 @@ def b_enhanced_region_filler(args, pTbin, reg_dic, wps, helpers: RegionRenderHel
     filled_reg["DataType"] = helpers.fill_line(filled_reg["DataType"], args)
 
     if "FAIL" in filled_reg["Region"]:
+        if _replace_electron_fail_with_mlb_regions(args, filled_reg["Region"]):
+            return []
         filled_reg["Region"] = helpers.fill_line_pcbt(filled_reg["Region"], args)
         filled_reg["Label"] = helpers.fill_line_pcbt(filled_reg["Label"], args)
         return filled_reg
@@ -124,6 +128,8 @@ def cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps, helpers: Regio
     for wp1, wp2 in itertools.product(all_bins, repeat=2):
         wp1 = str(wp1)
         wp2 = str(wp2)
+        if _replace_muon_parent_with_gn2_regions(args, wp1, wp2):
+            continue
         filled_reg_pcbt = filled_reg.copy()
         filled_reg_pcbt["Region"] = helpers.fill_line_pcbt(
             filled_reg_pcbt["Region"], args, wp1=wp1, wp2=wp2
@@ -182,6 +188,22 @@ def split_region_blocks(args, helpers: RegionRenderHelpers):
             )
 
     return regions
+
+
+def _replace_electron_fail_with_mlb_regions(args, region_name: str) -> bool:
+    if not getattr(args, "enable_electron_mlb_splits", False):
+        return False
+    return bool(region_name.startswith("B_ENHANCED_FAIL"))
+
+
+def _replace_muon_parent_with_gn2_regions(args, wp1: str, wp2: str) -> bool:
+    if not getattr(args, "enable_muon_65wp_gn2_splits", False):
+        return False
+    return region_splits.is_active_muon_65wp_split_pair(
+        wp1,
+        wp2,
+        getattr(args, "muon_65wp_split_wps", []) or [],
+    )
 
 
 def cl_enhanced_sv_mass_binning(wp1: str, wp2: str) -> str:

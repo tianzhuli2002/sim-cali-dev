@@ -247,6 +247,7 @@ def get_mc_pass_fail_yields_pt_sim_allmc(flavour, args, wp, bin_lo, bin_hi, reco
                 fail_events += fail_hist.Integral(lo_idx, hi_idx)
         else:
             try:
+                #print("Trying pTSplits histogram layout for Zll sample,mc_file:", sample_name)
                 pass_hist, fail_hist = _get_pass_fail_histos_ptsplits_zll(
                     mc_file, wp, flavour, int(bin_lo), int(bin_hi)
                 )

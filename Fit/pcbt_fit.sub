@@ -4,7 +4,7 @@ Universe = vanilla
 
 Executable = pcbt_fit.sh
 
-CONFIG = /home/leet/FF/myanalysis-fastframes/Fit/trex-output-sim-ttbar_sl/configs_pcbt/config_PCBT_HyPER_ttbar_sl_alt.config
+CONFIG = /home/leet/FF/myanalysis-fastframes/Fit/trex-output-sim-ttbar_sl/configs_pcbt/config_PCBT_HyPER_ttbar_sl_alt_100mlb.config
 Arguments = $(CONFIG)
 
 Output = logs/pcbt_fit_$(Cluster).$(ProcId).out
@@ -14,8 +14,8 @@ Log    = logs/pcbt_fit_$(Cluster).log
 stream_error  = True
 stream_output = True
 
-request_memory = 32GB
+request_memory = 8GB
 request_disk   = 1GB
-request_cpus   = 8
+request_cpus   = 4
 
 Queue 1

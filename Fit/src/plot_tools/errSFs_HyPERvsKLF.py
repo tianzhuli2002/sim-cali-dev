@@ -45,9 +45,7 @@ def extract_SF(filename, args, flavour, i, j, jet_pt_bins, wp=""):
     """read fit result file and return
     SF for a given pt range, with uncertainty"""
     file = open(filename, "r")
-    base_name = f"SF{flavour}"
-    if args.doPCBT is True:
-        base_name = f"SF{flavour}_pcbt{wp}"
+    base_name = f"SF{flavour}_pcbt{wp}"
     for line in file:
         if f"{base_name}_{jet_pt_bins[i]}_{jet_pt_bins[j]}" in line:
             values = line.split()
@@ -203,14 +201,10 @@ def get_plot_values(WP, flav, version_suff, args, jet_pt_bins):
     Pts = []
     errPts = []
     for i in range(len(jet_pt_bins) - 1):
-        if args.doPCBT is True:
-            filename_HyPER = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_HyPER{version_suff}/Fits/SIM_CAL_GN2v01_PCBT_HyPER{version_suff}.txt"
-            result_HyPER = extract_SF(filename_HyPER, args, flav, i, i + 1, jet_pt_bins, str(WP))
-            filename_KLF = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_KLF{version_suff}/Fits/SIM_CAL_GN2v01_PCBT_KLF{version_suff}.txt"
-            result_KLF = extract_SF(filename_KLF, args, flav, i, i + 1, jet_pt_bins, str(WP))
-        else:
-            filename = f"{args.fit_dir}/SIM_CAL_GN2v01{WP}{version_suff}/Fits/SIM_CAL_GN2v01{WP}{version_suff}.txt"
-            result = extract_SF(filename, args, flav, i, i + 1, jet_pt_bins)
+        filename_HyPER = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_HyPER{version_suff}/Fits/SIM_CAL_GN2v01_PCBT_HyPER{version_suff}.txt"
+        result_HyPER = extract_SF(filename_HyPER, args, flav, i, i + 1, jet_pt_bins, str(WP))
+        filename_KLF = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_KLF{version_suff}/Fits/SIM_CAL_GN2v01_PCBT_KLF{version_suff}.txt"
+        result_KLF = extract_SF(filename_KLF, args, flav, i, i + 1, jet_pt_bins, str(WP))
         if result_HyPER is not None and result_KLF is not None:
             mean_HyPER, error_HyPER = result_HyPER
             mean_KLF, error_KLF = result_KLF

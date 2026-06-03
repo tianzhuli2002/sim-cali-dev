@@ -31,7 +31,7 @@ def main():
     dict_template = load_template(args.config_file, args)
 
     info("Running PCBT WP configuration")
-    build_config_PCBT(dict_template, args)
+    build_config(dict_template, args)
 
 
 def load_template(config_file, args):
@@ -42,7 +42,7 @@ def load_template(config_file, args):
     return dict_template
 
 
-def build_config_PCBT(dict_template, args):
+def build_config(dict_template, args):
     """read the input configuration file template
     modifies the parameters and creates a trexfitter config
     for the pseudocontinuous WPs"""

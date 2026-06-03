@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <algorithm>
+#include <type_traits>
 #include "Math/Vector4D.h"
 #include "ROOT/RDataFrame.hxx"
 #include "SelectionCuts.h"
@@ -89,6 +90,9 @@ namespace CommonVariables {
         variableFromIndexStoredInColumn(const T referenceValue, const T scale) : m_referenceValue(referenceValue), m_scale(scale) {}
         // Overload operator ()
         T operator()(const std::vector<T>& vec, const V indexFromColumn){
+            if constexpr (std::is_signed_v<V>) {
+                if (indexFromColumn < 0) return m_referenceValue;
+            }
             if (vec.size() <= static_cast<std::size_t>(indexFromColumn)) return m_referenceValue;
             return vec[indexFromColumn]/m_scale;
         }
@@ -147,6 +151,14 @@ namespace CommonVariables {
     };
     
     float sVMass(const std::vector<float>& SVMassVec, std::size_t indexJet);
+
+    class svMassFromIndexStoredInColumn {
+        public:
+        float operator()(const std::vector<float>& svMassVec, const int indexFromColumn) {
+            if (indexFromColumn < 0) return -1000.0f;
+            return sVMass(svMassVec, static_cast<std::size_t>(indexFromColumn));
+        }
+    };
 
     /**
      * @brief Template functor class to get the value of the SV mass at the index defined at compile time in the pT ordered vector of indices.
@@ -312,7 +324,7 @@ namespace CommonVariables {
                                             const char& isElectronEvent,
                                             const int probeIndex);
 
-    ROOT::VecOps::RVec<float> sortedPassedChargeVector18(
+    ROOT::VecOps::RVec<float> sortedPassedChargeVector25(
         const ROOT::VecOps::RVec<float>& chargeV,
         const ROOT::VecOps::RVec<float>& ptV,
         const ROOT::VecOps::RVec<char>& selection);

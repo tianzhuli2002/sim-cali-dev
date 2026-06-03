@@ -1,9 +1,15 @@
 import argparse
 import ast
 import configparser
+import re
 
 from .fit_model import has_ttbar_sl_samples, has_zll_samples, resolve_fit_model
-from .parameter_policy import W_PROBE_FLAVOUR_COMBOS, W_PROBE_OVERRIDE_GROUPS
+from .parameter_policy import (
+    W_PROBE_FLAVOUR_COMBOS,
+    W_PROBE_OVERRIDE_GROUPS,
+    parse_parameter_policy,
+)
+from .histonames import CANONICAL_FLAVOURS
 from .region_splits import normalize_muon_65wp_split_wps
 
 
@@ -13,33 +19,21 @@ CANONICAL_SECTIONS = {
     "samples",
     "parameters",
     "constraints",
+    "norm_factors",
     "cdi",
     "working_points",
     "jet_pt",
     "plotting",
     "region_splits",
-    "wprobe",
 }
 
 CANONICAL_ONLY_ERROR = "Only canonical settings are supported."
-_WARNED_DEPRECATED_CDI_OPTIONS = set()
-
 FIT_TARGETS = {"data", "alt_mc", "asimov"}
 CALIBRATION_PROFILES = {"combined", "ttbar_sl", "zll"}
 ALT_MC_SOURCES = {"none", "auto", "herwig", "madgraph"}
 ELECTRON_SPLIT_MODES = {"none", "low_high", "four_bin"}
 MUON_GN2_SPLIT_BASES = {"none", "w1w2", "minmaxmean", "all"}
 MUON_GN2_SPLIT_MODES = {"low_high"}
-PARAMETER_POLICIES = {
-    "float",
-    "fix",
-    "fix_to_cdi",
-    "fix_to_truth",
-    "constrain",
-    "off",
-}
-
-
 def _csv_tokens(value):
     if not isinstance(value, str):
         return []
@@ -144,7 +138,12 @@ def _csv(value):
 
 
 def _parse_excluded_w_probe_norms(config):
-    raw = _config_get(config, "wprobe", "exclude_norm_combos", fallback="")
+    if config.has_section("wprobe"):
+        raise ValueError(
+            "Only canonical settings are supported. Use "
+            "[constraints] exclude_wprobe_norm_combos instead of [wprobe]."
+        )
+    raw = _config_get(config, "constraints", "exclude_wprobe_norm_combos", fallback="")
     combos = []
     seen = set()
     valid = set(W_PROBE_FLAVOUR_COMBOS)
@@ -152,7 +151,7 @@ def _parse_excluded_w_probe_norms(config):
         combo = combo.lower()
         if combo not in valid:
             raise ValueError(
-                "wprobe.exclude_norm_combos must contain only "
+                "constraints.exclude_wprobe_norm_combos must contain only "
                 f"{list(W_PROBE_FLAVOUR_COMBOS)}; got {combo!r}"
             )
         if combo in seen:
@@ -162,6 +161,116 @@ def _parse_excluded_w_probe_norms(config):
     if len(combos) == len(W_PROBE_FLAVOUR_COMBOS):
         raise ValueError("Cannot exclude all W-probe NormFactor combinations")
     return combos
+
+
+def _pt_labels_from_config(config):
+    labels = set()
+    if not config.has_section("jet_pt"):
+        return labels
+    for _key, value in config.items("jet_pt"):
+        parsed = ast.literal_eval(value)
+        if parsed and isinstance(parsed[0], list):
+            pairs = parsed
+        else:
+            pairs = [parsed]
+        for pair in pairs:
+            if len(pair) >= 2:
+                labels.add(f"{int(pair[0])}_{int(pair[1])}")
+    return labels
+
+
+def _parse_excluded_w_probe_norm_bins(config):
+    raw = _config_get(config, "constraints", "exclude_wprobe_norm_bins", fallback="")
+    excluded = []
+    seen = set()
+    valid_combos = set(W_PROBE_FLAVOUR_COMBOS)
+    valid_pt = _pt_labels_from_config(config)
+    for token in _csv_tokens(raw):
+        parts = [part.strip().lower() for part in token.split(":")]
+        if len(parts) != 3:
+            raise ValueError(
+                "constraints.exclude_wprobe_norm_bins entries must use "
+                "combo:ptW1:ptW2, for example ll:140_400:140_400"
+            )
+        combo, pt1, pt2 = parts
+        if combo not in valid_combos:
+            raise ValueError(
+                "constraints.exclude_wprobe_norm_bins has invalid combo "
+                f"{combo!r}; expected one of {list(W_PROBE_FLAVOUR_COMBOS)}"
+            )
+        if pt1 not in valid_pt or pt2 not in valid_pt:
+            raise ValueError(
+                "constraints.exclude_wprobe_norm_bins has invalid pT label "
+                f"{pt1!r}:{pt2!r}; expected labels from [jet_pt]: {sorted(valid_pt)}"
+            )
+        item = (combo, pt1, pt2)
+        if item in seen:
+            continue
+        seen.add(item)
+        excluded.append(item)
+    return tuple(excluded)
+
+
+def _parse_electron_split_mode(config, option):
+    old_enable = f"enable_{option}_splits"
+    old_mode = f"{option}_split_mode"
+    if config.has_option("region_splits", old_enable) or config.has_option("region_splits", old_mode):
+        raise ValueError(
+            "Only canonical region_splits syntax is supported. Use "
+            f"region_splits.{option} = off|low_high|four_bin|true."
+        )
+    raw = _config_get(config, "region_splits", option, fallback="off")
+    value = str(raw).strip().lower()
+    if value == "true":
+        value = "four_bin"
+    if value == "false":
+        value = "off"
+    if value == "off":
+        return False, "none"
+    if value not in {"low_high", "four_bin"}:
+        raise ValueError(f"Unsupported region_splits.{option}: {raw!r}")
+    return True, value
+
+
+def _parse_muon_65wp_gn2_split(config):
+    old_options = ("enable_muon_65wp_gn2_splits", "muon_65wp_split_wps")
+    if any(config.has_option("region_splits", option) for option in old_options):
+        raise ValueError(
+            "Only canonical region_splits syntax is supported. Use "
+            "region_splits.muon_65wp_gn2 = off|all|PCBT65_PCBT100[,PCBT65_PCBT85]."
+        )
+    raw = _config_get(config, "region_splits", "muon_65wp_gn2", fallback="off")
+    value = str(raw).strip().lower()
+    if value in {"off", "false", "none", ""}:
+        return False, []
+    if value == "true":
+        value = "all"
+    return True, normalize_muon_65wp_split_wps(value)
+
+
+def _parse_blep_mlb_flavours(config):
+    if config.has_option("constraints", "blep_norm_mlb_splits"):
+        raise ValueError(
+            "constraints.blep_norm_mlb_splits is removed; use "
+            "[norm_factors] blep_mlb_flavours = l"
+        )
+    raw = _config_get(config, "norm_factors", "blep_mlb_flavours", fallback="").strip()
+    if not raw or raw.lower() in {"off", "false", "none"}:
+        return []
+    flavours = []
+    seen = set()
+    for token in _csv_tokens(raw):
+        flavour = token.lower()
+        if flavour not in CANONICAL_FLAVOURS:
+            raise ValueError(
+                "norm_factors.blep_mlb_flavours must contain only b,c,l; "
+                f"got {token!r}"
+            )
+        if flavour in seen:
+            continue
+        seen.add(flavour)
+        flavours.append(flavour)
+    return flavours
 
 
 def _config_get(config, section, option, fallback=None):
@@ -176,35 +285,14 @@ def _config_getboolean(config, section, option, fallback=False):
     return config.getboolean(section, option, fallback=fallback)
 
 
-def _warn_deprecated_cdi_option(option, replacement):
-    key = option.lower()
-    if key in _WARNED_DEPRECATED_CDI_OPTIONS:
-        return
-    _WARNED_DEPRECATED_CDI_OPTIONS.add(key)
-    print(
-        f"WARNING: [cdi] {option} is deprecated; {replacement}. "
-        "Canonical [cdi] only describes CDI/reference file locations."
-    )
-
-
 def _plot_comparison_from_config(config, target, alt_mc_source):
-    old_compare = None
     if config.has_option("cdi", "compare"):
-        old_compare = config.getboolean("cdi", "compare")
-        _warn_deprecated_cdi_option(
-            "compare",
-            "use [plotting] comparison = cdi|truth|none|auto",
-        )
+        raise ValueError("Only canonical settings are supported. Use [plotting] comparison.")
     if config.has_option("cdi", "local"):
-        _warn_deprecated_cdi_option(
-            "local",
-            "use explicit [cdi] base_dir/b_jets/c_jets/l_jets paths",
-        )
+        raise ValueError("Only canonical settings are supported. Use explicit [cdi] file paths.")
 
     if config.has_option("plotting", "comparison"):
         requested = config.get("plotting", "comparison").strip().lower()
-    elif old_compare is not None:
-        requested = "cdi" if old_compare else "none"
     else:
         requested = "auto"
 
@@ -241,91 +329,90 @@ def _choice(config, section, option, allowed, fallback):
 
 
 def _policy(config, name, fallback="float"):
-    value = config.get("parameters", name, fallback=fallback).strip().lower()
-    if value.startswith("fix_to_constant:"):
-        return value
-    if value.startswith("constrain:"):
-        _positive_float_policy_value(name, value, "constrain")
-        return value
-    if value == "fix_to_constant":
-        raise ValueError(
-            f"parameters.{name}=fix_to_constant requires an explicit value, "
-            "for example fix_to_constant:1.0"
-        )
-    if value not in PARAMETER_POLICIES:
-        raise ValueError(
-            f"parameters.{name} must be one of {sorted(PARAMETER_POLICIES)} "
-            "or fix_to_constant:<value> or constrain:<tau>"
-        )
-    return value
-
-
-def _positive_float_policy_value(name, value, prefix):
-    raw = value.split(":", 1)[1].strip()
-    try:
-        parsed = float(raw)
-    except ValueError as exc:
-        raise ValueError(
-            f"parameters.{name}={value} has invalid {prefix} value; "
-            f"use {prefix}:<number>, for example {prefix}:20"
-        ) from exc
-    if parsed <= 0:
-        raise ValueError(f"parameters.{name}={value} requires {prefix} value > 0")
-    return parsed
+    value = config.get("parameters", name, fallback=fallback)
+    return parse_parameter_policy(
+        name,
+        value,
+        allow_off=name.startswith("Norm_"),
+    )
 
 
 def _override_policy(config, name, value):
-    value = value.strip().lower()
-
-    if value.startswith("fix_to_constant:"):
-        raw = value.split(":", 1)[1].strip()
-        try:
-            float(raw)
-        except ValueError as exc:
-            raise ValueError(
-                f"parameters.{name}={value} has invalid constant value; "
-                "use fix_to_constant:<number>, for example fix_to_constant:1.0"
-            ) from exc
-        return value
-    if value.startswith("constrain:"):
-        _positive_float_policy_value(name, value, "constrain")
-        return value
-
-    if value == "fix_to_constant":
-        raise ValueError(
-            f"parameters.{name}=fix_to_constant requires an explicit value, "
-            "for example fix_to_constant:1.0"
-        )
-
-    if value in {"float", "fix", "fix_to_truth", "off"}:
-        return value
-
-    raise ValueError(
-        f"parameters.{name} must be float, fix, fix_to_truth, off, "
-        "fix_to_constant:<number>, or constrain:<tau>"
+    return parse_parameter_policy(
+        name,
+        value,
+        allow_off=True,
     )
 
-def _expand_parameter_override(raw_name, raw_value, config, overrides, source):
-    """Add one native ttbar SL category override to overrides."""
+def _canonical_norm_override_name(raw_name):
+    name = raw_name.strip()
     valid_blep = {f"Norm_bLep_{flavour}" for flavour in ("b", "c", "l")}
     valid_w = {f"Norm_W_{combo}" for combo in W_PROBE_FLAVOUR_COMBOS}
     valid_groups = set(W_PROBE_OVERRIDE_GROUPS)
 
-    name = raw_name.strip()
     for canonical in valid_blep | valid_w | valid_groups:
         if canonical.lower() == name.lower():
-            name = canonical
-            break
+            return canonical, "group"
+
+    for pattern, prefix in (
+        (r"norm_blep_([bcl])_(\d+)_(\d+)$", "Norm_bLep"),
+        (r"norm_zll_([bcl])_(\d+)_(\d+)$", "Norm_Zll"),
+        (r"norm_w_([bcl]{2})_(\d+)_(\d+)_(\d+)_(\d+)$", "Norm_W"),
+    ):
+        match = re.fullmatch(pattern, name.lower())
+        if not match:
+            continue
+        if prefix == "Norm_W":
+            combo = match.group(1)
+            if combo not in W_PROBE_FLAVOUR_COMBOS:
+                break
+            return (
+                f"{prefix}_{combo}_{int(match.group(2))}_{int(match.group(3))}_"
+                f"{int(match.group(4))}_{int(match.group(5))}",
+                "exact",
+            )
+        return (
+            f"{prefix}_{match.group(1)}_{int(match.group(2))}_{int(match.group(3))}",
+            "exact",
+        )
+    return name, None
+
+
+def _canonical_sf_override_name(raw_name):
+    name = raw_name.strip()
+    lowered = name.lower()
+    for pattern in (
+        r"sf_([bcl])_pcbt(\d+)(?:_(\d+)_(\d+))?$",
+        r"sf([bcl])_pcbt(\d+)(?:_(\d+)_(\d+))?$",
+    ):
+        match = re.fullmatch(pattern, lowered)
+        if not match:
+            continue
+        flavour, wp = match.group(1), int(match.group(2))
+        if match.group(3) is None:
+            return f"SF{flavour}_pcbt{wp}", "wp"
+        return (
+            f"SF{flavour}_pcbt{wp}_{int(match.group(3))}_{int(match.group(4))}",
+            "exact",
+        )
+    return name, None
+
+
+def _expand_parameter_override(raw_name, raw_value, config, overrides, source):
+    """Add one native ttbar SL category override to overrides."""
+    name, override_kind = _canonical_norm_override_name(raw_name)
     policy = _override_policy(config, name, raw_value)
 
     if name in W_PROBE_OVERRIDE_GROUPS:
         expanded_names = [f"Norm_W_{combo}" for combo in W_PROBE_OVERRIDE_GROUPS[name]]
-    elif name in valid_blep or name in valid_w:
+    elif override_kind in {"group", "exact"}:
         expanded_names = [name]
     else:
         raise ValueError(
-            f"Unsupported ttbar normalization parameter '{raw_name}'. Use "
-            "Norm_bLep_b/c/l, Norm_W_b/c/l, or concrete Norm_W_<ij> names."
+            f"Unsupported normalization parameter '{raw_name}'. Use "
+            "Norm_bLep_b/c/l, Norm_bLep_<flavour>_<pt>, "
+            "Norm_Zll_<flavour>_<pt>, Norm_W_b/c/l, concrete Norm_W_<ij>, "
+            "or exact Norm_W_<ij>_<ptW1>_<ptW2> names."
         )
 
     for expanded_name in expanded_names:
@@ -355,12 +442,43 @@ def _parse_parameter_overrides(config):
     return overrides
 
 
+def _parse_sf_parameter_overrides(config, *, merge_sfl_tail_bins):
+    overrides = {}
+    if not config.has_section("parameters"):
+        return overrides
+
+    for raw_name, raw_value in config.items("parameters"):
+        if raw_name.upper() in {"SF_B", "SF_C", "SF_L"}:
+            continue
+        name, override_kind = _canonical_sf_override_name(raw_name)
+        if override_kind is None:
+            if str(raw_name).lower().startswith("sf"):
+                raise ValueError(
+                    f"Invalid SF override name '{raw_name}'. Use SF_b/c/l, "
+                    "SF_<flavour>_pcbt<wp>, or "
+                    "SF_<flavour>_pcbt<wp>_<pt_low>_<pt_high>."
+                )
+            continue
+        if merge_sfl_tail_bins and re.fullmatch(r"SFl_pcbt65(?:_\d+_\d+)?", name):
+            raise ValueError(
+                f"Invalid SF override '{raw_name}' with "
+                "constraints.merge_sfl_tail_bins=true: the emitted SFl tail "
+                "parameter is merged onto SFl_pcbt70, so a per-65 override is ambiguous."
+            )
+        policy = parse_parameter_policy(name, raw_value, allow_off=False)
+        previous = overrides.get(name)
+        if previous is not None and previous != policy:
+            raise ValueError(
+                f"Conflicting SF parameter override for {name}: "
+                f"{previous} vs {policy} from [parameters]."
+            )
+        overrides[name] = policy
+    return overrides
+
+
 def _is_native_ttbar_override_name(name):
-    raw = name.strip().lower()
-    valid_blep = {f"norm_blep_{flavour}" for flavour in ("b", "c", "l")}
-    valid_w = {f"norm_w_{combo}" for combo in W_PROBE_FLAVOUR_COMBOS}
-    valid_groups = {key.lower() for key in W_PROBE_OVERRIDE_GROUPS}
-    return raw in valid_blep or raw in valid_w or raw in valid_groups
+    _canonical, override_kind = _canonical_norm_override_name(name)
+    return override_kind is not None
 
 
 def _bool_from_run_period(value):
@@ -373,16 +491,7 @@ def _bool_from_run_period(value):
 
 
 def _validate_norm_policy(name, policy):
-    if policy in {"float", "off", "fix", "fix_to_truth"}:
-        return
-    if str(policy).startswith("fix_to_constant:"):
-        return
-    if name == "Norm_bLep" and str(policy).startswith("constrain:"):
-        return
-    raise ValueError(
-        f"parameters.{name}={policy} is not supported for NormFactor families; "
-        "use float, fix, fix_to_truth, off, or constrain:<tau>."
-    )
+    parse_parameter_policy(name, policy, allow_off=True)
 
 
 def _args_from_canonical_config(args, config, settings_file):
@@ -475,11 +584,6 @@ def _args_from_canonical_config(args, config, settings_file):
             )
     parameter_policies = {name: _policy(config, name) for name in sf_names}
     parameter_policies.update({name: _policy(config, name, fallback="off") for name in family_norm_names})
-    args.parameter_policies = parameter_policies
-    args.parameter_overrides = _parse_parameter_overrides(config)
-    for name in family_norm_names:
-        _validate_norm_policy(name, parameter_policies[name])
-
     # PCBT-only option: merge the two loosest PCBT light-jet SF bins
     # (70-65% and 65-0%) onto a single parameter. Default is conservative:
     # emit separate bins unless the setting explicitly opts into the merge.
@@ -490,6 +594,14 @@ def _args_from_canonical_config(args, config, settings_file):
     args.fix_SFl_65_0_to_one = config.getboolean(
         "constraints", "fix_sfl_65_0_to_one", fallback=False
     )
+    args.parameter_policies = parameter_policies
+    args.parameter_overrides = _parse_parameter_overrides(config)
+    args.sf_parameter_overrides = _parse_sf_parameter_overrides(
+        config,
+        merge_sfl_tail_bins=args.merge_SFl_65_70_PCBT,
+    )
+    for name in family_norm_names:
+        _validate_norm_policy(name, parameter_policies[name])
 
     sf_b = parameter_policies["SF_b"]
     sf_c = parameter_policies["SF_c"]
@@ -536,6 +648,10 @@ def _args_from_canonical_config(args, config, settings_file):
     args.has_ttbar_sl_samples = has_ttbar_sl_samples
     args.has_zll_samples = has_zll_samples
     args.exclude_w_probe_norms = _parse_excluded_w_probe_norms(config)
+    args.exclude_w_probe_norm_bins = set(_parse_excluded_w_probe_norm_bins(config))
+    args.merge_wprobe_light_charm_norms = _config_getboolean(
+        config, "constraints", "merge_wprobe_light_charm_norms", fallback=False
+    )
 
     # ttbar SL normalization model for simultaneous ttbar SL + Zll fits.
     # Defaults are workflow-aware: configs with ttbar SL samples get the W-probe
@@ -573,13 +689,13 @@ def _args_from_canonical_config(args, config, settings_file):
         parameter_policies["Norm_bLep"] == "float"
         or any(policy == "float" for policy in blep_override_policies)
     )
-    args.constrain_benhanced_charm_norms = config.getboolean(
-        "constraints", "constrain_benhanced_charm_norms", fallback=False
-    )
-    args.benhanced_charm_norm_tau = config.getfloat(
-        "constraints", "benhanced_charm_norm_tau", fallback=0.05
-    )
-    _validate_blep_charm_constraint_config(args)
+    if config.has_option("constraints", "constrain_benhanced_charm_norms") or config.has_option(
+        "constraints", "benhanced_charm_norm_tau"
+    ):
+        raise ValueError(
+            "Only canonical settings are supported. Use "
+            "[parameters] Norm_bLep_c = constrain:<tau>."
+        )
 
     args.use_flavfrac = False
     args.use_flavour_fraction_model = False
@@ -604,64 +720,34 @@ def _args_from_canonical_config(args, config, settings_file):
     args.output_format = _config_get(config, "plotting", "output_format", fallback="pdf").strip()
     args.use_manifest_for_plotting = _config_getboolean(config, "plotting", "use_manifest", fallback=False)
 
-    args.enable_electron_mlb_splits = _config_getboolean(
-        config, "region_splits", "enable_electron_mlb_splits", fallback=False
+    args.enable_electron_mlb_splits, args.electron_mlb_split_mode = _parse_electron_split_mode(
+        config, "electron_mlb"
     )
-    args.electron_mlb_split_mode = _choice(
-        config,
-        "region_splits",
-        "electron_mlb_split_mode",
-        ELECTRON_SPLIT_MODES,
-        "none",
+    args.blep_mlb_flavours = _parse_blep_mlb_flavours(config)
+    if args.blep_mlb_flavours and (
+        not args.enable_electron_mlb_splits
+        or args.electron_mlb_split_mode != "four_bin"
+    ):
+        raise ValueError(
+            "norm_factors.blep_mlb_flavours requires "
+            "region_splits.electron_mlb = four_bin"
+        )
+    args.enable_electron_mult3_splits, args.electron_mult3_split_mode = _parse_electron_split_mode(
+        config, "electron_mult3"
     )
-    args.enable_electron_mult3_splits = _config_getboolean(
-        config, "region_splits", "enable_electron_mult3_splits", fallback=False
-    )
-    args.electron_mult3_split_mode = _choice(
-        config,
-        "region_splits",
-        "electron_mult3_split_mode",
-        ELECTRON_SPLIT_MODES,
-        "none",
-    )
-    args.enable_muon_gn2_splits = _config_getboolean(
-        config, "region_splits", "enable_muon_gn2_splits", fallback=False
-    )
-    args.muon_gn2_split_basis = _choice(
-        config,
-        "region_splits",
-        "muon_gn2_split_basis",
-        MUON_GN2_SPLIT_BASES,
-        "none",
-    )
-    args.muon_gn2_split_mode = _choice(
-        config,
-        "region_splits",
-        "muon_gn2_split_mode",
-        MUON_GN2_SPLIT_MODES,
-        "low_high",
-    )
-    args.enable_muon_65wp_gn2_splits = _config_getboolean(
-        config, "region_splits", "enable_muon_65wp_gn2_splits", fallback=False
-    )
-    muon_65wp_split_wps_raw = _config_get(
-        config, "region_splits", "muon_65wp_split_wps", fallback="all"
-    )
-    args.muon_65wp_split_wps = (
-        normalize_muon_65wp_split_wps(muon_65wp_split_wps_raw)
-        if args.enable_muon_65wp_gn2_splits
-        else []
-    )
+    if any(
+        config.has_option("region_splits", option)
+        for option in ("enable_muon_gn2_splits", "muon_gn2_split_basis", "muon_gn2_split_mode")
+    ):
+        raise ValueError("Diagnostic muon_gn2 region split settings are not part of the canonical workflow.")
+    args.enable_muon_gn2_splits = False
+    args.muon_gn2_split_basis = "none"
+    args.muon_gn2_split_mode = "low_high"
+    args.enable_muon_65wp_gn2_splits, args.muon_65wp_split_wps = _parse_muon_65wp_gn2_split(config)
     args.region_splits = {
-        "enable_electron_mlb_splits": args.enable_electron_mlb_splits,
-        "electron_mlb_split_mode": args.electron_mlb_split_mode,
-        "enable_electron_mult3_splits": args.enable_electron_mult3_splits,
-        "electron_mult3_split_mode": args.electron_mult3_split_mode,
-        "enable_muon_gn2_splits": args.enable_muon_gn2_splits,
-        "muon_gn2_split_basis": args.muon_gn2_split_basis,
-        "muon_gn2_split_mode": args.muon_gn2_split_mode,
-        "enable_muon_65wp_gn2_splits": args.enable_muon_65wp_gn2_splits,
-        "muon_65wp_split_wps": list(args.muon_65wp_split_wps),
+        "electron_mlb": args.electron_mlb_split_mode if args.enable_electron_mlb_splits else "off",
+        "electron_mult3": args.electron_mult3_split_mode if args.enable_electron_mult3_splits else "off",
+        "muon_65wp_gn2": list(args.muon_65wp_split_wps) if args.enable_muon_65wp_gn2_splits else "off",
     }
 
     # Optional: compare fitted SFs to an external reference CDI/text file
@@ -671,21 +757,6 @@ def _args_from_canonical_config(args, config, settings_file):
 
     _validate_mode_combinations(args)
     return args
-
-
-def _validate_blep_charm_constraint_config(args):
-    override_policy = (getattr(args, "parameter_overrides", {}) or {}).get("Norm_bLep_c")
-    if not str(override_policy or "").startswith("constrain:"):
-        return
-    policy_tau = _positive_float_policy_value("Norm_bLep_c", override_policy, "constrain")
-    if not getattr(args, "constrain_benhanced_charm_norms", False):
-        return
-    legacy_tau = float(getattr(args, "benhanced_charm_norm_tau", 0.05))
-    if abs(policy_tau - legacy_tau) > 1e-12:
-        raise ValueError(
-            "parameters.Norm_bLep_c constrain tau disagrees with "
-            "constraints.benhanced_charm_norm_tau"
-        )
 
 
 def _validate_mode_combinations(args):
@@ -708,10 +779,6 @@ def _validate_mode_combinations(args):
             "Cannot fix and float Norm_bLep: use either fix_blep_norms=true or "
             "float_blep_norm_factors=true, not both."
         )
-
-    if getattr(args, "benhanced_charm_norm_tau", 0.05) <= 0:
-        raise ValueError("constraints.benhanced_charm_norm_tau must be > 0")
-
 
 def parser_arguments():
     parser = argparse.ArgumentParser(

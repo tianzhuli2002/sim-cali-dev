@@ -49,7 +49,11 @@ add_library( Calibrator SHARED ${LIB_HEADERS} ${SOURCES} )
 set_target_properties(Calibrator PROPERTIES SUFFIX ".so")
 target_include_directories( Calibrator PUBLIC $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}> $<INSTALL_INTERFACE:> ${FastFrames_INCLUDE_DIRS} ${ROOT_INCLUDE_DIRS} )
 find_library(FastFrames_LIBRARY FastFrames ${CMAKE_SOURCE_DIR}/install)
-target_link_libraries( Calibrator ${FastFrames_LIBRARY} ${ROOT_LIBRARIES} )
+target_link_libraries(Calibrator
+  PUBLIC
+    ${FastFrames_LIBRARY}
+    ${ROOT_LIBRARIES}
+)
 set_property( TARGET Calibrator
    PROPERTY PUBLIC_HEADER ${LIB_HEADERS} )
 target_include_directories(Calibrator PUBLIC ${CMAKE_CURRENT_LIST_DIR} )

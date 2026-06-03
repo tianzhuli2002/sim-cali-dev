@@ -27,21 +27,26 @@ int RunPtSplit(bool writeToNewFile){
     //    "single_top_2_2018.root", "ttbar_cb_2018.root", "ttbar_cb_run3.root", "data_2016.root", "Wmunu_1_jets_2016.root", "Wenu_2_jets_2017.root", "ttbar_dilep_filtered_2016.root", "single_top_run2.root", "W_jets_2022.root", "single_top_3_2018.root", "diboson_2017.root", "Ztautau_3_jets_2018.root", "Zmumu_1_jets_2018.root", "Ztautau_2_jets_2016.root", "Zee_1_jets_2018.root", "Wenu_2_jets_2022.root", "ttbar_nonallhad.root", "data_2023.root", "Wmunu_1_jets_2023.root", "diboson_2022.root", "single_top_1_2018.root", "Z_jets_run3.root", "W_jets_2017.root", "Z_jets_2018.root", "diboson_lep_2017.root", "Wenu_1_jets_2018.root", "Wmunu_3_jets_2022.root", 
     //    "ttbar_allhad.root", "ttbar_dilep_herwig_2023.root", "diboson_hadZ_2018.root", "Zee_2_jets_2022.root", "ttbar_allhad_2022.root", "Z_nunu_2016.root", "Zmumu_2_jets_2022.root", "ttbar_nonallhad_2016.root", "diboson_lep_2022.root", "Wmunu_3_jets_2017.root", "ttbar_dilep_herwig_2016.root", "Zmumu_2_jets_2017.root", "Zee_2_jets_2017.root", "ttbar_allhad_2017.root", "Z_nunu_2023.root", "ttbar_nonallhad_herwig_run2.root", "ttbar_nonallhad_herwig_run3.root"};
      VecStr rootFilesNames = {
-    "ttbar_allhad_run2.root",
-    "W_jets_run2.root",
-    "diboson_run2.root",
-    "ttbar_allhad_herwig_run2.root",
-    "ttbar_dilep_filtered_run2.root",
-    "data_run2.root",
-    "ttbar_dilep_herwig_run2.root",
-    "ttbar_nonallhad_run2.root",
-    "ttbar_herwig_run2.root",
-    "ttbar_singlelep_herwig_run2.root",
-    "ttbar_cb_run2.root",
-    "single_top_run2.root",
-    "Z_jets_run2.root",
-    "ttbar_nonallhad_herwig_run2.root"
+    "W_jets_run2.root","single_top_run2.root","ttbar_nonallhad_run2.root",
+"Z_jets_run2.root","ttbar_cb_run2.root",                "ttbar_singlelep_herwig_run2.root",
+"ttbar_dilep_herwig_run2.root",
+        "data_run2.root",       "ttbar_nonallhad_herwig_run2.root",
+
+"W_jets_run3.root",
+"Z_jets_run3.root",
+"data_run3.root",
+"single_top_run3.root",
+"ttbar_cb_run3.root",
+"ttbar_dilep_herwig_run3.root",
+"ttbar_dilep_run3.root",
+"ttbar_nonallhad_herwig_run3.root",
+"ttbar_nonallhad_run3.root",
+"ttbar_singlelep_herwig_run3.root",
+"ttbar_singlelep_run3.root"
 };
+
+
+
 
 using VecFloat = std::vector<float>;
 
@@ -56,13 +61,26 @@ using VecFloat = std::vector<float>;
 
     for (const auto& ptEdges : ptEdgeSets) {
         for (const auto& rootFileName : rootFilesNames){
-        process.splitByPt(rootFileName, "jet_bLep_KLF_SV_mass_vs_jet_bLep_KLF_pt", ptEdges, writeToNewFile);
-        process.splitByPt(rootFileName, "average_SV_mass_Wjets_KLF_vs_jet_W1_KLF_pt_vs_jet_W2_KLF_pt", ptEdges, writeToNewFile);
+        // process.splitByPt(rootFileName, "jet_bLep_KLF_SV_mass_vs_jet_bLep_KLF_pt", ptEdges, writeToNewFile);
+        process.splitByPt(rootFileName, "average_SV_mass_Wjets_HyPER_vs_jet_W1_HyPER_pt_vs_jet_W2_HyPER_pt", ptEdges, writeToNewFile);
         process.splitByPt(rootFileName, "jet_bLep_HyPER_SV_mass_vs_jet_bLep_HyPER_pt", ptEdges, writeToNewFile);
-        process.splitByPt(rootFileName, "average_SV_mass_Wjets_HyPER_vs_jet_W1_HyPER_pt_vs_jet_W2_HyPER_pt", ptEdges, writeToNewFile);   
+        // process.splitByTwoJetPt(
+        //     rootFileName,
+        //     "average_SV_mass_Wjets_HyPER_vs_jet_W1_HyPER_pt_vs_jet_W2_HyPER_pt",
+        //     "average_SV_mass_Wjets_HyPER",
+        //     ptEdges,
+        //     writeToNewFile
+        // );
+        // process.splitByTwoJetPt(
+        //     rootFileName,
+        //     "jet_bLep_HyPER_SV_mass_vs_jet_W1_HyPER_pt_vs_jet_W2_HyPER_pt",
+        //     "jet_bLep_SV_mass",
+        //     ptEdges,
+        //     writeToNewFile
+        // );
     }
     }
-    
+
     std::cout<< "Finished!" << std::endl; 
     return 0;
 }

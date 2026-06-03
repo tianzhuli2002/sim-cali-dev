@@ -19,7 +19,7 @@ JobBlock:
     RankingMaxNP: 20
     RankingPOIName: SF
     DoTables: TRUE
-    CorrelationThreshold: 1.00
+    CorrelationThreshold: 0.10
     PlotOptions: CHI2
     OutputDir: "{fit_dir}"
     SystPruningNorm: 0.005

@@ -67,9 +67,6 @@ def _effective_pcbt_wp_for_sf_lookup(args, flavour, wp):
     """
 
     wp_str = str(wp)
-    if not getattr(args, "doPCBT", False):
-        return wp_str
-
     if (
         flavour == "l"
         and wp_str == "65"
@@ -87,8 +84,6 @@ def _pcbt_wp_for_truth_eff(args, wp):
     merged fit parameters.
     """
 
-    if not getattr(args, "doPCBT", False):
-        return str(wp)
     return str(wp)
 
 
@@ -296,8 +291,6 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False, nominal_fit_name=None
         yticks[-1].set_fontsize(5)
 
     which_plot = "scale_factor"
-    # if args.doEffPlot:
-    #     which_plot = "eff"
 
     fit_subDir = _fit_subdir(args, args.fit_name, "altMC")
 
@@ -846,13 +839,7 @@ def extract_effMC_PCBT(args, flavour, i, j, jet_pt_bins, wp):
 
 def _args_for_truth_eff(args, source_kind="nominal"):
     manifest_sources = _manifest_sources(args, source_kind)
-    args_eff = truth_reference.args_for_truth_eff(args, source_kind, manifest_sources)
-    if getattr(args, "truth_zjets_only", False) is True and not samples_utils.sample_tokens(getattr(args_eff, "samples", "")):
-        warn(
-            "truth_zjets_only=true but no Zll Z+jets source was resolved; "
-            "falling back to full sample mixture for truth efficiencies."
-        )
-    return args_eff
+    return truth_reference.args_for_truth_eff(args, source_kind, manifest_sources)
 
 
 def _truth_ratios(eff_alt, err_eff_alt, eff_nom, err_eff_nom, *, label, pt_bins):
