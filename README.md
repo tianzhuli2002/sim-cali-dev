@@ -21,7 +21,7 @@ mkdir build install
 You can now clone the repository
 
 ```
-git clone ssh://git@gitlab.cern.ch:7999/sdellasa/myanalysis-fastframes.git
+git clone ssh://git@gitlab.cern.ch:7999/dbaronmo/myanalysis-fastframes.git
 ```
 
 Now you need to compile the code. For the cmake step, you need to tell the code where you want to install the library, so that ROOT can find it during run time and also where you installed `FastFrames`.
@@ -64,10 +64,11 @@ mkdir all splitByPt
 
 You can now submit your histograms jobs in `FastFrames/python` using a command similar to:
 ```
-python batch_submit.py -c /your/simCalib/path/SimCalibFrame/FastFramesConfig/sim_calib_config.yml --custom-class-path /your/simCalib/path/SimCalibFrame --memory 128GB --chicago --metadata-path /your/metadata/path
+python3 batch_submit.py --config /path/to/batch_submit.yml
 ```
+The details on how to write your batch submission config can be found in the [FastFrames documentation](https://atlas-project-topreconstruction.web.cern.ch/fastframesdocumentation/latest/documentation/distributed_computing/).
 
-If the jobs are held because of a lack of memory, split them using the `--split-n-jobs` argument, then merge the resulting files.
+If the jobs are held because of a lack of memory, split them using the `split_n_jobs` argument, then merge the resulting files.
 
 ## Postprocessing the histograms
 
