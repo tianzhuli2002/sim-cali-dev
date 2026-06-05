@@ -73,11 +73,29 @@ namespace CommonCuts {
         return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],40);
     }
 
-    // Pass a certain KLFitterScore
+    // Pass a certain KLFitter score
     bool klfitterLH(const std::vector<float>& klfitterLH){
         if (klfitterLH.size()==0) return false;
         return CommonCuts::greaterThan(klfitterLH,0,-53);
     }
+
+    // Pass a certain HyPER classification score
+    bool hyperScore(const float hyperScore){ return hyperScore > 0.0;}
+
+    // Only fully matched ttbar events
+    bool fullyMatched(Int_t truth_down_index, Int_t truth_up_index, Int_t truth_bhad_index, Int_t truth_blep_index, bool isTtbarSL){
+
+        // if(isTtbarSL) { //TO DO: find a way to make this only for ttbar SL events
+            bool have_down = (truth_down_index > -1);
+            bool have_up   = (truth_up_index > -1);
+            bool have_bhad = (truth_bhad_index > -1);
+            bool have_blep = (truth_blep_index > -1);
+
+            return (have_down && have_up && have_bhad && have_blep);
+        // }else{
+        //     return true;
+        // }
+    } 
 }
 
 
@@ -94,7 +112,7 @@ namespace ElectronSelection {
 
     // Basic selection with number of good objects, triggers and correct ntuple branch.
     bool basic(const char& nTupleFlag, int numberOfElectrons, int numberOfJets,bool triggered, bool triggerMatched){
-        return nTupleFlag && numberOfElectrons == 1 && triggered && triggerMatched && numberOfJets == 4;
+        return nTupleFlag && numberOfElectrons == 1 && triggered && triggerMatched && (numberOfJets == 4 || numberOfJets == 5);
     }
 
     // Electron pT cut
@@ -117,7 +135,7 @@ namespace MuonSelection {
 
     // Basic selection with number of good objects, triggers and correct ntuple branch.
     bool basic(const char& nTupleFlag, int numberOfMuons, int numberOfJets,bool triggered, bool triggerMatched){
-        return nTupleFlag && numberOfMuons == 1 && triggered && triggerMatched && numberOfJets == 4;
+        return nTupleFlag && numberOfMuons == 1 && triggered && triggerMatched && (numberOfJets == 4 || numberOfJets == 5);
     }
 
     // Muon pT cut

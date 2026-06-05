@@ -1,4 +1,5 @@
 import ROOT as root
+import ctypes
 import config_tools.samples_utils as samples_utils
 
 
@@ -40,63 +41,185 @@ def get_mc_eff_pt(flavour, which_jet, args, wp, bin_lo, bin_hi):
         total_events += tot_hist.Integral(
             tot_hist.FindBin(bin_lo), tot_hist.FindBin(bin_hi)
         )
-    return str(pass_events / total_events)
+    return f"{pass_events / total_events :.6f}"
 
 
-def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi):
+def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, isHerwig=False, reco_alg="", returnTotalEvents=False, returnPartialEvents=False, regions="all", bin_lo2=None, bin_hi2=None):
     """computes MC pt-efficiency for different flavours
     considering both b-enhanced and c/l-enhanced regions"""
+    if reco_alg == "":
+        reco_alg = args.reco_alg
+
     mc_samples = [
         i + ".root"
         for i in samples_utils.extract_MC_samples(
-            args.samples, args.split, args.isRun2
+            args.samples, args.split, args.isRun2, isHerwig
         ).split(",")
     ]
 
-    # if args.fitherwig:
-    #    base_name = "ttbar_herwig"
-    #    if args.isRun2:
-    #        base_name = base_name+"_run2.root"
-    #    else:
-    #        base_name = base_name+"_run3.root"
-    #    mc_samples = [base_name]
-
     pass_events = 0
     total_events = 0
+
+    var_pass = 0
+    var_tot = 0
+
+    eps=1e-6
+
     for sample_name in mc_samples:
+
         mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
 
-        region_prefix = "topLep_pt_Electron_basic_final_B"
-        pass_hist_b, fail_hist_b = get_pass_fail_histos(
-            region_prefix, mc_file, args, wp, flavour
-        )
-        region_prefix = "W1_pt_Muon_basic_final_B"
-        pass_hist_cl1, fail_hist_cl1 = get_pass_fail_histos(
-            region_prefix, mc_file, args, wp, flavour
-        )
-        region_prefix = "W2_pt_Muon_basic_final_B"
-        pass_hist_cl2, fail_hist_cl2 = get_pass_fail_histos(
-            region_prefix, mc_file, args, wp, flavour
+        if len(flavour) > 1: #If trying to get count for cl enhanced region norm factors
+           
+            hist = mc_file.Get(f"NOSYS/Muon_basic_final_{reco_alg}_B_{flavour}/average_SV_mass_Wjets_{reco_alg}_vs_jet_W1_{reco_alg}_pt_vs_jet_W2_{reco_alg}_pt_Muon_basic_final_{reco_alg}_B_{flavour}")
+            
+            W1bin_lo = hist.GetYaxis().FindBin(bin_lo)
+            W1bin_hi = hist.GetYaxis().FindBin(bin_hi - eps)
+
+            W2bin_lo = hist.GetZaxis().FindBin(bin_lo2)
+            W2bin_hi = hist.GetZaxis().FindBin(bin_hi2 - eps)
+
+            err = ctypes.c_double(0.0)
+
+            total_events += hist.IntegralAndError(
+                1, hist.GetNbinsX(),   # integrate over ALL SV mass bins
+                W1bin_lo, W1bin_hi,        # restrict W1 pt
+                W2bin_lo, W2bin_hi,        # restrict W2 pt
+                err
+            )
+
+            var_tot += err.value**2
+
+        else:  
+            if regions == "all":
+                region_prefix = f"bLep_{reco_alg}_pt_Electron_basic_final_{reco_alg}_B"
+                pass_hist_b, fail_hist_b = get_pass_fail_histos(
+                    region_prefix, mc_file, args, wp, flavour
+                )
+                region_prefix = f"W1_{reco_alg}_pt_Muon_basic_final_{reco_alg}_B"
+                pass_hist_cl1, fail_hist_cl1 = get_pass_fail_histos(
+                    region_prefix, mc_file, args, wp, flavour
+                )
+                region_prefix = f"W2_{reco_alg}_pt_Muon_basic_final_{reco_alg}_B"
+                pass_hist_cl2, fail_hist_cl2 = get_pass_fail_histos(
+                    region_prefix, mc_file, args, wp, flavour
+                )
+
+                pass_hist = pass_hist_b.Clone()
+                # pass_hist = pass_hist_cl1.Clone()
+                pass_hist.Add(pass_hist_cl1)
+                pass_hist.Add(pass_hist_cl2)
+
+                fail_hist = fail_hist_b.Clone()
+                # fail_hist = fail_hist_cl1.Clone()
+                fail_hist.Add(fail_hist_cl1)
+                fail_hist.Add(fail_hist_cl2)
+            elif regions == "bLep":
+                region_prefix = f"bLep_{reco_alg}_pt_Electron_basic_final_{reco_alg}_B"
+                pass_hist, fail_hist = get_pass_fail_histos(
+                    region_prefix, mc_file, args, wp, flavour
+                )
+            elif regions == "W1":
+                region_prefix = f"W1_{reco_alg}_pt_Muon_basic_final_{reco_alg}_B"
+                pass_hist, fail_hist = get_pass_fail_histos(
+                    region_prefix, mc_file, args, wp, flavour
+                )
+            elif regions == "W2":
+                region_prefix = f"W2_{reco_alg}_pt_Muon_basic_final_{reco_alg}_B"
+                pass_hist, fail_hist = get_pass_fail_histos(
+                    region_prefix, mc_file, args, wp, flavour
+                )
+            else:
+                print("Specify which regions to use in get_mc_eff_pt_sim")
+
+
+            tot_hist = pass_hist.Clone()
+
+            tot_hist.Add(fail_hist)
+
+            errP = ctypes.c_double(0.0)
+            errT = ctypes.c_double(0.0)
+
+            pass_events += pass_hist.IntegralAndError(
+                pass_hist.FindBin(bin_lo), pass_hist.FindBin(bin_hi-eps), errP
+            )
+
+            print(f"pass_hist.FindBin(bin_lo): {pass_hist.FindBin(bin_lo)}, pass_hist.FindBin(bin_hi-eps): {pass_hist.FindBin(bin_hi-eps)}")
+
+            total_events += tot_hist.IntegralAndError(
+                tot_hist.FindBin(bin_lo), tot_hist.FindBin(bin_hi-eps), errT
+            )
+
+            var_pass += errP.value**2
+            var_tot += errT.value**2
+
+            print(f"pass_events: {pass_events}")
+            print(f"total_events: {total_events}")
+    
+    # stddev_eff = ((var_pass / (pass_events**2)) + (pass_events**2 * var_tot / (total_events**4)) - (2 * pass_events * var_pass / (total_events**3)))**0.5
+    eff = pass_events / total_events
+    stddev_eff = (eff*(1-eff)*var_tot / (total_events**2))**0.5
+
+    print("final values")
+    print(f"flavour: {flavour}, WP: {wp}, bin_lo: {bin_lo}, bin_hi: {bin_hi}")
+    print(f"pass_events: {pass_events}")
+    print(f"std_dev_pass: {var_pass**0.5 :.6f}")
+    print(f"total_events: {total_events}")
+    print(f"std_dev_total: {var_tot**0.5 :.6f}")
+    print(f"stddev_eff: {stddev_eff :.6f}")
+    print(f"efficiency: {eff :.6f} ± {stddev_eff :.6f}")
+
+    if returnTotalEvents:
+        return total_events
+    elif returnPartialEvents:
+        return pass_events
+    else:
+        return f"{eff :.6f}", f"{stddev_eff :.6f}"
+
+def get_tot_events_pt_eta(flavour, args, wp, bin_lo, bin_hi, eta_lo, eta_hi, isHerwig=False, reco_alg=""):
+    """computes MC events in a given pt/eta bin for a certain flavour,
+    considering both b-enhanced region"""
+    if reco_alg == "":
+        reco_alg = args.reco_alg
+
+    mc_samples = [
+        i + ".root"
+        for i in samples_utils.extract_MC_samples(
+            args.samples, args.split, args.isRun2, isHerwig
+        ).split(",")
+    ]
+
+    total_events = 0
+    var_tot = 0
+
+    eps=1e-6
+
+    for sample_name in mc_samples:
+
+        mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
+
+           
+        hist = mc_file.Get(f"NOSYS/Electron_basic_final_{reco_alg}_B_{flavour}/jet_bLep_{reco_alg}_SV_mass_vs_jet_bLep_{reco_alg}_pt_vs_jet_bLep_{reco_alg}_eta_Electron_basic_final_{reco_alg}_B_{flavour}")
+
+        pTbin_lo = hist.GetYaxis().FindBin(bin_lo)
+        pTbin_hi = hist.GetYaxis().FindBin(bin_hi - eps)
+
+        etabin_lo = hist.GetZaxis().FindBin(eta_lo)
+        etabin_hi = hist.GetZaxis().FindBin(eta_hi - eps)
+
+        err = ctypes.c_double(0.0)
+
+        total_events += hist.IntegralAndError(
+            1, hist.GetNbinsX(),   # integrate over ALL SV mass bins
+            pTbin_lo, pTbin_hi,        # restrict jet pt
+            etabin_lo, etabin_hi,      # restrict jet eta
+            err
         )
 
-        pass_hist = pass_hist_b.Clone()
-        pass_hist_b.Add(pass_hist_cl1)
-        pass_hist_b.Add(pass_hist_cl2)
+        var_tot += err.value**2
 
-        fail_hist = fail_hist_b.Clone()
-        fail_hist_b.Add(fail_hist_cl1)
-        fail_hist_b.Add(fail_hist_cl2)
-
-        tot_hist = pass_hist.Clone()
-        tot_hist.Add(fail_hist)
-
-        pass_events += pass_hist.Integral(
-            pass_hist.FindBin(bin_lo), pass_hist.FindBin(bin_hi)
-        )
-        total_events += tot_hist.Integral(
-            tot_hist.FindBin(bin_lo), tot_hist.FindBin(bin_hi)
-        )
-    return str(pass_events / total_events)
+    print(f"total_events: {total_events} +- {var_tot**0.5}")
+    return total_events
 
 
 def get_mc_eff(flavour, which_jet, args, wp):
@@ -133,7 +256,7 @@ def get_mc_eff(flavour, which_jet, args, wp):
 
         pass_events += pass_hist.Integral()
         total_events += tot_hist.Integral()
-    return str(pass_events / total_events)
+    return f"{pass_events / total_events :.6f}"
 
 
 def get_mc_eff_sim(flavour, args, wp):
@@ -181,7 +304,7 @@ def get_mc_eff_sim(flavour, args, wp):
 
         pass_events += pass_hist.Integral()
         total_events += tot_hist.Integral()
-    return str(pass_events / total_events)
+    return f"{pass_events / total_events :.6f}"
 
 
 def get_pass_fail_histos(region_prefix, in_file, args, wp, flavour):
@@ -197,9 +320,19 @@ def get_pass_fail_histos(region_prefix, in_file, args, wp, flavour):
         which_wp = "PCBTWP"
     else:
         which_wp = "WP"
+    
+    if "Electron" in region_prefix:
+        region_dir = "Electron" + region_prefix.split("Electron", 1)[-1]
+    elif "Muon" in region_prefix:
+        region_dir = "Muon"     + region_prefix.split("Muon", 1)[-1]
 
-    pass_hist_nm = f"NOSYS/jet_{region_prefix}_pass{which_wp}{wp}_{flavour}"
-    fail_hist_nm = f"NOSYS/jet_{region_prefix}_fail{which_wp}{wp}_{flavour}"
+    pass_hist_nm = f"NOSYS/{region_dir}_pass{which_wp}{wp}_{flavour}/jet_{region_prefix}_pass{which_wp}{wp}_{flavour}"
+    fail_hist_nm = f"NOSYS/{region_dir}_fail{which_wp}{wp}_{flavour}/jet_{region_prefix}_fail{which_wp}{wp}_{flavour}"
+
+    print(f"Getting histograms {pass_hist_nm} and {fail_hist_nm}")
+    print(f"from file {in_file.GetName()}")
+    print(f"for flavour {flavour} and WP {wp}")
+    print(f"for region {region_prefix}")
 
     pass_hist = in_file.Get(pass_hist_nm)
     fail_hist = in_file.Get(fail_hist_nm)

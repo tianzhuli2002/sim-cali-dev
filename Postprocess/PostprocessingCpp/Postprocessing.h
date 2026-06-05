@@ -16,8 +16,10 @@ class Postprocess {
 
     // Methods to do postprocessing
     void Draw(const std::string& inputFile, const std::string& histogramName);
-    void calculateFlavourFractions(const std::string& inputFile,const std::string& channelName,const VecStr& jetNames);
+    void calculateFlavourFractions(const std::string& inputFile,const std::string& channelName,VecStr& jetNames);
+    void flavourFractionNominalComparison(VecStr& jetNames);
     void splitByPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile = true);
+    void splitByPtSmth(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, const VecFloat& smthValues, const std::string& smthName, bool writeToNewFile = true);
     void produceSVMassPerFlavourPlots(const std::string& inputFileName);
     void produceSVMassPerFlavourSuperPlot(const std::string& inputFileName);
 
