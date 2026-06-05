@@ -11,6 +11,50 @@
 // Variables used in both channels
 namespace CommonVariables{
 
+    /**
+     * @brief Turn Char_t variable to bool.
+     * @param myVariable variable that should be used as boolean
+     */
+     bool charToBool(Char_t myVariable){
+        return static_cast<int>(myVariable) == 1;
+    }
+
+    /**
+     * @brief Return boolean informing if event is ttbar SL or not. Unsure on how to pass the dsid as argument without creating a class, will ask Diego when he comes back from his holidays.
+     * @param dsid The dsid of the sample.
+     * @return bool 1 if event is ttbar SL, 0 otherwise.
+     */
+    class isSampleTTbarSL{
+        public:
+        isSampleTTbarSL (int dsid = -1) : m_dsid(dsid) {}
+        // Overload operator ()
+        bool operator()(){
+            bool isTTbarSL = false;
+            if ( (m_dsid == 601229) || (m_dsid == 410470) || (m_dsid == 601414) || (m_dsid == 411233) || (m_dsid == 411234) || (m_dsid == 411235) || (m_dsid == 411236) || (m_dsid == 411237) || (m_dsid == 411238) || (m_dsid == 411239) || (m_dsid == 410155) || (m_dsid == 410156) || (m_dsid == 410157) || (m_dsid == 410158) || (m_dsid == 410159) ){
+                isTTbarSL = true;
+            }
+            return isTTbarSL;
+        }
+
+        private:
+        int m_dsid;
+    };
+
+    /**
+     * @brief Just return value.
+     * @param myVariable variable that should be used as boolean
+     */
+     float returnValue(float myVariable){
+        return myVariable;
+    }
+
+    /**
+     * @brief Return a bool set as true.
+     */
+     bool dummyBool(){
+        return 1;
+    }
+
     float DeltaPhi(const float phi1, const float phi2){
         float deltaPhi = abs(phi1 - phi2);
         if (deltaPhi > ROOT::Math::Pi()) deltaPhi = 2*ROOT::Math::Pi()-deltaPhi;
@@ -82,6 +126,162 @@ namespace CommonVariables{
         if (klfIndex.size() == 0) return -1;
         return klfIndex[0];
     }
+
+    /**
+     * @brief Get index of true down jet
+     * @param event_jet_truth_idx  vector of int describing the detector-level jet index corresponding to a topology-dependent parton-level object 
+     * @return Int_t index of true down jet
+     */
+    Int_t getPartonTruthDown(const std::vector<int>& event_jet_truth_idx){
+
+        Int_t myIndex = -1;
+
+        if (!event_jet_truth_idx.empty()) {
+            if((event_jet_truth_idx[2] != -1) && (event_jet_truth_idx[5] == -1)){
+
+                myIndex = event_jet_truth_idx[2];
+            
+            }else if((event_jet_truth_idx[2] == -1) && (event_jet_truth_idx[5] != -1)){
+                
+                myIndex = event_jet_truth_idx[5];
+            }
+        }
+
+        return myIndex;
+    }
+
+    /**
+     * @brief Get index of true up jet
+     * @param event_jet_truth_idx  vector of int describing the detector-level jet index corresponding to a topology-dependent parton-level object 
+     * @return Int_t index of true up jet
+     */
+    Int_t getPartonTruthUp(const std::vector<int>& event_jet_truth_idx){
+
+        Int_t myIndex = -1;
+
+        if (!event_jet_truth_idx.empty()) {
+            if((event_jet_truth_idx[1] != -1) && (event_jet_truth_idx[4] == -1)){
+
+                myIndex = event_jet_truth_idx[1];
+            
+            }else if((event_jet_truth_idx[1] == -1) && (event_jet_truth_idx[4] != -1)){
+                
+                myIndex = event_jet_truth_idx[4];
+            }
+        }
+        
+        return myIndex;
+    }
+
+    /**
+     * @brief Get index of true hadronic b jet
+     * @param event_jet_truth_idx  vector of int describing the detector-level jet index corresponding to a topology-dependent parton-level object 
+     * @return Int_t index of true hadronic b jet
+     */
+    Int_t getPartonTruthBHad(const std::vector<int>& event_jet_truth_idx){
+
+        Int_t myIndex = -1;
+
+        if (!event_jet_truth_idx.empty()) {
+            if((event_jet_truth_idx[0] != -1) && (event_jet_truth_idx[1] != -1) && (event_jet_truth_idx[2] != -1)){
+
+                myIndex = event_jet_truth_idx[0];
+            
+            }else if((event_jet_truth_idx[3] != -1) && (event_jet_truth_idx[4] != -1) && (event_jet_truth_idx[5] != -1)){
+                
+                myIndex = event_jet_truth_idx[3];
+            }
+        }
+        
+        return myIndex;
+    }
+
+    /**
+     * @brief Get index of true leptonic b jet
+     * @param event_jet_truth_idx  vector of int describing the detector-level jet index corresponding to a topology-dependent parton-level object 
+     * @return Int_t index of true leptonic b jet
+     */
+    Int_t getPartonTruthBLep(const std::vector<int>& event_jet_truth_idx){
+
+        Int_t myIndex = -1;
+        
+        if (!event_jet_truth_idx.empty()) {
+            if((event_jet_truth_idx[0] != -1) && (event_jet_truth_idx[1] != -1) && (event_jet_truth_idx[2] != -1)){
+
+                myIndex = event_jet_truth_idx[0];
+            
+            }else if((event_jet_truth_idx[3] != -1) && (event_jet_truth_idx[4] != -1) && (event_jet_truth_idx[5] != -1)){
+                
+                myIndex = event_jet_truth_idx[3];
+            }
+        }
+        
+        return myIndex;
+    }
+
+    /**
+     * @brief Return HyPER reco jet index for a specific final state
+     * @return std::vector<int> The updated version of the HyPER indices.
+     * @param HyPER_indices HyPER indices vector.
+     */
+     int getHyPERbLepIndex(const std::vector<int>& HyPER_indices){
+        if(HyPER_indices.size() == 0) return -1;
+        return HyPER_indices[0];
+     }
+
+     /**
+     * @brief Return HyPER reco jet index for a specific final state
+     * @return std::vector<int> The updated version of the HyPER indices.
+     * @param HyPER_indices HyPER indices vector.
+     */
+     int getHyPERbHadIndex(const std::vector<int>& TopHad_HyPER_indices, const std::vector<int>& WHad_HyPER_indices){
+        if(TopHad_HyPER_indices.size() == 0) return -1;
+
+        if (TopHad_HyPER_indices[0] != WHad_HyPER_indices[0] && TopHad_HyPER_indices[0] != WHad_HyPER_indices[1]){
+            return TopHad_HyPER_indices[0];
+        } else if (TopHad_HyPER_indices[1] != WHad_HyPER_indices[0] && TopHad_HyPER_indices[1] != WHad_HyPER_indices[1]){
+            return TopHad_HyPER_indices[1];
+        } else if (TopHad_HyPER_indices[2] != WHad_HyPER_indices[0] && TopHad_HyPER_indices[2] != WHad_HyPER_indices[1]){
+            return TopHad_HyPER_indices[2];
+        }
+        return -1;
+     }
+
+
+     /**
+     * @brief Return HyPER reco jet index for a specific final state
+     * @return std::vector<int> The updated version of the HyPER indices.
+     * @param HyPER_indices HyPER indices vector.
+     * @param ptVec pT vector of the jets.
+     */
+     int getHyPERW1Index(const std::vector<int>& HyPER_indices, const std::vector<float>& ptVec){
+        if(HyPER_indices.size() == 0) return -1;
+
+        if (ptVec[HyPER_indices[0]] > ptVec[HyPER_indices[1]]){
+            return HyPER_indices[0];
+        } else if (ptVec[HyPER_indices[0]] < ptVec[HyPER_indices[1]]){
+            return HyPER_indices[1];
+        }
+        return HyPER_indices[0];
+     }
+
+     /**
+     * @brief Return HyPER reco jet index for a specific final state
+     * @return std::vector<int> The updated version of the HyPER indices.
+     * @param HyPER_indices HyPER indices vector.
+     * @param ptVec pT vector of the jets.
+     */
+     int getHyPERW2Index(const std::vector<int>& HyPER_indices, const std::vector<float>& ptVec){
+        if(HyPER_indices.size() == 0) return -1;
+
+        if (ptVec[HyPER_indices[0]] < ptVec[HyPER_indices[1]]){
+            return HyPER_indices[0];
+        } else if (ptVec[HyPER_indices[0]] > ptVec[HyPER_indices[1]]){
+            return HyPER_indices[1];
+        }
+        return HyPER_indices[1];
+     }
+
 
     /**
      * @brief Template functor class to get the value of a variable at a particular index that is stored in a column.
@@ -223,7 +423,7 @@ namespace CommonVariables{
 
     /**
      * @brief Template functor class to create a column with the WP of GN2 for a particular cut value.
-     * @param T The type of the GN2 cut value to define the WP. It should be castable to double.
+     * @param T The type of the GN2 cut value to define the WP. It should be castable to float.
      * @param cutValue The value of the GN2 cut to define the WP.
      * @param gN2ScoreVec The vector with the GN2 scores.
      */
@@ -235,7 +435,7 @@ namespace CommonVariables{
         std::vector<char> operator()(const std::vector<T>& gN2ScoreVec){
             std::vector<char> bTagWPVec{};
             for (T gN2Score : gN2ScoreVec){
-                if (gN2Score > static_cast<double>(m_cutValue)) bTagWPVec.push_back(true);
+                if (gN2Score > static_cast<float>(m_cutValue)) bTagWPVec.push_back(true);
                 else bTagWPVec.push_back(false);
             }
             return bTagWPVec;
@@ -246,7 +446,7 @@ namespace CommonVariables{
 
     /**
      * @brief Template functor class to create a column with the WP of GN2 for a particular cut value.
-     * @param T The type of the GN2 cut value to define the WP. It should be castable to double.
+     * @param T The type of the GN2 cut value to define the WP. It should be castable to float.
      * @param cutValue The value of the GN2 cut to define the WP.
      * @param gN2ScoreVec The vector with the GN2 scores.
      */
@@ -269,18 +469,18 @@ namespace CommonVariables{
             if (m_cutValues.size() == 1){
                 if (m_cutMode == 'G'){
                     for (T gN2Score : gN2ScoreVec){
-                        if (gN2Score > static_cast<double>(m_cutValues[0])) bTagWPVec.push_back(true);
+                        if (gN2Score > static_cast<float>(m_cutValues[0])) bTagWPVec.push_back(true);
                         else bTagWPVec.push_back(false);
                     }
                 } else if (m_cutMode == 'L'){
                     for (T gN2Score : gN2ScoreVec){
-                        if (gN2Score < static_cast<double>(m_cutValues[0])) bTagWPVec.push_back(true);
+                        if (gN2Score < static_cast<float>(m_cutValues[0])) bTagWPVec.push_back(true);
                         else bTagWPVec.push_back(false);
                     }
                 } else throw std::runtime_error("The code logic is bad, this should not happen!");
             } else if (m_cutValues.size() == 2){
                 for (T gN2Score : gN2ScoreVec){
-                    bool inRange = gN2Score > static_cast<double>(m_cutValues[0]) && gN2Score < static_cast<double>(m_cutValues[1]);
+                    bool inRange = gN2Score > static_cast<float>(m_cutValues[0]) && gN2Score < static_cast<float>(m_cutValues[1]);
                     if (inRange) bTagWPVec.push_back(true);
                     else bTagWPVec.push_back(false);
                 }
@@ -352,6 +552,51 @@ namespace CommonVariables{
         return -1.0;
     }
 
+    /**
+     * @brief Multiply the 3 inputs
+     * @return Mult of the three inputs
+     * @param a First input
+     * @param b Second input
+     * @param c Third input
+     */
+     float mult3(float a, float b, float c){
+        return a*b*c;
+     }
+
+     /**
+     * @brief Multiply every combination of the three inputs and sum them up.
+     * @return Sum of the mult of the three inputs
+     * @param a First input
+     * @param b Second input
+     * @param c Third input
+     */
+     float sumMult2(float a, float b, float c){
+        return a*b + a*c + b*c;
+     }
+
+     float massJetLepton(
+            const std::vector<ROOT::Math::LorentzVector<ROOT::Math::PtEtaPhiE4D<double>>>& jet_TLV,
+            const std::vector<ROOT::Math::LorentzVector<ROOT::Math::PtEtaPhiE4D<double>>>& mu_TLV,
+            const std::vector<ROOT::Math::LorentzVector<ROOT::Math::PtEtaPhiE4D<double>>>& el_TLV,
+            int bLep_index,
+            char pass_mujets,
+            char pass_ejets){
+        
+        if (bLep_index < 0 || bLep_index >= static_cast<int>(jet_TLV.size())) {
+            return -1.f;
+        }
+
+        if (pass_mujets && !mu_TLV.empty()) {
+            return static_cast<float>((jet_TLV[bLep_index] + mu_TLV[0]).M()/1000.0); // Return in GeV
+        }
+
+        if (pass_ejets && !el_TLV.empty()) {
+            return static_cast<float>((jet_TLV[bLep_index] + el_TLV[0]).M()/1000.0);
+        }
+
+        std::cerr << "Error: No valid lepton TLV found." << std::endl;
+        return -1.f;
+    }
 }
 
 // These functions add multiple variables at the same time.
@@ -501,4 +746,29 @@ namespace MuonVariables{
         // Otherwise something went wrong and put it on the histogram overflow.
         return 35*oneK;
     }
+}
+
+namespace ElectronVariables{
+   
+    /**
+     * @brief Functor class to get the value of SV mass at a particular index that is stored in a column.
+     * @param referenceValue The value to return if the index is out of range
+     * @param scale The scale to apply to the SV mass
+     * @param T The type of the SV mass variable
+     * @param V The type of of the index stored in the column
+     */
+    template <typename T, typename V>
+    class SVFromIndexStoredInColumn {
+        public:
+        SVFromIndexStoredInColumn(const T referenceValue, const T scale) : m_referenceValue(referenceValue), m_scale(scale) {}
+        // Overload operator ()
+        T operator()(const std::vector<T>& vec, const V indexFromColumn){
+            if (vec.size() <= static_cast<std::size_t>(indexFromColumn)) return m_referenceValue;
+            if (vec[indexFromColumn] == 0) return -1.0; // If the SV mass is 0, return -1
+            return vec[indexFromColumn]/m_scale;
+        }
+        private:
+        T m_referenceValue;
+        T m_scale;
+    };
 }

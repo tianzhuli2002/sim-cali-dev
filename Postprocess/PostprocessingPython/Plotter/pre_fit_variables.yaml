@@ -1,17 +1,15 @@
-Job: PLOTS_FOR_FTAG_WORKSHOP_2024
+Job: AQP_SUMMARY_02_06_26
   CmeLabel: 13 TeV
   LumiLabel: 140 fb^{-1}
   POI: SFttbar
   ReadFrom: HIST
-  HistoPath: ../../../../results
+  HistoPath: /data/sdellasa/QT_SimCalib/ntuples/postFastFrames/all
   DebugLevel: 1
   SystControlPlots: TRUE
   UseGammaPulls: TRUE
   Label: NONE
   MCstatThreshold: 0.05
   SystErrorBars: TRUE
-  RatioYmax: 1.3
-  RatioYmin: 0.7
   HistoChecks: NOCRASH
   SuppressNegativeBinWarnings: TRUE
   SystCategoryTables: TRUE
@@ -24,6 +22,11 @@ Job: PLOTS_FOR_FTAG_WORKSHOP_2024
   OutputDir: ../../../../TRexPlots
   SystPruningNorm: 0.005
   SystPruningShape: 0.005
+  # RatioType: SOVERB
+  # RatioYmax: 1.
+  # RatioYmin: 0.
+  # RatioYmax: 1.3
+  # RatioYmin: 0.7
   #LegendNColumns: 1
 
 Fit: SIMCALIB
