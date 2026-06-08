@@ -1,8 +1,24 @@
 import config_tools.arguments_utils as arguments_utils
 from messages import fail, info, warn
-import re
 import math
 import os
+import re
+
+
+CDI_FIXING_STRATEGIES = {"ordered", "explicit_range", "max_overlap", "first_overlap"}
+COMMON_LIGHT_BIN_INDEX = {
+    (20.0, 50.0): 0,
+    (50.0, 100.0): 1,
+    (100.0, 150.0): 2,
+    (150.0, 300.0): 3,
+    (20.0, 40.0): 0,
+    (40.0, 60.0): 1,
+    (60.0, 140.0): 2,
+    (140.0, 400.0): 3,
+}
+_CDI_FILE_CACHE = {}
+_CDI_FALLBACK_WARNINGS = set()
+
 
 def _bin_matches_wp(bin_descriptor: str, wp: str) -> bool:
     expr = (bin_descriptor or "").replace(" ", "")
@@ -29,9 +45,6 @@ def _bin_matches_wp(bin_descriptor: str, wp: str) -> bool:
     return False
 
 
-
-
-# Function to calculate sum in quadrature
 def sum_in_quadrature(values):
     return math.sqrt(sum(val**2 for val in values))
 
@@ -42,19 +55,50 @@ def _normalise_cdi_number(raw_value, default):
     return float(raw_value)
 
 
+def _cdi_fix_debug_enabled():
+    return os.environ.get("CDI_FIX_DEBUG", "").strip().lower() not in {"", "0", "false", "no"}
+
+
+def _cdi_record_descriptor(record):
+    return f"{record['pt_lo']}-{record['pt_hi']}"
+
+
+def _warn_cdi_fallback(flavour, wp, bin_lo, bin_hi, strategy, record):
+    key = (flavour, str(wp), float(bin_lo), float(bin_hi), strategy, record["pt_lo"], record["pt_hi"])
+    if key in _CDI_FALLBACK_WARNINGS:
+        return
+    _CDI_FALLBACK_WARNINGS.add(key)
+    warn(
+        "CDI fallback used for "
+        f"flavour={flavour}, WP={wp}, analysis_bin={bin_lo}-{bin_hi}, "
+        f"strategy={strategy}; selected CDI bin={_cdi_record_descriptor(record)}."
+    )
+
+
+def _debug_cdi_choice(flavour, wp, bin_lo, bin_hi, strategy, record, analysis_bin_index):
+    if not _cdi_fix_debug_enabled() or record is None:
+        return
+    info(
+        "CDI fix: "
+        f"flavour={flavour}, WP={wp}, analysis_bin={bin_lo}-{bin_hi}, "
+        f"analysis_index={analysis_bin_index}, strategy={strategy}, "
+        f"selected={_cdi_record_descriptor(record)}, sf={record['sf']:.6g}"
+    )
+
+
 def comb_CDI_txt_filename(args, flav, WP):
     WP = str(WP)
-    if flav=="b":
+    if flav == "b":
         b_jets_cdi = args.b_jets_cdi
-        b_jets_cdi = b_jets_cdi.replace("{WP}",WP)
+        b_jets_cdi = b_jets_cdi.replace("{WP}", WP)
         return b_jets_cdi
-    if flav=="c":
+    if flav == "c":
         c_jets_cdi = args.c_jets_cdi
-        c_jets_cdi = c_jets_cdi.replace("{WP}",WP)
+        c_jets_cdi = c_jets_cdi.replace("{WP}", WP)
         return c_jets_cdi
-    if flav=="l":
+    if flav == "l":
         l_jets_cdi = args.l_jets_cdi
-        l_jets_cdi = l_jets_cdi.replace("{WP}",WP)
+        l_jets_cdi = l_jets_cdi.replace("{WP}", WP)
         return l_jets_cdi
 
 
@@ -77,7 +121,6 @@ def _has_explicit_cdi_paths(args):
 
 
 def _resolve_cdi_file_path(args, flav, WP):
-    # Prefer configured cdi_tools paths when provided, independent of local mode.
     if _has_explicit_cdi_paths(args):
         base_dir = _resolve_cdi_base_dir(args)
         configured_name = (comb_CDI_txt_filename(args, flav, WP) or "").strip()
@@ -98,79 +141,98 @@ def _resolve_cdi_file_path(args, flav, WP):
             info(f"Using configured CDI path for {flav} WP{WP}: {resolved}")
             return resolved
 
-    # Legacy local-mode fallback used by older settings files.
     if getattr(args, "local_cdi_txt", False):
         resolved = os.path.join(os.getcwd(), "CDI", f"{flav}_Fixed{WP}.txt")
         info(f"Using legacy local CDI fallback for {flav} WP{WP}: {resolved}")
         return resolved
 
-    # Final fallback when only cdi_txt is provided.
     resolved = os.path.join(_resolve_cdi_base_dir(args), f"{flav}_Fixed{WP}.txt")
     info(f"Using base-dir CDI fallback for {flav} WP{WP}: {resolved}")
     return resolved
+
 
 def cdi_txt_filename(args, base_dir, flav, WP):
     _ = base_dir
     return _resolve_cdi_file_path(args, flav, WP)
 
 
-def _extract_cdi_points(content, wp, show_cdi_uncertainty):
-    pTcdi = []
-    SFCDI = []
-    effSFCDI = []
-
-    bin_pattern = re.compile(r"bin\((\d+)<pt<(\d+),([^)]+)\)\s*{([^}]*)}")
+def _build_cdi_record(wp, pt_min_raw, pt_max_raw, bin_descriptor, bin_content, show_cdi_uncertainty, order):
     central_value_pattern = re.compile(
         r"central_value\(\s*([\d.]+|-?nan)\s*,\s*([\d.]+|-?nan)%?\s*\)"
     )
     sys_pattern = re.compile(r"sys\([a-zA-Z0-9_]+,([\d.-]+)%\)")
     usys_pattern = re.compile(r"usys\([a-zA-Z0-9_]+,([\d.-]+)%\)")
 
-    for pt_min_raw, pt_max_raw, bin_descriptor, bin_content in bin_pattern.findall(content):
+    central_value_match = central_value_pattern.search(bin_content)
+    if not central_value_match:
+        return None
+
+    pt_min = int(pt_min_raw)
+    pt_max = int(pt_max_raw)
+    central_value = _normalise_cdi_number(central_value_match.group(1), 1.0)
+    central_percent = _normalise_cdi_number(central_value_match.group(2), 0.0)
+
+    sys_percentages = [float(s) for s in sys_pattern.findall(bin_content)]
+    usys_percentages = [float(u) for u in usys_pattern.findall(bin_content)]
+    if show_cdi_uncertainty:
+        stat_abs = central_value * central_percent / 100.0
+        syst_abs = [central_value * p / 100.0 for p in sys_percentages + usys_percentages]
+        err = sum_in_quadrature([stat_abs] + syst_abs)
+    else:
+        err = central_value * central_percent / 100.0
+
+    return {
+        "wp": str(wp),
+        "pt_lo": pt_min,
+        "pt_hi": pt_max,
+        "sf": float(central_value),
+        "err": float(err),
+        "order": int(order),
+        "descriptor": bin_descriptor.strip(),
+    }
+
+
+def _extract_cdi_points(content, wp, show_cdi_uncertainty):
+    records = _extract_cdi_records(content, wp, show_cdi_uncertainty)
+    edges = []
+    for record in records:
+        if record["pt_lo"] not in edges:
+            edges.append(record["pt_lo"])
+        if record["pt_hi"] not in edges:
+            edges.append(record["pt_hi"])
+    return sorted(set(edges)), [record["sf"] for record in records], [record["err"] for record in records]
+
+
+def _extract_cdi_records(content, wp, show_cdi_uncertainty):
+    records = []
+    bin_pattern = re.compile(r"bin\((\d+)<pt<(\d+),([^)]+)\)\s*{([^}]*)}")
+    for order, (pt_min_raw, pt_max_raw, bin_descriptor, bin_content) in enumerate(bin_pattern.findall(content)):
         if not _bin_matches_wp(bin_descriptor, str(wp)):
             continue
-
-        pt_min = int(pt_min_raw)
-        pt_max = int(pt_max_raw)
-        if pt_min not in pTcdi:
-            pTcdi.append(pt_min)
-        if pt_max not in pTcdi:
-            pTcdi.append(pt_max)
-
-        central_value_match = central_value_pattern.search(bin_content)
-        if not central_value_match:
-            continue
-
-        central_value = _normalise_cdi_number(central_value_match.group(1), 1.0)
-        central_percent = _normalise_cdi_number(central_value_match.group(2), 0.0)
-        SFCDI.append(central_value)
-
-        sys_percentages = [float(s) for s in sys_pattern.findall(bin_content)]
-        usys_percentages = [float(u) for u in usys_pattern.findall(bin_content)]
-        if show_cdi_uncertainty:
-            stat_abs = central_value * central_percent / 100.0
-            syst_abs = [
-                central_value * p / 100.0 for p in sys_percentages + usys_percentages
-            ]
-            effSFCDI.append(sum_in_quadrature([stat_abs] + syst_abs))
-        else:
-            effSFCDI.append(central_value * central_percent / 100.0)
-
-    return sorted(set(pTcdi)), SFCDI, effSFCDI
+        record = _build_cdi_record(
+            wp,
+            pt_min_raw,
+            pt_max_raw,
+            bin_descriptor,
+            bin_content,
+            show_cdi_uncertainty,
+            order,
+        )
+        if record is not None:
+            records.append(record)
+    records.sort(key=lambda item: (item["pt_lo"], item["pt_hi"], item["order"]))
+    return records
 
 
-# Read the file
 def CDI_SFs_reader(flav, WP):
-
     parser = arguments_utils.parser_arguments()
     args = parser.parse_args()
 
-    # Set input paramters to values given by settings.ini
     if args.settings_file:
         args = arguments_utils.args_from_config(args, parser)
     else:
         fail("Please, provide settings.ini file")
-        exit(1)
+        raise SystemExit(1)
 
     base_dir = _resolve_cdi_base_dir(args)
     cdi_txt_flav_txt = cdi_txt_filename(args, base_dir, flav, WP)
@@ -181,79 +243,52 @@ def CDI_SFs_reader(flav, WP):
     with open(cdi_txt_flav_txt, "r") as file:
         content = file.read()
 
-    return _extract_cdi_points(
-        content,
-        WP,
-        getattr(args, "show_cdi_uncertainty", True),
-    )
-
-
-# Cache parsed CDI files to avoid rereading
-_CDI_FILE_CACHE = {}
+    return _extract_cdi_points(content, WP, getattr(args, "show_cdi_uncertainty", True))
 
 
 def _build_cdi_maps_from_path(cdi_path):
-    """Parse a CDI txt file and return a mapping of WP->list of (pt_lo, pt_hi, sf).
-
-    Returned structure:
-      { 'pass': { wp: [ (pt_lo, pt_hi, sf), ... ], ... }, 'fail': [ (pt_lo, pt_hi, sf), ... ] }
-    """
     if cdi_path in _CDI_FILE_CACHE:
         return _CDI_FILE_CACHE[cdi_path]
-
-    bin_pattern = re.compile(r"bin\((\d+)<pt<(\d+),([^)]+)\)\s*{([^}]*)}")
-    central_value_pattern = re.compile(r"central_value\(\s*([\d.]+|-?nan)\s*,\s*([\d.]+|-?nan)%?\s*\)")
 
     maps = {"pass": {}, "fail": []}
 
     with open(cdi_path, "r") as fh:
         content = fh.read()
-        bins = bin_pattern.findall(content)
-        for b in bins:
-            pt_min = int(b[0])
-            pt_max = int(b[1])
-            bin_descriptor = b[2]
-            bin_content = b[3]
 
-            # Check all WPs including 100 (fail region)
-            for wp in ["90", "85", "77", "70", "65", "100"]:
-                if not _bin_matches_wp(bin_descriptor, wp):
-                    continue
-                m_c = central_value_pattern.search(bin_content)
-                if not m_c:
-                    continue
+    bin_pattern = re.compile(r"bin\((\d+)<pt<(\d+),([^)]+)\)\s*{([^}]*)}")
+    for order, (pt_min_raw, pt_max_raw, bin_descriptor, bin_content) in enumerate(bin_pattern.findall(content)):
+        for wp in ["90", "85", "77", "70", "65", "100"]:
+            if not _bin_matches_wp(bin_descriptor, wp):
+                continue
+            record = _build_cdi_record(
+                wp,
+                pt_min_raw,
+                pt_max_raw,
+                bin_descriptor,
+                bin_content,
+                True,
+                order,
+            )
+            if record is None:
+                continue
+            if wp == "100":
+                maps["fail"].append(record)
+            else:
+                maps["pass"].setdefault(wp, []).append(record)
 
-                val_str = m_c.group(1)
-                if val_str.lower() in ["nan", "-nan"]:
-                    central_value = 1.0
-                else:
-                    central_value = float(val_str)
-
-                if wp == "100":
-                    maps["fail"].append((pt_min, pt_max, central_value))
-                else:
-                    maps["pass"].setdefault(wp, []).append((pt_min, pt_max, central_value))
-
-    # Sort ranges for deterministic behavior
     for wp in maps["pass"]:
-        maps["pass"][wp].sort(key=lambda x: (x[0], x[1]))
-    maps["fail"].sort(key=lambda x: (x[0], x[1]))
+        maps["pass"][wp].sort(key=lambda item: (item["pt_lo"], item["pt_hi"], item["order"]))
+    maps["fail"].sort(key=lambda item: (item["pt_lo"], item["pt_hi"], item["order"]))
 
     _CDI_FILE_CACHE[cdi_path] = maps
     return maps
 
 
 def map_light_pt_to_cdi_range(light_lo: float, light_hi: float, flavour: str):
-    """Map analysis (light-jet) pT bin to target CDI pT range for b/c mapping.
-
-    Uses the explicit mapping rules (range-based) requested by the user.
-    Returns a tuple (cdi_lo, cdi_hi).
-    """
     lo = float(light_lo)
     hi = float(light_hi)
-    flavour = str(flavour)
+    _ = str(flavour)
 
-    # Explicit table-driven mapping
     if lo >= 20 and hi <= 50:
         return 20, 40
     if lo >= 50 and hi <= 100:
@@ -261,12 +296,10 @@ def map_light_pt_to_cdi_range(light_lo: float, light_hi: float, flavour: str):
     if lo >= 100 and hi <= 150:
         return 60, 140
     if lo >= 150 and hi <= 300:
-        return (140, 400) if flavour == "b" else (140, 250)
-    # For bins above 300 (or unusual inputs), saturate to highest CDI bin
+        return 140, 400
     if lo >= 300:
-        return (140, 400) if flavour == "b" else (140, 250)
+        return 140, 400
 
-    # Fallback: use center-based mapping to nearest defined mapping
     center = 0.5 * (lo + hi)
     if center < 50:
         return 20, 40
@@ -274,22 +307,124 @@ def map_light_pt_to_cdi_range(light_lo: float, light_hi: float, flavour: str):
         return 40, 60
     if center < 150:
         return 60, 140
-    return (140, 400) if flavour == "b" else (140, 250)
+    return 140, 400
 
 
-def get_cdi_sf_for_light_bin_from_path(base_dir: str, cdi_rel: str, flavour: str, wp: str, bin_lo: float, bin_hi: float):
-    """Return the CDI SF (central value) for the CDI bin mapped from a light pT [bin_lo, bin_hi).
+def _infer_analysis_bin_index(bin_lo, bin_hi):
+    return COMMON_LIGHT_BIN_INDEX.get((float(bin_lo), float(bin_hi)))
 
-    Parameters:
-      - base_dir: base CDI directory (as configured in settings.cdi_txt)
-      - cdi_rel: relative path to the CDI txt for the flavour (as in settings)
-      - flavour: 'b' or 'c'
-      - wp: working point string (e.g. '70') or '100' for fail
-      - bin_lo, bin_hi: light-bin edges (numeric)
 
-    Returns central_value (float) or None if not found.
-    """
-    # Resolve absolute path
+def _overlap_width(record, target_lo, target_hi):
+    overlap_lo = max(float(record["pt_lo"]), float(target_lo))
+    overlap_hi = min(float(record["pt_hi"]), float(target_hi))
+    return max(0.0, overlap_hi - overlap_lo)
+
+
+def _select_exact_range(records, target_lo, target_hi):
+    for record in records:
+        if record["pt_lo"] == target_lo and record["pt_hi"] == target_hi:
+            return record
+    return None
+
+
+def _select_first_overlap(records, target_lo, target_hi):
+    for record in records:
+        if _overlap_width(record, target_lo, target_hi) > 0.0:
+            return record
+    return None
+
+
+def _select_max_overlap(records, target_lo, target_hi):
+    best = None
+    best_overlap = -1.0
+    for record in records:
+        overlap = _overlap_width(record, target_lo, target_hi)
+        if overlap > best_overlap:
+            best = record
+            best_overlap = overlap
+    return best if best_overlap > 0.0 else None
+
+
+def _ordered_or_fallback(records, analysis_bin_index):
+    if analysis_bin_index is None:
+        return None
+    if 0 <= int(analysis_bin_index) < len(records):
+        return records[int(analysis_bin_index)]
+    return None
+
+
+def _strategy_ordered(records, flavour, wp, bin_lo, bin_hi, analysis_bin_index):
+    selected = _ordered_or_fallback(records, analysis_bin_index)
+    if selected is not None:
+        return selected, analysis_bin_index, "ordered"
+
+    inferred = _infer_analysis_bin_index(bin_lo, bin_hi)
+    if inferred is not None:
+        selected = _ordered_or_fallback(records, inferred)
+        if selected is not None:
+            return selected, inferred, "ordered"
+
+    warn(
+        "Could not infer ordered CDI mapping index for "
+        f"flavour={flavour}, WP={wp}, analysis_bin={bin_lo}-{bin_hi}; "
+        "falling back to explicit_range."
+    )
+    return None, inferred, "explicit_range"
+
+
+def _select_record_for_strategy(records, strategy, flavour, wp, bin_lo, bin_hi, analysis_bin_index):
+    if strategy not in CDI_FIXING_STRATEGIES:
+        raise ValueError(
+            f"Unsupported CDI fixing strategy {strategy!r}; expected one of {sorted(CDI_FIXING_STRATEGIES)}"
+        )
+
+    target_lo, target_hi = map_light_pt_to_cdi_range(bin_lo, bin_hi, flavour)
+    chosen_strategy = strategy
+    selected = None
+    resolved_analysis_bin_index = analysis_bin_index
+
+    if chosen_strategy == "ordered":
+        selected, resolved_analysis_bin_index, chosen_strategy = _strategy_ordered(
+            records, flavour, wp, bin_lo, bin_hi, analysis_bin_index
+        )
+
+    if selected is None and chosen_strategy == "explicit_range":
+        selected = _select_exact_range(records, target_lo, target_hi)
+
+    if selected is None and chosen_strategy == "max_overlap":
+        selected = _select_max_overlap(records, target_lo, target_hi)
+
+    if selected is None and chosen_strategy == "first_overlap":
+        selected = _select_first_overlap(records, target_lo, target_hi)
+
+    if selected is None and chosen_strategy == "explicit_range":
+        selected = _select_first_overlap(records, target_lo, target_hi)
+
+    if selected is None:
+        selected = _select_exact_range(records, target_lo, target_hi)
+    if selected is None:
+        selected = _select_first_overlap(records, target_lo, target_hi)
+    if selected is None:
+        selected = _select_max_overlap(records, target_lo, target_hi)
+
+    used_fallback = selected is not None and chosen_strategy != strategy
+    if selected is not None and not used_fallback and strategy == "explicit_range":
+        used_fallback = selected["pt_lo"] != target_lo or selected["pt_hi"] != target_hi
+
+    return selected, resolved_analysis_bin_index, used_fallback
+
+
+def get_cdi_sf_for_light_bin_from_path(
+    base_dir: str,
+    cdi_rel: str,
+    flavour: str,
+    wp: str,
+    bin_lo: float,
+    bin_hi: float,
+    *,
+    strategy: str = "ordered",
+    analysis_bin_index: int | None = None,
+):
     if os.path.isabs(cdi_rel):
         cdi_path = cdi_rel
     else:
@@ -299,59 +434,48 @@ def get_cdi_sf_for_light_bin_from_path(base_dir: str, cdi_rel: str, flavour: str
         raise FileNotFoundError(f"CDI file not found: {cdi_path}")
 
     maps = _build_cdi_maps_from_path(cdi_path)
+    records = maps.get("fail", []) if str(wp) == "100" else maps.get("pass", {}).get(str(wp), [])
 
-    # Map analysis light bin to CDI target range
-    target_lo, target_hi = map_light_pt_to_cdi_range(bin_lo, bin_hi, flavour)
+    if not records:
+        return None
 
-    # Look for exact match in pass/fail maps depending on wp
-    if wp == "100":
-        bins = maps.get("fail", [])
-    else:
-        bins = maps.get("pass", {}).get(str(wp), [])
+    selected, resolved_analysis_bin_index, used_fallback = _select_record_for_strategy(
+        records,
+        strategy,
+        flavour,
+        str(wp),
+        float(bin_lo),
+        float(bin_hi),
+        analysis_bin_index,
+    )
+    if selected is None:
+        return None
 
-    # Try exact match first
-    for (plo, phi, sf) in bins:
-        if plo == target_lo and phi == target_hi:
-            return float(sf)
+    if used_fallback:
+        _warn_cdi_fallback(flavour, wp, bin_lo, bin_hi, strategy, selected)
 
-    # Fallback: choose bin with maximum numeric overlap with the mapped target interval
-    best_sf = None
-    best_overlap = -1.0
-    for (plo, phi, sf) in bins:
-        overlap_lo = max(plo, target_lo)
-        overlap_hi = min(phi, target_hi)
-        overlap = max(0.0, overlap_hi - overlap_lo)
-        if overlap > best_overlap:
-            best_overlap = overlap
-            best_sf = float(sf)
-        elif overlap == best_overlap and best_sf is None:
-            best_sf = float(sf)
-
-    if best_sf is not None:
-        return best_sf
-
-    # If no bins found for this WP, try global fallbacks: use nearest available WP or fail bins
-    # Prefer any pass bin for the flavour then fail bins as last resort
-    all_pass_bins = []
-    for wpbins in maps.get("pass", {}).values():
-        all_pass_bins.extend(wpbins)
-    if all_pass_bins:
-        # pick nearest by lower-edge distance
-        all_pass_bins.sort(key=lambda x: (abs(x[0] - target_lo), x[0]))
-        return float(all_pass_bins[0][2])
-
-    fail_bins = maps.get("fail", [])
-    if fail_bins:
-        fail_bins.sort(key=lambda x: (abs(x[0] - target_lo), x[0]))
-        return float(fail_bins[0][2])
-
-    return None
+    _debug_cdi_choice(
+        flavour,
+        wp,
+        bin_lo,
+        bin_hi,
+        strategy,
+        selected,
+        resolved_analysis_bin_index,
+    )
+    return float(selected["sf"])
 
 
-def get_cdi_sf_for_light_bin(args, flavour: str, wp: str, bin_lo: float, bin_hi: float):
-    """Wrapper that uses an `args` object (from arguments_utils) to resolve CDI paths and returns the mapped CDI SF.
-
-    This mirrors the older `CDI_SFs_reader` usage pattern but performs explicit range mapping.
-    """
+def get_cdi_sf_for_light_bin(args, flavour: str, wp: str, bin_lo: float, bin_hi: float, analysis_bin_index=None):
     cdi_path = _resolve_cdi_file_path(args, flavour, wp)
-    return get_cdi_sf_for_light_bin_from_path("", cdi_path, flavour, wp, bin_lo, bin_hi)
+    strategy = getattr(args, "cdi_fixing_strategy", "ordered")
+    return get_cdi_sf_for_light_bin_from_path(
+        "",
+        cdi_path,
+        flavour,
+        wp,
+        bin_lo,
+        bin_hi,
+        strategy=strategy,
+        analysis_bin_index=analysis_bin_index,
+    )

@@ -45,7 +45,7 @@ def pt_binned_samples_list(
         else:
             if "pass" in samp:
                 samp = samp.replace("pass", f"pass_pcbt{wp}")
-            if which_sf == "AntiSF" and samp.endswith("_jets_fail") and helpers.electron_split_suffixes(args):
+            if which_sf == "AntiSF" and _uses_electron_mlb_split_for_antisf(args, samp, helpers):
                 entry = f"{samp}_split_mLB_*_{bin_lo}_{bin_hi}"
                 filled_sample_list = f"{filled_sample_list},{entry}" if filled_sample_list else entry
                 continue
@@ -59,6 +59,15 @@ def pt_binned_samples_list(
         filled_sample_list = helpers.merge_samples_value(filled_sample_list, split_samples)
     filled_sample_list = _drop_embedded_gn2_parent_tokens(args, filled_sample_list, helpers)
     return filled_sample_list
+
+
+def _uses_electron_mlb_split_for_antisf(args, sample_name: str, helpers: SFSampleHelpers) -> bool:
+    """Return whether an AntiSF fail template is emitted through electron mLB split samples."""
+    return (
+        sample_name.endswith("_jets_fail")
+        and not sample_name.startswith("Zll_")
+        and bool(helpers.electron_split_suffixes(args))
+    )
 
 
 def _drop_embedded_gn2_parent_tokens(args, samples_value: str, helpers: SFSampleHelpers) -> str:

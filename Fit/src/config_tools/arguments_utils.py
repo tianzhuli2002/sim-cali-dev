@@ -34,6 +34,7 @@ ALT_MC_SOURCES = {"none", "auto", "herwig", "madgraph"}
 ELECTRON_SPLIT_MODES = {"none", "low_high", "four_bin"}
 MUON_GN2_SPLIT_BASES = {"none", "w1w2", "minmaxmean", "all"}
 MUON_GN2_SPLIT_MODES = {"low_high"}
+CDI_FIXING_STRATEGIES = {"ordered", "explicit_range", "max_overlap", "first_overlap"}
 def _csv_tokens(value):
     if not isinstance(value, str):
         return []
@@ -706,6 +707,13 @@ def _args_from_canonical_config(args, config, settings_file):
     args.b_jets_cdi = config["cdi"]["b_jets"]
     args.c_jets_cdi = config["cdi"]["c_jets"]
     args.l_jets_cdi = config["cdi"]["l_jets"]
+    args.cdi_fixing_strategy = _choice(
+        config,
+        "cdi",
+        "cdi_fixing_strategy",
+        CDI_FIXING_STRATEGIES,
+        fallback="ordered",
+    )
 
     # 6. Optional plot flavor filtering (for single-flavor plots)
     args.plot_flavor = _config_get(config, "plotting", "plot_flavours", fallback="all").strip()
