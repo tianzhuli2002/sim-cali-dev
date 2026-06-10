@@ -13,3 +13,7 @@ Postprocess/PostprocessingPython/trex_plots/
 *.png
 *.egg-info
 Fit/trex-output-sim/
+# Local TRExFitter runtime/output files
+Fit/version.txt
+Fit/jobSchema.config
+Fit/trex-output-sim-*/
