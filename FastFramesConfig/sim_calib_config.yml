@@ -22,13 +22,15 @@ general:
         mc23d: 27766.7
         mc23e: 109400.0
 
-  custom_frame_name: "MyFrame"
+  custom_frame_name: Calibrator
   automatic_systematics: False
   nominal_only: True
   #use_region_subfolders: True
   create_tlorentz_vectors_for: ["jet", "el", "mu"]
   number_of_cpus: 16 #ask for 64 GB of memory
   use_region_subfolders: True
+  custom_options:
+    class_name: TtbarSingleLeptonCalibrationFrame
   #config_define_after_custom_class : True
 
 cutflows:

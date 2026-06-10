@@ -15,6 +15,18 @@
 
 namespace CommonVariables {
 
+bool charToBool(Char_t myVariable){
+    return static_cast<int>(myVariable) == 1;
+}
+
+float returnValue(float myVariable){
+    return myVariable;
+}
+
+bool dummyBool(){
+    return true;
+}
+
 float DeltaPhi(const float phi1, const float phi2){
     float deltaPhi = std::abs(phi1 - phi2);
     if (deltaPhi > ROOT::Math::Pi()) deltaPhi = 2*ROOT::Math::Pi() - deltaPhi;
@@ -29,8 +41,9 @@ float DeltaR(const float DeltaEta, const float DeltaPhi){
     return std::sqrt(DeltaEta*DeltaEta + DeltaPhi*DeltaPhi);
 }
 
-char PassQuantile(const double quantile, const std::vector<double>& ptSortedVec){
-    return ptSortedVec.at(0) == quantile;
+bool PassQuantile(const double quantile, const std::vector<float>& ptSortedVec){
+    if (ptSortedVec.empty()) return false;
+    return ptSortedVec.at(0) == static_cast<float>(quantile);
 }
 
 std::vector<float> transverseMass(const std::vector<float>& particlePt,
@@ -249,6 +262,16 @@ float invariantMassLeptonProbeFromIndex(const FourVectorContainer& jetContainer,
         return static_cast<float>((jetContainer[probeIndex] + electronContainer[0]).M()/1000.0);
     }
     return -1.0f;
+}
+
+float massJetLepton(const FourVectorContainer& jetContainer,
+                    const FourVectorContainer& muonContainer,
+                    const FourVectorContainer& electronContainer,
+                    int bLep_index,
+                    char pass_mujets,
+                    char pass_ejets){
+    return invariantMassLeptonProbeFromIndex(jetContainer, muonContainer, electronContainer,
+                                             pass_mujets, pass_ejets, bLep_index);
 }
 
 float sVMass(const std::vector<float>& SVMassVec, std::size_t indexJet){
@@ -610,6 +633,11 @@ int untagJetIndex(const std::vector<char>& algorithm, int indexJet1, int indexJe
 }
 
 float averageLightJetsSVMass(const std::vector<float>& SVMassVec, int indexJet1, int indexJet2){
+    if (indexJet1 < 0 || indexJet2 < 0) return -1.0f;
+    if (SVMassVec.size() <= static_cast<std::size_t>(indexJet1) ||
+        SVMassVec.size() <= static_cast<std::size_t>(indexJet2)) {
+        return -1.0f;
+    }
     float oneK = 1000.0;
     if (SVMassVec[indexJet1] > 0.0 && SVMassVec[indexJet2] > 0.0){
         float average = (SVMassVec[indexJet1]+SVMassVec[indexJet2])/2.0;

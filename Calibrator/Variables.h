@@ -20,6 +20,24 @@ using TLV = ROOT::Math::PtEtaPhiEVector;
 // Variables used in both channels
 namespace CommonVariables {
 
+    bool charToBool(Char_t myVariable);
+    float returnValue(float myVariable);
+    bool dummyBool();
+
+    class isSampleTTbarSL {
+        public:
+        isSampleTTbarSL(int dsid = -1) : m_dsid(dsid) {}
+        bool operator()() const {
+            return (m_dsid == 601229) || (m_dsid == 410470) || (m_dsid == 601414) ||
+                   (m_dsid == 411233) || (m_dsid == 411234) || (m_dsid == 411235) ||
+                   (m_dsid == 411236) || (m_dsid == 411237) || (m_dsid == 411238) ||
+                   (m_dsid == 411239) || (m_dsid == 410155) || (m_dsid == 410156) ||
+                   (m_dsid == 410157) || (m_dsid == 410158) || (m_dsid == 410159);
+        }
+        private:
+        int m_dsid;
+    };
+
     // DeltaPhi, DeltaEta, DeltaR
     float DeltaPhi(const float phi1, const float phi2);
     float DeltaEta(const float eta1, const float eta2);
@@ -324,6 +342,13 @@ namespace CommonVariables {
                                             const char& isElectronEvent,
                                             const int probeIndex);
 
+    float massJetLepton(const FourVectorContainer& jetContainer,
+                        const FourVectorContainer& muonContainer,
+                        const FourVectorContainer& electronContainer,
+                        int bLep_index,
+                        char pass_mujets,
+                        char pass_ejets);
+
     ROOT::VecOps::RVec<float> sortedPassedChargeVector25(
         const ROOT::VecOps::RVec<float>& chargeV,
         const ROOT::VecOps::RVec<float>& ptV,
@@ -454,5 +479,29 @@ namespace MuonVariables {
     int tagJetIndex(const std::vector<char>& algorithm, int indexJet1, int indexJet2);
     int untagJetIndex(const std::vector<char>& algorithm, int indexJet1, int indexJet2);
     float averageLightJetsSVMass(const std::vector<float>& SVMassVec, int indexJet1, int indexJet2);
+
+}
+
+namespace ElectronVariables {
+
+    template <typename T, typename V>
+    class SVFromIndexStoredInColumn {
+        public:
+        SVFromIndexStoredInColumn(const T referenceValue, const T scale) :
+            m_referenceValue(referenceValue), m_scale(scale) {}
+
+        T operator()(const std::vector<T>& vec, const V indexFromColumn) {
+            if constexpr (std::is_signed_v<V>) {
+                if (indexFromColumn < 0) return m_referenceValue;
+            }
+            if (vec.size() <= static_cast<std::size_t>(indexFromColumn)) return m_referenceValue;
+            if (vec[indexFromColumn] == 0) return static_cast<T>(-1.0);
+            return vec[indexFromColumn] / m_scale;
+        }
+
+        private:
+        T m_referenceValue;
+        T m_scale;
+    };
 
 }
