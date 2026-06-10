@@ -1,10 +1,11 @@
 #include "Postprocessing.h"
+
+#include <fstream>
+#include <iostream>
 #include <string>
 #include <vector>
-#include <iostream>
-#include <fstream>
 
-int RunPtSplit(bool writeToNewFile){
+int RunPtSplit(bool writeToNewFile) {
     // Read histograms directory from ../../Fit/settings.ini
     std::ifstream settings("../../Fit/settings.ini");
 
@@ -42,8 +43,10 @@ int RunPtSplit(bool writeToNewFile){
         // Remove optional quotes
         if (
             resultsDirectory.size() >= 2 &&
-            ((resultsDirectory.front() == '"' && resultsDirectory.back() == '"') ||
-             (resultsDirectory.front() == '\'' && resultsDirectory.back() == '\''))
+            (
+                (resultsDirectory.front() == '"' && resultsDirectory.back() == '"') ||
+                (resultsDirectory.front() == '\'' && resultsDirectory.back() == '\'')
+            )
         ) {
             resultsDirectory = resultsDirectory.substr(1, resultsDirectory.size() - 2);
         }
@@ -113,8 +116,8 @@ int RunPtSplit(bool writeToNewFile){
                 writeToNewFile
             );
 
-            // Optional extra bLep splits from fork/master. Keep commented unless you
-            // explicitly need the extra eta/score/mass_bl split histograms.
+            // Optional extra bLep splits from fork/master. Keep commented unless
+            // these extra eta/score/mass_bl split histograms are explicitly needed.
             /*
             process.splitByPtSmth(
                 rootFileName,

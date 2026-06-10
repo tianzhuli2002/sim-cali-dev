@@ -236,6 +236,15 @@ void Postprocess::calculateFlavourFractionsZll(const std::string& inputFile,cons
     file->Close();
 
     std::cout << "Saved at " << outputFile->GetName() << "!" << std::endl;
+
+    outputFile->Close();
+    delete outputFile;
+
+    file->Close();
+    delete file;
+
+    delete histogram;
+
 }
 
   
@@ -1328,6 +1337,244 @@ void Postprocess::splitByPtEtaZll(const std::string& inputFileName, const std::s
             histogram->Write();
         }
         file->Close();
+    }
+}
+
+void Postprocess::splitByPtSmth(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, const VecFloat& smthValues, const std::string& smthName, bool writeToNewFile){
+    // This fct extracts slices from 3D SV/pT/smth histo in b-enhanced region
+    std::cout<< "Processing file " << inputFileName << std::endl;
+    std::string absolutePath = Form("%s/all/%s",m_inputFilesPath.c_str(),inputFileName.c_str());
+    std::string inputFileOpenMode = writeToNewFile ? "READ" : "UPDATE";
+    // STEP 1: Open the input file
+    TFile* file = TFile::Open(absolutePath.c_str(),inputFileOpenMode.c_str());
+    if(!file){
+        std::cerr << "Error: could not open the file " << inputFileName << std::endl;
+        return;
+    }
+
+    using StrStrMap = std::map<std::string, std::string>;
+
+    // STEP 2: Get the relevant histograms and extract the name of the regions
+    file->cd(m_systematicName.c_str());
+    TList* list = gDirectory->GetListOfKeys();
+    StrStrMap histogramNameRegionNameMap{};
+
+    for (TObject* obj : *list) {
+        TKey* key = dynamic_cast<TKey*>(obj);
+        
+        std::string regionName = key->GetName();
+
+        TObject* regPtr = key->ReadObj();
+        TDirectory* regDir = dynamic_cast<TDirectory*>(regPtr);
+
+    
+        TList* listH = regDir->GetListOfKeys();
+        for (TObject* hist : *listH) {
+            std::string histName = hist->GetName();
+            if ((histName.find(baseNameMultiDHistogram) != std::string::npos) && ((baseNameMultiDHistogram.find("pt_vs") != std::string::npos) || (histName.find("pt_vs") == std::string::npos))) {
+                histogramNameRegionNameMap[histName] = regionName;
+            }
+        }
+    }
+
+    // Step3: Create the histogram split by pT. 
+    // Define the result histograms
+    std::vector<std::pair<std::string, TH1D*>> resultHistograms;
+
+    for (const auto& [histogramName,regionName] : histogramNameRegionNameMap){
+        
+        TH3D* threeDHistogram = nullptr;
+        gDirectory->GetObject(Form("%s/%s",regionName.c_str(),histogramName.c_str()),threeDHistogram);
+
+        // Processing 3D histograms
+        // We assume that the variable that is going to be split by pT and smth is the x-axis
+        // pT/smth split for the electron channel only
+        if (regionName.find("Muon") != std::string::npos) continue;
+        if (DEBUG_MODE) std::cout << "Processing 3D histogram " << histogramName << std::endl;
+        
+        int nBinsY = threeDHistogram->GetNbinsY();
+        float rangeY = threeDHistogram->GetYaxis()->GetXmax() - threeDHistogram->GetYaxis()->GetXmin();
+        int nBinsZ = threeDHistogram->GetNbinsZ();
+        float rangeZ = threeDHistogram->GetZaxis()->GetXmax() - threeDHistogram->GetZaxis()->GetXmin();
+
+
+        // Get the Y bin numbers for each pT value, this is expected by the projection function applied in the next step.
+        VecInt binNumbersY{};
+        for (const auto& ptValue : ptValues){
+            int binNumber = threeDHistogram->GetYaxis()->FindBin(ptValue);
+            binNumbersY.push_back(binNumber);
+        }
+
+        // Store the histograms by projecting the 3D histogram
+        for(std::size_t y{0}; y < binNumbersY.size()-1; y++){
+            int firstBinY = binNumbersY[y];
+            int lastBinY  = binNumbersY[y + 1] - 1;
+
+            for(std::size_t z{0}; z < smthValues.size()-1; z++){
+                double smthMin = smthValues[z];
+                double smthMax = smthValues[z + 1];
+
+                // Positive smth range: [smthMin, smthMax]
+                int posFirstBinZ = threeDHistogram->GetZaxis()->FindBin(smthMin);
+                int posLastBinZ  = threeDHistogram->GetZaxis()->FindBin(smthMax) - 1;
+                
+                std::string yLabel = std::to_string(int(ptValues[y])) + "to" + std::to_string(int(ptValues[y+1]));
+                std::string zLabel;
+                if (smthName == "eta" || smthName == "HyPERScore"){
+                    zLabel = std::to_string(smthValues[z]).substr(0,3) + "to" + std::to_string(smthValues[z+1]).substr(0,3);
+                    std::replace(zLabel.begin(), zLabel.end(), '.', 'p');
+                }else{
+                    zLabel = std::to_string(int(smthValues[z])) + "to" + std::to_string(int(smthValues[z+1]));
+                }
+                
+                std::string baseName = "jet_bLep_SV_mass_pt" + yLabel + "_" + smthName + "_" + zLabel + "_" + regionName;
+                
+                TH1D* hPos = threeDHistogram->ProjectionX(
+                    (baseName + "_pos").c_str(),
+                    firstBinY, lastBinY,
+                    posFirstBinZ, posLastBinZ
+                );
+
+                TH1D* histogram = (TH1D*)hPos->Clone(baseName.c_str());
+
+                if (smthName == "eta"){
+                    // Negative smth range: [-smthMax, -smthMin]
+                    int negFirstBinZ = threeDHistogram->GetZaxis()->FindBin(-smthMax);
+                    int negLastBinZ  = threeDHistogram->GetZaxis()->FindBin(-smthMin) - 1;
+                    TH1D* hNeg = threeDHistogram->ProjectionX(
+                    (baseName + "_neg").c_str(),
+                    firstBinY, lastBinY,
+                    negFirstBinZ, negLastBinZ);
+
+                    histogram->Add(hNeg);
+                    delete hNeg;
+                }
+
+                delete hPos;
+
+            // Store the histograms by projecting the 2D histogram
+            for(std::size_t i{0}; i < binNumbers.size()-1; i++){
+
+                //Lets not count the boundary bins twice
+                int firstBinY = binNumbers[i];
+                int lastBinY  = binNumbers[i + 1] - 1;
+
+                // Highest pT bin has to be included
+                if (i == binNumbers.size() - 2) {
+                    lastBinY = binNumbers[i + 1];
+                }
+
+                std::string resultHistogramName = "jet_bLep_SV_mass_pt"+std::to_string(int(ptValues[i]))+"to"+std::to_string(int(ptValues[i+1]))+"_"+regionName;
+                TH1D* histogram = twoDHistogram->ProjectionX(resultHistogramName.c_str(),firstBinY,lastBinY);
+                resultHistograms.push_back({regionName, histogram});
+                
+            }
+        }
+
+        // Processing 3D histograms
+        // We assume that the variable that is going to be split by pT is the x-axis
+        if(!twoDHistogram) {
+            // 3D for the muon channel only
+            if (regionName.find("Electron") != std::string::npos) continue;
+            if (DEBUG_MODE) std::cout << "Processing 3D histogram " << histogramName << std::endl;
+            // Check that the y-axis and z-axis is sliced in 5 GeV bins originally.
+            int nBinsY = threeDHistogram->GetNbinsY();
+            float rangeY = threeDHistogram->GetYaxis()->GetXmax() - threeDHistogram->GetYaxis()->GetXmin();
+            if (5*nBinsY != int(rangeY)) {
+                std::cerr << "Error: the y-axis of the histogram " << histogramName << " is not sliced in 5 GeV bins." << std::endl;
+                return;
+            }
+            int nBinsZ = threeDHistogram->GetNbinsZ();
+            float rangeZ = threeDHistogram->GetZaxis()->GetXmax() - threeDHistogram->GetZaxis()->GetXmin();
+            if (5*nBinsZ != int(rangeZ)) {
+                std::cerr << "Error: the z-axis of the histogram " << histogramName << " is not sliced in 5 GeV bins." << std::endl;
+                return;
+            }
+
+            // Get the Y,Z bin numbers for each pT value, this is expected by the projection function applied in the next step.
+            VecInt binNumbersY{};
+            for (const auto& ptValue : ptValues){
+                int binNumber = threeDHistogram->GetYaxis()->FindBin(ptValue);
+                binNumbersY.push_back(binNumber);
+            }
+            VecInt binNumbersZ{};
+            for (const auto& ptValue : ptValues){
+                int binNumber = threeDHistogram->GetZaxis()->FindBin(ptValue);
+                binNumbersZ.push_back(binNumber);
+            }
+
+            // Store the histograms by projecting the 3D histogram
+            for(std::size_t y{0}; y < binNumbersY.size()-1; y++){
+                int firstBinY = binNumbersY[y];
+                int lastBinY  = binNumbersY[y + 1] - 1;
+                if (y == binNumbersY.size() - 2) {
+                    lastBinY = binNumbersY[y + 1];
+                }
+
+                for(std::size_t z{0}; z < binNumbersZ.size()-1; z++){
+                    int firstBinZ = binNumbersZ[z];
+                    int lastBinZ  = binNumbersZ[z + 1] - 1;
+                    if (z == binNumbersZ.size() - 2) {
+                        lastBinZ = binNumbersZ[z + 1];
+                    }
+
+
+                    std::string yLabel = std::to_string(int(ptValues[y]))+"to"+std::to_string(int(ptValues[y+1]));
+                    std::string zLabel = std::to_string(int(ptValues[z]))+"to"+std::to_string(int(ptValues[z+1]));
+                    // TO DO: change name here and in the fit config making to average SV mass, ofc its not the bLep
+                    std::string resultHistogramName = "jet_bLep_SV_mass_ptW1_"+yLabel+"_ptW2_"+zLabel+"_"+regionName;
+                    TH1D* histogram = threeDHistogram->ProjectionX(resultHistogramName.c_str(),firstBinY,lastBinY,firstBinZ,lastBinZ);
+                    resultHistograms.push_back({regionName, histogram});
+                }
+            }
+            
+        }
+
+    }
+
+    // Finally, write the histograms to the respective file
+    if (writeToNewFile){
+        std::string outputFileName = Form("%s/splitByPt/%s",m_inputFilesPath.c_str(),inputFileName.c_str());
+        TFile* outputFile = new TFile(outputFileName.c_str(), "UPDATE");
+        if(!outputFile->GetDirectory("pTSplits")){ // Create directory if it's the first time we open the file
+            outputFile->cd();
+            outputFile->mkdir("pTSplits");
+        }
+        std::cout << "Number of 2D histograms " << resultHistograms.size() << std::endl;
+
+        for (auto regHistpair : resultHistograms){
+            std::string regionName = regHistpair.first;
+            TH1D* histogram = regHistpair.second;
+            std::string regionDir = "pTSplits/" + regionName;
+            if(!outputFile->GetDirectory(regionDir.c_str())){ // Create directory if it's the first time we open the file
+                outputFile->cd();
+                outputFile->mkdir(regionDir.c_str());
+            }
+            outputFile->cd(regionDir.c_str());
+            histogram->Write();
+        }
+        outputFile->Close(); // THIS DELETES ALL OBJECTS IN MEMORY!
+        file->Close();
+     } else {
+        if(!file->GetDirectory("pTSplits")){ // Create directory if it's the first time we open the file
+            file->cd();
+            file->mkdir("pTSplits");
+        }
+        std::cout << "Number of 3D histograms " << resultHistograms.size() << std::endl;
+        file->cd("pTSplits");
+
+        for (auto regHistpair : resultHistograms){
+            std::string regionName = regHistpair.first;
+            TH1D* histogram = regHistpair.second;
+            std::string regionDir = "pTSplits/" + regionName;
+            if(!file->GetDirectory(regionDir.c_str())){ // Create directory if it's the first time we open the file
+                file->cd();
+                file->mkdir(regionDir.c_str());
+            }
+            file->cd(regionDir.c_str());
+            histogram->Write();
+        }
+        file->Close(); // THIS DELETES ALL OBJECTS IN MEMORY!
     }
 }
 
