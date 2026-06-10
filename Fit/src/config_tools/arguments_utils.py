@@ -249,6 +249,36 @@ def _parse_muon_65wp_gn2_split(config):
     return True, normalize_muon_65wp_split_wps(value)
 
 
+def _parse_zll_65wp_gn2_split(config):
+    raw = _config_get(config, "region_splits", "zll_65wp_gn2", fallback="off")
+    value = str(raw).strip().lower()
+    if value in {"off", "false", "none", ""}:
+        return False, "none"
+    if value == "true":
+        value = "low_high"
+    if value != "low_high":
+        raise ValueError(
+            f"Unsupported region_splits.zll_65wp_gn2: {raw!r}. "
+            "Use off or low_high."
+        )
+    return True, value
+
+
+def _parse_zll_100_mzj_split(config):
+    raw = _config_get(config, "region_splits", "zll_100_mzj", fallback="off")
+    value = str(raw).strip().lower()
+    if value in {"off", "false", "none", ""}:
+        return False, "none"
+    if value == "true":
+        value = "four_bin"
+    if value != "four_bin":
+        raise ValueError(
+            f"Unsupported region_splits.zll_100_mzj: {raw!r}. "
+            "Use off or four_bin."
+        )
+    return True, value
+
+
 def _parse_blep_mlb_flavours(config):
     if config.has_option("constraints", "blep_norm_mlb_splits"):
         raise ValueError(
@@ -752,10 +782,14 @@ def _args_from_canonical_config(args, config, settings_file):
     args.muon_gn2_split_basis = "none"
     args.muon_gn2_split_mode = "low_high"
     args.enable_muon_65wp_gn2_splits, args.muon_65wp_split_wps = _parse_muon_65wp_gn2_split(config)
+    args.enable_zll_65wp_gn2_splits, args.zll_65wp_gn2_split_mode = _parse_zll_65wp_gn2_split(config)
+    args.enable_zll_100_mzj_splits, args.zll_100_mzj_split_mode = _parse_zll_100_mzj_split(config)
     args.region_splits = {
         "electron_mlb": args.electron_mlb_split_mode if args.enable_electron_mlb_splits else "off",
         "electron_mult3": args.electron_mult3_split_mode if args.enable_electron_mult3_splits else "off",
         "muon_65wp_gn2": list(args.muon_65wp_split_wps) if args.enable_muon_65wp_gn2_splits else "off",
+        "zll_65wp_gn2": args.zll_65wp_gn2_split_mode if args.enable_zll_65wp_gn2_splits else "off",
+        "zll_100_mzj": args.zll_100_mzj_split_mode if args.enable_zll_100_mzj_splits else "off",
     }
 
     # Optional: compare fitted SFs to an external reference CDI/text file

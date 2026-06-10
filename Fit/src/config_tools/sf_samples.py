@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import re
 
+from config_tools import region_splits
+
 
 @dataclass(frozen=True)
 class SFSampleHelpers:
@@ -13,6 +15,8 @@ class SFSampleHelpers:
     muon_65wp_gn2_split_specs: callable
     w_probe_pt_pairs_from_args: callable
     muon_65wp_gn2_sample_name: callable
+    zll_65wp_gn2_split_specs: callable
+    zll_100_mzj_split_specs: callable
     fail_region_wp: callable
     merge_samples_value: callable
     dedupe_preserve_order: callable
@@ -57,6 +61,11 @@ def pt_binned_samples_list(
     )
     if split_samples:
         filled_sample_list = helpers.merge_samples_value(filled_sample_list, split_samples)
+    zll_split_samples = zll_split_parameter_samples(
+        args, which_sf, jet_flavour, bin_lo, bin_hi, helpers, wp
+    )
+    if zll_split_samples:
+        filled_sample_list = helpers.merge_samples_value(filled_sample_list, zll_split_samples)
     filled_sample_list = _drop_embedded_gn2_parent_tokens(args, filled_sample_list, helpers)
     return filled_sample_list
 
@@ -135,6 +144,30 @@ def muon_65wp_gn2_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
                 and target_pt == w2_pt
             ):
                 samples.append(sample)
+    return ", ".join(helpers.dedupe_preserve_order(samples))
+
+
+def zll_split_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi, helpers: SFSampleHelpers, wp=""):
+    """Zll split samples inherit the existing pT/WP-binned SF blocks."""
+    if which_sf != "SF":
+        return ""
+
+    target_pt = (int(bin_lo), int(bin_hi))
+    specs = [
+        ("65", state) for state in helpers.zll_65wp_gn2_split_specs(args)
+    ] + [
+        ("100", state) for state in helpers.zll_100_mzj_split_specs(args)
+    ]
+
+    samples = []
+    for split_wp, state in specs:
+        if str(wp) != split_wp:
+            continue
+        samples.append(
+            region_splits.compact_zll_sample_name(
+                jet_flavour, split_wp, state, target_pt
+            )
+        )
     return ", ".join(helpers.dedupe_preserve_order(samples))
 
 

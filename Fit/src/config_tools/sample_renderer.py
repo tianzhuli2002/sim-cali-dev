@@ -18,6 +18,8 @@ class SampleRenderHelpers:
     fail_histoname_to_untagged_pass: callable
     w_probe_pt_pairs_from_args: callable
     muon_65wp_gn2_split_specs: callable
+    zll_65wp_gn2_split_specs: callable
+    zll_100_mzj_split_specs: callable
 
 
 def fill_sample_block(dict_list, args, helpers: SampleRenderHelpers, wp="90"):
@@ -49,7 +51,7 @@ def fill_sample_block(dict_list, args, helpers: SampleRenderHelpers, wp="90"):
 
     for value in jet_pt.values():
         for samp_dic in zll_enhanced_list:
-            zll_samp_dic = b_enhanced_sample_filler(args, value, samp_dic, helpers, wp)
+            zll_samp_dic = zll_enhanced_sample_filler(args, value, samp_dic, helpers, wp)
             if isinstance(zll_samp_dic, list):
                 samples_list.extend(zll_samp_dic)
             else:
@@ -94,6 +96,44 @@ def b_enhanced_sample_filler(args, pTbin, samp_dic, helpers: SampleRenderHelpers
 
     samp_list = []
     for wpi in wps:
+        filled_samp_pcbt = filled_samp.copy()
+        filled_samp_pcbt["Sample"] = filled_samp_pcbt["Sample"].replace("pass", f"pass_pcbt{wpi}")
+        filled_samp_pcbt["Regions"] = helpers.fill_line_pcbt(filled_samp_pcbt["Regions"], args, wpi)
+        filled_samp_pcbt["HistoNames"] = helpers.fill_line(filled_samp_pcbt["HistoNames"], args, wpi)
+        filled_samp_pcbt["HistoNames"] = helpers.fill_line_pcbt(filled_samp_pcbt["HistoNames"], args)
+        filled_samp_pcbt["HistoFiles"] = helpers.fill_line(samp_dic["HistoFiles"], args, wpi)
+        samp_list.append(filled_samp_pcbt)
+    return samp_list
+
+
+def zll_enhanced_sample_filler(args, pTbin, samp_dic, helpers: SampleRenderHelpers, wp):
+    """Render a Zll-enhanced sample template."""
+
+    bin_lo = pTbin[0]
+    bin_hi = pTbin[1]
+
+    wps = args.working_points["wp"]
+
+    filled_samp = samp_dic.copy()
+    filled_samp["Sample"] = helpers.fill_pt_range(samp_dic["Sample"], bin_lo, bin_hi)
+    filled_samp["Title"] = helpers.fill_pt_range(samp_dic["Title"], bin_lo, bin_hi)
+    filled_samp["Regions"] = helpers.fill_pt_range(samp_dic["Regions"], bin_lo, bin_hi)
+    filled_samp["HistoNames"] = helpers.fill_pt_range(samp_dic["HistoNames"], bin_lo, bin_hi)
+
+    if "fail" in filled_samp["Sample"]:
+        fail_wp = helpers.fail_region_wp()
+        filled_samp["Regions"] = helpers.fill_line_pcbt(filled_samp["Regions"], args)
+        histo_name = helpers.fill_line(filled_samp["HistoNames"], args, fail_wp)
+        histo_name = helpers.fail_histoname_to_untagged_pass(histo_name)
+        filled_samp["HistoNames"] = helpers.fill_line_pcbt(histo_name, args, fail_wp)
+        filled_samp["HistoFiles"] = helpers.fill_line(samp_dic["HistoFiles"], args, fail_wp)
+        return filled_samp
+
+    samp_list = []
+    for wpi in wps:
+        wpi = str(wpi)
+        if region_splits.parent_zll_region_replaced_by_split(wpi, args):
+            continue
         filled_samp_pcbt = filled_samp.copy()
         filled_samp_pcbt["Sample"] = filled_samp_pcbt["Sample"].replace("pass", f"pass_pcbt{wpi}")
         filled_samp_pcbt["Regions"] = helpers.fill_line_pcbt(filled_samp_pcbt["Regions"], args, wpi)
@@ -179,6 +219,10 @@ def electron_split_suffixes(args):
 
 def split_sample_blocks(args, helpers: SampleRenderHelpers):
     samples = []
+
+    if getattr(args, "has_zll_samples", False):
+        samples.extend(zll_split_sample_blocks(args, helpers))
+
     if not getattr(args, "has_ttbar_sl_samples", False):
         return samples
 
@@ -247,6 +291,46 @@ def split_sample_blocks(args, helpers: SampleRenderHelpers):
                     "HistoNames": _muon_65wp_gn2_histoname(args, w1_wp, w2_wp, gn2_state, pair, w1_pt, w2_pt),
                     "FillColor": colour[dominant],
                     "LineColor": colour[dominant],
+                    "Regions": region_name,
+                }
+            )
+    return samples
+
+
+def zll_split_sample_blocks(args, helpers: SampleRenderHelpers):
+    samples = []
+    colour = {"b": 41, "c": 38, "l": 50}
+    title = {"b": "b-jets", "c": "c-jets", "l": "light-jets"}
+
+    split_specs = [
+        ("65", state) for state in helpers.zll_65wp_gn2_split_specs(args)
+    ] + [
+        ("100", state) for state in helpers.zll_100_mzj_split_specs(args)
+    ]
+
+    for wp, state in split_specs:
+        for pt in (tuple(v) for v in args.jet_pt.values()):
+            region_name = region_splits.trex_zll_region_name(wp, state, pt)
+            for flavour in region_splits.ZLL_FLAVOURS:
+                samples.append(
+                    {
+                        "Sample": region_splits.compact_zll_sample_name(flavour, wp, state, pt),
+                        "Type": "SIGNAL" if flavour == "l" else "BACKGROUND",
+                        "HistoFiles": helpers.fill_line("{Zll_MCsamples}", args),
+                        "Title": f"{title[flavour]} PCBT{wp} {state} [{pt[0]}-{pt[1]}] GeV",
+                        "HistoNames": region_splits.zll_histoname(wp, state, flavour, pt),
+                        "FillColor": colour[flavour],
+                        "LineColor": colour[flavour],
+                        "Regions": region_name,
+                    }
+                )
+            samples.append(
+                {
+                    "Sample": region_splits.compact_zll_sample_name("data", wp, state, pt),
+                    "Type": "DATA",
+                    "HistoFiles": helpers.fill_line("{Zll_data}", args),
+                    "Title": "data",
+                    "HistoNames": region_splits.zll_histoname(wp, state, None, pt),
                     "Regions": region_name,
                 }
             )

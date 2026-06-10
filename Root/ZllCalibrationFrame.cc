@@ -49,6 +49,200 @@ ROOT::RDF::RNode ZllCalibrationFrame::defineVariables(ROOT::RDF::RNode mainNode,
 //   );
 // }
 // else {
+auto PASS_ee = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
+        const std::vector<char>& elLHwpPassed,
+        const std::vector<float>& el_charge,
+        const std::vector<ROOT::Math::PtEtaPhiEVector>& muons,
+        const std::vector<char>& muonLHwpPassed,
+        const std::vector<float>& mu_charge){
+            return CommonVariables::passes_ee(electrons,elLHwpPassed,el_charge,muons,muonLHwpPassed,mu_charge);
+    };
+
+    auto PASS_mumu = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
+        const std::vector<char>& elLHwpPassed,
+        const std::vector<float>& el_charge,
+        const std::vector<ROOT::Math::PtEtaPhiEVector>& muons,
+        const std::vector<char>& muonLHwpPassed,
+        const std::vector<float>& mu_charge){
+            return CommonVariables::passes_ee(muons,muonLHwpPassed,mu_charge,electrons,elLHwpPassed,el_charge);
+    };
+    
+    auto GetLeadingJet_index= [](const std::vector<float>& pt, const std::vector<float>& eta, const std::vector<char>& passed){
+      return CommonVariables::sortedPassedIndex(pt, eta, passed);
+    };
+
+    auto sorteta = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons, const std::vector<char>& elLHwpPassed){
+            auto sortedElectrons = DefineHelpers::sortedPassedVector(electrons, elLHwpPassed);
+            std::vector<float> sortedEta;
+            for (const auto& e : sortedElectrons) {
+                sortedEta.push_back(e.eta());
+            }
+            return sortedEta;
+    };
+
+
+  auto LeadingJetPt = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& jets,
+                         const std::vector<char>& passed) {
+    auto sortedJets = DefineHelpers::sortedPassedVector(jets, passed);
+    if (sortedJets.empty()) return -1.;
+    return sortedJets.at(0).pt()/1e3;
+  };
+
+  auto LeadingJetSV1Mass = [GetLeadingJet_index](const std::vector<float>& pt, const std::vector<float>& eta, const std::vector<char>& passed, const std::vector<float>& sv1mass) {
+    auto const leadingJetIndex = GetLeadingJet_index(pt, eta, passed);
+    double svxmass = sv1mass.at(leadingJetIndex);
+    double newsvxmass;
+    if (svxmass == 0){
+      newsvxmass = -1;
+    } else {
+      newsvxmass = svxmass;
+    }
+    return newsvxmass;
+  };
+
+  auto GetPtBin= [](double pt){
+      return CommonVariables::getPtBin(pt);
+    };
+
+  auto GetLeptons = [PASS_ee, PASS_mumu](const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
+                                   const std::vector<char>& elLHwpPassed,
+                                   const std::vector<float>& el_charge,
+                                   const std::vector<ROOT::Math::PtEtaPhiEVector>& muons,
+                                   const std::vector<char>& muonLHwpPassed,
+                                   const std::vector<float>& mu_charge) {
+
+
+
+    std::vector<ROOT::Math::PtEtaPhiEVector> leptonPair;
+
+    if (PASS_ee(electrons, elLHwpPassed, el_charge, muons, muonLHwpPassed, mu_charge)) {
+      auto sortedElectrons = DefineHelpers::sortedPassedVector(electrons, elLHwpPassed);
+      if (!sortedElectrons.empty()) {
+        leptonPair.push_back(sortedElectrons.at(0));
+        leptonPair.push_back(sortedElectrons.at(1));
+      }
+    } else if (PASS_mumu(electrons, elLHwpPassed, el_charge, muons, muonLHwpPassed, mu_charge)) {
+      auto sortedMuons = DefineHelpers::sortedPassedVector(muons, muonLHwpPassed);
+      if (!sortedMuons.empty()) {
+        leptonPair.push_back(sortedMuons.at(0));
+        leptonPair.push_back(sortedMuons.at(1));
+      }
+    }
+
+    return leptonPair;
+
+  };
+
+  auto Lepton1Pt = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& leptonPair) {
+    return leptonPair.at(0).pt()/1e3;
+  };
+
+  auto Lepton2Pt = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& leptonPair) {
+    return leptonPair.at(1).pt()/1e3;
+  };
+
+  auto Lepton1Eta = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& leptonPair) {
+    return leptonPair.at(0).eta();
+  };
+
+  auto Lepton2Eta = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& leptonPair) {
+    return leptonPair.at(1).eta();
+  };
+
+  auto ZMass = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& leptonPair) {
+    if (leptonPair.size() < 2) return -1.;
+    ROOT::Math::PtEtaPhiEVector z = leptonPair.at(0) + leptonPair.at(1);
+    return z.M()/1e3; // return in GeV
+  };
+
+  auto ZPt = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& leptonPair) {
+    if (leptonPair.size() < 2) return -1.;
+    ROOT::Math::PtEtaPhiEVector z = leptonPair.at(0) + leptonPair.at(1);
+    return z.Pt()/1e3; // return in GeV
+  };
+
+  LOG(INFO) << "Adding variable: leading_jet_pt_NOSYS\n";
+  // add leading jet pT
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "leading_jet_pt_NOSYS", // name of the new column
+                                         LeadingJetPt, // functor (function that is called)
+                                         {"jet_TLV_NOSYS", "jet_select_baselineJvt_NOSYS"}); // what it depends on
+
+//   mainNode = m_Calibrator->systematicDefine(mainNode,
+//                                          "passed_4j50GeV_1btag_NOSYS",
+//                                          Select,
+//                                          {"jet_TLV_NOSYS", "jet_select_baselineJvt_NOSYS", "jet_DL1dv01_FixedCutBEff_77_select"});
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "pass_ee_NOSYS", // name of the new column
+                                          PASS_ee, // functor (function that is called)
+                                         {"el_TLV_NOSYS", "el_select_loose_NOSYS","el_charge","mu_TLV_NOSYS", "mu_select_loose_NOSYS","mu_charge" }); // what it depends on
+
+
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "pass_mumu_NOSYS", // name of the new column
+                                          PASS_mumu, // functor (function that is called)
+                                         {"el_TLV_NOSYS", "el_select_loose_NOSYS","el_charge","mu_TLV_NOSYS", "mu_select_loose_NOSYS","mu_charge" }); // what it depends on
+   mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "LeadingJet_index_NOSYS",
+                                          GetLeadingJet_index,
+                                          {"jet_pt_NOSYS","jet_eta","jet_select_baselineJvt_NOSYS"});
+   mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "PtBin_NOSYS",
+                                          GetPtBin,
+                                          {"leading_jet_pt_NOSYS"});
+
+
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "sorted_el_eta_NOSYS", 
+                                         sorteta,
+                                          {"el_TLV_NOSYS", "el_select_loose_NOSYS"});
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "sorted_mu_eta_NOSYS", 
+                                         sorteta,
+                                          {"mu_TLV_NOSYS", "mu_select_loose_NOSYS"});
+  
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "leading_jet_SV1mass_NOSYS",
+                                         LeadingJetSV1Mass,
+                                         {"jet_pt_NOSYS", "jet_eta", "jet_select_baselineJvt_NOSYS", "jet_SV1_masssvx"});
+
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "LeptonPair_NOSYS",
+                                          GetLeptons,
+                                          {"el_TLV_NOSYS", "el_select_loose_NOSYS", "el_charge", "mu_TLV_NOSYS", "mu_select_loose_NOSYS", "mu_charge"}); //CHECK INPUTS
+
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "Lepton1Pt_NOSYS",
+                                         Lepton1Pt,
+                                         {"LeptonPair_NOSYS"}); 
+
+  mainNode = m_Calibrator->systematicDefine(mainNode, 
+                                        "Lepton2Pt_NOSYS",
+                                        Lepton2Pt,
+                                        {"LeptonPair_NOSYS"}); 
+
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Lepton1Eta_NOSYS",
+                                          Lepton1Eta,
+                                          {"LeptonPair_NOSYS"}); 
+                                          
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "Lepton2Eta_NOSYS",
+                                          Lepton2Eta,
+                                          {"LeptonPair_NOSYS"}); 
+  
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "ZMass_NOSYS",
+                                          ZMass,
+                                          {"LeptonPair_NOSYS"});
+                                          
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "ZPt_NOSYS",
+                                          ZPt,
+                                          {"LeptonPair_NOSYS"});
+
+                                        
+
 bool hasBeamspot = false;
 
 try {
@@ -191,7 +385,15 @@ if (!sample->isData() && hasBeamspot) {
         return ROOT::VecOps::RVec<TLV>(v.begin(), v.end());
     },
     {"el_TLV_NOSYS"}
-);                              
+);                         
+ mainNode = m_Calibrator->systematicDefine(
+    mainNode,
+    "jet_TLV_NOSYS_rvec",
+    [](const std::vector<TLV>& v) {
+        return ROOT::VecOps::RVec<TLV>(v.begin(), v.end());
+    },
+    {"jet_TLV_NOSYS"}
+);       
   /////
 //   mainNode = mainNode.Define(
 //     "mu_TLV_rvec_NOSYS",
@@ -222,6 +424,13 @@ if (!sample->isData() && hasBeamspot) {
                                           "sorted_el_TLV_NOSYS",
                                           static_cast<sorted_particle_1sel>(DefineHelpers::sortedPassedVector),
                                           {"el_TLV_NOSYS_rvec", "el_select_tight_NOSYS"});
+  // Jets
+  LOG(INFO) << "Adding variable: sorted_jet_TLV_NOSYS" << std::endl;
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "sorted_jet_TLV_NOSYS",
+                                          static_cast<sorted_particle_1sel>(DefineHelpers::sortedPassedVector),
+                                          {"jet_TLV_NOSYS_rvec", "jet_select_baselineJvt_NOSYS"});                                        
+                                        
 
   // b-tagged jets.
   //using sorted_particle_2sel = ROOT::VecOps::RVec<TLV>(*)(const ROOT::VecOps::RVec<TLV>&,const ROOT::VecOps::RVec<char>&, const ROOT::VecOps::RVec<char>&);
@@ -259,6 +468,11 @@ if (!sample->isData() && hasBeamspot) {
                                          "pTZ_NOSYS",
                                          CommonVariables::pTZ,
                                          {"sorted_el_TLV_NOSYS", "sorted_mu_TLV_NOSYS","sorted_el_charge_NOSYS","sorted_mu_charge_NOSYS"});
+  LOG(INFO) << "Adding variable: mZjet1_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "mZjet1_NOSYS",
+                                         CommonVariables::mZjet1,
+                                         {"sorted_el_TLV_NOSYS", "sorted_mu_TLV_NOSYS","sorted_el_charge_NOSYS","sorted_mu_charge_NOSYS", "sorted_jet_TLV_NOSYS"});
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Jet KLFitter indices ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -588,6 +802,23 @@ if (!sample->isData() && hasBeamspot) {
                                           "jet_GN2v01_Continuous_quantile_int_NOSYS",
                                           GN2ContinuousQuantile,
                                           {"jet_GN2v01_b_discriminant_NOSYS"});
+
+  LOG(INFO) << "Adding variable: jet_GN2v01_b_discriminant_sorted_NOSYS\n";             
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_GN2v01_b_discriminant_sorted_NOSYS",
+                                         CommonVariables::CreatePtOrderedContainer<float>(),
+                                         {"jet_GN2v01_b_discriminant_NOSYS" , "jets_ptOrderIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variable: jet1_GN2v01_b_discriminant_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(
+      mainNode,
+      "jet1_GN2v01_b_discriminant_NOSYS",
+      [](const std::vector<float>& v) -> float {
+          return v.empty() ? 0.0f : v[0];
+      },
+      {"jet_GN2v01_b_discriminant_sorted_NOSYS"}
+  );
+
   // Define GN2 and GN2FLip discriminants
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                           "jet_GN2Flip_b_NOSYS",
@@ -651,7 +882,7 @@ if (!sample->isData() && hasBeamspot) {
   mainNode,
   "jet3_GN2v01_Continuous_quantile_NOSYS",
   [](const std::vector<double>& v) {
-    return v.empty() ? 0.0 : v[1];
+    return v.empty() ? 0.0 : v[2];
   },
   {"jet_GN2v01_Continuous_quantile_NOSYS"});
 
@@ -1232,30 +1463,30 @@ mainNode = m_Calibrator->systematicDefine(
   //                                        {"pass_ejets_NOSYS"});
   // }
 
-  LOG(INFO) << "Adding variable: Electron_pass_triggers_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                         "Electron_pass_triggers_NOSYS",
-                                         ElectronSelection::triggers,
-                                         {"trigPassed_HLT_e60_lhmedium_L1EM22VHI", "trigPassed_HLT_e140_lhloose_L1EM22VHI","trigPassed_HLT_e26_lhtight_ivarloose_L1EM22VHI",
-                                         "trigPassed_HLT_e26_lhtight_nod0_ivarloose","trigPassed_HLT_e140_lhloose_nod0","trigPassed_HLT_e60_lhmedium_nod0"});
+  // LOG(INFO) << "Adding variable: Electron_pass_triggers_NOSYS\n";
+  // mainNode = m_Calibrator->systematicDefine(mainNode,
+  //                                        "Electron_pass_triggers_NOSYS",
+  //                                        ElectronSelection::triggers,
+  //                                        {"trigPassed_HLT_e60_lhmedium_L1EM22VHI", "trigPassed_HLT_e140_lhloose_L1EM22VHI","trigPassed_HLT_e26_lhtight_ivarloose_L1EM22VHI",
+  //                                        "trigPassed_HLT_e26_lhtight_nod0_ivarloose","trigPassed_HLT_e140_lhloose_nod0","trigPassed_HLT_e60_lhmedium_nod0"});
 
-  LOG(INFO) << "Adding variable: Electron_pass_basic_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                         "Electron_pass_basic_NOSYS",
-                                         ZllSelection::basic,
-                                         {"pass_OSee_NOSYS", "nElectrons_tight_NOSYS","nJets_good_NOSYS","Electron_pass_triggers_NOSYS","globalTriggerMatch_NOSYS_bool"});
+  // LOG(INFO) << "Adding variable: Electron_pass_basic_NOSYS\n";
+  // mainNode = m_Calibrator->systematicDefine(mainNode,
+  //                                        "Electron_pass_basic_NOSYS",
+  //                                        ZllSelection::basic,
+  //                                        {"pass_OSee_NOSYS", "nElectrons_tight_NOSYS","nJets_good_NOSYS","Electron_pass_triggers_NOSYS","globalTriggerMatch_NOSYS_bool"});
 
-  LOG(INFO) << "Adding variable: Electron_pass_transverseMass_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                         "Electron_pass_transverseMass_NOSYS",
-                                         CommonCuts::transverseMass,
-                                         {"el_transMass_NOSYS", "el_ptOrderIndex_NOSYS"});
+  // LOG(INFO) << "Adding variable: Electron_pass_transverseMass_NOSYS\n";
+  // mainNode = m_Calibrator->systematicDefine(mainNode,
+  //                                        "Electron_pass_transverseMass_NOSYS",
+  //                                        CommonCuts::transverseMass,
+  //                                        {"el_transMass_NOSYS", "el_ptOrderIndex_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Electron_pass_pt_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                         "Electron_pass_pt_NOSYS",
-                                         ElectronSelection::electronPt,
-                                         {"el_pt_NOSYS", "el_ptOrderIndex_NOSYS"});
+  // LOG(INFO) << "Adding variable: Electron_pass_pt_NOSYS\n";
+  // mainNode = m_Calibrator->systematicDefine(mainNode,
+  //                                        "Electron_pass_pt_NOSYS",
+  //                                        ElectronSelection::electronPt,
+  //                                        {"el_pt_NOSYS", "el_ptOrderIndex_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Electron_pass_bleptag_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
@@ -1365,81 +1596,81 @@ mainNode = m_Calibrator->systematicDefine(
 //                                          MuonSelection::triggers,
 //                                          {"trigPassed_HLT_e60_lhmedium_L1EM22VHI", "trigPassed_HLT_e140_lhloose_L1EM22VHI","trigPassed_HLT_e26_lhtight_ivarloose_L1EM22VHI",
 //                                          "trigPassed_HLT_e26_lhtight_nod0_ivarloose","trigPassed_HLT_e140_lhloose_nod0","trigPassed_HLT_e60_lhmedium_nod0"});
-  LOG(INFO) << "Adding variable: Muon_pass_triggers_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                         "Muon_pass_triggers_NOSYS",
-                                         MuonSelection::triggers,
-                                         {"trigPassed_HLT_mu24_ivarmedium_L1MU14FCH", "trigPassed_HLT_mu50_L1MU14FCH",
-                                         "trigPassed_HLT_mu50","trigPassed_HLT_mu26_ivarmedium"});
+//   LOG(INFO) << "Adding variable: Muon_pass_triggers_NOSYS\n";
+//   mainNode = m_Calibrator->systematicDefine(mainNode,
+//                                          "Muon_pass_triggers_NOSYS",
+//                                          MuonSelection::triggers,
+//                                          {"trigPassed_HLT_mu24_ivarmedium_L1MU14FCH", "trigPassed_HLT_mu50_L1MU14FCH",
+//                                          "trigPassed_HLT_mu50","trigPassed_HLT_mu26_ivarmedium"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_basic_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                         "Muon_pass_basic_NOSYS",
-                                         ZllSelection::basic,
-                                         {"pass_OSmumu_NOSYS", "nMuons_tight_NOSYS","nJets_good_NOSYS","Muon_pass_triggers_NOSYS","globalTriggerMatch_NOSYS_bool"});
+//   LOG(INFO) << "Adding variable: Muon_pass_basic_NOSYS\n";
+//   mainNode = m_Calibrator->systematicDefine(mainNode,
+//                                          "Muon_pass_basic_NOSYS",
+//                                          ZllSelection::basic,
+//                                          {"pass_OSmumu_NOSYS", "nMuons_tight_NOSYS","nJets_good_NOSYS","Muon_pass_triggers_NOSYS","globalTriggerMatch_NOSYS_bool"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_transverseMass_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                         "Muon_pass_transverseMass_NOSYS",
-                                         CommonCuts::transverseMass,
-                                         {"mu_transMass_NOSYS", "mu_ptOrderIndex_NOSYS"});
+//   LOG(INFO) << "Adding variable: Muon_pass_transverseMass_NOSYS\n";
+//   mainNode = m_Calibrator->systematicDefine(mainNode,
+//                                          "Muon_pass_transverseMass_NOSYS",
+//                                          CommonCuts::transverseMass,
+//                                          {"mu_transMass_NOSYS", "mu_ptOrderIndex_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Muon_pass_pt_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                         "Muon_pass_pt_NOSYS",
-                                         MuonSelection::muonPt,
-                                         {"mu_pt_NOSYS", "mu_ptOrderIndex_NOSYS"});
+//   LOG(INFO) << "Adding variable: Muon_pass_pt_NOSYS\n";
+//   mainNode = m_Calibrator->systematicDefine(mainNode,
+//                                          "Muon_pass_pt_NOSYS",
+//                                          MuonSelection::muonPt,
+//                                          {"mu_pt_NOSYS", "mu_ptOrderIndex_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Zll_pass_basic_NOSYS\n";
+//   LOG(INFO) << "Adding variable: Zll_pass_basic_NOSYS\n";
 
-  mainNode = m_Calibrator->systematicDefine(
-    mainNode,
-    "Zll_pass_basic_NOSYS",
-    [](bool mu_basic, bool mu_pt, char os_mumu,
-      bool el_basic, bool el_pt, char os_ee
-      ) {
+//   mainNode = m_Calibrator->systematicDefine(
+//     mainNode,
+//     "Zll_pass_basic_NOSYS",
+//     [](bool mu_basic, bool mu_pt, char os_mumu,
+//       bool el_basic, bool el_pt, char os_ee
+//       ) {
 
-      bool pass_mumu = os_mumu && mu_basic && mu_pt;
-      bool pass_ee   = os_ee   && el_basic && el_pt;
+//       bool pass_mumu = os_mumu && mu_basic && mu_pt;
+//       bool pass_ee   = os_ee   && el_basic && el_pt;
 
-      return (pass_mumu || pass_ee);
-    },
-    {
-      "Muon_pass_basic_NOSYS",
-      "Muon_pass_pt_NOSYS",
-      "pass_OSmumu_NOSYS",
-      "Electron_pass_basic_NOSYS",
-      "Electron_pass_pt_NOSYS",
-      "pass_OSee_NOSYS"
-    }
-);
-LOG(INFO) << "Adding variable: pass_OSll_NOSYS\n";
+//       return (pass_mumu || pass_ee);
+//     },
+//     {
+//       "Muon_pass_basic_NOSYS",
+//       "Muon_pass_pt_NOSYS",
+//       "pass_OSmumu_NOSYS",
+//       "Electron_pass_basic_NOSYS",
+//       "Electron_pass_pt_NOSYS",
+//       "pass_OSee_NOSYS"
+//     }
+// );
+// LOG(INFO) << "Adding variable: pass_OSll_NOSYS\n";
 
-  mainNode = m_Calibrator->systematicDefine(
-    mainNode,
-    "pass_OSll_NOSYS",
-    [](char os_mumu,
-      char os_ee
-      ) {
-      return bool (os_mumu || os_ee);
-    },
-    {
-      "pass_OSmumu_NOSYS",
-      "pass_OSee_NOSYS"
-    }
-);
+//   mainNode = m_Calibrator->systematicDefine(
+//     mainNode,
+//     "pass_OSll_NOSYS",
+//     [](char os_mumu,
+//       char os_ee
+//       ) {
+//       return bool (os_mumu || os_ee);
+//     },
+//     {
+//       "pass_OSmumu_NOSYS",
+//       "pass_OSee_NOSYS"
+//     }
+// );
 
-  LOG(INFO) << "Adding variable: Zll_pass_dilepton_mass_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                         "Zll_pass_dilepton_mass_NOSYS",
-                                          ZllSelection::dileptonMass,
-                                         {"sorted_el_TLV_NOSYS","sorted_mu_TLV_NOSYS"});
+//   LOG(INFO) << "Adding variable: Zll_pass_dilepton_mass_NOSYS\n";
+//   mainNode = m_Calibrator->systematicDefine(mainNode,
+//                                          "Zll_pass_dilepton_mass_NOSYS",
+//                                           ZllSelection::dileptonMass,
+//                                          {"sorted_el_TLV_NOSYS","sorted_mu_TLV_NOSYS"});
 
-  LOG(INFO) << "Adding variable: Zll_pass_Zpt_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                         "Zll_pass_Zpt_NOSYS",
-                                          ZllSelection::Zpt,
-                                         {"sorted_el_TLV_NOSYS","sorted_mu_TLV_NOSYS"});                                       
+//   LOG(INFO) << "Adding variable: Zll_pass_Zpt_NOSYS\n";
+//   mainNode = m_Calibrator->systematicDefine(mainNode,
+//                                          "Zll_pass_Zpt_NOSYS",
+//                                           ZllSelection::Zpt,
+//                                          {"sorted_el_TLV_NOSYS","sorted_mu_TLV_NOSYS"});                                       
 
   if (!sample->isData()){
     LOG(INFO) << "Adding variable: Zll_pass_jet1_lFlavour_NOSYS\n";
@@ -1460,16 +1691,16 @@ LOG(INFO) << "Adding variable: pass_OSll_NOSYS\n";
                                           CommonCuts::bFlavour,
                                           {"jet1_Flavour_NOSYS"});
   }                                       
-  LOG(INFO) << "Adding variable: SingleLepton_pass_triggers_NOSYS\n";
+  // LOG(INFO) << "Adding variable: SingleLepton_pass_triggers_NOSYS\n";
 
-  auto orTriggers = [](bool e_pass, bool mu_pass) {
-      return bool (e_pass || mu_pass);
-  };
+  // auto orTriggers = [](bool e_pass, bool mu_pass) {
+  //     return bool (e_pass || mu_pass);
+  // };
 
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                            "SingleLepton_pass_triggers_NOSYS",
-                            orTriggers,
-                            {"Electron_pass_triggers_NOSYS", "Muon_pass_triggers_NOSYS"});                                        
+  // mainNode = m_Calibrator->systematicDefine(mainNode,
+  //                           "SingleLepton_pass_triggers_NOSYS",
+  //                           orTriggers,
+  //                           {"Electron_pass_triggers_NOSYS", "Muon_pass_triggers_NOSYS"});                                        
 
   // LOG(INFO) << "Adding variable: Muon_pass_bleptag_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,

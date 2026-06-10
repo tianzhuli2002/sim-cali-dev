@@ -6,6 +6,11 @@ MUON_65WP_REFERENCE_WP = "65"
 MUON_65WP_ALLOWED_OTHER_WPS = ("100", "90", "85", "77", "70")
 MUON_65WP_GN2_STATES = ("GN2lt6", "GN2ge6")
 W_PROBE_PAIR_FLAVOURS = ("ll", "lc", "cl", "cc", "lb", "bl", "cb", "bc", "bb")
+ZLL_GN2_SPLIT_WP = "65"
+ZLL_GN2_STATES = ("GN2lt6", "GN2ge6")
+ZLL_MZJ_SPLIT_WP = "100"
+ZLL_MZJ_STATES = ("MZJ0", "MZJ1", "MZJ2", "MZJ3")
+ZLL_FLAVOURS = ("b", "c", "l")
 
 
 def _tokens(value) -> list[str]:
@@ -186,4 +191,66 @@ def muon_histoname(
         f"pTSplits/{region}/"
         f"{variable}_ptW1_{int(w1_pt[0])}to{int(w1_pt[1])}_"
         f"ptW2_{int(w2_pt[0])}to{int(w2_pt[1])}_{region}"
+    )
+
+
+def zll_gn2_specs(enabled: bool) -> list[str]:
+    if not enabled:
+        return []
+    return list(ZLL_GN2_STATES)
+
+
+def zll_mzj_specs(mode: str) -> list[str]:
+    mode = str(mode).strip().lower()
+    if mode in {"off", "false", "none", ""}:
+        return []
+    if mode != "four_bin":
+        raise ValueError(f"Unsupported Zll MZJ split mode: {mode!r}")
+    return list(ZLL_MZJ_STATES)
+
+
+def is_zll_gn2_split_region(name: str) -> bool:
+    return any(f"_{state}_" in f"{name}_" for state in ZLL_GN2_STATES)
+
+
+def is_zll_mzj_split_region(name: str) -> bool:
+    return any(f"_{state}_" in f"{name}_" for state in ZLL_MZJ_STATES)
+
+
+def parent_zll_region_replaced_by_split(wp: str, args) -> bool:
+    wp = str(wp)
+    if wp == ZLL_GN2_SPLIT_WP and getattr(args, "enable_zll_65wp_gn2_splits", False):
+        return True
+    return wp == ZLL_MZJ_SPLIT_WP and bool(zll_mzj_specs(getattr(args, "zll_100_mzj_split_mode", "none")))
+
+
+def fastframes_zll_region_name(wp: str, state: str, flavour: str | None = None) -> str:
+    region = f"Zll_basic_final_passPCBTWP{wp}_{state}"
+    if flavour:
+        region = f"{region}_{flavour}"
+    return region
+
+
+def trex_zll_region_name(wp: str, state: str, pt: tuple[int, int]) -> str:
+    return f"Zll_ENHANCED_PASSPCBT{wp}_{state}_{int(pt[0])}_{int(pt[1])}"
+
+
+def compact_zll_sample_name(
+    flavour: str, wp: str, state: str, pt: tuple[int, int]
+) -> str:
+    flavour_name = {"b": "b", "c": "c", "l": "light", "data": "data"}[flavour]
+    return f"Zll_{flavour_name}_jets_pass_pcbt{wp}_{state}_{int(pt[0])}_{int(pt[1])}"
+
+
+def zll_histoname(
+    wp: str,
+    state: str,
+    flavour: str | None,
+    pt: tuple[int, int],
+    variable: str = "jet1_SV_mass",
+) -> str:
+    region = fastframes_zll_region_name(wp, state, flavour)
+    return (
+        f"pTSplits/{region}/"
+        f"{variable}_pt{int(pt[0])}to{int(pt[1])}_{region}"
     )

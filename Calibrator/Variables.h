@@ -351,7 +351,34 @@ namespace CommonVariables {
         const ROOT::VecOps::RVec<TLV>& sorted_muTLV,
         const ROOT::VecOps::RVec<float>& sorted_elCharge,
         const ROOT::VecOps::RVec<float>& sorted_muCharge);
-   
+   float mZjet1(
+    const ROOT::VecOps::RVec<TLV>& sorted_elTLV,
+    const ROOT::VecOps::RVec<TLV>& sorted_muTLV,
+    const ROOT::VecOps::RVec<float>& sorted_elCharge,
+    const ROOT::VecOps::RVec<float>& sorted_muCharge,
+    const ROOT::VecOps::RVec<TLV>& sorted_jetTLV);
+
+    std::pair<std::vector<ROOT::Math::PtEtaPhiEVector>, std::vector<float>> sortedPassedVectorandFloat(
+    const std::vector<ROOT::Math::PtEtaPhiEVector>& tlv,
+    const std::vector<char>& passedSelection,
+    const std::vector<float>& charge);
+
+    bool passes_ee(
+        const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
+        const std::vector<char>& elLHwpPassed,
+        const std::vector<float>& el_charge,
+        const std::vector<ROOT::Math::PtEtaPhiEVector>& muons,
+        const std::vector<char>& muonLHwpPassed,
+        const std::vector<float>& mu_charge);
+
+    std::size_t sortedPassedIndex(
+        const std::vector<float>& pt,
+        const std::vector<float>& eta,
+        const std::vector<char>& selection);
+
+    int getPtBin(double leadingjetpt);
+
+
     /**
      * @brief Create a container from a variable stored in a column. The container is created with the indices of the pT ordered objects.
      * @param scale The unit scale to apply to the variable.

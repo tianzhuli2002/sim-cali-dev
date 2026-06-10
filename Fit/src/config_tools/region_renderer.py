@@ -17,6 +17,8 @@ class RegionRenderHelpers:
     electron_split_suffixes: callable
     w_probe_pt_pairs_from_args: callable
     muon_65wp_gn2_split_specs: callable
+    zll_65wp_gn2_split_specs: callable
+    zll_100_mzj_split_specs: callable
 
 
 def fill_region_block(dict_list, args, helpers: RegionRenderHelpers):
@@ -101,7 +103,32 @@ def b_enhanced_region_filler(args, pTbin, reg_dic, wps, helpers: RegionRenderHel
 def zll_enhanced_region_filler(args, pTbin, reg_dic, wps, helpers: RegionRenderHelpers):
     """Render a Zll-enhanced region template."""
 
-    return b_enhanced_region_filler(args, pTbin, reg_dic, wps, helpers)
+    bin_lo = pTbin[0]
+    bin_hi = pTbin[1]
+    filled_reg = reg_dic.copy()
+    filled_reg["Label"] = helpers.fill_pt_range(reg_dic["Label"], bin_lo, bin_hi)
+    filled_reg["Region"] = helpers.fill_pt_range(reg_dic["Region"], bin_lo, bin_hi)
+    filled_reg["DataType"] = helpers.fill_line(filled_reg["DataType"], args)
+
+    if "FAIL" in filled_reg["Region"]:
+        filled_reg["Region"] = helpers.fill_line_pcbt(filled_reg["Region"], args)
+        filled_reg["Label"] = helpers.fill_line_pcbt(filled_reg["Label"], args)
+        return filled_reg
+
+    reg_list = []
+    for wp in wps:
+        wp = str(wp)
+        if region_splits.parent_zll_region_replaced_by_split(wp, args):
+            continue
+        filled_reg_pcbt = filled_reg.copy()
+        filled_reg_pcbt["Region"] = helpers.fill_line_pcbt(
+            filled_reg_pcbt["Region"], args, wp
+        )
+        filled_reg_pcbt["Label"] = helpers.fill_line_pcbt(
+            filled_reg_pcbt["Label"], args, wp
+        )
+        reg_list.append(filled_reg_pcbt)
+    return reg_list
 
 
 def cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps, helpers: RegionRenderHelpers):
@@ -146,46 +173,71 @@ def cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps, helpers: Regio
 def split_region_blocks(args, helpers: RegionRenderHelpers):
     regions = []
     data_type = "ASIMOV" if helpers.is_asimov(args) else "DATA"
-    if not getattr(args, "has_ttbar_sl_samples", False):
-        return regions
 
-    for bin_lo, bin_hi in (tuple(v) for v in args.jet_pt.values()):
-        for suffix in helpers.electron_split_suffixes(args):
-            regions.append(
-                {
-                    "Region": f"B_ENHANCED_SPLIT_PCBT100_{suffix}_{bin_lo}_{bin_hi}",
-                    "Type": "SIGNAL",
-                    "Label": f"b-enh. PCBT100 {suffix}, [{bin_lo}-{bin_hi}] GeV",
-                    "VariableTitle": "SV Mass [a.u.]",
-                    "Binning": "-1000,0,2000,6000",
-                    "DataType": data_type,
-                }
-            )
+    if getattr(args, "has_zll_samples", False):
+        for pt in (tuple(v) for v in args.jet_pt.values()):
+            for state in helpers.zll_65wp_gn2_split_specs(args):
+                regions.append(
+                    {
+                        "Region": region_splits.trex_zll_region_name("65", state, pt),
+                        "Type": "SIGNAL",
+                        "Label": f"Zll-enh. PCBT65 {state}, [{pt[0]}-{pt[1]}] GeV",
+                        "VariableTitle": "SV Mass [a.u.]",
+                        "Binning": "-10,0,3000,6000",
+                        "DataType": data_type,
+                    }
+                )
+            for state in helpers.zll_100_mzj_split_specs(args):
+                regions.append(
+                    {
+                        "Region": region_splits.trex_zll_region_name("100", state, pt),
+                        "Type": "SIGNAL",
+                        "Label": f"Zll-enh. PCBT100 {state}, [{pt[0]}-{pt[1]}] GeV",
+                        "VariableTitle": "SV Mass [a.u.]",
+                        "Binning": "-10,0,3000,6000",
+                        "DataType": data_type,
+                    }
+                )
+
+    if getattr(args, "has_ttbar_sl_samples", False):
+        for bin_lo, bin_hi in (tuple(v) for v in args.jet_pt.values()):
+            for suffix in helpers.electron_split_suffixes(args):
+                regions.append(
+                    {
+                        "Region": f"B_ENHANCED_SPLIT_PCBT100_{suffix}_{bin_lo}_{bin_hi}",
+                        "Type": "SIGNAL",
+                        "Label": f"b-enh. PCBT100 {suffix}, [{bin_lo}-{bin_hi}] GeV",
+                        "VariableTitle": "SV Mass [a.u.]",
+                        "Binning": "-1000,0,2000,6000",
+                        "DataType": data_type,
+                    }
+                )
 
     seen_muon_regions = set()
-    for w1_wp, w2_wp, gn2_state, _pair in helpers.muon_65wp_gn2_split_specs(args):
-        for w1_pt, w2_pt in helpers.w_probe_pt_pairs_from_args(args):
-            region_name = (
-                f"CL_ENHANCED_PCBT{w1_wp}_PCBT{w2_wp}_{gn2_state}_"
-                f"{int(w1_pt[0])}_{int(w1_pt[1])}_{int(w2_pt[0])}_{int(w2_pt[1])}"
-            )
-            if region_name in seen_muon_regions:
-                continue
-            seen_muon_regions.add(region_name)
-            regions.append(
-                {
-                    "Region": region_name,
-                    "Type": "SIGNAL",
-                    "Label": (
-                        f"c/l-enh. PCBT{w1_wp}/PCBT{w2_wp} {gn2_state}, "
-                        f"W1 [{int(w1_pt[0])}-{int(w1_pt[1])}] GeV, "
-                        f"W2 [{int(w2_pt[0])}-{int(w2_pt[1])}] GeV"
-                    ),
-                    "VariableTitle": "SV Mass [a.u.]",
-                    "Binning": cl_enhanced_sv_mass_binning(w1_wp, w2_wp),
-                    "DataType": data_type,
-                }
-            )
+    if getattr(args, "has_ttbar_sl_samples", False):
+        for w1_wp, w2_wp, gn2_state, _pair in helpers.muon_65wp_gn2_split_specs(args):
+            for w1_pt, w2_pt in helpers.w_probe_pt_pairs_from_args(args):
+                region_name = (
+                    f"CL_ENHANCED_PCBT{w1_wp}_PCBT{w2_wp}_{gn2_state}_"
+                    f"{int(w1_pt[0])}_{int(w1_pt[1])}_{int(w2_pt[0])}_{int(w2_pt[1])}"
+                )
+                if region_name in seen_muon_regions:
+                    continue
+                seen_muon_regions.add(region_name)
+                regions.append(
+                    {
+                        "Region": region_name,
+                        "Type": "SIGNAL",
+                        "Label": (
+                            f"c/l-enh. PCBT{w1_wp}/PCBT{w2_wp} {gn2_state}, "
+                            f"W1 [{int(w1_pt[0])}-{int(w1_pt[1])}] GeV, "
+                            f"W2 [{int(w2_pt[0])}-{int(w2_pt[1])}] GeV"
+                        ),
+                        "VariableTitle": "SV Mass [a.u.]",
+                        "Binning": cl_enhanced_sv_mass_binning(w1_wp, w2_wp),
+                        "DataType": data_type,
+                    }
+                )
 
     return regions
 

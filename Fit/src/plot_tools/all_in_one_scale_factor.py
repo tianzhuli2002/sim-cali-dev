@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from messages import fail, info, warn
-from plot_tools.readCDI import CDI_SFs_reader, _bin_matches_wp, sum_in_quadrature
+from plot_tools.readCDI import CDI_SFs_reader, _bin_matches_wp, get_cdi_sf_for_light_bin, sum_in_quadrature
 from plot_tools.sf_result_lookup import resolve_sf_point
 from plot_tools.sf_plot_style import (
     FLAV_AXIS as flav_axis,
@@ -142,37 +142,57 @@ def _map_reference_to_plot_pts(ref_bins, ref_sfs, ref_errs, plot_pts):
     return mapped_pts, mapped_sfs, mapped_errs
 
 
-def _build_antisf_reference(plot_pts, effmc_wp_dic, working_points, reference_reader, flav):
+def _build_antisf_reference(args, jet_pt_bins, effmc_wp_dic, working_points, flav):
     ref_sfs_wp_dic = {}
     ref_errs_wp_dic = {}
 
     for wp in working_points:
         wp_str = str(wp)
-        ref_bins, ref_sfs, ref_errs = reference_reader(flav, int(wp))
-        _, mapped_sfs, mapped_errs = _map_reference_to_plot_pts(
-            ref_bins,
-            ref_sfs,
-            ref_errs,
-            plot_pts,
-        )
+        mapped_sfs = []
+        mapped_errs = []
 
-        if not mapped_sfs:
-            return [], []
+        for idx in range(len(jet_pt_bins) - 1):
+            lo = jet_pt_bins[idx]
+            hi = jet_pt_bins[idx + 1]
+
+            # Use the same CDI mapping/fixing strategy as config generation.
+            sf = get_cdi_sf_for_light_bin(
+                args,
+                flav,
+                wp_str,
+                lo,
+                hi,
+                analysis_bin_index=idx,
+            )
+
+            if sf is None:
+                warn(
+                    f"CDI anti-SF reference missing for {flav}-jets "
+                    f"WP{wp_str}, pT={lo}-{hi}; skipping CDI anti-SF overlay."
+                )
+                return [], []
+
+            mapped_sfs.append(float(sf))
+            mapped_errs.append(0.0)
 
         ref_sfs_wp_dic[wp_str] = np.array(mapped_sfs, dtype=float)
         ref_errs_wp_dic[wp_str] = np.array(mapped_errs, dtype=float)
 
-    ref_effMCfail = np.ones(len(plot_pts))
+    ref_effMCfail = np.ones(len(jet_pt_bins) - 1)
     for eff_val in effmc_wp_dic.values():
         ref_effMCfail -= eff_val
 
-    ref_sfs = np.ones(len(plot_pts))
+    if np.any(ref_effMCfail <= 0):
+        warn("CDI anti-SF reference has non-positive fail efficiency; skipping overlay.")
+        return [], []
+
+    ref_sfs = np.ones(len(jet_pt_bins) - 1)
     for wp_str, sf_values in ref_sfs_wp_dic.items():
         ref_sfs -= sf_values * effmc_wp_dic[wp_str]
 
     ref_sfs /= ref_effMCfail
 
-    ref_errs = np.zeros(len(plot_pts))
+    ref_errs = np.zeros(len(jet_pt_bins) - 1)
     for wp_str, err_values in ref_errs_wp_dic.items():
         weight = effmc_wp_dic[wp_str] / ref_effMCfail
         ref_errs += (weight * err_values) ** 2
@@ -390,10 +410,10 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
 
     if args.compare_cdi:
         cdi_antisf, cdi_errs = _build_antisf_reference(
-            pts,
+            args,
+            jet_pt_bins,
             effmc_by_wp,
             args.working_points["wp"],
-            lambda ref_flav, wp_int: CDI_SFs_reader(ref_flav, str(wp_int)),
             flav,
         )
 

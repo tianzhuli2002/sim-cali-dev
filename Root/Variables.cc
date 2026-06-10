@@ -368,6 +368,177 @@ float pTZ(
 
     return -1.0f;
 }
+float mZjet1(
+    const ROOT::VecOps::RVec<TLV>& sorted_elTLV,
+    const ROOT::VecOps::RVec<TLV>& sorted_muTLV,
+    const ROOT::VecOps::RVec<float>& sorted_elCharge,
+    const ROOT::VecOps::RVec<float>& sorted_muCharge,
+    const ROOT::VecOps::RVec<TLV>& sorted_jetTLV) {
+
+    std::size_t nMuons = sorted_muTLV.size();
+    std::size_t nElectrons = sorted_elTLV.size();
+
+    if (sorted_jetTLV.empty()) {
+        return -1.0f;
+    }
+
+    // Require exactly two leptons.
+    if (nMuons + nElectrons != 2) {
+        return -1.0f;
+    }
+
+    int totalCharge = 0;
+
+    for (auto& mu : sorted_muCharge) totalCharge += mu;
+    for (auto& el : sorted_elCharge) totalCharge += el;
+
+    // Require opposite-sign leptons.
+    if (totalCharge != 0) {
+        return -1.0f;
+    }
+
+    TLV dileptonSystem;
+
+    if (nMuons == 2) {
+        dileptonSystem = sorted_muTLV.at(0) + sorted_muTLV.at(1);
+    } else if (nElectrons == 2) {
+        dileptonSystem = sorted_elTLV.at(0) + sorted_elTLV.at(1);
+    } else {
+        // e-mu events are not part of the Zll same-flavour region.
+        return -1.0f;
+    }
+
+    TLV zjetSystem = dileptonSystem + sorted_jetTLV.at(0);
+
+    return zjetSystem.M() / 1000.0f;
+}
+
+
+    
+std::pair<std::vector<ROOT::Math::PtEtaPhiEVector>, std::vector<float>>  sortedPassedVectorandFloat(
+    const std::vector<ROOT::Math::PtEtaPhiEVector>& tlv,
+    const std::vector<char>& passedSelection,
+    const std::vector<float>& charge)  {
+
+    if (tlv.size() != passedSelection.size() || tlv.size() != charge.size()) {
+        throw std::invalid_argument("Sizes of the vectors do not match!");
+    }
+
+    std::vector<ROOT::Math::PtEtaPhiEVector> selectedTLVs;
+    std::vector<float> selectedCharges;
+
+    for (size_t i = 0; i < tlv.size(); ++i) {
+        if (passedSelection[i]) {
+            selectedTLVs.push_back(tlv[i]);
+            selectedCharges.push_back(charge[i]);
+        }
+    }
+
+
+    std::vector<std::pair<ROOT::Math::PtEtaPhiEVector, float>> combined;
+    for (size_t i = 0; i < selectedTLVs.size(); ++i) {
+        combined.emplace_back(selectedTLVs[i], selectedCharges[i]);
+    }
+
+
+    std::sort(combined.begin(), combined.end(),
+              [](const std::pair<ROOT::Math::PtEtaPhiEVector, float>& a,
+                 const std::pair<ROOT::Math::PtEtaPhiEVector, float>& b) {
+                  return a.first.pt() > b.first.pt();
+              });
+
+
+    std::vector<ROOT::Math::PtEtaPhiEVector> sortedTLVs;
+    std::vector<float> sortedCharges;
+    for (const auto& pair : combined) {
+        sortedTLVs.push_back(pair.first);
+        sortedCharges.push_back(pair.second);
+    }
+
+    return {sortedTLVs, sortedCharges};
+}
+
+
+
+bool passes_ee(
+    const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
+    const std::vector<char>& elLHwpPassed,
+    const std::vector<float>& el_charge,
+    const std::vector<ROOT::Math::PtEtaPhiEVector>& muons,
+    const std::vector<char>& muonLHwpPassed,
+    const std::vector<float>& mu_charge)  {
+
+    auto [sortedElectrons, sortedEl_charge] = sortedPassedVectorandFloat(electrons, elLHwpPassed, el_charge);
+    auto [sortedMuons, sortedMuon_charge] = sortedPassedVectorandFloat(muons, muonLHwpPassed, mu_charge);
+
+    int nEl = sortedElectrons.size();
+    int nMuon = sortedMuons.size();
+
+    if (nEl == 2 && nMuon == 0) {
+        if (sortedElectrons.at(0).pt() >= 18e3 && std::abs(sortedElectrons.at(0).eta()) <= 2.7 &&
+            sortedElectrons.at(1).pt() >= 18e3 && std::abs(sortedElectrons.at(1).eta()) <= 2.7) {
+            if (sortedEl_charge[0] * sortedEl_charge[1] < 0) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+
+std::size_t sortedPassedIndex(const std::vector<float>& pt,
+                                             const std::vector<float>& eta,
+                                             const std::vector<char>& selection) {
+
+  const std::size_t size = pt.size();
+  if (size != selection.size() || size != eta.size()) {
+    LOG(ERROR) << "Sizes of the vectors do not match!\n";
+    throw std::invalid_argument("Vectors have different sizes");
+  }
+
+
+  std::vector<std::pair<float, std::size_t>> forSorting;
+  forSorting.reserve(size);
+
+
+  for (std::size_t i = 0; i < size; ++i) {
+    if (selection[i] && std::abs(eta[i]) < 2.5 && pt[i] > 20000) {
+      forSorting.emplace_back(pt[i], i);
+    }
+  }
+
+  if (forSorting.empty()) {
+    // LOG(WARNING) << "No valid jets found! Returning 0.";
+    return -1;
+  }
+
+
+  std::sort(forSorting.begin(), forSorting.end(),
+            [](const auto& lhs, const auto& rhs) { return lhs.first > rhs.first; });
+
+
+  return forSorting.front().second;
+}
+
+
+
+
+int getPtBin(double leadingjetpt) {
+    // if (leadingjetpt < 20 || leadingjetpt > 500) {
+    //     return "x";
+    if (leadingjetpt >= 20 && leadingjetpt < 50) {
+        return 2;
+    } else if (leadingjetpt >= 50 && leadingjetpt < 100) {
+        return 3;
+    } else if (leadingjetpt >= 100 && leadingjetpt < 150) {
+        return 4;
+    } else if (leadingjetpt >= 150 && leadingjetpt < 300) {
+        return 5;
+    } else { // 300 ≤ leadingjetpt ≤ 500
+        return 6;
+    }
+}
 
        
 

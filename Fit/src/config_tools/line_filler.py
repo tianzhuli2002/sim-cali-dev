@@ -212,6 +212,8 @@ def _region_helpers():
         electron_split_suffixes=electron_split_suffixes,
         w_probe_pt_pairs_from_args=_w_probe_pt_pairs_from_args,
         muon_65wp_gn2_split_specs=muon_65wp_gn2_split_specs,
+        zll_65wp_gn2_split_specs=zll_65wp_gn2_split_specs,
+        zll_100_mzj_split_specs=zll_100_mzj_split_specs,
     )
 
 
@@ -255,6 +257,18 @@ def muon_65wp_gn2_split_specs(args):
     )
 
 
+def zll_65wp_gn2_split_specs(args):
+    return region_splits.zll_gn2_specs(
+        getattr(args, "enable_zll_65wp_gn2_splits", False)
+    )
+
+
+def zll_100_mzj_split_specs(args):
+    return region_splits.zll_mzj_specs(
+        getattr(args, "zll_100_mzj_split_mode", "none")
+    )
+
+
 def split_region_blocks(args):
     return region_renderer.split_region_blocks(args, _region_helpers())
 
@@ -268,6 +282,8 @@ def fill_sample_block(dict_list, args, wp="90"):
         fail_histoname_to_untagged_pass=_fail_histoname_to_untagged_pass,
         w_probe_pt_pairs_from_args=_w_probe_pt_pairs_from_args,
         muon_65wp_gn2_split_specs=muon_65wp_gn2_split_specs,
+        zll_65wp_gn2_split_specs=zll_65wp_gn2_split_specs,
+        zll_100_mzj_split_specs=zll_100_mzj_split_specs,
     )
     return sample_renderer.fill_sample_block(dict_list, args, helpers, wp)
 
@@ -281,6 +297,8 @@ def split_sample_blocks(args):
         fail_histoname_to_untagged_pass=_fail_histoname_to_untagged_pass,
         w_probe_pt_pairs_from_args=_w_probe_pt_pairs_from_args,
         muon_65wp_gn2_split_specs=muon_65wp_gn2_split_specs,
+        zll_65wp_gn2_split_specs=zll_65wp_gn2_split_specs,
+        zll_100_mzj_split_specs=zll_100_mzj_split_specs,
     )
     return sample_renderer.split_sample_blocks(args, helpers)
 
@@ -325,6 +343,8 @@ def _sf_sample_helpers():
         muon_65wp_gn2_split_specs=muon_65wp_gn2_split_specs,
         w_probe_pt_pairs_from_args=_w_probe_pt_pairs_from_args,
         muon_65wp_gn2_sample_name=_muon_65wp_gn2_sample_name,
+        zll_65wp_gn2_split_specs=zll_65wp_gn2_split_specs,
+        zll_100_mzj_split_specs=zll_100_mzj_split_specs,
         fail_region_wp=get_fail_region_wp,
         merge_samples_value=_merge_samples_value,
         dedupe_preserve_order=_dedupe_preserve_order,

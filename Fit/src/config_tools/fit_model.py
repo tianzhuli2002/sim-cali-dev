@@ -408,6 +408,8 @@ def fit_manifest(args, config_file):
     parameter_policies = getattr(args, "parameter_policies", {}) or {}
     muon_split_enabled = bool(getattr(args, "enable_muon_gn2_splits", False))
     muon_65wp_gn2_enabled = bool(getattr(args, "enable_muon_65wp_gn2_splits", False))
+    zll_65wp_gn2_enabled = bool(getattr(args, "enable_zll_65wp_gn2_splits", False))
+    zll_100_mzj_enabled = bool(getattr(args, "enable_zll_100_mzj_splits", False))
     return {
         "settings_file": getattr(args, "settings_file", ""),
         "config_file": config_file,
@@ -451,6 +453,13 @@ def fit_manifest(args, config_file):
             "muon_65wp_gn2_normw_mapping": (
                 "existing_pair_flavour_norm_w_ij_mapping"
                 if muon_65wp_gn2_enabled
+                else "disabled"
+            ),
+            "zll_65wp_gn2_splits_enabled": zll_65wp_gn2_enabled,
+            "zll_100_mzj_splits_enabled": zll_100_mzj_enabled,
+            "zll_split_normfactor_mapping": (
+                "existing_norm_zll_bcl_sample_namespace"
+                if zll_65wp_gn2_enabled or zll_100_mzj_enabled
                 else "disabled"
             ),
         },
