@@ -197,13 +197,13 @@ def electron_split_suffixes(args):
     suffixes = []
     if getattr(args, "enable_electron_mlb_splits", False):
         mode = getattr(args, "electron_mlb_split_mode", "none")
-        if mode == "low_high":
+        if mode == "two_bin":
             suffixes.extend(["mLB_low", "mLB_high"])
         elif mode == "four_bin":
             suffixes.extend(["mLB_0_60", "mLB_60_100", "mLB_100_150", "mLB_150_inf"])
     if getattr(args, "enable_electron_mult3_splits", False):
         mode = getattr(args, "electron_mult3_split_mode", "none")
-        if mode == "low_high":
+        if mode == "two_bin":
             suffixes.extend(["HyPERScore_low", "HyPERScore_high"])
         elif mode == "four_bin":
             suffixes.extend(

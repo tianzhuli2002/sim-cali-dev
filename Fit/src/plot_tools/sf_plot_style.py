@@ -128,20 +128,22 @@ def build_sf_canvas(
     """
     Build the standard SF plotting canvas.
 
-    For one flavour:
-        returns a single-panel figure, but preserves the [l,c,b] axis list layout.
+    The returned axs object always preserves the [l,c,b] indexed layout:
+        axs[FLAV_AXIS["l"]], axs[FLAV_AXIS["c"]], axs[FLAV_AXIS["b"]]
 
-    For multiple flavours:
-        returns a stacked 3-panel figure with shared x-axis.
+    Only the requested flavour panels are created. Unrequested flavours are None.
     """
     import matplotlib.pyplot as plt
 
-    flavours = list(flavours)
+    flavours = [flav for flav in flavours if flav in FLAV_AXIS]
+
+    if not flavours:
+        raise ValueError("No valid flavours requested for SF canvas.")
+
+    axs = [None, None, None]
 
     if len(flavours) == 1:
         fig, ax = plt.subplots(figsize=(10.0, 6.0))
-
-        axs = [None, None, None]
         axs[FLAV_AXIS[flavours[0]]] = ax
 
         if logx:
@@ -153,23 +155,33 @@ def build_sf_canvas(
             ax.set_title(title, fontsize=12)
 
         fig.subplots_adjust(left=0.13, right=0.97, top=0.91, bottom=0.13)
-
         return fig, axs
 
-    fig = plt.figure(figsize=(8.0, 9.0))
-    gs = fig.add_gridspec(3, hspace=0.0)
-    axs = list(gs.subplots(sharex=True))
+    fig_height = 3.0 * len(flavours)
+    fig = plt.figure(figsize=(8.0, fig_height))
+    gs = fig.add_gridspec(len(flavours), hspace=0.0)
+    created_axes = list(gs.subplots(sharex=True))
+
+    if len(flavours) == 2:
+        created_axes = list(created_axes)
+    else:
+        created_axes = list(created_axes)
+
+    for flav, ax in zip(flavours, created_axes):
+        axs[FLAV_AXIS[flav]] = ax
+
+    bottom_ax = created_axes[-1]
 
     if logx:
-        _format_logx(axs[-1])
+        _format_logx(bottom_ax)
 
-    axs[-1].set_xlabel(xlabel, fontsize=12)
+    bottom_ax.set_xlabel(xlabel, fontsize=12)
 
-    for ax in axs[:-1]:
+    for ax in created_axes[:-1]:
         ax.tick_params(labelbottom=False)
 
     if title:
-        axs[0].set_title(title, fontsize=12)
+        created_axes[0].set_title(title, fontsize=12)
 
     fig.subplots_adjust(left=0.13, right=0.97, top=0.93, bottom=0.08)
 
@@ -275,10 +287,13 @@ def reference_errorbar_kwargs(
 # -------------------------------------------------------------------------
 
 
-def _fit_handles(*, alpha: float = 1.0):
+def _fit_handles(*, alpha: float = 1.0, flavours=None):
     """
-    Tuple handle showing l/c/b fitted SF colours in one legend entry.
+    Tuple handle showing fitted SF colours in one legend entry.
     """
+    if flavours is None:
+        flavours = ("l", "c", "b")
+
     return tuple(
         Line2D(
             [0],
@@ -292,7 +307,7 @@ def _fit_handles(*, alpha: float = 1.0):
             markersize=6,
             alpha=alpha,
         )
-        for flav in ("l", "c", "b")
+        for flav in flavours
     )
 
 
@@ -325,6 +340,7 @@ def add_sf_legend(
     *,
     nominal_fit: bool = False,
     external_reference: bool = False,
+    flavours=None,
     loc: str = "upper right",
     fontsize: int = 12,
 ) -> None:
@@ -342,8 +358,8 @@ def add_sf_legend(
     """
     if nominal_fit:
         handles = [
-            _fit_handles(alpha=0.55),
-            _fit_handles(alpha=1.0),
+            _fit_handles(alpha=0.55, flavours=flavours),
+            _fit_handles(alpha=1.0, flavours=flavours),
             _reference_handle(),
         ]
         labels = [
@@ -353,7 +369,7 @@ def add_sf_legend(
         ]
     else:
         handles = [
-            _fit_handles(alpha=1.0),
+            _fit_handles(alpha=1.0, flavours=flavours),
             _reference_handle(),
         ]
         labels = [

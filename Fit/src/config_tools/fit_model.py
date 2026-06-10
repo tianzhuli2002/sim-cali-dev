@@ -360,8 +360,6 @@ def _sf_reference_from_policy(args, flavour):
         return "constrained"
     if policy == "fix_to_cdi":
         return "cdi"
-    if policy == "fix":
-        return "fixed"
     if str(policy).startswith("fix_to_constant:"):
         return "constant"
     if policy == "fix_to_truth":

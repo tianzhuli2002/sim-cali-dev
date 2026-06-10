@@ -4,13 +4,18 @@ import copy
 import importlib
 import os
 import sys
+import re
 
 import smplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 
 from messages import fail, info, warn
-from plot_tools.readCDI import CDI_SFs_reader, _bin_matches_wp, get_cdi_sf_for_light_bin, sum_in_quadrature
+from plot_tools.readCDI import (
+    CDI_SFs_reader,
+    get_cdi_sf_for_light_bin,
+    get_cdi_sf_err_for_light_bin,
+)
 from plot_tools.sf_result_lookup import resolve_sf_point
 from plot_tools.sf_plot_style import (
     FLAV_AXIS as flav_axis,
@@ -120,6 +125,36 @@ def _plot_overlay_with_length_guard(ax, xvals, yvals, xerrs, yerrs, warn_label, 
     )
     return True
 
+def _run_lumi_label(args) -> str:
+    if getattr(args, "isRun2", False):
+        return "Run2 140/fb"
+    return "Run3 166/fb"
+
+def _flavours_to_plot(args):
+    requested = str(getattr(args, "plot_flavor", "all") or "all").strip()
+
+    if requested.lower() == "all":
+        return list(flav_axis)
+
+    tokens = [
+        token.strip()
+        for token in re.split(r"[,\s]+", requested)
+        if token.strip()
+    ]
+
+    invalid = [token for token in tokens if token not in flav_axis]
+    if invalid:
+        fail(
+            f"Invalid plot_flavor value(s): {invalid}. "
+            f"Allowed values are: all, {', '.join(flav_axis)} "
+            "or comma-separated subsets such as l,c."
+        )
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(1)
+
+    return [flav for flav in flav_axis if flav in tokens]
+
 
 def _map_reference_to_plot_pts(ref_bins, ref_sfs, ref_errs, plot_pts):
     if not ref_bins or not ref_sfs:
@@ -156,7 +191,7 @@ def _build_antisf_reference(args, jet_pt_bins, effmc_wp_dic, working_points, fla
             hi = jet_pt_bins[idx + 1]
 
             # Use the same CDI mapping/fixing strategy as config generation.
-            sf = get_cdi_sf_for_light_bin(
+            sf_err = get_cdi_sf_err_for_light_bin(
                 args,
                 flav,
                 wp_str,
@@ -165,15 +200,16 @@ def _build_antisf_reference(args, jet_pt_bins, effmc_wp_dic, working_points, fla
                 analysis_bin_index=idx,
             )
 
-            if sf is None:
+            if sf_err is None:
                 warn(
                     f"CDI anti-SF reference missing for {flav}-jets "
                     f"WP{wp_str}, pT={lo}-{hi}; skipping CDI anti-SF overlay."
                 )
                 return [], []
 
+            sf, err = sf_err
             mapped_sfs.append(float(sf))
-            mapped_errs.append(0.0)
+            mapped_errs.append(float(err))
 
         ref_sfs_wp_dic[wp_str] = np.array(mapped_sfs, dtype=float)
         ref_errs_wp_dic[wp_str] = np.array(mapped_errs, dtype=float)
@@ -262,21 +298,20 @@ def main():
 
 
 def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
-    flavours_to_plot = list(flav_axis)
-
-    if getattr(args, "plot_flavor", "all") != "all" and args.plot_flavor in flav_axis:
-        flavours_to_plot = [args.plot_flavor]
+    flavours_to_plot = _flavours_to_plot(args)
 
     fig, axs = build_sf_canvas(flavours_to_plot, xlabel="Jet $p_T$ [GeV]", logx=True)
 
+    run_lumi = _run_lumi_label(args)
+
     if doAntiSFPlot:
-        title = f"Run3 166/fb, GN2v01 100-90%, {args.reco_alg}"
+        title = f"{run_lumi}, GN2v01 100-90%, {args.reco_alg}"
     else:
-        title = f"Run3 166/fb, GN2v01 {PCBT_WP_LABELS.get(int(WP), str(WP))}%"
+        title = f"{run_lumi}, GN2v01 {PCBT_WP_LABELS.get(int(WP), str(WP))}%"
 
     first_axis = next(ax for ax in axs if ax is not None)
     first_axis.set_title(title, fontsize=12)
-    add_sf_legend(first_axis, REFERENCE_LABEL_CDI)
+    add_sf_legend(first_axis, REFERENCE_LABEL_CDI, flavours=flavours_to_plot)
 
     for flav in flavours_to_plot:
         if doAntiSFPlot:
@@ -289,8 +324,8 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
 
     outdir = f"{_fit_output_dir(args)}/SFsPlots/PCBT_{args.reco_alg}"
     flavour_suffix = ""
-    if getattr(args, "plot_flavor", "all") != "all":
-        flavour_suffix = f"_{args.plot_flavor}"
+    if str(getattr(args, "plot_flavor", "all") or "all").strip().lower() != "all":
+        flavour_suffix = "_" + "_".join(flavours_to_plot)
 
     if doAntiSFPlot:
         outpath = f"{outdir}/scale_factor_pcbt_10090{flavour_suffix}.{resolve_output_extension(args)}"
@@ -328,21 +363,6 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
             f"CDI overlay for {flav}-jets WP{WP}",
             **reference_errorbar_kwargs(),
         )
-
-    if getattr(args, "compare_external_sf", False):
-        ext_bins, ext_sfs, ext_errs = external_sf_reader(args, flav, WP)
-
-        if ext_bins:
-            ext_pts, ext_err_pts = CDI_pt_bins(ext_bins)
-            _plot_overlay_with_length_guard(
-                ax,
-                ext_pts,
-                ext_sfs,
-                ext_err_pts,
-                ext_errs,
-                "External SF overlay",
-                **reference_errorbar_kwargs(marker="^", alpha=0.72, colour="0.25"),
-            )
 
     format_sf_axis(ax, flav)
 
@@ -417,7 +437,12 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
             flav,
         )
 
-        _plot_overlay_with_length_guard(
+        info(
+            f"CDI anti-SF {flav}-jets: "
+            f"pts={list(pts)}, values={cdi_antisf}, errs={cdi_errs}"
+        )
+
+        plotted = _plot_overlay_with_length_guard(
             ax,
             pts,
             cdi_antisf,
@@ -427,37 +452,15 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
             **reference_errorbar_kwargs(),
         )
 
-    if getattr(args, "compare_external_sf", False):
-        try:
-            ext_sfs, ext_errs = _build_antisf_reference(
-                pts,
-                effmc_by_wp,
-                args.working_points["wp"],
-                lambda ref_flav, wp_int: external_sf_reader(args, ref_flav, wp_int),
-                flav,
-            )
-
-            _plot_overlay_with_length_guard(
-                ax,
-                pts,
-                ext_sfs,
-                err_pts,
-                ext_errs,
-                "External anti-SF overlay",
-                **reference_errorbar_kwargs(marker="^", alpha=0.72, colour="0.25"),
-            )
-
-        except Exception:
-            warn("Failed to overlay external anti-SF; skipping external overlay.")
+        if not plotted:
+            warn(f"CDI anti-SF overlay was not plotted for {flav}-jets.")
 
     format_sf_axis(ax, flav, anti_sf=True)
 
 
-def save_figure_PCBT(args, jet_pt_bin):
-    flavours_to_plot = list(flav_axis)
 
-    if getattr(args, "plot_flavor", "all") != "all" and args.plot_flavor in flav_axis:
-        flavours_to_plot = [args.plot_flavor]
+def save_figure_PCBT(args, jet_pt_bin):
+    flavours_to_plot = _flavours_to_plot(args)
 
     fig, axs = build_sf_canvas(flavours_to_plot, xlabel="GN2v01 PCBT", logx=False)
 
@@ -474,7 +477,7 @@ def save_figure_PCBT(args, jet_pt_bin):
         f"Run3 166/fb, GN2v01, Jet $p_T$ = {pt_bin_lo}-{pt_bin_hi} [GeV]",
         fontsize=12,
     )
-    add_sf_legend(first_axis, REFERENCE_LABEL_CDI)
+    add_sf_legend(first_axis, REFERENCE_LABEL_CDI, flavours=flavours_to_plot)
 
     for flav in flavours_to_plot:
         plotting_PCBTSF_pt(flav, axs, args, jet_pt_bin)
@@ -483,7 +486,11 @@ def save_figure_PCBT(args, jet_pt_bin):
         hide_touching_ticklabels(axs)
 
     outdir = f"{_fit_output_dir(args)}/SFsPlots/PCBT_PTBIN{jet_pt_bin}_{args.reco_alg}"
-    outpath = f"{outdir}/scale_factor_pcbt_{jet_pt_bin}.{resolve_output_extension(args)}"
+    flavour_suffix = ""
+    if str(getattr(args, "plot_flavor", "all") or "all").strip().lower() != "all":
+        flavour_suffix = "_" + "_".join(flavours_to_plot)
+
+    outpath = f"{outdir}/scale_factor_pcbt_{jet_pt_bin}{flavour_suffix}.{resolve_output_extension(args)}"
     save_plot_figure(fig, outpath)
 
 
@@ -649,78 +656,6 @@ def extract_effMC_H7(args, flavour, i, j, jet_pt_bins, wp):
     )
 
     return float(effmc)
-
-
-def external_sf_reader(args, flav, WP):
-    path = getattr(args, "external_sf_file", "").strip()
-
-    if not path:
-        return [], [], []
-
-    if not os.path.exists(path):
-        warn(f"External SF file not found: {path}")
-        return [], [], []
-
-    entries = []
-
-    bin_pattern = re.compile(r"bin\((\d+)<pt<(\d+),([^)]+)\)\s*{([^}]*)}")
-    central_pattern = re.compile(r"central_value\(\s*([\d.]+)\s*,\s*([\d.]+)%?\s*\)")
-    sys_pattern = re.compile(r"sys\([a-zA-Z0-9_]+,([\d.-]+)%\)")
-    usys_pattern = re.compile(r"usys\([a-zA-Z0-9_]+,([\d.-]+)%\)")
-
-    with open(path) as handle:
-        content = handle.read()
-
-    present_flavs = set()
-    for name in ("light", "charm", "heavy", "b", "c", "l"):
-        if name in content:
-            present_flavs.add(name)
-
-    flav_map = {"l": "light", "c": "charm", "b": "heavy"}
-
-    if present_flavs:
-        mapped = flav_map.get(flav, "")
-        if mapped and mapped not in content:
-            return [], [], []
-
-    for pt_min, pt_max, descriptor, body in bin_pattern.findall(content):
-        if not _bin_matches_wp(descriptor, str(WP)):
-            continue
-
-        central_match = central_pattern.search(body)
-        if not central_match:
-            continue
-
-        central = float(central_match.group(1))
-        central_percent = float(central_match.group(2))
-
-        sys_percentages = [float(s) for s in sys_pattern.findall(body)]
-        usys_percentages = [float(u) for u in usys_pattern.findall(body)]
-
-        if getattr(args, "show_cdi_uncertainty", True):
-            stat_abs = central * central_percent / 100.0
-            syst_abs = [central * p / 100.0 for p in sys_percentages + usys_percentages]
-            err = sum_in_quadrature([stat_abs] + syst_abs)
-        else:
-            err = central * central_percent / 100.0
-
-        pt_min = int(pt_min)
-        pt_max = int(pt_max)
-
-        if any(entry[0] == pt_min and entry[1] == pt_max for entry in entries):
-            continue
-
-        entries.append((pt_min, pt_max, central, err))
-
-    if not entries:
-        return [], [], []
-
-    entries.sort(key=lambda item: item[0])
-
-    edges = [entry[0] for entry in entries]
-    edges.append(entries[-1][1])
-
-    return edges, [entry[2] for entry in entries], [entry[3] for entry in entries]
 
 
 def CDI_pt_bins(edges):

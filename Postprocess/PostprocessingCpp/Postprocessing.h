@@ -23,6 +23,7 @@ class Postprocess {
     void splitByTwoJetPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram, const std::string& outputHistogramBaseName, const VecFloat& ptValues, bool writeToNewFile = true);
     void splitByPtZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile = true);
     void splitByPtEtaZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram, const VecFloat& ptValues, const VecFloat& etaValues, bool writeToNewFile = true);
+    void splitByPtSmth(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, const VecFloat& smthValues, const std::string& smthName, bool writeToNewFile = true);
     void produceSVMassPerFlavourPlots(const std::string& inputFileName);
     void producePerFlavourPlotsZll(
     const std::string& inputFileName,

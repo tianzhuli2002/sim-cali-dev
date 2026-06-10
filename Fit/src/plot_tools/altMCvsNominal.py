@@ -2,6 +2,8 @@
 
 import copy
 import os
+import re
+from pathlib import Path
 
 import smplotlib
 import matplotlib.pyplot as plt
@@ -35,7 +37,7 @@ from config_tools.fit_model import (
     manifest_summary,
 )
 
-REFERENCE_LABEL_TRUTH = "Truth SFs (alt/nom eff ratio)"
+REFERENCE_LABEL_TRUTH = "Truth SFs"
 _TRUTH_REFERENCE_WARNINGS_SHOWN = set()
 
 
@@ -75,6 +77,30 @@ def _manifest_sources(args, source_kind):
         ]
 
     return out
+
+
+def _flavours_to_plot(args):
+    requested = str(getattr(args, "plot_flavor", "all") or "all").strip()
+
+    if requested.lower() == "all":
+        return list(flav_axis)
+
+    tokens = [
+        token.strip()
+        for token in re.split(r"[,\s]+", requested)
+        if token.strip()
+    ]
+
+    invalid = [token for token in tokens if token not in flav_axis]
+    if invalid:
+        fail(
+            f"Invalid plot_flavor value(s): {invalid}. "
+            f"Allowed values are: all, {', '.join(flav_axis)} "
+            "or comma-separated subsets such as l,c."
+        )
+        raise SystemExit(1)
+
+    return [flav for flav in flav_axis if flav in tokens]
 
 
 def _effective_pcbt_wp_for_sf_lookup(args, flavour, wp):
@@ -178,6 +204,10 @@ def main():
 
     run_from_args(args)
 
+def _run_lumi_label(args) -> str:
+    if getattr(args, "isRun2", False):
+        return "Run2 140/fb"
+    return "Run3 166/fb"
 
 def run_from_args(args):
     _attach_manifest(args)
@@ -203,17 +233,16 @@ def run_from_args(args):
 
 
 def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False, nominal_fit_name=None):
-    flavours_to_plot = list(flav_axis)
-
-    if getattr(args, "plot_flavor", "all") != "all" and args.plot_flavor in flav_axis:
-        flavours_to_plot = [args.plot_flavor]
+    flavours_to_plot = _flavours_to_plot(args)
 
     fig, axs = build_sf_canvas(flavours_to_plot, xlabel="Jet $p_T$ [GeV]", logx=True)
 
+    run_lumi = _run_lumi_label(args)
+
     if doAntiSFPlot:
-        title = "Run3 166/fb, GN2v01 100-90%"
+        title = f"{run_lumi}, GN2v01 100-90%"
     else:
-        title = f"Run3 166/fb, GN2v01 {PCBT_WP_LABELS.get(int(WP), str(WP))}%"
+        title = f"{run_lumi}, GN2v01 {PCBT_WP_LABELS.get(int(WP), str(WP))}%"
 
     first_axis = next(ax for ax in axs if ax is not None)
     first_axis.set_title(title, fontsize=12)
@@ -221,6 +250,7 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False, nominal_fit_name=None
         first_axis,
         REFERENCE_LABEL_TRUTH,
         nominal_fit=bool(nominal_fit_name),
+        flavours=flavours_to_plot,
     )
 
     for flav in flavours_to_plot:
@@ -235,15 +265,18 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False, nominal_fit_name=None
     fit_subdir = _fit_subdir(args, args.fit_name, "altMC")
     outdir = f"{fit_subdir}/SFsPlots_truthVSfit"
     compare_tag = "_nomVsAlt" if nominal_fit_name else ""
+    flavour_suffix = ""
+    if str(getattr(args, "plot_flavor", "all") or "all").strip().lower() != "all":
+        flavour_suffix = "_" + "_".join(flavours_to_plot)
 
     if doAntiSFPlot:
         outpath = (
-            f"{outdir}/scale_factor_pcbt_10090{compare_tag}."
+            f"{outdir}/scale_factor_pcbt_10090{compare_tag}{flavour_suffix}."
             f"{resolve_output_extension(args)}"
         )
     else:
         outpath = (
-            f"{outdir}/scale_factor_pcbt{WP}{compare_tag}."
+            f"{outdir}/scale_factor_pcbt{WP}{compare_tag}{flavour_suffix}."
             f"{resolve_output_extension(args)}"
         )
 
@@ -666,11 +699,7 @@ def _truth_ratios(eff_alt, err_eff_alt, eff_nom, err_eff_nom, *, label, pt_bins)
 
 
 def _print_truth_reference_diagnostics(args, jet_pt_bins, wps):
-    requested_flavours = [
-        flav
-        for flav in ("b", "c", "l")
-        if getattr(args, "plot_flavor", "all") in {"all", flav}
-    ]
+    requested_flavours = _flavours_to_plot(args)
     requested_wps = [wp for wp in ("90", "65") if wp in {str(item) for item in wps}]
     requested_bins = [(20, 40), (40, 60)]
 

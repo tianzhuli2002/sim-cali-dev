@@ -32,6 +32,5 @@ dependencies = [
 [project.scripts]
 genconfig = "config_tools.generate_config:main"
 plotsf    = "plot_tools.all_in_one_scale_factor:main"
-plot_HyPERvsKLF = "plot_tools.errSFs_HyPERvsKLF:main"
 plot_altMC_comp = "plot_tools.altMCvsNominal:main"
-make_pseudodata = "config_tools.make_pseudodata:main"
+plot_HyPERvsKLF = "plot_tools.errSFs_HyPERvsKLF:main"

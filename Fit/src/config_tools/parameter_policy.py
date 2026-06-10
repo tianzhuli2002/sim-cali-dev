@@ -29,7 +29,6 @@ W_PROBE_OVERRIDE_GROUPS = {
 
 POLICY_BASES = {
     "float",
-    "fix",
     "fix_to_truth",
     "fix_to_cdi",
     "fix_to_constant",
@@ -46,7 +45,7 @@ def parse_parameter_policy(
     context: str = "parameters",
 ) -> str:
     """Validate and normalize one canonical parameter policy string."""
-    policy = str(value).strip().lower()
+    policy = str(value).strip()
     prefix = f"{context}.{name}"
 
     if policy.startswith("fix_to_constant:"):
@@ -95,7 +94,7 @@ def parse_parameter_policy(
             "for example constrain:5"
         )
 
-    allowed = {"float", "fix", "fix_to_truth", "fix_to_cdi"}
+    allowed = {"float", "fix_to_truth", "fix_to_cdi"}
     if allow_off:
         allowed.add("off")
     if policy in allowed:
@@ -103,7 +102,7 @@ def parse_parameter_policy(
 
     suffix = ", off" if allow_off else ""
     raise ValueError(
-        f"{prefix} must be float, fix, fix_to_truth, fix_to_cdi{suffix}, "
+        f"{prefix} must be float, fix_to_truth, fix_to_cdi{suffix}, "
         "fix_to_constant:<value>, or constrain:<tau>"
     )
 
@@ -185,8 +184,6 @@ def norm_reference_source(args, policy: str) -> str:
         return truth_reference_source_for_fit(args)
     if policy == "fix_to_cdi":
         return "cdi"
-    if policy == "fix":
-        return "fixed"
     if policy.startswith("fix_to_constant:"):
         return "constant"
     if policy.startswith("constrain:"):
@@ -215,8 +212,6 @@ def norm_nominal_from_policy(args, policy: str, truth_value) -> tuple[float, boo
     if source == "truth":
         return float(truth_value()), False
     if source == "cdi":
-        return 1.0, False
-    if source == "fixed":
         return 1.0, False
     if source == "constant":
         return norm_constant_value(policy), False
@@ -287,8 +282,6 @@ def ttbar_norm_block_state(args, family: str, short_name: str, full_name: str) -
         return ttbar_norm_truth_value(args, full_name), False, None
     if source == "cdi":
         return 1.0, False, None
-    if source == "fixed":
-        return 1.0, False, None
     if source == "constant":
         return norm_constant_value(policy), False, None
     if source == "off":
@@ -324,8 +317,6 @@ def sf_reference_source(args, flavour: str, wp=None, bin_lo=None, bin_hi=None):
     policy = sf_policy_for_name(args, flavour, wp, bin_lo, bin_hi)
     if policy == "float":
         return None
-    if policy == "fix":
-        return "one"
     if policy == "fix_to_cdi":
         return "cdi"
     if policy == "fix_to_truth":
@@ -341,9 +332,7 @@ def sf_parameter_update(args, flavour: str, cdi_value, truth_value, wp=None, bin
     source = sf_reference_source(args, flavour, wp, bin_lo, bin_hi)
     if source is None:
         return {}
-    if source == "one":
-        nominal = 1.0
-    elif source == "constant":
+    if source == "constant":
         policy = sf_policy_for_name(args, flavour, wp, bin_lo, bin_hi)
         nominal = norm_constant_value(policy)
     elif source == "cdi":

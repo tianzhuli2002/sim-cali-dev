@@ -31,10 +31,8 @@ CANONICAL_ONLY_ERROR = "Only canonical settings are supported."
 FIT_TARGETS = {"data", "alt_mc", "asimov"}
 CALIBRATION_PROFILES = {"combined", "ttbar_sl", "zll"}
 ALT_MC_SOURCES = {"none", "auto", "herwig", "madgraph"}
-ELECTRON_SPLIT_MODES = {"none", "low_high", "four_bin"}
-MUON_GN2_SPLIT_BASES = {"none", "w1w2", "minmaxmean", "all"}
-MUON_GN2_SPLIT_MODES = {"low_high"}
-CDI_FIXING_STRATEGIES = {"ordered", "explicit_range", "max_overlap", "first_overlap"}
+ELECTRON_SPLIT_MODES = {"none", "two_bin", "four_bin"}
+CDI_FIXING_STRATEGIES = {"ordered", "explicit_range", "max_overlap", "first_overlap", "mc_weighted_overlap"}
 def _csv_tokens(value):
     if not isinstance(value, str):
         return []
@@ -217,19 +215,27 @@ def _parse_electron_split_mode(config, option):
     old_mode = f"{option}_split_mode"
     if config.has_option("region_splits", old_enable) or config.has_option("region_splits", old_mode):
         raise ValueError(
-            "Only canonical region_splits syntax is supported. Use "
-            f"region_splits.{option} = off|low_high|four_bin|true."
+            "Old electron split settings are removed. Use "
+            f"region_splits.{option} = off|two_bin|four_bin|true."
         )
+
     raw = _config_get(config, "region_splits", option, fallback="off")
     value = str(raw).strip().lower()
+
     if value == "true":
         value = "four_bin"
     if value == "false":
         value = "off"
+
     if value == "off":
         return False, "none"
-    if value not in {"low_high", "four_bin"}:
-        raise ValueError(f"Unsupported region_splits.{option}: {raw!r}")
+
+    if value not in {"two_bin", "four_bin"}:
+        raise ValueError(
+            f"Unsupported region_splits.{option}: {raw!r}. "
+            "Use off, two_bin, four_bin, or true."
+        )
+
     return True, value
 
 
@@ -252,15 +258,19 @@ def _parse_muon_65wp_gn2_split(config):
 def _parse_zll_65wp_gn2_split(config):
     raw = _config_get(config, "region_splits", "zll_65wp_gn2", fallback="off")
     value = str(raw).strip().lower()
+
     if value in {"off", "false", "none", ""}:
         return False, "none"
+
     if value == "true":
-        value = "low_high"
-    if value != "low_high":
+        value = "two_bin"
+
+    if value != "two_bin":
         raise ValueError(
             f"Unsupported region_splits.zll_65wp_gn2: {raw!r}. "
-            "Use off or low_high."
+            "Use off, two_bin, or true."
         )
+
     return True, value
 
 
@@ -525,6 +535,43 @@ def _validate_norm_policy(name, policy):
     parse_parameter_policy(name, policy, allow_off=True)
 
 
+def _policy_kind(policy):
+    """Return the policy keyword without any value suffix."""
+    return str(policy).strip().split(":", 1)[0].lower()
+
+
+def _validate_reference_policy_compatibility(args):
+    """Reject settings that fix SFs to the wrong reference for the fit target.
+
+    Alt-MC closure should use generator truth/reference SFs, not CDI.
+    Data/asimov fits should not use generator-truth fixed SFs.
+    """
+
+    target = getattr(args, "fit_target", "")
+    policies = dict(getattr(args, "parameter_policies", {}) or {})
+    policies.update(getattr(args, "sf_parameter_overrides", {}) or {})
+
+    for name, policy in policies.items():
+        if not str(name).startswith("SF"):
+            continue
+
+        kind = _policy_kind(policy)
+
+        if target == "alt_mc" and kind in {"fix_to_cdi", "fix_to_reference"}:
+            raise ValueError(
+                f"{name}={policy} is incompatible with fit.target=alt_mc. "
+                "Alt-MC closure should use fix_to_truth for fixed SF references, "
+                "or float/constrain for fitted SFs."
+            )
+
+        if target in {"data", "asimov"} and kind == "fix_to_truth":
+            raise ValueError(
+                f"{name}=fix_to_truth is incompatible with fit.target={target}. "
+                "Generator-truth SF references are only meaningful for alt-MC closure. "
+                "Use fix/fix_to_cdi/fix_to_reference, float, or constrain instead."
+            )
+
+
 def _args_from_canonical_config(args, config, settings_file):
     _require_sections(
         config,
@@ -640,6 +687,8 @@ def _args_from_canonical_config(args, config, settings_file):
     for name, policy in (("SF_b", sf_b), ("SF_c", sf_c), ("SF_l", sf_l)):
         if policy == "off":
             raise ValueError(f"parameters.{name}=off is not supported for shared SFs")
+
+    _validate_reference_policy_compatibility(args)
 
     args.zll_fake_data_file = config.get("samples", "zll_pseudodata_file", fallback="").strip() or None
 
@@ -777,10 +826,15 @@ def _args_from_canonical_config(args, config, settings_file):
         config.has_option("region_splits", option)
         for option in ("enable_muon_gn2_splits", "muon_gn2_split_basis", "muon_gn2_split_mode")
     ):
-        raise ValueError("Diagnostic muon_gn2 region split settings are not part of the canonical workflow.")
+        raise ValueError(
+            "Generic diagnostic muon_gn2 split settings are not supported in the "
+            "canonical workflow. Use region_splits.muon_65wp_gn2 = "
+            "off|all|PCBT65_PCBT100[,PCBT65_PCBT90] instead."
+        )
+
     args.enable_muon_gn2_splits = False
     args.muon_gn2_split_basis = "none"
-    args.muon_gn2_split_mode = "low_high"
+    args.muon_gn2_split_mode = "none"
     args.enable_muon_65wp_gn2_splits, args.muon_65wp_split_wps = _parse_muon_65wp_gn2_split(config)
     args.enable_zll_65wp_gn2_splits, args.zll_65wp_gn2_split_mode = _parse_zll_65wp_gn2_split(config)
     args.enable_zll_100_mzj_splits, args.zll_100_mzj_split_mode = _parse_zll_100_mzj_split(config)
