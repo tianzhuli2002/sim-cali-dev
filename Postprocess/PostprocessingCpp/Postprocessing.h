@@ -7,7 +7,7 @@
 using VecStr = std::vector<std::string>;
 using VecFloat = std::vector<float>;
 using VecInt = std::vector<int>;
-bool DEBUG_MODE = false;
+extern bool DEBUG_MODE;
 
 class Postprocess {
     public:
@@ -111,7 +111,5 @@ void produceMSVRatioPlots(const std::string& inputFile1,
     private:
     std::string m_inputFilesPath;
     std::string m_systematicName = "NOSYS/";
-// Add to Postprocessing.h:
-// In Postprocessing.h - updated signatures:
 
 };

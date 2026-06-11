@@ -9,6 +9,7 @@ from postprocess_jobs import (
     parse_jobs,
     run_job_specs,
     run_python_action,
+    run_python_script,
     run_root_macro,
 )
 
@@ -42,7 +43,7 @@ def _pt_eta_splits(params, dry_run, compile_only):
     run_root_macro("RunPtEtaSplitZll.cpp", _zll_split_args(params), dry_run=dry_run, compile_only=compile_only)
 
 
-def _pt_splits_new(params, dry_run, compile_only):
+def _pt_splits_v2(params, dry_run, compile_only):
     run_root_macro("RunPtSplitZll_new.cpp", _zll_split_args(params), dry_run=dry_run, compile_only=compile_only)
 
 
@@ -89,29 +90,55 @@ def _check_outputs(params, dry_run, compile_only):
     )
 
 
+def _alt_nom_plots(params, dry_run, compile_only):
+    nominal, alt, hist, output = params
+    run_python_script(
+        "PostprocessingPython/plot_alt_nom.py",
+        ["--nominal", nominal, "--alt", alt, "--hist", hist, "--output", output],
+        dry_run=dry_run,
+        compile_only=compile_only,
+    )
+
+
+def _flavour_yields_by_pt_variable(params, dry_run, compile_only):
+    nominal, alt, outdir, yvar, channel = params
+    run_python_script(
+        "PostprocessingPython/plot_flavour_yields_by_pt_and_variable.py",
+        ["--nominal", nominal, "--alt", alt, "--outdir", outdir, "--yvar", yvar, "--channel", channel],
+        dry_run=dry_run,
+        compile_only=compile_only,
+    )
+
+
 JOB_SPECS = {
-    "1": JobSpec("1", "merge", "Merge output files.", _merge_files),
-    "2": JobSpec("2", "flavour-fractions", "Produce the flavour fractions histograms.", _flavour_fractions),
+    "1": JobSpec("1", "merge", "Merge output files.", _merge_files, kind="python", scope="Zll"),
+    "2": JobSpec("2", "flavour-fractions", "Produce the flavour fractions histograms.", _flavour_fractions, kind="root", scope="Zll"),
     "3": JobSpec(
         "3",
         "pt-split",
-        "Split output files in pT bins.",
+        "Run the existing non-configurable Zll pT split.",
         _pt_splits,
         min_params=1,
-        max_params=2,
-        parameter_help="CreateNewFiles->true/false, optional PtEdges using ':' or ';'",
+        max_params=1,
+        parameter_help="CreateNewFiles->true/false",
+        kind="root",
+        scope="Zll",
     ),
     "4": JobSpec(
         "4",
         "sv-mass",
         "Produce the plots showing SV mass split by flavour for final selection.",
         _sv_mass_per_flavour,
+        kind="root",
+        scope="Zll",
     ),
     "5": JobSpec(
         "5",
         "plots",
         "Make plots (using TRexFitter) with the settings defined under PostprocessingPython/PlotterZll.",
         _make_plots,
+        kind="python",
+        scope="Zll",
     ),
     "6": JobSpec(
         "6",
@@ -121,6 +148,8 @@ JOB_SPECS = {
         min_params=1,
         max_params=1,
         parameter_help="Path to the .root results",
+        kind="python",
+        scope="shared",
     ),
     "7": JobSpec(
         "7",
@@ -130,16 +159,53 @@ JOB_SPECS = {
         min_params=1,
         max_params=2,
         parameter_help="CreateNewFiles->true/false, optional PtEdges using ':' or ';'",
+        kind="root",
+        scope="Zll",
     ),
-    "8": JobSpec("8", "per-flavour", "Produce per-flavour Zll histograms.", _per_flavour),
+    "8": JobSpec(
+        "8",
+        "zll-per-flavour-variable-vs-svmass",
+        "Produce per-flavour Zll variable plots, including SV mass.",
+        _per_flavour,
+        aliases=("zll-per-flavour-var-svmass", "zll-per-flavour", "per-flavour"),
+        kind="root",
+        scope="Zll",
+    ),
     "9": JobSpec(
         "9",
-        "pt-split-new",
-        "Split output files in pT bins with the newer Zll splitter.",
-        _pt_splits_new,
+        "pt-split-v2",
+        "Run the configurable Zll pT split with optional pT edges.",
+        _pt_splits_v2,
         min_params=1,
         max_params=2,
         parameter_help="CreateNewFiles->true/false, optional PtEdges using ':' or ';'",
+        aliases=("pt-split-new",),
+        kind="root",
+        scope="Zll",
+    ),
+    "10": JobSpec(
+        "10",
+        "zll-alt-nom-plots",
+        "Compare one nominal Zll histogram with one alternative histogram.",
+        _alt_nom_plots,
+        min_params=4,
+        max_params=4,
+        parameter_help="nominal.root-alt.root-histogram_path-output.png",
+        aliases=("plot-alt-nom-zll", "alt-nom-plots"),
+        kind="python",
+        scope="Zll",
+    ),
+    "11": JobSpec(
+        "11",
+        "zll-flavour-yields-by-pt-and-variable",
+        "Plot Zll flavour yields in leading-jet pT, optionally sliced by another variable.",
+        _flavour_yields_by_pt_variable,
+        min_params=5,
+        max_params=5,
+        parameter_help="nominal.root-alt.root-output_dir-yvar-channel",
+        aliases=("flavour-yields-by-variable", "flavour-yield-plots"),
+        kind="python",
+        scope="Zll",
     ),
 }
 
@@ -152,24 +218,62 @@ TASK_ALIASES = {
     "plots": ("5", []),
     "check-outputs": ("6", None),
     "pt-eta-split": ("7", None),
+    "zll-per-flavour-variable-vs-svmass": ("8", []),
+    "zll-per-flavour-var-svmass": ("8", []),
+    "zll-per-flavour": ("8", []),
     "per-flavour": ("8", []),
+    "pt-split-v2": ("9", None),
     "pt-split-new": ("9", None),
+    "zll-alt-nom-plots": ("10", None),
+    "plot-alt-nom-zll": ("10", None),
+    "alt-nom-plots": ("10", None),
+    "zll-flavour-yields-by-pt-and-variable": ("11", None),
+    "flavour-yields-by-variable": ("11", None),
+    "flavour-yield-plots": ("11", None),
 }
 
 
-def _jobs_from_task(task, write_new_files, pt_edges, check_path):
+def _alt_nom_params(args):
+    return [args.plot_nominal, args.plot_alt, args.plot_hist, args.plot_output]
+
+
+def _flavour_yield_params(args):
+    return [args.plot_nominal, args.plot_alt, args.plot_outdir, args.plot_yvar, args.plot_channel]
+
+
+def _jobs_from_task(task, write_new_files, pt_edges, check_path, args):
     if task not in TASK_ALIASES:
         raise SystemExit(ERROR(f"Unknown task {task!r}."))
     job_id, params = TASK_ALIASES[task]
     if params is None:
         if job_id in {"3", "7", "9"}:
             params = [str(write_new_files).lower()]
-            if pt_edges:
+            if pt_edges and job_id in {"7", "9"}:
                 params.append(pt_edges)
         elif job_id == "6":
             if not check_path:
                 raise SystemExit(ERROR("--task check-outputs requires --check-path"))
             params = [check_path]
+        elif job_id == "10":
+            params = _alt_nom_params(args)
+            if any(not value for value in params) and not args.dry_run:
+                raise SystemExit(
+                    ERROR("--task zll-alt-nom-plots requires --plot-nominal, --plot-alt, --plot-hist, and --plot-output")
+                )
+            params = [value or placeholder for value, placeholder in zip(
+                params,
+                ["NOMINAL.root", "ALTERNATIVE.root", "NOSYS/region/hist", "zll_alt_nom.png"],
+            )]
+        elif job_id == "11":
+            params = _flavour_yield_params(args)
+            if any(not value for value in params[:3]) and not args.dry_run:
+                raise SystemExit(
+                    ERROR("--task zll-flavour-yields-by-pt-and-variable requires --plot-nominal, --plot-alt, and --plot-outdir")
+                )
+            params = [value or placeholder for value, placeholder in zip(
+                params,
+                ["NOMINAL.root", "ALTERNATIVE.root", "zll_flavour_yields", "jet1_eta", "inclusive"],
+            )]
     return {job_id: params}
 
 
@@ -184,11 +288,18 @@ def main():
         ),
         type=str,
     )
-    group.add_argument("--task", choices=sorted(TASK_ALIASES), help="Named task alias; additive to --jobs.")
+    group.add_argument("--task", choices=sorted(TASK_ALIASES), help="Named task alias for one wrapper job.")
     group.add_argument("--print-jobs", help="Print available job numbers.", action="store_true")
     parser.add_argument("--write-new-files", default="true", choices=("true", "false"))
     parser.add_argument("--pt-edges", default="")
     parser.add_argument("--check-path", default="")
+    parser.add_argument("--plot-nominal", default="", help="Nominal ROOT file for plotting tasks.")
+    parser.add_argument("--plot-alt", default="", help="Alternative ROOT file for plotting tasks.")
+    parser.add_argument("--plot-hist", default="", help="Histogram path for alt/nom plotting tasks.")
+    parser.add_argument("--plot-output", default="", help="Output image path for alt/nom plotting tasks.")
+    parser.add_argument("--plot-outdir", default="", help="Output directory for multi-plot tasks.")
+    parser.add_argument("--plot-yvar", default="jet1_eta", choices=["jet1_eta", "pTZ", "mll", "deltaR_ll", "nJets", "none"])
+    parser.add_argument("--plot-channel", default="inclusive", choices=["inclusive", "ee", "mumu"])
     parser.add_argument("--dry-run", action="store_true", help="Print commands without executing them.")
     parser.add_argument("--compile-only", action="store_true", help="Compile C++ ROOT helpers without running macros.")
     args = parser.parse_args()
@@ -200,7 +311,7 @@ def main():
     if args.jobs:
         jobs_to_run = parse_jobs(args.jobs)
     elif args.task:
-        jobs_to_run = _jobs_from_task(args.task, args.write_new_files, args.pt_edges, args.check_path)
+        jobs_to_run = _jobs_from_task(args.task, args.write_new_files, args.pt_edges, args.check_path, args)
     else:
         print(ERROR("No jobs to run."))
         print_jobs(JOB_SPECS)

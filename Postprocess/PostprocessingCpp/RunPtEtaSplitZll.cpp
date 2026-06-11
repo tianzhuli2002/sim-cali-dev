@@ -1,11 +1,12 @@
 #include "Postprocessing.h"
+#include "PostprocessingPaths.h"
 #include <string>
 #include <vector>
 #include <iostream>
 
 // ROOT macro entry point
 // Usage (from PostprocessingCpp/):
-//   root -l -b -q '.L Postprocessing.cpp+' -q 'RunPtEtaSplitZll.cpp(true)'
+//   root -l -b -q 'Postprocessing.cpp+' 'RunPtEtaSplitZll.cpp(true)'
 //
 // Notes:
 // - `resultsDirectory` must contain:
@@ -14,25 +15,36 @@
 // - This macro slices the Zll 3D hist:
 //     `jet1_SV_mass_vs_jet1_pt_vs_jet1_abs_eta_`
 // - Edit `ptEdgeSets` and `etaEdges` below as needed.
-int RunPtEtaSplitZll(bool writeToNewFile = true) {
-    std::string resultsDirectory = "/data/leet/FFTutorial/Simons_hists/postFastFrames";
+int RunPtEtaSplitZll(bool writeToNewFile = true, const char* ptEdgesCsv = "", const char* resultsDir = "") {
+    std::string resultsDirectory = PostprocessPaths::resolveResultsDirectory(resultsDir);
+    if (resultsDirectory.empty()) {
+        return 1;
+    }
+    if (writeToNewFile) {
+        PostprocessPaths::ensureOutputDirectory(resultsDirectory, "splitByPtEta");
+    }
     Postprocess process{resultsDirectory};
 
-    std::vector<std::string> rootFiles = {
+    std::vector<std::string> fallbackRootFiles = {
         "Zll_Z_jets_MadGraph_run2.root",
-        "Zll_Z_jets_MadGraph.root",
-        "Zll_W_jets.root","Zll_W_jets_2022.root","Zll_W_jets_2023.root","Zll_W_jets_run2.root","Zll_Z_jets.root",
-        "Zll_Z_jets_2022.root","Zll_Z_jets_2023.root","Zll_Z_jets_run2.root","Zll_data.root","Zll_data_2022.root",
-        "Zll_data_2023.root","Zll_data_run2.root","Zll_diboson.root","Zll_diboson_2022.root","Zll_diboson_2023.root",
-        "Zll_diboson_run2.root","Zll_single_top.root","Zll_single_top_2022.root","Zll_single_top_2023.root","Zll_single_top_run2.root",
-        "Zll_ttbar_dilep.root","Zll_ttbar_singlelep.root",
-        "Zll_ttbar_singlelep_2022.root","Zll_ttbar_singlelep_2023.root","Zll_ttbar_singlelep_run2.root",
-        "Zll_ttbar_dilep_2022.root","Zll_ttbar_dilep_2023.root","Zll_ttbar_dilep_run2.root"
+        "Zll_Z_jets_run2.root",
+        "Zll_data_run2.root",
+        "Zll_VBS_run2.root",
+        "Zll_WZ_run2.root",
+        "Zll_ZZ_run2.root",
+        "Zll_ttbar_run2.root",
+        "Zll_Wjets_Sh_run2.root",
+        "Zll_stop_run2.root"
     };
+    std::vector<std::string> rootFiles = PostprocessPaths::rootFiles(resultsDirectory, fallbackRootFiles, false);
+    if (rootFiles.empty()) {
+        std::cerr << "Warning: no Zll ROOT files found in " << resultsDirectory << "/all" << std::endl;
+        return 0;
+    }
 
     using VecFloat = std::vector<float>;
 
-    const std::vector<VecFloat> ptEdgeSets = {
+    std::vector<VecFloat> ptEdgeSets = {
         {20, 400},
         {20, 60, 400},
         {20, 60, 140, 400},
@@ -40,6 +52,14 @@ int RunPtEtaSplitZll(bool writeToNewFile = true) {
         {20, 300},
         {20, 50, 100, 150, 300, 400}
     };
+    if (ptEdgesCsv && std::string(ptEdgesCsv).size() > 0) {
+        VecFloat requestedEdges = PostprocessPaths::parseFloatCsv(ptEdgesCsv);
+        if (requestedEdges.size() < 2) {
+            std::cerr << "ERROR: need at least two pT edges; got " << ptEdgesCsv << std::endl;
+            return 1;
+        }
+        ptEdgeSets = {requestedEdges};
+    }
 
     const VecFloat etaEdges = {0.0, 0.8, 1.6, 2.5};
 

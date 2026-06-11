@@ -1,110 +1,158 @@
 # Postprocess
 
-Postprocess turns FastFrames ROOT outputs into the merged, flavour-split, and
-pT-split ROOT files used by the Fit config-generation workflow.
+Postprocess turns FastFrames ROOT outputs into merged, flavour-split, and
+pT-split ROOT files used by the fit configuration workflow.
 
-Use the wrapper scripts first:
+The supported entry points are the wrapper scripts:
+
+```bash
+python3 Postprocess/runPostprocessing.py ...
+python3 Postprocess/runPostprocessingZll.py ...
+```
+
+The same scripts can also be run from inside `Postprocess/`:
+
+```bash
+cd Postprocess
+python3 runPostprocessing.py ...
+python3 runPostprocessingZll.py ...
+```
+
+## Job Discovery
+
+Use `--print-jobs` to list the numeric compatibility jobs. This does not require
+ROOT or an ATLAS environment. The listing includes the job scope, action kind,
+parameters, and task aliases.
 
 ```bash
 python3 Postprocess/runPostprocessing.py --print-jobs
+python3 Postprocess/runPostprocessingZll.py --print-jobs
+```
+
+## Numeric Jobs
+
+The numeric `--jobs` interface is the stable compatibility workflow. Pass job
+parameters after the job number with hyphens:
+
+```bash
 python3 Postprocess/runPostprocessing.py --jobs 1
 python3 Postprocess/runPostprocessing.py --jobs 1,3-true,7
 
-python3 Postprocess/runPostprocessingZll.py --print-jobs
-python3 Postprocess/runPostprocessingZll.py --jobs 3-true
+python3 Postprocess/runPostprocessingZll.py --jobs 1
+python3 Postprocess/runPostprocessingZll.py --jobs 1,3-true,9-true-20:40:60:140:400,8
 ```
 
-The numeric `--jobs` interface is the stable compatibility workflow. Job
-parameters are passed after the job number with hyphens, for example
-`--jobs 3-true`.
+ttbar jobs:
 
-## Dry Runs
+1. `merge`
+2. `flavour-fractions`
+3. `pt-split`, parameter: `CreateNewFiles` true/false
+4. `sv-mass`
+5. `plots`
+6. `check-outputs`, parameter: path to ROOT results
+7. `per-flavour-variable-vs-svmass`
+   aliases: `per-flavour-var-svmass`, `hyper-b`, `per-flavour`
+8. `alt-nom-plots`, parameters: nominal ROOT file, alternative ROOT file,
+   histogram path, output image
+   aliases: `plot-alt-nom`, `ttbar-alt-nom-plots`
 
-Use `--dry-run` to print what would run without executing ROOT macros or Python
-jobs:
+Zll jobs:
 
-```bash
-python3 Postprocess/runPostprocessing.py --jobs 3-true --dry-run
-python3 Postprocess/runPostprocessing.py --jobs 1,3-true,7 --dry-run
-python3 Postprocess/runPostprocessingZll.py --jobs 3-true --dry-run
-```
-
-Use `--compile-only` to compile the shared C++ ROOT helper without running the
-selected macro.
+1. `merge`
+2. `flavour-fractions`
+3. `pt-split`, parameter: `CreateNewFiles` true/false.
+   Existing non-configurable Zll split using `RunPtSplitZll.cpp`.
+4. `sv-mass`
+5. `plots`
+6. `check-outputs`, parameter: path to ROOT results
+7. `pt-eta-split`, parameters: `CreateNewFiles`, optional pT edges
+8. `zll-per-flavour-variable-vs-svmass`
+   aliases: `zll-per-flavour-var-svmass`, `zll-per-flavour`, `per-flavour`
+9. `pt-split-v2`, parameters: `CreateNewFiles`, optional pT edges.
+   Configurable Zll pT-edge split using `RunPtSplitZll_new.cpp`.
+   alias: `pt-split-new`
+10. `zll-alt-nom-plots`, parameters: nominal ROOT file, alternative ROOT file,
+    histogram path, output image
+    aliases: `plot-alt-nom-zll`, `alt-nom-plots`
+11. `zll-flavour-yields-by-pt-and-variable`, parameters: nominal ROOT file,
+    alternative ROOT file, output directory, y variable, channel
+    aliases: `flavour-yields-by-variable`, `flavour-yield-plots`
 
 ## Named Tasks
 
-Named tasks are additive aliases. They do not replace the numeric `--jobs`
-workflow:
+Named tasks are convenience aliases for one wrapper job:
 
 ```bash
-python3 Postprocess/runPostprocessing.py --task merge
+python3 Postprocess/runPostprocessing.py --task pt-split --write-new-files true
+python3 Postprocess/runPostprocessing.py --task per-flavour-var-svmass
+python3 Postprocess/runPostprocessing.py --task alt-nom-plots \
+  --plot-nominal nominal.root --plot-alt alternative.root \
+  --plot-hist 'NOSYS/Region/histogram' --plot-output alt_nom.png
+python3 Postprocess/runPostprocessingZll.py --task pt-split --write-new-files true
+python3 Postprocess/runPostprocessingZll.py --task pt-split-v2 \
+  --write-new-files true --pt-edges 20:40:60:140:400
+python3 Postprocess/runPostprocessingZll.py --task zll-per-flavour-var-svmass
+python3 Postprocess/runPostprocessingZll.py --task flavour-yields-by-variable \
+  --plot-nominal nominal.root --plot-alt alternative.root \
+  --plot-outdir zll_flavour_yields --plot-yvar jet1_eta --plot-channel inclusive
+```
+
+## Dry Runs
+
+Use `--dry-run` to print the Python action or ROOT command without executing it:
+
+```bash
 python3 Postprocess/runPostprocessing.py --task pt-split --write-new-files true --dry-run
+python3 Postprocess/runPostprocessing.py --jobs 1,3-true,7 --dry-run
 
 python3 Postprocess/runPostprocessingZll.py --task pt-split --write-new-files true --dry-run
-python3 Postprocess/runPostprocessingZll.py --task pt-eta-split --write-new-files true --pt-edges 20:40:60:140
+python3 Postprocess/runPostprocessingZll.py --task pt-split-v2 \
+  --write-new-files true --pt-edges 20:40:60:140:400 --dry-run
+python3 Postprocess/runPostprocessingZll.py --jobs 1,3-true,9-true-20:40:60:140:400,7-true,8 --dry-run
+python3 Postprocess/runPostprocessingZll.py --task zll-alt-nom-plots --dry-run
 ```
 
-## ttbar SL Jobs
-
-`runPostprocessing.py` currently exposes:
-
-1. Merge output files.
-2. Produce flavour-fraction histograms.
-3. Split output files in pT bins. Parameter: `CreateNewFiles` true/false.
-4. Produce SV-mass per-flavour plots.
-5. Make TRExFitter plots from `PostprocessingPython/Plotter`.
-6. Check condor output files. Parameter: path to the ROOT results.
-7. Produce per-flavour plots for HyPER B regions.
-
-## Zll Jobs
-
-`runPostprocessingZll.py` currently exposes:
-
-1. Merge Zll output files.
-2. Produce Zll flavour-fraction histograms.
-3. Split Zll output files in pT bins. Optional pT edges use `:` or `;`.
-4. Produce Zll SV-mass per-flavour plots.
-5. Make TRExFitter plots from `PostprocessingPython/PlotterZll`.
-6. Check condor output files.
-7. Split Zll output files in pT x eta bins.
-8. Produce per-flavour Zll histograms.
-9. Run the newer Zll pT splitter.
-
-## Directory Layout
-
-Expected ROOT output layout:
-
-```text
-<input-base>/
-  all/
-  splitByPt/
-```
-
-`PostprocessingCpp/` owns the ROOT C++ helpers and macros.
-`PostprocessingPython/` owns merging, output checks, and plotting helpers.
-`PostprocessingPython/archive/` keeps old standalone helpers that are no longer
-called by the wrappers.
-
-## FastFrames Caveat
-
-The muon pTSplit workflow depends on updated FastFrames YAML booking the TH3
-inputs consumed by `Postprocessing.cpp::splitByTwoJetPt(...)`. After changing
-FastFrames region booking, regenerate FastFrames outputs and rerun the pT split
-postprocessing before using existing `splitByPt` ROOT files for TRExFitter.
-
-## Plotting Smoke
-
-The canonical ttbar data/MC plotting smoke is:
+Use `--compile-only` to load/compile `PostprocessingCpp/Postprocessing.cpp`
+without running the selected ROOT macro:
 
 ```bash
-python3 Postprocess/PostprocessingPython/plotDataMCTtbarSL.py \
-  --input-dir /data/leet/FFTutorial/sim_cali_ntuples/all \
-  --channel electron \
-  --region Electron_basic_final_HyPER_B \
-  --variable mult3_score \
-  --outdir /home/leet/FF/myanalysis-fastframes/Postprocess/dataMC_var_plots
+python3 Postprocess/runPostprocessing.py --task pt-split --write-new-files true --compile-only
 ```
 
-`plotDataMCTtbarSL.py` resolves FastFrames region-suffixed histograms and falls
-back from `probe_HyPER_score` to `hyper_TtbarLJets_mult3_Score` when needed.
+## Layout
+
+```text
+Postprocess/
+  runPostprocessing.py
+  runPostprocessingZll.py
+  postprocess_jobs.py
+  PostprocessingCpp/
+  PostprocessingPython/
+    mergeFiles.py
+    mergeFilesZll.py
+    checkOuputs.py
+    plotting_utils.py
+    plot_alt_nom.py
+    PlotAltNom.py                 # compatibility entry point
+    plot_flavour_fractions.py
+    plot_flavour_yields_by_pt_and_variable.py
+    plot_leading_jet_pt.py        # compatibility entry point
+    Plotter/
+    PlotterZll/
+```
+
+`plot_alt_nom.py` is the canonical alternative-vs-nominal histogram comparison
+script. `PlotAltNom.py` remains as a compatibility entry point.
+
+`plot_flavour_yields_by_pt_and_variable.py` is the canonical Zll flavour-yield
+plotter for leading-jet pT, optionally sliced by another variable.
+`plot_leading_jet_pt.py` remains as a compatibility entry point.
+
+## Known Remaining Cleanup
+
+These are intentionally left for later passes:
+
+- `Postprocessing.cpp` is still monolithic and can be split into smaller files
+  after the wrapper-driven workflows are fully validated.
+- Some plotting and TRExFitter jobs depend on external tools and complete fit
+  configuration, so wrapper dry-runs are the safest first check.

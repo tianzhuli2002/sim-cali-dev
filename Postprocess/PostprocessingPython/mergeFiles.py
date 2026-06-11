@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 import os
 import shlex
 
@@ -42,70 +44,76 @@ def ERROR(text):
     return bcolors.FAIL + text + bcolors.ENDC
 
 
-def read_input_dir_from_settings(settings_path="../Fit/settings.ini"):
-    output_dir = None
-
-    with open(settings_path) as f:
-        for raw_line in f:
-            line = raw_line.strip()
-
-            if not line or line.startswith("#"):
-                continue
-
-            if not line.startswith("input_dir"):
-                continue
-
-            if "=" not in line:
-                continue
-
-            output_dir = line.split("=", 1)[1].strip().strip('"').strip("'")
-            break
-
-    if not output_dir:
-        raise RuntimeError(f"Could not find input_dir in {settings_path}")
-
-    # The hadd inputs live directly in the directory that contains the ROOT files.
-    # If settings.ini gives .../all, strip that so this script can construct paths consistently.
-    if output_dir.endswith("/all"):
-        output_dir = output_dir[:-4]
-
-    return output_dir
-
-
+# =============================================================================
 # Paths/config
-OUTPUT_DIR = read_input_dir_from_settings("../Fit/settings.ini")
-HOME_DIR = os.getcwd()
+# =============================================================================
+# Keep this script simple: no settings.ini parsing.
+#
+# OUTPUT_DIR contains the input ROOT files and is also where merged ROOT files
+# are written.
+#
+# HOME_DIR is where hadd job scripts/logs are written. On Chicago, keep this
+# outside /data.
+# =============================================================================
 
+OUTPUT_DIR = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_2_6"
+HOME_DIR = "/home/leet"
 JOBS_DIR = os.path.join(HOME_DIR, "hadd_jobs")
 LOGS_DIR = os.path.join(JOBS_DIR, "logs")
-
-SETUP_SRC = os.path.abspath(
-    os.path.join(HOME_DIR, "../Fit/condor_setup.sh")
-)
-
+SETUP_SRC = "/home/leet/FF/myanalysis-fastframes/Fit/hadd_setup.sh"
 HADD_J = 8
+
+# Runtime switches, normally set through main(...).
+DRY_RUN = False
+SKIP_MISSING = False
+
+
+# =============================================================================
+# Sample definitions
+# =============================================================================
+
+RUN2_YEARS = ["2016", "2017", "2018"]
+RUN3_YEARS = ["2022", "2023", "2024"]
+DATA_YEARS = ["2015"] + RUN2_YEARS + RUN3_YEARS
+ALL_MC_YEARS = RUN2_YEARS + RUN3_YEARS
 
 
 SamplesDict = {
-    # For the other ttbar samples we need special treatment; see specialRulesCombos below.
+    # Data
     "data": ["data"],
+
+    # ttbar base samples
+    # ttbar_nonallhad is handled mostly through specialRulesCombos, but keep
+    # allhad/cb here if those files exist as normal year-split inputs.
+    "ttbar_allhad": ["ttbar_allhad"],
+    "ttbar_cb": ["ttbar_cb"],
+
+    # W+jets
     "W_jets": (
         ["Wenu_1_jets", "Wmunu_1_jets"]
         + ["Wenu_2_jets", "Wmunu_2_jets"]
         + ["Wenu_3_jets", "Wmunu_3_jets"]
         + ["Wtaunu_jets"]
     ),
+
+    # Z+jets
     "Z_jets": (
         ["Zee_1_jets", "Zmumu_1_jets", "Ztautau_1_jets"]
         + ["Zee_2_jets", "Zmumu_2_jets", "Ztautau_2_jets"]
         + ["Zee_3_jets", "Zmumu_3_jets", "Ztautau_3_jets"]
         + ["Z_nunu"]
     ),
+
+    # Single-top
     "single_top": ["single_top_1", "single_top_2", "single_top_3"],
+
+    # Diboson
+    "diboson": ["diboson_hadW", "diboson_hadZ", "diboson_lep"],
 }
 
 
 specialRulesCombos = {
+    # Inclusive ttbar non-all-hadronic nominal
     "ttbar_nonallhad.root": [
         "ttbar_nonallhad_2018.root",
         "ttbar_nonallhad_2017.root",
@@ -130,11 +138,8 @@ specialRulesCombos = {
         "ttbar_dilep_2023.root",
         "ttbar_dilep_2024.root",
     ],
-    "ttbar_dilep_filtered_run2.root": [
-        "ttbar_dilep_filtered_2018.root",
-        "ttbar_dilep_filtered_2017.root",
-        "ttbar_dilep_filtered_2016.root",
-    ],
+
+    # Nominal split channels
     "ttbar_singlelep_run3.root": [
         "ttbar_singlelep_2022.root",
         "ttbar_singlelep_2023.root",
@@ -145,6 +150,13 @@ specialRulesCombos = {
         "ttbar_dilep_2023.root",
         "ttbar_dilep_2024.root",
     ],
+    "ttbar_dilep_filtered_run2.root": [
+        "ttbar_dilep_filtered_2018.root",
+        "ttbar_dilep_filtered_2017.root",
+        "ttbar_dilep_filtered_2016.root",
+    ],
+
+    # Herwig ttbar variations
     "ttbar_singlelep_herwig_run2.root": [
         "ttbar_singlelep_herwig_2018.root",
         "ttbar_singlelep_herwig_2017.root",
@@ -197,7 +209,33 @@ specialRulesCombos = {
         "ttbar_dilep_herwig_2023.root",
         "ttbar_dilep_herwig_2024.root",
     ],
+
+    # If these exist in your production, keep the combined alternatives here.
+    # Missing files are skipped if SKIP_MISSING=True.
+    "ttbar_singlelep_herwig.root": [
+        "ttbar_singlelep_herwig_2018.root",
+        "ttbar_singlelep_herwig_2017.root",
+        "ttbar_singlelep_herwig_2016.root",
+        "ttbar_singlelep_herwig_2022.root",
+        "ttbar_singlelep_herwig_2023.root",
+        "ttbar_singlelep_herwig_2024.root",
+    ],
+    "ttbar_dilep_herwig.root": [
+        "ttbar_dilep_herwig_2018.root",
+        "ttbar_dilep_herwig_2017.root",
+        "ttbar_dilep_herwig_2016.root",
+        "ttbar_dilep_herwig_2022.root",
+        "ttbar_dilep_herwig_2023.root",
+        "ttbar_dilep_herwig_2024.root",
+    ],
 }
+
+
+def normalise_output_dir(path: str) -> str:
+    path = path.strip().strip('"').strip("'")
+    if path.endswith("/all"):
+        path = path[:-4]
+    return path
 
 
 def createSampleCombosForRun(samplesDict, runName, runYears):
@@ -221,17 +259,13 @@ def createSampleCombosForRun(samplesDict, runName, runYears):
 
 def createSampleCombos(samplesDict):
     combos = {}
-    years = ["2016", "2017", "2018", "2022", "2023", "2024"]
 
     for comboName, samples in samplesDict.items():
-        active_years = years.copy()
-
-        if comboName == "data":
-            active_years = ["2015"] + active_years
+        years = DATA_YEARS if comboName == "data" else ALL_MC_YEARS
 
         sampleList = []
         for sample in samples:
-            sampleList += [(sample + "_" + year + ".root") for year in active_years]
+            sampleList += [(sample + "_" + year + ".root") for year in years]
 
         combos[comboName + ".root"] = sampleList
 
@@ -252,7 +286,10 @@ def createSampleCombosPerYear(year: str, combos: dict[str, list[str]]):
     return comboPerYear
 
 
+# =============================================================================
 # Condor helpers
+# =============================================================================
+
 def write_job_script(path: str, out_name: str, inputs: list[str]):
     with open(path, "w") as f:
         f.write("#!/bin/bash\n")
@@ -283,27 +320,36 @@ def write_submit_file(path: str, job_script: str, tag: str):
         f.write("queue\n")
 
 
-def queue_combo(combo_name: str, combo_list: list[str]) -> bool:
-    existing_inputs = [
-        item for item in combo_list
-        if os.path.exists(os.path.join(OUTPUT_DIR, item))
-    ]
+def maybe_filter_missing_inputs(combo_name: str, combo_list: list[str]) -> list[str]:
+    if not SKIP_MISSING:
+        return combo_list
 
-    missing_inputs = [
-        item for item in combo_list
-        if not os.path.exists(os.path.join(OUTPUT_DIR, item))
-    ]
+    existing = []
+    missing = []
 
-    if missing_inputs:
+    for item in combo_list:
+        path = os.path.join(OUTPUT_DIR, item)
+        if os.path.exists(path):
+            existing.append(item)
+        else:
+            missing.append(item)
+
+    if missing:
         print(
             WARNING(
-                f"{combo_name}: skipping {len(missing_inputs)} missing inputs: "
-                + ", ".join(missing_inputs[:8])
-                + (" ..." if len(missing_inputs) > 8 else "")
+                f"{combo_name}: skipping {len(missing)} missing inputs: "
+                + ", ".join(missing[:8])
+                + (" ..." if len(missing) > 8 else "")
             )
         )
 
-    if not existing_inputs:
+    return existing
+
+
+def queue_combo(combo_name: str, combo_list: list[str]) -> bool:
+    inputs = maybe_filter_missing_inputs(combo_name, combo_list)
+
+    if not inputs:
         print(ERROR(f"{combo_name}: no existing inputs, not submitting"))
         return False
 
@@ -311,18 +357,60 @@ def queue_combo(combo_name: str, combo_list: list[str]) -> bool:
     job_script = os.path.join(JOBS_DIR, f"hadd_{base}.sh")
     submit_file = os.path.join(JOBS_DIR, f"hadd_{base}.sub")
 
-    write_job_script(job_script, combo_name, existing_inputs)
+    write_job_script(job_script, combo_name, inputs)
     write_submit_file(submit_file, job_script, base)
 
-    print(INFO(f"Submitting {combo_name} with {len(existing_inputs)} inputs"))
-    os.system(f"condor_submit {shlex.quote(submit_file)}")
+    command = f"condor_submit {shlex.quote(submit_file)}"
 
+    print(INFO(f"Submitting {combo_name} with {len(inputs)} inputs"))
+    print(f"  script:  {job_script}")
+    print(f"  submit:  {submit_file}")
+    print(f"  command: {command}")
+
+    if DRY_RUN:
+        print(WARNING("  dry-run: not submitting"))
+        return True
+
+    os.system(command)
     return True
 
 
-def main():
-    print(TITLE(f"Using OUTPUT_DIR = {OUTPUT_DIR}"))
-    print(TITLE(f"Using SETUP_SRC  = {SETUP_SRC}"))
+def main(
+    output_dir: str = "",
+    jobs_dir: str = "",
+    setup_src: str = "",
+    hadd_j: int | None = None,
+    skip_missing: bool | None = None,
+    dry_run: bool | None = None,
+):
+    global OUTPUT_DIR, JOBS_DIR, LOGS_DIR, SETUP_SRC, HADD_J, SKIP_MISSING, DRY_RUN
+
+    if output_dir:
+        OUTPUT_DIR = normalise_output_dir(output_dir)
+
+    if jobs_dir:
+        JOBS_DIR = jobs_dir
+        LOGS_DIR = os.path.join(JOBS_DIR, "logs")
+
+    if setup_src:
+        SETUP_SRC = setup_src
+
+    if hadd_j is not None:
+        HADD_J = hadd_j
+
+    if skip_missing is not None:
+        SKIP_MISSING = skip_missing
+
+    if dry_run is not None:
+        DRY_RUN = dry_run
+
+    print(TITLE(f"Using OUTPUT_DIR   = {OUTPUT_DIR}"))
+    print(TITLE(f"Using JOBS_DIR     = {JOBS_DIR}"))
+    print(TITLE(f"Using LOGS_DIR     = {LOGS_DIR}"))
+    print(TITLE(f"Using SETUP_SRC    = {SETUP_SRC}"))
+    print(TITLE(f"Using HADD_J       = {HADD_J}"))
+    print(TITLE(f"Using SKIP_MISSING = {SKIP_MISSING}"))
+    print(TITLE(f"Using DRY_RUN      = {DRY_RUN}"))
 
     os.makedirs(JOBS_DIR, exist_ok=True)
     os.makedirs(LOGS_DIR, exist_ok=True)
@@ -330,16 +418,17 @@ def main():
     # First build the inclusive combos.
     combos = createSampleCombos(SamplesDict)
 
+    # Do the hadd for all years.
     for name, lst in combos.items():
         queue_combo(name, lst)
 
-    print("\n")
+    print("\n\n")
 
-    # Manage special ttbar cases.
+    # Manage special cases.
     for name, lst in specialRulesCombos.items():
         queue_combo(name, lst)
 
-    print("\n")
+    print("\n\n")
 
     # Do the hadd for Run 2 and Run 3.
     runTwoYears = ["2015", "2016", "2017", "2018"]
@@ -354,17 +443,17 @@ def main():
     for name, lst in combosRunThree.items():
         queue_combo(name, lst)
 
-    print("\n")
+    print("\n\n")
 
     # Do the hadd for each year.
     years = ["2016", "2017", "2018", "2022", "2023", "2024"]
 
     for year in years:
-        per_year = createSampleCombosPerYear(year, combos)
-        for name, lst in per_year.items():
+        per = createSampleCombosPerYear(year, combos)
+        for name, lst in per.items():
             queue_combo(name, lst)
 
-    print("\n")
+    print("\n\n")
     print(INFO("Finished submitting hadd jobs."))
 
 

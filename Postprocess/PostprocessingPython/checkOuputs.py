@@ -1,10 +1,11 @@
 import os
+from pathlib import Path
 import yaml 
 
 def main(resultsPath : str):
     # Load configuration to extract the samples from there.
     config = {}
-    pathToConfig = '../FastFramesConfig/sim_calib_config.yml'
+    pathToConfig = Path(__file__).resolve().parents[2] / 'FastFramesConfig' / 'sim_calib_config.yml'
     with open(pathToConfig, 'r') as stream:
         try:
             config = yaml.safe_load(stream)

@@ -1,4 +1,5 @@
 #include "Postprocessing.h"
+#include "PostprocessingPaths.h"
 #include <iostream>
 #include "TDirectory.h"
 #include "TFile.h"
@@ -9,11 +10,24 @@
 #include <string>
 #include <vector>
 
-int RunPerFlavourHyPERB(){
-    std::string resultsDirectory = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_14_5";
+int RunPerFlavourHyPERB(const char* resultsDir = ""){
+    std::string resultsDirectory = PostprocessPaths::resolveResultsDirectory(resultsDir);
+    if (resultsDirectory.empty()) {
+        return 1;
+    }
     Postprocess process{resultsDirectory};
+    VecStr rootFiles = PostprocessPaths::rootFiles(
+        resultsDirectory,
+        {"ttbar_nonallhad_run2.root", "ttbar_singlelep_run3.root", "ttbar_nonallhad_run3.root"},
+        false
+    );
+    if (rootFiles.empty()) {
+        std::cerr << "Warning: no ttbarSL ROOT file found for HyPER B per-flavour plotting in "
+                  << resultsDirectory << "/all" << std::endl;
+        return 0;
+    }
 
-    const std::string input = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_14_5/ttbar_singlelep_2023.root";
+    const std::string input = resultsDirectory + "/all/" + rootFiles.front();
     const std::string electronPrefix = "Electron_basic_final_HyPER_B";
     const std::string muonPrefix = "Muon_basic_final_HyPER_B";
     const bool plotOriginalRegions = true;

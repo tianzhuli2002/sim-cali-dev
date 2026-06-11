@@ -9,6 +9,10 @@ install/*
 Fit/TRexResults
 Postprocess/PostprocessingPython/Plotter/*.txt
 Postprocess/PostprocessingCpp/Postprocessing_cpp_*.h
+Postprocess/PostprocessingCpp/Postprocessing_cpp.so
+Postprocess/PostprocessingCpp/Postprocessing_cpp_ACLiC_*
+Postprocess/PostprocessingCpp/*_rdict.pcm
+Postprocess/PostprocessingCpp/*.d
 Postprocess/PostprocessingPython/trex_plots/
 *.png
 *.egg-info

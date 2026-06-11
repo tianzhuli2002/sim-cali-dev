@@ -1,12 +1,12 @@
 #include "Postprocessing.h"
+#include "PostprocessingPaths.h"
 #include <string>
 #include <vector>
 #include <iostream>
-#include <cstdlib>
 
 // ROOT macro entry point
 // Usage (from PostprocessingCpp/):
-//   root -l -b -q '.L Postprocessing.cpp+' -q 'RunPtSplit_ZllJet1.cpp(true)'
+//   root -l -b -q 'Postprocessing.cpp+' 'RunPtSplitZll_new.cpp(true,"20,40,60,140,400")'
 //
 // Notes:
 // - `resultsDirectory` must contain:
@@ -33,51 +33,32 @@ static std::vector<float> ParseEdgesCsv(const char* csv) {
     return edges;
 }
 
-static std::vector<std::string> ParseFilesCsv(const char* csv) {
-    std::vector<std::string> files;
-    std::string s = csv ? std::string(csv) : std::string();
-    std::size_t start = 0;
-    while (start < s.size()) {
-        std::size_t end = s.find(',', start);
-        if (end == std::string::npos) end = s.size();
-        std::string tok = s.substr(start, end - start);
-        while (!tok.empty() && (tok.front() == ' ' || tok.front() == '\t')) tok.erase(tok.begin());
-        while (!tok.empty() && (tok.back() == ' ' || tok.back() == '\t')) tok.pop_back();
-        if (!tok.empty()) {
-            files.push_back(tok);
-        }
-        start = end + 1;
+int RunPtSplitZll_new(bool writeToNewFile = true, const char* ptEdgesCsv = "20,40,60,140,400", const char* resultsDir = "") {
+    std::string resultsDirectory = PostprocessPaths::resolveResultsDirectory(resultsDir);
+    if (resultsDirectory.empty()) {
+        return 1;
     }
-    return files;
-}
-
-int RunPtSplitZll_new(bool writeToNewFile = true, const char* ptEdgesCsv = "20,40,60,140,400") {
-    // Point this at your postprocessing directory (the one that has `all/` and `splitByPt/`).
-    // You can override with: export POSTPROCESS_RESULTS_DIR=/path/to/postFastFrames/<something>
-    const char* envDir = std::getenv("POSTPROCESS_RESULTS_DIR");
-    std::string resultsDirectory = envDir ? std::string(envDir) : std::string("/data/leet/FFTutorial/Simons_hists/postFastFrames/all_scaled_bc_cdi");
+    if (writeToNewFile) {
+        PostprocessPaths::ensureOutputDirectory(resultsDirectory, "splitByPt");
+    }
     Postprocess process{resultsDirectory};
 
-    // Files to postprocess. Override with:
-    //   export POSTPROCESS_ROOTFILES_CSV='Zll_Z_jets_run2.root,Zll_W_jets_run2.root,...'
-    std::vector<std::string> rootFiles;
-    const char* envFiles = std::getenv("POSTPROCESS_ROOTFILES_CSV");
-    if (envFiles && std::string(envFiles).size() > 0) {
-        rootFiles = ParseFilesCsv(envFiles);
-    }
+    std::vector<std::string> fallbackRootFiles = {
+        "Zll_Z_jets_run2.root",
+        "Zll_Wjets_Sh_run2.root",
+        "Zll_data_run2.root",
+        "Zll_VBS_run2.root",
+        "Zll_WZ_run2.root",
+        "Zll_ZZ_run2.root",
+        "Zll_ttbar_run2.root",
+        "Zll_Z_jets_MadGraph_run2.root",
+        "Zll_stop_run2.root"
+    };
+    std::vector<std::string> rootFiles = PostprocessPaths::rootFiles(resultsDirectory, fallbackRootFiles, false);
     if (rootFiles.empty()) {
-        rootFiles = {
-            "Zll_Z_jets_run2.root",
-            "Zll_W_jets_run2.root",
-            "Zll_data_run2.root",
-            "Zll_diboson_run2.root",
-            "Zll_single_top_run2.root",
-            "Zll_ttbar_dilep_run2.root",
-            "Zll_ttbar_singlelep_run2.root"
-        };
+        std::cerr << "Warning: no Zll ROOT files found in " << resultsDirectory << "/all" << std::endl;
+        return 0;
     }
-
-    
 
     // pT bin edges (GeV) — should match the units used in `jet1_pt`.
     // Default is the CDI-style binning used by the b/c CDI files.

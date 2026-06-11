@@ -1,75 +1,22 @@
 #include "Postprocessing.h"
+#include "PostprocessingPaths.h"
 
-#include <fstream>
 #include <iostream>
 #include <string>
 #include <vector>
 
-int RunPtSplit(bool writeToNewFile) {
-    // Read histograms directory from ../../Fit/settings.ini
-    std::ifstream settings("../../Fit/settings.ini");
-
-    if (!settings.is_open()) {
-        std::cerr << "Could not open ../../Fit/settings.ini" << std::endl;
-        return 1;
-    }
-
-    std::string line;
-    std::string resultsDirectory;
-
-    while (std::getline(settings, line) && resultsDirectory.empty()) {
-        if (line.find("input_dir") == std::string::npos) {
-            continue;
-        }
-
-        std::size_t pos = line.find("=");
-        if (pos == std::string::npos) {
-            continue;
-        }
-
-        resultsDirectory = line.substr(pos + 1);
-
-        // Remove leading spaces
-        resultsDirectory.erase(
-            0,
-            resultsDirectory.find_first_not_of(" \t")
-        );
-
-        // Remove trailing spaces
-        resultsDirectory.erase(
-            resultsDirectory.find_last_not_of(" \t\r\n") + 1
-        );
-
-        // Remove optional quotes
-        if (
-            resultsDirectory.size() >= 2 &&
-            (
-                (resultsDirectory.front() == '"' && resultsDirectory.back() == '"') ||
-                (resultsDirectory.front() == '\'' && resultsDirectory.back() == '\'')
-            )
-        ) {
-            resultsDirectory = resultsDirectory.substr(1, resultsDirectory.size() - 2);
-        }
-
-        // Remove trailing "/all"
-        if (
-            resultsDirectory.size() >= 4 &&
-            resultsDirectory.compare(resultsDirectory.size() - 4, 4, "/all") == 0
-        ) {
-            resultsDirectory.erase(resultsDirectory.size() - 4);
-        }
-    }
-
+int RunPtSplit(bool writeToNewFile, const char* resultsDir = "") {
+    std::string resultsDirectory = PostprocessPaths::resolveResultsDirectory(resultsDir);
     if (resultsDirectory.empty()) {
-        std::cerr << "Could not find input_dir in ../../Fit/settings.ini" << std::endl;
         return 1;
     }
-
-    std::cout << "Using resultsDirectory = " << resultsDirectory << std::endl;
+    if (writeToNewFile) {
+        PostprocessPaths::ensureOutputDirectory(resultsDirectory, "splitByPt");
+    }
 
     Postprocess process{resultsDirectory};
 
-    VecStr rootFilesNames = {
+    VecStr fallbackRootFiles = {
         "W_jets_run2.root",
         "single_top_run2.root",
         "ttbar_nonallhad_run2.root",
@@ -92,6 +39,11 @@ int RunPtSplit(bool writeToNewFile) {
         "ttbar_singlelep_herwig_run3.root",
         "ttbar_singlelep_run3.root"
     };
+    VecStr rootFilesNames = PostprocessPaths::rootFiles(resultsDirectory, fallbackRootFiles, false);
+    if (rootFilesNames.empty()) {
+        std::cerr << "Warning: no ttbar ROOT files found in " << resultsDirectory << "/all" << std::endl;
+        return 0;
+    }
 
     using VecFloat = std::vector<float>;
 
