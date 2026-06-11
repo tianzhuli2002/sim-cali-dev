@@ -1,9 +1,9 @@
 general:
   debug_level: INFO
-  input_filelist_path: "/home/sdellasa/QT_SimCalib/fastframes/metadata/filelist.txt"
-  input_sumweights_path: "/home/sdellasa/QT_SimCalib/fastframes/metadata/sum_of_weights.txt"
-  output_path_histograms: "/data/sdellasa/QT_SimCalib/ntuples/postFastFrames/all"
-  output_path_ntuples: "/data/sdellasa/QT_SimCalib/ntuples/postFastFrames/all"
+  input_filelist_path: "/home/leet/FF/metadata_SL_FTAG/filelist.txt"
+  input_sumweights_path: "/home/leet/FF/metadata_SL_FTAG/sum_of_weights.txt"
+  output_path_histograms: "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_10_6"
+  output_path_ntuples: "/data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_10_6"
   default_sumweights: "NOSYS"
   default_event_weights: "weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot * weight_leptonSF_tight_NOSYS"
   default_reco_tree_name: "reco"

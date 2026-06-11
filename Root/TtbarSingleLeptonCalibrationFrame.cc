@@ -332,6 +332,22 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
                                            CommonVariables::defineBTagWP<float>(-1.34f),
                                            {jetGN2Score});
   }
+  LOG(INFO) << "Adding variable: jet1_GN2v01_score_NOSYS\n";
+  mainNode = mainNode.Define("jet1_GN2v01_score_NOSYS",
+                                         CommonVariables::variableAtPtIndex<float>(0,-30.f,1.0f),
+                                         {"jet_GN2v01_b_discriminant_NOSYS", "jets_ptOrderIndex_NOSYS"});
+  LOG(INFO) << "Adding variable: jet2_GN2v01_score_NOSYS\n";
+  mainNode = mainNode.Define("jet2_GN2v01_score_NOSYS",
+                                         CommonVariables::variableAtPtIndex<float>(1,-30.f,1.0f),
+                                         {"jet_GN2v01_b_discriminant_NOSYS", "jets_ptOrderIndex_NOSYS"});
+  LOG(INFO) << "Adding variable: jet3_GN2v01_score_NOSYS\n";
+  mainNode = mainNode.Define("jet3_GN2v01_score_NOSYS",
+                                         CommonVariables::variableAtPtIndex<float>(2,-30.f,1.0f),
+                                         {"jet_GN2v01_b_discriminant_NOSYS", "jets_ptOrderIndex_NOSYS"});
+  LOG(INFO) << "Adding variable: jet4_GN2v01_score_NOSYS\n";
+  mainNode = mainNode.Define("jet4_GN2v01_score_NOSYS",
+                                         CommonVariables::variableAtPtIndex<float>(3,-30.f,1.0f),
+                                         {"jet_GN2v01_b_discriminant_NOSYS", "jets_ptOrderIndex_NOSYS"});
 
   LOG(INFO) << "Adding variable: jet_GN2v01_Continuous_quantile_int_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,

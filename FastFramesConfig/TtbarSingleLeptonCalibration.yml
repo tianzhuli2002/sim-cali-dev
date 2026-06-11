@@ -33,7 +33,7 @@ general:
     - jet
     - el
     - mu
-  number_of_cpus: 4
+  number_of_cpus: 1
   split_processing_per_unique_samples: true
   use_region_subfolders: true
   custom_options:
