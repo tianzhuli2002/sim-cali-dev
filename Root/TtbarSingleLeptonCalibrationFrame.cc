@@ -943,26 +943,38 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
   if (id.campaign() == "mc23e" || (id.isData() && id.campaign() == "2024")) {
 
   LOG(INFO)
-    << "Campaign is mc23e or 2024 data. "
-    << "Defining Electron_pass_triggers_NOSYS = true because trigger branches are absent.\n";
+  << "Campaign is mc23e or 2024 data. "
+  << "Adding Electron_pass_triggers_NOSYS using 2024 trigger branches.\n";
 
-  mainNode = m_Calibrator->systematicDefine(
-    mainNode,
-    "Electron_pass_triggers_NOSYS",
-    []() -> bool { return true; },
-    {}
-  );
+mainNode = m_Calibrator->systematicDefine(
+  mainNode,
+  "Electron_pass_triggers_NOSYS",
+  ElectronSelection::triggers2024,
+  {
+    "trigPassed_HLT_e26_lhtight_ivarloose_L1eEM26M",
+    "trigPassed_HLT_e60_lhmedium_L1eEM26M",
+    "trigPassed_HLT_e140_lhloose_L1eEM26M",
+    "trigPassed_HLT_e26_lhtight_nod0_ivarloose",
+    "trigPassed_HLT_e60_lhmedium_nod0",
+    "trigPassed_HLT_e140_lhloose_nod0"
+  }
+);
 
   LOG(INFO)
-    << "Campaign is mc23e or 2024 data. "
-    << "Defining Muon_pass_triggers_NOSYS = true because trigger branches are absent.\n";
+  << "Campaign is mc23e or 2024 data. "
+  << "Adding Muon_pass_triggers_NOSYS using 2024 trigger branches.\n";
 
-  mainNode = m_Calibrator->systematicDefine(
-    mainNode,
-    "Muon_pass_triggers_NOSYS",
-    []() -> bool { return true; },
-    {}
-  );
+mainNode = m_Calibrator->systematicDefine(
+  mainNode,
+  "Muon_pass_triggers_NOSYS",
+  MuonSelection::triggers2024,
+  {
+    "trigPassed_HLT_mu24_ivarmedium_L1MU14FCH",
+    "trigPassed_HLT_mu50_L1MU14FCH",
+    "trigPassed_HLT_mu26_ivarmedium",
+    "trigPassed_HLT_mu50"
+  }
+);
 
 } else {
 
@@ -981,6 +993,7 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
       "trigPassed_HLT_e60_lhmedium_nod0"
     }
   );
+  
 
   LOG(INFO) << "Adding variable: Muon_pass_triggers_NOSYS\n";
 

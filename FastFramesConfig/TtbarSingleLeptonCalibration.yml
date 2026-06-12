@@ -1,7 +1,7 @@
 general:
   debug_level: INFO
-  input_filelist_path: /home/leet/FF/metadata_SL_FTAG/filelist.txt
-  input_sumweights_path: /home/leet/FF/metadata_SL_FTAG/sum_of_weights.txt
+  input_filelist_path: "/home/leet/FF/metadata_sim_cali_10_6/filelist.txt"
+  input_sumweights_path: "/home/leet/FF/metadata_sim_cali_10_6/sum_of_weights.txt"
   output_path_histograms: /data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_2_6
   output_path_ntuples: /data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_2_6
   default_sumweights: NOSYS

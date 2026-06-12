@@ -1,7 +1,7 @@
 general:
   debug_level: INFO
-  input_filelist_path: "/home/leet/FF/metadata_SL_FTAG/filelist.txt"
-  input_sumweights_path: "/home/leet/FF/metadata_SL_FTAG/sum_of_weights.txt"
+  input_filelist_path: "/home/leet/FF/metadata_sim_cali_10_6/filelist.txt"
+  input_sumweights_path: "/home/leet/FF/metadata_sim_cali_10_6/sum_of_weights.txt"
   output_path_histograms: "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_10_6"
   output_path_ntuples: "/data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_10_6"
   default_sumweights: "NOSYS"
@@ -13988,880 +13988,1389 @@ ntuples:
     - jet1_pt_NOSYS
 
 samples:
-  # data
-  - name: "data_2015"
-    dsids: [0]
-    campaigns: ["2015"]
-    simulation_type: "data"
-    exclude_variables: &mcOnlyVariables
-     - jet1_Flavour
-     - jet2_Flavour
-     - jet3_Flavour
-     - jet4_Flavour
-     - jet_bHad_.+_Flavour
-     - jet_bLep_.+_Flavour
-     - jet_W1_.+_Flavour
-     - jet_W2_.+_Flavour
-     - totalLepSF
-     - recoSF
-     - idSF
-     - ttvaSF
-     - isolSF
-     - triggerSF
-     - jvtSF
-     - pileupSF
-     - beamspotSF
-    exclude_regions: &mcOnlyRegions
-     - Electron_basic_final_.+_B_[lcb]+
-     - Electron_basic_final_.+_B_passWP\d+_[lcbx]+
-     - Electron_basic_final_.+_B_failWP\d+_[lcbx]+
-     - Electron_basic_final_.+_B_passPCBTWP\d+_[lcbx]+
-     - Electron_basic_final_.+_B_failPCBTWP\d+_[lcbx]+
-     - Muon_basic_final_.+_B_[lcbx]+
-     - Muon_basic_final_.+_B_0bTWP\d+_[lcbx]+
-     - Muon_basic_final_.+_B_1bTWP\d+_[lcbx]+
-     - Muon_basic_final_.+_B_2bTWP\d+_[lcbx]+
-     - Muon_basic_final_.+_B_failWP\d+_[W12lcbx]+
-     - Muon_basic_final_.+_B_passWP\d+_[W12lcbx]+
-     - Muon_basic_final_.+_B_PCBTWP\d+_PCBTWP\d+_[lcb]+
-     - Muon_basic_final_.+_B_failPCBTWP\d+_[W12lcbx]+
-     - Muon_basic_final_.+_B_passPCBTWP\d+_[W12lcbx]+
-  - name: "data_2016"
-    dsids: [0]
-    campaigns: ["2016"]
-    simulation_type: "data"
-    exclude_variables: *mcOnlyVariables
-    exclude_regions: *mcOnlyRegions
-  - name: "data_2017"
-    dsids: [0]
-    campaigns: ["2017"]
-    simulation_type: "data"
-    exclude_variables: *mcOnlyVariables
-    exclude_regions: *mcOnlyRegions
-  - name: "data_2018"
-    dsids: [0]
-    campaigns: ["2018"]
-    simulation_type: "data"
-    exclude_variables: *mcOnlyVariables
-    exclude_regions: *mcOnlyRegions
-  - name: "data_2022"
-    dsids: [0]
-    campaigns: ["2022"]
-    simulation_type: "data"
-    exclude_variables: *mcOnlyVariables
-    exclude_regions: *mcOnlyRegions
-  - name: "data_2023"
-    dsids: [0]
-    campaigns: ["2023"]
-    simulation_type: "data"
-    exclude_variables: *mcOnlyVariables
-    exclude_regions: *mcOnlyRegions
-  # - name: "data_2024"
-  #   dsids: [0]
-  #   campaigns: ["2024"]
-  #   simulation_type: "data"
-  #   exclude_variables: *mcOnlyVariables
-  #   exclude_regions: *mcOnlyRegions
-  # ttbar
-  - name: "ttbar_singlelep_2023" # For run3 ttbar is split into 3 samples: ttbar-> single lep + jets, ttbar_other-> all_had, ttbar_dilep-> ttbar_dilep. All should be used for ttbar.
-    dsids: [601229]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim" # mc is full sim
-    event_weights: &no_beamspot_weight "weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS"
-  - name: "ttbar_singlelep_2022" # For run3 ttbar is split into 3 samples: ttbar-> single lep + jets, ttbar_other-> all_had, ttbar_dilep-> ttbar_dilep. All should be used for ttbar.
-    dsids: [601229]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim" # mc is full sim
-    event_weights: *no_beamspot_weight
-  # - name: "ttbar_singlelep_2024" # For run3 ttbar is split into 3 samples: ttbar-> single lep + jets, ttbar_other-> all_had, ttbar_dilep-> ttbar_dilep. All should be used for ttbar.
-  #   dsids: [601229]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim" # mc is full sim
-  #   event_weights: *no_beamspot_weight
-  - name: "ttbar_nonallhad_2018"
-    dsids: [410470]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "ttbar_nonallhad_2017"
-    dsids: [410470]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "ttbar_nonallhad_2016"
-    dsids: [410470]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  # - name: "ttbar_allhad_2023"
-  #   dsids: [601237]
-  #   campaigns: ["mc23d"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "ttbar_allhad_2022"
-  #   dsids: [601237]
-  #   campaigns: ["mc23a"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # # - name: "ttbar_allhad_2024"
-  #   dsids: [601237]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "ttbar_allhad_2018"
-  #   dsids: [410471]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  # - name: "ttbar_allhad_2017"
-  #   dsids: [410471]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "ttbar_allhad_2016"
-  #   dsids: [410471]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  - name: "ttbar_dilep_2023"
-    dsids: [601230]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "ttbar_dilep_2022"
-    dsids: [601230]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "ttbar_dilep_2024"
-  #   dsids: [601230]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  - name: "ttbar_dilep_filtered_2018"
-    dsids: [410472]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "ttbar_dilep_filtered_2017"
-    dsids: [410472]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "ttbar_dilep_filtered_2016"
-    dsids: [410472]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  # ttbar - herwig
-  - name: "ttbar_singlelep_herwig_2023"
-    dsids: [601414]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "ttbar_dilep_herwig_2023"
-    dsids: [601415]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "ttbar_singlelep_herwig_2022"
-    dsids: [601414]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "ttbar_dilep_herwig_2022"
-    dsids: [601415]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "ttbar_singlelep_herwig_2024"
-  #   dsids: [601414]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "ttbar_dilep_herwig_2024"
-  #   dsids: [601415]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  - name: "ttbar_singlelep_herwig_2018"
-    dsids: [411233]
-    campaigns: ["mc20e"]
-    simulation_type: "fastsim"
-  - name: "ttbar_dilep_herwig_2018"
-    dsids: [411234]
-    campaigns: ["mc20e"]
-    simulation_type: "fastsim"
-  # - name: "ttbar_allhad_herwig_2018"
-  #   dsids: [411316]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fastsim"
-  - name: "ttbar_singlelep_herwig_2017"
-    dsids: [411233]
-    campaigns: ["mc20d"]
-    simulation_type: "fastsim"
-  - name: "ttbar_dilep_herwig_2017"
-    dsids: [411234]
-    campaigns: ["mc20d"]
-    simulation_type: "fastsim"
-  # - name: "ttbar_allhad_herwig_2017"
-  #   dsids: [411316]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fastsim"
-  - name: "ttbar_singlelep_herwig_2016"
-    dsids: [411233]
-    campaigns: ["mc20a"]
-    simulation_type: "fastsim"
-  - name: "ttbar_dilep_herwig_2016"
-    dsids: [411234]
-    campaigns: ["mc20a"]
-    simulation_type: "fastsim"
-  # - name: "ttbar_allhad_herwig_2016"
-  #   dsids: [411316]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fastsim"  
-  # single top
-  - name: "single_top_1_2023"
-    dsids: [601352,601355]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "single_top_1_2022"
-    dsids: [601352,601355]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "single_top_1_2024"
-  #   dsids: [601352,601355]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  - name: "single_top_1_2018"
-    dsids: [601352,601355]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "single_top_1_2017"
-    dsids: [601352,601355]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "single_top_1_2016"
-    dsids: [601352,601355]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "single_top_2_2023"
-    dsids: [601348,601349]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "single_top_2_2022"
-    dsids: [601348,601349]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "single_top_2_2024"
-  #   dsids: [601348,601349]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  - name: "single_top_2_2018"
-    dsids: [410644,410645]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "single_top_2_2017"
-    dsids: [410644,410645]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "single_top_2_2016"
-    dsids: [410644,410645]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "single_top_3_2023"
-    dsids: [601350,601351]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "single_top_3_2022"
-    dsids: [601350,601351]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "single_top_3_2024"
-  #   dsids: [601350,601351]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  - name: "single_top_3_2018"
-    dsids: [410658,410659]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "single_top_3_2017"
-    dsids: [410658,410659]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "single_top_3_2016"
-    dsids: [410658,410659]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  # W->enu + jets
-  - name: "Wenu_1_jets_2016"
-    dsids: [700338]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "Wenu_1_jets_2017"
-    dsids: [700338]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "Wenu_1_jets_2018"
-    dsids: [700338]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "Wenu_1_jets_2022"
-    dsids: [700777]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Wenu_1_jets_2023"
-    dsids: [700777]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Wenu_1_jets_2024"
-  #   dsids: [700777]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  - name: "Wenu_2_jets_2016"
-    dsids: [700339]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "Wenu_2_jets_2017"
-    dsids: [700339]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "Wenu_2_jets_2018"
-    dsids: [700339]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "Wenu_2_jets_2022"
-    dsids: [700778]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Wenu_2_jets_2023"
-    dsids: [700778]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Wenu_2_jets_2024"
-  #   dsids: [700778]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  - name: "Wenu_3_jets_2016"
-    dsids: [700340]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "Wenu_3_jets_2017"
-    dsids: [700340]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "Wenu_3_jets_2018"
-    dsids: [700340]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "Wenu_3_jets_2022"
-    dsids: [700779]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Wenu_3_jets_2023"
-    dsids: [700779]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Wenu_3_jets_2024"
-  #   dsids: [700779]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # W->munu + jets
-  - name: "Wmunu_1_jets_2016"
-    dsids: [700341]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "Wmunu_1_jets_2017"
-    dsids: [700341]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "Wmunu_1_jets_2018"
-    dsids: [700341]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "Wmunu_1_jets_2022"
-    dsids: [700780]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Wmunu_1_jets_2023"
-    dsids: [700780]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Wmunu_1_jets_2024"
-  #   dsids: [700780]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  - name: "Wmunu_2_jets_2016"
-    dsids: [700342]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "Wmunu_2_jets_2017"
-    dsids: [700342]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "Wmunu_2_jets_2018"
-    dsids: [700342]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "Wmunu_2_jets_2022"
-    dsids: [700781]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Wmunu_2_jets_2023"
-    dsids: [700781]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Wmunu_2_jets_2024"
-  #   dsids: [700781]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  - name: "Wmunu_3_jets_2016"
-    dsids: [700343]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "Wmunu_3_jets_2017"
-    dsids: [700343]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "Wmunu_3_jets_2018"
-    dsids: [700343]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "Wmunu_3_jets_2022"
-    dsids: [700782]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Wmunu_3_jets_2023"
-    dsids: [700782]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Wmunu_3_jets_2024"
-  #   dsids: [700782]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # W->taunu + jets
-  - name: "Wtaunu_jets_2016"
-    dsids: [700344,700345,700346,700347,700348,700349]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "Wtaunu_jets_2017"
-    dsids: [700344,700345,700346,700347,700348,700349]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "Wtaunu_jets_2018"
-    dsids: [700344,700345,700346,700347,700348,700349]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "Wtaunu_jets_2022"
-    dsids: [700783,700784,700785]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Wtaunu_jets_2023"
-    dsids: [700783,700784,700785]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Wtaunu_jets_2024"
-  #   dsids: [700783,700784,700785]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # Z->ee + jets
-  - name: "Zee_1_jets_2016"
-    dsids: [700320]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "Zee_1_jets_2017"
-    dsids: [700320]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "Zee_1_jets_2018"
-    dsids: [700320]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "Zee_1_jets_2022"
-    dsids: [700786]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Zee_1_jets_2023"
-    dsids: [700786]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Zee_1_jets_2024"
-  #   dsids: [700786]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  - name: "Zee_2_jets_2016"
-    dsids: [700321]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "Zee_2_jets_2017"
-    dsids: [700321]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "Zee_2_jets_2018"
-    dsids: [700321]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "Zee_2_jets_2022"
-    dsids: [700787]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Zee_2_jets_2023"
-    dsids: [700787]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Zee_2_jets_2024"
-  #   dsids: [700787]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  - name: "Zee_3_jets_2016"
-    dsids: [700322]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "Zee_3_jets_2017"
-    dsids: [700322]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "Zee_3_jets_2018"
-    dsids: [700322]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "Zee_3_jets_2022"
-    dsids: [700788]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Zee_3_jets_2023"
-    dsids: [700788]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Zee_3_jets_2024"
-  #   dsids: [700788]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # Z->mumu + jets
-  - name: "Zmumu_1_jets_2016"
-    dsids: [700323]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "Zmumu_1_jets_2017"
-    dsids: [700323]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "Zmumu_1_jets_2018"
-    dsids: [700323]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "Zmumu_1_jets_2022"
-    dsids: [700789]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Zmumu_1_jets_2023"
-    dsids: [700789]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Zmumu_1_jets_2024"
-  #   dsids: [700789]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  - name: "Zmumu_2_jets_2016"
-    dsids: [700324]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "Zmumu_2_jets_2017"
-    dsids: [700324]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "Zmumu_2_jets_2018"
-    dsids: [700324]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "Zmumu_2_jets_2022"
-    dsids: [700790]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Zmumu_2_jets_2023"
-    dsids: [700790]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Zmumu_2_jets_2024"
-  #   dsids: [700790]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  - name: "Zmumu_3_jets_2016"
-    dsids: [700325]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "Zmumu_3_jets_2017"
-    dsids: [700325]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "Zmumu_3_jets_2018"
-    dsids: [700325]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "Zmumu_3_jets_2022"
-    dsids: [700791]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Zmumu_3_jets_2023"
-    dsids: [700791]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Zmumu_3_jets_2024"
-  #   dsids: [700791]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # Z->tautau + jets
-  - name: "Ztautau_1_jets_2016"
-    dsids: [700792]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "Ztautau_1_jets_2017"
-    dsids: [700792]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "Ztautau_1_jets_2018"
-    dsids: [700792]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "Ztautau_1_jets_2022"
-    dsids: [700792]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Ztautau_1_jets_2023"
-    dsids: [700792]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Ztautau_1_jets_2024"
-  #   dsids: [700792]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  - name: "Ztautau_2_jets_2016"
-    dsids: [700793]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "Ztautau_2_jets_2017"
-    dsids: [700793]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "Ztautau_2_jets_2018"
-    dsids: [700793]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "Ztautau_2_jets_2022"
-    dsids: [700793]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Ztautau_2_jets_2023"
-    dsids: [700793]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Ztautau_2_jets_2024"
-  #   dsids: [700793]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  - name: "Ztautau_3_jets_2016"
-    dsids: [700794]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  - name: "Ztautau_3_jets_2017"
-    dsids: [700794]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "Ztautau_3_jets_2018"
-    dsids: [700794]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "Ztautau_3_jets_2022"
-    dsids: [700794]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Ztautau_3_jets_2023"
-    dsids: [700794]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Ztautau_3_jets_2024"
-  #   dsids: [700794]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # Z nunu
-  - name: "Z_nunu_2023"
-    dsids: [700795,700796,700797]
-    campaigns: ["mc23d"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  - name: "Z_nunu_2022"
-    dsids: [700795,700796,700797]
-    campaigns: ["mc23a"]
-    simulation_type: "fullsim"
-    event_weights: *no_beamspot_weight
-  # - name: "Z_nunu_2024"
-  #   dsids: [700795,700796,700797]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  - name: "Z_nunu_2018"
-    dsids: [700335,700336,700337]
-    campaigns: ["mc20e"]
-    simulation_type: "fullsim"
-  - name: "Z_nunu_2017"
-    dsids: [700335,700336,700337]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
-  - name: "Z_nunu_2016"
-    dsids: [700335,700336,700337]
-    campaigns: ["mc20a"]
-    simulation_type: "fullsim"
-  # Diboson all lepton
-  # - name: "diboson_lep_2016"
-  #   dsids: [701055,701040,701060,701045]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "diboson_lep_2017"
-  #   dsids: [701055,701040,701060,701045]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "diboson_lep_2018"
-  #   dsids: [701055,701040,701060,701045]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  # - name: "diboson_lep_2022"
-  #   dsids: [701040,701045,701050,701055,701060,701065]
-  #   campaigns: ["mc23a"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "diboson_lep_2023"
-  #   dsids: [701040,701045,701050,701055,701060,701065]
-  #   campaigns: ["mc23d"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # # - name: "diboson_lep_2024"
-  # #   dsids: [701040,701045,701050,701055,701060,701065]
-  # #   campaigns: ["mc23e"]
-  # #   simulation_type: "fullsim"
-  # #   event_weights: *no_beamspot_weight
-  # # Diboson semi leptonic W
-  # - name: "diboson_hadW_2016"
-  #   dsids: [701125,701115,701105]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "diboson_hadW_2017"
-  #   dsids: [701125,701115,701105]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "diboson_hadW_2018"
-  #   dsids: [701125,701115,701105]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  # - name: "diboson_hadW_2022"
-  #   dsids: [701105,701110,701125]
-  #   campaigns: ["mc23a"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "diboson_hadW_2023"
-  #   dsids: [701105,701110,701125]
-  #   campaigns: ["mc23d"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "diboson_hadW_2024"
-  #   dsids: [701105,701110,701125]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # Diboson semi leptonic Z
-  # - name: "diboson_hadZ_2016"
-  #   dsids: [701085,701090,701120]
-  #   campaigns: ["mc20a"]
-  #   simulation_type: "fullsim"
-  # - name: "diboson_hadZ_2017"
-  #   dsids: [701085,701090,701120]
-  #   campaigns: ["mc20d"]
-  #   simulation_type: "fullsim"
-  # - name: "diboson_hadZ_2018"
-  #   dsids: [701085,701090,701120]
-  #   campaigns: ["mc20e"]
-  #   simulation_type: "fullsim"
-  # - name: "diboson_hadZ_2022"
-  #   dsids: [701085,701090,701095,701100,701115,701120]
-  #   campaigns: ["mc23a"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "diboson_hadZ_2023"
-  #   dsids: [701085,701090,701095,701100,701115,701120]
-  #   campaigns: ["mc23d"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "diboson_hadZ_2024"
-  #   dsids: [701085,701090,701095,701100,701115,701120]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # Diboson EWK ?
-  # - name: "diboson_EWK_2022"
-  #   dsids: [701000,701005,701010,701015,701020,701025,701030,701035]
-  #   campaigns: ["mc23a"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "diboson_EWK_2023"
-  #   dsids: [701000,701005,701010,701015,701020,701025,701030,701035]
-  #   campaigns: ["mc23d"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
-  # - name: "diboson_EWK_2024"
-  #   dsids: [701000,701005,701010,701015,701020,701025,701030,701035]
-  #   campaigns: ["mc23e"]
-  #   simulation_type: "fullsim"
-  #   event_weights: *no_beamspot_weight
+  - name: data_2015
+    dsids:
+      - 0
+    campaigns:
+      - '2015'
+    simulation_type: data
+    exclude_variables: &mcvariables
+      - jet1_Flavour
+      - jet2_Flavour
+      - jet3_Flavour
+      - jet4_Flavour
+      - jet_bHad_.+_Flavour
+      - jet_bLep_.+_Flavour
+      - jet_W1_.+_Flavour
+      - jet_W2_.+_Flavour
+      - totalLepSF
+      - recoSF
+      - idSF
+      - ttvaSF
+      - isolSF
+      - triggerSF
+      - jvtSF
+      - pileupSF
+      - beamspotSF
+    exclude_regions: &mcregions
+    - Electron_basic_final_.+_B_[lcbx]+
+    - Electron_basic_final_.+_B_passPCBTWP\d+.*_[lcbx]+
+    - Electron_basic_final_.+_B_failPCBTWP\d+.*_[lcbx]+
+    - Muon_basic_final_.+_B_[lcbx]+
+    - Muon_basic_final_.+_B_PCBTWP\d+_PCBTWP\d+.*_(ll|lc|cl|cc|lb|bl|cb|bc|bb)(_.+)?
+    - Muon_basic_final_.+_B_passPCBTWP\d+.*[lcbx]+
+    - Muon_basic_final_.+_B_failPCBTWP\d+.*[lcbx]+
 
-  # mc test
-  - name: "mc_test"
-    dsids: [410658]
-    campaigns: ["mc20d"]
-    simulation_type: "fullsim"
+  - name: data_2016
+    dsids:
+      - 0
+    campaigns:
+      - '2016'
+    simulation_type: data
+    exclude_variables: *mcvariables
+    exclude_regions: *mcregions
+  - name: data_2017
+    dsids:
+      - 0
+    campaigns:
+      - '2017'
+    simulation_type: data
+    exclude_variables: *mcvariables
+    exclude_regions: *mcregions
+  - name: data_2018
+    dsids:
+      - 0
+    campaigns:
+      - '2018'
+    simulation_type: data
+    exclude_variables: *mcvariables
+    exclude_regions: *mcregions
+  - name: data_2022
+    dsids:
+      - 0
+    campaigns:
+      - '2022'
+    simulation_type: data
+    exclude_variables: *mcvariables
+    exclude_regions: *mcregions
+  - name: data_2023
+    dsids:
+      - 0
+    campaigns:
+      - '2023'
+    simulation_type: data
+    exclude_variables: *mcvariables
+    exclude_regions: *mcregions
+  - name: data_2024
+    dsids:
+      - 0
+    campaigns:
+      - '2024'
+    simulation_type: data
+    exclude_variables: *mcvariables
+    exclude_regions: *mcregions
+  - name: ttbar_singlelep_2023
+    dsids:
+      - 601229
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_singlelep_2022
+    dsids:
+      - 601229
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_singlelep_2024
+    dsids:
+      - 601229
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_nonallhad_2018
+    dsids:
+      - 410470
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: ttbar_nonallhad_2017
+    dsids:
+      - 410470
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: ttbar_nonallhad_2016
+    dsids:
+      - 410470
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: ttbar_allhad_2023
+    dsids:
+      - 601237
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_allhad_2022
+    dsids:
+      - 601237
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_allhad_2024
+    dsids:
+      - 601237
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_allhad_2018
+    dsids:
+      - 410471
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: ttbar_allhad_2017
+    dsids:
+      - 410471
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: ttbar_allhad_2016
+    dsids:
+      - 410471
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: ttbar_dilep_2023
+    dsids:
+      - 601230
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_dilep_2022
+    dsids:
+      - 601230
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_dilep_2024
+    dsids:
+      - 601230
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_dilep_filtered_2018
+    dsids:
+      - 410472
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: ttbar_dilep_filtered_2017
+    dsids:
+      - 410472
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: ttbar_dilep_filtered_2016
+    dsids:
+      - 410472
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: ttbar_cb_2023
+    dsids:
+      - 601412
+      - 601413
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_cb_2022
+    dsids:
+      - 601412
+      - 601413
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_cb_2024
+    dsids:
+      - 601412
+      - 601413
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_cb_2018
+    dsids:
+      - 600642
+      - 600643
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: ttbar_cb_2017
+    dsids:
+      - 600642
+      - 600643
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: ttbar_cb_2016
+    dsids:
+      - 600642
+      - 600643
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: ttbar_singlelep_herwig_2023
+    dsids:
+      - 601414
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_dilep_herwig_2023
+    dsids:
+      - 601415
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_singlelep_herwig_2022
+    dsids:
+      - 601414
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_dilep_herwig_2022
+    dsids:
+      - 601415
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_singlelep_herwig_2024
+    dsids:
+      - 601414
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_dilep_herwig_2024
+    dsids:
+      - 601415
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_singlelep_herwig_2018
+    dsids:
+      - 411233
+    campaigns:
+      - mc20e
+    simulation_type: fastsim
+  - name: ttbar_dilep_herwig_2018
+    dsids:
+      - 411234
+    campaigns:
+      - mc20e
+    simulation_type: fastsim
+  - name: ttbar_allhad_herwig_2018
+    dsids:
+      - 411316
+    campaigns:
+      - mc20e
+    simulation_type: fastsim
+  - name: ttbar_singlelep_herwig_2017
+    dsids:
+      - 411233
+    campaigns:
+      - mc20d
+    simulation_type: fastsim
+  - name: ttbar_dilep_herwig_2017
+    dsids:
+      - 411234
+    campaigns:
+      - mc20d
+    simulation_type: fastsim
+  - name: ttbar_allhad_herwig_2017
+    dsids:
+      - 411316
+    campaigns:
+      - mc20d
+    simulation_type: fastsim
+  - name: ttbar_singlelep_herwig_2016
+    dsids:
+      - 411233
+    campaigns:
+      - mc20a
+    simulation_type: fastsim
+  - name: ttbar_dilep_herwig_2016
+    dsids:
+      - 411234
+    campaigns:
+      - mc20a
+    simulation_type: fastsim
+  - name: ttbar_allhad_herwig_2016
+    dsids:
+      - 411316
+    campaigns:
+      - mc20a
+    simulation_type: fastsim
+  - name: single_top_1_2023
+    dsids:
+      - 601352
+      - 601355
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: single_top_1_2022
+    dsids:
+      - 601352
+      - 601355
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: single_top_1_2024
+    dsids:
+      - 601352
+      - 601355
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: single_top_1_2018
+    dsids:
+      - 601352
+      - 601355
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: single_top_1_2017
+    dsids:
+      - 601352
+      - 601355
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: single_top_1_2016
+    dsids:
+      - 601352
+      - 601355
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: single_top_2_2023
+    dsids:
+      - 601348
+      - 601349
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: single_top_2_2022
+    dsids:
+      - 601348
+      - 601349
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: single_top_2_2024
+    dsids:
+      - 601348
+      - 601349
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: single_top_2_2018
+    dsids:
+      - 410644
+      - 410645
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: single_top_2_2017
+    dsids:
+      - 410644
+      - 410645
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: single_top_2_2016
+    dsids:
+      - 410644
+      - 410645
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: single_top_3_2023
+    dsids:
+      - 601350
+      - 601351
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: single_top_3_2022
+    dsids:
+      - 601350
+      - 601351
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: single_top_3_2024
+    dsids:
+      - 601350
+      - 601351
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: single_top_3_2018
+    dsids:
+      - 410658
+      - 410659
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: single_top_3_2017
+    dsids:
+      - 410658
+      - 410659
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: single_top_3_2016
+    dsids:
+      - 410658
+      - 410659
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: Wenu_1_jets_2016
+    dsids:
+      - 700338
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: Wenu_1_jets_2017
+    dsids:
+      - 700338
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: Wenu_1_jets_2018
+    dsids:
+      - 700338
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: Wenu_1_jets_2022
+    dsids:
+      - 700777
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wenu_1_jets_2023
+    dsids:
+      - 700777
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wenu_1_jets_2024
+    dsids:
+      - 700777
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wenu_2_jets_2016
+    dsids:
+      - 700339
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: Wenu_2_jets_2017
+    dsids:
+      - 700339
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: Wenu_2_jets_2018
+    dsids:
+      - 700339
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: Wenu_2_jets_2022
+    dsids:
+      - 700778
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wenu_2_jets_2023
+    dsids:
+      - 700778
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wenu_2_jets_2024
+    dsids:
+      - 700778
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wenu_3_jets_2016
+    dsids:
+      - 700340
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: Wenu_3_jets_2017
+    dsids:
+      - 700340
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: Wenu_3_jets_2018
+    dsids:
+      - 700340
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: Wenu_3_jets_2022
+    dsids:
+      - 700779
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wenu_3_jets_2023
+    dsids:
+      - 700779
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wenu_3_jets_2024
+    dsids:
+      - 700779
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wmunu_1_jets_2016
+    dsids:
+      - 700341
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: Wmunu_1_jets_2017
+    dsids:
+      - 700341
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: Wmunu_1_jets_2018
+    dsids:
+      - 700341
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: Wmunu_1_jets_2022
+    dsids:
+      - 700780
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wmunu_1_jets_2023
+    dsids:
+      - 700780
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wmunu_1_jets_2024
+    dsids:
+      - 700780
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wmunu_2_jets_2016
+    dsids:
+      - 700342
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: Wmunu_2_jets_2017
+    dsids:
+      - 700342
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: Wmunu_2_jets_2018
+    dsids:
+      - 700342
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: Wmunu_2_jets_2022
+    dsids:
+      - 700781
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wmunu_2_jets_2023
+    dsids:
+      - 700781
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wmunu_2_jets_2024
+    dsids:
+      - 700781
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wmunu_3_jets_2016
+    dsids:
+      - 700343
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: Wmunu_3_jets_2017
+    dsids:
+      - 700343
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: Wmunu_3_jets_2018
+    dsids:
+      - 700343
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: Wmunu_3_jets_2022
+    dsids:
+      - 700782
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wmunu_3_jets_2023
+    dsids:
+      - 700782
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wmunu_3_jets_2024
+    dsids:
+      - 700782
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wtaunu_jets_2016
+    dsids:
+      - 700344
+      - 700345
+      - 700346
+      - 700347
+      - 700348
+      - 700349
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: Wtaunu_jets_2017
+    dsids:
+      - 700344
+      - 700345
+      - 700346
+      - 700347
+      - 700348
+      - 700349
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: Wtaunu_jets_2018
+    dsids:
+      - 700344
+      - 700345
+      - 700346
+      - 700347
+      - 700348
+      - 700349
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: Wtaunu_jets_2022
+    dsids:
+      - 700783
+      - 700784
+      - 700785
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wtaunu_jets_2023
+    dsids:
+      - 700783
+      - 700784
+      - 700785
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Wtaunu_jets_2024
+    dsids:
+      - 700783
+      - 700784
+      - 700785
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Zee_1_jets_2016
+    dsids:
+      - 700320
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: Zee_1_jets_2017
+    dsids:
+      - 700320
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: Zee_1_jets_2018
+    dsids:
+      - 700320
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: Zee_1_jets_2022
+    dsids:
+      - 700786
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Zee_1_jets_2023
+    dsids:
+      - 700786
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Zee_1_jets_2024
+    dsids:
+      - 700786
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Zee_2_jets_2016
+    dsids:
+      - 700321
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: Zee_2_jets_2017
+    dsids:
+      - 700321
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: Zee_2_jets_2018
+    dsids:
+      - 700321
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: Zee_2_jets_2022
+    dsids:
+      - 700787
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Zee_2_jets_2023
+    dsids:
+      - 700787
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Zee_2_jets_2024
+    dsids:
+      - 700787
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Zee_3_jets_2016
+    dsids:
+      - 700322
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: Zee_3_jets_2017
+    dsids:
+      - 700322
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: Zee_3_jets_2018
+    dsids:
+      - 700322
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: Zee_3_jets_2022
+    dsids:
+      - 700788
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Zee_3_jets_2023
+    dsids:
+      - 700788
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Zee_3_jets_2024
+    dsids:
+      - 700788
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Zmumu_1_jets_2016
+    dsids:
+      - 700323
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: Zmumu_1_jets_2017
+    dsids:
+      - 700323
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: Zmumu_1_jets_2018
+    dsids:
+      - 700323
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: Zmumu_1_jets_2022
+    dsids:
+      - 700789
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Zmumu_1_jets_2023
+    dsids:
+      - 700789
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Zmumu_1_jets_2024
+    dsids:
+      - 700789
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Zmumu_2_jets_2016
+    dsids:
+      - 700324
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: Zmumu_2_jets_2017
+    dsids:
+      - 700324
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: Zmumu_2_jets_2018
+    dsids:
+      - 700324
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: Zmumu_2_jets_2022
+    dsids:
+      - 700790
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Zmumu_2_jets_2023
+    dsids:
+      - 700790
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Zmumu_2_jets_2024
+    dsids:
+      - 700790
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Zmumu_3_jets_2016
+    dsids:
+      - 700325
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: Zmumu_3_jets_2017
+    dsids:
+      - 700325
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: Zmumu_3_jets_2018
+    dsids:
+      - 700325
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: Zmumu_3_jets_2022
+    dsids:
+      - 700791
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Zmumu_3_jets_2023
+    dsids:
+      - 700791
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Zmumu_3_jets_2024
+    dsids:
+      - 700791
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Ztautau_1_jets_2016
+    dsids:
+      - 700792
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: Ztautau_1_jets_2017
+    dsids:
+      - 700792
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: Ztautau_1_jets_2018
+    dsids:
+      - 700792
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: Ztautau_1_jets_2022
+    dsids:
+      - 700792
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Ztautau_1_jets_2023
+    dsids:
+      - 700792
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Ztautau_1_jets_2024
+    dsids:
+      - 700792
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Ztautau_2_jets_2016
+    dsids:
+      - 700793
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: Ztautau_2_jets_2017
+    dsids:
+      - 700793
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: Ztautau_2_jets_2018
+    dsids:
+      - 700793
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: Ztautau_2_jets_2022
+    dsids:
+      - 700793
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Ztautau_2_jets_2023
+    dsids:
+      - 700793
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Ztautau_2_jets_2024
+    dsids:
+      - 700793
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Ztautau_3_jets_2016
+    dsids:
+      - 700794
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: Ztautau_3_jets_2017
+    dsids:
+      - 700794
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: Ztautau_3_jets_2018
+    dsids:
+      - 700794
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: Ztautau_3_jets_2022
+    dsids:
+      - 700794
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Ztautau_3_jets_2023
+    dsids:
+      - 700794
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Ztautau_3_jets_2024
+    dsids:
+      - 700794
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Z_nunu_2023
+    dsids:
+      - 700795
+      - 700796
+      - 700797
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Z_nunu_2022
+    dsids:
+      - 700795
+      - 700796
+      - 700797
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Z_nunu_2024
+    dsids:
+      - 700795
+      - 700796
+      - 700797
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: Z_nunu_2018
+    dsids:
+      - 700335
+      - 700336
+      - 700337
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: Z_nunu_2017
+    dsids:
+      - 700335
+      - 700336
+      - 700337
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: Z_nunu_2016
+    dsids:
+      - 700335
+      - 700336
+      - 700337
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: diboson_lep_2016
+    dsids:
+      - 701055
+      - 701040
+      - 701060
+      - 701045
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: diboson_lep_2017
+    dsids:
+      - 701055
+      - 701040
+      - 701060
+      - 701045
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: diboson_lep_2018
+    dsids:
+      - 701055
+      - 701040
+      - 701060
+      - 701045
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: diboson_lep_2022
+    dsids:
+      - 701040
+      - 701045
+      - 701050
+      - 701055
+      - 701060
+      - 701065
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_lep_2023
+    dsids:
+      - 701040
+      - 701045
+      - 701050
+      - 701055
+      - 701060
+      - 701065
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_lep_2024
+    dsids:
+      - 701040
+      - 701045
+      - 701050
+      - 701055
+      - 701060
+      - 701065
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadW_2016
+    dsids:
+      - 701125
+      - 701115
+      - 701105
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: diboson_hadW_2017
+    dsids:
+      - 701125
+      - 701115
+      - 701105
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: diboson_hadW_2018
+    dsids:
+      - 701125
+      - 701115
+      - 701105
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: diboson_hadW_2022
+    dsids:
+      - 701105
+      - 701110
+      - 701125
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadW_2023
+    dsids:
+      - 701105
+      - 701110
+      - 701125
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadW_2024
+    dsids:
+      - 701105
+      - 701110
+      - 701125
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadZ_2016
+    dsids:
+      - 701085
+      - 701090
+      - 701120
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: diboson_hadZ_2017
+    dsids:
+      - 701085
+      - 701090
+      - 701120
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: diboson_hadZ_2018
+    dsids:
+      - 701085
+      - 701090
+      - 701120
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: diboson_hadZ_2022
+    dsids:
+      - 701085
+      - 701090
+      - 701095
+      - 701100
+      - 701115
+      - 701120
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadZ_2023
+    dsids:
+      - 701085
+      - 701090
+      - 701095
+      - 701100
+      - 701115
+      - 701120
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadZ_2024
+    dsids:
+      - 701085
+      - 701090
+      - 701095
+      - 701100
+      - 701115
+      - 701120
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_EWK_2022
+    dsids:
+      - 701000
+      - 701005
+      - 701010
+      - 701015
+      - 701020
+      - 701025
+      - 701030
+      - 701035
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_EWK_2023
+    dsids:
+      - 701000
+      - 701005
+      - 701010
+      - 701015
+      - 701020
+      - 701025
+      - 701030
+      - 701035
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_EWK_2024
+    dsids:
+      - 701000
+      - 701005
+      - 701010
+      - 701015
+      - 701020
+      - 701025
+      - 701030
+      - 701035
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS

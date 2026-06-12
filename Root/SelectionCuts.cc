@@ -87,6 +87,29 @@ namespace ElectronSelection {
         if (ptIndex.size() == 0) return false;
         return CommonCuts::greaterThan(ptVec,ptIndex[0], 30000);
     }
+
+    bool triggers2024(
+        const bool& e26_lhtight_ivarloose_L1eEM26M,
+        const bool& e60_lhmedium_L1eEM26M,
+        const bool& e140_lhloose_L1eEM26M,
+        const bool& e26_lhtight_nod0_ivarloose,
+        const bool& e60_lhmedium_nod0,
+        const bool& e140_lhloose_nod0
+    ) {
+        const bool pass_phase1 =
+        e26_lhtight_ivarloose_L1eEM26M ||
+        e60_lhmedium_L1eEM26M ||
+        e140_lhloose_L1eEM26M;
+
+        const bool pass_nod0 =
+        e26_lhtight_nod0_ivarloose ||
+        e60_lhmedium_nod0 ||
+        e140_lhloose_nod0;
+
+        return pass_phase1 || pass_nod0;
+    }
+
+
 }
 
 // Selection cuts for the electron channel
@@ -99,6 +122,25 @@ namespace MuonSelection {
         bool pass_2022 = T1_2022 || T2_2022;
         return pass_2018 || pass_2022;
     }
+
+    bool triggers2024(
+        const bool& mu24_ivarmedium_L1MU14FCH,
+        const bool& mu50_L1MU14FCH,
+        const bool& mu26_ivarmedium,
+        const bool& mu50
+    ) {
+        const bool pass_phase1 =
+        mu24_ivarmedium_L1MU14FCH ||
+        mu50_L1MU14FCH;
+
+        const bool pass_compat =
+        mu26_ivarmedium ||
+        mu50;
+
+        return pass_phase1 || pass_compat;
+    }
+
+
 
     // Basic selection with number of good objects, triggers and correct ntuple branch.
     bool basic(const char& nTupleFlag, int numberOfMuons, int numberOfJets,bool triggered, bool triggerMatched){
