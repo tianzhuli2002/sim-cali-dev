@@ -17,6 +17,7 @@ class SFSampleHelpers:
     muon_65wp_gn2_sample_name: callable
     zll_65wp_gn2_split_specs: callable
     zll_100_mzj_split_specs: callable
+    zll_100_gn2_split_specs: callable
     fail_region_wp: callable
     merge_samples_value: callable
     dedupe_preserve_order: callable
@@ -67,6 +68,7 @@ def pt_binned_samples_list(
     if zll_split_samples:
         filled_sample_list = helpers.merge_samples_value(filled_sample_list, zll_split_samples)
     filled_sample_list = _drop_embedded_gn2_parent_tokens(args, filled_sample_list, helpers)
+    filled_sample_list = _drop_embedded_zll_split_parent_tokens(args, filled_sample_list, helpers)
     return filled_sample_list
 
 
@@ -102,6 +104,39 @@ def _drop_embedded_gn2_parent_tokens(args, samples_value: str, helpers: SFSample
             if replaced:
                 continue
         kept.append(token)
+    return ", ".join(helpers.dedupe_preserve_order(kept))
+
+
+def _drop_embedded_zll_split_parent_tokens(args, samples_value: str, helpers: SFSampleHelpers) -> str:
+    """Remove unsplit Zll parent tokens replaced by Zll split templates."""
+    split_wps = set()
+
+    if getattr(args, "enable_zll_65wp_gn2_splits", False):
+        split_wps.add("65")
+
+    if helpers.zll_100_mzj_split_specs(args):
+        split_wps.add("100")
+
+    if helpers.zll_100_gn2_split_specs(args):
+        split_wps.add("100")
+
+    if not split_wps:
+        return samples_value
+
+    kept = []
+    for token in (part.strip() for part in str(samples_value).split(",")):
+        if not token:
+            continue
+
+        match = re.match(
+            r"^Zll_(?P<flavour>b|c|light|data)_jets_pass_pcbt(?P<wp>\d+)_(?P<lo>\d+)_(?P<hi>\d+)$",
+            token,
+        )
+        if match and match.group("wp") in split_wps:
+            continue
+
+        kept.append(token)
+
     return ", ".join(helpers.dedupe_preserve_order(kept))
 
 
@@ -157,12 +192,29 @@ def zll_split_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi, hel
         ("65", state) for state in helpers.zll_65wp_gn2_split_specs(args)
     ] + [
         ("100", state) for state in helpers.zll_100_mzj_split_specs(args)
+    ] + [
+        ("100", state) for state in helpers.zll_100_gn2_split_specs(args)
     ]
 
     samples = []
     for split_wp, state in specs:
-        if str(wp) != split_wp:
+        attach_to_this_wp = str(wp) == split_wp
+
+        # If SFl tail bins are merged, the PCBT65 light split samples should
+        # inherit the SFl_pcbt70 block rather than a separate SFl_pcbt65 block.
+        # Do not apply this to b/c: SFb_pcbt65 and SFc_pcbt65 should still
+        # receive the PCBT65 split b/c samples.
+        if (
+            jet_flavour == "l"
+            and split_wp == "65"
+            and str(wp) == "70"
+            and getattr(args, "merge_SFl_65_70_PCBT", False)
+        ):
+            attach_to_this_wp = True
+
+        if not attach_to_this_wp:
             continue
+
         samples.append(
             region_splits.compact_zll_sample_name(
                 jet_flavour, split_wp, state, target_pt

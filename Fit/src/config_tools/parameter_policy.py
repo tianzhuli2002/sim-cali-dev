@@ -584,6 +584,7 @@ def build_blep_norm_factors(args):
                         include_split=bool(
                             getattr(args, "enable_electron_mlb_splits", False)
                             or getattr(args, "enable_electron_mult3_splits", False)
+                            or getattr(args, "enable_electron_100_gn2_splits", False)
                         )
                         and flavour not in mlb_flavours,
                     ),

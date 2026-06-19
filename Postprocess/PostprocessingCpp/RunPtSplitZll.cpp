@@ -12,7 +12,7 @@
 // - `resultsDirectory` must contain:
 //     resultsDirectory/all/<your merged .root files>
 //     resultsDirectory/splitByPt/ (will be created/filled)
-// - This macro only slices the Zll 2D hist `jet1_SV_mass_vs_jet1_pt`.
+// - This macro projects all supported Zll pT split templates from available parent histograms.
 int RunPtSplitZll(bool writeToNewFile = true, const char* resultsDir = "") {
     std::string resultsDirectory = PostprocessPaths::resolveResultsDirectory(resultsDir);
     if (resultsDirectory.empty()) {
@@ -23,12 +23,7 @@ int RunPtSplitZll(bool writeToNewFile = true, const char* resultsDir = "") {
     }
     Postprocess process{resultsDirectory};
 
-    std::vector<std::string> fallbackRootFiles = {
-        "Zll_data_run2.root",
-        "Zll_VBS_run2.root", "Zll_WZ_run2.root", "Zll_ZZ_run2.root", "Zll_Z_jets_run2.root", "Zll_ttbar_run2.root",
-        "Zll_WW_run2.root", "Zll_Wjets_Sh_run2.root", "Zll_Z_jets_MadGraph_run2.root", "Zll_stop_run2.root"
-    };
-    std::vector<std::string> rootFiles = PostprocessPaths::rootFiles(resultsDirectory, fallbackRootFiles, false);
+    std::vector<std::string> rootFiles = PostprocessPaths::rootFiles(resultsDirectory);
     if (rootFiles.empty()) {
         std::cerr << "Warning: no Zll ROOT files found in " << resultsDirectory << "/all" << std::endl;
         return 0;
@@ -48,6 +43,68 @@ int RunPtSplitZll(bool writeToNewFile = true, const char* resultsDir = "") {
                 rootFile,
                 "jet1_SV_mass_vs_jet1_pt_",
                 ptEdges,
+                writeToNewFile
+            );
+            process.splitByPtAndVariable(
+                rootFile,
+                "jet1_SV_mass_vs_jet1_pt_vs_jet1_GN2v01_score",
+                ptEdges,
+                {
+                    {-99, 6, "lt6", false},
+                    {6, 0, "ge6", true},
+                },
+                "GN2",
+                "jet1_SV_mass",
+                writeToNewFile
+            );
+            process.splitByPtAndVariable(
+                rootFile,
+                "jet1_SV_mass_vs_jet1_pt_vs_jet1_GN2Flip_score",
+                ptEdges,
+                {
+                    {-99, 6, "lt6", false},
+                    {6, 0, "ge6", true},
+                },
+                "GN2Flip",
+                "jet1_SV_mass",
+                writeToNewFile
+            );
+            process.splitByPtAndVariable(
+                rootFile,
+                "jet1_SV_mass_vs_jet1_pt_vs_mZjet1",
+                ptEdges,
+                {
+                    {0, 150, "0to150", false},
+                    {150, 250, "150to250", false},
+                    {250, 400, "250to400", false},
+                    {400, 0, "400toinf", true},
+                },
+                "MZJ",
+                "jet1_SV_mass",
+                writeToNewFile
+            );
+            process.splitByPtAndVariable(
+                rootFile,
+                "jet1_SV_mass_vs_jet1_pt_vs_jet1_GN2v01_score",
+                ptEdges,
+                {
+                    {-99, -3, "ltm3", false},
+                    {-3, -1.34, "m3tom1p34", false},
+                },
+                "GN2",
+                "jet1_SV_mass",
+                writeToNewFile
+            );
+            process.splitByPtAndVariable(
+                rootFile,
+                "jet1_SV_mass_vs_jet1_pt_vs_jet1_GN2Flip_score",
+                ptEdges,
+                {
+                    {-99, -3, "ltm3", false},
+                    {-3, -1.34, "m3tom1p34", false},
+                },
+                "GN2Flip",
+                "jet1_SV_mass",
                 writeToNewFile
             );
         }

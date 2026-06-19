@@ -68,8 +68,8 @@ Zll jobs:
 7. `pt-eta-split`, parameters: `CreateNewFiles`, optional pT edges
 8. `zll-per-flavour-variable-vs-svmass`
    aliases: `zll-per-flavour-var-svmass`, `zll-per-flavour`, `per-flavour`
-9. `pt-split-v2`, parameters: `CreateNewFiles`, optional pT edges.
-   Configurable Zll pT-edge split using `RunPtSplitZll_new.cpp`.
+9. `pt-split-v2`, parameter: `CreateNewFiles`.
+   Legacy alias for the canonical Zll split using `RunPtSplitZll.cpp`.
    alias: `pt-split-new`
 10. `zll-alt-nom-plots`, parameters: nominal ROOT file, alternative ROOT file,
     histogram path, output image

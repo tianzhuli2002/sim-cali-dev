@@ -819,14 +819,15 @@ if (!sample->isData() && hasBeamspot) {
       {"jet_GN2v01_b_discriminant_sorted_NOSYS"}
   );
 
-  // Define GN2 and GN2FLip discriminants
+  LOG(INFO) << "Adding variable: jet_GN2Flip_b_discriminant_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
-                                          "jet_GN2Flip_b_NOSYS",
+                                          "jet_GN2Flip_b_discriminant_NOSYS",
                                           BDiscriminant,
                                           {"jet_GN2Flip_pu", "jet_GN2Flip_pb", "jet_GN2Flip_pc", "jet_GN2Flip_ptau"});
 
+  LOG(INFO) << "Adding variable: jet_GN2Flip_c_discriminant_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
-                                          "jet_GN2Flip_c_NOSYS",
+                                          "jet_GN2Flip_c_discriminant_NOSYS",
                                           CDiscriminant,
                                           {"jet_GN2Flip_pu", "jet_GN2Flip_pb", "jet_GN2Flip_pc", "jet_GN2Flip_ptau"});
 
@@ -834,7 +835,23 @@ if (!sample->isData() && hasBeamspot) {
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                         "jet_GN2Flip_Continuous_quantile_int_NOSYS",
                                         GN2ContinuousQuantile,
-                                        {"jet_GN2Flip_b_NOSYS"});
+                                        {"jet_GN2Flip_b_discriminant_NOSYS"});
+
+  LOG(INFO) << "Adding variable: jet_GN2Flip_b_discriminant_sorted_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_GN2Flip_b_discriminant_sorted_NOSYS",
+                                         CommonVariables::CreatePtOrderedContainer<float>(),
+                                         {"jet_GN2Flip_b_discriminant_NOSYS" , "jets_ptOrderIndex_NOSYS"});
+
+  LOG(INFO) << "Adding variable: jet1_GN2Flip_b_discriminant_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(
+      mainNode,
+      "jet1_GN2Flip_b_discriminant_NOSYS",
+      [](const std::vector<float>& v) -> float {
+          return v.empty() ? 0.0f : v[0];
+      },
+      {"jet_GN2Flip_b_discriminant_sorted_NOSYS"}
+  );
                                         
 
   // Convert to double for downstream consistency

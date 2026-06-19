@@ -1,23 +1,43 @@
-build/*
-install/*
-**/__pycache__/**
-*.pdf
+# Build/install outputs
+build*/
+install/
+
+# Python/cache/env
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+*.venv/
+
+# ROOT/ATLAS/runtime outputs
 *.root
-*.venv
-*.asetup*
-*trex_output/
-Fit/TRexResults
-Postprocess/PostprocessingPython/Plotter/*.txt
-Postprocess/PostprocessingCpp/Postprocessing_cpp_*.h
-Postprocess/PostprocessingCpp/Postprocessing_cpp.so
-Postprocess/PostprocessingCpp/Postprocessing_cpp_ACLiC_*
-Postprocess/PostprocessingCpp/*_rdict.pcm
-Postprocess/PostprocessingCpp/*.d
-Postprocess/PostprocessingPython/trex_plots/
+*.pdf
 *.png
-*.egg-info
+*.asetup*
+
+# Backups
+*.bak
+*.bak_*
+*.backup
+
+# TREx/Fit runtime outputs
 Fit/trex-output-sim/
-# Local TRExFitter runtime/output files
+Fit/trex-output-sim-*/
+Fit/TRexResults/
 Fit/version.txt
 Fit/jobSchema.config
-Fit/trex-output-sim-*/
+
+# ROOT ACLiC artifacts
+Postprocess/PostprocessingCpp/*_cpp*.so
+Postprocess/PostprocessingCpp/*_cpp*.d
+Postprocess/PostprocessingCpp/*_cpp_ACLiC_*
+Postprocess/PostprocessingCpp/*_rdict.pcm
+Postprocess/PostprocessingCpp/*.d
+
+# Plot/runtime outputs
+Postprocess/PostprocessingPython/trex_plots/
+Postprocess/PostprocessingPython/Plotter/*.txt
+Postprocess/PostprocessingPython/PlotterZll/*.txt
+
+# Local reference copy, if you do not intend to track it
+simon_cali/

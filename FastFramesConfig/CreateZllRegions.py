@@ -67,10 +67,20 @@ DO_ZLL_100WP_MZJ_SPLIT = True
 ZLL_GN2_SPLIT_WP = 'PCBTWP65'
 ZLL_MZJ_SPLIT_WP = 'PCBTWP100'
 
-ZLL_GN2_VARIABLE = 'jet1_GN2v01_b_discriminant_NOSYS'
 ZLL_MZJ_VARIABLE = 'mZjet1_NOSYS'
 
 ZLL_GN2_THRESHOLD = 6.0
+
+TAGGERS = {
+    'GN2v01': {
+        'pcbt_prefix': 'Zll_jet1_pass',
+        'gn2_variable': 'jet1_GN2v01_b_discriminant_NOSYS',
+    },
+    'GN2Flip': {
+        'pcbt_prefix': 'Zll_jet1_pass_GN2Flip',
+        'gn2_variable': 'jet1_GN2Flip_b_discriminant_NOSYS',
+    },
+}
 
 # mZjet1_NOSYS is in GeV.
 # Exactly five edges are required, giving four regions.
@@ -95,15 +105,16 @@ def _validate_mzj_bins(bins):
     return edges
 
 
-def zll_gn2_split_definitions(threshold):
+def zll_gn2_split_definitions(tagger, threshold):
+    variable = TAGGERS[tagger]['gn2_variable']
     return (
         (
             'GN2lt6',
-            f'{ZLL_GN2_VARIABLE} < {threshold}',
+            f'{variable} < {threshold}',
         ),
         (
             'GN2ge6',
-            f'{ZLL_GN2_VARIABLE} >= {threshold}',
+            f'{variable} >= {threshold}',
         ),
     )
 
@@ -135,66 +146,70 @@ def splitByPCBT(regions):
     resultRegions = []
 
     for region in regions:
-        for wp in WPs:
-            pass_region_name = f'{region.name}_pass{wp}'
-            pass_selection = (
-                region.selectionString
-                + f' && Zll_jet1_pass_{wp}_NOSYS'
-            )
+        for tagger, tagger_config in TAGGERS.items():
+            tagger_region_base = f'{region.name}_{tagger}'
+            pcbt_prefix = tagger_config['pcbt_prefix']
 
-            fail_region_name = f'{region.name}_fail{wp}'
-            fail_selection = (
-                region.selectionString
-                + f' && !Zll_jet1_pass_{wp}_NOSYS'
-            )
-
-            # Always keep ordinary parent pass region.
-            resultRegions.append(
-                Region(
-                    name=pass_region_name,
-                    selectionString=pass_selection,
-                    variables_list=region.variables_list,
-                    TwoDHistogramAnchor=region.TwoDHistogramAnchor,
-                    ThreeDHistogramAnchor=region.ThreeDHistogramAnchor,
+            for wp in WPs:
+                pass_region_name = f'{tagger_region_base}_pass{wp}'
+                pass_selection = (
+                    region.selectionString
+                    + f' && {pcbt_prefix}_{wp}_NOSYS'
                 )
-            )
 
-            # Always keep ordinary fail region.
-            resultRegions.append(
-                Region(
-                    name=fail_region_name,
-                    selectionString=fail_selection,
-                    variables_list=region.variables_list,
-                    TwoDHistogramAnchor=region.TwoDHistogramAnchor,
-                    ThreeDHistogramAnchor=region.ThreeDHistogramAnchor,
+                fail_region_name = f'{tagger_region_base}_fail{wp}'
+                fail_selection = (
+                    region.selectionString
+                    + f' && !{pcbt_prefix}_{wp}_NOSYS'
                 )
-            )
 
-            # Additionally add PCBT65 GN2 split pass regions.
-            if wp == ZLL_GN2_SPLIT_WP and DO_ZLL_65WP_GN2_SPLIT:
-                for suffix, cut in zll_gn2_split_definitions(ZLL_GN2_THRESHOLD):
-                    resultRegions.append(
-                        Region(
-                            name=f'{pass_region_name}_{suffix}',
-                            selectionString=f'{pass_selection} && {cut}',
-                            variables_list=region.variables_list,
-                            TwoDHistogramAnchor=region.TwoDHistogramAnchor,
-                            ThreeDHistogramAnchor=region.ThreeDHistogramAnchor,
-                        )
+                # Always keep ordinary parent pass region.
+                resultRegions.append(
+                    Region(
+                        name=pass_region_name,
+                        selectionString=pass_selection,
+                        variables_list=region.variables_list,
+                        TwoDHistogramAnchor=region.TwoDHistogramAnchor,
+                        ThreeDHistogramAnchor=region.ThreeDHistogramAnchor,
                     )
+                )
 
-            # Additionally add PCBT100 mZjet split pass regions.
-            if wp == ZLL_MZJ_SPLIT_WP and DO_ZLL_100WP_MZJ_SPLIT:
-                for suffix, cut in zll_mzj_split_definitions(ZLL_MZJ_BINS_GEV):
-                    resultRegions.append(
-                        Region(
-                            name=f'{pass_region_name}_{suffix}',
-                            selectionString=f'{pass_selection} && {cut}',
-                            variables_list=region.variables_list,
-                            TwoDHistogramAnchor=region.TwoDHistogramAnchor,
-                            ThreeDHistogramAnchor=region.ThreeDHistogramAnchor,
-                        )
+                # Always keep ordinary fail region.
+                resultRegions.append(
+                    Region(
+                        name=fail_region_name,
+                        selectionString=fail_selection,
+                        variables_list=region.variables_list,
+                        TwoDHistogramAnchor=region.TwoDHistogramAnchor,
+                        ThreeDHistogramAnchor=region.ThreeDHistogramAnchor,
                     )
+                )
+
+                # Additionally add PCBT65 GN2 split pass regions.
+                if wp == ZLL_GN2_SPLIT_WP and DO_ZLL_65WP_GN2_SPLIT:
+                    for suffix, cut in zll_gn2_split_definitions(tagger, ZLL_GN2_THRESHOLD):
+                        resultRegions.append(
+                            Region(
+                                name=f'{pass_region_name}_{suffix}',
+                                selectionString=f'{pass_selection} && {cut}',
+                                variables_list=region.variables_list,
+                                TwoDHistogramAnchor=region.TwoDHistogramAnchor,
+                                ThreeDHistogramAnchor=region.ThreeDHistogramAnchor,
+                            )
+                        )
+
+                # Additionally add PCBT100 mZjet split pass regions.
+                if wp == ZLL_MZJ_SPLIT_WP and DO_ZLL_100WP_MZJ_SPLIT:
+                    for suffix, cut in zll_mzj_split_definitions(ZLL_MZJ_BINS_GEV):
+                        resultRegions.append(
+                            Region(
+                                name=f'{pass_region_name}_{suffix}',
+                                selectionString=f'{pass_selection} && {cut}',
+                                variables_list=region.variables_list,
+                                TwoDHistogramAnchor=region.TwoDHistogramAnchor,
+                                ThreeDHistogramAnchor=region.ThreeDHistogramAnchor,
+                            )
+                        )
 
     return resultRegions
 

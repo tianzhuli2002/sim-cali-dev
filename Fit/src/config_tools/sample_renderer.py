@@ -20,6 +20,7 @@ class SampleRenderHelpers:
     muon_65wp_gn2_split_specs: callable
     zll_65wp_gn2_split_specs: callable
     zll_100_mzj_split_specs: callable
+    zll_100_gn2_split_specs: callable
 
 
 def fill_sample_block(dict_list, args, helpers: SampleRenderHelpers, wp="90"):
@@ -31,11 +32,13 @@ def fill_sample_block(dict_list, args, helpers: SampleRenderHelpers, wp="90"):
     lc_enhanced_list = []
     zll_enhanced_list = []
     for samp_dic in dict_list:
-        if "clenh_" in samp_dic["Sample"]:
+        sample_name = samp_dic["Sample"]
+
+        if "clenh_" in sample_name:
             # PCBT-only: only include 2B PCBT c/l-enhanced samples.
-            if "clenh_2B_" in samp_dic["Sample"]:
+            if "clenh_2B_" in sample_name:
                 lc_enhanced_list.append(samp_dic)
-        elif "Zllenh_" in samp_dic["Sample"]:
+        elif _is_zll_sample_template(sample_name):
             zll_enhanced_list.append(samp_dic)
         else:
             b_enhanced_list.append(samp_dic)
@@ -200,7 +203,12 @@ def electron_split_suffixes(args):
         if mode == "two_bin":
             suffixes.extend(["mLB_low", "mLB_high"])
         elif mode == "four_bin":
-            suffixes.extend(["mLB_0_60", "mLB_60_100", "mLB_100_150", "mLB_150_inf"])
+            suffixes.extend(region_splits.ELECTRON_MLB_STATES)
+    suffixes.extend(
+        region_splits.electron_100_gn2_specs(
+            getattr(args, "electron_100_gn2_split_mode", "none")
+        )
+    )
     if getattr(args, "enable_electron_mult3_splits", False):
         mode = getattr(args, "electron_mult3_split_mode", "none")
         if mode == "two_bin":
@@ -306,6 +314,8 @@ def zll_split_sample_blocks(args, helpers: SampleRenderHelpers):
         ("65", state) for state in helpers.zll_65wp_gn2_split_specs(args)
     ] + [
         ("100", state) for state in helpers.zll_100_mzj_split_specs(args)
+    ] + [
+        ("100", state) for state in helpers.zll_100_gn2_split_specs(args)
     ]
 
     for wp, state in split_specs:
@@ -318,7 +328,13 @@ def zll_split_sample_blocks(args, helpers: SampleRenderHelpers):
                         "Type": "SIGNAL" if flavour == "l" else "BACKGROUND",
                         "HistoFiles": helpers.fill_line("{Zll_MCsamples}", args),
                         "Title": f"{title[flavour]} PCBT{wp} {state} [{pt[0]}-{pt[1]}] GeV",
-                        "HistoNames": region_splits.zll_histoname(wp, state, flavour, pt),
+                        "HistoNames": region_splits.zll_histoname(
+                            wp,
+                            state,
+                            flavour,
+                            pt,
+                            tagger=getattr(args, "zll_gn2_tagger", "GN2v01"),
+                        ),
                         "FillColor": colour[flavour],
                         "LineColor": colour[flavour],
                         "Regions": region_name,
@@ -330,7 +346,13 @@ def zll_split_sample_blocks(args, helpers: SampleRenderHelpers):
                     "Type": "DATA",
                     "HistoFiles": helpers.fill_line("{Zll_data}", args),
                     "Title": "data",
-                    "HistoNames": region_splits.zll_histoname(wp, state, None, pt),
+                    "HistoNames": region_splits.zll_histoname(
+                        wp,
+                        state,
+                        None,
+                        pt,
+                        tagger=getattr(args, "zll_gn2_tagger", "GN2v01"),
+                    ),
                     "Regions": region_name,
                 }
             )
@@ -342,6 +364,15 @@ def _replace_electron_fail_with_mlb_templates(args, sample_name: str) -> bool:
     if not getattr(args, "enable_electron_mlb_splits", False):
         return False
     return bool(re.match(r"^(b|c|light|data)_jets_fail_\d+_\d+$", sample_name))
+
+
+def _is_zll_sample_template(sample_name: str) -> bool:
+    """Return True for Zll sample templates, including legacy Zllenh names."""
+    return (
+        "Zllenh_" in sample_name
+        or sample_name.startswith("Zll_")
+        or sample_name.startswith("Zll")
+    )
 
 
 def _replace_muon_parent_with_gn2_templates(args, sample_name: str) -> bool:
@@ -364,11 +395,11 @@ def _replace_muon_parent_with_gn2_templates(args, sample_name: str) -> bool:
 
 
 def _electron_split_histoname(args, suffix, flavour, bin_lo, bin_hi):
-    base = f"Electron_basic_final_{args.reco_alg}_B_passPCBTWP100_{suffix}"
-    region = f"{base}_{flavour}" if flavour else base
-    return (
-        f"pTSplits/{region}/"
-        f"jet_bLep_SV_mass_pt{bin_lo}to{bin_hi}_{region}"
+    return region_splits.electron_split_histoname(
+        args.reco_alg,
+        suffix,
+        flavour if flavour else None,
+        (int(bin_lo), int(bin_hi)),
     )
 
 

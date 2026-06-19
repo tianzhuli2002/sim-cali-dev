@@ -9,6 +9,13 @@ using VecFloat = std::vector<float>;
 using VecInt = std::vector<int>;
 extern bool DEBUG_MODE;
 
+struct SplitBin {
+    float low;
+    float high;
+    std::string label;
+    bool includeOverflow = false;
+};
+
 class Postprocess {
     public:
     Postprocess(std::string& outputPath) : m_inputFilesPath(outputPath) {};
@@ -24,6 +31,15 @@ class Postprocess {
     void splitByPtZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile = true);
     void splitByPtEtaZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram, const VecFloat& ptValues, const VecFloat& etaValues, bool writeToNewFile = true);
     void splitByPtSmth(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, const VecFloat& smthValues, const std::string& smthName, bool writeToNewFile = true);
+    void splitByPtAndVariable(
+        const std::string& inputFileName,
+        const std::string& baseNameMultiDHistogram,
+        const VecFloat& ptValues,
+        const std::vector<SplitBin>& splitBins,
+        const std::string& splitName,
+        const std::string& observableName,
+        bool writeToNewFile = true
+    );
     void produceSVMassPerFlavourPlots(const std::string& inputFileName);
     void producePerFlavourPlotsZll(
     const std::string& inputFileName,

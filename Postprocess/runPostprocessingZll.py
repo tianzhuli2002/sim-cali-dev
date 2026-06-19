@@ -22,6 +22,10 @@ def _zll_split_args(params):
     return call_args + ")"
 
 
+def _zll_bool_args(params):
+    return f"({params[0]})"
+
+
 def _merge_files(_params, dry_run, compile_only):
     def action():
         from PostprocessingPython import mergeFilesZll
@@ -36,7 +40,7 @@ def _flavour_fractions(_params, dry_run, compile_only):
 
 
 def _pt_splits(params, dry_run, compile_only):
-    run_root_macro("RunPtSplitZll.cpp", _zll_split_args(params), dry_run=dry_run, compile_only=compile_only)
+    run_root_macro("RunPtSplitZll.cpp", _zll_bool_args(params), dry_run=dry_run, compile_only=compile_only)
 
 
 def _pt_eta_splits(params, dry_run, compile_only):
@@ -44,7 +48,7 @@ def _pt_eta_splits(params, dry_run, compile_only):
 
 
 def _pt_splits_v2(params, dry_run, compile_only):
-    run_root_macro("RunPtSplitZll_new.cpp", _zll_split_args(params), dry_run=dry_run, compile_only=compile_only)
+    run_root_macro("RunPtSplitZll.cpp", _zll_bool_args(params), dry_run=dry_run, compile_only=compile_only)
 
 
 def _sv_mass_per_flavour(_params, dry_run, compile_only):

@@ -9,7 +9,14 @@ def _pt_bin_indices_half_open(hist, bin_lo: int, bin_hi: int):
     return yield_io.pt_bin_indices_half_open(hist, bin_lo, bin_hi)
 
 
-def _get_pass_fail_histos_ptsplits_zll(in_file, wp: str, flavour: str, bin_lo: int, bin_hi: int):
+def _get_pass_fail_histos_ptsplits_zll(
+    in_file,
+    wp: str,
+    flavour: str,
+    bin_lo: int,
+    bin_hi: int,
+    tagger: str = "GN2v01",
+):
     """Return Zll pass/fail templates for a specific pT bin from pTSplits outputs.
 
     This supports the histogram layout used by the LCali templates, where pT is
@@ -17,7 +24,7 @@ def _get_pass_fail_histos_ptsplits_zll(in_file, wp: str, flavour: str, bin_lo: i
     """
 
     return yield_io.get_zll_ptsplits_pass_fail_histos(
-        in_file, wp, flavour, bin_lo, bin_hi
+        in_file, wp, flavour, bin_lo, bin_hi, tagger
     )
 
 
@@ -87,7 +94,12 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
             # present (this matches the LCali input ROOT files layout).
             try:
                 pass_hist_zll, fail_hist_zll = _get_pass_fail_histos_ptsplits_zll(
-                    mc_file, wp, flavour, int(bin_lo), int(bin_hi)
+                    mc_file,
+                    wp,
+                    flavour,
+                    int(bin_lo),
+                    int(bin_hi),
+                    getattr(args, "zll_gn2_tagger", "GN2v01"),
                 )
                 pass_hist = pass_hist_zll.Clone()
                 fail_hist = fail_hist_zll.Clone()

@@ -214,6 +214,7 @@ def _region_helpers():
         muon_65wp_gn2_split_specs=muon_65wp_gn2_split_specs,
         zll_65wp_gn2_split_specs=zll_65wp_gn2_split_specs,
         zll_100_mzj_split_specs=zll_100_mzj_split_specs,
+        zll_100_gn2_split_specs=zll_100_gn2_split_specs,
     )
 
 
@@ -259,13 +260,21 @@ def muon_65wp_gn2_split_specs(args):
 
 def zll_65wp_gn2_split_specs(args):
     return region_splits.zll_gn2_specs(
-        getattr(args, "enable_zll_65wp_gn2_splits", False)
+        getattr(args, "enable_zll_65wp_gn2_splits", False),
+        getattr(args, "zll_gn2_tagger", "GN2v01"),
     )
 
 
 def zll_100_mzj_split_specs(args):
     return region_splits.zll_mzj_specs(
         getattr(args, "zll_100_mzj_split_mode", "none")
+    )
+
+
+def zll_100_gn2_split_specs(args):
+    return region_splits.zll_100_gn2_specs(
+        getattr(args, "zll_100_gn2_split_mode", "none"),
+        getattr(args, "zll_gn2_tagger", "GN2v01"),
     )
 
 
@@ -284,6 +293,7 @@ def fill_sample_block(dict_list, args, wp="90"):
         muon_65wp_gn2_split_specs=muon_65wp_gn2_split_specs,
         zll_65wp_gn2_split_specs=zll_65wp_gn2_split_specs,
         zll_100_mzj_split_specs=zll_100_mzj_split_specs,
+        zll_100_gn2_split_specs=zll_100_gn2_split_specs,
     )
     return sample_renderer.fill_sample_block(dict_list, args, helpers, wp)
 
@@ -299,6 +309,7 @@ def split_sample_blocks(args):
         muon_65wp_gn2_split_specs=muon_65wp_gn2_split_specs,
         zll_65wp_gn2_split_specs=zll_65wp_gn2_split_specs,
         zll_100_mzj_split_specs=zll_100_mzj_split_specs,
+        zll_100_gn2_split_specs=zll_100_gn2_split_specs,
     )
     return sample_renderer.split_sample_blocks(args, helpers)
 
@@ -345,6 +356,7 @@ def _sf_sample_helpers():
         muon_65wp_gn2_sample_name=_muon_65wp_gn2_sample_name,
         zll_65wp_gn2_split_specs=zll_65wp_gn2_split_specs,
         zll_100_mzj_split_specs=zll_100_mzj_split_specs,
+        zll_100_gn2_split_specs=zll_100_gn2_split_specs,
         fail_region_wp=get_fail_region_wp,
         merge_samples_value=_merge_samples_value,
         dedupe_preserve_order=_dedupe_preserve_order,
@@ -484,6 +496,12 @@ def fill_line_PCBT(line, args, wp="90", wp1="-99", wp2="-99"):
         line = line.replace("passWP", "passPCBTWP")
     if "failWP" in line:
         line = line.replace("failWP", "failPCBTWP")
+    if "Zll_basic_final_passPCBTWP" in line or "Zll_basic_final_failPCBTWP" in line:
+        tagger = region_splits.normalize_zll_gn2_tagger(
+            getattr(args, "zll_gn2_tagger", "GN2v01")
+        )
+        line = line.replace("Zll_basic_final_passPCBTWP", f"Zll_basic_final_{tagger}_passPCBTWP")
+        line = line.replace("Zll_basic_final_failPCBTWP", f"Zll_basic_final_{tagger}_failPCBTWP")
     if "CL_ENHANCED_2B" in line:
         line = line.replace("CL_ENHANCED_2B", f"CL_ENHANCED_PCBT{wp1}_PCBT{wp2}")
     if "clenh_0B" in line:

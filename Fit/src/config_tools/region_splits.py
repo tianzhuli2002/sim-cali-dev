@@ -8,9 +8,35 @@ MUON_65WP_GN2_STATES = ("GN2lt6", "GN2ge6")
 W_PROBE_PAIR_FLAVOURS = ("ll", "lc", "cl", "cc", "lb", "bl", "cb", "bc", "bb")
 ZLL_GN2_SPLIT_WP = "65"
 ZLL_GN2_STATES = ("GN2lt6", "GN2ge6")
+ZLL_GN2FLIP_STATES = ("GN2Fliplt6", "GN2Flipge6")
 ZLL_MZJ_SPLIT_WP = "100"
-ZLL_MZJ_STATES = ("MZJ0", "MZJ1", "MZJ2", "MZJ3")
+ZLL_MZJ_STATES = ("MZJ_0_150", "MZJ_150_250", "MZJ_250_400", "MZJ_400_inf")
+ZLL_100_GN2_SPLIT_WP = "100"
+ZLL_100_GN2_STATES = ("GN2_ltm3", "GN2_m3tom1p34")
+ZLL_100_GN2FLIP_STATES = ("GN2Flip_ltm3", "GN2Flip_m3tom1p34")
 ZLL_FLAVOURS = ("b", "c", "l")
+ZLL_GN2_TAGGERS = ("GN2v01", "GN2Flip")
+ELECTRON_MLB_STATES = ("mLB_0_60", "mLB_60_100", "mLB_100_150", "mLB_150_inf")
+ELECTRON_100_GN2_STATES = ("GN2_ltm3", "GN2_m3tom1p34")
+
+SPLIT_HIST_LABELS = {
+    "mLB_0_60": ("mLB", "0to60"),
+    "mLB_60_100": ("mLB", "60to100"),
+    "mLB_100_150": ("mLB", "100to150"),
+    "mLB_150_inf": ("mLB", "150toinf"),
+    "GN2lt6": ("GN2", "lt6"),
+    "GN2ge6": ("GN2", "ge6"),
+    "GN2_ltm3": ("GN2", "ltm3"),
+    "GN2_m3tom1p34": ("GN2", "m3tom1p34"),
+    "GN2Fliplt6": ("GN2Flip", "lt6"),
+    "GN2Flipge6": ("GN2Flip", "ge6"),
+    "GN2Flip_ltm3": ("GN2Flip", "ltm3"),
+    "GN2Flip_m3tom1p34": ("GN2Flip", "m3tom1p34"),
+    "MZJ_0_150": ("MZJ", "0to150"),
+    "MZJ_150_250": ("MZJ", "150to250"),
+    "MZJ_250_400": ("MZJ", "250to400"),
+    "MZJ_400_inf": ("MZJ", "400toinf"),
+}
 
 
 def _tokens(value) -> list[str]:
@@ -106,6 +132,8 @@ def is_active_muon_65wp_split_pair(w1_wp: str, w2_wp: str, split_wps) -> bool:
 
 
 def muon_65wp_gn2_specs(enabled: bool, wps) -> list[tuple[str, str, str, str]]:
+    # Kept explicit-region based: the local FastFrames YAMLs expose 2D/3D
+    # histogram blocks, not a 4D/THnSparse route for W1 pT x W2 pT x raw GN2.
     if not enabled:
         return []
     return [
@@ -194,9 +222,27 @@ def muon_histoname(
     )
 
 
-def zll_gn2_specs(enabled: bool) -> list[str]:
+def normalize_zll_gn2_tagger(tagger: str | None) -> str:
+    value = str(tagger or "GN2v01").strip()
+    aliases = {
+        "gn2": "GN2v01",
+        "gn2v01": "GN2v01",
+        "gn2flip": "GN2Flip",
+    }
+    normalized = aliases.get(value.lower(), value)
+    if normalized not in ZLL_GN2_TAGGERS:
+        raise ValueError(
+            f"Unsupported Zll GN2 tagger {tagger!r}; allowed values: "
+            + ", ".join(ZLL_GN2_TAGGERS)
+        )
+    return normalized
+
+
+def zll_gn2_specs(enabled: bool, tagger: str | None = "GN2v01") -> list[str]:
     if not enabled:
         return []
+    if normalize_zll_gn2_tagger(tagger) == "GN2Flip":
+        return list(ZLL_GN2FLIP_STATES)
     return list(ZLL_GN2_STATES)
 
 
@@ -209,8 +255,22 @@ def zll_mzj_specs(mode: str) -> list[str]:
     return list(ZLL_MZJ_STATES)
 
 
+def zll_100_gn2_specs(mode: str, tagger: str | None = "GN2v01") -> list[str]:
+    mode = str(mode).strip().lower()
+    if mode in {"off", "false", "none", ""}:
+        return []
+    if mode == "true":
+        mode = "two_bin"
+    if mode != "two_bin":
+        raise ValueError(f"Unsupported Zll PCBT100 GN2 split mode: {mode!r}")
+    if normalize_zll_gn2_tagger(tagger) == "GN2Flip":
+        return list(ZLL_100_GN2FLIP_STATES)
+    return list(ZLL_100_GN2_STATES)
+
+
 def is_zll_gn2_split_region(name: str) -> bool:
-    return any(f"_{state}_" in f"{name}_" for state in ZLL_GN2_STATES)
+    states = ZLL_GN2_STATES + ZLL_GN2FLIP_STATES + ZLL_100_GN2_STATES + ZLL_100_GN2FLIP_STATES
+    return any(f"_{state}_" in f"{name}_" for state in states)
 
 
 def is_zll_mzj_split_region(name: str) -> bool:
@@ -221,11 +281,25 @@ def parent_zll_region_replaced_by_split(wp: str, args) -> bool:
     wp = str(wp)
     if wp == ZLL_GN2_SPLIT_WP and getattr(args, "enable_zll_65wp_gn2_splits", False):
         return True
-    return wp == ZLL_MZJ_SPLIT_WP and bool(zll_mzj_specs(getattr(args, "zll_100_mzj_split_mode", "none")))
+    return wp == ZLL_MZJ_SPLIT_WP and (
+        bool(zll_mzj_specs(getattr(args, "zll_100_mzj_split_mode", "none")))
+        or bool(zll_100_gn2_specs(
+            getattr(args, "zll_100_gn2_split_mode", "none"),
+            getattr(args, "zll_gn2_tagger", "GN2v01"),
+        ))
+    )
 
 
-def fastframes_zll_region_name(wp: str, state: str, flavour: str | None = None) -> str:
-    region = f"Zll_basic_final_passPCBTWP{wp}_{state}"
+def fastframes_zll_region_name(
+    wp: str,
+    state: str,
+    flavour: str | None = None,
+    tagger: str | None = "GN2v01",
+) -> str:
+    tagger = normalize_zll_gn2_tagger(tagger)
+    region = f"Zll_basic_final_{tagger}_passPCBTWP{wp}"
+    if state:
+        region = f"{region}_{state}"
     if flavour:
         region = f"{region}_{flavour}"
     return region
@@ -248,9 +322,39 @@ def zll_histoname(
     flavour: str | None,
     pt: tuple[int, int],
     variable: str = "jet1_SV_mass",
+    tagger: str | None = "GN2v01",
 ) -> str:
-    region = fastframes_zll_region_name(wp, state, flavour)
+    region = fastframes_zll_region_name(wp, "", flavour, tagger).rstrip("_")
+    split_name, split_label = SPLIT_HIST_LABELS[state]
     return (
         f"pTSplits/{region}/"
-        f"{variable}_pt{int(pt[0])}to{int(pt[1])}_{region}"
+        f"{variable}_pt{int(pt[0])}to{int(pt[1])}_{split_name}_{split_label}_{region}"
+    )
+
+
+def electron_100_gn2_specs(mode: str) -> list[str]:
+    mode = str(mode).strip().lower()
+    if mode in {"off", "false", "none", ""}:
+        return []
+    if mode == "true":
+        mode = "two_bin"
+    if mode != "two_bin":
+        raise ValueError(f"Unsupported electron PCBT100 GN2 split mode: {mode!r}")
+    return list(ELECTRON_100_GN2_STATES)
+
+
+def electron_split_histoname(
+    reco_alg: str,
+    state: str,
+    flavour: str | None,
+    pt: tuple[int, int],
+    variable: str = "jet_bLep_SV_mass",
+) -> str:
+    region = f"Electron_basic_final_{reco_alg}_B_passPCBTWP100"
+    if flavour:
+        region = f"{region}_{flavour}"
+    split_name, split_label = SPLIT_HIST_LABELS[state]
+    return (
+        f"pTSplits/{region}/"
+        f"{variable}_pt{int(pt[0])}to{int(pt[1])}_{split_name}_{split_label}_{region}"
     )

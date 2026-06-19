@@ -8,6 +8,7 @@
 #include<algorithm>
 #include<fstream>
 #include<iomanip>
+#include<sstream>
 #include <TKey.h>
 #include <memory>
 #include <array>
@@ -1363,6 +1364,208 @@ void Postprocess::splitByPtEtaZll(const std::string& inputFileName, const std::s
             histogram->Write();
         }
         file->Close();
+    }
+}
+
+namespace {
+
+std::string edgeLabel(float value) {
+    std::ostringstream stream;
+    stream << std::setprecision(6) << std::fixed << value;
+    std::string label = stream.str();
+    label.erase(label.find_last_not_of('0') + 1, std::string::npos);
+    if (!label.empty() && label.back() == '.') label.pop_back();
+    for (char& c : label) {
+        if (c == '.') c = 'p';
+        if (c == '-') c = 'm';
+    }
+    return label;
+}
+
+std::pair<int, int> axisBinsForRange(TAxis* axis, float low, float high, bool includeOverflow) {
+    int first = -1;
+    int last = -1;
+    for (int bin = 1; bin <= axis->GetNbins(); ++bin) {
+        const float center = axis->GetBinCenter(bin);
+        if (center >= low && (includeOverflow ? center >= low : center < high)) {
+            if (!includeOverflow && center >= high) continue;
+            if (first < 0) first = bin;
+            last = bin;
+        }
+    }
+    if (includeOverflow && first > 0) {
+        last = axis->GetNbins() + 1;
+    }
+    return {first, last};
+}
+
+std::string defaultSplitLabel(float low, float high, bool includeOverflow) {
+    return edgeLabel(low) + "to" + (includeOverflow ? "inf" : edgeLabel(high));
+}
+
+} // namespace
+
+void Postprocess::splitByPtAndVariable(
+    const std::string& inputFileName,
+    const std::string& baseNameMultiDHistogram,
+    const VecFloat& ptValues,
+    const std::vector<SplitBin>& splitBins,
+    const std::string& splitName,
+    const std::string& observableName,
+    bool writeToNewFile
+){
+    std::cout << "Processing split templates in file " << inputFileName << std::endl;
+    if (ptValues.size() < 2 || splitBins.empty()) {
+        std::cerr << "Error: splitByPtAndVariable needs pT edges and split bins." << std::endl;
+        return;
+    }
+
+    std::string absolutePath = Form("%s/all/%s", m_inputFilesPath.c_str(), inputFileName.c_str());
+    std::string inputFileOpenMode = writeToNewFile ? "READ" : "UPDATE";
+    TFile* file = TFile::Open(absolutePath.c_str(), inputFileOpenMode.c_str());
+    if (!file || file->IsZombie()) {
+        std::cerr << "Error: could not open the file " << inputFileName << std::endl;
+        return;
+    }
+
+    if (!file->cd(m_systematicName.c_str())) {
+        std::cerr << "Error: could not cd to " << m_systematicName << " in " << inputFileName << std::endl;
+        file->Close();
+        delete file;
+        return;
+    }
+
+    using StrStrMap = std::map<std::string, std::string>;
+    StrStrMap histogramNameRegionNameMap{};
+    TList* list = gDirectory->GetListOfKeys();
+    if (!list) {
+        std::cerr << "Error: could not list keys in " << m_systematicName << std::endl;
+        file->Close();
+        delete file;
+        return;
+    }
+
+    for (TObject* obj : *list) {
+        TKey* key = dynamic_cast<TKey*>(obj);
+        if (!key) continue;
+        std::string regionName = key->GetName();
+        TObject* regPtr = key->ReadObj();
+        TDirectory* regDir = dynamic_cast<TDirectory*>(regPtr);
+        if (!regDir) {
+            if (regPtr) delete regPtr;
+            continue;
+        }
+
+        TList* listH = regDir->GetListOfKeys();
+        if (listH) {
+            for (TObject* hist : *listH) {
+                std::string histName = hist->GetName();
+                if (histName.find(baseNameMultiDHistogram) != std::string::npos) {
+                    histogramNameRegionNameMap[histName] = regionName;
+                }
+            }
+        }
+        delete regPtr;
+    }
+
+    if (histogramNameRegionNameMap.empty()) {
+        std::cerr << "Warning: no TH3 histograms matched base name '"
+                  << baseNameMultiDHistogram << "' in " << inputFileName << std::endl;
+    }
+
+    std::vector<std::pair<std::string, TH1D*>> resultHistograms;
+    for (const auto& [histogramName, regionName] : histogramNameRegionNameMap) {
+        TH3D* threeDHistogram = nullptr;
+        gDirectory->GetObject(Form("%s/%s", regionName.c_str(), histogramName.c_str()), threeDHistogram);
+        if (!threeDHistogram) {
+            std::cerr << "Warning: histogram " << histogramName
+                      << " is not a TH3D; skipping split-template projection." << std::endl;
+            continue;
+        }
+
+        std::vector<std::pair<int, int>> ptBins;
+        for (std::size_t i = 0; i + 1 < ptValues.size(); ++i) {
+            ptBins.push_back(axisBinsForRange(
+                threeDHistogram->GetYaxis(),
+                ptValues[i],
+                ptValues[i + 1],
+                false
+            ));
+        }
+
+        for (std::size_t ipt = 0; ipt + 1 < ptValues.size(); ++ipt) {
+            const auto [ptFirst, ptLast] = ptBins[ipt];
+            if (ptFirst < 0 || ptLast < ptFirst) continue;
+
+            for (const SplitBin& splitBin : splitBins) {
+                const auto [splitFirst, splitLast] = axisBinsForRange(
+                    threeDHistogram->GetZaxis(),
+                    splitBin.low,
+                    splitBin.high,
+                    splitBin.includeOverflow
+                );
+                if (splitFirst < 0 || splitLast < splitFirst) continue;
+
+                const std::string label = splitBin.label.empty()
+                    ? defaultSplitLabel(splitBin.low, splitBin.high, splitBin.includeOverflow)
+                    : splitBin.label;
+                std::string resultHistogramName =
+                    observableName
+                    + "_pt" + edgeLabel(ptValues[ipt]) + "to" + edgeLabel(ptValues[ipt + 1])
+                    + "_" + splitName + "_" + label
+                    + "_" + regionName;
+
+                TH1D* histogram = threeDHistogram->ProjectionX(
+                    resultHistogramName.c_str(),
+                    ptFirst,
+                    ptLast,
+                    splitFirst,
+                    splitLast
+                );
+                if (histogram) {
+                    resultHistograms.push_back({regionName, histogram});
+                }
+            }
+        }
+    }
+
+    TFile* targetFile = file;
+    std::unique_ptr<TFile> outputFile;
+    if (writeToNewFile) {
+        gSystem->mkdir(Form("%s/splitByPt", m_inputFilesPath.c_str()), kTRUE);
+        std::string outputFileName = Form("%s/splitByPt/%s", m_inputFilesPath.c_str(), inputFileName.c_str());
+        outputFile.reset(TFile::Open(outputFileName.c_str(), "UPDATE"));
+        if (!outputFile || outputFile->IsZombie() || !outputFile->IsOpen()) {
+            std::cerr << "Error: could not create writable output file " << outputFileName << std::endl;
+            for (auto& regHistPair : resultHistograms) delete regHistPair.second;
+            file->Close();
+            delete file;
+            return;
+        }
+        targetFile = outputFile.get();
+    }
+
+    targetFile->cd();
+    if (!targetFile->GetDirectory("pTSplits")) {
+        targetFile->mkdir("pTSplits");
+    }
+
+    std::cout << "Number of split-template histograms " << resultHistograms.size() << std::endl;
+    for (auto& [regionName, histogram] : resultHistograms) {
+        std::string regionDir = "pTSplits/" + regionName;
+        targetFile->cd();
+        if (!targetFile->GetDirectory(regionDir.c_str())) {
+            targetFile->mkdir(regionDir.c_str());
+        }
+        targetFile->cd(regionDir.c_str());
+        histogram->Write("", TObject::kOverwrite);
+        delete histogram;
+    }
+
+    file->Close();
+    delete file;
+    if (outputFile) {
+        outputFile->Close();
     }
 }
 

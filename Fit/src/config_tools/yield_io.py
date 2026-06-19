@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 
 import config_tools.samples_utils as samples_utils
+from config_tools import region_splits
 
 
 _TOTAL_YIELD_RATIO_CACHE = {}
@@ -32,23 +33,59 @@ def integral_half_open(hist, bin_lo: int, bin_hi: int) -> float:
     return float(hist.Integral(lo_idx, hi_idx))
 
 
-def get_zll_ptsplits_pass_fail_histos(in_file, wp: str, flavour: str, bin_lo: int, bin_hi: int):
+def _zll_region_base(wp: str, flavour: str, passed: bool, tagger: str | None = "GN2v01") -> str:
+    tagger = region_splits.normalize_zll_gn2_tagger(tagger)
+    state = "pass" if passed else "fail"
+    return f"Zll_basic_final_{tagger}_{state}PCBTWP{wp}_{flavour}"
+
+
+def _legacy_zll_region_base(wp: str, flavour: str, passed: bool) -> str:
+    state = "pass" if passed else "fail"
+    return f"Zll_basic_final_{state}PCBTWP{wp}_{flavour}"
+
+
+def get_zll_ptsplits_pass_fail_histos(
+    in_file,
+    wp: str,
+    flavour: str,
+    bin_lo: int,
+    bin_hi: int,
+    tagger: str | None = "GN2v01",
+):
     """Return Zll pass/fail templates for one pT split bin."""
     wp = str(wp)
     flavour = str(flavour)
-    pass_dir = f"pTSplits/Zll_basic_final_passPCBTWP{wp}_{flavour}"
-    fail_dir = f"pTSplits/Zll_basic_final_failPCBTWP{wp}_{flavour}"
+    pass_region = _zll_region_base(wp, flavour, True, tagger)
+    fail_region = _zll_region_base(wp, flavour, False, tagger)
+    pass_dir = f"pTSplits/{pass_region}"
+    fail_dir = f"pTSplits/{fail_region}"
     pass_name = (
         f"{pass_dir}/jet1_SV_mass_pt{bin_lo}to{bin_hi}_"
-        f"Zll_basic_final_passPCBTWP{wp}_{flavour}"
+        f"{pass_region}"
     )
     fail_name = (
         f"{fail_dir}/jet1_SV_mass_pt{bin_lo}to{bin_hi}_"
-        f"Zll_basic_final_failPCBTWP{wp}_{flavour}"
+        f"{fail_region}"
     )
 
     pass_hist = in_file.Get(pass_name)
     fail_hist = in_file.Get(fail_name)
+    if _is_missing(pass_hist) or _is_missing(fail_hist):
+        legacy_pass_region = _legacy_zll_region_base(wp, flavour, True)
+        legacy_fail_region = _legacy_zll_region_base(wp, flavour, False)
+        legacy_pass_name = (
+            f"pTSplits/{legacy_pass_region}/jet1_SV_mass_pt{bin_lo}to{bin_hi}_"
+            f"{legacy_pass_region}"
+        )
+        legacy_fail_name = (
+            f"pTSplits/{legacy_fail_region}/jet1_SV_mass_pt{bin_lo}to{bin_hi}_"
+            f"{legacy_fail_region}"
+        )
+        pass_hist = in_file.Get(legacy_pass_name)
+        fail_hist = in_file.Get(legacy_fail_name)
+        if not _is_missing(pass_hist) and not _is_missing(fail_hist):
+            return pass_hist, fail_hist
+
     if _is_missing(pass_hist):
         raise RuntimeError(f"Failed to retrieve pass histogram: {pass_name}")
     if _is_missing(fail_hist):
@@ -56,16 +93,26 @@ def get_zll_ptsplits_pass_fail_histos(in_file, wp: str, flavour: str, bin_lo: in
     return pass_hist, fail_hist
 
 
-def get_zll_legacy_pass_fail_histos(in_file, wp: str, flavour: str):
+def get_zll_legacy_pass_fail_histos(in_file, wp: str, flavour: str, tagger: str | None = "GN2v01"):
     """Return legacy NOSYS Zll pass/fail pT histograms."""
     wp = str(wp)
     flavour = str(flavour)
-    pass_dir = f"Zll_basic_final_passPCBTWP{wp}_{flavour}"
-    fail_dir = f"Zll_basic_final_failPCBTWP{wp}_{flavour}"
+    pass_dir = _zll_region_base(wp, flavour, True, tagger)
+    fail_dir = _zll_region_base(wp, flavour, False, tagger)
     pass_name = f"NOSYS/{pass_dir}/jet1_pt_{pass_dir}"
     fail_name = f"NOSYS/{fail_dir}/jet1_pt_{fail_dir}"
     pass_hist = in_file.Get(pass_name)
     fail_hist = in_file.Get(fail_name)
+    if _is_missing(pass_hist) or _is_missing(fail_hist):
+        legacy_pass_dir = _legacy_zll_region_base(wp, flavour, True)
+        legacy_fail_dir = _legacy_zll_region_base(wp, flavour, False)
+        legacy_pass_name = f"NOSYS/{legacy_pass_dir}/jet1_pt_{legacy_pass_dir}"
+        legacy_fail_name = f"NOSYS/{legacy_fail_dir}/jet1_pt_{legacy_fail_dir}"
+        pass_hist = in_file.Get(legacy_pass_name)
+        fail_hist = in_file.Get(legacy_fail_name)
+        if not _is_missing(pass_hist) and not _is_missing(fail_hist):
+            return pass_hist, fail_hist
+
     if _is_missing(pass_hist):
         raise RuntimeError(f"Failed to retrieve pass histogram: {pass_name}")
     if _is_missing(fail_hist):
@@ -73,18 +120,25 @@ def get_zll_legacy_pass_fail_histos(in_file, wp: str, flavour: str):
     return pass_hist, fail_hist
 
 
-def get_zll_pass_fail_yields_from_file(in_file, wp: str, flavour: str, bin_lo: int, bin_hi: int):
+def get_zll_pass_fail_yields_from_file(
+    in_file,
+    wp: str,
+    flavour: str,
+    bin_lo: int,
+    bin_hi: int,
+    tagger: str | None = "GN2v01",
+):
     """Read Zll pass/fail yields from pTSplits, falling back to legacy pT histograms."""
     try:
         pass_hist, fail_hist = get_zll_ptsplits_pass_fail_histos(
-            in_file, wp, flavour, bin_lo, bin_hi
+            in_file, wp, flavour, bin_lo, bin_hi, tagger
         )
         return (
             float(pass_hist.Integral(0, pass_hist.GetNbinsX())),
             float(fail_hist.Integral(0, fail_hist.GetNbinsX())),
         )
     except RuntimeError:
-        pass_hist, fail_hist = get_zll_legacy_pass_fail_histos(in_file, wp, flavour)
+        pass_hist, fail_hist = get_zll_legacy_pass_fail_histos(in_file, wp, flavour, tagger)
         return (
             integral_half_open(pass_hist, int(bin_lo), int(bin_hi)),
             integral_half_open(fail_hist, int(bin_lo), int(bin_hi)),

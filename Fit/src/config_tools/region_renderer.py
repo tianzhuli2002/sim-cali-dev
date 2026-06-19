@@ -19,6 +19,7 @@ class RegionRenderHelpers:
     muon_65wp_gn2_split_specs: callable
     zll_65wp_gn2_split_specs: callable
     zll_100_mzj_split_specs: callable
+    zll_100_gn2_split_specs: callable
 
 
 def fill_region_block(dict_list, args, helpers: RegionRenderHelpers):
@@ -188,6 +189,17 @@ def split_region_blocks(args, helpers: RegionRenderHelpers):
                     }
                 )
             for state in helpers.zll_100_mzj_split_specs(args):
+                regions.append(
+                    {
+                        "Region": region_splits.trex_zll_region_name("100", state, pt),
+                        "Type": "SIGNAL",
+                        "Label": f"Zll-enh. PCBT100 {state}, [{pt[0]}-{pt[1]}] GeV",
+                        "VariableTitle": "SV Mass [a.u.]",
+                        "Binning": "-10,0,3000,6000",
+                        "DataType": data_type,
+                    }
+                )
+            for state in helpers.zll_100_gn2_split_specs(args):
                 regions.append(
                     {
                         "Region": region_splits.trex_zll_region_name("100", state, pt),

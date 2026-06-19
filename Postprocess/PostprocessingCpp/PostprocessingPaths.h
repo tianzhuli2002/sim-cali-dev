@@ -88,10 +88,15 @@ inline std::string resolveResultsDirectory(const char* explicitDirectory = nullp
         candidates.push_back({"POSTPROCESS_INPUT_DIR", env});
     }
 
-    const std::string settingsPath = "/home/leet/FF/sim_cali_test/Fit/settings_ttbar_sl_alt.ini";
-    const std::string settingsDir = parseInputDirFromSettings(settingsPath);
-    if (!settingsDir.empty()) {
-        candidates.push_back({settingsPath, settingsDir});
+    if (const char* env = std::getenv("POSTPROCESS_SETTINGS")) {
+        const std::string settingsPath = stripQuotes(env);
+        const std::string settingsDir = parseInputDirFromSettings(settingsPath);
+        if (!settingsDir.empty()) {
+            candidates.push_back({"POSTPROCESS_SETTINGS", settingsDir});
+        } else {
+            std::cerr << "Warning: POSTPROCESS_SETTINGS did not provide an input_dir: "
+                      << settingsPath << std::endl;
+        }
     }
 
     candidates.push_back({"default", "/data/leet/FFTutorial/sim_cali_ntuples"});

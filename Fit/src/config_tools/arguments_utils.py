@@ -289,6 +289,38 @@ def _parse_zll_100_mzj_split(config):
     return True, value
 
 
+def _parse_zll_gn2_tagger(config):
+    raw = _config_get(config, "region_splits", "zll_gn2_tagger", fallback="GN2v01")
+    value = str(raw).strip()
+    aliases = {
+        "gn2": "GN2v01",
+        "gn2v01": "GN2v01",
+        "gn2flip": "GN2Flip",
+    }
+    normalized = aliases.get(value.lower(), value)
+    if normalized not in {"GN2v01", "GN2Flip"}:
+        raise ValueError(
+            f"Unsupported region_splits.zll_gn2_tagger: {raw!r}. "
+            "Use GN2v01 or GN2Flip."
+        )
+    return normalized
+
+
+def _parse_two_bin_split(config, option):
+    raw = _config_get(config, "region_splits", option, fallback="off")
+    value = str(raw).strip().lower()
+    if value in {"off", "false", "none", ""}:
+        return False, "none"
+    if value == "true":
+        value = "two_bin"
+    if value != "two_bin":
+        raise ValueError(
+            f"Unsupported region_splits.{option}: {raw!r}. "
+            "Use off or two_bin."
+        )
+    return True, value
+
+
 def _parse_blep_mlb_flavours(config):
     if config.has_option("constraints", "blep_norm_mlb_splits"):
         raise ValueError(
@@ -836,14 +868,24 @@ def _args_from_canonical_config(args, config, settings_file):
     args.muon_gn2_split_basis = "none"
     args.muon_gn2_split_mode = "none"
     args.enable_muon_65wp_gn2_splits, args.muon_65wp_split_wps = _parse_muon_65wp_gn2_split(config)
+    args.zll_gn2_tagger = _parse_zll_gn2_tagger(config)
     args.enable_zll_65wp_gn2_splits, args.zll_65wp_gn2_split_mode = _parse_zll_65wp_gn2_split(config)
     args.enable_zll_100_mzj_splits, args.zll_100_mzj_split_mode = _parse_zll_100_mzj_split(config)
+    args.enable_electron_100_gn2_splits, args.electron_100_gn2_split_mode = _parse_two_bin_split(
+        config, "electron_100wp_gn2"
+    )
+    args.enable_zll_100_gn2_splits, args.zll_100_gn2_split_mode = _parse_two_bin_split(
+        config, "zll_100_gn2"
+    )
     args.region_splits = {
         "electron_mlb": args.electron_mlb_split_mode if args.enable_electron_mlb_splits else "off",
+        "electron_100wp_gn2": args.electron_100_gn2_split_mode if args.enable_electron_100_gn2_splits else "off",
         "electron_mult3": args.electron_mult3_split_mode if args.enable_electron_mult3_splits else "off",
         "muon_65wp_gn2": list(args.muon_65wp_split_wps) if args.enable_muon_65wp_gn2_splits else "off",
+        "zll_gn2_tagger": args.zll_gn2_tagger,
         "zll_65wp_gn2": args.zll_65wp_gn2_split_mode if args.enable_zll_65wp_gn2_splits else "off",
         "zll_100_mzj": args.zll_100_mzj_split_mode if args.enable_zll_100_mzj_splits else "off",
+        "zll_100_gn2": args.zll_100_gn2_split_mode if args.enable_zll_100_gn2_splits else "off",
     }
 
     # Optional: compare fitted SFs to an external reference CDI/text file
