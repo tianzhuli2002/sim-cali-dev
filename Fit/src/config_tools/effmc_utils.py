@@ -99,7 +99,7 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
                     flavour,
                     int(bin_lo),
                     int(bin_hi),
-                    getattr(args, "zll_gn2_tagger", "GN2v01"),
+                    getattr(args, "zll_tagger", "GN2v01"),
                 )
                 pass_hist = pass_hist_zll.Clone()
                 fail_hist = fail_hist_zll.Clone()

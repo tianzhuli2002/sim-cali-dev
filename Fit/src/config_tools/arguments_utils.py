@@ -289,9 +289,8 @@ def _parse_zll_100_mzj_split(config):
     return True, value
 
 
-def _parse_zll_gn2_tagger(config):
-    raw = _config_get(config, "region_splits", "zll_gn2_tagger", fallback="GN2v01")
-    value = str(raw).strip()
+def _normalise_zll_tagger(raw):
+    value = str(raw or "GN2v01").strip()
     aliases = {
         "gn2": "GN2v01",
         "gn2v01": "GN2v01",
@@ -300,10 +299,47 @@ def _parse_zll_gn2_tagger(config):
     normalized = aliases.get(value.lower(), value)
     if normalized not in {"GN2v01", "GN2Flip"}:
         raise ValueError(
-            f"Unsupported region_splits.zll_gn2_tagger: {raw!r}. "
-            "Use GN2v01 or GN2Flip."
+            f"Unsupported fit.zll_tagger: {raw!r}. Use GN2v01 or GN2Flip."
         )
     return normalized
+
+
+def _parse_zll_tagger(config):
+    """Parse the Zll tagger/WP family.
+
+    Preferred canonical setting:
+        [fit]
+        zll_tagger = GN2v01|GN2Flip
+
+    Backward-compatible legacy setting:
+        [region_splits]
+        zll_gn2_tagger = GN2v01|GN2Flip
+
+    The tagger is not conceptually a region-split option because it changes
+    the Zll PCBT working-point parent region family even when no split is used.
+    """
+    raw_fit = _config_get(config, "fit", "zll_tagger", fallback=None)
+    raw_legacy = _config_get(config, "region_splits", "zll_gn2_tagger", fallback=None)
+
+    if raw_fit is not None and raw_legacy is not None:
+        fit_tagger = _normalise_zll_tagger(raw_fit)
+        legacy_tagger = _normalise_zll_tagger(raw_legacy)
+        if fit_tagger != legacy_tagger:
+            raise ValueError(
+                "Conflicting Zll tagger settings: "
+                f"fit.zll_tagger={raw_fit!r} but "
+                f"region_splits.zll_gn2_tagger={raw_legacy!r}. "
+                "Use only fit.zll_tagger."
+            )
+        return fit_tagger
+
+    raw = raw_fit if raw_fit is not None else raw_legacy
+    return _normalise_zll_tagger(raw or "GN2v01")
+
+
+def _parse_zll_gn2_tagger(config):
+    """Deprecated compatibility wrapper. Use _parse_zll_tagger."""
+    return _parse_zll_tagger(config)
 
 
 def _parse_two_bin_split(config, option):
@@ -868,7 +904,8 @@ def _args_from_canonical_config(args, config, settings_file):
     args.muon_gn2_split_basis = "none"
     args.muon_gn2_split_mode = "none"
     args.enable_muon_65wp_gn2_splits, args.muon_65wp_split_wps = _parse_muon_65wp_gn2_split(config)
-    args.zll_gn2_tagger = _parse_zll_gn2_tagger(config)
+    args.zll_tagger = _parse_zll_tagger(config)
+    args.zll_gn2_tagger = args.zll_tagger  # temporary compatibility alias
     args.enable_zll_65wp_gn2_splits, args.zll_65wp_gn2_split_mode = _parse_zll_65wp_gn2_split(config)
     args.enable_zll_100_mzj_splits, args.zll_100_mzj_split_mode = _parse_zll_100_mzj_split(config)
     args.enable_electron_100_gn2_splits, args.electron_100_gn2_split_mode = _parse_two_bin_split(
@@ -882,7 +919,6 @@ def _args_from_canonical_config(args, config, settings_file):
         "electron_100wp_gn2": args.electron_100_gn2_split_mode if args.enable_electron_100_gn2_splits else "off",
         "electron_mult3": args.electron_mult3_split_mode if args.enable_electron_mult3_splits else "off",
         "muon_65wp_gn2": list(args.muon_65wp_split_wps) if args.enable_muon_65wp_gn2_splits else "off",
-        "zll_gn2_tagger": args.zll_gn2_tagger,
         "zll_65wp_gn2": args.zll_65wp_gn2_split_mode if args.enable_zll_65wp_gn2_splits else "off",
         "zll_100_mzj": args.zll_100_mzj_split_mode if args.enable_zll_100_mzj_splits else "off",
         "zll_100_gn2": args.zll_100_gn2_split_mode if args.enable_zll_100_gn2_splits else "off",

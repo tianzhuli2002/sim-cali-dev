@@ -261,7 +261,7 @@ def muon_65wp_gn2_split_specs(args):
 def zll_65wp_gn2_split_specs(args):
     return region_splits.zll_gn2_specs(
         getattr(args, "enable_zll_65wp_gn2_splits", False),
-        getattr(args, "zll_gn2_tagger", "GN2v01"),
+        getattr(args, "zll_tagger", "GN2v01"),
     )
 
 
@@ -274,7 +274,7 @@ def zll_100_mzj_split_specs(args):
 def zll_100_gn2_split_specs(args):
     return region_splits.zll_100_gn2_specs(
         getattr(args, "zll_100_gn2_split_mode", "none"),
-        getattr(args, "zll_gn2_tagger", "GN2v01"),
+        getattr(args, "zll_tagger", "GN2v01"),
     )
 
 
@@ -498,7 +498,7 @@ def fill_line_PCBT(line, args, wp="90", wp1="-99", wp2="-99"):
         line = line.replace("failWP", "failPCBTWP")
     if "Zll_basic_final_passPCBTWP" in line or "Zll_basic_final_failPCBTWP" in line:
         tagger = region_splits.normalize_zll_gn2_tagger(
-            getattr(args, "zll_gn2_tagger", "GN2v01")
+            getattr(args, "zll_tagger", "GN2v01")
         )
         line = line.replace("Zll_basic_final_passPCBTWP", f"Zll_basic_final_{tagger}_passPCBTWP")
         line = line.replace("Zll_basic_final_failPCBTWP", f"Zll_basic_final_{tagger}_failPCBTWP")

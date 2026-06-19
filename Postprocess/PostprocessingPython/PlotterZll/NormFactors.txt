@@ -2,5 +2,5 @@ NormFactor: SFZ_jets
   Nominal: 1.0
   Min: 0
   Max: 3
-  Samples: Sherpa_L_ENHANCED_SV_MASS,Sherpa_L_ENHANCED_JET1_PT,Sherpa_L_ENHANCED_LEP_LEAD_PT,Sherpa_L_ENHANCED_LEP_SUBLEAD_PT,Sherpa_L_ENHANCED_MET_MET,Sherpa_L_ENHANCED_MLL,Sherpa_L_ENHANCED_PT_Z
+  Samples: Z + light jet_L_ENHANCED_SV_MASS,Z + light jet_L_ENHANCED_JET1_PT,Z + light jet_L_ENHANCED_MZJet1,Z + light jet_L_ENHANCED_GN2,Z + light jet_L_ENHANCED_PT_Z
 

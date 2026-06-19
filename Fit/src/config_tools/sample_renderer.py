@@ -333,7 +333,7 @@ def zll_split_sample_blocks(args, helpers: SampleRenderHelpers):
                             state,
                             flavour,
                             pt,
-                            tagger=getattr(args, "zll_gn2_tagger", "GN2v01"),
+                            tagger=getattr(args, "zll_tagger", "GN2v01"),
                         ),
                         "FillColor": colour[flavour],
                         "LineColor": colour[flavour],
@@ -351,7 +351,7 @@ def zll_split_sample_blocks(args, helpers: SampleRenderHelpers):
                         state,
                         None,
                         pt,
-                        tagger=getattr(args, "zll_gn2_tagger", "GN2v01"),
+                        tagger=getattr(args, "zll_tagger", "GN2v01"),
                     ),
                     "Regions": region_name,
                 }

@@ -285,7 +285,7 @@ def parent_zll_region_replaced_by_split(wp: str, args) -> bool:
         bool(zll_mzj_specs(getattr(args, "zll_100_mzj_split_mode", "none")))
         or bool(zll_100_gn2_specs(
             getattr(args, "zll_100_gn2_split_mode", "none"),
-            getattr(args, "zll_gn2_tagger", "GN2v01"),
+            getattr(args, "zll_tagger", "GN2v01"),
         ))
     )
 

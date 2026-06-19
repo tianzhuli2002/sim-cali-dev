@@ -5,8 +5,8 @@ Job: PLOTS_Zll_26_3_nom_v_alt
   #LumiScale: 0.95
   POI: SFZ_jets
   ReadFrom: HIST
-  HistoPath: /data/leet/FFTutorial/output_histograms_calibration_26_3
-  DebugLevel: 1
+  HistoPath: /data/leet/FFTutorial/sim_cali_ntuples/all
+  DebugLevel: 3
   SystControlPlots: TRUE
   UseGammaPulls: TRUE
   Label: NONE
