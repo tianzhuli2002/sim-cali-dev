@@ -1245,6 +1245,22 @@ regions:
           min: 0
           max: 500
           number_of_bins: 100
+      - name: probe_HyPER_m_lb
+        title: Invariant mass lepton and b_{lep} probe;m_{lb} [GeV];Events
+        definition: jet_bLep_HyPER_m_lb_NOSYS
+        type: float
+        binning:
+          min: 0
+          max: 500
+          number_of_bins: 50
+      - name: probe_HyPER_GN2_b_discriminant
+        title: GN2v01 raw b-discriminant probe;GN2 b-discriminant;Events
+        definition: jet_bLep_HyPER_GN2_score_NOSYS
+        type: float
+        binning:
+          min: -9
+          max: 12
+          number_of_bins: 105
 
 #  //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 #  ////////////////////////////////////////////////////////////// Define the b-enhanced regions /////////////////////////////////////////////////////////
@@ -1353,7 +1369,10 @@ regions:
         z: "jet_bLep_HyPER_eta"
       - x: "jet_bLep_HyPER_SV_mass"
         y: "jet_bLep_HyPER_pt"
-        z: "mass_bl_HyPER"
+        z: "probe_HyPER_m_lb"
+      - x: "jet_bLep_HyPER_SV_mass"
+        y: "jet_bLep_HyPER_pt"
+        z: "probe_HyPER_GN2_b_discriminant"
       - x: "jet_bLep_HyPER_SV_mass"
         y: "jet_bLep_HyPER_pt"
         z: "hyper_TtbarLJets_mult3_Score"
@@ -1484,7 +1503,10 @@ regions:
         z: "jet_bLep_HyPER_eta"
       - x: "jet_bLep_HyPER_SV_mass"
         y: "jet_bLep_HyPER_pt"
-        z: "mass_bl_HyPER"
+        z: "probe_HyPER_m_lb"
+      - x: "jet_bLep_HyPER_SV_mass"
+        y: "jet_bLep_HyPER_pt"
+        z: "probe_HyPER_GN2_b_discriminant"
       - x: "jet_bLep_HyPER_SV_mass"
         y: "jet_bLep_HyPER_pt"
         z: "hyper_TtbarLJets_mult3_Score"
@@ -1522,6 +1544,22 @@ regions:
           min: 0
           max: 500
           number_of_bins: 100
+      - name: probe_HyPER_m_lb
+        title: Invariant mass lepton and b_{lep} probe;m_{lb} [GeV];Events
+        definition: jet_bLep_HyPER_m_lb_NOSYS
+        type: float
+        binning:
+          min: 0
+          max: 500
+          number_of_bins: 50
+      - name: probe_HyPER_GN2_b_discriminant
+        title: GN2v01 raw b-discriminant probe;GN2 b-discriminant;Events
+        definition: jet_bLep_HyPER_GN2_score_NOSYS
+        type: float
+        binning:
+          min: -9
+          max: 12
+          number_of_bins: 105
       - name: "hyper_TtbarLJets_mult3_Score"
         title : "HyPER TopLep*TopHad*WHad score;HyPER TopLep*TopHad*WHad score;Events"
         definition: "hyper_TtbarLJets_mult3_Score_NOSYS"

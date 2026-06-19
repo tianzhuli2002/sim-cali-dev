@@ -2,8 +2,8 @@ general:
   debug_level: INFO
   input_filelist_path: "/home/leet/FF/metadata_sim_cali_10_6/filelist.txt"
   input_sumweights_path: "/home/leet/FF/metadata_sim_cali_10_6/sum_of_weights.txt"
-  output_path_histograms: /data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_2_6
-  output_path_ntuples: /data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_2_6
+  output_path_histograms: /data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_16_6
+  output_path_ntuples: /data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_16_6
   default_sumweights: NOSYS
   default_event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot * weight_leptonSF_tight_NOSYS
   default_reco_tree_name: reco
@@ -612,6 +612,14 @@ regions:
           min: 0
           max: 7
           number_of_bins: 7
+      - name: probe_HyPER_GN2_b_discriminant
+        title: GN2v01 raw b-discriminant probe;GN2 b-discriminant;Events
+        definition: jet_bLep_HyPER_GN2_score_NOSYS
+        type: float
+        binning:
+          min: -9
+          max: 12
+          number_of_bins: 105
       - name: probe_HyPER_eta
         title: Probe jet pseudorapidity;#eta probe;Events
         definition: jet_bLep_HyPER_eta_NOSYS
@@ -631,6 +639,13 @@ regions:
         y: probe_HyPER_GN2
       - x: probe_HyPER_pt
         y: probe_HyPER_eta
+    histograms_3d: &Electron_basic_final_HyPER_B_split_histograms_3d
+      - x: jet_bLep_HyPER_SV_mass
+        y: jet_bLep_HyPER_pt
+        z: probe_HyPER_m_lb
+      - x: jet_bLep_HyPER_SV_mass
+        y: jet_bLep_HyPER_pt
+        z: probe_HyPER_GN2_b_discriminant
   - name: Electron_basic_final_HyPER_B_passPCBTWP65
     selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
@@ -706,6 +721,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS
     histograms_2d: *Electron_basic_final_HyPER_B_histograms_2d
+    histograms_3d: *Electron_basic_final_HyPER_B_split_histograms_3d
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP100
@@ -930,6 +946,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && Electron_pass_HyPER_lFlavour_NOSYS
     histograms_2d: *Electron_basic_final_HyPER_B_histograms_2d
+    histograms_3d: *Electron_basic_final_HyPER_B_split_histograms_3d
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP100_c
@@ -937,6 +954,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && Electron_pass_HyPER_cFlavour_NOSYS
     histograms_2d: *Electron_basic_final_HyPER_B_histograms_2d
+    histograms_3d: *Electron_basic_final_HyPER_B_split_histograms_3d
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_passPCBTWP100_b
@@ -944,6 +962,7 @@ regions:
       && Electron_pass_pt_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_pass_hyper_NOSYS
       && Electron_pass_probetag_PCBTWP100_HyPER_NOSYS && Electron_pass_HyPER_bFlavour_NOSYS
     histograms_2d: *Electron_basic_final_HyPER_B_histograms_2d
+    histograms_3d: *Electron_basic_final_HyPER_B_split_histograms_3d
     variables:
       - *fit_variables_B_HyPER
   - name: Electron_basic_final_HyPER_B_failPCBTWP100_l

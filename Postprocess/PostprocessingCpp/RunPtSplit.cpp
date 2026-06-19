@@ -68,36 +68,47 @@ int RunPtSplit(bool writeToNewFile, const char* resultsDir = "") {
                 writeToNewFile
             );
 
-            // Optional extra bLep splits from fork/master. Keep commented unless
-            // these extra eta/score/mass_bl split histograms are explicitly needed.
-            /*
-            process.splitByPtSmth(
+            process.splitByPtAndVariable(
                 rootFileName,
-                "jet_bLep_HyPER_SV_mass_vs_jet_bLep_HyPER_pt_vs_jet_bLep_HyPER_eta",
+                "jet_bLep_HyPER_SV_mass_vs_jet_bLep_HyPER_pt_vs_probe_HyPER_m_lb",
                 ptEdges,
-                {0., 0.8, 1.6, 2.5},
-                "eta",
+                {
+                    {0, 60, "0to60", false},
+                    {60, 100, "60to100", false},
+                    {100, 150, "100to150", false},
+                    {150, 0, "150toinf", true},
+                },
+                "mLB",
+                "jet_bLep_SV_mass",
                 writeToNewFile
             );
-
-            process.splitByPtSmth(
-                rootFileName,
-                "jet_bLep_HyPER_SV_mass_vs_jet_bLep_HyPER_pt_vs_hyper_TtbarLJets_mult3_Score",
-                ptEdges,
-                {0., 0.2, 0.4, 0.6, 0.8, 1.0},
-                "HyPERScore",
-                writeToNewFile
-            );
-
-            process.splitByPtSmth(
+            process.splitByPtAndVariable(
                 rootFileName,
                 "jet_bLep_HyPER_SV_mass_vs_jet_bLep_HyPER_pt_vs_mass_bl_HyPER",
                 ptEdges,
-                {0, 60, 100, 150, 200},
-                "mass_bl",
+                {
+                    {0, 60, "0to60", false},
+                    {60, 100, "60to100", false},
+                    {100, 150, "100to150", false},
+                    {150, 0, "150toinf", true},
+                },
+                "mLB",
+                "jet_bLep_SV_mass",
                 writeToNewFile
             );
-            */
+
+            process.splitByPtAndVariable(
+                rootFileName,
+                "jet_bLep_HyPER_SV_mass_vs_jet_bLep_HyPER_pt_vs_probe_HyPER_GN2_b_discriminant",
+                ptEdges,
+                {
+                    {-99, -3, "ltm3", false},
+                    {-3, -1.34, "m3tom1p34", false},
+                },
+                "GN2",
+                "jet_bLep_SV_mass",
+                writeToNewFile
+            );
         }
     }
 
