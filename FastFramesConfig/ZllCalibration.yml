@@ -2,8 +2,8 @@ general:
   debug_level: INFO
   input_filelist_path: "/home/leet/FF/metadata_calibration_11_3/filelist_run3.txt" #"/data/leet/FFTutorial/metadata_cali_28_1/filelist_run3.txt"  #"../metadata_calibration_mc23ad/filelist_valid_mc23ad.txt" "/data/leet/FFTutorial/metadata_cali_28_1/filelist_run3.txt" #"../metadata_calibration_mc23ad/filelist_valid_mc23ad.txt" #"/data/leet/FFTutorial/Zll_run2_samples/filelist_valid.txt" #
   input_sumweights_path: "/home/leet/FF/metadata_calibration_11_3/sum_of_weights.txt" #"/data/leet/FFTutorial/metadata_calibration_mc23ad/filelist_mc23ad.txt" #"/data/leet/FFTutorial/metadata_cali_28_1/sumofweights_run3.txt" #"../metadata_calibration_mc23ad/sum_of_weights_mc23ad.txt" #"/data/leet/FFTutorial/Zll_run2_samples/sum_of_weights.txt" #"../metadata_calibration_mc23ad/sum_of_weights_mc23ad.txt"
-  output_path_histograms: "/data/leet/FFTutorial/output_histograms_calibration_Z_jets_9_6" #"../output_histograms_calibration_20_1_1jet"
-  output_path_ntuples: "/data/leet/FFTutorial/output_ntuples_calibration"
+  output_path_histograms: "/data/leet/FFTutorial/output_histograms_calibration_Z_jets_25_6" #"../output_histograms_calibration_20_1_1jet"
+  output_path_ntuples: "/data/leet/FFTutorial/output_ntuples_calibration_Z_jets_25_6"
   default_sumweights: "NOSYS"
   default_event_weights: "weight_mc_NOSYS * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS
     * weight_leptonSF_tight_NOSYS * globalTriggerEffSF_NOSYS"
@@ -1840,22 +1840,9 @@ samples:
      - pileupSF
      - beamspotSF
     exclude_regions: &mcOnlyRegions
-      # Flavour-split inclusive Zll regions
-      - Zll_basic_final_[lcb]+
-
-      # Flavour-split ordinary PCBT pass/fail regions
-      - Zll_basic_final_passPCBTWP\d+_[lcb]+
-      - Zll_basic_final_failPCBTWP\d+_[lcb]+
-
-      # Flavour-split GN2-split PCBT65 pass regions
-      - Zll_basic_final_passPCBTWP65_GN2lt6_[lcb]+
-      - Zll_basic_final_passPCBTWP65_GN2ge6_[lcb]+
-
-      # Flavour-split mZjet-split PCBT100 pass regions
-      - Zll_basic_final_passPCBTWP100_MZJ_0_150_[lcb]+
-      - Zll_basic_final_passPCBTWP100_MZJ_150_250_[lcb]+
-      - Zll_basic_final_passPCBTWP100_MZJ_250_400_[lcb]+
-      - Zll_basic_final_passPCBTWP100_MZJ_400_inf_[lcb]+
+      - '^Zll_basic_final_[bcl]$'
+      - '^Zll_basic_final_GN2v01_.*_[bcl]$'
+      - '^Zll_basic_final_GN2Flip_.*_[bcl]$'
   - name: "data_2023"
     dsids: [0]
     campaigns: ["2023"]

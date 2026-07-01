@@ -2,6 +2,8 @@
 
 import os
 import shlex
+import glob
+import subprocess
 
 
 # Define the colours for the output
@@ -56,7 +58,19 @@ def ERROR(text):
 # outside /data.
 # =============================================================================
 
-OUTPUT_DIR = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_2_6"
+DEFAULT_OUTPUT_DIR = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_2_6"
+_ENV_PATH_CONFIGURED = any(
+    os.environ.get(name)
+    for name in ("POSTPROCESS_SOURCE_DIR", "POSTPROCESS_TARGET_DIR", "POSTPROCESS_RESULTS_DIR")
+)
+
+SOURCE_DIR = os.environ.get("POSTPROCESS_SOURCE_DIR") or os.environ.get("POSTPROCESS_RESULTS_DIR") or DEFAULT_OUTPUT_DIR
+TARGET_DIR = os.environ.get("POSTPROCESS_TARGET_DIR") or os.environ.get("POSTPROCESS_RESULTS_DIR") or DEFAULT_OUTPUT_DIR
+OUTPUT_DIR = SOURCE_DIR
+_TARGET_BASE_DIR = TARGET_DIR.strip().strip('"').strip("'")
+if _TARGET_BASE_DIR.endswith("/all"):
+    _TARGET_BASE_DIR = _TARGET_BASE_DIR[:-4]
+MERGED_OUTPUT_DIR = os.path.join(_TARGET_BASE_DIR, "all") if _ENV_PATH_CONFIGURED else TARGET_DIR
 HOME_DIR = "/home/leet"
 JOBS_DIR = os.path.join(HOME_DIR, "hadd_jobs")
 LOGS_DIR = os.path.join(JOBS_DIR, "logs")
@@ -64,8 +78,9 @@ SETUP_SRC = "/home/leet/FF/myanalysis-fastframes/Fit/hadd_setup.sh"
 HADD_J = 8
 
 # Runtime switches, normally set through main(...).
-DRY_RUN = False
-SKIP_MISSING = False
+DRY_RUN = os.environ.get("POSTPROCESS_MERGE_DRY_RUN", "").lower() in {"1", "true", "yes"}
+SKIP_MISSING = os.environ.get("POSTPROCESS_SKIP_MISSING", "").lower() in {"1", "true", "yes"}
+MERGE_MODE = os.environ.get("POSTPROCESS_MERGE_MODE", "condor").lower()
 
 
 # =============================================================================
@@ -238,6 +253,10 @@ def normalise_output_dir(path: str) -> str:
     return path
 
 
+def normalise_source_dir(path: str) -> str:
+    return path.strip().strip('"').strip("'")
+
+
 def createSampleCombosForRun(samplesDict, runName, runYears):
     combos = {}
 
@@ -295,7 +314,7 @@ def write_job_script(path: str, out_name: str, inputs: list[str]):
         f.write("#!/bin/bash\n")
         f.write(f"source {shlex.quote(SETUP_SRC)}\n")
 
-        out_path = os.path.join(OUTPUT_DIR, out_name)
+        out_path = os.path.join(MERGED_OUTPUT_DIR, out_name)
         inputs_q = " ".join(
             shlex.quote(os.path.join(OUTPUT_DIR, x)) for x in inputs
         )
@@ -321,18 +340,34 @@ def write_submit_file(path: str, job_script: str, tag: str):
 
 
 def maybe_filter_missing_inputs(combo_name: str, combo_list: list[str]) -> list[str]:
-    if not SKIP_MISSING:
-        return combo_list
-
-    existing = []
+    expanded = []
     missing = []
 
     for item in combo_list:
         path = os.path.join(OUTPUT_DIR, item)
         if os.path.exists(path):
-            existing.append(item)
+            expanded.append(item)
+            continue
+
+        stem, ext = os.path.splitext(item)
+        split_matches = sorted(
+            os.path.basename(match)
+            for match in glob.glob(os.path.join(OUTPUT_DIR, f"{stem}_Njobs_*_jobIndex_*{ext}"))
+        )
+        if split_matches:
+            expanded.extend(split_matches)
         else:
             missing.append(item)
+
+    if not SKIP_MISSING:
+        return expanded + missing
+
+    existing = []
+
+    for item in expanded:
+        path = os.path.join(OUTPUT_DIR, item)
+        if os.path.exists(path):
+            existing.append(item)
 
     if missing:
         print(
@@ -371,22 +406,49 @@ def queue_combo(combo_name: str, combo_list: list[str]) -> bool:
         print(WARNING("  dry-run: not submitting"))
         return True
 
-    os.system(command)
+    if MERGE_MODE == "local":
+        out_path = os.path.join(MERGED_OUTPUT_DIR, combo_name)
+        local_command = ["hadd", "-f", "-j", str(HADD_J), out_path] + [
+            os.path.join(OUTPUT_DIR, item) for item in inputs
+        ]
+        print(INFO("  local merge: " + shlex.join(local_command[:6]) + (" ..." if len(local_command) > 6 else "")))
+        subprocess.run(local_command, check=True)
+    else:
+        os.system(command)
     return True
 
 
 def main(
     output_dir: str = "",
+    source_dir: str = "",
+    target_dir: str = "",
     jobs_dir: str = "",
     setup_src: str = "",
     hadd_j: int | None = None,
     skip_missing: bool | None = None,
     dry_run: bool | None = None,
+    merge_mode: str = "",
 ):
-    global OUTPUT_DIR, JOBS_DIR, LOGS_DIR, SETUP_SRC, HADD_J, SKIP_MISSING, DRY_RUN
+    global OUTPUT_DIR, SOURCE_DIR, TARGET_DIR, MERGED_OUTPUT_DIR, JOBS_DIR, LOGS_DIR
+    global MERGE_MODE
+    global SETUP_SRC, HADD_J, SKIP_MISSING, DRY_RUN
 
     if output_dir:
-        OUTPUT_DIR = normalise_output_dir(output_dir)
+        SOURCE_DIR = normalise_source_dir(output_dir)
+        TARGET_DIR = normalise_output_dir(output_dir)
+
+    if source_dir:
+        SOURCE_DIR = normalise_source_dir(source_dir)
+
+    if target_dir:
+        TARGET_DIR = normalise_output_dir(target_dir)
+
+    if _ENV_PATH_CONFIGURED or output_dir or source_dir or target_dir:
+        OUTPUT_DIR = SOURCE_DIR
+        MERGED_OUTPUT_DIR = os.path.join(normalise_output_dir(TARGET_DIR), "all")
+    else:
+        OUTPUT_DIR = SOURCE_DIR
+        MERGED_OUTPUT_DIR = TARGET_DIR
 
     if jobs_dir:
         JOBS_DIR = jobs_dir
@@ -403,17 +465,23 @@ def main(
 
     if dry_run is not None:
         DRY_RUN = dry_run
+    if merge_mode:
+        MERGE_MODE = merge_mode.lower()
 
-    print(TITLE(f"Using OUTPUT_DIR   = {OUTPUT_DIR}"))
+    print(TITLE(f"Using SOURCE_DIR   = {SOURCE_DIR}"))
+    print(TITLE(f"Using TARGET_DIR   = {TARGET_DIR}"))
+    print(TITLE(f"Using MERGED_OUTPUT_DIR = {MERGED_OUTPUT_DIR}"))
     print(TITLE(f"Using JOBS_DIR     = {JOBS_DIR}"))
     print(TITLE(f"Using LOGS_DIR     = {LOGS_DIR}"))
     print(TITLE(f"Using SETUP_SRC    = {SETUP_SRC}"))
     print(TITLE(f"Using HADD_J       = {HADD_J}"))
     print(TITLE(f"Using SKIP_MISSING = {SKIP_MISSING}"))
     print(TITLE(f"Using DRY_RUN      = {DRY_RUN}"))
+    print(TITLE(f"Using MERGE_MODE   = {MERGE_MODE}"))
 
     os.makedirs(JOBS_DIR, exist_ok=True)
     os.makedirs(LOGS_DIR, exist_ok=True)
+    os.makedirs(MERGED_OUTPUT_DIR, exist_ok=True)
 
     # First build the inclusive combos.
     combos = createSampleCombos(SamplesDict)

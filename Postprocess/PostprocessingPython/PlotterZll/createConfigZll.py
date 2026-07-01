@@ -36,8 +36,9 @@ def buildRegions(variables : list[Variable]) -> list[dict]:
     for variable in variables:
         region['Region'] = variable.m_name
         region['Type'] = variable.m_type
-        region['Label'] = variable.m_plotLabel
-        region['VariableTitle'] = '"'+ variable.m_xLabel + '"'
+        region['Label'] = '"' + variable.m_plotLabel + '"'
+        region['ShortLabel'] = '"' + variable.m_plotLabel + '"'
+        region['VariableTitle'] = '"' + variable.m_xLabel + '"'
         if variable.m_cutValues != []:
             region['BinDividers'] = ','.join([str(i) for i in variable.m_cutValues])
         if variable.m_rebin != 1:
@@ -47,7 +48,6 @@ def buildRegions(variables : list[Variable]) -> list[dict]:
             region['BinWidth'] = variable.m_perBinNorm
         if variable.m_logPlot:
             region['LogScale'] = 'True'
-        # Add region to list of regions and empty region
         listOfRegions.append(region)
         region = {}
     return listOfRegions

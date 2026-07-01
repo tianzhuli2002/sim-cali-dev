@@ -3,6 +3,7 @@ import yaml
 
 ENABLE_MUON_EFF_REGIONS = True
 ENABLE_MUON_65WP_GN2_SPLITS = True
+ENABLE_MUON_65WP_GN2_ND_HISTOGRAMS = True
 MUON_65WP_SPLIT_WPS = ("100", "90", "85", "77", "70")
 MUON_65WP_GN2_THRESHOLD = 6
 
@@ -14,11 +15,12 @@ class MyDumper(yaml.Dumper):
 
 # Define a region object
 class Region:
-    def __init__(self,name,selectionString, histograms2D_anchor='' ,histograms3D_anchor='' ,variables_list=[]):
+    def __init__(self,name,selectionString, histograms2D_anchor='' ,histograms3D_anchor='' ,histogramsND_anchor='' ,variables_list=[]):
         self.name = name
         self.selectionString = selectionString
         self.histograms2D_anchor = histograms2D_anchor
         self.histograms3D_anchor = histograms3D_anchor
+        self.histogramsND_anchor = histogramsND_anchor
         self.variables_list = variables_list
 
     def toDict(self):
@@ -27,12 +29,15 @@ class Region:
             'selection': self.selectionString,
             'histograms_2d': self.histograms2D_anchor,
             'histograms_3d': self.histograms3D_anchor,
+            'histograms_nd': self.histogramsND_anchor,
             'variables': self.variables_list
         }
         if self.histograms2D_anchor == '':
             outputDic.pop('histograms_2d')
         if self.histograms3D_anchor == '':
             outputDic.pop('histograms_3d')
+        if self.histogramsND_anchor == '':
+            outputDic.pop('histograms_nd')
         return outputDic
     
 # This dictionary contains the mapping between the name of the region and the variable used to indicate the number of b-tags.
@@ -231,6 +236,48 @@ def split65WPRegionsByRawGN2(regions: ListOfRegions,
 
     return resultRegions
 
+def ndHistogramsFor65WPParentRegion(name: str,
+                                    splitWPs: tuple[str, ...]):
+    """Return the 4D parent histogram needed for a postprocessed 65WP GN2 split.
+
+    The split variable is the raw GN2 score of the W jet that sits on the
+    PCBT65 side. Current explicit GN2 child regions remain the default fit
+    path; this only makes the parent THnSparseD available for validation.
+    """
+    if "HyPER" not in name or "PCBTWP65_PCBTWP65" in name:
+        return ""
+
+    splitVariable = ""
+    for wp in splitWPs:
+        if f"PCBTWP65_PCBTWP{wp}" in name:
+            splitVariable = "probe_W1_HyPER_GN2"
+            break
+        if f"PCBTWP{wp}_PCBTWP65" in name:
+            splitVariable = "probe_W2_HyPER_GN2"
+            break
+
+    if not splitVariable:
+        return ""
+
+    return [
+        {
+            "variables": [
+                "average_SV_mass_Wjets_HyPER",
+                "jet_W1_HyPER_pt",
+                "jet_W2_HyPER_pt",
+                splitVariable,
+            ],
+        }
+    ]
+
+def add65WPNDHistograms(regions: ListOfRegions,
+                        splitWPs: tuple[str, ...]):
+    for region in regions:
+        ndHistograms = ndHistogramsFor65WPParentRegion(region.name, splitWPs)
+        if ndHistograms:
+            region.histogramsND_anchor = ndHistograms
+    return regions
+
 # This dictionary contains the mapping between the name of the region and the variable used to select if the probe W jet passed or failed the b-tagging WP.
 tagDecisionDictionary={}
 for reco in recoAlgos:
@@ -314,6 +361,10 @@ if __name__ == '__main__':
     outputRegionsByPCBTCombinations = splitByPCBTCombinations(baseRegionList,combinationsPCBTDictionary)
     # Split the regions by the flavour of the jets.
     outputRegionsPCBT = splitByFlavourOfJetsPCBT(outputRegionsByPCBTCombinations,flavourOfLightJetsDictionary)
+
+    if ENABLE_MUON_65WP_GN2_ND_HISTOGRAMS:
+        add65WPNDHistograms(outputRegionsByPCBTCombinations, MUON_65WP_SPLIT_WPS)
+        add65WPNDHistograms(outputRegionsPCBT, MUON_65WP_SPLIT_WPS)
 
     output65WPGN2Regions = []
     if ENABLE_MUON_65WP_GN2_SPLITS:

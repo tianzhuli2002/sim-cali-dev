@@ -4,7 +4,7 @@ Hadd script for Zll calibration samples.
 Merges ALL DSIDs per physics sample into Zll_*_run2.root files.
 """
 
-import os, shlex, fnmatch
+import os, shlex, fnmatch, subprocess
 
 # ============================================================================
 # Colors for output
@@ -25,8 +25,18 @@ def ERROR(text): return bcolors.FAIL+text+bcolors.ENDC
 # ============================================================================
 # Paths/config
 # ============================================================================
-SOURCE_DIR = "/data/leet/FFTutorial/output_histograms_calibration_Z_jets_9_6"
-TARGET_DIR = SOURCE_DIR
+DEFAULT_SOURCE_DIR = "/data/leet/FFTutorial/output_histograms_calibration_Z_jets_9_6"
+_ENV_PATH_CONFIGURED = any(
+    os.environ.get(name)
+    for name in ("POSTPROCESS_SOURCE_DIR", "POSTPROCESS_TARGET_DIR", "POSTPROCESS_RESULTS_DIR")
+)
+
+SOURCE_DIR = os.environ.get("POSTPROCESS_SOURCE_DIR") or os.environ.get("POSTPROCESS_RESULTS_DIR") or DEFAULT_SOURCE_DIR
+TARGET_DIR = os.environ.get("POSTPROCESS_TARGET_DIR") or os.environ.get("POSTPROCESS_RESULTS_DIR") or DEFAULT_SOURCE_DIR
+_TARGET_BASE_DIR = TARGET_DIR.strip().strip('"').strip("'")
+if _TARGET_BASE_DIR.endswith("/all"):
+    _TARGET_BASE_DIR = _TARGET_BASE_DIR[:-4]
+MERGED_OUTPUT_DIR = os.path.join(_TARGET_BASE_DIR, "all") if _ENV_PATH_CONFIGURED else TARGET_DIR
 HOME_DIR   = "/home/leet"
 
 JOBS_DIR = os.path.join(HOME_DIR, "hadd_jobs")
@@ -34,6 +44,8 @@ LOGS_DIR = os.path.join(JOBS_DIR, "logs")
 
 SETUP_SRC = "/home/leet/FF/myanalysis-fastframes/Fit/hadd_setup.sh"
 HADD_J = 8
+DRY_RUN = os.environ.get("POSTPROCESS_MERGE_DRY_RUN", "").lower() in {"1", "true", "yes"}
+MERGE_MODE = os.environ.get("POSTPROCESS_MERGE_MODE", "condor").lower()
 
 # ============================================================================
 # DSID → internal sample name mapping
@@ -55,6 +67,15 @@ DSID_TO_INTERNAL = {
 # ============================================================================
 DSIDS = list(map(int, DSID_TO_INTERNAL.keys()))
 PERIODS = ["PeriodE", "PeriodD", "PeriodA"]
+
+def normalise_results_dir(path):
+    path = path.strip().strip('"').strip("'")
+    if path.endswith("/all"):
+        path = path[:-4]
+    return path
+
+def normalise_source_dir(path):
+    return path.strip().strip('"').strip("'")
 
 def _internal_to_zll_name(name):
     return f"Zll_{name}"
@@ -118,7 +139,7 @@ def write_job_script(path, out_name, inputs):
     with open(path, "w") as f:
         f.write("#!/bin/bash\n")
         f.write(f"source {SETUP_SRC}\n")
-        out_path = os.path.join(TARGET_DIR, out_name)
+        out_path = os.path.join(MERGED_OUTPUT_DIR, out_name)
         inputs_q = " ".join(shlex.quote(os.path.join(SOURCE_DIR, x)) for x in inputs)
         f.write(f"hadd -f -j {HADD_J} {shlex.quote(out_path)} {inputs_q}\n")
     os.chmod(path, 0o755)
@@ -144,7 +165,22 @@ def submit_job(name, inputs):
     write_submit(sub, job, tag)
 
     print(INFO(f"Submitting {name} ({len(inputs)} files)"))
-    os.system(f"condor_submit {sub}")
+    command = f"condor_submit {sub}"
+    print(f"  script:  {job}")
+    print(f"  submit:  {sub}")
+    print(f"  command: {command}")
+    if DRY_RUN:
+        print(WARNING("  dry-run: not submitting"))
+        return True
+    if MERGE_MODE == "local":
+        out_path = os.path.join(MERGED_OUTPUT_DIR, name)
+        local_command = ["hadd", "-f", "-j", str(HADD_J), out_path] + [
+            os.path.join(SOURCE_DIR, item) for item in inputs
+        ]
+        print(INFO("  local merge: " + shlex.join(local_command[:6]) + (" ..." if len(local_command) > 6 else "")))
+        subprocess.run(local_command, check=True)
+    else:
+        os.system(command)
     return True
 
 # ============================================================================
@@ -153,11 +189,42 @@ def submit_job(name, inputs):
 # ============================================================================
 # MAIN
 # ============================================================================
-def main():
+def main(source_dir="", target_dir="", jobs_dir="", setup_src="", hadd_j=None, dry_run=None, merge_mode=""):
+    global SOURCE_DIR, TARGET_DIR, MERGED_OUTPUT_DIR, JOBS_DIR, LOGS_DIR
+    global SETUP_SRC, HADD_J, DRY_RUN, MERGE_MODE
+
+    if source_dir:
+        SOURCE_DIR = normalise_source_dir(source_dir)
+    if target_dir:
+        TARGET_DIR = normalise_results_dir(target_dir)
+    if _ENV_PATH_CONFIGURED or source_dir or target_dir:
+        MERGED_OUTPUT_DIR = os.path.join(normalise_results_dir(TARGET_DIR), "all")
+    else:
+        MERGED_OUTPUT_DIR = TARGET_DIR
+    if jobs_dir:
+        JOBS_DIR = jobs_dir
+        LOGS_DIR = os.path.join(JOBS_DIR, "logs")
+    if setup_src:
+        SETUP_SRC = setup_src
+    if hadd_j is not None:
+        HADD_J = hadd_j
+    if dry_run is not None:
+        DRY_RUN = dry_run
+    if merge_mode:
+        MERGE_MODE = merge_mode.lower()
+
     os.makedirs(JOBS_DIR, exist_ok=True)
     os.makedirs(LOGS_DIR, exist_ok=True)
+    os.makedirs(MERGED_OUTPUT_DIR, exist_ok=True)
 
     print(TITLE("Zll hadd job builder"))
+    print(TITLE(f"Using SOURCE_DIR        = {SOURCE_DIR}"))
+    print(TITLE(f"Using TARGET_DIR        = {TARGET_DIR}"))
+    print(TITLE(f"Using MERGED_OUTPUT_DIR = {MERGED_OUTPUT_DIR}"))
+    print(TITLE(f"Using JOBS_DIR          = {JOBS_DIR}"))
+    print(TITLE(f"Using SETUP_SRC         = {SETUP_SRC}"))
+    print(TITLE(f"Using DRY_RUN           = {DRY_RUN}"))
+    print(TITLE(f"Using MERGE_MODE        = {MERGE_MODE}"))
 
     # -------------------------------------------------------------------------
     # MC MERGING

@@ -1,7 +1,7 @@
 import ROOT
 import os
 
-input_file = "/data/leet/FFTutorial/sim_cali_ntuples/all/Zll_Z_jets_run2.root"
+input_file = "/data/leet/FFTutorial/sim_cali_ntuples_29_5/all/Zll_Z_jets_run2.root"
 
 folders = {
     "l": "Zll_basic_final_l",

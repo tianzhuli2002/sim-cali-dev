@@ -2,26 +2,25 @@ general:
   debug_level: INFO
   input_filelist_path: "/home/leet/FF/metadata_sim_cali_10_6/filelist.txt"
   input_sumweights_path: "/home/leet/FF/metadata_sim_cali_10_6/sum_of_weights.txt"
-  output_path_histograms: /data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_16_6
-  output_path_ntuples: /data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_16_6
+  output_path_histograms: /data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_25_6
+  output_path_ntuples: /data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_25_6
   default_sumweights: NOSYS
   default_event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot * weight_leptonSF_tight_NOSYS
   default_reco_tree_name: reco
   xsection_files:
-    - campaigns:
-        - mc20a
-        - mc20d
-        - mc20e
-      files:
-        - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc23.txt
-        - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc16.txt
-    - campaigns:
-        - mc23a
-        - mc23d
-        - mc23e
-      files:
-        - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc23.txt
-        - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc16.txt
+  - campaigns:
+      - mc20a
+      - mc20d
+      - mc20e
+    files:
+      - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc16.txt
+
+  - campaigns:
+      - mc23a
+      - mc23d
+      - mc23e
+    files:
+      - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc23.txt
   luminosity:
     mc23a: 29049.3
     mc23d: 27766.7
@@ -2563,6 +2562,12 @@ regions:
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP65_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP70_HyPER_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP77
@@ -2571,6 +2576,12 @@ regions:
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP65_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP77_HyPER_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP85
@@ -2579,6 +2590,12 @@ regions:
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP65_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP85_HyPER_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP90
@@ -2587,6 +2604,12 @@ regions:
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP65_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP90_HyPER_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100
@@ -2595,6 +2618,12 @@ regions:
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP65_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP100_HyPER_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP70_PCBTWP65
@@ -2603,6 +2632,12 @@ regions:
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP70_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP65_HyPER_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP70_PCBTWP70
@@ -2651,6 +2686,12 @@ regions:
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP77_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP65_HyPER_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP77_PCBTWP70
@@ -2699,6 +2740,12 @@ regions:
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP85_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP65_HyPER_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP85_PCBTWP70
@@ -2747,6 +2794,12 @@ regions:
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP90_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP65_HyPER_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP90_PCBTWP70
@@ -2795,6 +2848,12 @@ regions:
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP100_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP65_HyPER_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP70
@@ -2925,6 +2984,12 @@ regions:
       && Muon_pass_HyPER_llFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP70_lc
@@ -2934,6 +2999,12 @@ regions:
       && Muon_pass_HyPER_lcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP70_cl
@@ -2943,6 +3014,12 @@ regions:
       && Muon_pass_HyPER_clFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP70_lb
@@ -2952,6 +3029,12 @@ regions:
       && Muon_pass_HyPER_lbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP70_bl
@@ -2961,6 +3044,12 @@ regions:
       && Muon_pass_HyPER_blFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP70_cb
@@ -2970,6 +3059,12 @@ regions:
       && Muon_pass_HyPER_cbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP70_bc
@@ -2979,6 +3074,12 @@ regions:
       && Muon_pass_HyPER_bcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP70_cc
@@ -2988,6 +3089,12 @@ regions:
       && Muon_pass_HyPER_ccFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP70_bb
@@ -2997,6 +3104,12 @@ regions:
       && Muon_pass_HyPER_bbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP77_ll
@@ -3006,6 +3119,12 @@ regions:
       && Muon_pass_HyPER_llFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP77_lc
@@ -3015,6 +3134,12 @@ regions:
       && Muon_pass_HyPER_lcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP77_cl
@@ -3024,6 +3149,12 @@ regions:
       && Muon_pass_HyPER_clFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP77_lb
@@ -3033,6 +3164,12 @@ regions:
       && Muon_pass_HyPER_lbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP77_bl
@@ -3042,6 +3179,12 @@ regions:
       && Muon_pass_HyPER_blFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP77_cb
@@ -3051,6 +3194,12 @@ regions:
       && Muon_pass_HyPER_cbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP77_bc
@@ -3060,6 +3209,12 @@ regions:
       && Muon_pass_HyPER_bcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP77_cc
@@ -3069,6 +3224,12 @@ regions:
       && Muon_pass_HyPER_ccFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP77_bb
@@ -3078,6 +3239,12 @@ regions:
       && Muon_pass_HyPER_bbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP85_ll
@@ -3087,6 +3254,12 @@ regions:
       && Muon_pass_HyPER_llFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP85_lc
@@ -3096,6 +3269,12 @@ regions:
       && Muon_pass_HyPER_lcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP85_cl
@@ -3105,6 +3284,12 @@ regions:
       && Muon_pass_HyPER_clFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP85_lb
@@ -3114,6 +3299,12 @@ regions:
       && Muon_pass_HyPER_lbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP85_bl
@@ -3123,6 +3314,12 @@ regions:
       && Muon_pass_HyPER_blFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP85_cb
@@ -3132,6 +3329,12 @@ regions:
       && Muon_pass_HyPER_cbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP85_bc
@@ -3141,6 +3344,12 @@ regions:
       && Muon_pass_HyPER_bcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP85_cc
@@ -3150,6 +3359,12 @@ regions:
       && Muon_pass_HyPER_ccFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP85_bb
@@ -3159,6 +3374,12 @@ regions:
       && Muon_pass_HyPER_bbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP90_ll
@@ -3168,6 +3389,12 @@ regions:
       && Muon_pass_HyPER_llFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP90_lc
@@ -3177,6 +3404,12 @@ regions:
       && Muon_pass_HyPER_lcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP90_cl
@@ -3186,6 +3419,12 @@ regions:
       && Muon_pass_HyPER_clFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP90_lb
@@ -3195,6 +3434,12 @@ regions:
       && Muon_pass_HyPER_lbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP90_bl
@@ -3204,6 +3449,12 @@ regions:
       && Muon_pass_HyPER_blFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP90_cb
@@ -3213,6 +3464,12 @@ regions:
       && Muon_pass_HyPER_cbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP90_bc
@@ -3222,6 +3479,12 @@ regions:
       && Muon_pass_HyPER_bcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP90_cc
@@ -3231,6 +3494,12 @@ regions:
       && Muon_pass_HyPER_ccFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP90_bb
@@ -3240,6 +3509,12 @@ regions:
       && Muon_pass_HyPER_bbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100_ll
@@ -3249,6 +3524,12 @@ regions:
       && Muon_pass_HyPER_llFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100_lc
@@ -3258,6 +3539,12 @@ regions:
       && Muon_pass_HyPER_lcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100_cl
@@ -3267,6 +3554,12 @@ regions:
       && Muon_pass_HyPER_clFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100_lb
@@ -3276,6 +3569,12 @@ regions:
       && Muon_pass_HyPER_lbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100_bl
@@ -3285,6 +3584,12 @@ regions:
       && Muon_pass_HyPER_blFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100_cb
@@ -3294,6 +3599,12 @@ regions:
       && Muon_pass_HyPER_cbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100_bc
@@ -3303,6 +3614,12 @@ regions:
       && Muon_pass_HyPER_bcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100_cc
@@ -3312,6 +3629,12 @@ regions:
       && Muon_pass_HyPER_ccFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100_bb
@@ -3321,6 +3644,12 @@ regions:
       && Muon_pass_HyPER_bbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W1_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP70_PCBTWP65_ll
@@ -3330,6 +3659,12 @@ regions:
       && Muon_pass_HyPER_llFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP70_PCBTWP65_lc
@@ -3339,6 +3674,12 @@ regions:
       && Muon_pass_HyPER_lcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP70_PCBTWP65_cl
@@ -3348,6 +3689,12 @@ regions:
       && Muon_pass_HyPER_clFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP70_PCBTWP65_lb
@@ -3357,6 +3704,12 @@ regions:
       && Muon_pass_HyPER_lbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP70_PCBTWP65_bl
@@ -3366,6 +3719,12 @@ regions:
       && Muon_pass_HyPER_blFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP70_PCBTWP65_cb
@@ -3375,6 +3734,12 @@ regions:
       && Muon_pass_HyPER_cbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP70_PCBTWP65_bc
@@ -3384,6 +3749,12 @@ regions:
       && Muon_pass_HyPER_bcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP70_PCBTWP65_cc
@@ -3393,6 +3764,12 @@ regions:
       && Muon_pass_HyPER_ccFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP70_PCBTWP65_bb
@@ -3402,6 +3779,12 @@ regions:
       && Muon_pass_HyPER_bbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP70_PCBTWP70_ll
@@ -3816,6 +4199,12 @@ regions:
       && Muon_pass_HyPER_llFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP77_PCBTWP65_lc
@@ -3825,6 +4214,12 @@ regions:
       && Muon_pass_HyPER_lcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP77_PCBTWP65_cl
@@ -3834,6 +4229,12 @@ regions:
       && Muon_pass_HyPER_clFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP77_PCBTWP65_lb
@@ -3843,6 +4244,12 @@ regions:
       && Muon_pass_HyPER_lbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP77_PCBTWP65_bl
@@ -3852,6 +4259,12 @@ regions:
       && Muon_pass_HyPER_blFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP77_PCBTWP65_cb
@@ -3861,6 +4274,12 @@ regions:
       && Muon_pass_HyPER_cbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP77_PCBTWP65_bc
@@ -3870,6 +4289,12 @@ regions:
       && Muon_pass_HyPER_bcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP77_PCBTWP65_cc
@@ -3879,6 +4304,12 @@ regions:
       && Muon_pass_HyPER_ccFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP77_PCBTWP65_bb
@@ -3888,6 +4319,12 @@ regions:
       && Muon_pass_HyPER_bbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP77_PCBTWP70_ll
@@ -4302,6 +4739,12 @@ regions:
       && Muon_pass_HyPER_llFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP85_PCBTWP65_lc
@@ -4311,6 +4754,12 @@ regions:
       && Muon_pass_HyPER_lcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP85_PCBTWP65_cl
@@ -4320,6 +4769,12 @@ regions:
       && Muon_pass_HyPER_clFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP85_PCBTWP65_lb
@@ -4329,6 +4784,12 @@ regions:
       && Muon_pass_HyPER_lbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP85_PCBTWP65_bl
@@ -4338,6 +4799,12 @@ regions:
       && Muon_pass_HyPER_blFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP85_PCBTWP65_cb
@@ -4347,6 +4814,12 @@ regions:
       && Muon_pass_HyPER_cbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP85_PCBTWP65_bc
@@ -4356,6 +4829,12 @@ regions:
       && Muon_pass_HyPER_bcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP85_PCBTWP65_cc
@@ -4365,6 +4844,12 @@ regions:
       && Muon_pass_HyPER_ccFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP85_PCBTWP65_bb
@@ -4374,6 +4859,12 @@ regions:
       && Muon_pass_HyPER_bbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP85_PCBTWP70_ll
@@ -4788,6 +5279,12 @@ regions:
       && Muon_pass_HyPER_llFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP90_PCBTWP65_lc
@@ -4797,6 +5294,12 @@ regions:
       && Muon_pass_HyPER_lcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP90_PCBTWP65_cl
@@ -4806,6 +5309,12 @@ regions:
       && Muon_pass_HyPER_clFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP90_PCBTWP65_lb
@@ -4815,6 +5324,12 @@ regions:
       && Muon_pass_HyPER_lbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP90_PCBTWP65_bl
@@ -4824,6 +5339,12 @@ regions:
       && Muon_pass_HyPER_blFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP90_PCBTWP65_cb
@@ -4833,6 +5354,12 @@ regions:
       && Muon_pass_HyPER_cbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP90_PCBTWP65_bc
@@ -4842,6 +5369,12 @@ regions:
       && Muon_pass_HyPER_bcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP90_PCBTWP65_cc
@@ -4851,6 +5384,12 @@ regions:
       && Muon_pass_HyPER_ccFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP90_PCBTWP65_bb
@@ -4860,6 +5399,12 @@ regions:
       && Muon_pass_HyPER_bbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP90_PCBTWP70_ll
@@ -5274,6 +5819,12 @@ regions:
       && Muon_pass_HyPER_llFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP65_lc
@@ -5283,6 +5834,12 @@ regions:
       && Muon_pass_HyPER_lcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP65_cl
@@ -5292,6 +5849,12 @@ regions:
       && Muon_pass_HyPER_clFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP65_lb
@@ -5301,6 +5864,12 @@ regions:
       && Muon_pass_HyPER_lbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP65_bl
@@ -5310,6 +5879,12 @@ regions:
       && Muon_pass_HyPER_blFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP65_cb
@@ -5319,6 +5894,12 @@ regions:
       && Muon_pass_HyPER_cbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP65_bc
@@ -5328,6 +5909,12 @@ regions:
       && Muon_pass_HyPER_bcFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP65_cc
@@ -5337,6 +5924,12 @@ regions:
       && Muon_pass_HyPER_ccFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP65_bb
@@ -5346,6 +5939,12 @@ regions:
       && Muon_pass_HyPER_bbFlavour_NOSYS
     histograms_2d: *Muon_basic_final_HyPER_B_histograms_2d
     histograms_3d: *Muon_basic_final_HyPER_B_histograms_3d
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W2_HyPER_GN2
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP70_ll
@@ -7752,41 +8351,41 @@ samples:
       - mc20a
     simulation_type: fullsim
   - name: ttbar_allhad_2023
-    dsids:
-      - 601237
+    dsids: []  # all dsids disabled; see report
+      # - 601237  # disabled: missing metadata for 601237 mc23d fullsim
     campaigns:
       - mc23d
     simulation_type: fullsim
     event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
   - name: ttbar_allhad_2022
-    dsids:
-      - 601237
+    dsids: []  # all dsids disabled; see report
+      # - 601237  # disabled: missing metadata for 601237 mc23a fullsim
     campaigns:
       - mc23a
     simulation_type: fullsim
     event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
   - name: ttbar_allhad_2024
-    dsids:
-      - 601237
+    dsids: []  # all dsids disabled; see report
+      # - 601237  # disabled: missing metadata for 601237 mc23e fullsim
     campaigns:
       - mc23e
     simulation_type: fullsim
     event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
   - name: ttbar_allhad_2018
-    dsids:
-      - 410471
+    dsids: []  # all dsids disabled; see report
+      # - 410471  # disabled: missing metadata for 410471 mc20e fullsim
     campaigns:
       - mc20e
     simulation_type: fullsim
   - name: ttbar_allhad_2017
-    dsids:
-      - 410471
+    dsids: []  # all dsids disabled; see report
+      # - 410471  # disabled: missing metadata for 410471 mc20d fullsim
     campaigns:
       - mc20d
     simulation_type: fullsim
   - name: ttbar_allhad_2016
-    dsids:
-      - 410471
+    dsids: []  # all dsids disabled; see report
+      # - 410471  # disabled: missing metadata for 410471 mc20a fullsim
     campaigns:
       - mc20a
     simulation_type: fullsim
@@ -7812,20 +8411,20 @@ samples:
     simulation_type: fullsim
     event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
   - name: ttbar_dilep_filtered_2018
-    dsids:
-      - 410472
+    dsids: []  # all dsids disabled; see report
+      # - 410472  # disabled: missing metadata for 410472 mc20e fullsim
     campaigns:
       - mc20e
     simulation_type: fullsim
   - name: ttbar_dilep_filtered_2017
-    dsids:
-      - 410472
+    dsids: []  # all dsids disabled; see report
+      # - 410472  # disabled: missing metadata for 410472 mc20d fullsim
     campaigns:
       - mc20d
     simulation_type: fullsim
   - name: ttbar_dilep_filtered_2016
-    dsids:
-      - 410472
+    dsids: []  # all dsids disabled; see report
+      # - 410472  # disabled: missing metadata for 410472 mc20a fullsim
     campaigns:
       - mc20a
     simulation_type: fullsim
@@ -7929,8 +8528,8 @@ samples:
       - mc20e
     simulation_type: fastsim
   - name: ttbar_allhad_herwig_2018
-    dsids:
-      - 411316
+    dsids: []  # all dsids disabled; see report
+      # - 411316  # disabled: missing metadata for 411316 mc20e afii
     campaigns:
       - mc20e
     simulation_type: fastsim
@@ -7947,8 +8546,8 @@ samples:
       - mc20d
     simulation_type: fastsim
   - name: ttbar_allhad_herwig_2017
-    dsids:
-      - 411316
+    dsids: []  # all dsids disabled; see report
+      # - 411316  # disabled: missing metadata for 411316 mc20d afii
     campaigns:
       - mc20d
     simulation_type: fastsim
@@ -7965,8 +8564,8 @@ samples:
       - mc20a
     simulation_type: fastsim
   - name: ttbar_allhad_herwig_2016
-    dsids:
-      - 411316
+    dsids: []  # all dsids disabled; see report
+      # - 411316  # disabled: missing metadata for 411316 mc20a afii
     campaigns:
       - mc20a
     simulation_type: fastsim
@@ -8976,43 +9575,43 @@ samples:
     simulation_type: fullsim
     event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
   - name: diboson_EWK_2022
-    dsids:
-      - 701000
-      - 701005
-      - 701010
-      - 701015
-      - 701020
-      - 701025
-      - 701030
-      - 701035
+    dsids: []  # all dsids disabled; see report
+      # - 701000  # disabled: missing metadata for 701000 mc23a fullsim
+      # - 701005  # disabled: missing metadata for 701005 mc23a fullsim
+      # - 701010  # disabled: missing metadata for 701010 mc23a fullsim
+      # - 701015  # disabled: missing metadata for 701015 mc23a fullsim
+      # - 701020  # disabled: missing metadata for 701020 mc23a fullsim
+      # - 701025  # disabled: missing metadata for 701025 mc23a fullsim
+      # - 701030  # disabled: missing metadata for 701030 mc23a fullsim
+      # - 701035  # disabled: missing metadata for 701035 mc23a fullsim
     campaigns:
       - mc23a
     simulation_type: fullsim
     event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
   - name: diboson_EWK_2023
-    dsids:
-      - 701000
-      - 701005
-      - 701010
-      - 701015
-      - 701020
-      - 701025
-      - 701030
-      - 701035
+    dsids: []  # all dsids disabled; see report
+      # - 701000  # disabled: missing metadata for 701000 mc23d fullsim
+      # - 701005  # disabled: missing metadata for 701005 mc23d fullsim
+      # - 701010  # disabled: missing metadata for 701010 mc23d fullsim
+      # - 701015  # disabled: missing metadata for 701015 mc23d fullsim
+      # - 701020  # disabled: missing metadata for 701020 mc23d fullsim
+      # - 701025  # disabled: missing metadata for 701025 mc23d fullsim
+      # - 701030  # disabled: missing metadata for 701030 mc23d fullsim
+      # - 701035  # disabled: missing metadata for 701035 mc23d fullsim
     campaigns:
       - mc23d
     simulation_type: fullsim
     event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
   - name: diboson_EWK_2024
-    dsids:
-      - 701000
-      - 701005
-      - 701010
-      - 701015
-      - 701020
-      - 701025
-      - 701030
-      - 701035
+    dsids: []  # all dsids disabled; see report
+      # - 701000  # disabled: missing metadata for 701000 mc23e fullsim
+      # - 701005  # disabled: missing metadata for 701005 mc23e fullsim
+      # - 701010  # disabled: missing metadata for 701010 mc23e fullsim
+      # - 701015  # disabled: missing metadata for 701015 mc23e fullsim
+      # - 701020  # disabled: missing metadata for 701020 mc23e fullsim
+      # - 701025  # disabled: missing metadata for 701025 mc23e fullsim
+      # - 701030  # disabled: missing metadata for 701030 mc23e fullsim
+      # - 701035  # disabled: missing metadata for 701035 mc23e fullsim
     campaigns:
       - mc23e
     simulation_type: fullsim

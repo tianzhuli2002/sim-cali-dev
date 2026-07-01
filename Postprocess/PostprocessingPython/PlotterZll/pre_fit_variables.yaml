@@ -1,11 +1,9 @@
-Job: PLOTS_Zll_26_3_nom_v_alt
+Job: PLOTS_Zll_26_3_nom_v_altJob
   CmeLabel: 13.6 TeV
   LumiLabel: 166 fb^{-1}
-  #Lumi: 160000
-  #LumiScale: 0.95
   POI: SFZ_jets
   ReadFrom: HIST
-  HistoPath: /data/leet/FFTutorial/sim_cali_ntuples/all
+  HistoPath: /data/leet/FFTutorial/sim_cali_ntuples_29_5/all
   DebugLevel: 3
   SystControlPlots: TRUE
   UseGammaPulls: TRUE
@@ -25,11 +23,15 @@ Job: PLOTS_Zll_26_3_nom_v_alt
   SystPruningNorm: 0.005
   SystPruningShape: 0.005
   RatioType: DATAOVERMC
-  # RatioYmax: 1.
-  # RatioYmin: 0.
   RatioYmax: 1.3
   RatioYmin: 0.7
-  #LegendNColumns: 1
+  LabelX: 0.18
+  LabelY: 0.88
+  LegendNColumns: 1
+  LegendX1: 0.62
+  LegendX2: 0.92
+  LegendY: 0.88
+  NoPrePostFitLabel: TRUE
 
 Fit: SIMCALIB
   FitType: SPLUSB
