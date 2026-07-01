@@ -5,6 +5,12 @@ import re
 MUON_65WP_REFERENCE_WP = "65"
 MUON_65WP_ALLOWED_OTHER_WPS = ("100", "90", "85", "77", "70")
 MUON_65WP_GN2_STATES = ("GN2lt6", "GN2ge6")
+MUON_65WP_GN2_ND_OUTPUT_STATES = {
+    "GN2lt6": "GN2_lt6",
+    "GN2ge6": "GN2_ge6",
+    "GN2_lt6": "GN2_lt6",
+    "GN2_ge6": "GN2_ge6",
+}
 W_PROBE_PAIR_FLAVOURS = ("ll", "lc", "cl", "cc", "lb", "bl", "cb", "bc", "bb")
 ZLL_GN2_SPLIT_WP = "65"
 ZLL_GN2_STATES = ("GN2lt6", "GN2ge6")
@@ -132,8 +138,9 @@ def is_active_muon_65wp_split_pair(w1_wp: str, w2_wp: str, split_wps) -> bool:
 
 
 def muon_65wp_gn2_specs(enabled: bool, wps) -> list[tuple[str, str, str, str]]:
-    # Kept explicit-region based: the local FastFrames YAMLs expose 2D/3D
-    # histogram blocks, not a 4D/THnSparse route for W1 pT x W2 pT x raw GN2.
+    # TREx region/sample labels keep the historical GN2lt6/GN2ge6 state
+    # tokens, but HistoNames are rendered against canonical ND parent-region
+    # outputs via muon_histoname().
     if not enabled:
         return []
     return [
@@ -181,6 +188,32 @@ def fastframes_muon_region_name(reco_alg: str, w1_wp: str, w2_wp: str, state: st
     )
 
 
+def fastframes_muon_parent_region_suffix(w1_wp: str, w2_wp: str, pair: str | None = None) -> str:
+    suffix = f"PCBTWP{w1_wp}_PCBTWP{w2_wp}"
+    if pair:
+        suffix = f"{suffix}_{pair}"
+    return suffix
+
+
+def fastframes_muon_parent_region_name(
+    reco_alg: str,
+    w1_wp: str,
+    w2_wp: str,
+    pair: str | None = None,
+) -> str:
+    return (
+        f"Muon_basic_final_{reco_alg}_B_"
+        f"{fastframes_muon_parent_region_suffix(w1_wp, w2_wp, pair)}"
+    )
+
+
+def muon_nd_output_state(state: str) -> str:
+    try:
+        return MUON_65WP_GN2_ND_OUTPUT_STATES[state]
+    except KeyError as exc:
+        raise ValueError(f"Unsupported muon GN2 split state for ND output: {state!r}") from exc
+
+
 def trex_muon_region_name(
     w1_wp: str, w2_wp: str, state: str, w1_pt: tuple[int, int], w2_pt: tuple[int, int]
 ) -> str:
@@ -209,16 +242,17 @@ def muon_histoname(
     w1_wp: str,
     w2_wp: str,
     state: str,
-    pair: str,
+    pair: str | None,
     w1_pt: tuple[int, int],
     w2_pt: tuple[int, int],
-    variable: str = "jet_bLep_SV_mass",
+    variable: str = "average_SV_mass_Wjets_HyPER",
 ) -> str:
-    region = fastframes_muon_region_name(reco_alg, w1_wp, w2_wp, state, pair)
+    region = fastframes_muon_parent_region_name(reco_alg, w1_wp, w2_wp, pair)
+    nd_state = muon_nd_output_state(state)
     return (
         f"pTSplits/{region}/"
         f"{variable}_ptW1_{int(w1_pt[0])}to{int(w1_pt[1])}_"
-        f"ptW2_{int(w2_pt[0])}to{int(w2_pt[1])}_{region}"
+        f"ptW2_{int(w2_pt[0])}to{int(w2_pt[1])}_{nd_state}_{region}"
     )
 
 

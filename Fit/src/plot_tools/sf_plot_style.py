@@ -422,7 +422,14 @@ def make_gn2_pcbt_title(
     """
     Standard title used by the PCBT SF plots.
     """
-    run_nb = 2 if is_run2 else 3
+    if is_run2:
+        run_nb = 3
+        lumi_label = "166/fb"
+        # run_nb = 2 
+        # lumi_label = "140/fb"
+    else:
+        run_nb = 3
+        lumi_label = "166/fb"
     wp_label = "100-90" if anti_sf else pcbt_label(wp)
 
-    return f"Run{run_nb} {lumi_label}, {tagger} {wp_label}%, {reco_alg}"
+    return f"Run {run_nb} {lumi_label}, {tagger} {wp_label}%, {reco_alg}"

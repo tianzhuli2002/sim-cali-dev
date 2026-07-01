@@ -418,6 +418,13 @@ def fill_pt_range(line, bin_lo, bin_hi):
     return line
 
 
+def split_template_dir(input_dir: str, split_subdir: str = "splitByPt") -> str:
+    path = input_dir.rstrip("/")
+    if path.endswith("/all"):
+        return path.rsplit("/", 1)[0] + f"/{split_subdir}"
+    return f"{path}/{split_subdir}"
+
+
 def fill_line(line, args, wp=90, bin_lo=-99, bin_hi=-99):
     """replace WP, input and output dir with arguments values"""
     if "{RECOALG}" in line:
@@ -425,8 +432,7 @@ def fill_line(line, args, wp=90, bin_lo=-99, bin_hi=-99):
     if "{WP}" in line:
         line = line.replace("{WP}", wp)
     if "{input_dir}" in line:
-        line = line.replace("{input_dir}", args.input_dir)
-        line = line.replace("all", "splitByPt")
+        line = line.replace("{input_dir}", split_template_dir(args.input_dir))
     if "{fit_dir}" in line:
         line = line.replace("{fit_dir}", args.fit_dir)
     if "{EFFMCB}" in line:

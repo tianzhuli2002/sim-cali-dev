@@ -8,26 +8,6 @@ def _pt_bin_indices_half_open(hist, bin_lo: int, bin_hi: int):
     """Return ROOT bin indices implementing [bin_lo, bin_hi) on a pT axis."""
     return yield_io.pt_bin_indices_half_open(hist, bin_lo, bin_hi)
 
-
-def _get_pass_fail_histos_ptsplits_zll(
-    in_file,
-    wp: str,
-    flavour: str,
-    bin_lo: int,
-    bin_hi: int,
-    tagger: str = "GN2v01",
-):
-    """Return Zll pass/fail templates for a specific pT bin from pTSplits outputs.
-
-    This supports the histogram layout used by the LCali templates, where pT is
-    encoded in the histogram name (e.g. jet1_SV_mass_pt20to50_...).
-    """
-
-    return yield_io.get_zll_ptsplits_pass_fail_histos(
-        in_file, wp, flavour, bin_lo, bin_hi, tagger
-    )
-
-
 def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: bool = False):
     """computes MC pt-efficiency for different flavours
     considering both b-enhanced and c/l-enhanced regions"""
@@ -61,8 +41,6 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
 
     for sample_name in mc_samples:
         mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
-        use_ptsplits = False
-
         if "Zll" not in sample_name:
             region_prefix = f"bLep_{reco_alg}_pt_Electron_basic_final_{reco_alg}_B"
             pass_hist_b, fail_hist_b = get_pass_fail_histos(
@@ -88,32 +66,15 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
             fail_hist.Add(fail_hist_cl2)
             #print(pass)
         else:
-            # Prefer pTSplits layout (used by LCali templates), where the pT bin
-            # is encoded in the histogram name. Try the pTSplits layout first and
-            # fall back to the legacy `pt_Zll_basic_final` jet1_pt layout if not
-            # present (this matches the LCali input ROOT files layout).
-            try:
-                pass_hist_zll, fail_hist_zll = _get_pass_fail_histos_ptsplits_zll(
-                    mc_file,
-                    wp,
-                    flavour,
-                    int(bin_lo),
-                    int(bin_hi),
-                    getattr(args, "zll_tagger", "GN2v01"),
-                )
-                pass_hist = pass_hist_zll.Clone()
-                fail_hist = fail_hist_zll.Clone()
-                use_ptsplits = True
-            except Exception:
-                # Fallback to legacy layout with a jet1_pt histogram binned in pT.
-                region_prefix = "pt_Zll_basic_final"
-                pass_hist_zll, fail_hist_zll = get_pass_fail_histos(
-                    region_prefix, mc_file, args, wp, flavour
-                )
+            region_prefix = "pt_Zll_basic_final_{tagger}".format(
+                tagger=getattr(args, "zll_tagger", "GN2v01")
+            )
+            pass_hist_zll, fail_hist_zll = get_pass_fail_histos(
+                region_prefix, mc_file, args, wp, flavour
+            )
 
-                pass_hist = pass_hist_zll.Clone()
-                fail_hist = fail_hist_zll.Clone()
-                use_ptsplits = False
+            pass_hist = pass_hist_zll.Clone()
+            fail_hist = fail_hist_zll.Clone()
 
         tot_hist = pass_hist.Clone()
         tot_hist.Add(fail_hist)
@@ -121,17 +82,12 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
         errP = ctypes.c_double(0.0)
         errT = ctypes.c_double(0.0)
 
-        if use_ptsplits:
-            # Here the histogram x-axis is SV mass, not pT. Integrate over all bins.
-            pass_events += pass_hist.IntegralAndError(0, pass_hist.GetNbinsX(), errP)
-            total_events += tot_hist.IntegralAndError(0, tot_hist.GetNbinsX(), errT)
-        else:
-            lo_idx, hi_idx = _pt_bin_indices_half_open(
-                pass_hist, int(bin_lo), int(bin_hi)
-            )
-            if hi_idx >= lo_idx:
-                pass_events += pass_hist.IntegralAndError(lo_idx, hi_idx, errP)
-                total_events += tot_hist.IntegralAndError(lo_idx, hi_idx, errT)
+        lo_idx, hi_idx = _pt_bin_indices_half_open(
+            pass_hist, int(bin_lo), int(bin_hi)
+        )
+        if hi_idx >= lo_idx:
+            pass_events += pass_hist.IntegralAndError(lo_idx, hi_idx, errP)
+            total_events += tot_hist.IntegralAndError(lo_idx, hi_idx, errT)
 
         var_pass += errP.value**2
         var_tot += errT.value**2
@@ -157,11 +113,10 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
 
 
 def get_mc_pass_fail_yields_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: bool = False):
-    """Return (N_pass, N_fail) raw yields for the given WP pT-bin slice.
+    """Return (N_pass, N_fail) Zll yields for the given WP and pT slice.
 
-    Reads the pTSplits Zll histogram layout.  Only Zll samples are read;
-    non-Zll MC contributions are skipped.  Use zll_alt=True to read the
-    MadGraph alternative sample instead of the nominal (Sherpa) sample.
+    Zll is treated like the ttbar SL pT-efficiency inputs: read the
+    tagger-aware jet1_pt histogram and integrate the requested pT bin.
     """
     if reco_alg == "":
         reco_alg = args.reco_alg
@@ -190,11 +145,19 @@ def get_mc_pass_fail_yields_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="
         errF = ctypes.c_double(0.0)
 
         try:
-            pass_hist, fail_hist = _get_pass_fail_histos_ptsplits_zll(
-                mc_file, wp, flavour, int(bin_lo), int(bin_hi)
+            region_prefix = "pt_Zll_basic_final_{tagger}".format(
+                tagger=getattr(args, "zll_tagger", "GN2v01")
             )
-            pass_events += pass_hist.IntegralAndError(0, pass_hist.GetNbinsX(), errP)
-            fail_events += fail_hist.IntegralAndError(0, fail_hist.GetNbinsX(), errF)
+            pass_hist, fail_hist = get_pass_fail_histos(
+                region_prefix, mc_file, args, wp, flavour
+            )
+
+            lo_idx, hi_idx = _pt_bin_indices_half_open(
+                pass_hist, int(bin_lo), int(bin_hi)
+            )
+            if hi_idx >= lo_idx:
+                pass_events += pass_hist.IntegralAndError(lo_idx, hi_idx, errP)
+                fail_events += fail_hist.IntegralAndError(lo_idx, hi_idx, errF)
         except Exception as exc:
             print(f"WARNING get_mc_pass_fail_yields_pt_sim: {sample_name} WP={wp} pT=[{bin_lo},{bin_hi}]: {exc}")
         finally:
@@ -258,20 +221,18 @@ def get_mc_pass_fail_yields_pt_sim_allmc(flavour, args, wp, bin_lo, bin_hi, reco
                 pass_events += pass_hist.Integral(lo_idx, hi_idx)
                 fail_events += fail_hist.Integral(lo_idx, hi_idx)
         else:
-            try:
-                #print("Trying pTSplits histogram layout for Zll sample,mc_file:", sample_name)
-                pass_hist, fail_hist = _get_pass_fail_histos_ptsplits_zll(
-                    mc_file, wp, flavour, int(bin_lo), int(bin_hi)
-                )
-                pass_events += pass_hist.Integral(0, pass_hist.GetNbinsX())
-                fail_events += fail_hist.Integral(0, fail_hist.GetNbinsX())
-            except Exception:
-                region_prefix = "pt_Zll_basic_final"
-                pass_hist, fail_hist = get_pass_fail_histos(region_prefix, mc_file, args, wp, flavour)
-                lo_idx, hi_idx = _pt_bin_indices_half_open(pass_hist, int(bin_lo), int(bin_hi))
-                if hi_idx >= lo_idx:
-                    pass_events += pass_hist.Integral(lo_idx, hi_idx)
-                    fail_events += fail_hist.Integral(lo_idx, hi_idx)
+            region_prefix = "pt_Zll_basic_final_{tagger}".format(
+                tagger=getattr(args, "zll_tagger", "GN2v01")
+            )
+            pass_hist, fail_hist = get_pass_fail_histos(
+                region_prefix, mc_file, args, wp, flavour
+            )
+            lo_idx, hi_idx = _pt_bin_indices_half_open(
+                pass_hist, int(bin_lo), int(bin_hi)
+            )
+            if hi_idx >= lo_idx:
+                pass_events += pass_hist.Integral(lo_idx, hi_idx)
+                fail_events += fail_hist.Integral(lo_idx, hi_idx)
 
         mc_file.Close()
 

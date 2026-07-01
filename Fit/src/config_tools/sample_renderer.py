@@ -410,14 +410,14 @@ def _muon_65wp_gn2_histoname(args, w1_wp, w2_wp, gn2_state, pair, w1_pt, w2_pt):
 
 
 def _muon_65wp_gn2_data_histoname(args, w1_wp, w2_wp, gn2_state, w1_pt, w2_pt):
-    region = (
-        f"Muon_basic_final_{args.reco_alg}_B_"
-        f"PCBTWP{w1_wp}_PCBTWP{w2_wp}_{gn2_state}"
-    )
-    return (
-        f"pTSplits/{region}/"
-        f"jet_bLep_SV_mass_ptW1_{int(w1_pt[0])}to{int(w1_pt[1])}_"
-        f"ptW2_{int(w2_pt[0])}to{int(w2_pt[1])}_{region}"
+    return region_splits.muon_histoname(
+        args.reco_alg,
+        w1_wp,
+        w2_wp,
+        gn2_state,
+        None,
+        w1_pt,
+        w2_pt,
     )
 
 

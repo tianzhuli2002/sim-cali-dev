@@ -206,8 +206,8 @@ def main():
 
 def _run_lumi_label(args) -> str:
     if getattr(args, "isRun2", False):
-        return "Run2 140/fb"
-    return "Run3 166/fb"
+        return "Run 3 166/fb" #"Run 2 140/fb"
+    return "Run 3 166/fb"
 
 def run_from_args(args):
     _attach_manifest(args)

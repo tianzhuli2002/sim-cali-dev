@@ -127,8 +127,8 @@ def _plot_overlay_with_length_guard(ax, xvals, yvals, xerrs, yerrs, warn_label, 
 
 def _run_lumi_label(args) -> str:
     if getattr(args, "isRun2", False):
-        return "Run2 140/fb"
-    return "Run3 166/fb"
+        return "Run 3 166/fb" #"Run 2 140/fb"
+    return "Run 3 166/fb"
 
 def _flavours_to_plot(args):
     requested = str(getattr(args, "plot_flavor", "all") or "all").strip()
