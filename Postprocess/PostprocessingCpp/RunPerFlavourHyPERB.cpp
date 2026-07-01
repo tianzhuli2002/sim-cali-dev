@@ -23,11 +23,11 @@ int RunPerFlavourHyPERB(const char* resultsDir = ""){
     );
     if (rootFiles.empty()) {
         std::cerr << "Warning: no ttbarSL ROOT file found for HyPER B per-flavour plotting in "
-                  << resultsDirectory << "/all" << std::endl;
+                  << PostprocessPaths::inputDirectory(resultsDirectory) << std::endl;
         return 0;
     }
 
-    const std::string input = resultsDirectory + "/all/" + rootFiles.front();
+    const std::string input = PostprocessPaths::inputFilePath(resultsDirectory, rootFiles.front());
     const std::string electronPrefix = "Electron_basic_final_HyPER_B";
     const std::string muonPrefix = "Muon_basic_final_HyPER_B";
     const bool plotOriginalRegions = true;
@@ -36,8 +36,16 @@ int RunPerFlavourHyPERB(const char* resultsDir = ""){
     const bool plotMuon65WPGN2Splits = true;
     const bool plotImprovedMuonOriginal = true;
 
-    gSystem->mkdir("plots_Electron/HyPERB_PerFlavour", kTRUE);
-    gSystem->mkdir("plots_Muon/HyPERB_PerFlavour", kTRUE);
+    const bool configuredOutput = PostprocessPaths::envIsSet("POSTPROCESS_OUTPUT_SUBDIR");
+    const std::string outputBase = configuredOutput
+        ? PostprocessPaths::outputDirectory(resultsDirectory, "plots/ttbar_svmass")
+        : "";
+    auto outputDir = [&](const std::string& legacyDir) {
+        return configuredOutput ? outputBase + "/" + legacyDir : legacyDir;
+    };
+
+    gSystem->mkdir(outputDir("plots_Electron/HyPERB_PerFlavour").c_str(), kTRUE);
+    gSystem->mkdir(outputDir("plots_Muon/HyPERB_PerFlavour").c_str(), kTRUE);
 
     struct PlotConfig {
         std::string variable;
@@ -532,14 +540,15 @@ int RunPerFlavourHyPERB(const char* resultsDir = ""){
         delete file;
     };
 
-    runPlots(electronRegions, electronPlots, "plots_Electron/HyPERB_PerFlavour", "l");
-    runPlots(muonRegions, muonPlots, "plots_Muon/HyPERB_PerFlavour", "ll");
+    runPlots(electronRegions, electronPlots, outputDir("plots_Electron/HyPERB_PerFlavour"), "l");
+    runPlots(muonRegions, muonPlots, outputDir("plots_Muon/HyPERB_PerFlavour"), "ll");
     if (plotMuonSplits && plotMuon65WPGN2Splits) {
-        runPlots(muon65WPGN2Bases, muonPlots, "plots_Muon/HyPERB_PerFlavour", "ll");
+        runPlots(muon65WPGN2Bases, muonPlots, outputDir("plots_Muon/HyPERB_PerFlavour"), "ll");
     }
 
     // === Enhanced muon-region diagnostics with improved overlay, 3x3 grid, and KS metrics ===
-    gSystem->mkdir("plots_Muon/HyPERB_ImprovedDiagnostics", kTRUE);
+    const std::string diagnosticsDir = outputDir("plots_Muon/HyPERB_ImprovedDiagnostics");
+    gSystem->mkdir(diagnosticsDir.c_str(), kTRUE);
     
     // Generate improved diagnostics for muon variables (including HyPER scores)
     struct MuonVariable {
@@ -605,8 +614,8 @@ int RunPerFlavourHyPERB(const char* resultsDir = ""){
                 muonBase,
                 var.name,
                 var.xAxisTitle,
-                Form("plots_Muon/HyPERB_ImprovedDiagnostics/%s_%s_%s_improved_overlay.pdf",
-                     idxStr.c_str(), var.name.c_str(), muonBase.c_str()),
+                diagnosticsDir + Form("/%s_%s_%s_improved_overlay.pdf",
+                                      idxStr.c_str(), var.name.c_str(), muonBase.c_str()),
                 1,                    // rebinFactor
                 var.ratioMin,
                 var.ratioMax);        // ratio y-range
@@ -618,8 +627,8 @@ int RunPerFlavourHyPERB(const char* resultsDir = ""){
                 muonBase,
                 var.name,
                 var.xAxisTitle,
-                Form("plots_Muon/HyPERB_ImprovedDiagnostics/%s_%s_%s_3x3_grid.pdf",
-                     idxStr.c_str(), var.name.c_str(), muonBase.c_str()),
+                diagnosticsDir + Form("/%s_%s_%s_3x3_grid.pdf",
+                                      idxStr.c_str(), var.name.c_str(), muonBase.c_str()),
                 1);                   // rebinFactor
 
             // C. Calculate KS separation metrics between ll and all other flavours
@@ -630,8 +639,8 @@ int RunPerFlavourHyPERB(const char* resultsDir = ""){
                 var.name,
                 1,                                                                          // rebinFactor
                 {},                                                                         // customBins
-                Form("plots_Muon/HyPERB_ImprovedDiagnostics/%s_%s_%s_KS_metrics.csv",
-                     idxStr.c_str(), var.name.c_str(), muonBase.c_str()));
+                diagnosticsDir + Form("/%s_%s_%s_KS_metrics.csv",
+                                      idxStr.c_str(), var.name.c_str(), muonBase.c_str()));
         }
     }
     

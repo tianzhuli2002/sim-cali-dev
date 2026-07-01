@@ -9,7 +9,8 @@ int RunPerFlavourZll(const char* resultsDir = ""){
     Postprocess process{resultsDirectory};
     VecStr rootFiles = PostprocessPaths::rootFiles(resultsDirectory, {"Zll_Z_jets_run2.root"}, false);
     if (rootFiles.empty()) {
-        std::cerr << "Warning: Zll_Z_jets_run2.root is not present in " << resultsDirectory << "/all" << std::endl;
+        std::cerr << "Warning: Zll_Z_jets_run2.root is not present in "
+                  << PostprocessPaths::inputDirectory(resultsDirectory) << std::endl;
         return 0;
     }
 

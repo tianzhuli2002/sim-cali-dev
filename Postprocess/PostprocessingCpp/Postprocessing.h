@@ -16,10 +16,19 @@ struct SplitBin {
     bool includeOverflow = false;
 };
 
+struct ProjectionSpec {
+    std::string inputHistBase;
+    std::string observableName;
+    VecFloat ptEdges;
+    std::vector<SplitBin> splitBins;
+    std::string splitName;
+    std::string regionNameFilter = "";
+};
+
 class Postprocess {
     public:
-    Postprocess(std::string& outputPath) : m_inputFilesPath(outputPath) {};
-    ~Postprocess() {};
+    Postprocess(std::string& outputPath);
+    ~Postprocess();
 
     // Methods to do postprocessing
     void Draw(const std::string& inputFile, const std::string& histogramName);
@@ -38,7 +47,18 @@ class Postprocess {
         const std::vector<SplitBin>& splitBins,
         const std::string& splitName,
         const std::string& observableName,
-        bool writeToNewFile = true
+        bool writeToNewFile = true,
+        const std::string& regionNameFilter = ""
+    );
+    void splitByTwoJetPtAndVariableND(
+        const std::string& inputFileName,
+        const std::string& baseNameMultiDHistogram,
+        const VecFloat& ptValues,
+        const std::vector<SplitBin>& splitBins,
+        const std::string& splitName,
+        const std::string& observableName,
+        bool writeToNewFile = true,
+        const std::string& regionNameFilter = ""
     );
     void produceSVMassPerFlavourPlots(const std::string& inputFileName);
     void producePerFlavourPlotsZll(
