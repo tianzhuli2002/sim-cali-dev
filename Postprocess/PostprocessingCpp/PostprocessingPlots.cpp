@@ -315,13 +315,12 @@ void Postprocess::producePerFlavourPlotsZll(
         return;
     }
 
-    const std::string regionBase = "NOSYS/Zll_basic_final_";
-    const std::vector<std::string> flavours{"l","c","b"};
-
-    std::map<std::string, int> colourMap{
-        {"l", 46},  // light
-        {"c", 38},  // charm
-        {"b", 41}   // bottom
+    const PlotUtils::FlavourScheme flavourScheme = PlotUtils::lcbFlavourScheme();
+    const PlotUtils::HistogramPathSpec pathSpec{
+        "Zll_basic_final_",
+        "",
+        histBase,
+        PlotUtils::HistogramPathMode::ExplicitHistBaseSuffix
     };
 
     // Create canvas with two pads (main + ratio)
@@ -329,37 +328,22 @@ void Postprocess::producePerFlavourPlotsZll(
     
     // Main pad (top ~68%)
     TPad* pad1 = new TPad("pad1", "pad1", 0, 0.32, 1, 1.0);
-    pad1->SetBottomMargin(0.01);
-    pad1->SetLeftMargin(0.12);
-    pad1->SetLogy();
+    PlotUtils::configureMainPad(pad1, true);
     pad1->Draw();
     
     // Ratio pad (bottom ~32%)
     TPad* pad2 = new TPad("pad2", "pad2", 0, 0.0, 1, 0.32);
-    pad2->SetTopMargin(0.01);
-    pad2->SetBottomMargin(0.30);
-    pad2->SetLeftMargin(0.12);
+    PlotUtils::configureRatioPad(pad2);
     pad2->Draw();
     
     TLegend* legend = new TLegend(0.73, 0.65, 0.90, 0.90, "Flavours");
 
-    std::map<std::string, TH1D*> histMap;
-    TH1D* lightHist = nullptr;
-
-    auto normaliseShape = [&](TH1D* histogram){
-        if (!histogram) return;
-        if (rebinFactor > 1) {
-            histogram->Scale(1.0, "width");
-        }
-        const double integral = histogram->Integral(0, -1);
-        if (std::isfinite(integral) && integral != 0.0) {
-            histogram->Scale(1.0 / integral);
-        }
-    };
+    std::map<std::string, std::unique_ptr<TH1D>> histMap;
+    std::unique_ptr<TH1D> lightHist;
 
     // First pass: load, optionally rebin, and normalize all histograms
-    for (const auto& flavour : flavours) {
-        std::string fullPath = regionBase + flavour + "/" + histBase + flavour;
+    for (const auto& flavour : flavourScheme.flavours) {
+        std::string fullPath = PlotUtils::buildHistPath(m_systematicName, pathSpec, flavour);
         TH1D* histogram = dynamic_cast<TH1D*>(file->Get(fullPath.c_str()));
 
         if (!histogram) {
@@ -368,22 +352,23 @@ void Postprocess::producePerFlavourPlotsZll(
         }
 
         // === Optional rebinning ===
-        if (rebinFactor > 1) {
-            histogram = (TH1D*)histogram->Rebin(rebinFactor, 
-                                                Form("%s_rebin", histogram->GetName()), 
-                                                nullptr);
+        auto ownedHist = PlotUtils::cloneAndRebin(
+            histogram,
+            Form("%s_rebin", histogram->GetName()),
+            rebinFactor,
+            {}
+        );
+        if (!ownedHist) continue;
+
+        PlotUtils::normaliseToUnitArea(ownedHist.get(), rebinFactor > 1);
+        PlotUtils::applyFlavourStyle(ownedHist.get(), flavour, flavourScheme);
+        
+        histMap[flavour] = std::move(ownedHist);
+        
+        if (flavour == flavourScheme.reference) {
+            lightHist.reset(dynamic_cast<TH1D*>(histMap[flavour]->Clone("light_reference")));
+            if (lightHist) lightHist->SetDirectory(nullptr);
         }
-
-        normaliseShape(histogram);
-
-        histogram->SetDirectory(nullptr);
-        histogram->SetLineWidth(3);
-        histogram->SetLineColor(colourMap[flavour]);
-        
-        histMap[flavour] = histogram;
-        
-        if (flavour == "l")
-            lightHist = (TH1D*)histogram->Clone("light_reference");
     }
 
     if (!lightHist) {
@@ -397,19 +382,13 @@ void Postprocess::producePerFlavourPlotsZll(
     // === Draw main distributions ===
     pad1->cd();
     bool first = true;
-    for (const auto& flavour : flavours) {
+    for (const auto& flavour : flavourScheme.flavours) {
         if (!histMap.count(flavour)) continue;
         
-        TH1D* h = histMap[flavour];
+        TH1D* h = histMap[flavour].get();
         
         // Hide x-axis labels on top plot (only show on ratio panel)
-        h->GetXaxis()->SetLabelSize(0);
-        h->GetXaxis()->SetTitle("");
-        
-        h->GetYaxis()->SetTitle("Density");
-        h->GetYaxis()->SetTitleSize(0.05);
-        h->GetYaxis()->SetTitleOffset(1.0);
-        h->GetYaxis()->SetLabelSize(0.04);
+        PlotUtils::configureTopAxis(h);
         
         if (first) {
             h->Draw("hist");
@@ -418,7 +397,7 @@ void Postprocess::producePerFlavourPlotsZll(
             h->Draw("hist same");
         }
 
-        legend->AddEntry(h, (flavour == "l" ? "light" : flavour.c_str()), "l");
+        legend->AddEntry(h, PlotUtils::flavourLabel(flavour, flavourScheme).c_str(), "l");
     }
 
     gStyle->SetOptStat(0);
@@ -428,36 +407,26 @@ void Postprocess::producePerFlavourPlotsZll(
     // === Draw ratio panel (c/light and b/light only) ===
     pad2->cd();
     first = true;
-    for (const auto& flavour : flavours) {
-        if (flavour == "l") continue;
+    std::vector<TH1D*> ratios;
+    for (const auto& flavour : flavourScheme.flavours) {
+        if (flavour == flavourScheme.reference) continue;
         if (!histMap.count(flavour)) continue;
         
-        TH1D* h = histMap[flavour];
-        TH1D* ratio = (TH1D*)h->Clone(Form("ratio_%s", flavour.c_str()));
-        ratio->Divide(lightHist);
+        TH1D* h = histMap[flavour].get();
+        auto ratioOwner = PlotUtils::makeRatio(h, lightHist.get(), Form("ratio_%s", flavour.c_str()));
+        TH1D* ratio = ratioOwner.release();
+        if (!ratio) continue;
         
         // Remove any inherited histogram title from ratio panel
         ratio->SetTitle("");
         
-        ratio->SetLineColor(colourMap[flavour]);
-        ratio->SetLineWidth(3);
+        PlotUtils::applyFlavourStyle(ratio, flavour, flavourScheme);
         ratio->SetMarkerStyle(20);
         ratio->SetMarkerSize(1.0);
-        ratio->SetMarkerColor(colourMap[flavour]);
+        ratio->SetMarkerColor(PlotUtils::resolveFlavourColour(flavour, flavourScheme));
         
         // X-axis: labeled only on bottom panel
-        ratio->GetXaxis()->SetTitle(xAxisTitle.c_str());
-        ratio->GetXaxis()->SetTitleSize(0.12);
-        ratio->GetXaxis()->SetTitleOffset(1.0);
-        ratio->GetXaxis()->SetLabelSize(0.10);
-        
-        // Y-axis: proper label and range
-        ratio->GetYaxis()->SetTitle("Ratio to light");
-        ratio->GetYaxis()->SetTitleSize(0.10);
-        ratio->GetYaxis()->SetTitleOffset(1.3);
-        ratio->GetYaxis()->SetLabelSize(0.08);
-        ratio->GetYaxis()->SetNdivisions(505);
-        ratio->GetYaxis()->SetRangeUser(ratioYMin, ratioYMax);
+        PlotUtils::configureRatioAxis(ratio, xAxisTitle, "Ratio to light", ratioYMin, ratioYMax);
         
         if (first) {
             ratio->Draw("E1");
@@ -465,10 +434,11 @@ void Postprocess::producePerFlavourPlotsZll(
         } else {
             ratio->Draw("E1 same");
         }
+        ratios.push_back(ratio);
     }
 
     // Reference line at y=1
-    TLine* line = new TLine(lightHist->GetXaxis()->GetXmin(), 1.0, 
+    TLine* line = new TLine(lightHist->GetXaxis()->GetXmin(), 1.0,
                             lightHist->GetXaxis()->GetXmax(), 1.0);
     line->SetLineStyle(2);
     line->SetLineColor(kBlack);
@@ -477,19 +447,14 @@ void Postprocess::producePerFlavourPlotsZll(
 
     // Save output
     canvas->cd();
-    std::string outputPath = outputName;
-    if (PostprocessPaths::envIsSet("POSTPROCESS_OUTPUT_SUBDIR")) {
-        const std::string outDir = PostprocessPaths::outputDirectory(m_inputFilesPath, "plots");
-        gSystem->mkdir(outDir.c_str(), kTRUE);
-        outputPath = outDir + "/" + outputName;
-    }
+    std::string outputPath = PlotUtils::plotOutputPath(m_inputFilesPath, outputName, "plots");
     canvas->SaveAs(outputPath.c_str());
 
     // Cleanup
     delete legend;
     delete line;
-    delete lightHist;
-    for (auto& [flav, hist] : histMap) delete hist;
+    lightHist.reset();
+    histMap.clear();
     delete canvas;
     file->Close();
     delete file;
@@ -521,70 +486,31 @@ void Postprocess::producePerFlavourPlots(
 
     const bool isMuonRegion = (regionName.find("Muon") != std::string::npos);
     const bool hasCustomFlavours = !customFlavours.empty();
-    std::vector<std::string> flavours;
-    std::string referenceFlavour;
+    PlotUtils::FlavourScheme flavourScheme = isMuonRegion
+        ? PlotUtils::muonPairFlavourScheme()
+        : PlotUtils::lcbFlavourScheme();
     if (hasCustomFlavours) {
-        flavours = customFlavours;
-        referenceFlavour = customReferenceFlavour.empty() ? customFlavours.front() : customReferenceFlavour;
-    } else {
-        flavours = isMuonRegion
-            ? std::vector<std::string>{"ll","lc","cl","cc","lb","bl","cb","bc","bb"}
-            : std::vector<std::string>{"l","c","b"};
-        referenceFlavour = isMuonRegion ? "ll" : "l";
+        flavourScheme.flavours = customFlavours;
+        flavourScheme.reference = customReferenceFlavour.empty() ? customFlavours.front() : customReferenceFlavour;
+        for (const std::string& flavour : customFlavours) {
+            if (!flavourScheme.labels.count(flavour)) flavourScheme.labels[flavour] = flavour;
+        }
     }
-    std::map<std::string, int> colourMap{
-        {"l", 46},
-        {"c", 38},
-        {"b", 41}
-    };
-    std::map<std::string, int> muonColourMap{
-        {"ll", kAzure+2},
-        {"lc", kOrange+7},
-        {"cl", kMagenta+1},
-        {"cc", kTeal+3},
-        {"lb", kRed+1},
-        {"bl", kBlue+1},
-        {"cb", kViolet+1},
-        {"bc", kGreen+2},
-        {"bb", kGray+2},
-        {"W1l", 46},
-        {"W1c", 38},
-        {"W1b", 41},
-        {"W2l", 46},
-        {"W2c", 38},
-        {"W2b", 41}
-    };
-    std::map<std::string, int> muonStyleMap{
-        {"ll", kSolid},
-        {"lc", kDashed},
-        {"cl", kDotted},
-        {"cc", 7},
-        {"lb", 5},
-        {"bl", 6},
-        {"cb", 3},
-        {"bc", 4},
-        {"bb", kSolid},
-        {"W1l", kSolid},
-        {"W1c", kDashed},
-        {"W1b", kDotted},
-        {"W2l", kSolid},
-        {"W2c", kDashed},
-        {"W2b", kDotted}
+    const PlotUtils::HistogramPathSpec pathSpec{
+        regionName,
+        variableName,
+        "",
+        PlotUtils::HistogramPathMode::RegionVariableSuffix
     };
 
     TCanvas* canvas = new TCanvas("canvas", "canvas", 800, 800);
 
     TPad* pad1 = new TPad("pad1", "pad1", 0, 0.32, 1, 1.0);
-    pad1->SetBottomMargin(0.01);
-    pad1->SetLeftMargin(0.12);
-    pad1->SetLogy();
+    PlotUtils::configureMainPad(pad1, true);
     pad1->Draw();
 
     TPad* pad2 = new TPad("pad2", "pad2", 0, 0.0, 1, 0.32);
-    pad2->SetTopMargin(0.01);
-    pad2->SetBottomMargin(0.30);
-    pad2->SetLeftMargin(0.12);
-    pad2->SetGridy();
+    PlotUtils::configureRatioPad(pad2, true);
     pad2->Draw();
 
     TLegend* legend = new TLegend(0.73, 0.65, 0.90, 0.90, "Flavours");
@@ -594,94 +520,27 @@ void Postprocess::producePerFlavourPlots(
         legend->SetFillStyle(0);
     }
 
-    std::map<std::string, TH1D*> histMap;
-    TH1D* lightHist = nullptr;
+    std::map<std::string, std::unique_ptr<TH1D>> histMap;
+    std::unique_ptr<TH1D> lightHist;
     const bool hasCustomBins = customBins.size() > 1;
     const bool isMSVVariable = (variableName.find("mSV") != std::string::npos ||
                                 variableName.find("SV_mass") != std::string::npos);
     const double msvDisplayXMin = -250.0;
 
-    auto normaliseShape = [&](TH1D* histogram){
-        if (!histogram) return;
-        if (hasCustomBins || rebinFactor > 1) {
-            histogram->Scale(1.0, "width");
-        }
-        const double integral = histogram->Integral(0, -1);
-        if (std::isfinite(integral) && integral != 0.0) {
-            histogram->Scale(1.0 / integral);
-        }
-    };
-
-    if (hasCustomBins) {
-        for (std::size_t i = 1; i < customBins.size(); ++i) {
-            if (customBins[i] <= customBins[i - 1]) {
-                std::cerr << "Error: custom bins must be strictly increasing for "
-                          << variableName << " in region " << regionName << std::endl;
-                delete legend;
-                delete canvas;
-                file->Close();
-                delete file;
-                return;
-            }
-        }
+    if (hasCustomBins &&
+        !PlotUtils::customBinsAreStrictlyIncreasing(
+            customBins,
+            variableName + " in region " + regionName
+        )) {
+        delete legend;
+        delete canvas;
+        file->Close();
+        delete file;
+        return;
     }
 
-    auto rebinToCustomBins = [&](const TH1D* source, const std::string& name) -> TH1D* {
-        TH1D* rebinned = new TH1D(name.c_str(), source->GetTitle(),
-                                  customBins.size() - 1, customBins.data());
-        rebinned->Sumw2();
-        rebinned->GetXaxis()->SetTitle(source->GetXaxis()->GetTitle());
-        rebinned->GetYaxis()->SetTitle(source->GetYaxis()->GetTitle());
-
-        rebinned->SetBinContent(0, source->GetBinContent(0));
-        rebinned->SetBinError(0, source->GetBinError(0));
-        rebinned->SetBinContent(rebinned->GetNbinsX() + 1,
-                                source->GetBinContent(source->GetNbinsX() + 1));
-        rebinned->SetBinError(rebinned->GetNbinsX() + 1,
-                              source->GetBinError(source->GetNbinsX() + 1));
-
-        for (int bin = 1; bin <= source->GetNbinsX(); ++bin) {
-            const int targetBin = rebinned->FindBin(source->GetBinCenter(bin));
-            if (targetBin < 1 || targetBin > rebinned->GetNbinsX()) continue;
-
-            const double content = rebinned->GetBinContent(targetBin) + source->GetBinContent(bin);
-            const double error2 = std::pow(rebinned->GetBinError(targetBin), 2) +
-                                  std::pow(source->GetBinError(bin), 2);
-            rebinned->SetBinContent(targetBin, content);
-            rebinned->SetBinError(targetBin, std::sqrt(error2));
-        }
-
-        return rebinned;
-    };
-
-    auto resolveColour = [&](const std::string& flavour) -> int {
-        if (isMuonRegion) {
-            auto it = muonColourMap.find(flavour);
-            if (it != muonColourMap.end()) return it->second;
-        } else {
-            auto it = colourMap.find(flavour);
-            if (it != colourMap.end()) return it->second;
-        }
-        if (!flavour.empty()) {
-            const char suffix = flavour.back();
-            std::string key(1, suffix);
-            auto it = colourMap.find(key);
-            if (it != colourMap.end()) return it->second;
-        }
-        return static_cast<int>(kBlack);
-    };
-
-    auto resolveStyle = [&](const std::string& flavour) -> int {
-        if (isMuonRegion) {
-            auto it = muonStyleMap.find(flavour);
-            if (it != muonStyleMap.end()) return it->second;
-        }
-        return static_cast<int>(kSolid);
-    };
-
-    for (const auto& flavour : flavours) {
-        const std::string flavourRegion = regionName + "_" + flavour;
-        const std::string fullPath = m_systematicName + flavourRegion + "/" + variableName + "_" + flavourRegion;
+    for (const auto& flavour : flavourScheme.flavours) {
+        const std::string fullPath = PlotUtils::buildHistPath(m_systematicName, pathSpec, flavour);
         TH1D* histogram = dynamic_cast<TH1D*>(file->Get(fullPath.c_str()));
 
         if (!histogram) {
@@ -689,34 +548,29 @@ void Postprocess::producePerFlavourPlots(
             continue;
         }
 
-        if (hasCustomBins) {
-            histogram = rebinToCustomBins(histogram, Form("%s_rebin", histogram->GetName()));
-        } else if (rebinFactor > 1) {
-            histogram = dynamic_cast<TH1D*>(histogram->Rebin(rebinFactor,
-                                                             Form("%s_rebin", histogram->GetName()),
-                                                             nullptr));
-        } else {
-            histogram = dynamic_cast<TH1D*>(histogram->Clone(Form("%s_clone", histogram->GetName())));
-        }
+        auto ownedHist = PlotUtils::cloneAndRebin(
+            histogram,
+            Form("%s_rebin", histogram->GetName()),
+            rebinFactor,
+            customBins
+        );
 
-        if (!histogram) continue;
+        if (!ownedHist) continue;
 
-        normaliseShape(histogram);
+        PlotUtils::normaliseToUnitArea(ownedHist.get(), hasCustomBins || rebinFactor > 1);
 
-        histogram->SetDirectory(nullptr);
-        histogram->SetLineWidth(3);
-        histogram->SetLineColor(resolveColour(flavour));
-        histogram->SetLineStyle(resolveStyle(flavour));
-        histMap[flavour] = histogram;
+        PlotUtils::applyFlavourStyle(ownedHist.get(), flavour, flavourScheme);
+        histMap[flavour] = std::move(ownedHist);
 
-        if (flavour == referenceFlavour) {
-            lightHist = dynamic_cast<TH1D*>(histogram->Clone("light_reference"));
+        if (flavour == flavourScheme.reference) {
+            lightHist.reset(dynamic_cast<TH1D*>(histMap[flavour]->Clone("light_reference")));
+            if (lightHist) lightHist->SetDirectory(nullptr);
         }
     }
 
     if (!lightHist) {
         std::cerr << "Error: reference flavour histogram not found for region "
-                  << regionName << " (" << referenceFlavour << ")" << std::endl;
+                  << regionName << " (" << flavourScheme.reference << ")" << std::endl;
         delete legend;
         delete canvas;
         file->Close();
@@ -726,19 +580,14 @@ void Postprocess::producePerFlavourPlots(
 
     pad1->cd();
     bool first = true;
-    for (const auto& flavour : flavours) {
+    for (const auto& flavour : flavourScheme.flavours) {
         if (!histMap.count(flavour)) continue;
 
-        TH1D* h = histMap[flavour];
+        TH1D* h = histMap[flavour].get();
         if (isMSVVariable) {
             h->GetXaxis()->SetRangeUser(msvDisplayXMin, h->GetXaxis()->GetXmax());
         }
-        h->GetXaxis()->SetLabelSize(0);
-        h->GetXaxis()->SetTitle("");
-        h->GetYaxis()->SetTitle("Density");
-        h->GetYaxis()->SetTitleSize(0.05);
-        h->GetYaxis()->SetTitleOffset(1.0);
-        h->GetYaxis()->SetLabelSize(0.04);
+        PlotUtils::configureTopAxis(h);
 
         if (first) {
             h->Draw("hist");
@@ -747,8 +596,7 @@ void Postprocess::producePerFlavourPlots(
             h->Draw("hist same");
         }
 
-        const char* legendLabel = (isMuonRegion || flavour != "l") ? flavour.c_str() : "light";
-        legend->AddEntry(h, legendLabel, "l");
+        legend->AddEntry(h, PlotUtils::flavourLabel(flavour, flavourScheme).c_str(), "l");
     }
 
     gStyle->SetOptStat(0);
@@ -757,17 +605,16 @@ void Postprocess::producePerFlavourPlots(
 
     pad2->cd();
     first = true;
-    for (const auto& flavour : flavours) {
-        if (flavour == referenceFlavour) continue;
+    std::vector<TH1D*> ratios;
+    for (const auto& flavour : flavourScheme.flavours) {
+        if (flavour == flavourScheme.reference) continue;
         if (!histMap.count(flavour)) continue;
 
-        TH1D* h = histMap[flavour];
-        TH1D* ratio = dynamic_cast<TH1D*>(h->Clone(Form("ratio_%s", flavour.c_str())));
+        TH1D* h = histMap[flavour].get();
+        auto ratioOwner = PlotUtils::makeRatio(h, lightHist.get(), Form("ratio_%s", flavour.c_str()));
+        TH1D* ratio = ratioOwner.release();
         if (!ratio) continue;
-        ratio->Divide(lightHist);
-        ratio->SetTitle("");
-        ratio->SetLineColor(resolveColour(flavour));
-        ratio->SetLineStyle(resolveStyle(flavour));
+        PlotUtils::applyFlavourStyle(ratio, flavour, flavourScheme);
         ratio->SetLineWidth(4);
         ratio->SetMarkerSize(0.0);
         ratio->SetFillStyle(0);
@@ -775,20 +622,11 @@ void Postprocess::producePerFlavourPlots(
             ratio->GetXaxis()->SetRangeUser(msvDisplayXMin, ratio->GetXaxis()->GetXmax());
         }
 
-        ratio->GetXaxis()->SetTitle(xAxisTitle.c_str());
-        ratio->GetXaxis()->SetTitleSize(0.12);
-        ratio->GetXaxis()->SetTitleOffset(1.0);
-        ratio->GetXaxis()->SetLabelSize(0.10);
         std::string ratioLabel = "Ratio to light";
         if (isMuonRegion) {
-            ratioLabel = hasCustomFlavours ? ("Ratio to " + referenceFlavour) : "Ratio to ll";
+            ratioLabel = hasCustomFlavours ? ("Ratio to " + flavourScheme.reference) : "Ratio to ll";
         }
-        ratio->GetYaxis()->SetTitle(ratioLabel.c_str());
-        ratio->GetYaxis()->SetTitleSize(0.10);
-        ratio->GetYaxis()->SetTitleOffset(1.3);
-        ratio->GetYaxis()->SetLabelSize(0.08);
-        ratio->GetYaxis()->SetNdivisions(505);
-        ratio->GetYaxis()->SetRangeUser(ratioYMin, ratioYMax);
+        PlotUtils::configureRatioAxis(ratio, xAxisTitle, ratioLabel, ratioYMin, ratioYMax);
 
         if (first) {
             ratio->Draw("hist");
@@ -796,6 +634,7 @@ void Postprocess::producePerFlavourPlots(
         } else {
             ratio->Draw("hist same");
         }
+        ratios.push_back(ratio);
     }
 
     const double ratioLineXMin = isMSVVariable ? msvDisplayXMin : lightHist->GetXaxis()->GetXmin();
@@ -807,12 +646,13 @@ void Postprocess::producePerFlavourPlots(
     line->Draw();
 
     canvas->cd();
-    canvas->SaveAs(outputName.c_str());
+    const std::string outputPath = PlotUtils::plotOutputPath(m_inputFilesPath, outputName, "plots");
+    canvas->SaveAs(outputPath.c_str());
 
     delete legend;
     delete line;
-    delete lightHist;
-    for (auto& [flav, hist] : histMap) delete hist;
+    lightHist.reset();
+    histMap.clear();
     delete canvas;
     file->Close();
     delete file;

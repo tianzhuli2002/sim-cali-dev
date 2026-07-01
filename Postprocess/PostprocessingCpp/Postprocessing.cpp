@@ -38,6 +38,7 @@ Postprocess::Postprocess(std::string& outputPath) : m_inputFilesPath(outputPath)
 Postprocess::~Postprocess() {}
 
 #include "PostprocessingSplit.cpp"
+#include "PostprocessingPlotUtils.cpp"
 #include "PostprocessingPlots.cpp"
 #include "PostprocessingFlavourFractions.cpp"
 
