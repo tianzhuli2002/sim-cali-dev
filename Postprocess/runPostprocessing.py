@@ -1,6 +1,7 @@
 from argparse import ArgumentParser
 from pathlib import Path
 
+from postprocess_config import list_configured_jobs, run_configured_postprocessing
 from postprocess_jobs import (
     BASE_DIR,
     JobSpec,
@@ -71,7 +72,7 @@ def _check_outputs(params, dry_run, compile_only):
 
 
 def _per_flavour_variable_vs_svmass(_params, dry_run, compile_only):
-    run_root_macro("RunPerFlavourVariableVsSVMass.cpp", dry_run=dry_run, compile_only=compile_only)
+    run_root_macro("RunPerFlavourHyPERB.cpp", dry_run=dry_run, compile_only=compile_only)
 
 
 def _alt_nom_plots(params, dry_run, compile_only):
@@ -207,6 +208,9 @@ def main():
     )
     group.add_argument("--task", choices=sorted(TASK_ALIASES), help="Named task alias for one wrapper job.")
     group.add_argument("--print-jobs", help="Print available job numbers.", action="store_true")
+    parser.add_argument("--config", default="", help="Postprocessing-only YAML config.")
+    parser.add_argument("--job", default="", help="Configured postprocessing job name.")
+    parser.add_argument("--list", action="store_true", help="List configured jobs for this wrapper.")
     parser.add_argument("--write-new-files", default="true", choices=("true", "false"))
     parser.add_argument("--check-path", default="")
     parser.add_argument("--plot-nominal", default="", help="Nominal ROOT file for plotting tasks.")
@@ -216,6 +220,18 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="Print commands without executing them.")
     parser.add_argument("--compile-only", action="store_true", help="Compile C++ ROOT helpers without running macros.")
     args = parser.parse_args()
+
+    if args.config:
+        if args.list:
+            list_configured_jobs(args.config, __file__)
+            return
+        run_configured_postprocessing(
+            args.config,
+            __file__,
+            dry_run=args.dry_run,
+            job_name=args.job or None,
+        )
+        return
 
     if args.print_jobs:
         print_jobs(JOB_SPECS)

@@ -1,0 +1,85 @@
+paths:
+  results_dir: /data/leet/FFTutorial/sim_cali_ntuples_29_5
+  merged_subdir: all
+  split_subdir: splitByPt
+  plots_subdir: plots
+
+sample_sets:
+  ttbar_run2:
+    include: ["*_run2.root"]
+    exclude: ["Zll_*.root"]
+
+  ttbar_all:
+    include: ["*.root"]
+    exclude: ["Zll_*.root"]
+
+  zll_run2:
+    include: ["Zll_*_run2.root"]
+    exclude: []
+
+  zll_all:
+    include: ["Zll_*.root"]
+    exclude: []
+
+jobs:
+  ttbar_pt_split:
+    wrapper: Postprocess/runPostprocessing.py
+    task: pt-split
+    files: ttbar_run2
+    mode: per_file
+    write_new_files: true
+    paths:
+      input_subdir: all
+      output_subdir: splitByPt
+
+  zll_pt_split:
+    wrapper: Postprocess/runPostprocessingZll.py
+    task: pt-split
+    files: zll_run2
+    mode: grouped
+    write_new_files: true
+    paths:
+      input_subdir: all
+      output_subdir: splitByPt
+
+  ttbar_pt_split_all:
+    wrapper: Postprocess/runPostprocessing.py
+    task: pt-split
+    files: ttbar_all
+    mode: per_file
+    write_new_files: true
+    enabled: false
+    paths:
+      input_subdir: all
+      output_subdir: splitByPt
+
+  zll_pt_split_all:
+    wrapper: Postprocess/runPostprocessingZll.py
+    task: pt-split
+    files: zll_all
+    mode: grouped
+    write_new_files: true
+    enabled: false
+    paths:
+      input_subdir: all
+      output_subdir: splitByPt
+
+  ttbar_svmass_plots:
+    wrapper: Postprocess/runPostprocessing.py
+    task: per-flavour-var-svmass
+    files: ttbar_run2
+    mode: grouped
+    enabled: false
+    paths:
+      input_subdir: all
+      output_subdir: plots/ttbar_svmass
+
+  zll_svmass_plots:
+    wrapper: Postprocess/runPostprocessingZll.py
+    task: zll-per-flavour-var-svmass
+    files: zll_run2
+    mode: grouped
+    enabled: false
+    paths:
+      input_subdir: all
+      output_subdir: plots/zll_svmass

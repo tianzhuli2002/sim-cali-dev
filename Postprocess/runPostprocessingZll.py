@@ -1,6 +1,7 @@
 from argparse import ArgumentParser
 from pathlib import Path
 
+from postprocess_config import list_configured_jobs, run_configured_postprocessing
 from postprocess_jobs import (
     BASE_DIR,
     JobSpec,
@@ -45,10 +46,6 @@ def _pt_splits(params, dry_run, compile_only):
 
 def _pt_eta_splits(params, dry_run, compile_only):
     run_root_macro("RunPtEtaSplitZll.cpp", _zll_split_args(params), dry_run=dry_run, compile_only=compile_only)
-
-
-def _pt_splits_v2(params, dry_run, compile_only):
-    run_root_macro("RunPtSplitZll.cpp", _zll_bool_args(params), dry_run=dry_run, compile_only=compile_only)
 
 
 def _sv_mass_per_flavour(_params, dry_run, compile_only):
@@ -175,18 +172,6 @@ JOB_SPECS = {
         kind="root",
         scope="Zll",
     ),
-    "9": JobSpec(
-        "9",
-        "pt-split-v2",
-        "Run the configurable Zll pT split with optional pT edges.",
-        _pt_splits_v2,
-        min_params=1,
-        max_params=2,
-        parameter_help="CreateNewFiles->true/false, optional PtEdges using ':' or ';'",
-        aliases=("pt-split-new",),
-        kind="root",
-        scope="Zll",
-    ),
     "10": JobSpec(
         "10",
         "zll-alt-nom-plots",
@@ -226,8 +211,6 @@ TASK_ALIASES = {
     "zll-per-flavour-var-svmass": ("8", []),
     "zll-per-flavour": ("8", []),
     "per-flavour": ("8", []),
-    "pt-split-v2": ("9", None),
-    "pt-split-new": ("9", None),
     "zll-alt-nom-plots": ("10", None),
     "plot-alt-nom-zll": ("10", None),
     "alt-nom-plots": ("10", None),
@@ -250,9 +233,9 @@ def _jobs_from_task(task, write_new_files, pt_edges, check_path, args):
         raise SystemExit(ERROR(f"Unknown task {task!r}."))
     job_id, params = TASK_ALIASES[task]
     if params is None:
-        if job_id in {"3", "7", "9"}:
+        if job_id in {"3", "7"}:
             params = [str(write_new_files).lower()]
-            if pt_edges and job_id in {"7", "9"}:
+            if pt_edges and job_id == "7":
                 params.append(pt_edges)
         elif job_id == "6":
             if not check_path:
@@ -294,6 +277,9 @@ def main():
     )
     group.add_argument("--task", choices=sorted(TASK_ALIASES), help="Named task alias for one wrapper job.")
     group.add_argument("--print-jobs", help="Print available job numbers.", action="store_true")
+    parser.add_argument("--config", default="", help="Postprocessing-only YAML config.")
+    parser.add_argument("--job", default="", help="Configured postprocessing job name.")
+    parser.add_argument("--list", action="store_true", help="List configured jobs for this wrapper.")
     parser.add_argument("--write-new-files", default="true", choices=("true", "false"))
     parser.add_argument("--pt-edges", default="")
     parser.add_argument("--check-path", default="")
@@ -307,6 +293,18 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="Print commands without executing them.")
     parser.add_argument("--compile-only", action="store_true", help="Compile C++ ROOT helpers without running macros.")
     args = parser.parse_args()
+
+    if args.config:
+        if args.list:
+            list_configured_jobs(args.config, __file__)
+            return
+        run_configured_postprocessing(
+            args.config,
+            __file__,
+            dry_run=args.dry_run,
+            job_name=args.job or None,
+        )
+        return
 
     if args.print_jobs:
         print_jobs(JOB_SPECS)

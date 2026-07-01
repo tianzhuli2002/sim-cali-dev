@@ -41,13 +41,86 @@ inline bool pathExists(const std::string& path) {
     return !path.empty() && gSystem->AccessPathName(path.c_str()) == kFALSE;
 }
 
+inline std::string stripSlashes(std::string value) {
+    value = stripQuotes(value);
+    while (!value.empty() && value.front() == '/') {
+        value.erase(value.begin());
+    }
+    while (!value.empty() && value.back() == '/') {
+        value.pop_back();
+    }
+    return value;
+}
+
+inline std::string envOrDefault(const char* name, const std::string& defaultValue) {
+    if (const char* env = std::getenv(name)) {
+        const std::string value = stripSlashes(env);
+        if (!value.empty()) return value;
+    }
+    return defaultValue;
+}
+
+inline bool envIsSet(const char* name) {
+    const char* env = std::getenv(name);
+    return env && stripSlashes(env).size() > 0;
+}
+
+inline std::string mergedSubdir() {
+    return envOrDefault("POSTPROCESS_MERGED_SUBDIR", "all");
+}
+
+inline std::string splitSubdir() {
+    return envOrDefault("POSTPROCESS_SPLIT_SUBDIR", "splitByPt");
+}
+
+inline std::string inputSubdir() {
+    return envOrDefault("POSTPROCESS_INPUT_SUBDIR", mergedSubdir());
+}
+
+inline std::string outputSubdir(const std::string& defaultValue = "") {
+    return envOrDefault(
+        "POSTPROCESS_OUTPUT_SUBDIR",
+        defaultValue.empty() ? splitSubdir() : defaultValue
+    );
+}
+
+inline std::string normaliseBaseDir(std::string directory);
+
+inline std::string joinPath(const std::string& base, const std::string& subdir) {
+    std::string cleanBase = normaliseBaseDir(base);
+    std::string cleanSubdir = stripSlashes(subdir);
+    if (cleanSubdir.empty()) return cleanBase;
+    return cleanBase + "/" + cleanSubdir;
+}
+
+inline std::string inputDirectory(const std::string& baseDir) {
+    return joinPath(baseDir, inputSubdir());
+}
+
+inline std::string outputDirectory(const std::string& baseDir, const std::string& defaultValue = "") {
+    return joinPath(baseDir, outputSubdir(defaultValue));
+}
+
+inline std::string inputFilePath(const std::string& baseDir, const std::string& fileName) {
+    return inputDirectory(baseDir) + "/" + fileName;
+}
+
+inline std::string outputFilePath(
+    const std::string& baseDir,
+    const std::string& fileName,
+    const std::string& defaultValue = ""
+) {
+    return outputDirectory(baseDir, defaultValue) + "/" + fileName;
+}
+
 inline std::string normaliseBaseDir(std::string directory) {
     directory = stripQuotes(directory);
     while (directory.size() > 1 && directory.back() == '/') {
         directory.pop_back();
     }
-    if (endsWith(directory, "/all")) {
-        directory.erase(directory.size() - 4);
+    const std::string merged = "/" + mergedSubdir();
+    if (endsWith(directory, merged)) {
+        directory.erase(directory.size() - merged.size());
     }
     while (directory.size() > 1 && directory.back() == '/') {
         directory.pop_back();
@@ -84,6 +157,12 @@ inline std::string resolveResultsDirectory(const char* explicitDirectory = nullp
     if (const char* env = std::getenv("POSTPROCESS_RESULTS_DIR")) {
         candidates.push_back({"POSTPROCESS_RESULTS_DIR", env});
     }
+    if (const char* env = std::getenv("POSTPROCESS_TARGET_DIR")) {
+        candidates.push_back({"POSTPROCESS_TARGET_DIR", env});
+    }
+    if (const char* env = std::getenv("POSTPROCESS_SOURCE_DIR")) {
+        candidates.push_back({"POSTPROCESS_SOURCE_DIR", env});
+    }
     if (const char* env = std::getenv("POSTPROCESS_INPUT_DIR")) {
         candidates.push_back({"POSTPROCESS_INPUT_DIR", env});
     }
@@ -104,22 +183,23 @@ inline std::string resolveResultsDirectory(const char* explicitDirectory = nullp
     for (const auto& [source, rawDirectory] : candidates) {
         const std::string base = normaliseBaseDir(rawDirectory);
         if (base.empty()) continue;
-        const std::string allDir = base + "/all";
-        if (pathExists(allDir)) {
+        const std::string mergedDir = joinPath(base, mergedSubdir());
+        if (pathExists(mergedDir)) {
             std::cout << "Using postprocess results directory from " << source
                       << ": " << base << std::endl;
             return base;
         }
         std::cerr << "Warning: candidate postprocess directory from " << source
-                  << " does not contain all/: " << base << std::endl;
+                  << " does not contain " << mergedSubdir() << "/: " << base << std::endl;
     }
 
-    std::cerr << "ERROR: could not resolve a postprocess results directory containing all/." << std::endl;
+    std::cerr << "ERROR: could not resolve a postprocess results directory containing "
+              << mergedSubdir() << "/." << std::endl;
     return "";
 }
 
 inline void ensureOutputDirectory(const std::string& baseDir, const std::string& subdir) {
-    const std::string path = normaliseBaseDir(baseDir) + "/" + subdir;
+    const std::string path = joinPath(baseDir, subdir);
     if (!pathExists(path)) {
         std::cout << "Creating " << path << std::endl;
         gSystem->mkdir(path.c_str(), kTRUE);
@@ -150,10 +230,10 @@ inline std::vector<float> parseFloatCsv(const char* csv) {
 
 inline std::vector<std::string> discoverRootFiles(const std::string& baseDir) {
     std::vector<std::string> files;
-    const std::string allDir = normaliseBaseDir(baseDir) + "/all";
-    void* directory = gSystem->OpenDirectory(allDir.c_str());
+    const std::string sourceDir = inputDirectory(baseDir);
+    void* directory = gSystem->OpenDirectory(sourceDir.c_str());
     if (!directory) {
-        std::cerr << "Warning: could not open " << allDir << " to discover ROOT files." << std::endl;
+        std::cerr << "Warning: could not open " << sourceDir << " to discover ROOT files." << std::endl;
         return files;
     }
 
@@ -174,9 +254,9 @@ inline std::vector<std::string> filterExistingRootFiles(
     const std::vector<std::string>& candidates
 ) {
     std::vector<std::string> files;
-    const std::string allDir = normaliseBaseDir(baseDir) + "/all";
+    const std::string sourceDir = inputDirectory(baseDir);
     for (const std::string& file : candidates) {
-        const std::string path = allDir + "/" + file;
+        const std::string path = sourceDir + "/" + file;
         if (pathExists(path)) {
             files.push_back(file);
         } else {
