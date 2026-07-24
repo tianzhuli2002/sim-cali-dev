@@ -53,3 +53,4 @@ Postprocess/PostprocessingPython/PlotterZll/*.txt
 
 # Local reference copy, if you do not intend to track it
 simon_cali/
+*legacy*
