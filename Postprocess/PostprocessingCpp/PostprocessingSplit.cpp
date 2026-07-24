@@ -1,3 +1,47 @@
+#include "PostprocessingPtIntervals.h"
+
+double Postprocess::histogramSumw2(const TH1* histogram) {
+    if (!histogram || histogram->GetSumw2N() == 0) return 0.0;
+    double total = 0.0;
+    for (int cell = 0; cell < histogram->GetNcells(); ++cell) {
+        const double error = histogram->GetBinError(cell);
+        total += error * error;
+    }
+    return total;
+}
+
+int Postprocess::firstNonFiniteCell(const TH1* histogram) {
+    if (!histogram) return -2;
+    for (int cell = 0; cell < histogram->GetNcells(); ++cell) {
+        if (!std::isfinite(histogram->GetBinContent(cell)) ||
+            !std::isfinite(histogram->GetBinError(cell))) return cell;
+    }
+    return -1;
+}
+
+std::vector<double> Postprocess::histogramRangeStats(
+    const TH1* histogram, int firstYBin, int lastYBin
+) {
+    if (!histogram || histogram->GetDimension() < 2 || histogram->GetDimension() > 3) {
+        return {};
+    }
+    double yield = 0.0;
+    double error2 = 0.0;
+    const int firstZ = histogram->GetDimension() == 3 ? 0 : 0;
+    const int lastZ = histogram->GetDimension() == 3 ? histogram->GetNbinsZ() + 1 : 0;
+    for (int x = 0; x <= histogram->GetNbinsX() + 1; ++x) {
+        for (int y = firstYBin; y <= lastYBin; ++y) {
+            for (int z = firstZ; z <= lastZ; ++z) {
+                const int cell = histogram->GetBin(x, y, z);
+                yield += histogram->GetBinContent(cell);
+                const double error = histogram->GetBinError(cell);
+                error2 += error * error;
+            }
+        }
+    }
+    return {yield, std::sqrt(error2)};
+}
+
 namespace {
 
 using RegionHistogramMap = std::map<std::string, std::string>;
@@ -20,16 +64,19 @@ std::string ptLabel(float low, float high) {
     return edgeLabel(low) + "to" + edgeLabel(high);
 }
 
+std::string ptLabel(float low, float high, bool includeOverflow) {
+    return edgeLabel(low) + "to" + (includeOverflow ? "inf" : edgeLabel(high));
+}
+
 std::string defaultSplitLabel(float low, float high, bool includeOverflow) {
     return edgeLabel(low) + "to" + (includeOverflow ? "inf" : edgeLabel(high));
 }
 
 bool splitDebugEnabled() {
-    const char* splitDbgEnv = gSystem->Getenv("POSTPROCESS_SPLIT_DEBUG");
-    return splitDbgEnv && std::string(splitDbgEnv) == "1";
+    return false;
 }
 
-std::pair<int, int> axisBinsForRange(TAxis* axis, float low, float high, bool includeOverflow) {
+std::pair<int, int> secondaryAxisBinsForRange(TAxis* axis, float low, float high, bool includeOverflow) {
     int first = -1;
     int last = -1;
     for (int bin = 1; bin <= axis->GetNbins(); ++bin) {
@@ -45,18 +92,45 @@ std::pair<int, int> axisBinsForRange(TAxis* axis, float low, float high, bool in
     return {first, last};
 }
 
-std::vector<std::pair<int, int>> axisBinsForEdges(TAxis* axis, const VecFloat& edges) {
+bool includeOverflowForEdgeBin(TAxis* axis, const VecFloat& edges, std::size_t index, bool includeOverflowInLastBin) {
+    (void)axis;
+    const bool isLastBin = (index + 2 == edges.size());
+    return includeOverflowInLastBin && isLastBin;
+}
+
+std::vector<std::pair<int, int>> axisBinsForEdges(
+    TAxis* axis,
+    const VecFloat& edges,
+    bool includeOverflowInLastBin = false
+) {
     std::vector<std::pair<int, int>> bins;
+    if (!axis || edges.size() < 2) {
+        std::cerr << "Error: pT splitting requires an axis and at least two edges." << std::endl;
+        return bins;
+    }
     for (std::size_t i = 0; i + 1 < edges.size(); ++i) {
-        bins.push_back(axisBinsForRange(axis, edges[i], edges[i + 1], false));
+        const bool includeOverflow = includeOverflowForEdgeBin(
+            axis,
+            edges,
+            i,
+            includeOverflowInLastBin
+        );
+        const PtIntervals::Selection selected = PtIntervals::select(
+            axis, edges[i], edges[i + 1], includeOverflow
+        );
+        if (!selected) {
+            std::cerr << "Error: invalid pT interval [" << edges[i] << ", "
+                      << edges[i + 1] << "): " << selected.error << std::endl;
+            bins.clear();
+            return bins;
+        }
+        bins.push_back({selected.firstBin, selected.lastBin});
     }
     return bins;
 }
 
 bool axisHasFiveGeVBins(TAxis* axis) {
-    const int nBins = axis->GetNbins();
-    const float range = axis->GetXmax() - axis->GetXmin();
-    return 5 * nBins == int(range);
+    return PtIntervals::hasUniformBinWidth(axis, 5.0);
 }
 
 RegionHistogramMap collectHistogramsByRegion(
@@ -136,10 +210,10 @@ bool writeSplitHistograms(
     std::unique_ptr<TFile> outputFile;
 
     if (writeToNewFile) {
-        const std::string resolvedOutputSubdir = PostprocessPaths::outputSubdir(outputSubdir);
-        gSystem->mkdir(PostprocessPaths::outputDirectory(inputFilesPath, resolvedOutputSubdir).c_str(), kTRUE);
-        const std::string outputFileName =
-            PostprocessPaths::outputFilePath(inputFilesPath, inputFileName, resolvedOutputSubdir);
+        const std::string resolvedOutputSubdir = PostprocessPaths::stripSlashes(outputSubdir);
+        const std::string outputDirectory = PostprocessPaths::joinPath(inputFilesPath, resolvedOutputSubdir);
+        gSystem->mkdir(outputDirectory.c_str(), kTRUE);
+        const std::string outputFileName = outputDirectory + "/" + inputFileName;
         outputFile.reset(TFile::Open(outputFileName.c_str(), "UPDATE"));
         if (!outputFile || outputFile->IsZombie() || !outputFile->IsOpen()) {
             std::cerr << "Error: could not create writable output file " << outputFileName << std::endl;
@@ -180,7 +254,8 @@ bool writePtSplitHistograms(
     TFile* sourceFile,
     bool writeToNewFile,
     RegionHistograms& resultHistograms,
-    const std::string& summaryLabel
+    const std::string& summaryLabel,
+    const std::string& outputSubdir
 ) {
     return writeSplitHistograms(
         inputFilesPath,
@@ -189,7 +264,7 @@ bool writePtSplitHistograms(
         writeToNewFile,
         resultHistograms,
         summaryLabel,
-        PostprocessPaths::splitSubdir(),
+        outputSubdir,
         "pTSplits"
     );
 }
@@ -201,12 +276,15 @@ void projectPt2D(
     const std::string& histogramName,
     const std::string& outputHistogramBaseName,
     const VecFloat& ptValues,
-    RegionHistograms& resultHistograms
+    RegionHistograms& resultHistograms,
+    bool includeOverflow
 ) {
-    const auto ptBins = axisBinsForEdges(histogram->GetYaxis(), ptValues);
+    const auto ptBins = axisBinsForEdges(histogram->GetYaxis(), ptValues, includeOverflow);
     const bool splitDebug = splitDebugEnabled();
     for (std::size_t i = 0; i + 1 < ptValues.size(); ++i) {
+        if (i >= ptBins.size()) break;
         const auto [binLow, binHigh] = ptBins[i];
+        const bool binIncludesOverflow = includeOverflowForEdgeBin(histogram->GetYaxis(), ptValues, i, includeOverflow);
         if (splitDebug) {
             std::cout << "[splitByPt debug] file=" << inputFileName
                       << " region=" << regionName
@@ -214,12 +292,13 @@ void projectPt2D(
                       << " pt=" << ptValues[i] << "-" << ptValues[i + 1]
                       << " bmin=" << binLow
                       << " bmax=" << binHigh
+                      << " includeOverflow=" << binIncludesOverflow
                       << std::endl;
         }
         if (binLow < 0 || binHigh < binLow) continue;
 
         const std::string resultHistogramName =
-            outputHistogramBaseName + "_pt" + ptLabel(ptValues[i], ptValues[i + 1]) + "_" + regionName;
+            outputHistogramBaseName + "_pt" + ptLabel(ptValues[i], ptValues[i + 1], binIncludesOverflow) + "_" + regionName;
         TH1D* projected = histogram->ProjectionX(resultHistogramName.c_str(), binLow, binHigh);
         if (projected) resultHistograms.push_back({regionName, projected});
     }
@@ -232,17 +311,22 @@ void projectTwoPt3D(
     const std::string& histogramName,
     const std::string& outputHistogramBaseName,
     const VecFloat& ptValues,
-    RegionHistograms& resultHistograms
+    RegionHistograms& resultHistograms,
+    bool includeOverflow
 ) {
-    const auto yBins = axisBinsForEdges(histogram->GetYaxis(), ptValues);
-    const auto zBins = axisBinsForEdges(histogram->GetZaxis(), ptValues);
+    const auto yBins = axisBinsForEdges(histogram->GetYaxis(), ptValues, includeOverflow);
+    const auto zBins = axisBinsForEdges(histogram->GetZaxis(), ptValues, includeOverflow);
     const bool splitDebug = splitDebugEnabled();
 
     for (std::size_t y = 0; y + 1 < ptValues.size(); ++y) {
+        if (y >= yBins.size()) break;
         const auto [yFirst, yLast] = yBins[y];
+        const bool yIncludesOverflow = includeOverflowForEdgeBin(histogram->GetYaxis(), ptValues, y, includeOverflow);
         if (yFirst < 0 || yLast < yFirst) continue;
         for (std::size_t z = 0; z + 1 < ptValues.size(); ++z) {
+            if (z >= zBins.size()) break;
             const auto [zFirst, zLast] = zBins[z];
+            const bool zIncludesOverflow = includeOverflowForEdgeBin(histogram->GetZaxis(), ptValues, z, includeOverflow);
             if (splitDebug) {
                 std::cout << "[splitByPt debug] file=" << inputFileName
                           << " region=" << regionName
@@ -253,14 +337,16 @@ void projectTwoPt3D(
                           << " ptW2=" << ptValues[z] << "-" << ptValues[z + 1]
                           << " z_bmin=" << zFirst
                           << " z_bmax=" << zLast
+                          << " includeOverflowY=" << yIncludesOverflow
+                          << " includeOverflowZ=" << zIncludesOverflow
                           << std::endl;
             }
             if (zFirst < 0 || zLast < zFirst) continue;
 
             const std::string resultHistogramName =
                 outputHistogramBaseName
-                + "_ptW1_" + ptLabel(ptValues[y], ptValues[y + 1])
-                + "_ptW2_" + ptLabel(ptValues[z], ptValues[z + 1])
+                + "_ptW1_" + ptLabel(ptValues[y], ptValues[y + 1], yIncludesOverflow)
+                + "_ptW2_" + ptLabel(ptValues[z], ptValues[z + 1], zIncludesOverflow)
                 + "_" + regionName;
 
             TH1D* projected = histogram->ProjectionX(
@@ -282,15 +368,18 @@ void projectPtAndVariable3D(
     const std::vector<SplitBin>& splitBins,
     const std::string& splitName,
     const std::string& observableName,
-    RegionHistograms& resultHistograms
+    RegionHistograms& resultHistograms,
+    bool includeOverflow
 ) {
-    const auto ptBins = axisBinsForEdges(histogram->GetYaxis(), ptValues);
+    const auto ptBins = axisBinsForEdges(histogram->GetYaxis(), ptValues, includeOverflow);
     for (std::size_t ipt = 0; ipt + 1 < ptValues.size(); ++ipt) {
+        if (ipt >= ptBins.size()) break;
         const auto [ptFirst, ptLast] = ptBins[ipt];
+        const bool ptIncludesOverflow = includeOverflowForEdgeBin(histogram->GetYaxis(), ptValues, ipt, includeOverflow);
         if (ptFirst < 0 || ptLast < ptFirst) continue;
 
         for (const SplitBin& splitBin : splitBins) {
-            const auto [splitFirst, splitLast] = axisBinsForRange(
+            const auto [splitFirst, splitLast] = secondaryAxisBinsForRange(
                 histogram->GetZaxis(),
                 splitBin.low,
                 splitBin.high,
@@ -303,7 +392,7 @@ void projectPtAndVariable3D(
                 : splitBin.label;
             const std::string resultHistogramName =
                 observableName
-                + "_pt" + ptLabel(ptValues[ipt], ptValues[ipt + 1])
+                + "_pt" + ptLabel(ptValues[ipt], ptValues[ipt + 1], ptIncludesOverflow)
                 + "_" + splitName + "_" + label
                 + "_" + regionName;
 
@@ -324,21 +413,25 @@ void projectPtEta3D(
     const std::string& regionName,
     const VecFloat& ptValues,
     const VecFloat& etaValues,
-    RegionHistograms& resultHistograms
+    RegionHistograms& resultHistograms,
+    bool includeOverflow
 ) {
-    const auto ptBins = axisBinsForEdges(histogram->GetYaxis(), ptValues);
-    const auto etaBins = axisBinsForEdges(histogram->GetZaxis(), etaValues);
+    const auto ptBins = axisBinsForEdges(histogram->GetYaxis(), ptValues, includeOverflow);
+    const auto etaBins = axisBinsForEdges(histogram->GetZaxis(), etaValues, false);
 
     for (std::size_t ipt = 0; ipt + 1 < ptValues.size(); ++ipt) {
+        if (ipt >= ptBins.size()) break;
         const auto [ptFirst, ptLast] = ptBins[ipt];
+        const bool ptIncludesOverflow = includeOverflowForEdgeBin(histogram->GetYaxis(), ptValues, ipt, includeOverflow);
         if (ptFirst < 0 || ptLast < ptFirst) continue;
 
         for (std::size_t ieta = 0; ieta + 1 < etaValues.size(); ++ieta) {
+            if (ieta >= etaBins.size()) break;
             const auto [etaFirst, etaLast] = etaBins[ieta];
             if (etaFirst < 0 || etaLast < etaFirst) continue;
 
             const std::string resultHistogramName =
-                "jet1_SV_mass_pt" + ptLabel(ptValues[ipt], ptValues[ipt + 1])
+                "jet1_SV_mass_pt" + ptLabel(ptValues[ipt], ptValues[ipt + 1], ptIncludesOverflow)
                 + "_eta" + ptLabel(etaValues[ieta], etaValues[ieta + 1])
                 + "_" + regionName;
 
@@ -361,23 +454,28 @@ void projectTwoPtAndVariableND(
     const std::vector<SplitBin>& splitBins,
     const std::string& splitName,
     const std::string& observableName,
-    RegionHistograms& resultHistograms
+    RegionHistograms& resultHistograms,
+    bool includeOverflow
 ) {
     if (!histogram || histogram->GetNdimensions() < 4) return;
 
-    const auto w1Bins = axisBinsForEdges(histogram->GetAxis(1), ptValues);
-    const auto w2Bins = axisBinsForEdges(histogram->GetAxis(2), ptValues);
+    const auto w1Bins = axisBinsForEdges(histogram->GetAxis(1), ptValues, includeOverflow);
+    const auto w2Bins = axisBinsForEdges(histogram->GetAxis(2), ptValues, includeOverflow);
 
     for (std::size_t iw1 = 0; iw1 + 1 < ptValues.size(); ++iw1) {
+        if (iw1 >= w1Bins.size()) break;
         const auto [w1First, w1Last] = w1Bins[iw1];
+        const bool w1IncludesOverflow = includeOverflowForEdgeBin(histogram->GetAxis(1), ptValues, iw1, includeOverflow);
         if (w1First < 0 || w1Last < w1First) continue;
 
         for (std::size_t iw2 = 0; iw2 + 1 < ptValues.size(); ++iw2) {
+            if (iw2 >= w2Bins.size()) break;
             const auto [w2First, w2Last] = w2Bins[iw2];
+            const bool w2IncludesOverflow = includeOverflowForEdgeBin(histogram->GetAxis(2), ptValues, iw2, includeOverflow);
             if (w2First < 0 || w2Last < w2First) continue;
 
             for (const SplitBin& splitBin : splitBins) {
-                const auto [splitFirst, splitLast] = axisBinsForRange(
+                const auto [splitFirst, splitLast] = secondaryAxisBinsForRange(
                     histogram->GetAxis(3),
                     splitBin.low,
                     splitBin.high,
@@ -396,8 +494,8 @@ void projectTwoPtAndVariableND(
                         : splitBin.label;
                     const std::string resultHistogramName =
                         observableName
-                        + "_ptW1_" + ptLabel(ptValues[iw1], ptValues[iw1 + 1])
-                        + "_ptW2_" + ptLabel(ptValues[iw2], ptValues[iw2 + 1])
+                        + "_ptW1_" + ptLabel(ptValues[iw1], ptValues[iw1 + 1], w1IncludesOverflow)
+                        + "_ptW2_" + ptLabel(ptValues[iw2], ptValues[iw2 + 1], w2IncludesOverflow)
                         + "_" + splitName + "_" + label
                         + "_" + regionName;
                     projected->SetName(resultHistogramName.c_str());
@@ -414,7 +512,7 @@ void projectTwoPtAndVariableND(
 }
 
 } // namespace
-void Postprocess::splitByPt(
+int Postprocess::splitByPt(
     const std::string& inputFileName,
     const std::string& baseNameMultiDHistogram,
     const VecFloat& ptValues,
@@ -423,15 +521,17 @@ void Postprocess::splitByPt(
     std::cout << "Processing file " << inputFileName << std::endl;
     if (ptValues.size() < 2) {
         std::cerr << "Error: splitByPt needs at least two pT edges." << std::endl;
-        return;
+        return -1;
     }
 
-    std::string absolutePath = PostprocessPaths::inputFilePath(m_inputFilesPath, inputFileName);
+    std::string absolutePath = PostprocessPaths::appendPath(
+        PostprocessPaths::appendPath(m_inputFilesPath, m_inputSubdir), inputFileName
+    );
     std::string inputFileOpenMode = writeToNewFile ? "READ" : "UPDATE";
     TFile* file = TFile::Open(absolutePath.c_str(), inputFileOpenMode.c_str());
     if (!file || file->IsZombie()) {
         std::cerr << "Error: could not open the file " << inputFileName << std::endl;
-        return;
+        return -1;
     }
 
     RegionHistogramMap histogramNameRegionNameMap =
@@ -453,7 +553,9 @@ void Postprocess::splitByPt(
         if (twoDHistogram && threeDHistogram) {
             std::cerr << "Error: histogram " << histogramName
                       << " is both a 2D and 3D histogram." << std::endl;
-            return;
+            file->Close();
+            delete file;
+            return -1;
         }
 
         if (twoDHistogram) {
@@ -465,7 +567,9 @@ void Postprocess::splitByPt(
                 std::cerr << "Error: the y-axis of the histogram "
                           << histogramName
                           << " is not sliced in 5 GeV bins." << std::endl;
-                return;
+                file->Close();
+                delete file;
+                return -1;
             }
             projectPt2D(
                 twoDHistogram,
@@ -474,7 +578,8 @@ void Postprocess::splitByPt(
                 histogramName,
                 "jet_bLep_SV_mass",
                 ptValues,
-                resultHistograms
+                resultHistograms,
+                m_includeFinalPtOverflow
             );
         }
 
@@ -487,13 +592,17 @@ void Postprocess::splitByPt(
                 std::cerr << "Error: the y-axis of the histogram "
                           << histogramName
                           << " is not sliced in 5 GeV bins." << std::endl;
-                return;
+                file->Close();
+                delete file;
+                return -1;
             }
             if (!axisHasFiveGeVBins(threeDHistogram->GetZaxis())) {
                 std::cerr << "Error: the z-axis of the histogram "
                           << histogramName
                           << " is not sliced in 5 GeV bins." << std::endl;
-                return;
+                file->Close();
+                delete file;
+                return -1;
             }
             projectTwoPt3D(
                 threeDHistogram,
@@ -502,24 +611,28 @@ void Postprocess::splitByPt(
                 histogramName,
                 "jet_bLep_SV_mass",
                 ptValues,
-                resultHistograms
+                resultHistograms,
+                m_includeFinalPtOverflow
             );
         }
     }
 
-    writePtSplitHistograms(
+    const int written = static_cast<int>(resultHistograms.size());
+    const bool writeOk = writePtSplitHistograms(
         m_inputFilesPath,
         inputFileName,
         file,
         writeToNewFile,
         resultHistograms,
-        "Number of split histograms"
+        "Number of split histograms",
+        m_outputSubdir
     );
     file->Close();
     delete file;
+    return writeOk ? written : -1;
 }
 
-void Postprocess::splitByPtZll(const std::string& inputFileName,
+int Postprocess::splitByPtZll(const std::string& inputFileName,
                               const std::string& baseNameMultiDHistogram,
                               const VecFloat& ptValues,
                               bool writeToNewFile)
@@ -527,15 +640,17 @@ void Postprocess::splitByPtZll(const std::string& inputFileName,
     std::cout << "Processing file " << inputFileName << std::endl;
     if (ptValues.size() < 2) {
         std::cerr << "Error: splitByPtZll needs at least two pT edges." << std::endl;
-        return;
+        return -1;
     }
 
-    std::string absolutePath = PostprocessPaths::inputFilePath(m_inputFilesPath, inputFileName);
+    std::string absolutePath = PostprocessPaths::appendPath(
+        PostprocessPaths::appendPath(m_inputFilesPath, m_inputSubdir), inputFileName
+    );
     std::string inputFileOpenMode = writeToNewFile ? "READ" : "UPDATE";
     TFile* file = TFile::Open(absolutePath.c_str(), inputFileOpenMode.c_str());
     if (!file || file->IsZombie()) {
         std::cerr << "Error: could not open the file " << inputFileName << std::endl;
-        return;
+        return -1;
     }
 
     RegionHistogramMap histogramNameRegionNameMap =
@@ -559,20 +674,24 @@ void Postprocess::splitByPtZll(const std::string& inputFileName,
             histogramName,
             "jet1_SV_mass",
             ptValues,
-            resultHistograms
+            resultHistograms,
+            m_includeFinalPtOverflow
         );
     }
 
-    writePtSplitHistograms(
+    const int written = static_cast<int>(resultHistograms.size());
+    const bool writeOk = writePtSplitHistograms(
         m_inputFilesPath,
         inputFileName,
         file,
         writeToNewFile,
         resultHistograms,
-        "Number of Zll pT-split histograms"
+        "Number of Zll pT-split histograms",
+        m_outputSubdir
     );
     file->Close();
     delete file;
+    return writeOk ? written : -1;
 }
 
 void Postprocess::splitByTwoJetPt(const std::string& inputFileName,
@@ -587,7 +706,9 @@ void Postprocess::splitByTwoJetPt(const std::string& inputFileName,
         return;
     }
 
-    std::string absolutePath = PostprocessPaths::inputFilePath(m_inputFilesPath, inputFileName);
+    std::string absolutePath = PostprocessPaths::appendPath(
+        PostprocessPaths::appendPath(m_inputFilesPath, m_inputSubdir), inputFileName
+    );
     std::string inputFileOpenMode = writeToNewFile ? "READ" : "UPDATE";
     TFile* file = TFile::Open(absolutePath.c_str(), inputFileOpenMode.c_str());
     if (!file || file->IsZombie()) {
@@ -622,7 +743,8 @@ void Postprocess::splitByTwoJetPt(const std::string& inputFileName,
             histogramName,
             outputHistogramBaseName,
             ptValues,
-            resultHistograms
+            resultHistograms,
+            m_includeFinalPtOverflow
         );
     }
 
@@ -632,24 +754,27 @@ void Postprocess::splitByTwoJetPt(const std::string& inputFileName,
         file,
         writeToNewFile,
         resultHistograms,
-        "Number of W1/W2 pT-split histograms"
+        "Number of W1/W2 pT-split histograms",
+        m_outputSubdir
     );
     file->Close();
     delete file;
 }
-void Postprocess::splitByPtEtaZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram, const VecFloat& ptValues, const VecFloat& etaValues, bool writeToNewFile){
+int Postprocess::splitByPtEtaZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram, const VecFloat& ptValues, const VecFloat& etaValues, bool writeToNewFile){
     std::cout << "Processing file (pT x eta) " << inputFileName << std::endl;
     if (ptValues.size() < 2 || etaValues.size() < 2){
         std::cerr << "Error: need at least two edges for both pT and eta." << std::endl;
-        return;
+        return -1;
     }
 
-    std::string absolutePath = PostprocessPaths::inputFilePath(m_inputFilesPath, inputFileName);
+    std::string absolutePath = PostprocessPaths::appendPath(
+        PostprocessPaths::appendPath(m_inputFilesPath, m_inputSubdir), inputFileName
+    );
     std::string inputFileOpenMode = writeToNewFile ? "READ" : "UPDATE";
     TFile* file = TFile::Open(absolutePath.c_str(),inputFileOpenMode.c_str());
     if(!file){
         std::cerr << "Error: could not open the file " << inputFileName << std::endl;
-        return;
+        return -1;
     }
 
     RegionHistogramMap histogramNameRegionNameMap =
@@ -666,28 +791,60 @@ void Postprocess::splitByPtEtaZll(const std::string& inputFileName, const std::s
         TH3D* threeDHistogram = nullptr;
         gDirectory->GetObject(Form("%s/%s",regionName.c_str(),histogramName.c_str()), threeDHistogram);
         if(!threeDHistogram){
-            std::cerr << "Error: histogram " << histogramName << " is not a TH3D. pT x eta splitting needs a 3D histogram (SV mass vs pT vs eta)." << std::endl;
-            continue;
+            std::cerr << "Error: histogram " << histogramName << " is not a TH3D. pT x eta splitting needs a 3D histogram (SV mass vs pT vs abs(eta))." << std::endl;
+            file->Close();
+            delete file;
+            return -1;
         }
 
-        projectPtEta3D(threeDHistogram, regionName, ptValues, etaValues, resultHistograms);
+        if (threeDHistogram->GetZaxis()->GetXmin() < -1e-9) {
+            std::cerr << "Error: histogram " << histogramName
+                      << " has a signed eta axis [" << threeDHistogram->GetZaxis()->GetXmin()
+                      << ", " << threeDHistogram->GetZaxis()->GetXmax()
+                      << "]; pT x |eta| splitting requires jet1_abs_eta." << std::endl;
+            file->Close();
+            delete file;
+            return -1;
+        }
+        const std::string etaAxisTitle = threeDHistogram->GetZaxis()->GetTitle();
+        if (etaAxisTitle.find('|') == std::string::npos &&
+            etaAxisTitle.find("abs") == std::string::npos &&
+            etaAxisTitle.find("Abs") == std::string::npos) {
+            std::cerr << "Error: histogram " << histogramName
+                      << " has an eta axis whose title does not identify absolute eta: '"
+                      << etaAxisTitle << "'." << std::endl;
+            file->Close();
+            delete file;
+            return -1;
+        }
+
+        projectPtEta3D(
+            threeDHistogram,
+            regionName,
+            ptValues,
+            etaValues,
+            resultHistograms,
+            m_includeFinalPtOverflow
+        );
     }
 
-    writeSplitHistograms(
+    const int written = static_cast<int>(resultHistograms.size());
+    const bool writeOk = writeSplitHistograms(
         m_inputFilesPath,
         inputFileName,
         file,
         writeToNewFile,
         resultHistograms,
-        "Number of pT x eta histograms",
-        "splitByPtEta",
-        "pTEtaSplits"
+        "Number of pT x |eta| histograms",
+        m_outputSubdir,
+        "pTSplits"
     );
     file->Close();
     delete file;
+    return writeOk ? written : -1;
 }
 
-void Postprocess::splitByPtAndVariable(
+int Postprocess::splitByPtAndVariable(
     const std::string& inputFileName,
     const std::string& baseNameMultiDHistogram,
     const VecFloat& ptValues,
@@ -700,15 +857,17 @@ void Postprocess::splitByPtAndVariable(
     std::cout << "Processing split templates in file " << inputFileName << std::endl;
     if (ptValues.size() < 2 || splitBins.empty()) {
         std::cerr << "Error: splitByPtAndVariable needs pT edges and split bins." << std::endl;
-        return;
+        return -1;
     }
 
-    std::string absolutePath = PostprocessPaths::inputFilePath(m_inputFilesPath, inputFileName);
+    std::string absolutePath = PostprocessPaths::appendPath(
+        PostprocessPaths::appendPath(m_inputFilesPath, m_inputSubdir), inputFileName
+    );
     std::string inputFileOpenMode = writeToNewFile ? "READ" : "UPDATE";
     TFile* file = TFile::Open(absolutePath.c_str(), inputFileOpenMode.c_str());
     if (!file || file->IsZombie()) {
         std::cerr << "Error: could not open the file " << inputFileName << std::endl;
-        return;
+        return -1;
     }
 
     RegionHistogramMap histogramNameRegionNameMap =
@@ -736,23 +895,27 @@ void Postprocess::splitByPtAndVariable(
             splitBins,
             splitName,
             observableName,
-            resultHistograms
+            resultHistograms,
+            m_includeFinalPtOverflow
         );
     }
 
-    writePtSplitHistograms(
+    const int written = static_cast<int>(resultHistograms.size());
+    const bool writeOk = writePtSplitHistograms(
         m_inputFilesPath,
         inputFileName,
         file,
         writeToNewFile,
         resultHistograms,
-        "Number of split-template histograms"
+        "Number of split-template histograms",
+        m_outputSubdir
     );
     file->Close();
     delete file;
+    return writeOk ? written : -1;
 }
 
-void Postprocess::splitByTwoJetPtAndVariableND(
+int Postprocess::splitByTwoJetPtAndVariableND(
     const std::string& inputFileName,
     const std::string& baseNameMultiDHistogram,
     const VecFloat& ptValues,
@@ -765,15 +928,17 @@ void Postprocess::splitByTwoJetPtAndVariableND(
     std::cout << "Processing ND split templates in file " << inputFileName << std::endl;
     if (ptValues.size() < 2 || splitBins.empty()) {
         std::cerr << "Error: splitByTwoJetPtAndVariableND needs pT edges and split bins." << std::endl;
-        return;
+        return -1;
     }
 
-    std::string absolutePath = PostprocessPaths::inputFilePath(m_inputFilesPath, inputFileName);
+    std::string absolutePath = PostprocessPaths::appendPath(
+        PostprocessPaths::appendPath(m_inputFilesPath, m_inputSubdir), inputFileName
+    );
     std::string inputFileOpenMode = writeToNewFile ? "READ" : "UPDATE";
     TFile* file = TFile::Open(absolutePath.c_str(), inputFileOpenMode.c_str());
     if (!file || file->IsZombie()) {
         std::cerr << "Error: could not open the file " << inputFileName << std::endl;
-        return;
+        return -1;
     }
 
     RegionHistogramMap histogramNameRegionNameMap =
@@ -807,20 +972,24 @@ void Postprocess::splitByTwoJetPtAndVariableND(
             splitBins,
             splitName,
             observableName,
-            resultHistograms
+            resultHistograms,
+            m_includeFinalPtOverflow
         );
     }
 
-    writePtSplitHistograms(
+    const int written = static_cast<int>(resultHistograms.size());
+    const bool writeOk = writePtSplitHistograms(
         m_inputFilesPath,
         inputFileName,
         file,
         writeToNewFile,
         resultHistograms,
-        "Number of ND split-template histograms"
+        "Number of ND split-template histograms",
+        m_outputSubdir
     );
     file->Close();
     delete file;
+    return writeOk ? written : -1;
 }
 
 void Postprocess::splitByPtSmth(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, const VecFloat& smthValues, const std::string& smthName, bool writeToNewFile){
@@ -828,7 +997,9 @@ void Postprocess::splitByPtSmth(const std::string& inputFileName, const std::str
     // Legacy electron-only splitter: eta mode folds positive and negative eta slices.
     // Keep the projection semantics unchanged until the caller is validated or retired.
     std::cout<< "Processing file " << inputFileName << std::endl;
-    std::string absolutePath = PostprocessPaths::inputFilePath(m_inputFilesPath, inputFileName);
+    std::string absolutePath = PostprocessPaths::appendPath(
+        PostprocessPaths::appendPath(m_inputFilesPath, m_inputSubdir), inputFileName
+    );
     std::string inputFileOpenMode = writeToNewFile ? "READ" : "UPDATE";
     // STEP 1: Open the input file
     TFile* file = TFile::Open(absolutePath.c_str(),inputFileOpenMode.c_str());
@@ -866,17 +1037,15 @@ void Postprocess::splitByPtSmth(const std::string& inputFileName, const std::str
         float rangeZ = threeDHistogram->GetZaxis()->GetXmax() - threeDHistogram->GetZaxis()->GetXmin();
 
 
-        // Get the Y bin numbers for each pT value, this is expected by the projection function applied in the next step.
-        VecInt binNumbersY{};
-        for (const auto& ptValue : ptValues){
-            int binNumber = threeDHistogram->GetYaxis()->FindBin(ptValue);
-            binNumbersY.push_back(binNumber);
-        }
+        const bool includeOverflow = m_includeFinalPtOverflow;
+        const auto ptBins = axisBinsForEdges(threeDHistogram->GetYaxis(), ptValues, includeOverflow);
 
         // Store the histograms by projecting the 3D histogram
-        for(std::size_t y{0}; y < binNumbersY.size()-1; y++){
-            int firstBinY = binNumbersY[y];
-            int lastBinY  = binNumbersY[y + 1] - 1;
+        for(std::size_t y{0}; y + 1 < ptValues.size(); y++){
+            if (y >= ptBins.size()) break;
+            const auto [firstBinY, lastBinY] = ptBins[y];
+            const bool yIncludesOverflow = includeOverflowForEdgeBin(threeDHistogram->GetYaxis(), ptValues, y, includeOverflow);
+            if (firstBinY < 0 || lastBinY < firstBinY) continue;
 
             for(std::size_t z{0}; z < smthValues.size()-1; z++){
                 double smthMin = smthValues[z];
@@ -886,7 +1055,7 @@ void Postprocess::splitByPtSmth(const std::string& inputFileName, const std::str
                 int posFirstBinZ = threeDHistogram->GetZaxis()->FindBin(smthMin);
                 int posLastBinZ  = threeDHistogram->GetZaxis()->FindBin(smthMax) - 1;
                 
-                std::string yLabel = std::to_string(int(ptValues[y])) + "to" + std::to_string(int(ptValues[y+1]));
+                std::string yLabel = ptLabel(ptValues[y], ptValues[y + 1], yIncludesOverflow);
                 std::string zLabel;
                 if (smthName == "eta" || smthName == "HyPERScore"){
                     zLabel = std::to_string(smthValues[z]).substr(0,3) + "to" + std::to_string(smthValues[z+1]).substr(0,3);
@@ -931,9 +1100,9 @@ void Postprocess::splitByPtSmth(const std::string& inputFileName, const std::str
         file,
         writeToNewFile,
         resultHistograms,
-        "Number of legacy pT/split-variable histograms"
+        "Number of legacy pT/split-variable histograms",
+        m_outputSubdir
     );
     file->Close();
     delete file;
 }
-

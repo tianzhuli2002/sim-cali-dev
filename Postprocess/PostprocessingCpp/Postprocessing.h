@@ -1,6 +1,7 @@
 #pragma once
 
 // This file contains the class that serves as the main entry point for the postprocessing of the analysis results.
+#include<map>
 #include<string>
 #include<vector>
 
@@ -8,6 +9,7 @@ using VecStr = std::vector<std::string>;
 using VecFloat = std::vector<float>;
 using VecInt = std::vector<int>;
 extern bool DEBUG_MODE;
+class TH1;
 
 struct SplitBin {
     float low;
@@ -25,22 +27,103 @@ struct ProjectionSpec {
     std::string regionNameFilter = "";
 };
 
+namespace PlotUtils {
+
+struct FlavourScheme {
+    std::vector<std::string> flavours;
+    std::string reference;
+    std::map<std::string, int> colours;
+    std::map<std::string, int> lineStyles;
+    std::map<std::string, std::string> labels;
+};
+
+enum class HistogramPathMode {
+    RegionVariableSuffix,
+    ExplicitHistBaseSuffix
+};
+
+struct HistogramPathSpec {
+    std::string regionBase;
+    std::string variableName;
+    std::string histBase = "";
+    HistogramPathMode mode = HistogramPathMode::RegionVariableSuffix;
+};
+
+struct RegionPlotRequest {
+    std::string inputFile;
+    HistogramPathSpec pathSpec;
+
+    std::string xAxisTitle;
+    std::string outputName;
+
+    FlavourScheme flavourScheme;
+
+    int rebinFactor = 1;
+    double ratioYMin = 0.5;
+    double ratioYMax = 1.5;
+
+    std::vector<double> customBins = {};
+
+    bool logY = true;
+    bool densityNormalise = true;
+    bool widthNormaliseBeforeArea = false;
+    bool drawRatio = true;
+
+    std::string yAxisTitle = "Density";
+    std::string ratioYAxisTitle = "";
+    std::string defaultOutputSubdir = "plots";
+
+    double topMinimum = 1e-5;
+    double topMaximumScale = 10.0;
+
+    bool setVisibleXRange = false;
+    double xMin = 0.0;
+    double xMax = 0.0;
+
+    bool ratioGridY = false;
+    bool zllRatioMarkers = false;
+    bool threeColumnLegend = false;
+};
+
+}  // namespace PlotUtils
+
+using RegionPlotRequest = PlotUtils::RegionPlotRequest;
+
 class Postprocess {
     public:
-    Postprocess(std::string& outputPath);
+    explicit Postprocess(
+        const std::string& outputPath,
+        const std::string& inputSubdir = "all",
+        const std::string& outputSubdir = "splitByPt"
+    );
     ~Postprocess();
+
+    // Compiled validation helpers used by the Python transaction layer.  Keep
+    // the cell loops in C++: production TH2/TH3 outputs contain millions of
+    // cells and PyROOT iteration is prohibitively slow and memory hungry.
+    static double histogramSumw2(const TH1* histogram);
+    static int firstNonFiniteCell(const TH1* histogram);
+    static std::vector<double> histogramRangeStats(
+        const TH1* histogram, int firstYBin, int lastYBin
+    );
+    void setIncludeFinalPtOverflow(bool enabled) {
+        m_includeFinalPtOverflow = enabled;
+    }
 
     // Methods to do postprocessing
     void Draw(const std::string& inputFile, const std::string& histogramName);
     void calculateFlavourFractions(const std::string& inputFile,const std::string& channelName,VecStr& jetNames);
+    bool calculateTtbarCategoryFlavourFractions(
+        const std::string& inputFile, const std::string& channelName
+    );
     void calculateFlavourFractionsZll(const std::string& inputFile,const std::string& channelName,VecStr& jetNames);
     void flavourFractionNominalComparison(VecStr& jetNames);
-    void splitByPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile = true);
+    int splitByPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile = true);
     void splitByTwoJetPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram, const std::string& outputHistogramBaseName, const VecFloat& ptValues, bool writeToNewFile = true);
-    void splitByPtZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile = true);
-    void splitByPtEtaZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram, const VecFloat& ptValues, const VecFloat& etaValues, bool writeToNewFile = true);
+    int splitByPtZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile = true);
+    int splitByPtEtaZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram, const VecFloat& ptValues, const VecFloat& etaValues, bool writeToNewFile = true);
     void splitByPtSmth(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, const VecFloat& smthValues, const std::string& smthName, bool writeToNewFile = true);
-    void splitByPtAndVariable(
+    int splitByPtAndVariable(
         const std::string& inputFileName,
         const std::string& baseNameMultiDHistogram,
         const VecFloat& ptValues,
@@ -50,7 +133,7 @@ class Postprocess {
         bool writeToNewFile = true,
         const std::string& regionNameFilter = ""
     );
-    void splitByTwoJetPtAndVariableND(
+    int splitByTwoJetPtAndVariableND(
         const std::string& inputFileName,
         const std::string& baseNameMultiDHistogram,
         const VecFloat& ptValues,
@@ -61,6 +144,7 @@ class Postprocess {
         const std::string& regionNameFilter = ""
     );
     void produceSVMassPerFlavourPlots(const std::string& inputFileName);
+    void producePerFlavourPlot(const RegionPlotRequest& request);
     void producePerFlavourPlotsZll(
     const std::string& inputFileName,
     const std::string& histBase,
@@ -146,6 +230,9 @@ void produceMSVRatioPlots(const std::string& inputFile1,
 
     private:
     std::string m_inputFilesPath;
+    std::string m_inputSubdir;
+    std::string m_outputSubdir;
     std::string m_systematicName = "NOSYS/";
+    bool m_includeFinalPtOverflow = false;
 
 };

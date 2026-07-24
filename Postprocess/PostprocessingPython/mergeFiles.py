@@ -5,6 +5,8 @@ import shlex
 import glob
 import subprocess
 
+from .merge_utils import atomic_hadd_shell_lines, run_hadd_atomic
+
 
 # Define the colours for the output
 class bcolors:
@@ -58,19 +60,14 @@ def ERROR(text):
 # outside /data.
 # =============================================================================
 
-DEFAULT_OUTPUT_DIR = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_2_6"
-_ENV_PATH_CONFIGURED = any(
-    os.environ.get(name)
-    for name in ("POSTPROCESS_SOURCE_DIR", "POSTPROCESS_TARGET_DIR", "POSTPROCESS_RESULTS_DIR")
-)
-
-SOURCE_DIR = os.environ.get("POSTPROCESS_SOURCE_DIR") or os.environ.get("POSTPROCESS_RESULTS_DIR") or DEFAULT_OUTPUT_DIR
-TARGET_DIR = os.environ.get("POSTPROCESS_TARGET_DIR") or os.environ.get("POSTPROCESS_RESULTS_DIR") or DEFAULT_OUTPUT_DIR
+DEFAULT_OUTPUT_DIR = "/data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_3_7"
+SOURCE_DIR = DEFAULT_OUTPUT_DIR
+TARGET_DIR = DEFAULT_OUTPUT_DIR
 OUTPUT_DIR = SOURCE_DIR
 _TARGET_BASE_DIR = TARGET_DIR.strip().strip('"').strip("'")
 if _TARGET_BASE_DIR.endswith("/all"):
     _TARGET_BASE_DIR = _TARGET_BASE_DIR[:-4]
-MERGED_OUTPUT_DIR = os.path.join(_TARGET_BASE_DIR, "all") if _ENV_PATH_CONFIGURED else TARGET_DIR
+MERGED_OUTPUT_DIR = os.path.join(_TARGET_BASE_DIR, "all")
 HOME_DIR = "/home/leet"
 JOBS_DIR = os.path.join(HOME_DIR, "hadd_jobs")
 LOGS_DIR = os.path.join(JOBS_DIR, "logs")
@@ -78,9 +75,9 @@ SETUP_SRC = "/home/leet/FF/myanalysis-fastframes/Fit/hadd_setup.sh"
 HADD_J = 8
 
 # Runtime switches, normally set through main(...).
-DRY_RUN = os.environ.get("POSTPROCESS_MERGE_DRY_RUN", "").lower() in {"1", "true", "yes"}
-SKIP_MISSING = os.environ.get("POSTPROCESS_SKIP_MISSING", "").lower() in {"1", "true", "yes"}
-MERGE_MODE = os.environ.get("POSTPROCESS_MERGE_MODE", "condor").lower()
+DRY_RUN = False
+SKIP_MISSING = False
+MERGE_MODE = "condor"
 
 
 # =============================================================================
@@ -315,11 +312,8 @@ def write_job_script(path: str, out_name: str, inputs: list[str]):
         f.write(f"source {shlex.quote(SETUP_SRC)}\n")
 
         out_path = os.path.join(MERGED_OUTPUT_DIR, out_name)
-        inputs_q = " ".join(
-            shlex.quote(os.path.join(OUTPUT_DIR, x)) for x in inputs
-        )
-
-        f.write(f"hadd -f -j {HADD_J} {shlex.quote(out_path)} {inputs_q}\n")
+        source_paths = [os.path.join(OUTPUT_DIR, item) for item in inputs]
+        f.write("\n".join(atomic_hadd_shell_lines(out_path, source_paths, jobs=HADD_J)) + "\n")
 
     os.chmod(path, 0o755)
 
@@ -408,13 +402,10 @@ def queue_combo(combo_name: str, combo_list: list[str]) -> bool:
 
     if MERGE_MODE == "local":
         out_path = os.path.join(MERGED_OUTPUT_DIR, combo_name)
-        local_command = ["hadd", "-f", "-j", str(HADD_J), out_path] + [
-            os.path.join(OUTPUT_DIR, item) for item in inputs
-        ]
-        print(INFO("  local merge: " + shlex.join(local_command[:6]) + (" ..." if len(local_command) > 6 else "")))
-        subprocess.run(local_command, check=True)
+        source_paths = [os.path.join(OUTPUT_DIR, item) for item in inputs]
+        run_hadd_atomic(out_path, source_paths, jobs=HADD_J)
     else:
-        os.system(command)
+        subprocess.run(["condor_submit", submit_file], check=True)
     return True
 
 
@@ -423,6 +414,7 @@ def main(
     source_dir: str = "",
     target_dir: str = "",
     jobs_dir: str = "",
+    logs_dir: str = "",
     setup_src: str = "",
     hadd_j: int | None = None,
     skip_missing: bool | None = None,
@@ -443,7 +435,7 @@ def main(
     if target_dir:
         TARGET_DIR = normalise_output_dir(target_dir)
 
-    if _ENV_PATH_CONFIGURED or output_dir or source_dir or target_dir:
+    if output_dir or source_dir or target_dir:
         OUTPUT_DIR = SOURCE_DIR
         MERGED_OUTPUT_DIR = os.path.join(normalise_output_dir(TARGET_DIR), "all")
     else:
@@ -453,6 +445,8 @@ def main(
     if jobs_dir:
         JOBS_DIR = jobs_dir
         LOGS_DIR = os.path.join(JOBS_DIR, "logs")
+    if logs_dir:
+        LOGS_DIR = logs_dir
 
     if setup_src:
         SETUP_SRC = setup_src

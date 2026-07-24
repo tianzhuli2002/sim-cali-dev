@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
 Hadd script for Zll calibration samples.
-Merges ALL DSIDs per physics sample into Zll_*_run2.root files.
+Merges ALL DSIDs per physics sample into Zll_*_run3.root files.
 """
 
 import os, shlex, fnmatch, subprocess
+
+from .merge_utils import atomic_hadd_shell_lines, run_hadd_atomic
 
 # ============================================================================
 # Colors for output
@@ -25,18 +27,13 @@ def ERROR(text): return bcolors.FAIL+text+bcolors.ENDC
 # ============================================================================
 # Paths/config
 # ============================================================================
-DEFAULT_SOURCE_DIR = "/data/leet/FFTutorial/output_histograms_calibration_Z_jets_9_6"
-_ENV_PATH_CONFIGURED = any(
-    os.environ.get(name)
-    for name in ("POSTPROCESS_SOURCE_DIR", "POSTPROCESS_TARGET_DIR", "POSTPROCESS_RESULTS_DIR")
-)
-
-SOURCE_DIR = os.environ.get("POSTPROCESS_SOURCE_DIR") or os.environ.get("POSTPROCESS_RESULTS_DIR") or DEFAULT_SOURCE_DIR
-TARGET_DIR = os.environ.get("POSTPROCESS_TARGET_DIR") or os.environ.get("POSTPROCESS_RESULTS_DIR") or DEFAULT_SOURCE_DIR
+DEFAULT_SOURCE_DIR = "/data/leet/FFTutorial/output_histograms_calibration_Z_jets_3_7"
+SOURCE_DIR = DEFAULT_SOURCE_DIR
+TARGET_DIR = DEFAULT_SOURCE_DIR
 _TARGET_BASE_DIR = TARGET_DIR.strip().strip('"').strip("'")
 if _TARGET_BASE_DIR.endswith("/all"):
     _TARGET_BASE_DIR = _TARGET_BASE_DIR[:-4]
-MERGED_OUTPUT_DIR = os.path.join(_TARGET_BASE_DIR, "all") if _ENV_PATH_CONFIGURED else TARGET_DIR
+MERGED_OUTPUT_DIR = os.path.join(_TARGET_BASE_DIR, "all")
 HOME_DIR   = "/home/leet"
 
 JOBS_DIR = os.path.join(HOME_DIR, "hadd_jobs")
@@ -44,8 +41,8 @@ LOGS_DIR = os.path.join(JOBS_DIR, "logs")
 
 SETUP_SRC = "/home/leet/FF/myanalysis-fastframes/Fit/hadd_setup.sh"
 HADD_J = 8
-DRY_RUN = os.environ.get("POSTPROCESS_MERGE_DRY_RUN", "").lower() in {"1", "true", "yes"}
-MERGE_MODE = os.environ.get("POSTPROCESS_MERGE_MODE", "condor").lower()
+DRY_RUN = False
+MERGE_MODE = "condor"
 
 # ============================================================================
 # DSID → internal sample name mapping
@@ -83,7 +80,7 @@ def _internal_to_zll_name(name):
 # ============================================================================
 # FIXED COMBO BUILDER
 # ============================================================================
-def create_run2_combos_from_periods(dsid_list, source_dir):
+def create_run3_combos_from_periods(dsid_list, source_dir):
     run3_combos = {}
     dsid_counts = {}
 
@@ -115,8 +112,10 @@ def create_run2_combos_from_periods(dsid_list, source_dir):
                 use_files = split_files
                 print(INFO(f"{dsid_str} {period}: using {len(split_files)} split"))
             else:
-                use_files = merged_files
-                print(WARNING(f"{dsid_str} {period}: fallback to merged"))
+                raise RuntimeError(
+                    f"{dsid_str} {period}: found only pre-merged inputs {merged_files}; "
+                    "production merging requires the explicit _Njobs_ fragments"
+                )
 
             run3_combos.setdefault(combo_name, []).extend(use_files)
 
@@ -126,7 +125,7 @@ def create_run2_combos_from_periods(dsid_list, source_dir):
 
     final = {}
     for combo, inputs in run3_combos.items():
-        out = f"{combo}_run2.root"
+        out = f"{combo}_run3.root"
         final[out] = inputs
         print(INFO(f"{combo} → {len(inputs)} files"))
 
@@ -140,8 +139,8 @@ def write_job_script(path, out_name, inputs):
         f.write("#!/bin/bash\n")
         f.write(f"source {SETUP_SRC}\n")
         out_path = os.path.join(MERGED_OUTPUT_DIR, out_name)
-        inputs_q = " ".join(shlex.quote(os.path.join(SOURCE_DIR, x)) for x in inputs)
-        f.write(f"hadd -f -j {HADD_J} {shlex.quote(out_path)} {inputs_q}\n")
+        source_paths = [os.path.join(SOURCE_DIR, item) for item in inputs]
+        f.write("\n".join(atomic_hadd_shell_lines(out_path, source_paths, jobs=HADD_J)) + "\n")
     os.chmod(path, 0o755)
 
 def write_submit(path, script, tag):
@@ -174,13 +173,10 @@ def submit_job(name, inputs):
         return True
     if MERGE_MODE == "local":
         out_path = os.path.join(MERGED_OUTPUT_DIR, name)
-        local_command = ["hadd", "-f", "-j", str(HADD_J), out_path] + [
-            os.path.join(SOURCE_DIR, item) for item in inputs
-        ]
-        print(INFO("  local merge: " + shlex.join(local_command[:6]) + (" ..." if len(local_command) > 6 else "")))
-        subprocess.run(local_command, check=True)
+        source_paths = [os.path.join(SOURCE_DIR, item) for item in inputs]
+        run_hadd_atomic(out_path, source_paths, jobs=HADD_J)
     else:
-        os.system(command)
+        subprocess.run(["condor_submit", sub], check=True)
     return True
 
 # ============================================================================
@@ -189,7 +185,7 @@ def submit_job(name, inputs):
 # ============================================================================
 # MAIN
 # ============================================================================
-def main(source_dir="", target_dir="", jobs_dir="", setup_src="", hadd_j=None, dry_run=None, merge_mode=""):
+def main(source_dir="", target_dir="", jobs_dir="", logs_dir="", setup_src="", hadd_j=None, dry_run=None, merge_mode=""):
     global SOURCE_DIR, TARGET_DIR, MERGED_OUTPUT_DIR, JOBS_DIR, LOGS_DIR
     global SETUP_SRC, HADD_J, DRY_RUN, MERGE_MODE
 
@@ -197,13 +193,15 @@ def main(source_dir="", target_dir="", jobs_dir="", setup_src="", hadd_j=None, d
         SOURCE_DIR = normalise_source_dir(source_dir)
     if target_dir:
         TARGET_DIR = normalise_results_dir(target_dir)
-    if _ENV_PATH_CONFIGURED or source_dir or target_dir:
+    if source_dir or target_dir:
         MERGED_OUTPUT_DIR = os.path.join(normalise_results_dir(TARGET_DIR), "all")
     else:
         MERGED_OUTPUT_DIR = TARGET_DIR
     if jobs_dir:
         JOBS_DIR = jobs_dir
         LOGS_DIR = os.path.join(JOBS_DIR, "logs")
+    if logs_dir:
+        LOGS_DIR = logs_dir
     if setup_src:
         SETUP_SRC = setup_src
     if hadd_j is not None:
@@ -229,7 +227,7 @@ def main(source_dir="", target_dir="", jobs_dir="", setup_src="", hadd_j=None, d
     # -------------------------------------------------------------------------
     # MC MERGING
     # -------------------------------------------------------------------------
-    combos = create_run2_combos_from_periods(DSIDS, SOURCE_DIR)
+    combos = create_run3_combos_from_periods(DSIDS, SOURCE_DIR)
 
     n = 0
     for out, inputs in combos.items():
@@ -264,20 +262,22 @@ def main(source_dir="", target_dir="", jobs_dir="", setup_src="", hadd_j=None, d
             use_files = split_files
             print(INFO(f"data {year}: using {len(split_files)} split files"))
         else:
-            use_files = merged_files
-            print(WARNING(f"data {year}: fallback to merged"))
+            raise RuntimeError(
+                f"data {year}: found only pre-merged inputs {merged_files}; "
+                "production merging requires the explicit _Njobs_ fragments"
+            )
 
         # store per-year
         data_combos[f"Zll_data_{year}.root"] = use_files
 
-        # accumulate for run2
+        # accumulate for run3
         all_data_files.extend(use_files)
 
     # -------------------------------------------------------------------------
-    # DEFINE run2 ONLY ONCE (after loop)
+    # DEFINE run3 ONLY ONCE (after loop)
     # -------------------------------------------------------------------------
     if all_data_files:
-        data_combos["Zll_data_run2.root"] = all_data_files
+        data_combos["Zll_data_run3.root"] = all_data_files
 
     # -------------------------------------------------------------------------
     # SUBMIT ONCE

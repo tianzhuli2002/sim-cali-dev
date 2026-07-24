@@ -1,0 +1,123 @@
+paths:
+  results_dir: /data/leet/FFTutorial/sim_cali_ntuples_mbl
+  merged_subdir: all
+  split_subdir: splitByPt
+  plots_subdir: plots
+  logs_subdir: logs
+  condor_jobs_dir: /home/leet/hadd_jobs
+  condor_logs_dir: /home/leet/hadd_logs
+  hadd_setup: /home/leet/FF/sim_cali_test/Fit/hadd_setup.sh
+  trex_plot_output_dir: /home/leet/FF/TRexPlots
+
+raw_inputs:
+  ttbar: /data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_25_6
+  zll: /data/leet/FFTutorial/output_histograms_calibration_Z_jets_25_6
+
+execution:
+  merge_default: condor
+  hadd_jobs: 8
+  trex_command: [trex-fitter, hwd]
+
+pt_schemes:
+  common:
+    edges: [20, 40, 60, 140, 400]
+    underflow: exclude
+    overflow: exclude
+  zll_native:
+    edges: [20, 50, 100, 150, 300]
+    underflow: exclude
+    overflow: exclude
+
+samples:
+  ttbar:
+    merged:
+      - ttbar_nonallhad_run3.root
+      - ttbar_nonallhad_herwig_run3.root
+      - W_jets_run3.root
+      - Z_jets_run3.root
+      - single_top_run3.root
+      - diboson_run3.root
+      - ttbar_cb_run3.root
+      - data_run3.root
+    diagnostic_input: ttbar_nonallhad_run3.root
+  zll:
+    merged:
+      - Zll_Z_jets_MadGraph_run3.root
+      - Zll_Z_jets_run3.root
+      - Zll_data_run3.root
+      - Zll_VBS_run3.root
+      - Zll_ttbar_run3.root
+      - Zll_ZZ_run3.root
+      - Zll_WZ_run3.root
+      - Zll_WW_run3.root
+      - Zll_Wjets_Sh_run3.root
+      - Zll_stop_run3.root
+    # optional:
+    #   - Zll_WW_run3.root
+    diagnostic_input: Zll_Z_jets_run3.root
+
+jobs:
+  flavour_fractions:
+    ttbar:
+      input_file: ttbar_nonallhad_run3.root
+      output_root: plots/flavour_fractions/ttbar/FlavourFractions.root
+      output_dir: plots/flavour_fractions/ttbar
+      formats: [png, pdf]
+    zll:
+      input_file: Zll_Z_jets_run3.root
+      output_root: plots/flavour_fractions/zll/FlavourFractions.root
+      output_dir: plots/flavour_fractions/zll
+      formats: [png, pdf]
+  sv_mass:
+    ttbar:
+      input_file: ttbar_nonallhad_run3.root
+      output_dir: plots/sv_mass/ttbar
+    zll:
+      input_file: Zll_Z_jets_run3.root
+      output_dir: plots/sv_mass/zll
+  plots:
+    ttbar:
+      input_dir: all
+      output_dir: /home/leet/FF/TRexPlots/ttbar
+      working_dir: logs/trex_plots/ttbar
+      config_template: Postprocess/PostprocessingPython/Plotter/pre_fit_variables.yaml
+    zll:
+      input_dir: all
+      output_dir: /home/leet/FF/TRexPlots/zll
+      working_dir: logs/trex_plots/zll
+      config_template: Postprocess/PostprocessingPython/PlotterZll/pre_fit_variables.yaml
+      extracted_flavour_files:
+        light: Zll_basic_final_l.root
+        charm: Zll_basic_final_c.root
+        bottom: Zll_basic_final_b.root
+      extract_command: python3 Postprocess/PostprocessingPython/PlotterZll/extract_lcb.py --config Postprocess/configs/postprocess.yml
+  check_outputs:
+    ttbar: {directory: all}
+    zll: {directory: all}
+  per_flavour:
+    ttbar:
+      input_file: ttbar_nonallhad_run3.root
+      output_dir: plots/per_flavour/ttbar
+    zll:
+      input_file: Zll_Z_jets_run3.root
+      output_dir: plots/per_flavour/zll
+  alt_nom_plots:
+    ttbar:
+      default:
+        nominal: all/ttbar_nonallhad_run3.root
+        alternative: all/ttbar_nonallhad_herwig_run3.root
+        histogram: NOSYS/Electron_basic_final_HyPER_B/jet_bLep_HyPER_SV_mass_Electron_basic_final_HyPER_B
+        output: plots/alt_nom/ttbar/default.png
+    zll:
+      default:
+        nominal: all/Zll_Z_jets_run3.root
+        alternative: all/Zll_Z_jets_MadGraph_run3.root
+        histogram: NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final
+        output: plots/alt_nom/zll/default.png
+  flavour_yields:
+    zll:
+      nominal: Zll_Z_jets_run3.root
+      alternative: Zll_Z_jets_MadGraph_run3.root
+      output_dir: plots/flavour_yields/zll
+      yvar: jet1_eta
+      channel: inclusive

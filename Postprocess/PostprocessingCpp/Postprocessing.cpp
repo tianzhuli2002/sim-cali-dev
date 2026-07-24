@@ -34,7 +34,15 @@
 
 bool DEBUG_MODE = false;
 
-Postprocess::Postprocess(std::string& outputPath) : m_inputFilesPath(outputPath) {}
+Postprocess::Postprocess(
+    const std::string& outputPath,
+    const std::string& inputSubdir,
+    const std::string& outputSubdir
+) :
+    m_inputFilesPath(outputPath),
+    m_inputSubdir(PostprocessPaths::stripSlashes(inputSubdir)),
+    m_outputSubdir(PostprocessPaths::stripSlashes(outputSubdir))
+{}
 Postprocess::~Postprocess() {}
 
 #include "PostprocessingSplit.cpp"
