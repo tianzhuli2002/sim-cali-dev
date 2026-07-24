@@ -124,6 +124,126 @@ void Postprocess::calculateFlavourFractions(const std::string& inputFile,const s
     delete histogram;
 
 }
+
+bool Postprocess::calculateTtbarCategoryFlavourFractions(
+    const std::string& inputFile, const std::string& channelName
+){
+    const std::string absolutePath = PostprocessPaths::inputFilePath(m_inputFilesPath, inputFile);
+    std::unique_ptr<TFile> file(TFile::Open(absolutePath.c_str(), "READ"));
+    if (!file || file->IsZombie()) {
+        std::cerr << "Error: could not open ttbar flavour-fraction input " << absolutePath << std::endl;
+        return false;
+    }
+
+    const bool electron = channelName == "Electron_basic_final_HyPER_B";
+    const bool muon = channelName == "Muon_basic_final_HyPER_B";
+    if (!electron && !muon) {
+        std::cerr << "Error: unsupported ttbar flavour-fraction channel " << channelName << std::endl;
+        return false;
+    }
+
+    const std::vector<std::string> categories = electron
+        ? std::vector<std::string>{"l", "c", "b"}
+        : std::vector<std::string>{"ll", "lc", "cl", "cc", "lb", "bl", "cb", "bc", "bb"};
+    const std::string observable = electron ? "jet_bLep_HyPER_SV_mass" : "average_SV_mass_Wjets_HyPER";
+
+    std::map<std::string, std::pair<double, double>> yields;
+    double categoryTotal = 0.0;
+    double categoryVariance = 0.0;
+    for (const auto& category : categories) {
+        const std::string region = channelName + "_" + category;
+        const std::string path = m_systematicName + region + "/" + observable + "_" + region;
+        TH1* histogram = dynamic_cast<TH1*>(file->Get(path.c_str()));
+        if (!histogram) {
+            std::cerr << "Error: required ttbar flavour category histogram is missing: "
+                      << absolutePath << ":" << path << std::endl;
+            return false;
+        }
+        double error = 0.0;
+        const double yield = histogram->IntegralAndError(1, histogram->GetNbinsX() + 1, error);
+        if (!std::isfinite(yield) || !std::isfinite(error) || yield < 0.0) {
+            std::cerr << "Error: invalid ttbar flavour category yield at " << absolutePath << ":"
+                      << path << " (yield=" << yield << ", error=" << error << ")" << std::endl;
+            return false;
+        }
+        yields[category] = {yield, error * error};
+        categoryTotal += yield;
+        categoryVariance += error * error;
+    }
+
+    const std::string inclusivePath = m_systematicName + channelName + "/" + observable + "_" + channelName;
+    TH1* inclusive = dynamic_cast<TH1*>(file->Get(inclusivePath.c_str()));
+    if (!inclusive) {
+        std::cerr << "Error: required inclusive ttbar histogram is missing: " << absolutePath << ":"
+                  << inclusivePath << std::endl;
+        return false;
+    }
+    const double inclusiveYield = inclusive->Integral(1, inclusive->GetNbinsX() + 1);
+    const double closureTolerance = 1e-6 * std::max(1.0, std::abs(inclusiveYield));
+    if (!std::isfinite(inclusiveYield) || inclusiveYield <= 0.0 ||
+        std::abs(categoryTotal - inclusiveYield) > closureTolerance) {
+        std::cerr << "Error: ttbar flavour categories do not close for " << channelName
+                  << " (inclusive=" << inclusiveYield << ", categories=" << categoryTotal
+                  << ", tolerance=" << closureTolerance << ")" << std::endl;
+        return false;
+    }
+
+    struct Marginal { std::string label; std::vector<std::string> categories; };
+    std::vector<Marginal> marginals;
+    if (electron) {
+        marginals = {
+            {"jet_bLep_HyPER_light", {"l"}},
+            {"jet_bLep_HyPER_charm", {"c"}},
+            {"jet_bLep_HyPER_bottom", {"b"}},
+        };
+    } else {
+        for (size_t jet = 0; jet < 2; ++jet) {
+            for (const char flavour : std::string("lcb")) {
+                Marginal marginal{"jet_W" + std::to_string(jet + 1) + "_HyPER_" +
+                                      (flavour == 'l' ? "light" : flavour == 'c' ? "charm" : "bottom"), {}};
+                for (const auto& category : categories) {
+                    if (category.at(jet) == flavour) marginal.categories.push_back(category);
+                }
+                marginals.push_back(marginal);
+            }
+        }
+    }
+
+    const std::string outputName = "flavourFractions_" + channelName;
+    TH1D output(outputName.c_str(),
+                ("Flavour fractions (weighted inclusive yield = " + std::to_string(inclusiveYield) + ")").c_str(),
+                marginals.size(), 0.0, static_cast<double>(marginals.size()));
+    for (size_t index = 0; index < marginals.size(); ++index) {
+        double numerator = 0.0;
+        double numeratorVariance = 0.0;
+        for (const auto& category : marginals[index].categories) {
+            numerator += yields.at(category).first;
+            numeratorVariance += yields.at(category).second;
+        }
+        const double fraction = numerator / categoryTotal;
+        const double complementVariance = std::max(0.0, categoryVariance - numeratorVariance);
+        const double fractionVariance = (
+            std::pow(1.0 - fraction, 2) * numeratorVariance +
+            std::pow(fraction, 2) * complementVariance
+        ) / std::pow(categoryTotal, 2);
+        output.GetXaxis()->SetBinLabel(index + 1, marginals[index].label.c_str());
+        output.SetBinContent(index + 1, 100.0 * fraction);
+        output.SetBinError(index + 1, 100.0 * std::sqrt(std::max(0.0, fractionVariance)));
+    }
+
+    std::unique_ptr<TFile> outputFile(TFile::Open("FlavourFractions.root", "UPDATE"));
+    if (!outputFile || outputFile->IsZombie()) {
+        std::cerr << "Error: could not open FlavourFractions.root for update" << std::endl;
+        return false;
+    }
+    outputFile->cd();
+    if (output.Write(output.GetName(), TObject::kOverwrite) <= 0) {
+        std::cerr << "Error: failed to write " << outputName << " to FlavourFractions.root" << std::endl;
+        return false;
+    }
+    outputFile->Write();
+    return true;
+}
    
 void Postprocess::calculateFlavourFractionsZll(const std::string& inputFile,const std::string& channelName,std::vector<std::string>& jetNames){
     if (DEBUG_MODE) std::cout << "Processing channel: " << channelName << std::endl;

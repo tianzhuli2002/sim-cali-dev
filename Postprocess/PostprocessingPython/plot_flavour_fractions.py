@@ -1,303 +1,155 @@
 #!/usr/bin/env python3
-"""
-Create publication-quality flavour fraction plots from a ROOT histogram.
+"""Batch plotting for all flavour-fraction histograms in a ROOT file."""
+from __future__ import annotations
 
-Reads a 1D histogram with labelled bins (flavours) and produces:
-  - Bar chart with uncertainties
-  - Pie chart
-  - Combined view
-
-Designed for presentation-ready output.
-"""
-
-import ROOT
 import argparse
-import numpy as np
-import matplotlib.pyplot as plt
 from pathlib import Path
+import re
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
 
 
-# ----------------------------------------------------------------------
-# Styling
-# ----------------------------------------------------------------------
-
-try:
-    import seaborn as sns
-    plt.style.use("seaborn-v0_8-whitegrid")
-    sns.set_palette("colorblind")
-except Exception:
-    plt.style.use("default")
-
-plt.rcParams.update({
-    "figure.facecolor": "white",
-    "axes.labelsize": 12,
-    "axes.titlesize": 14,
-    "axes.titleweight": "bold",
-    "xtick.labelsize": 11,
-    "ytick.labelsize": 11,
-})
+COLOURS = {"light": "#1f77b4", "uds": "#1f77b4", "charm": "#ff7f0e", "c": "#ff7f0e", "bottom": "#d62728", "b": "#d62728"}
 
 
-FLAVOUR_COLOURS = {
-    "light": "#1f77b4",
-    "uds": "#1f77b4",
-    "charm": "#ff7f0e",
-    "c": "#ff7f0e",
-    "bottom": "#d62728",
-    "b": "#d62728",
-}
+def _root():
+    try:
+        import ROOT  # type: ignore
+    except ImportError as exc:
+        raise RuntimeError("PyROOT is required to plot flavour fractions") from exc
+    ROOT.gROOT.SetBatch(True)
+    return ROOT
 
 
-# ----------------------------------------------------------------------
-# ROOT Extraction
-# ----------------------------------------------------------------------
-
-def extract_histogram(root_path: str, hist_name: str):
-    """Extract labels, values, errors and title from ROOT histogram."""
-
-    root_file = ROOT.TFile.Open(root_path)
+def list_histograms(root_path: Path) -> list[str]:
+    ROOT = _root()
+    root_file = ROOT.TFile.Open(str(root_path))
     if not root_file or root_file.IsZombie():
         raise RuntimeError(f"Cannot open ROOT file: {root_path}")
-
-    hist = root_file.Get(hist_name)
-    if not hist:
-        raise RuntimeError(f"Histogram '{hist_name}' not found")
-
-    labels, values, errors = [], [], []
-
-    for i in range(1, hist.GetNbinsX() + 1):
-        labels.append(hist.GetXaxis().GetBinLabel(i))
-        values.append(hist.GetBinContent(i))
-        errors.append(hist.GetBinError(i))
-
-    title = hist.GetTitle()
-    root_file.Close()
-    #total_events = hist.GetEntries()
-    
-    return labels, np.array(values), np.array(errors), title
+    names = []
+    try:
+        for key in root_file.GetListOfKeys() or []:
+            obj = key.ReadObj()
+            if obj.InheritsFrom("TH1"):
+                names.append(key.GetName())
+    finally:
+        root_file.Close()
+    return sorted(names)
 
 
-# ----------------------------------------------------------------------
-# Utilities
-# ----------------------------------------------------------------------
-
-def flavour_colour(label: str):
-    key = label.split("_")[-1].lower()
-    return FLAVOUR_COLOURS.get(key, "#1f77b4")
-
-
-def clean_label(label: str):
-    return label.replace("_", " ").replace("jet1 ", "").title()
-
-
-# ----------------------------------------------------------------------
-# Plotting
-# ----------------------------------------------------------------------
-
-def plot_bar(labels, values, errors, title, output):
-    fig, ax = plt.subplots(figsize=(8, 5))
-
-    colours = [flavour_colour(l) for l in labels]
-    x = np.arange(len(labels))
-
-    bars = ax.bar(
-        x,
-        values,
-        yerr=errors,
-        capsize=4,
-        color=colours,
-        edgecolor="black",
-        linewidth=1.2
-    )
-
-    ax.set_xticks(x)
-    ax.set_xticklabels([clean_label(l) for l in labels])
-    ax.set_ylabel("Fraction [%]")
-    ax.set_title(title)
-    ax.set_ylim(0, max(values) * 1.2)
-
-    for bar, val, err in zip(bars, values, errors):
-        ax.text(
-            bar.get_x() + bar.get_width() / 2,
-            bar.get_height(),
-            f"{val:.1f} ± {err:.1f}%",
-            ha="center",
-            va="bottom",
-            fontsize=10
-        )
-
-    fig.tight_layout()
-    fig.savefig(output, dpi=300)
-    plt.close(fig)
-
-
-def plot_pie(labels, values, title, output):
-    fig, ax = plt.subplots(figsize=(7, 6))
-
-    colours = [flavour_colour(l) for l in labels]
-    clean = [clean_label(l) for l in labels]
-
-    wedges, _, autotexts = ax.pie(
-        values,
-        labels=clean,
-        autopct="%.1f%%",
-        startangle=90,
-        colors=colours,
-        wedgeprops={"edgecolor": "black", "linewidth": 1.5}
-    )
-
-    for t in autotexts:
-        t.set_color("white")
-        t.set_fontsize(11)
-        t.set_weight("bold")
-
-    ax.set_title(title)
-    fig.tight_layout()
-    fig.savefig(output, dpi=300)
-    plt.close(fig)
-
-
-def plot_combined(labels, values, errors, title, output):
-    fig = plt.figure(figsize=(14, 5))
-
-    colours = [flavour_colour(l) for l in labels]
-    clean = [clean_label(l) for l in labels]
-    x = np.arange(len(labels))
-
-    # Bar
-    ax1 = fig.add_subplot(121)
-    bars = ax1.bar(x, values, yerr=errors, capsize=4,
-                   color=colours, edgecolor="black", linewidth=1.2)
-
-    ax1.set_xticks(x)
-    ax1.set_xticklabels(clean)
-    ax1.set_ylabel("Fraction [%]")
-    ax1.set_title("Bar View")
-    ax1.set_ylim(0, max(values) * 1.2)
-
-    # Pie
-    ax2 = fig.add_subplot(122)
-    ax2.pie(values, labels=clean, autopct="%.1f%%",
-            startangle=90, colors=colours,
-            wedgeprops={"edgecolor": "black", "linewidth": 1.5})
-    ax2.set_title("Composition")
-
-    fig.suptitle(title)
-    fig.tight_layout()
-    fig.savefig(output, dpi=300)
-    plt.close(fig)
-
-
-# ----------------------------------------------------------------------
-# Main
-# ----------------------------------------------------------------------
-
-def list_histograms(root_path: str):
-    """List all histograms in a ROOT file."""
-    root_file = ROOT.TFile.Open(root_path)
+def extract_histogram(root_path: Path, hist_name: str) -> tuple[list[str], np.ndarray, np.ndarray, str]:
+    ROOT = _root()
+    root_file = ROOT.TFile.Open(str(root_path))
     if not root_file or root_file.IsZombie():
         raise RuntimeError(f"Cannot open ROOT file: {root_path}")
-    
-    print(f"\nAvailable histograms in {Path(root_path).name}:")
-    histograms = []
-    for key in root_file.GetListOfKeys():
-        name = key.GetName()
-        obj = root_file.Get(name)
-        if isinstance(obj, ROOT.TH1):
-            histograms.append(name)
-            nbins = obj.GetNbinsX() if hasattr(obj, 'GetNbinsX') else 0
-            print(f"  {name} ({nbins} bins)")
-    
-    root_file.Close()
-    return histograms
+    try:
+        hist = root_file.Get(hist_name)
+        if not hist or not hist.InheritsFrom("TH1"):
+            raise RuntimeError(f"Histogram {hist_name!r} not found in {root_path}")
+        labels = [hist.GetXaxis().GetBinLabel(index) or f"bin {index}" for index in range(1, hist.GetNbinsX() + 1)]
+        values = np.asarray([hist.GetBinContent(index) for index in range(1, hist.GetNbinsX() + 1)], dtype=float)
+        errors = np.asarray([hist.GetBinError(index) for index in range(1, hist.GetNbinsX() + 1)], dtype=float)
+        title = hist.GetTitle() or hist_name
+    finally:
+        root_file.Close()
+    if not np.all(np.isfinite(values)) or not np.all(np.isfinite(errors)):
+        raise RuntimeError(f"Histogram {hist_name!r} has non-finite values")
+    return labels, values, errors, title
 
 
-def extract_leading_jet(labels, values, errors):
-    """Extract only leading jet (jet1) from multi-jet histogram."""
-    jet1_labels, jet1_values, jet1_errors = [], [], []
-    
-    for label, value, error in zip(labels, values, errors):
-        if "jet1" in label.lower() or label.startswith("jet1"):
-            # Clean up the label
-            clean = label.replace("jet1_", "").replace("_HyPER", "").replace("_KLF", "")
-            jet1_labels.append(clean)
-            jet1_values.append(value)
-            jet1_errors.append(error)
-    
-    return jet1_labels, np.array(jet1_values), np.array(jet1_errors)
+def _label(label: str) -> str:
+    return label.replace("_", " ").replace("jet1 ", "").strip()
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        description="Plot flavour fractions from a ROOT histogram"
-    )
+def _colour(label: str) -> str:
+    return COLOURS.get(label.split("_")[-1].lower(), "#7f7f7f")
 
-    parser.add_argument("input_file")
-    parser.add_argument("-t", "--hist-name",
-                        default="flavourFractions_Zll_basic_final")
-    parser.add_argument("-o", "--output-dir", default=".")
-    parser.add_argument("-f", "--formats",
-                        nargs="+",
-                        default=["bar", "pie", "combined"],
-                        choices=["bar", "pie", "combined"])
-    parser.add_argument("--list", action="store_true",
-                        help="List available histograms and exit")
-    parser.add_argument("--leading-only", action="store_true",
-                        help="Extract only leading jet (jet1) from multi-jet histogram")
-    parser.add_argument("--batch", action="store_true")
 
-    args = parser.parse_args()
-    
-    input_path = Path(args.input_file)
-    if not input_path.exists():
-        raise FileNotFoundError(f"{input_path} not found")
-    
-    if args.list:
-        list_histograms(str(input_path))
+def _title(hist_title: str, labels: list[str], values: np.ndarray) -> str:
+    cleaned = hist_title.strip()
+    if cleaned and cleaned.lower() not in {"flavour fractions", "flavor fractions"}:
+        return cleaned
+    return f"Flavour fractions (sum = {float(values.sum()):.3g})"
+
+
+def _save(fig, stem: Path, formats: tuple[str, ...]) -> None:
+    fig.tight_layout()
+    for fmt in formats:
+        fig.savefig(stem.with_suffix("." + fmt), dpi=200)
+    plt.close(fig)
+
+
+def plot_histogram(labels: list[str], values: np.ndarray, errors: np.ndarray, title: str, stem: Path, formats: tuple[str, ...]) -> None:
+    clean = [_label(label) for label in labels]
+    colours = [_colour(label) for label in labels]
+    positions = np.arange(len(labels))
+    ymax = max(float(np.max(values + errors)) if len(values) else 0.0, 1.0)
+    fig, axis = plt.subplots(figsize=(max(7.0, 1.3 * len(labels)), 5.0))
+    bars = axis.bar(positions, values, yerr=errors, capsize=3, color=colours, edgecolor="black")
+    axis.set_xticks(positions, clean, rotation=20 if len(clean) > 4 else 0, ha="right" if len(clean) > 4 else "center")
+    axis.set_ylabel("Fraction [%]")
+    axis.set_ylim(0.0, 1.2 * ymax)
+    axis.set_title(title)
+    for bar, value, error in zip(bars, values, errors):
+        axis.text(bar.get_x() + bar.get_width() / 2, max(value, 0) + 0.02 * ymax, f"{value:.2g} +/- {error:.2g}", ha="center", va="bottom", fontsize=8)
+    _save(fig, stem.with_name(stem.name + "_bar"), formats)
+    groups: dict[str, list[int]] = {}
+    for index, label in enumerate(labels):
+        group = label.rsplit("_", 1)[0] if "_" in label else "fractions"
+        groups.setdefault(group, []).append(index)
+    nonempty = [
+        (group, indices) for group, indices in groups.items()
+        if float(np.clip(values[indices], 0.0, None).sum()) > 0.0
+    ]
+    if not nonempty:
         return
+    fig, axes = plt.subplots(1, len(nonempty), figsize=(7 * len(nonempty), 6), squeeze=False)
+    for axis, (group, indices) in zip(axes[0], nonempty):
+        positive = np.clip(values[indices], 0.0, None)
+        axis.pie(
+            positive,
+            labels=[clean[index].split()[-1] for index in indices],
+            autopct="%.1f%%",
+            startangle=90,
+            colors=[colours[index] for index in indices],
+            wedgeprops={"edgecolor": "black"},
+        )
+        axis.set_title(_label(group))
+    fig.suptitle(title)
+    _save(fig, stem.with_name(stem.name + "_pie"), formats)
 
-    if args.batch:
-        plt.switch_backend("Agg")
 
-    output_dir = Path(args.output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
+def _safe_stem(name: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", name).strip("_")
 
-    labels, values, errors, title = extract_histogram(
-        str(input_path), args.hist_name
-    )
-    
-    # Extract leading jet only if requested
-    if args.leading_only:
-        old_count = len(labels)
-        labels, values, errors = extract_leading_jet(labels, values, errors)
-        if len(labels) < old_count:
-            print(f"Extracted {len(labels)} leading jet bins from {old_count} total")
 
-    base = input_path.stem
-    suffix = args.hist_name.replace("_", "").lower()
-    if args.leading_only:
-        suffix += "_jet1"
-    #total_events = np.sum(values)
-    #title = rf"$N_{{\mathrm{{events}}}} = {total_events:.0f}$"
-    print(title)
-    title = r"$N_{\mathrm{events}} = 1.07 \times 10^{7}$"
-    #print(title)
-    #title = title.replace("Flavour Fractions Njets", r"$N_{\mathrm{jets}}$")
-    if "bar" in args.formats:
-        plot_bar(labels, values, errors, title,
-                 output_dir / f"{base}_{suffix}_bar.png")
-
-    if "pie" in args.formats:
-        plot_pie(labels, values, title,
-                 output_dir / f"{base}_{suffix}_pie.png")
-
-    if "combined" in args.formats:
-        plot_combined(labels, values, errors, title,
-                      output_dir / f"{base}_{suffix}_combined.png")
-
-    print(f"Plots written to: {output_dir}")
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Plot flavour fractions from a ROOT output file.")
+    parser.add_argument("--input", required=True, help="Flavour-fraction ROOT file")
+    parser.add_argument("--output-dir", required=True)
+    parser.add_argument("--hist-name", action="append", default=[])
+    parser.add_argument("--all", action="store_true", help="Plot every TH1 in the ROOT file.")
+    parser.add_argument("--formats", nargs="+", choices=("png", "pdf"), default=("png", "pdf"))
+    args = parser.parse_args(argv)
+    source = Path(args.input)
+    if not source.is_file():
+        raise FileNotFoundError(f"Configured flavour-fraction ROOT file does not exist: {source}")
+    names = args.hist_name or (list_histograms(source) if args.all else [])
+    if not names:
+        raise RuntimeError("No histograms selected; use --all or --hist-name")
+    destination = Path(args.output_dir)
+    destination.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        labels, values, errors, title = extract_histogram(source, name)
+        if len(labels) == 0:
+            print(f"WARNING: skipping empty histogram {name}")
+            continue
+        plot_histogram(labels, values, errors, _title(title, labels, values), destination / _safe_stem(name), tuple(args.formats))
+    print(f"Wrote flavour-fraction plots to {destination}")
 
 
 if __name__ == "__main__":
-    ROOT.gROOT.SetBatch(True)
     main()

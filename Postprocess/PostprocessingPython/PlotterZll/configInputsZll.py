@@ -58,7 +58,7 @@ import ROOT
 # Define list of samples:
 samples = [
     # Z + jets flavours: increasingly lighter shades of blue
-    #Sample('Sherpa', 'Zll_Z_jets_run2.root',
+    #Sample('Sherpa', 'Zll_Z_jets_run3.root',
            #ROOT.kAzure-9, ROOT.kBlack, 'BACKGROUND'),
     Sample('Z + light-jet', 'Zll_basic_final_l.root',
            ROOT.kAzure-9, ROOT.kBlack, 'BACKGROUND'),
@@ -69,27 +69,27 @@ samples = [
     Sample('Z + b-jet', 'Zll_basic_final_b.root',
            ROOT.kBlue+1, ROOT.kBlack, 'BACKGROUND'),
 
-    # Other backgrounds
-    Sample('diboson', 'Zll_VBS_run2.root',
-           ROOT.kGray+1, ROOT.kBlack, 'BACKGROUND'),
+    # # Other backgrounds
+    # Sample('diboson', 'Zll_VBS_run3.root',
+    #        ROOT.kGray+1, ROOT.kBlack, 'BACKGROUND'),
 
-    Sample('ttbar', 'Zll_ttbar_run2.root',
-           ROOT.kYellow, ROOT.kBlack, 'BACKGROUND'),
+    # Sample('ttbar', 'Zll_ttbar_run3.root',
+    #        ROOT.kYellow, ROOT.kBlack, 'BACKGROUND'),
     
-    # Sample('ttbar_singlelep', 'Zll_ttbar_singlelep_run2.root',
-    #        ROOT.kYellow+2, ROOT.kBlack, 'BACKGROUND'),
-    # Sample('W + jets', 'Zll_VBS_run2.root,Zll_WZ_run2.root',
+    # # Sample('ttbar_singlelep', 'Zll_ttbar_singlelep_run3.root',
+    # #        ROOT.kYellow+2, ROOT.kBlack, 'BACKGROUND'),
+    # # Sample('W + jets', 'Zll_VBS_run3.root,Zll_WZ_run3.root',
+    # #    ROOT.kOrange+7, ROOT.kBlack, 'BACKGROUND'),
+
+    # Sample('W + jets', 'Zll_Wjets_Sh_run3.root',
     #    ROOT.kOrange+7, ROOT.kBlack, 'BACKGROUND'),
 
-    Sample('W + jets', 'Zll_Wjets_Sh_run2.root',
-       ROOT.kOrange+7, ROOT.kBlack, 'BACKGROUND'),
-
-    Sample('single-top', 'Zll_stop_run2.root',
-       ROOT.kCyan+2, ROOT.kBlack, 'BACKGROUND'),
+    # Sample('single-top', 'Zll_stop_run3.root',
+    #    ROOT.kCyan+2, ROOT.kBlack, 'BACKGROUND'),
     # # Data
-    Sample('data', 'Zll_data_run2.root',
+    Sample('data', 'Zll_data_run3.root',
            ROOT.kBlack, ROOT.kBlack, 'DATA'),
-    # Sample('MadGraph + Py8', 'Zll_Z_jets_MadGraph_run2.root',
+    # Sample('MadGraph + Py8', 'Zll_Z_jets_MadGraph_run3.root',
     #        ROOT.kBlack, ROOT.kBlack, 'DATA'),
     
     
@@ -97,12 +97,12 @@ samples = [
 ]
 
 
-# Sample('W_jets', 'Zll_W_jets_run2.root',
+# Sample('W_jets', 'Zll_W_jets_run3.root',
 #        ROOT.kOrange+7, ROOT.kBlack, 'BACKGROUND'),
 
 
 
-# Sample('single_top', 'Zll_single_top_run2.root',
+# Sample('single_top', 'Zll_single_top_run3.root',
 #        ROOT.kCyan+2, ROOT.kBlack, 'BACKGROUND'),
 
 
@@ -143,7 +143,18 @@ Variable(
     'l-enhanced',
     'NOSYS/Zll_basic_final/jet1_GN2v01_score_Zll_basic_final',
     'VALIDATION',
-    #logPlot=True,
+    logPlot=True,
+    rebinning=[-10,-9.5,-9,-8.5,-8,-7.5,-7,-6.5,-6,-5.5,-5,-4.5,-4,-3.75,-3.5,-3.25,-3,-2.75,-2.5,-2.25,-2,-1.5,-1,-0.5,0,0.5,1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,6.5,7,7.5,8,8.5,9,9.5,10],
+               #-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7,8,9,10], #rebinning=[-10, -7.5, -5.5, -4.75, -4.0, -3.25, -2.5, -1.75, -1.0,#           -0.25, 0.5, 1.25, 2.0, 3.5, 5.0, 6.5, 8.0, 9.5, 10.5],
+    perBinNorm=1
+),
+Variable(
+    'L_ENHANCED_GN2Flip_Score',
+    'GN2Flip Score',
+    'l-enhanced',
+    'NOSYS/Zll_basic_final/jet1_GN2Flip_score_Zll_basic_final',
+    'VALIDATION',
+    logPlot=True,
     rebinning=[-10,-9.5,-9,-8.5,-8,-7.5,-7,-6.5,-6,-5.5,-5,-4.5,-4,-3.75,-3.5,-3.25,-3,-2.75,-2.5,-2.25,-2,-1.5,-1,-0.5,0,0.5,1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,6.5,7,7.5,8,8.5,9,9.5,10],
                #-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7,8,9,10], #rebinning=[-10, -7.5, -5.5, -4.75, -4.0, -3.25, -2.5, -1.75, -1.0,#           -0.25, 0.5, 1.25, 2.0, 3.5, 5.0, 6.5, 8.0, 9.5, 10.5],
     perBinNorm=1
@@ -157,7 +168,7 @@ Variable(
 #   Variable('L_ENHANCED_MLL','m_{ll} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/mll_Zll_basic_final', 'VALIDATION',rebinning=[80,82,84,86,90,92,94,96,100,102],perBinNorm=1),#,cutValues=[2]),
   Variable('L_ENHANCED_PT_Z','p_{T}^{Z} [GeV]', 'l-enhanced', 'NOSYS/Zll_basic_final/pTZ_Zll_basic_final', 'VALIDATION',rebinning=[50,75,100,125,150,200,225,250,275,300], perBinNorm=1),#,cutValues=[2]),
 ]
-CreateNormFactorsFor = {"Z + light-jet":{'NormFactor':'SFZ_jets','Nominal':1.0,'Min':0,'Max':3,'Samples':[]}}
+CreateNormFactorsFor = {"Z + b-jet":{'NormFactor':'SFZ_jets','Nominal':1.0,'Min':0,'Max':3,'Samples':[]}}
 #CreateNormFactorsFor = {"Sherpa":{'NormFactor':'SFZ_jets','Nominal':1.0,'Min':0,'Max':3,'Samples':[]}}
 
 # CreateNormFactorsFor = {

@@ -9,7 +9,6 @@ try:
         draw_ratio_compare,
         get_histogram,
         open_root_file,
-        project_x_in_abs_eta_bin,
         project_x_in_y_bin,
         rebin_hist,
     )
@@ -18,7 +17,6 @@ except ImportError:
         draw_ratio_compare,
         get_histogram,
         open_root_file,
-        project_x_in_abs_eta_bin,
         project_x_in_y_bin,
         rebin_hist,
     )
@@ -52,8 +50,33 @@ def build_hist_path(region_name, yvar):
     return f"NOSYS/{region_name}/jet1_pt_vs_{yvar}_{region_name}"
 
 
-def project_pt_in_abs_eta_bin(th2, eta_min, eta_max):
-    return project_x_in_abs_eta_bin(th2, eta_min, eta_max)
+def project_pt_from_sv_pt_abs_eta(th3, eta_min, eta_max):
+    """Project the maintained (SV mass, pT, |eta|) template onto pT."""
+    if not th3.InheritsFrom("TH3"):
+        raise RuntimeError(f"Expected TH3 pT x eta source, got {th3.ClassName()}")
+    eta_axis = th3.GetZaxis()
+    title = eta_axis.GetTitle() or ""
+    if eta_axis.GetXmin() < -1e-9 or ("|" not in title and "abs" not in title.lower()):
+        raise RuntimeError(
+            f"Expected an explicit absolute-eta Z axis, got title={title!r}, "
+            f"range=[{eta_axis.GetXmin()}, {eta_axis.GetXmax()}]"
+        )
+    first = eta_axis.FindFixBin(eta_min + 1e-7)
+    last = eta_axis.FindFixBin(eta_max - 1e-7)
+    if abs(eta_axis.GetBinLowEdge(first) - eta_min) > 1e-6 or abs(eta_axis.GetBinUpEdge(last) - eta_max) > 1e-6:
+        raise RuntimeError(
+            f"Requested |eta| interval [{eta_min}, {eta_max}) is not aligned to source axis edges"
+        )
+    projection = th3.ProjectionY(
+        f"{th3.GetName()}_pt_eta_{first}_{last}",
+        1,
+        th3.GetNbinsX(),
+        first,
+        last,
+        "e",
+    )
+    projection.SetDirectory(0)
+    return projection
 
 
 def plot_flavour_yields_by_pt(
@@ -77,16 +100,20 @@ def plot_flavour_yields_by_pt(
             hist_path = f"NOSYS/{region_name}/jet1_pt_{region_name}"
             h_nom = get_histogram(nominal_file, hist_path)
             h_alt = get_histogram(alt_file, hist_path)
+        elif yvar == "jet1_eta":
+            hist_path = (
+                f"NOSYS/{region_name}/jet1_SV_mass_vs_jet1_pt_vs_jet1_abs_eta_{region_name}"
+            )
+            h3_nom = get_histogram(nominal_file, hist_path)
+            h3_alt = get_histogram(alt_file, hist_path)
+            h_nom = project_pt_from_sv_pt_abs_eta(h3_nom, y_range[0], y_range[1])
+            h_alt = project_pt_from_sv_pt_abs_eta(h3_alt, y_range[0], y_range[1])
         else:
             hist_path = build_hist_path(region_name, yvar)
             h2_nom = get_histogram(nominal_file, hist_path)
             h2_alt = get_histogram(alt_file, hist_path)
-            if yvar == "jet1_eta":
-                h_nom = project_pt_in_abs_eta_bin(h2_nom, y_range[0], y_range[1])
-                h_alt = project_pt_in_abs_eta_bin(h2_alt, y_range[0], y_range[1])
-            else:
-                h_nom = project_x_in_y_bin(h2_nom, y_range[0], y_range[1])
-                h_alt = project_x_in_y_bin(h2_alt, y_range[0], y_range[1])
+            h_nom = project_x_in_y_bin(h2_nom, y_range[0], y_range[1])
+            h_alt = project_x_in_y_bin(h2_alt, y_range[0], y_range[1])
 
         h_nom = rebin_hist(h_nom, pt_bins)
         h_alt = rebin_hist(h_alt, pt_bins)

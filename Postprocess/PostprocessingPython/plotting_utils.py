@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Iterable, Sequence
 
@@ -11,9 +12,18 @@ def ensure_output_dir(path: str | Path) -> Path:
 
 
 def divide_value_lists(numerator: Sequence[float], denominator: Sequence[float]) -> list[float]:
+    if len(numerator) != len(denominator):
+        raise ValueError(
+            f"Ratio array length mismatch: numerator={len(numerator)}, "
+            f"denominator={len(denominator)}"
+        )
     values: list[float] = []
-    for num, den in zip(numerator, denominator):
-        values.append(0.0 if den == 0 else num / den)
+    for index, (num, den) in enumerate(zip(numerator, denominator)):
+        if not math.isfinite(num) or not math.isfinite(den):
+            raise ValueError(f"Non-finite ratio input at index {index}: {num}/{den}")
+        if den == 0:
+            raise ZeroDivisionError(f"Zero ratio denominator at index {index}")
+        values.append(num / den)
     return values
 
 

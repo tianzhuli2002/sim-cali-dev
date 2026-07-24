@@ -7,7 +7,10 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
         return;
     }
 
-    for (auto recoAlgo : {"KLF","HyPER"}){
+    // The active Run-3 campaign produces HyPER regions only.  KLF was removed
+    // from FastFrames and must not make the maintained job fail before doing
+    // any useful work.
+    for (auto recoAlgo : {"HyPER"}){
         std::string recoAlgorithm = recoAlgo;
         // STEP 2: Define the relevant histograms to extract.
         std::string bottomRegion1 = Form("NOSYS/Electron_basic_final_%s_B_", recoAlgorithm.c_str());
@@ -298,6 +301,210 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
 //     delete canvas;
 //     file->Close();
 // }
+void Postprocess::producePerFlavourPlot(const RegionPlotRequest& request)
+{
+    std::string absolutePath = request.inputFile;
+    if (request.inputFile.empty() || request.inputFile[0] != '/') {
+        absolutePath = PostprocessPaths::inputFilePath(m_inputFilesPath, request.inputFile);
+    }
+
+    TFile* file = TFile::Open(absolutePath.c_str(), "READ");
+    if (!file) {
+        std::cerr << "Error: could not open the file " << absolutePath << std::endl;
+        return;
+    }
+
+    if (request.customBins.size() > 1 &&
+        !PlotUtils::customBinsAreStrictlyIncreasing(
+            request.customBins,
+            request.pathSpec.variableName + " in region " + request.pathSpec.regionBase
+        )) {
+        file->Close();
+        delete file;
+        return;
+    }
+
+    TCanvas* canvas = new TCanvas("canvas", "canvas", 800, request.drawRatio ? 800 : 600);
+
+    TPad* pad1 = nullptr;
+    TPad* pad2 = nullptr;
+    if (request.drawRatio) {
+        pad1 = new TPad("pad1", "pad1", 0, 0.32, 1, 1.0);
+        PlotUtils::configureMainPad(pad1, request.logY);
+        pad1->Draw();
+
+        pad2 = new TPad("pad2", "pad2", 0, 0.0, 1, 0.32);
+        PlotUtils::configureRatioPad(pad2, request.ratioGridY);
+        pad2->Draw();
+    } else {
+        pad1 = new TPad("pad1", "pad1", 0, 0.0, 1, 1.0);
+        PlotUtils::configureMainPad(pad1, request.logY);
+        pad1->Draw();
+    }
+
+    TLegend* legend = new TLegend(0.73, 0.65, 0.90, 0.90, "Flavours");
+    if (request.threeColumnLegend) {
+        legend->SetNColumns(3);
+        legend->SetBorderSize(0);
+        legend->SetFillStyle(0);
+    }
+
+    std::map<std::string, std::unique_ptr<TH1D>> histMap;
+    for (const auto& flavour : request.flavourScheme.flavours) {
+        const std::string fullPath = PlotUtils::buildHistPath(m_systematicName, request.pathSpec, flavour);
+        TH1D* source = dynamic_cast<TH1D*>(file->Get(fullPath.c_str()));
+
+        if (!source) {
+            std::cerr << "Warning: missing histogram " << fullPath << std::endl;
+            continue;
+        }
+
+        auto histogram = PlotUtils::cloneAndRebin(
+            source,
+            Form("%s_rebin", source->GetName()),
+            request.rebinFactor,
+            request.customBins
+        );
+        if (!histogram) continue;
+
+        if (request.densityNormalise) {
+            PlotUtils::normaliseToUnitArea(histogram.get(), request.widthNormaliseBeforeArea);
+        }
+
+        PlotUtils::applyFlavourStyle(histogram.get(), flavour, request.flavourScheme);
+        histMap[flavour] = std::move(histogram);
+    }
+
+    std::unique_ptr<TH1D> referenceHist =
+        PlotUtils::cloneReferenceHistogram(histMap, request.flavourScheme.reference);
+    if (!referenceHist) {
+        std::cerr << "Error: reference flavour histogram not found for "
+                  << request.pathSpec.regionBase << " ("
+                  << request.flavourScheme.reference << ")" << std::endl;
+        delete legend;
+        delete canvas;
+        file->Close();
+        delete file;
+        return;
+    }
+
+    pad1->cd();
+    bool first = true;
+    for (const auto& flavour : request.flavourScheme.flavours) {
+        auto it = histMap.find(flavour);
+        if (it == histMap.end() || !it->second) continue;
+
+        TH1D* hist = it->second.get();
+        if (request.setVisibleXRange) {
+            const double xMax = request.xMax > request.xMin
+                ? request.xMax
+                : hist->GetXaxis()->GetXmax();
+            hist->GetXaxis()->SetRangeUser(request.xMin, xMax);
+        }
+        PlotUtils::configureTopAxis(hist);
+        hist->GetYaxis()->SetTitle(request.yAxisTitle.c_str());
+
+        if (first) {
+            hist->Draw("hist");
+            first = false;
+        } else {
+            hist->Draw("hist same");
+        }
+
+        legend->AddEntry(hist, PlotUtils::flavourLabel(flavour, request.flavourScheme).c_str(), "l");
+    }
+
+    gStyle->SetOptStat(0);
+    legend->SetTextSize(0.06);
+    legend->Draw();
+
+    TLine* line = nullptr;
+    std::vector<TH1D*> ratios;
+    if (request.drawRatio && pad2) {
+        pad2->cd();
+        first = true;
+        for (const auto& flavour : request.flavourScheme.flavours) {
+            if (flavour == request.flavourScheme.reference) continue;
+            auto it = histMap.find(flavour);
+            if (it == histMap.end() || !it->second) continue;
+
+            auto ratioOwner = PlotUtils::makeRatio(
+                it->second.get(),
+                referenceHist.get(),
+                Form("ratio_%s", flavour.c_str())
+            );
+            TH1D* ratio = ratioOwner.release();
+            if (!ratio) continue;
+
+            PlotUtils::applyFlavourStyle(ratio, flavour, request.flavourScheme);
+            if (request.zllRatioMarkers) {
+                ratio->SetMarkerStyle(20);
+                ratio->SetMarkerSize(1.0);
+                ratio->SetMarkerColor(PlotUtils::resolveFlavourColour(flavour, request.flavourScheme));
+            } else {
+                ratio->SetLineWidth(4);
+                ratio->SetMarkerSize(0.0);
+                ratio->SetFillStyle(0);
+            }
+
+            if (request.setVisibleXRange) {
+                const double xMax = request.xMax > request.xMin
+                    ? request.xMax
+                    : ratio->GetXaxis()->GetXmax();
+                ratio->GetXaxis()->SetRangeUser(request.xMin, xMax);
+            }
+
+            const std::string ratioTitle = request.ratioYAxisTitle.empty()
+                ? PlotUtils::ratioTitleForReference(request.flavourScheme.reference)
+                : request.ratioYAxisTitle;
+            PlotUtils::configureRatioAxis(
+                ratio,
+                request.xAxisTitle,
+                ratioTitle,
+                request.ratioYMin,
+                request.ratioYMax
+            );
+
+            const char* drawOption = request.zllRatioMarkers ? "E1" : "hist";
+            if (first) {
+                ratio->Draw(drawOption);
+                first = false;
+            } else {
+                ratio->Draw(Form("%s same", drawOption));
+            }
+            ratios.push_back(ratio);
+        }
+
+        const double lineXMin = request.setVisibleXRange
+            ? request.xMin
+            : referenceHist->GetXaxis()->GetXmin();
+        const double lineXMax = (request.setVisibleXRange && request.xMax > request.xMin)
+            ? request.xMax
+            : referenceHist->GetXaxis()->GetXmax();
+        line = new TLine(lineXMin, 1.0, lineXMax, 1.0);
+        line->SetLineStyle(2);
+        line->SetLineColor(kBlack);
+        line->SetLineWidth(1);
+        line->Draw();
+    }
+
+    canvas->cd();
+    const std::string outputPath = PlotUtils::plotOutputPath(
+        m_inputFilesPath,
+        request.outputName,
+        request.defaultOutputSubdir
+    );
+    canvas->SaveAs(outputPath.c_str());
+
+    delete legend;
+    delete line;
+    referenceHist.reset();
+    histMap.clear();
+    delete canvas;
+    file->Close();
+    delete file;
+}
+
 void Postprocess::producePerFlavourPlotsZll(
     const std::string& inputFileName,
     const std::string& histBase,
@@ -307,157 +514,29 @@ void Postprocess::producePerFlavourPlotsZll(
     double ratioYMin,
     double ratioYMax)
 {
-    std::string absolutePath = PostprocessPaths::inputFilePath(m_inputFilesPath, inputFileName);
-
-    TFile* file = TFile::Open(absolutePath.c_str(), "READ");
-    if (!file) {
-        std::cerr << "Error: could not open the file " << inputFileName << std::endl;
-        return;
-    }
-
-    const PlotUtils::FlavourScheme flavourScheme = PlotUtils::lcbFlavourScheme();
-    const PlotUtils::HistogramPathSpec pathSpec{
+    RegionPlotRequest request;
+    request.inputFile = inputFileName;
+    request.pathSpec = {
         "Zll_basic_final_",
         "",
         histBase,
         PlotUtils::HistogramPathMode::ExplicitHistBaseSuffix
     };
+    request.xAxisTitle = xAxisTitle;
+    request.outputName = outputName;
+    request.flavourScheme = PlotUtils::lcbFlavourScheme();
+    request.rebinFactor = rebinFactor;
+    request.ratioYMin = ratioYMin;
+    request.ratioYMax = ratioYMax;
+    request.logY = true;
+    request.densityNormalise = true;
+    request.widthNormaliseBeforeArea = (rebinFactor > 1);
+    request.drawRatio = true;
+    request.ratioYAxisTitle = "Ratio to light";
+    request.defaultOutputSubdir = "plots/zll_svmass";
+    request.zllRatioMarkers = true;
 
-    // Create canvas with two pads (main + ratio)
-    TCanvas* canvas = new TCanvas("canvas", "canvas", 800, 800);
-    
-    // Main pad (top ~68%)
-    TPad* pad1 = new TPad("pad1", "pad1", 0, 0.32, 1, 1.0);
-    PlotUtils::configureMainPad(pad1, true);
-    pad1->Draw();
-    
-    // Ratio pad (bottom ~32%)
-    TPad* pad2 = new TPad("pad2", "pad2", 0, 0.0, 1, 0.32);
-    PlotUtils::configureRatioPad(pad2);
-    pad2->Draw();
-    
-    TLegend* legend = new TLegend(0.73, 0.65, 0.90, 0.90, "Flavours");
-
-    std::map<std::string, std::unique_ptr<TH1D>> histMap;
-    std::unique_ptr<TH1D> lightHist;
-
-    // First pass: load, optionally rebin, and normalize all histograms
-    for (const auto& flavour : flavourScheme.flavours) {
-        std::string fullPath = PlotUtils::buildHistPath(m_systematicName, pathSpec, flavour);
-        TH1D* histogram = dynamic_cast<TH1D*>(file->Get(fullPath.c_str()));
-
-        if (!histogram) {
-            std::cerr << "Warning: missing histogram " << fullPath << std::endl;
-            continue;
-        }
-
-        // === Optional rebinning ===
-        auto ownedHist = PlotUtils::cloneAndRebin(
-            histogram,
-            Form("%s_rebin", histogram->GetName()),
-            rebinFactor,
-            {}
-        );
-        if (!ownedHist) continue;
-
-        PlotUtils::normaliseToUnitArea(ownedHist.get(), rebinFactor > 1);
-        PlotUtils::applyFlavourStyle(ownedHist.get(), flavour, flavourScheme);
-        
-        histMap[flavour] = std::move(ownedHist);
-        
-        if (flavour == flavourScheme.reference) {
-            lightHist.reset(dynamic_cast<TH1D*>(histMap[flavour]->Clone("light_reference")));
-            if (lightHist) lightHist->SetDirectory(nullptr);
-        }
-    }
-
-    if (!lightHist) {
-        std::cerr << "Error: light flavour histogram not found, cannot compute ratios" << std::endl;
-        delete canvas;
-        file->Close();
-        delete file;
-        return;
-    }
-
-    // === Draw main distributions ===
-    pad1->cd();
-    bool first = true;
-    for (const auto& flavour : flavourScheme.flavours) {
-        if (!histMap.count(flavour)) continue;
-        
-        TH1D* h = histMap[flavour].get();
-        
-        // Hide x-axis labels on top plot (only show on ratio panel)
-        PlotUtils::configureTopAxis(h);
-        
-        if (first) {
-            h->Draw("hist");
-            first = false;
-        } else {
-            h->Draw("hist same");
-        }
-
-        legend->AddEntry(h, PlotUtils::flavourLabel(flavour, flavourScheme).c_str(), "l");
-    }
-
-    gStyle->SetOptStat(0);
-    legend->SetTextSize(0.06);
-    legend->Draw();
-
-    // === Draw ratio panel (c/light and b/light only) ===
-    pad2->cd();
-    first = true;
-    std::vector<TH1D*> ratios;
-    for (const auto& flavour : flavourScheme.flavours) {
-        if (flavour == flavourScheme.reference) continue;
-        if (!histMap.count(flavour)) continue;
-        
-        TH1D* h = histMap[flavour].get();
-        auto ratioOwner = PlotUtils::makeRatio(h, lightHist.get(), Form("ratio_%s", flavour.c_str()));
-        TH1D* ratio = ratioOwner.release();
-        if (!ratio) continue;
-        
-        // Remove any inherited histogram title from ratio panel
-        ratio->SetTitle("");
-        
-        PlotUtils::applyFlavourStyle(ratio, flavour, flavourScheme);
-        ratio->SetMarkerStyle(20);
-        ratio->SetMarkerSize(1.0);
-        ratio->SetMarkerColor(PlotUtils::resolveFlavourColour(flavour, flavourScheme));
-        
-        // X-axis: labeled only on bottom panel
-        PlotUtils::configureRatioAxis(ratio, xAxisTitle, "Ratio to light", ratioYMin, ratioYMax);
-        
-        if (first) {
-            ratio->Draw("E1");
-            first = false;
-        } else {
-            ratio->Draw("E1 same");
-        }
-        ratios.push_back(ratio);
-    }
-
-    // Reference line at y=1
-    TLine* line = new TLine(lightHist->GetXaxis()->GetXmin(), 1.0,
-                            lightHist->GetXaxis()->GetXmax(), 1.0);
-    line->SetLineStyle(2);
-    line->SetLineColor(kBlack);
-    line->SetLineWidth(1);
-    line->Draw();
-
-    // Save output
-    canvas->cd();
-    std::string outputPath = PlotUtils::plotOutputPath(m_inputFilesPath, outputName, "plots");
-    canvas->SaveAs(outputPath.c_str());
-
-    // Cleanup
-    delete legend;
-    delete line;
-    lightHist.reset();
-    histMap.clear();
-    delete canvas;
-    file->Close();
-    delete file;
+    producePerFlavourPlot(request);
 }
 
 void Postprocess::producePerFlavourPlots(
@@ -473,189 +552,59 @@ void Postprocess::producePerFlavourPlots(
     const std::vector<std::string>& customFlavours,
     const std::string& customReferenceFlavour)
 {
-    std::string absolutePath = inputFileName;
-    if (inputFileName.empty() || inputFileName[0] != '/') {
-        absolutePath = PostprocessPaths::inputFilePath(m_inputFilesPath, inputFileName);
-    }
-
-    TFile* file = TFile::Open(absolutePath.c_str(), "READ");
-    if (!file) {
-        std::cerr << "Error: could not open the file " << absolutePath << std::endl;
-        return;
-    }
-
     const bool isMuonRegion = (regionName.find("Muon") != std::string::npos);
     const bool hasCustomFlavours = !customFlavours.empty();
-    PlotUtils::FlavourScheme flavourScheme = isMuonRegion
-        ? PlotUtils::muonPairFlavourScheme()
-        : PlotUtils::lcbFlavourScheme();
+    PlotUtils::FlavourScheme flavourScheme;
     if (hasCustomFlavours) {
-        flavourScheme.flavours = customFlavours;
-        flavourScheme.reference = customReferenceFlavour.empty() ? customFlavours.front() : customReferenceFlavour;
-        for (const std::string& flavour : customFlavours) {
-            if (!flavourScheme.labels.count(flavour)) flavourScheme.labels[flavour] = flavour;
-        }
+        const std::string referenceFlavour = customReferenceFlavour.empty()
+            ? customFlavours.front()
+            : customReferenceFlavour;
+        flavourScheme = PlotUtils::customFlavourScheme(customFlavours, referenceFlavour);
+    } else if (isMuonRegion) {
+        flavourScheme = PlotUtils::muonPairFlavourScheme();
+    } else {
+        flavourScheme = PlotUtils::lcbFlavourScheme();
     }
-    const PlotUtils::HistogramPathSpec pathSpec{
+
+    RegionPlotRequest request;
+    request.inputFile = inputFileName;
+    request.pathSpec = {
         regionName,
         variableName,
         "",
         PlotUtils::HistogramPathMode::RegionVariableSuffix
     };
+    request.xAxisTitle = xAxisTitle;
+    request.outputName = outputName;
+    request.flavourScheme = flavourScheme;
+    request.rebinFactor = rebinFactor;
+    request.ratioYMin = ratioYMin;
+    request.ratioYMax = ratioYMax;
+    request.customBins = customBins;
+    request.logY = true;
+    request.densityNormalise = true;
+    request.widthNormaliseBeforeArea = (customBins.size() > 1 || rebinFactor > 1);
+    request.drawRatio = true;
+    request.defaultOutputSubdir = "plots";
+    request.ratioGridY = true;
+    request.threeColumnLegend = isMuonRegion;
 
-    TCanvas* canvas = new TCanvas("canvas", "canvas", 800, 800);
-
-    TPad* pad1 = new TPad("pad1", "pad1", 0, 0.32, 1, 1.0);
-    PlotUtils::configureMainPad(pad1, true);
-    pad1->Draw();
-
-    TPad* pad2 = new TPad("pad2", "pad2", 0, 0.0, 1, 0.32);
-    PlotUtils::configureRatioPad(pad2, true);
-    pad2->Draw();
-
-    TLegend* legend = new TLegend(0.73, 0.65, 0.90, 0.90, "Flavours");
     if (isMuonRegion) {
-        legend->SetNColumns(3);
-        legend->SetBorderSize(0);
-        legend->SetFillStyle(0);
+        request.ratioYAxisTitle = hasCustomFlavours
+            ? ("Ratio to " + flavourScheme.reference)
+            : "Ratio to ll";
+    } else {
+        request.ratioYAxisTitle = "Ratio to light";
     }
 
-    std::map<std::string, std::unique_ptr<TH1D>> histMap;
-    std::unique_ptr<TH1D> lightHist;
-    const bool hasCustomBins = customBins.size() > 1;
     const bool isMSVVariable = (variableName.find("mSV") != std::string::npos ||
                                 variableName.find("SV_mass") != std::string::npos);
-    const double msvDisplayXMin = -250.0;
-
-    if (hasCustomBins &&
-        !PlotUtils::customBinsAreStrictlyIncreasing(
-            customBins,
-            variableName + " in region " + regionName
-        )) {
-        delete legend;
-        delete canvas;
-        file->Close();
-        delete file;
-        return;
+    if (isMSVVariable) {
+        request.setVisibleXRange = true;
+        request.xMin = -250.0;
     }
 
-    for (const auto& flavour : flavourScheme.flavours) {
-        const std::string fullPath = PlotUtils::buildHistPath(m_systematicName, pathSpec, flavour);
-        TH1D* histogram = dynamic_cast<TH1D*>(file->Get(fullPath.c_str()));
-
-        if (!histogram) {
-            std::cerr << "Warning: missing histogram " << fullPath << std::endl;
-            continue;
-        }
-
-        auto ownedHist = PlotUtils::cloneAndRebin(
-            histogram,
-            Form("%s_rebin", histogram->GetName()),
-            rebinFactor,
-            customBins
-        );
-
-        if (!ownedHist) continue;
-
-        PlotUtils::normaliseToUnitArea(ownedHist.get(), hasCustomBins || rebinFactor > 1);
-
-        PlotUtils::applyFlavourStyle(ownedHist.get(), flavour, flavourScheme);
-        histMap[flavour] = std::move(ownedHist);
-
-        if (flavour == flavourScheme.reference) {
-            lightHist.reset(dynamic_cast<TH1D*>(histMap[flavour]->Clone("light_reference")));
-            if (lightHist) lightHist->SetDirectory(nullptr);
-        }
-    }
-
-    if (!lightHist) {
-        std::cerr << "Error: reference flavour histogram not found for region "
-                  << regionName << " (" << flavourScheme.reference << ")" << std::endl;
-        delete legend;
-        delete canvas;
-        file->Close();
-        delete file;
-        return;
-    }
-
-    pad1->cd();
-    bool first = true;
-    for (const auto& flavour : flavourScheme.flavours) {
-        if (!histMap.count(flavour)) continue;
-
-        TH1D* h = histMap[flavour].get();
-        if (isMSVVariable) {
-            h->GetXaxis()->SetRangeUser(msvDisplayXMin, h->GetXaxis()->GetXmax());
-        }
-        PlotUtils::configureTopAxis(h);
-
-        if (first) {
-            h->Draw("hist");
-            first = false;
-        } else {
-            h->Draw("hist same");
-        }
-
-        legend->AddEntry(h, PlotUtils::flavourLabel(flavour, flavourScheme).c_str(), "l");
-    }
-
-    gStyle->SetOptStat(0);
-    legend->SetTextSize(0.06);
-    legend->Draw();
-
-    pad2->cd();
-    first = true;
-    std::vector<TH1D*> ratios;
-    for (const auto& flavour : flavourScheme.flavours) {
-        if (flavour == flavourScheme.reference) continue;
-        if (!histMap.count(flavour)) continue;
-
-        TH1D* h = histMap[flavour].get();
-        auto ratioOwner = PlotUtils::makeRatio(h, lightHist.get(), Form("ratio_%s", flavour.c_str()));
-        TH1D* ratio = ratioOwner.release();
-        if (!ratio) continue;
-        PlotUtils::applyFlavourStyle(ratio, flavour, flavourScheme);
-        ratio->SetLineWidth(4);
-        ratio->SetMarkerSize(0.0);
-        ratio->SetFillStyle(0);
-        if (isMSVVariable) {
-            ratio->GetXaxis()->SetRangeUser(msvDisplayXMin, ratio->GetXaxis()->GetXmax());
-        }
-
-        std::string ratioLabel = "Ratio to light";
-        if (isMuonRegion) {
-            ratioLabel = hasCustomFlavours ? ("Ratio to " + flavourScheme.reference) : "Ratio to ll";
-        }
-        PlotUtils::configureRatioAxis(ratio, xAxisTitle, ratioLabel, ratioYMin, ratioYMax);
-
-        if (first) {
-            ratio->Draw("hist");
-            first = false;
-        } else {
-            ratio->Draw("hist same");
-        }
-        ratios.push_back(ratio);
-    }
-
-    const double ratioLineXMin = isMSVVariable ? msvDisplayXMin : lightHist->GetXaxis()->GetXmin();
-    TLine* line = new TLine(ratioLineXMin, 1.0,
-                            lightHist->GetXaxis()->GetXmax(), 1.0);
-    line->SetLineStyle(2);
-    line->SetLineColor(kBlack);
-    line->SetLineWidth(1);
-    line->Draw();
-
-    canvas->cd();
-    const std::string outputPath = PlotUtils::plotOutputPath(m_inputFilesPath, outputName, "plots");
-    canvas->SaveAs(outputPath.c_str());
-
-    delete legend;
-    delete line;
-    lightHist.reset();
-    histMap.clear();
-    delete canvas;
-    file->Close();
-    delete file;
+    producePerFlavourPlot(request);
 }
 
 // Improved muon-region all-9 overlay with better layout and styling
@@ -1395,15 +1344,15 @@ void Postprocess::calculatePerFlavourSeparationMetrics(
     const std::string referenceFlavour = "ll";
     const bool hasCustomBins = customBins.size() > 1;
 
-    auto normaliseShape = [&](TH1D* histogram){
-        if (!histogram) return;
+    auto normaliseShape = [&](TH1D* histogram) -> bool {
+        if (!histogram) return false;
         if (hasCustomBins || rebinFactor > 1) {
             histogram->Scale(1.0, "width");
         }
         const double integral = histogram->Integral(0, -1);
-        if (std::isfinite(integral) && integral != 0.0) {
-            histogram->Scale(1.0 / integral);
-        }
+        if (!std::isfinite(integral) || integral <= 0.0) return false;
+        histogram->Scale(1.0 / integral);
+        return true;
     };
 
     auto rebinToCustomBins = [&](const TH1D* source, const std::string& name) -> TH1D* {
@@ -1454,7 +1403,13 @@ void Postprocess::calculatePerFlavourSeparationMetrics(
         llHist = dynamic_cast<TH1D*>(llHist->Clone("ll_clone"));
     }
 
-    normaliseShape(llHist);
+    if (!normaliseShape(llHist)) {
+        std::cerr << "Error: reference histogram is empty or non-finite at " << llPath << std::endl;
+        delete llHist;
+        file->Close();
+        delete file;
+        return;
+    }
     llHist->SetDirectory(nullptr);
 
     // Calculate KS distances and collect results
@@ -1484,7 +1439,12 @@ void Postprocess::calculatePerFlavourSeparationMetrics(
 
         if (!histogram) continue;
 
-        normaliseShape(histogram);
+        if (!normaliseShape(histogram)) {
+            std::cerr << "  Warning: " << flavour << " histogram is empty or non-finite; KS not calculated"
+                      << std::endl;
+            delete histogram;
+            continue;
+        }
         histogram->SetDirectory(nullptr);
 
         // Calculate KS distance
@@ -1547,7 +1507,8 @@ void Postprocess::produceSVMassPerFlavourPlotsZll(
     const std::vector<std::string> tagStates{"pass","fail"};
     const std::vector<std::pair<int,int>> ptBins{
         {-1,-1},
-        {20,400},{20,50},{50,100},{100,150},{150,300}
+        {20,40},{40,60},{60,140},{140,400},
+        {20,50},{50,100},{100,150},{150,300}
     };
 
     std::map<std::string,int> colourMap{
@@ -1555,9 +1516,7 @@ void Postprocess::produceSVMassPerFlavourPlotsZll(
     };
 
     int uniqueCounter = 0;
-    const std::string outDir = PostprocessPaths::envIsSet("POSTPROCESS_OUTPUT_SUBDIR")
-        ? PostprocessPaths::outputDirectory(m_inputFilesPath, "plots/Zll_SVmassPerFlavour")
-        : "plots/Zll_SVmassPerFlavour";
+    const std::string outDir = "plots/Zll_SVmassPerFlavour";
     gSystem->mkdir(outDir.c_str(), true);
 
     auto normaliseShape = [&](TH1D* h){
@@ -2054,7 +2013,7 @@ void Postprocess::produceSVMassPerFlavourSuperPlot(const std::string& inputFileN
         return;
     }
 
-    for (auto recoAlgo : {"KLF","HyPER"}){
+    for (auto recoAlgo : {"HyPER"}){
         std::string recoAlgorithm = recoAlgo;
         // Step 1b: Create the different pads
         TCanvas canvas("canvas","SV mass average jetW1 + jetW2 - flavour split",1920,1080);

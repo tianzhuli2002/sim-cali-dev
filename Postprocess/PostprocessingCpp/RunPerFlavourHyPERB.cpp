@@ -10,24 +10,22 @@
 #include <string>
 #include <vector>
 
-int RunPerFlavourHyPERB(const char* resultsDir = ""){
+int RunPerFlavourHyPERB(const char* resultsDir = "", const char* inputFile = ""){
     std::string resultsDirectory = PostprocessPaths::resolveResultsDirectory(resultsDir);
     if (resultsDirectory.empty()) {
         return 1;
     }
     Postprocess process{resultsDirectory};
-    VecStr rootFiles = PostprocessPaths::rootFiles(
-        resultsDirectory,
-        {"ttbar_nonallhad_run2.root", "ttbar_singlelep_run3.root", "ttbar_nonallhad_run3.root"},
-        false
-    );
-    if (rootFiles.empty()) {
-        std::cerr << "Warning: no ttbarSL ROOT file found for HyPER B per-flavour plotting in "
-                  << PostprocessPaths::inputDirectory(resultsDirectory) << std::endl;
-        return 0;
+    if (!inputFile || std::string(inputFile).empty()) {
+        std::cerr << "Error: a configured ttbar input filename is required" << std::endl;
+        return 1;
+    }
+    if (!PostprocessPaths::pathExists(PostprocessPaths::inputFilePath(resultsDirectory, inputFile))) {
+        std::cerr << "Error: configured ttbar input does not exist: " << inputFile << std::endl;
+        return 1;
     }
 
-    const std::string input = PostprocessPaths::inputFilePath(resultsDirectory, rootFiles.front());
+    const std::string input = PostprocessPaths::inputFilePath(resultsDirectory, inputFile);
     const std::string electronPrefix = "Electron_basic_final_HyPER_B";
     const std::string muonPrefix = "Muon_basic_final_HyPER_B";
     const bool plotOriginalRegions = true;
@@ -36,12 +34,8 @@ int RunPerFlavourHyPERB(const char* resultsDir = ""){
     const bool plotMuon65WPGN2Splits = true;
     const bool plotImprovedMuonOriginal = true;
 
-    const bool configuredOutput = PostprocessPaths::envIsSet("POSTPROCESS_OUTPUT_SUBDIR");
-    const std::string outputBase = configuredOutput
-        ? PostprocessPaths::outputDirectory(resultsDirectory, "plots/ttbar_svmass")
-        : "";
     auto outputDir = [&](const std::string& legacyDir) {
-        return configuredOutput ? outputBase + "/" + legacyDir : legacyDir;
+        return legacyDir;
     };
 
     gSystem->mkdir(outputDir("plots_Electron/HyPERB_PerFlavour").c_str(), kTRUE);
@@ -84,13 +78,6 @@ int RunPerFlavourHyPERB(const char* resultsDir = ""){
             "m_{SV}(b_{lep}) [MeV]",
             "HyPERB_bLep_mSV",
             24, 0.0, 6000.0,
-            0.0, 5.0
-        },
-        {
-            "jet1_pt",
-            "p_{T}(probe) [GeV]",
-            "HyPERB_probe_pt",
-            28, 20.0, 300.0,
             0.0, 5.0
         },
         {
@@ -215,13 +202,6 @@ int RunPerFlavourHyPERB(const char* resultsDir = ""){
             "HyPERB_W_average_mSV",
             24, 0.0, 6000.0,
             0.0, 10.0
-        },
-        {
-            "jet1_pt",
-            "p_{T}(probe) [GeV]",
-            "HyPERB_probe_pt",
-            28, 20.0, 300.0,
-            0.0, 5.0
         },
         {
             "mSV",
@@ -559,7 +539,6 @@ int RunPerFlavourHyPERB(const char* resultsDir = ""){
     };
     
     const std::vector<MuonVariable> muonVars{
-        {"jet1_pt",              "p_{T}(jet1) [MeV]",      0.4, 1.6},
         {"mSV",                  "m_{SV} [MeV]",           0.4, 1.6},
         {"probe_eta",            "#eta(probe)",            0.4, 1.6},
         {"abs_mjj_minus_mW",     "|m_{jj} - m_W| [MeV]",   0.4, 1.6},
@@ -645,7 +624,8 @@ int RunPerFlavourHyPERB(const char* resultsDir = ""){
     }
     
     std::cout << "\n=== MUON DIAGNOSTICS COMPLETE ===" << std::endl;
-    std::cout << "Generated " << (3 * (int)muonVars.size()) << " plots (3 per variable × " << (int)muonVars.size() << " variables) in plots_Muon/HyPERB_ImprovedDiagnostics/" << std::endl;
+    std::cout << "Completed improved muon diagnostics for " << muonVars.size()
+              << " variables in plots_Muon/HyPERB_ImprovedDiagnostics/" << std::endl;
 
     return 0;
 }

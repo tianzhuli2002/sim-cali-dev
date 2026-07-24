@@ -1,25 +1,5 @@
 namespace PlotUtils {
 
-struct FlavourScheme {
-    std::vector<std::string> flavours;
-    std::string reference;
-    std::map<std::string, int> colours;
-    std::map<std::string, int> lineStyles;
-    std::map<std::string, std::string> labels;
-};
-
-enum class HistogramPathMode {
-    RegionVariableSuffix,
-    ExplicitHistBaseSuffix
-};
-
-struct HistogramPathSpec {
-    std::string regionBase;
-    std::string variableName;
-    std::string histBase = "";
-    HistogramPathMode mode = HistogramPathMode::RegionVariableSuffix;
-};
-
 FlavourScheme lcbFlavourScheme() {
     return {
         {"l", "c", "b"},
@@ -279,13 +259,7 @@ std::string plotOutputPath(
         return outputName;
     }
 
-    if (!PostprocessPaths::envIsSet("POSTPROCESS_OUTPUT_SUBDIR")) {
-        return outputName;
-    }
-
-    const std::string outDir = PostprocessPaths::outputDirectory(baseResultsDir, defaultSubdir);
-    gSystem->mkdir(outDir.c_str(), kTRUE);
-    return outDir + "/" + outputName;
+    return outputName;
 }
 
 void configureMainPad(TPad* pad, bool logY = true) {
@@ -331,6 +305,36 @@ void configureRatioAxis(
     hist->GetYaxis()->SetLabelSize(0.08);
     hist->GetYaxis()->SetNdivisions(505);
     hist->GetYaxis()->SetRangeUser(yMin, yMax);
+}
+
+double maximumHistogramValue(const std::map<std::string, std::unique_ptr<TH1D>>& histograms) {
+    double maximum = 0.0;
+    for (const auto& item : histograms) {
+        const TH1D* hist = item.second.get();
+        if (!hist) continue;
+        maximum = std::max(maximum, hist->GetMaximum());
+    }
+    return maximum;
+}
+
+std::unique_ptr<TH1D> cloneReferenceHistogram(
+    const std::map<std::string, std::unique_ptr<TH1D>>& histograms,
+    const std::string& reference
+) {
+    auto it = histograms.find(reference);
+    if (it == histograms.end() || !it->second) return nullptr;
+
+    auto clone = std::unique_ptr<TH1D>(
+        dynamic_cast<TH1D*>(it->second->Clone(Form("%s_reference", reference.c_str())))
+    );
+    if (clone) clone->SetDirectory(nullptr);
+    return clone;
+}
+
+std::string ratioTitleForReference(const std::string& reference) {
+    if (reference == "l") return "Ratio to light";
+    if (reference == "ll") return "Ratio to ll";
+    return "Ratio to " + reference;
 }
 
 }  // namespace PlotUtils

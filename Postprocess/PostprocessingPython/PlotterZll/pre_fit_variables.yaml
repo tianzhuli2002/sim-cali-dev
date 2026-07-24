@@ -1,9 +1,9 @@
-Job: PLOTS_Zll_26_3_nom_v_altJob
+Job: PLOTS_Zll_nom_v_alt_8_7
   CmeLabel: 13.6 TeV
   LumiLabel: 166 fb^{-1}
   POI: SFZ_jets
   ReadFrom: HIST
-  HistoPath: /data/leet/FFTutorial/sim_cali_ntuples_29_5/all
+  HistoPath: /data/leet/FFTutorial/sim_cali_ntuples/all
   DebugLevel: 3
   SystControlPlots: TRUE
   UseGammaPulls: TRUE
@@ -19,7 +19,7 @@ Job: PLOTS_Zll_26_3_nom_v_altJob
   ImageFormat: png
   CorrelationThreshold: 0.20
   PlotOptions: NORMDATA
-  OutputDir: /data/leet/FFTutorial/TRexPlots
+  OutputDir: /home/leet/FF/TRexPlots
   SystPruningNorm: 0.005
   SystPruningShape: 0.005
   RatioType: DATAOVERMC
