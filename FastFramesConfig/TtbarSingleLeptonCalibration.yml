@@ -2,8 +2,8 @@ general:
   debug_level: INFO
   input_filelist_path: "/home/leet/FF/metadata_sim_cali_10_6/filelist.txt"
   input_sumweights_path: "/home/leet/FF/metadata_sim_cali_10_6/sum_of_weights.txt"
-  output_path_histograms: /data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_25_6
-  output_path_ntuples: /data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_25_6
+  output_path_histograms: /data/leet/FFTutorial/output_histograms_simon_cali_ttbarSL_3_7
+  output_path_ntuples: /data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_3_7
   default_sumweights: NOSYS
   default_event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot * weight_leptonSF_tight_NOSYS
   default_reco_tree_name: reco
@@ -513,8 +513,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 500
+          number_of_bins: 96
       - name: jet_bLep_HyPER_eta
         title: Pseudorapidity jet from bLep (HyPER);#eta jet-bLep ;Events
         definition: jet_bLep_HyPER_eta_NOSYS
@@ -585,8 +585,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 500
+          number_of_bins: 96
       - name: probe_HyPER_score
         title: HyPER mult3 score;HyPER mult3 score;Events
         definition: probe_HyPER_score_NOSYS
@@ -1963,8 +1963,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 500
+          number_of_bins: 96
       # - name: jet_W1_HyPER_eta
       #   title: Pseudorapidity jet from W1 (HyPER);#eta jet-W1 ;Events
       #   definition: jet_W1_HyPER_eta_NOSYS
@@ -1987,8 +1987,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 300
-          number_of_bins: 56
+          max: 500
+          number_of_bins: 96
       # - name: jet_W2_HyPER_eta
       #   title: Pseudorapidity jet from W2 (HyPER);#eta jet-W2 ;Events
       #   definition: jet_W2_HyPER_eta_NOSYS
@@ -8569,6 +8569,30 @@ samples:
     campaigns:
       - mc20a
     simulation_type: fastsim
+  - name: ttbar_singlelep_Sherpa_2022
+    dsids:
+      - 700809
+      - 700810
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_singlelep_Sherpa_2023
+    dsids:
+      - 700809
+      - 700810
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_singlelep_Sherpa_2024
+    dsids:
+      - 700809
+      - 700810
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
   - name: single_top_1_2023
     dsids:
       - 601352

@@ -1,167 +1,94 @@
-# Postprocess
+# Postprocessing
 
-Postprocess turns FastFrames ROOT outputs into merged, flavour-split, and
-pT-split ROOT files used by the fit configuration workflow.
-
-The supported entry points are the wrapper scripts:
+Run one configured job for one topology:
 
 ```bash
-python3 Postprocess/runPostprocessing.py ...
-python3 Postprocess/runPostprocessingZll.py ...
+python3 Postprocess/runPostprocessing.py JOB TOPOLOGY
 ```
 
-The same scripts can also be run from inside `Postprocess/`:
+`TOPOLOGY` is `ttbar` or `zll`. The default configuration is
+[configs/postprocess.yml](configs/postprocess.yml). Unknown keys are rejected rather
+than guessed.
 
 ```bash
-cd Postprocess
-python3 runPostprocessing.py ...
-python3 runPostprocessingZll.py ...
+python3 Postprocess/runPostprocessing.py --list-jobs
+python3 Postprocess/runPostprocessing.py 1 ttbar
+python3 Postprocess/runPostprocessing.py 1 ttbar --local
+python3 Postprocess/runPostprocessing.py 2 zll
+python3 Postprocess/runPostprocessing.py 3 ttbar
+python3 Postprocess/runPostprocessing.py pt-split zll
+python3 Postprocess/runPostprocessing.py 4 zll
+python3 Postprocess/runPostprocessing.py 5 ttbar
+python3 Postprocess/runPostprocessing.py 6 zll
+python3 Postprocess/runPostprocessing.py 7 ttbar
+python3 Postprocess/runPostprocessing.py 8 zll
+python3 Postprocess/runPostprocessing.py 8 zll --profile another_comparison
+python3 Postprocess/runPostprocessing.py 10 zll
 ```
 
-## Job Discovery
+Use `--dry-run` to print the exact resolved paths and inputs without importing ROOT.
+`--config PATH` is for a deliberate alternate configuration. `--compile-only` is useful
+for compiling the ROOT splitter without publishing output.
 
-Use `--print-jobs` to list the numeric compatibility jobs. This does not require
-ROOT or an ATLAS environment. The listing includes the job scope, action kind,
-parameters, and task aliases.
+## Jobs
 
-```bash
-python3 Postprocess/runPostprocessing.py --print-jobs
-python3 Postprocess/runPostprocessingZll.py --print-jobs
-```
+| Job | Name | Topologies | Purpose |
+|---:|---|---|---|
+| 1 | `merge` | ttbar, Zll | Submit hardened `hadd` merge jobs to Condor. `--local` runs them locally. |
+| 2 | `flavour-fractions` | ttbar, Zll | Write configured flavour fractions and batch bar/pie plots. |
+| 3 | `pt-split` | ttbar, Zll | Produce validated, fresh fit templates. |
+| 4 | `sv-mass` | ttbar, Zll | Focused SV-mass flavour diagnostics. |
+| 5 | `plots` | ttbar, Zll | Generate TRExFitter pre-fit plots. |
+| 6 | `check-outputs` | ttbar, Zll | Check the configured required merged samples. |
+| 7 | `per-flavour` | ttbar, Zll | Broad topology-specific per-flavour diagnostics. |
+| 8 | `alt-nom-plots` | ttbar, Zll | One configured nominal/alternative comparison profile. |
+| 10 | `flavour-yields` | Zll | Zll flavour-yield comparisons. |
 
-## Numeric Jobs
+Job 9 was removed. pT-by-eta templates are produced with job 3.
 
-The numeric `--jobs` interface is the stable compatibility workflow. Pass job
-parameters after the job number with hyphens:
+## Inputs and outputs
 
-```bash
-python3 Postprocess/runPostprocessing.py --jobs 1
-python3 Postprocess/runPostprocessing.py --jobs 1,3-true,7
+Edit only [configs/postprocess.yml](configs/postprocess.yml) for normal operational
+changes: `paths`, raw FastFrames directories, required merged samples, pT schemes, and
+job-specific file/output/profile settings. Exact configured files are required; missing
+ones fail production. Optional samples are listed explicitly. The runner never selects a
+broad `*.root` default.
 
-python3 Postprocess/runPostprocessingZll.py --jobs 1
-python3 Postprocess/runPostprocessingZll.py --jobs 1,3-true,7-true-20:40:60:140:400,8
-```
+Job 1 is Condor by default. Its generated scripts and submit files go under the configured
+Condor job directory and use temporary `hadd` outputs, readability checks, and atomic
+rename. A failed merge does not publish a partial ROOT file.
 
-ttbar jobs:
+Job 3 reads `all/` and writes fresh ROOT files to `splitByPt/`. pT intervals are strict
+`[low, high)` and exclude both underflow and
+overflow. ttbar produces the common scheme `[20,40)`, `[40,60)`, `[60,140)`, `[140,400)`.
+Zll produces this common scheme as well as the Zll-native `[20,50)`, `[50,100)`,
+`[100,150)`, `[150,300)` scheme in the same output. The two overlapping schemes are
+validated separately and must not be summed together for closure.
 
-1. `merge`
-2. `flavour-fractions`
-3. `pt-split`, parameter: `CreateNewFiles` true/false
-4. `sv-mass`
-5. `plots`
-6. `check-outputs`, parameter: path to ROOT results
-7. `per-flavour-variable-vs-svmass`
-   aliases: `per-flavour-var-svmass`, `hyper-b`, `per-flavour`
-8. `alt-nom-plots`, parameters: nominal ROOT file, alternative ROOT file,
-   histogram path, output image
-   aliases: `plot-alt-nom`, `ttbar-alt-nom-plots`
 
-Zll jobs:
+Zll pT-by-eta templates are also part of job 3 and remain in `splitByPt/`. Their parent is
+the `jet1_abs_eta` histogram, with absolute-eta bins `[0,0.8)`, `[0.8,1.6)`, and
+`[1.6,2.5)`. A signed-eta parent is rejected rather than applying positive-only edges.
 
-1. `merge`
-2. `flavour-fractions`
-3. `pt-split`, parameter: `CreateNewFiles` true/false.
-   Existing non-configurable Zll split using `RunPtSplitZll.cpp`.
-4. `sv-mass`
-5. `plots`
-6. `check-outputs`, parameter: path to ROOT results
-7. `pt-eta-split`, parameters: `CreateNewFiles`, optional pT edges
-8. `zll-per-flavour-variable-vs-svmass`
-   aliases: `zll-per-flavour-var-svmass`, `zll-per-flavour`, `per-flavour`
-10. `zll-alt-nom-plots`, parameters: nominal ROOT file, alternative ROOT file,
-    histogram path, output image
-    aliases: `plot-alt-nom-zll`, `alt-nom-plots`
-11. `zll-flavour-yields-by-pt-and-variable`, parameters: nominal ROOT file,
-    alternative ROOT file, output directory, y variable, channel
-    aliases: `flavour-yields-by-variable`, `flavour-yield-plots`
+## TREx pre-fit plots
 
-## Named Tasks
+Job 5 generates its working files under the configured logs/working directory and runs
+`trex-fitter hwd` with checked subprocess execution. For Zll, the extracted files
+`Zll_basic_final_l.root`, `Zll_basic_final_c.root`, and `Zll_basic_final_b.root` are a
+manual prerequisite. The job does not run extraction automatically. If they are missing,
+it reports the configured `extract_lcb.py` command and stops.
 
-Named tasks are convenience aliases for one wrapper job:
+## Troubleshooting
 
-```bash
-python3 Postprocess/runPostprocessing.py --task pt-split --write-new-files true
-python3 Postprocess/runPostprocessing.py --task per-flavour-var-svmass
-python3 Postprocess/runPostprocessing.py --task alt-nom-plots \
-  --plot-nominal nominal.root --plot-alt alternative.root \
-  --plot-hist 'NOSYS/Region/histogram' --plot-output alt_nom.png
-python3 Postprocess/runPostprocessingZll.py --task pt-split --write-new-files true
-python3 Postprocess/runPostprocessingZll.py --task zll-per-flavour-var-svmass
-python3 Postprocess/runPostprocessingZll.py --task flavour-yields-by-variable \
-  --plot-nominal nominal.root --plot-alt alternative.root \
-  --plot-outdir zll_flavour_yields --plot-yvar jet1_eta --plot-channel inclusive
-```
-
-## Dry Runs
-
-Use `--dry-run` to print the Python action or ROOT command without executing it:
-
-```bash
-python3 Postprocess/runPostprocessing.py --task pt-split --write-new-files true --dry-run
-python3 Postprocess/runPostprocessing.py --jobs 1,3-true,7 --dry-run
-
-python3 Postprocess/runPostprocessingZll.py --task pt-split --write-new-files true --dry-run
-python3 Postprocess/runPostprocessingZll.py --jobs 1,3-true,7-true-20:40:60:140:400,8 --dry-run
-python3 Postprocess/runPostprocessingZll.py --task zll-alt-nom-plots --dry-run
-```
-
-Use `--compile-only` to load/compile `PostprocessingCpp/Postprocessing.cpp`
-without running the selected ROOT macro:
-
-```bash
-python3 Postprocess/runPostprocessing.py --task pt-split --write-new-files true --compile-only
-```
-
-## Config-Driven Postprocessing
-
-The postprocessing-only config uses `paths`, `sample_sets`, and `jobs`:
-
-```bash
-python3 Postprocess/runPostprocessing.py \
-  --config Postprocess/configs/sim_cali_29_5_postprocess.yml --list
-python3 Postprocess/runPostprocessing.py \
-  --config Postprocess/configs/sim_cali_29_5_postprocess.yml --job ttbar_pt_split --dry-run
-```
-
-Split jobs read merged ROOT files from `all/` and write split templates to
-`splitByPt/`. The current per-flavour plotting jobs read merged `all/` files
-and write under `plots/...` where the C++ plotting code supports configured
-output paths. The old `runPipeline.py` entry point has been removed; direct
-wrapper commands still work.
-
-## Layout
-
-```text
-Postprocess/
-  runPostprocessing.py
-  runPostprocessingZll.py
-  postprocess_jobs.py
-  PostprocessingCpp/
-    Postprocessing.cpp              # ACLiC umbrella
-    PostprocessingSplit.cpp
-    PostprocessingPlots.cpp
-    PostprocessingFlavourFractions.cpp
-  PostprocessingPython/
-    mergeFiles.py
-    mergeFilesZll.py
-    checkOuputs.py
-    plotting_utils.py
-    plot_alt_nom.py
-    plot_flavour_fractions.py
-    plot_flavour_yields_by_pt_and_variable.py
-    Plotter/
-    PlotterZll/
-```
-
-`plot_alt_nom.py` is the canonical alternative-vs-nominal histogram comparison
-script.
-
-`plot_flavour_yields_by_pt_and_variable.py` is the canonical Zll flavour-yield
-plotter for leading-jet pT, optionally sliced by another variable.
-
-## Known Remaining Cleanup
-
-These are intentionally left for later passes:
-
-- Some plotting and TRExFitter jobs depend on external tools and complete fit
-  configuration, so wrapper dry-runs are the safest first check.
+- Missing configured file: run the same command with `--dry-run`, then fix the exact path
+  or sample list in the YAML.
+- Failed `hadd`: inspect the configured Condor log directory. The worker command and every
+  input file are printed; partial output is removed.
+- pT-axis mismatch: fix the FastFrames parent histogram axis or choose only exact existing
+  edges. The splitter does not snap boundaries or include overflow.
+- Missing Zll pre-fit inputs: run the printed `extract_lcb.py` command manually, then rerun
+  job 5.
+- Missing comparison profile: inspect `jobs.alt_nom_plots.<topology>` and use
+  `--profile NAME` only for an explicitly listed profile.
+- Missing Zll per-flavour variable: job 7 lists the exact l/c/b histogram paths and stops;
+  it never calls a partial diagnostic suite successful.

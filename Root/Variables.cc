@@ -173,10 +173,27 @@ std::vector<float> GN2BDiscriminant(const std::vector<float>& pu,
                                     const std::vector<float>& ptau){
     const double f_c = 0.2;
     const double f_tau = 0.01;
+    if (pu.size() != pb.size() || pc.size() != pb.size() || ptau.size() != pb.size()) {
+        throw std::runtime_error(
+            "GN2BDiscriminant probability-vector size mismatch: pu="
+            + std::to_string(pu.size()) + ", pb=" + std::to_string(pb.size())
+            + ", pc=" + std::to_string(pc.size()) + ", ptau=" + std::to_string(ptau.size())
+        );
+    }
     std::vector<float> D_b;
     D_b.reserve(pb.size());
     for (std::size_t i = 0; i < pb.size(); ++i){
-        D_b.push_back(std::log(pb.at(i)/(f_c * pc.at(i) + f_tau * ptau.at(i) + (1 - f_c - f_tau) * pu.at(i))));
+        const double denominator =
+            f_c * pc[i] + f_tau * ptau[i] + (1 - f_c - f_tau) * pu[i];
+        if (!std::isfinite(pb[i]) || !std::isfinite(denominator)
+            || pb[i] <= 0.0 || denominator <= 0.0) {
+            throw std::runtime_error(
+                "GN2BDiscriminant invalid probability at jet index " + std::to_string(i)
+                + ": pb=" + std::to_string(pb[i])
+                + ", denominator=" + std::to_string(denominator)
+            );
+        }
+        D_b.push_back(static_cast<float>(std::log(pb[i] / denominator)));
     }
     return D_b;
 }

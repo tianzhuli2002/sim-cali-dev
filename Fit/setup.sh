@@ -11,7 +11,6 @@ fi
 
 setupATLAS
 asetup StatAnalysis,0.7,latest
-lsetup "root 6.34.04-x86_64-el9-gcc13-opt" #on chicago for creating config, remove when fitting
 
 #lsetup "python 3.9.18-x86_64-el9" #only on lxplus
 # Optional: update submodules only when explicitly requested.
@@ -23,13 +22,25 @@ lsetup "root 6.34.04-x86_64-el9-gcc13-opt" #on chicago for creating config, remo
 #     echo "Skipping git submodule update (set FIT_UPDATE_SUBMODULES=1 to enable)"
 # fi
 
-if [ ! -d ".venv" ]; then
+FIT_PYTHON_VERSION="$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+FIT_VENV_VERSION=""
+if [ -x ".venv/bin/python" ]; then
+    FIT_VENV_VERSION="$(.venv/bin/python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null || true)"
+fi
+
+if [ ! -d ".venv" ] || [ "$FIT_VENV_VERSION" != "$FIT_PYTHON_VERSION" ]; then
     echo "setting up virtual environment and activating it"
-    python3 -m venv .venv && source .venv/bin/activate
-    pip install -r requirements
+    python3 -m venv --clear --system-site-packages .venv || return 1
+    source .venv/bin/activate
+    python -m pip install -r requirements || return 1
 else
     echo "virtual environment already set, activating it"
     source .venv/bin/activate
+fi
+
+if ! python -c 'import ROOT' >/dev/null 2>&1; then
+    echo "ERROR: Fit environment cannot import the StatAnalysis PyROOT module" >&2
+    return 1 2>/dev/null || exit 1
 fi
 
 # The Fit tree is sometimes copied between work areas, leaving the venv's

@@ -12,25 +12,25 @@ namespace CommonCuts {
 
     // Function to see if certain vector variable is greater than a value.
     bool greaterThan(const std::vector<float>& vec, std::size_t index, float value){
+        if (index >= vec.size()) return false;
         return vec[index] > value;
     }
     // See if the object located at index is selected by the algorithm
     bool selectedByAlgorithmAtIndex(const std::vector<char>& algorithm, std::size_t index){
+        if (index >= algorithm.size()) return false;
         return algorithm[index];
     }
     // See if the object located at index is selected by the algorithm.
     // The index is given by another column that contains the index of the object.
     bool selectedByAlgorithmFromIndexStoredInColumn(const std::vector<char>& algorithm, int indexInColumn){
+        if (indexInColumn < 0) return false;
         if (algorithm.size() <= static_cast<std::size_t>(indexInColumn)) return false;
         return static_cast<bool>(algorithm[indexInColumn]);
     }
 
     // Flavour selectors
     bool lOrOtherlavour(int jetFlavour){
-        bool isC = jetFlavour == 4;
-        bool isB = jetFlavour == 5;
-        bool isBorC = isC || isB;
-        return !isBorC; // If jet is light this also returns true
+        return jetFlavour == 0;
     }
     bool lFlavour(int jetFlavour){
         return CommonCuts::lOrOtherlavour(jetFlavour);

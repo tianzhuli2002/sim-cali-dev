@@ -24,6 +24,8 @@ install/
 *.bak
 *.bak_*
 *.backup
+*.before_*
+*.tar.gz
 
 # TREx/Fit runtime outputs
 Fit/trex-output-sim/
@@ -31,6 +33,11 @@ Fit/trex-output-sim-*/
 Fit/TRexResults/
 Fit/version.txt
 Fit/jobSchema.config
+Fit/config_*.config
+Fit/config_*.config_pcbt/
+Fit/_pcbt/
+Fit/held_*_ids.txt
+Fit/held_*_reasons.txt
 
 # ROOT ACLiC artifacts
 Postprocess/PostprocessingCpp/*_cpp*.so

@@ -431,32 +431,32 @@ regions:
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet2_pt
         title: Transverse momentum jet2;p_{T} jet2 [GeV];Events
         definition: jet2_pt_NOSYS
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet3_pt
         title: Transverse momentum jet3;p_{T} jet3 [GeV];Events
         definition: jet3_pt_NOSYS
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet4_pt
         title: Transverse momentum jet4;p_{T} jet4 [GeV];Events
         definition: jet4_pt_NOSYS
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet1_eta
         title: Pseudorapidity jet1;#eta jet1 ;Events
         definition: jet1_eta_NOSYS
@@ -922,8 +922,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet_bHad_KLF_eta
         title: Pseudorapidity jet from bHad (KLF);#eta jet-bHad ;Events
         definition: jet_bHad_KLF_eta_NOSYS
@@ -946,8 +946,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet_bLep_KLF_eta
         title: Pseudorapidity jet from bLep (KLF);#eta jet-bLep ;Events
         definition: jet_bLep_KLF_eta_NOSYS
@@ -970,8 +970,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet_W1_KLF_eta
         title: Pseudorapidity jet from W1 (KLF);#eta jet-W1 ;Events
         definition: jet_W1_KLF_eta_NOSYS
@@ -994,8 +994,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet_W2_KLF_eta
         title: Pseudorapidity jet from W2 (KLF);#eta jet-W2 ;Events
         definition: jet_W2_KLF_eta_NOSYS
@@ -1147,8 +1147,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet_bHad_HyPER_eta
         title: Pseudorapidity jet from bHad (HyPER);#eta jet-bHad ;Events
         definition: jet_bHad_HyPER_eta_NOSYS
@@ -1171,8 +1171,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet_bLep_HyPER_eta
         title: Pseudorapidity jet from bLep (HyPER);#eta jet-bLep ;Events
         definition: jet_bLep_HyPER_eta_NOSYS
@@ -1195,8 +1195,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet_W1_HyPER_eta
         title: Pseudorapidity jet from W1 (HyPER);#eta jet-W1 ;Events
         definition: jet_W1_HyPER_eta_NOSYS
@@ -1219,8 +1219,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet_W2_HyPER_eta
         title: Pseudorapidity jet from W2 (HyPER);#eta jet-W2 ;Events
         definition: jet_W2_HyPER_eta_NOSYS
@@ -1480,8 +1480,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet_bLep_KLF_eta
         title: Pseudorapidity jet from bLep (KLF);#eta jet-bLep ;Events
         definition: jet_bLep_KLF_eta_NOSYS
@@ -1542,8 +1542,8 @@ regions:
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet_bLep_HyPER_eta
         title: Pseudorapidity jet from bLep (HyPER);#eta jet-bLep ;Events
         definition: jet_bLep_HyPER_eta_NOSYS
@@ -3025,32 +3025,32 @@ regions:
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet2_pt
         title: Transverse momentum jet2;p_{T} jet2 [GeV];Events
         definition: jet2_pt_NOSYS
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet3_pt
         title: Transverse momentum jet3;p_{T} jet3 [GeV];Events
         definition: jet3_pt_NOSYS
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet4_pt
         title: Transverse momentum jet4;p_{T} jet4 [GeV];Events
         definition: jet4_pt_NOSYS
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet1_eta
         title: Pseudorapidity jet1;#eta jet1 ;Events
         definition: jet1_eta_NOSYS
@@ -3791,16 +3791,16 @@ regions:
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet_W2_KLF_pt
         title: Transverse momentum jet from W2 (KLF);p_{T} jet-W2 [GeV];Events
         definition: jet_W2_KLF_pt_NOSYS
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
 
   - name: Muon_basic_final_HyPER_B_2bTWP65
     selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
@@ -3820,16 +3820,16 @@ regions:
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
       - name: jet_W2_HyPER_pt
         title: Transverse momentum jet from W2 (HyPER);p_{T} jet-W2 [GeV];Events
         definition: jet_W2_HyPER_pt_NOSYS
         type: float
         binning:
           min: 20
-          max: 400
-          number_of_bins: 76
+          max: 500
+          number_of_bins: 96
 
   - name: Muon_basic_final_KLF_B_1bTWP65
     selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
