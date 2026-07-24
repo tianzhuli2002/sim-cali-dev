@@ -1,241 +1,528 @@
-# Fit tools
+# Simultaneous Calibration Config Generation
 
-Install the local commands from `Fit/`:
+This package generates TRExFitter configuration files for GN2 simultaneous calibration studies.
 
-```bash
-source setup.sh
-```
+The active workflow is driven by canonical settings_*.ini files parsed by:
 
-The active INI files use one current format. Validate before generation:
+text src/config_tools/arguments_utils.py 
 
-```bash
-simcali-settings validate --settings settings_combined.ini
-simcali-settings validate --all --root .
-genconfig --settings settings_combined.ini --dry-run
-```
+Only canonical settings sections are supported.
 
-The explicit `fit.fit_name` controls the human-readable TREx name:
+---
 
-```text
-SIM_CAL_<tagger>_PCBT_<reco_alg>_<fit_name>
-```
+# Environment Setup
 
-That exact name is used for the generated config, TREx `Job:`, output directory, fit
-result, scale-factor plots, and correlation lookup. GN2v01 and GN2Flip remain distinct.
-Normal operation never wildcard-scans old TREx directories.
+From a clean shell:
 
-The INI files in this directory are the maintained settings. Superseded Run-2, copied,
-and validation settings are kept unchanged under `settings/legacy/` and are excluded by
-`simcali-settings validate --all` unless named explicitly.
+bash cd /home/leet/FF/myanalysis-fastframes/Fit  source /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/user/atlasLocalSetup.sh source setup.sh 
 
-## Data fit
+Use setup.sh for:
 
-Production generation constructs exact histogram paths from `[jet_pt]`; TREx therefore
-fails on missing split histograms rather than accepting a sidecar claim.
+text genconfig plotsf plot_altMC_comp Python plotting modules 
 
-```bash
-genconfig --settings settings_combined.ini
-./trex-fit.sh "$(python3 -c 'from config_tools.fit_paths import resolve_generated_config; print(resolve_generated_config("settings_combined.ini"))')" hwf
-plotsf --settings settings_combined.ini
-plotcorr --settings settings_combined.ini
-```
+Use the TRExFitter wrapper for running fits:
 
-Use `./trex-fit.sh`, not a raw `trex-fitter` invocation, so the local setup and fixes are
-applied.
+bash ./trex-fit.sh /path/to/generated.config 
 
-## Zll flavour fractions
+The wrapper sets up the custom ROOT/TRExFitter environment and keeps the working directory as the Fit/ directory, so relative TRExFitter outputs are written under the configured fit_dir.
 
-The optional setting is:
+condor_setup.sh is only needed for batch/Condor-style TRExFitter jobs.
 
-```ini
-[fit]
-zll_flav_frac = false
-```
+---
 
-The omitted/default value is false and preserves independent `Norm_Zll_b/c/l`. True uses
-one Zll yield and physical b/c/l fractions, with
-`Frac_Zll_c_given_notb` retained as the conditional parameter. Initial yields include the
-active Zll MC sample model and exclude data. A missing or zero flavour yield is fatal.
-The old spelling `Zllflavfrac` is not accepted.
+# Basic Workflow
 
-## Alternative-MC closure
+## 1. Generate Configs
 
-`genconfigalt` stops after deterministic rounded pseudo-data by default:
+bash genconfig --settings settings_combined.ini 
 
-```bash
-genconfigalt --settings settings_zll_Flip_alt_fixSFbc.ini --dry-run
-genconfigalt --settings settings_zll_Flip_alt_fixSFbc.ini
-```
+Examples:
 
-The sequence is `genconfig`, `./trex-fit.sh <config> h`, then `trexpseudodata --mode round`.
-Workspace and fit steps run only with `--run-wf`. Every subprocess return code is
-checked; no workflow sidecar is written.
+bash genconfig --settings settings_ttbar_sl_alt.ini genconfig --settings settings_zll_alt.ini genconfig --settings settings_combined.ini genconfig --settings settings_combined_alt.ini 
 
-Rounded pseudo-data uses `std::lround(mu)` (half away from zero) and error
-`sqrt(max(n,0))`. Negative bins and pT flow bins are errors/excluded by default. Each file
-is modified through a temporary copy, validated, and atomically replaces the generated
-TREx file. No `.bak` file is created. Embedded metadata prevents accidental double
-application unless `--force` is given after review. No random Poisson mode exists.
+Generated configs are written under the configured [paths] config_dir.
 
-Flat TREx region files contain `_orig`, canonical, and `_regBin` data histograms. `_orig`
-is fingerprinted and preserved; canonical and `_regBin` are transformed independently so
-different binnings are never copied bin-by-bin. HistFactory reads `_regBin`. After `w`,
-validate every XML `<Data>` reference and the preserved/transformed fingerprints with:
+---
 
-```bash
-trexpseudodata --validate-only \
-  --validate-xml trex-output-sim-zll/<FIT>/RooStats \
-  --workspace trex-output-sim-zll/<FIT>/RooStats/<FIT>_combined_<FIT>_model.root \
-  --xml-base-dir "$PWD"
-```
+## 2. Run TRExFitter
 
-This also requires the workspace `combined/obsData` total to equal the sum of
-the exact XML-referenced ROOT data histograms. A mismatch normally means `w`
-ran before pseudo-data; rerun cleanly as `h`, pseudo-data, then `w`.
+Run locally with the wrapper:
 
-## ROOT utilities
+bash ./trex-fit.sh trex-output-sim-combined/configs_pcbt/config_PCBT_HyPER_combined_alt.config 
 
-Strict Sherpa-to-MadGraph yield/error remapping is available as:
+The default TRExFitter step sequence is:
 
-```bash
-maphisto --sherpa-file sherpa.root --mg-file madgraph.root --output-file mapped.root
-```
+text hwf 
 
-Missing targets, incompatible classes or axes, and invalid normalization denominators are
-fatal. `NOSYS` is targeted for `all/`; `pTSplits` is targeted for `splitByPt/`. Output is
-transactional. Source-copy fallback is development-only and must be requested explicitly.
+Additional TRExFitter steps can be passed after the config:
 
-## Plotting
+bash ./trex-fit.sh trex-output-sim-combined/configs_pcbt/config_PCBT_HyPER_combined_alt.config hwfdp 
 
-Single fit:
+For logging:
 
-```bash
-plotsf --settings settings_combined.ini
-```
+bash ./trex-fit.sh trex-output-sim-combined/configs_pcbt/config_PCBT_HyPER_combined_alt.config \   2>&1 | tee trex_combined_alt_$(date +%Y%m%d_%H%M%S).log 
 
-`plotsf` uses one strict fitted/fixed SF lookup. A fitted parameter comes from the exact
-TREx result entry; a declared fixed parameter comes from the one canonical generated
-`config_SIM_CAL_...config`. Historical `config_PCBT_...config` files are not consulted.
+Submit batch jobs with pcbt_fit.sub where appropriate.
 
-For alternative-MC closure, the fitted SF is compared with the direct alternative/nominal
-MC efficiency ratio and its propagated MC-statistical uncertainty. CDI references use the
-configured CDI file and exactly the selected mapping strategy. Missing references are
-fatal in normal operation.
+---
 
-The PCBT 100-90 point is a derived anti-SF. Its fitted central value and uncertainty use
-the same pass and fail yields as the TREx expression generated by `antisf_policy.py`. Its
-truth or CDI reference is read directly from the WP100 fail category rather than rebuilt
-from the tagged intervals a second time.
+## 3. Plot Results
 
-Multiple fits:
+bash plotsf --settings settings_combined.ini 
 
-```bash
-plotsfcompare \
-  --settings settings_combined.ini,settings_combined_alt.ini \
-  --comparison auto
-```
+Examples:
 
-Concise unique labels are inferred from each `fit_name`; `--labels` is only needed for an
-explicit override. Compared fits use stable distinct colours, markers, and alpha. The
-truth/CDI reference is an open grey diamond. If the compared settings resolve to different
-references, the command fails and asks for one explicit `--reference-settings` instead of
-silently choosing one.
+bash plotsf --settings settings_ttbar_sl_alt.ini plotsf --settings settings_zll_alt.ini plotsf --settings settings_combined.ini plotsf --settings settings_combined_alt.ini 
 
-The default comparison output contains:
+plotsf resolves the comparison backend from [plotting] comparison:
 
-- one overlay for each flavour and PCBT interval;
-- one stacked light/charm/bottom figure for each interval;
-- separate left/right fit panels for each flavour;
-- one all-flavour fit-panel figure, with flavours as rows and fits as columns;
-- the derived WP100 (100-90) plots;
-- SF-versus-PCBT, residual, relative-residual, pull, and CSV point tables.
+| Resolved comparison | Backend |
+|---|---|
+| cdi | all_in_one_scale_factor.py CDI/reference overlay |
+| truth | altMCvsNominal.py truth alt/nom efficiency-ratio overlay |
+| none | Fit SFs only |
 
-The fitted pT bins define the displayed x domain. A small margin prevents the outer
-horizontal caps from being clipped, and fitted-bin centres are labelled when readable.
-Within that fitted domain, the y range includes the complete uncertainty envelope of every
-visible fitted and truth/CDI point. Reference bins wholly outside the fitted range do not
-set the axes.
+For fit.target = alt_mc and comparison = auto, plotsf dispatches to the truth-reference backend. This is equivalent to using the plot_altMC_comp entry point.
 
-The fitted anti-SF uncertainty currently propagates the marginal SF errors but not their
-fit covariance. Truth efficiency-ratio errors likewise use independent numerator and
-denominator propagation. These limitations are explicit; covariance is not invented when
-it is unavailable from the fitted-result text file.
+For fit.target = data or asimov and comparison = auto, plotsf uses the CDI/reference overlay backend.
 
-Correlation summaries cover SFb/SFc/SFl and bLep/W/Zll normalisation or fraction
-parameters:
+---
 
-```bash
-plotcorr --settings settings_combined.ini
-```
+# Active Settings Files
 
-## Light-jet CDI transfer validation (ttbar single-lepton)
+Supported canonical sections are:
 
-`sfltransfer` makes a fixed-prediction comparison of the existing
-`jet_bLep_SV_mass` distributions in the active `CL_ENHANCED_*` regions.  It is
-an application test of the external light-jet CDI central values, not a fit and
-not a ttbar-derived light-SF comparison.  The two configurations use the same
-inputs and model settings except for fundamental `SFl_*`: the left prediction
-has `SFl=1`, and the right prediction has the configured CDI values.  Existing
-`Norm_W_*` W-probe normalisations are fixed to 1 in both cases so they cannot
-absorb the light-SF yield change.
+text [fit] [paths] [samples] [parameters] [constraints] [norm_factors] [cdi] [working_points] [jet_pt] [plotting] [region_splits] 
 
-From `Fit/` after `source setup.sh`, inspect the complete mapping without
-creating files or running TREx:
+| Settings File | Description |
+|---|---|
+| settings_combined.ini | Real-data combined ttbar SL + Zll calibration |
+| settings_ttbar_sl.ini | Real-data ttbar SL calibration |
+| settings_ttbar_sl_alt.ini | ttbar SL Herwig pseudo-data closure |
+| settings_ttbar_sl_alt_100mlb.ini | ttbar SL Herwig closure with electron 100WP mLB split regions and light mLB bLep modifiers |
+| settings_ttbar_sl_alt_65GN2.ini | ttbar SL Herwig closure with muon 65WP GN2 split regions |
+| settings_zll_alt.ini | Zll MadGraph pseudo-data closure |
+| settings_combined_alt.ini | Combined Herwig + MadGraph pseudo-data closure |
 
-```bash
-sfltransfer --base-settings settings_ttbar_sl_65GN2_100mlb.ini \
-  --output-dir results/sfl_transfer_validation/ttbar_sl_msv --dry-run
-```
+---
 
-Run the two prefit predictions with:
+# Settings Overview
 
-```bash
-sfltransfer --base-settings settings_ttbar_sl_65GN2_100mlb.ini \
-  --output-dir results/sfl_transfer_validation/ttbar_sl_msv --run
-```
+## [fit]
 
-The command uses `hw`: histogram/control-plot and workspace production only;
-it rejects `f` explicitly.  Configs and the CDI audit table are written under
-the supplied directory (`configs/no_light_sf.config`,
-`configs/cdi_light_sf.config`, and `sfl_values.csv`).  CDI light-jet SF central
-values are applied; CDI SF uncertainty is not propagated.  The comparison is
-therefore a central-value transfer check, not a full CDI-uncertainty validation.
+| Setting | Allowed Values | Default | Description |
+|---|---|---:|---|
+| fit_name | string | required | Name used for generated config/output |
+| target | data, alt_mc, asimov | required | Fit target type |
+| profile | combined, ttbar_sl, zll | required | Calibration profile |
+| alt_mc_source | none, auto, herwig, madgraph | none | Alternative MC source |
+| reco_alg | string | HyPER | Reconstruction algorithm |
+| run_period | run2, run3 | run2 | Data-taking period |
+| config_file | path/string | required | FastFrames YAML config |
+| do_lhscan | boolean | true | Emit doLHscan in generated config |
+| only_ptbin | ptN, N, low,high | empty | Restrict generation to a single pT bin |
+| only_wp | WP string | empty | Restrict generation to a single WP |
 
-The distinct profiled physics comparison retains the base settings' shared floating
-`Norm_W_*` inventory in both hypotheses and runs a fit:
+Rules:
 
-```bash
-sfltransfer --study profiled \
-  --base-settings settings_ttbar_sl_65GN2_100mlb.ini \
-  --output-dir results/sfl_transfer_profiled/ttbar_sl_msv --dry-run
+text target = alt_mc requires alt_mc_source = auto, herwig, or madgraph target = data/asimov requires alt_mc_source = none target = asimov requires alt_mc_source = none 
 
-sfltransfer --study profiled \
-  --base-settings settings_ttbar_sl_65GN2_100mlb.ini \
-  --output-dir results/sfl_transfer_profiled/ttbar_sl_msv --run
-```
+---
 
-Its default TREx steps are `hwfd`. The generated hypotheses have identical regions,
-samples, parameter inventory, ranges, and shared `Norm_W` attachments; only fundamental
-light-SF nominal values and human-readable output names differ. Judge this comparison by
-the fit objective and coherent category agreement, not by requiring every fitted
-normalisation to move toward one.
+## [paths]
 
-The correlation matrix must be finite, symmetric, bounded by [-1,1], and have a unit
-diagonal. Requested plots fail rather than being silently skipped when no parameters match
-or the selected matrix is too large. The command writes the selected matrices,
-`corr_top_all.csv`, `corr_top_fit_relevant.csv`, and `corr_SFl_vs_Zll.csv`.
+| Setting | Required | Description |
+|---|---:|---|
+| input_dir | Yes | Input histogram directory |
+| config_dir | Yes | Generated config output directory |
+| fit_dir | Yes | Main TRExFitter output directory |
 
-## ttbar normalisation-factor truth closure
+---
 
-For an existing alternative-MC ttbar-SL fit, compare the fitted native W-probe
-normalisations with the shared alternative/nominal template-yield truth value:
+## [samples]
 
-```bash
-plotnftruth --settings settings_ttbar_sl_alt_65GN2_100mlb.ini \
-  --output-dir results/normfactor_truth/ttbar_sl_alt_65GN2_100mlb
-```
+| Setting | Required | Description |
+|---|---:|---|
+| ttbar_sl | No | Comma-separated ttbar single-lepton samples |
+| zll | No | Comma-separated Z+jets samples |
+| zll_pseudodata_file | No | Optional Zll pseudo-data override |
 
-The command reads the exact settings-derived fit result and generated config, writes
-`tables/normfactor_truth_points.csv`, and produces truth-versus-fit and per-category
-comparison figures. Pointwise pulls include the independent MC-statistical truth error,
-but not fitted-NormFactor correlations.
+For profile = combined, both ttbar_sl and zll sample groups are used.
+
+The parser resolves the active fit model from the configured profile and sample groups.
+
+---
+
+## [parameters]
+
+### Parameter Policies
+
+| Policy | Description |
+|---|---|
+| float | Free floating parameter |
+| fix | Fixed to nominal |
+| fix_to_truth | Fixed to generator truth/reference |
+| fix_to_constant:<value> | Fixed to a specific constant |
+| constrain:<tau> | Floating parameter with Gaussian TREx Tau constraint |
+| off | Disable NormFactor family where allowed |
+
+off is not supported for shared SFs.
+
+### Shared Scale Factors
+
+These SFs are shared globally across all configured regions:
+
+text SF_b SF_c SF_l 
+
+| Setting | Allowed Policies | Description |
+|---|---|---|
+| SF_b | float, fix, fix_to_truth, fix_to_constant:<value>, constrain:<tau> | Shared b-jet SF |
+| SF_c | float, fix, fix_to_truth, fix_to_constant:<value>, constrain:<tau> | Shared c-jet SF |
+| SF_l | float, fix, fix_to_truth, fix_to_constant:<value>, constrain:<tau> | Shared light-jet SF |
+
+### SF Overrides
+
+SF overrides may be specified directly in [parameters].
+
+Supported forms:
+
+text SF_<flavour>_pcbt<wp> SF_<flavour>_pcbt<wp>_<pt_low>_<pt_high> SF<flavour>_pcbt<wp> SF<flavour>_pcbt<wp>_<pt_low>_<pt_high> 
+
+Examples:
+
+ini [parameters] SF_b = float SF_c = float SF_l = float SF_c_pcbt65 = fix_to_constant:1 
+
+This fixes all emitted SFc_pcbt65_<pt> parameters to 1 while leaving other charm SFs floating.
+
+Exact pT-bin overrides take precedence over WP-level overrides:
+
+ini [parameters] SF_c = float SF_c_pcbt65 = fix_to_constant:1 SF_c_pcbt65_60_140 = float 
+
+This fixes all SFc_pcbt65_* bins except SFc_pcbt65_60_140, which remains floating.
+
+If constraints.merge_sfl_tail_bins = true, per-65 SFl overrides are rejected because the emitted 65–0 light parameter is merged onto the 70–65 parameter.
+
+### Region-Owned Normalisation Factors
+
+| Region | Parameters |
+|---|---|
+| ttbar SL electron b-enhanced | Norm_bLep_f(pt) |
+| ttbar SL muon l/c-enhanced | Norm_W_ij(pt1, pt2) |
+| Zll | Norm_Zll_b/c/l(pt) |
+
+| Setting | Allowed Policies | Description |
+|---|---|---|
+| Norm_Zll_b | float, fix, fix_to_truth, fix_to_constant:<value>, constrain:<tau>, off | Zll b normalisation |
+| Norm_Zll_c | float, fix, fix_to_truth, fix_to_constant:<value>, constrain:<tau>, off | Zll c normalisation |
+| Norm_Zll_l | float, fix, fix_to_truth, fix_to_constant:<value>, constrain:<tau>, off | Zll light normalisation |
+| Norm_W | float, fix, fix_to_truth, fix_to_constant:<value>, constrain:<tau>, off | W-probe normalisation family |
+| Norm_bLep | float, fix, fix_to_truth, fix_to_constant:<value>, constrain:<tau>, off | b-enhanced normalisation family |
+
+### NormFactor Overrides and Hierarchy
+
+Overrides may be specified directly in [parameters].
+
+| Setting | Description |
+|---|---|
+| Norm_bLep_b | b-enhanced b normalisation |
+| Norm_bLep_c | b-enhanced c normalisation |
+| Norm_bLep_l | b-enhanced light normalisation |
+| Norm_W_b | All W-probe combinations containing b |
+| Norm_W_c | All W-probe combinations containing c |
+| Norm_W_l | All W-probe combinations containing light |
+| Norm_W_<combo> | Specific W-probe flavour-combination group |
+| Norm_W_<combo>_<ptW1_low>_<ptW1_high>_<ptW2_low>_<ptW2_high> | Exact W-probe bin override |
+| Norm_bLep_<flavour>_<pt_low>_<pt_high> | Exact b-enhanced bin override |
+| Norm_Zll_<flavour>_<pt_low>_<pt_high> | Exact Zll bin override |
+
+Example:
+
+ini [parameters] Norm_bLep_c = constrain:5 Norm_Zll_b = constrain:5 Norm_Zll_c = constrain:5 
+
+The configured Tau value is emitted directly into the generated TRExFitter config.
+
+Precedence is:
+
+text exact pT-bin override   > WP-level override   > flavour-family policy   > family policy 
+
+---
+
+# Physics Model
+
+The simultaneous calibration shares flavour-tagging SFs globally while using region-owned flavour normalisation factors to absorb flavour-fraction mismodelling between data and MC.
+
+The design philosophy is:
+
+| Region | Dominant Sensitivity | Typical NormFactor Behaviour |
+|---|---|---|
+| ttbar SL electron b-enhanced | b-jet SFs | Norm_bLep_b usually floated |
+| ttbar SL muon l/c-enhanced | c/light separation | Norm_W_* floated or partially merged |
+| Zll | light-jet SFs | Norm_Zll_l floated; heavy flavour often constrained |
+
+Typical combined-fit strategy:
+
+ini [parameters] SF_b = float SF_c = float SF_l = float  Norm_bLep_b = float Norm_bLep_c = constrain:5 Norm_bLep_l = float  Norm_W = float  Norm_Zll_b = constrain:5 Norm_Zll_c = constrain:5 Norm_Zll_l = float 
+
+This keeps flavour-fraction freedom where the fit has sensitivity while preventing poorly constrained heavy-flavour nuisance directions from absorbing SF shifts.
+
+---
+
+# Alt-MC Closure
+
+Alternative-MC closure uses alternative MC as pseudo-data while fitting nominal MC templates.
+
+| Fit Type | Fixed SF Reference |
+|---|---|
+| alt_mc | Generator truth/reference |
+| data | CDI/reference values |
+| asimov | CDI/reference values |
+
+Plotting comparison mode is configured in [plotting]:
+
+ini [plotting] comparison = auto 
+
+Allowed values:
+
+| Value | Meaning |
+|---|---|
+| auto | Truth for alt_mc; CDI for data and asimov |
+| truth | Generator truth comparison |
+| cdi | CDI/reference comparison |
+| none | Disable comparison overlay |
+
+For comparison = truth, the plotting backend computes truth reference SFs as alternative/nominal MC efficiency ratios.
+
+---
+
+# [constraints]
+
+| Setting | Type | Default | Description |
+|---|---|---:|---|
+| merge_sfl_tail_bins | boolean | false | Merge SFl 70–65 and 65–0 PCBT bins |
+| fix_sfl_65_0_to_one | boolean | false | Fix SFl 65–0 bin to unity |
+| exclude_wprobe_norm_combos | CSV | empty | Exclude full W-probe flavour combinations |
+| exclude_wprobe_norm_bins | CSV | empty | Exclude exact W-probe bins |
+| merge_wprobe_light_charm_norms | boolean | false | Merge ll/lc/cl W-probe normalisations |
+
+Example:
+
+ini [constraints] merge_wprobe_light_charm_norms = true exclude_wprobe_norm_bins = ll:140_400:140_400 
+
+exclude_wprobe_norm_combos accepts W-probe flavour combinations such as:
+
+text ll, lc, cl, cc, lb, bl, cb, bc, bb 
+
+The parser rejects configurations that exclude all W-probe combinations.
+
+---
+
+# [norm_factors]
+
+| Setting | Allowed Values | Description |
+|---|---|---|
+| blep_mlb_flavours | b, c, l, CSV, or empty | Enable mLB-split bLep NormFactors |
+
+Requires:
+
+ini [region_splits] electron_mlb = four_bin 
+
+Example:
+
+ini [norm_factors] blep_mlb_flavours = l 
+
+---
+
+# Split Regions
+
+Optional split-region emission is controlled via:
+
+ini [region_splits] electron_mlb = off|low_high|four_bin|true electron_mult3 = off|low_high|four_bin|true muon_65wp_gn2 = off|all|true|PCBT65_PCBT100 zll_65wp_gn2 = off|low_high|true zll_100_mzj = off|four_bin|true 
+
+## Electron Split Regions
+
+| Split Type | Description |
+|---|---|
+| mLB_* | m(lb)-based split regions |
+| mult3Score_* | HyPER mult3 score split regions |
+
+true maps to four_bin.
+
+## Muon 65WP GN2 Split Regions
+
+Examples:
+
+ini [region_splits] muon_65wp_gn2 = PCBT65_PCBT100 
+
+or:
+
+ini [region_splits] muon_65wp_gn2 = all 
+
+all enables exactly-one-65 pairings with:
+
+text PCBT100 PCBT90 PCBT85 PCBT77 PCBT70 
+
+It does not enable PCBT65_PCBT65.
+
+## Zll Split Regions
+
+Zll GN2 split:
+
+ini [region_splits] zll_65wp_gn2 = low_high 
+
+Zll 100WP mZ+j split:
+
+ini [region_splits] zll_100_mzj = four_bin 
+
+---
+
+# [working_points]
+
+Example:
+
+ini [working_points] wp = ["90", "85", "77", "70", "65"] 
+
+The anti-SF plot corresponds to the 100–90 fail bin and is derived from the configured pass WPs and MC efficiencies.
+
+---
+
+# [jet_pt]
+
+Example:
+
+ini [jet_pt] pt1 = [20, 40] pt2 = [40, 60] pt3 = [60, 140] pt4 = [140, 400] 
+
+The fit.only_ptbin selector can restrict generation to one bin using:
+
+text pt2 2 40,60 
+
+---
+
+# [cdi]
+
+| Setting | Description |
+|---|---|
+| base_dir | Base directory for CDI/reference text files |
+| b_jets | b-jet CDI file |
+| c_jets | c-jet CDI file |
+| l_jets | light-jet CDI file |
+| cdi_fixing_strategy | CDI pT-bin mapping strategy |
+
+Allowed cdi_fixing_strategy values:
+
+| Value | Description |
+|---|---|
+| ordered | Map analysis bins to CDI entries by order |
+| explicit_range | Prefer exact CDI pT range selected from the analysis bin |
+| max_overlap | Select CDI bin with largest pT overlap |
+| first_overlap | Select first overlapping CDI bin |
+| mc_weighted_overlap | Compute MC-pass-yield-weighted SF over overlapping CDI bins |
+
+Default:
+
+ini [cdi] cdi_fixing_strategy = ordered 
+
+The ordered strategy is useful when analysis bins and CDI bins do not have identical pT ranges but are intended to correspond by bin order.
+
+Set:
+
+bash export CDI_FIX_DEBUG=1 
+
+to print CDI bin mapping diagnostics.
+
+---
+
+# [plotting]
+
+| Setting | Allowed Values | Default | Description |
+|---|---|---:|---|
+| plot_flavours | all, b, c, l, or CSV subset | all | Flavours to plot |
+| comparison | auto, truth, cdi, none | auto | Comparison overlay mode |
+| show_cdi_uncertainty | boolean | true | Include CDI stat/sys/usys uncertainty |
+| output_format | pdf, png, svg | pdf | Plot output format |
+| use_manifest | boolean | false | Use manifest-based plotting sample resolution |
+
+Examples:
+
+ini [plotting] plot_flavours = all comparison = auto output_format = pdf 
+
+Single-flavour plot:
+
+ini [plotting] plot_flavours = l 
+
+Two-flavour plot:
+
+ini [plotting] plot_flavours = l,c 
+
+The plotting code preserves the canonical flavour order from FLAV_AXIS, currently:
+
+text l, c, b 
+
+so plot_flavours = b,l is plotted as l,b.
+
+---
+
+# CDI and Anti-SF Plotting
+
+For ordinary PCBT SF plots, the CDI overlay is read directly from the configured CDI text files.
+
+For the 100–90 anti-SF bin, the CDI anti-SF is derived from the CDI pass-bin SFs and nominal MC pass efficiencies:
+
+text SF_anti = (1 - sum_i SF_i * eff_i) / eff_fail eff_fail = 1 - sum_i eff_i 
+
+where i runs over the configured pass WPs.
+
+The CDI anti-SF uncertainty is propagated as:
+
+text sigma_anti = sqrt(sum_i (eff_i / eff_fail * sigma_i)^2) 
+
+where sigma_i is the CDI uncertainty parsed from:
+
+text central_value(..., stat%) sys(..., syst%) usys(..., syst%) 
+
+This propagation treats CDI pass-bin uncertainties as uncorrelated and treats MC efficiencies as fixed.
+
+---
+
+# Removed / Unsupported Settings
+
+The parser intentionally rejects old non-canonical settings.
+
+Use the current canonical alternatives:
+
+| Removed style | Replacement |
+|---|---|
+| [wprobe] | [constraints] exclude_wprobe_norm_combos |
+| [parameter_overrides] | Put native overrides directly in [parameters] |
+| constraints.blep_norm_mlb_splits | [norm_factors] blep_mlb_flavours |
+| parameters.Norm_bLep_light | parameters.Norm_bLep_l |
+| parameters.Norm_W_light | parameters.Norm_W_l |
+| parameters.Norm_ttbarSL_b/c/l | Native Norm_bLep_* and Norm_W_* |
+| plotting.external_sf_file | Removed; external SF overlay is not part of the active workflow |
+
+---
+
+# Useful Commands
+
+Generate:
+
+bash genconfig --settings settings_combined_alt.ini 
+
+Run fit:
+
+bash ./trex-fit.sh trex-output-sim-combined/configs_pcbt/config_PCBT_HyPER_combined_alt.config 
+
+Plot with automatic comparison backend:
+
+bash plotsf --settings settings_combined_alt.ini 
+
+Run truth-reference plotting directly:
+
+bash plot_altMC_comp --settings settings_combined_alt.ini 
+
+Check output plots:
+
+bash find trex-output-sim-combined -path '*SFsPlots*' -type f | sort find trex-output-sim-combined -path '*SFsPlots_truthVSfit*' -type f | sort 
+
+Compile-check Python modules after edits:
+
+bash python -m py_compile \   src/config_tools/arguments_utils.py \   src/plot_tools/all_in_one_scale_factor.py \   src/plot_tools/altMCvsNominal.py \   src/plot_tools/readCDI.py \   src/plot_tools/sf_plot_style.py 
