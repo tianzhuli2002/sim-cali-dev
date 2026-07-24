@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-import json
 import os
 
 
@@ -278,26 +277,21 @@ def config_output_dir(args):
     return config_dir
 
 
-def config_name_suffix(args):
-    suffix = f"_{args.reco_alg}_{args.fit_name}"
-    if get_fit_model(args).fit_target == "asimov":
-        suffix += "_Asimov"
-    return suffix
-
-
 def config_path(args, wp):
+    from config_tools.fit_paths import fit_tag
+
     return os.path.join(
         config_output_dir(args),
-        f"config_PCBT{config_name_suffix(args)}.config",
+        f"config_{fit_tag(args)}.config",
     )
 
 
 def fit_tag(args, fit_name=None):
-    name = fit_name if fit_name is not None else args.fit_name
-    tag = f"SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{name}"
-    if get_fit_model(args).fit_target == "asimov":
-        tag += "_Asimov"
-    return tag
+    from config_tools.fit_paths import fit_tag as settings_fit_tag
+
+    if fit_name is not None and fit_name != args.fit_name:
+        raise ValueError("Alternate fit-name path guessing is removed; resolve paths from its settings file")
+    return settings_fit_tag(args)
 
 
 def fit_output_dir(args, fit_name=None):
@@ -307,198 +301,3 @@ def fit_output_dir(args, fit_name=None):
 def fit_results_path(args, fit_name=None):
     tag = fit_tag(args, fit_name)
     return os.path.join(args.fit_dir, tag, "Fits", f"{tag}.txt")
-
-
-def manifest_path(config_file):
-    root, _ = os.path.splitext(config_file)
-    return f"{root}.manifest.json"
-
-
-def load_fit_manifest(path):
-    """Load a generated fit manifest from disk."""
-    with open(path) as manifest_file:
-        return json.load(manifest_file)
-
-
-def load_manifest_for_config(config_file):
-    """Return the manifest next to a config file, or None if it is absent."""
-    path = manifest_path(config_file)
-    if not os.path.exists(path):
-        return None
-    return load_fit_manifest(path)
-
-
-def manifest_summary(manifest):
-    """Extract the stable manifest fields plot tools should consume."""
-    samples = manifest.get("samples", {}) if manifest else {}
-    return {
-        "fit_target": manifest.get("fit_target") if manifest else None,
-        "alt_mc_source": manifest.get("alt_mc_source") if manifest else None,
-        "calibration_profile": manifest.get("calibration_profile") if manifest else None,
-        "config_file": manifest.get("config_file") if manifest else None,
-        "fit_tag": manifest.get("fit_tag") if manifest else None,
-        "fit_results": manifest.get("fit_results") if manifest else None,
-        "fit": manifest.get("fit", {}) if manifest else {},
-        "parameter_policies": manifest.get("parameter_policies", {}) if manifest else {},
-        "resolved_references": manifest.get("resolved_references", {}) if manifest else {},
-        "excluded_w_probe_norms": manifest.get("excluded_w_probe_norms", []) if manifest else [],
-        "observed_samples": {
-            "ttbar_sl": samples.get("ttbar_sl", {}).get("observed", []),
-            "zll": samples.get("zll", {}).get("observed", []),
-        },
-        "nominal_samples": {
-            "ttbar_sl": samples.get("ttbar_sl", {}).get("nominal", []),
-            "zll": samples.get("zll", {}).get("nominal", []),
-        },
-    }
-
-
-def _sf_reference_from_policy(args, flavour):
-    policies = getattr(args, "parameter_policies", {}) or {}
-    policy = policies.get(f"SF_{flavour}")
-    if str(policy).startswith("constrain:"):
-        return "constrained"
-    if policy == "fix_to_cdi":
-        return "cdi"
-    if str(policy).startswith("fix_to_constant:"):
-        return "constant"
-    if policy == "fix_to_truth":
-        return "truth" if get_fit_model(args).fit_target == "alt_mc" else "cdi"
-    return "floating"
-
-
-def _norm_reference_from_policy(args, name):
-    policy = _policy_for_manifest(args, name)
-    if name == "Norm_bLep" and policy == "off":
-        child_refs = [
-            _norm_reference_from_policy(args, f"Norm_bLep_{flavour}")
-            for flavour in ("b", "c", "l")
-            if f"Norm_bLep_{flavour}" in (getattr(args, "parameter_overrides", {}) or {})
-        ]
-        if child_refs:
-            return child_refs[0] if len(set(child_refs)) == 1 else "mixed"
-    if policy == "float":
-        return "floating"
-    if policy == "off":
-        return "off"
-    if policy == "fix_to_cdi":
-        return "cdi"
-    if policy == "fix_to_truth":
-        return "truth" if get_fit_model(args).fit_target == "alt_mc" else "cdi"
-    if str(policy).startswith("fix_to_constant:"):
-        return "constant"
-    if str(policy).startswith("constrain:"):
-        return "constrained"
-    return "unknown"
-
-
-def _policy_for_manifest(args, name):
-    policies = getattr(args, "parameter_policies", {}) or {}
-    overrides = getattr(args, "parameter_overrides", {}) or {}
-    if name in overrides:
-        return overrides[name]
-    return policies.get(name, "off")
-
-
-def fit_manifest(args, config_file):
-    model = get_fit_model(args)
-    is_run2 = getattr(args, "isRun2", True)
-    parameter_policies = getattr(args, "parameter_policies", {}) or {}
-    muon_split_enabled = bool(getattr(args, "enable_muon_gn2_splits", False))
-    muon_65wp_gn2_enabled = bool(getattr(args, "enable_muon_65wp_gn2_splits", False))
-    zll_65wp_gn2_enabled = bool(getattr(args, "enable_zll_65wp_gn2_splits", False))
-    zll_100_mzj_enabled = bool(getattr(args, "enable_zll_100_mzj_splits", False))
-    return {
-        "settings_file": getattr(args, "settings_file", ""),
-        "config_file": config_file,
-        "fit_dir": getattr(args, "fit_dir", ""),
-        "fit_tag": fit_tag(args),
-        "fit_results": fit_results_path(args),
-        "fit_target": model.fit_target,
-        "alt_mc_source": model.alt_mc_source,
-        "calibration_profile": model.calibration_profile,
-        "fit": {
-            "target": model.fit_target,
-            "profile": model.calibration_profile,
-            "alt_mc_source": model.alt_mc_source,
-            "run_period": run_tag(is_run2),
-            "reco_alg": getattr(args, "reco_alg", ""),
-            "fit_name": getattr(args, "fit_name", ""),
-            "config_file": getattr(args, "config_file", ""),
-        },
-        "parameter_policies": dict(parameter_policies),
-        "parameter_overrides": dict(getattr(args, "parameter_overrides", {}) or {}),
-        "excluded_w_probe_norms": list(getattr(args, "exclude_w_probe_norms", []) or []),
-        "blep_mlb_flavours": list(getattr(args, "blep_mlb_flavours", []) or []),
-        "constraints": {
-            "merge_sfl_tail_bins": bool(
-                getattr(args, "merge_SFl_65_70_PCBT", False)
-            ),
-            "fix_sfl_65_0_to_one": bool(
-                getattr(args, "fix_SFl_65_0_to_one", False)
-            ),
-        },
-        "region_splits": dict(getattr(args, "region_splits", {}) or {}),
-        "split_model_notes": {
-            "electron_split_regions_fit_ready": True,
-            "muon_gn2_splits_enabled": muon_split_enabled,
-            "muon_gn2_normw_mapping": (
-                "diagnostic_only_no_norm_w_ij_mapping"
-                if muon_split_enabled
-                else "disabled"
-            ),
-            "muon_65wp_gn2_splits_enabled": muon_65wp_gn2_enabled,
-            "muon_65wp_gn2_normw_mapping": (
-                "existing_pair_flavour_norm_w_ij_mapping"
-                if muon_65wp_gn2_enabled
-                else "disabled"
-            ),
-            "zll_65wp_gn2_splits_enabled": zll_65wp_gn2_enabled,
-            "zll_100_mzj_splits_enabled": zll_100_mzj_enabled,
-            "zll_split_normfactor_mapping": (
-                "existing_norm_zll_bcl_sample_namespace"
-                if zll_65wp_gn2_enabled or zll_100_mzj_enabled
-                else "disabled"
-            ),
-        },
-        "resolved_references": {
-            "SF_b": _sf_reference_from_policy(args, "b"),
-            "SF_c": _sf_reference_from_policy(args, "c"),
-            "SF_l": _sf_reference_from_policy(args, "l"),
-            "Norm_Zll_b": _norm_reference_from_policy(args, "Norm_Zll_b"),
-            "Norm_Zll_c": _norm_reference_from_policy(args, "Norm_Zll_c"),
-            "Norm_Zll_l": _norm_reference_from_policy(args, "Norm_Zll_l"),
-            "Norm_W": _norm_reference_from_policy(args, "Norm_W"),
-            "Norm_bLep": _norm_reference_from_policy(args, "Norm_bLep"),
-            "Norm_bLep_b": _norm_reference_from_policy(args, "Norm_bLep_b"),
-            "Norm_bLep_c": _norm_reference_from_policy(args, "Norm_bLep_c"),
-            "Norm_bLep_l": _norm_reference_from_policy(args, "Norm_bLep_l"),
-        },
-        "sample_groups": getattr(args, "sample_groups", {}),
-        "samples": {
-            "ttbar_sl": {
-                "enabled": model.ttbar_sl.enabled,
-                "observed": run_tagged_list(model.ttbar_sl.observed_samples, is_run2),
-                "nominal": run_tagged_list(model.ttbar_sl.nominal_samples, is_run2),
-                "custom_observed": model.ttbar_sl.custom_observed,
-            },
-            "zll": {
-                "enabled": model.zll.enabled,
-                "observed": (
-                    list(model.zll.observed_samples)
-                    if model.zll.custom_observed
-                    else run_tagged_list(model.zll.observed_samples, is_run2)
-                ),
-                "nominal": run_tagged_list(model.zll.nominal_samples, is_run2),
-                "custom_observed": model.zll.custom_observed,
-            },
-        },
-    }
-
-
-def write_fit_manifest(args, config_file):
-    path = manifest_path(config_file)
-    with open(path, "w") as out_file:
-        json.dump(fit_manifest(args, config_file), out_file, indent=2, sort_keys=True)
-        out_file.write("\n")
-    return path

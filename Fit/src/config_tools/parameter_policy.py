@@ -2,7 +2,9 @@ import itertools
 import re
 from typing import Optional
 
+import config_tools.yield_io as yield_io
 from . import normfactor_policy
+from . import region_splits
 from .histonames import (
     CANONICAL_FLAVOURS,
     ELECTRON_MLB_SPLIT_SUFFIXES,
@@ -267,8 +269,15 @@ def ttbar_norm_policy(args, family: str, short_name: str) -> str:
 def ttbar_norm_truth_value(args, full_name: str) -> float:
     callback = getattr(args, "ttbar_norm_truth_value", None)
     if callback is None:
-        return 1.0
-    return float(callback(full_name))
+        raise RuntimeError(
+            f"Missing ttbar truth-yield resolver for NormFactor '{full_name}'"
+        )
+    value = float(callback(full_name))
+    if not math.isfinite(value):
+        raise RuntimeError(
+            f"Non-finite ttbar truth value for NormFactor '{full_name}': {value}"
+        )
+    return value
 
 
 def ttbar_norm_block_state(args, family: str, short_name: str, full_name: str) -> tuple[float, bool, Optional[float]]:
@@ -439,7 +448,174 @@ def zll_normfactor_block(
     )
 
 
+def zll_flavfrac_scale_name(flavour: str, bin_lo: int, bin_hi: int) -> str:
+    return f"ZllFlavFracScale_{check_flavour(flavour)}_{pt_label(bin_lo, bin_hi)}"
+
+
+def zll_yield_parameter_name(bin_lo: int, bin_hi: int) -> str:
+    return f"Norm_Zll_yield_{pt_label(bin_lo, bin_hi)}"
+
+
+def zll_frac_b_parameter_name(bin_lo: int, bin_hi: int) -> str:
+    return f"Frac_Zll_b_{pt_label(bin_lo, bin_hi)}"
+
+
+def zll_frac_c_cond_parameter_name(bin_lo: int, bin_hi: int) -> str:
+    return f"Frac_Zll_c_given_notb_{pt_label(bin_lo, bin_hi)}"
+
+
+def _fmt_float(value: float) -> str:
+    return f"{float(value):.10g}"
+
+
+def _zll_flavfrac_expression(flavour: str, bin_lo: int, bin_hi: int, fractions: dict[str, float]) -> str:
+    yield_param = zll_yield_parameter_name(bin_lo, bin_hi)
+    frac_b = zll_frac_b_parameter_name(bin_lo, bin_hi)
+    frac_c_cond = zll_frac_c_cond_parameter_name(bin_lo, bin_hi)
+    b_initial = fractions["b"]
+    c_initial = fractions["c"]
+    l_initial = fractions["l"]
+    c_cond_initial = c_initial / (c_initial + l_initial)
+
+    yield_spec = f"{yield_param}[1,0.3,3.0]"
+    frac_b_spec = f"{frac_b}[{_fmt_float(b_initial)},0,1]"
+    frac_c_spec = f"{frac_c_cond}[{_fmt_float(c_cond_initial)},0,1]"
+
+    if flavour == "b":
+        formula = f"{yield_param}*{frac_b}/{_fmt_float(b_initial)}"
+    elif flavour == "c":
+        formula = (
+            f"{yield_param}*(1-{frac_b})*{frac_c_cond}/"
+            f"{_fmt_float(c_initial)}"
+        )
+    elif flavour == "l":
+        formula = (
+            f"{yield_param}*(1-{frac_b})*(1-{frac_c_cond})/"
+            f"{_fmt_float(l_initial)}"
+        )
+    else:
+        raise ValueError(f"Unsupported Zll flavour '{flavour}'")
+
+    # TRExFitter supports expression-introduced parameters via
+    # Expression: formula:param[initial,min,max],...
+    return f"{formula}:{yield_spec},{frac_b_spec},{frac_c_spec}"
+
+
+def _zll_flavfrac_summary_entry(args, bin_lo: int, bin_hi: int, yields: dict[str, float], tokens: dict[str, list[str]]):
+    total = sum(yields[flavour] for flavour in CANONICAL_FLAVOURS)
+    if total <= 0.0:
+        raise ValueError(
+            f"zll_flav_frac cannot initialise pT bin {bin_lo}_{bin_hi}: "
+            "total nominal Zll MC yield is zero."
+        )
+
+    fractions = {flavour: yields[flavour] / total for flavour in CANONICAL_FLAVOURS}
+    zero_flavours = [
+        flavour for flavour in CANONICAL_FLAVOURS if fractions[flavour] <= 0.0
+    ]
+    if zero_flavours:
+        raise ValueError(
+            f"zll_flav_frac cannot initialise pT bin {bin_lo}_{bin_hi}: "
+            "zero nominal fraction for flavour(s) "
+            + ", ".join(zero_flavours)
+            + ". The scale denominator would be zero."
+        )
+    if fractions["c"] + fractions["l"] <= 0.0:
+        raise ValueError(
+            f"zll_flav_frac cannot initialise pT bin {bin_lo}_{bin_hi}: "
+            "non-b nominal fraction is zero."
+        )
+
+    c_cond_initial = fractions["c"] / (fractions["c"] + fractions["l"])
+    scale_expressions = {
+        flavour: _zll_flavfrac_expression(flavour, bin_lo, bin_hi, fractions).split(":", 1)[0]
+        for flavour in CANONICAL_FLAVOURS
+    }
+
+    entry = {
+        "pt_bin": pt_label(bin_lo, bin_hi),
+        "total_yield": total,
+        "yields": dict(yields),
+        "fractions": fractions,
+        "parameters": {
+            "yield": zll_yield_parameter_name(bin_lo, bin_hi),
+            "independent_fractions": [
+                zll_frac_b_parameter_name(bin_lo, bin_hi),
+                zll_frac_c_cond_parameter_name(bin_lo, bin_hi),
+            ],
+            "derived_fractions": {
+                f"Frac_Zll_c_{pt_label(bin_lo, bin_hi)}": (
+                    f"(1-{zll_frac_b_parameter_name(bin_lo, bin_hi)})"
+                    f"*{zll_frac_c_cond_parameter_name(bin_lo, bin_hi)}"
+                ),
+                f"Frac_Zll_l_{pt_label(bin_lo, bin_hi)}": (
+                    f"(1-{zll_frac_b_parameter_name(bin_lo, bin_hi)})"
+                    f"*(1-{zll_frac_c_cond_parameter_name(bin_lo, bin_hi)})"
+                ),
+            },
+            "conditional_c_initial": c_cond_initial,
+        },
+        "scale_expressions": scale_expressions,
+        "source_samples": tokens,
+    }
+    return fractions, entry
+
+
+def build_zll_flavfrac_norm_factors(args):
+    norm_factors = []
+    summary = {
+        "model": "zll_flav_frac",
+        "unity_constraint": (
+            "Frac_Zll_b is independent; Frac_Zll_c = "
+            "(1-Frac_Zll_b)*Frac_Zll_c_given_notb; Frac_Zll_l = "
+            "(1-Frac_Zll_b)*(1-Frac_Zll_c_given_notb)."
+        ),
+        "pt_bins": [],
+    }
+    print("INFO: zll_flav_frac enabled.")
+
+    for bin_lo, bin_hi in pt_pairs_from_args(args):
+        yields, tokens = yield_io.zll_nominal_flavour_yields(
+            args,
+            bin_lo,
+            bin_hi,
+            sample_blocks=getattr(args, "_generated_sample_blocks", None),
+        )
+        fractions, entry = _zll_flavfrac_summary_entry(args, bin_lo, bin_hi, yields, tokens)
+        summary["pt_bins"].append(entry)
+        print(
+            "INFO: zll_flav_frac pT bin {}: initial fractions b={:.6g}, c={:.6g}, l={:.6g}; "
+            "parameters {}, {}, {}".format(
+                pt_label(bin_lo, bin_hi),
+                fractions["b"],
+                fractions["c"],
+                fractions["l"],
+                zll_yield_parameter_name(bin_lo, bin_hi),
+                zll_frac_b_parameter_name(bin_lo, bin_hi),
+                zll_frac_c_cond_parameter_name(bin_lo, bin_hi),
+            )
+        )
+
+        for flavour in CANONICAL_FLAVOURS:
+            norm_factors.append(
+                {
+                    "NormFactor": zll_flavfrac_scale_name(flavour, bin_lo, bin_hi),
+                    "Nominal": 1,
+                    "Min": 0,
+                    "Max": 5,
+                    "Expression": _zll_flavfrac_expression(flavour, bin_lo, bin_hi, fractions),
+                    "Samples": samples_for_zll_normfactor(flavour, bin_lo, bin_hi),
+                }
+            )
+
+    args._zll_flavfrac_summary = summary
+    return norm_factors
+
+
 def build_zll_ptbin_norm_factors(args, total_yield_ratio):
+    if getattr(args, "zll_flav_frac", False):
+        return build_zll_flavfrac_norm_factors(args)
+
     norm_factors = []
     policies = getattr(args, "parameter_policies", {}) or {}
     for bin_lo, bin_hi in pt_pairs_from_args(args):
@@ -580,11 +756,9 @@ def build_blep_norm_factors(args):
                         flavour,
                         bin_lo,
                         bin_hi,
-                        include_fail=not getattr(args, "enable_electron_mlb_splits", False),
+                        include_fail=not region_splits.electron_fail_parent_replaced(args),
                         include_split=bool(
-                            getattr(args, "enable_electron_mlb_splits", False)
-                            or getattr(args, "enable_electron_mult3_splits", False)
-                            or getattr(args, "enable_electron_100_gn2_splits", False)
+                            region_splits.active_electron_fail_split(args)
                         )
                         and flavour not in mlb_flavours,
                     ),

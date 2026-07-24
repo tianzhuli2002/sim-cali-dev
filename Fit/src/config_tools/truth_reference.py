@@ -8,7 +8,7 @@ mapping lives here so config generation and plotting do not drift apart.
 from __future__ import annotations
 
 import copy
-from typing import Iterable
+import math
 
 import config_tools.effmc_utils as effmc_utils
 import config_tools.samples_utils as samples_utils
@@ -69,14 +69,16 @@ def source_samples(args, regime: str | None = None, source_kind: str = "nominal"
     )
 
 
-def args_for_truth_eff(args, source_kind: str = "nominal", manifest_sources: Iterable[str] | None = None):
-    """Return a shallow-copied args object restricted to truth-reference samples."""
+def args_for_truth_eff(args, source_kind: str = "nominal"):
+    """Return a shallow copy restricted to the explicit truth-reference samples."""
+
     args_eff = copy.copy(args)
-    manifest_sources = [str(s).strip() for s in (manifest_sources or []) if str(s).strip()]
-    if manifest_sources:
-        args_eff.samples = ",".join(dedupe_preserve_order(manifest_sources))
-    else:
-        args_eff.samples = ",".join(source_samples(args, source_kind=source_kind)) or getattr(args, "samples", "")
+    samples = source_samples(args, source_kind=source_kind)
+    if not samples:
+        raise RuntimeError(
+            f"No {source_kind} truth-reference samples for profile={source_regime(args)}"
+        )
+    args_eff.samples = ",".join(samples)
 
     if source_regime(args) != "zll":
         return args_eff
@@ -89,8 +91,11 @@ def args_for_truth_eff(args, source_kind: str = "nominal", manifest_sources: Ite
         include_fallback=False,
         with_run_tag=True,
     )
-    if zjets_only:
-        args_eff.samples = ",".join(zjets_only)
+    if not zjets_only:
+        raise RuntimeError(
+            f"No Z+jets-only {source_kind} truth-reference samples were resolved"
+        )
+    args_eff.samples = ",".join(zjets_only)
     return args_eff
 
 
@@ -101,49 +106,183 @@ def contains_zll_alt(args) -> bool:
     )
 
 
-def truth_sf_ratio_pcbt(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> float:
-    """Compute a fixed-SF truth ratio as alt-efficiency / nominal-efficiency."""
+def truth_sf_ratio_pcbt_with_error(
+    args,
+    flavour: str,
+    wp: str,
+    bin_lo: int,
+    bin_hi: int,
+) -> tuple[float, float]:
+    """Return alt/nominal efficiency ratio and MC statistical error."""
+
     regime = source_regime(args)
-    nom_samples = source_samples(args, regime, "nominal")
-    alt_samples = source_samples(args, regime, "alt")
-    if not nom_samples or not alt_samples:
+
+    nominal_samples = source_samples(
+        args,
+        regime,
+        "nominal",
+    )
+    alternative_samples = source_samples(
+        args,
+        regime,
+        "alt",
+    )
+
+    if (
+        not nominal_samples
+        or not alternative_samples
+    ):
         raise RuntimeError(
-            f"Cannot compute truth SF for SF_{flavour} WP={wp} pT=[{bin_lo},{bin_hi}]: "
-            f"missing {regime} nominal/alt source samples "
-            f"(nominal={nom_samples}, alt={alt_samples})"
+            "Cannot compute truth SF for "
+            f"SF_{flavour} WP={wp} "
+            f"pT=[{bin_lo},{bin_hi}]: "
+            f"missing {regime} nominal/alt "
+            "source samples "
+            f"(nominal={nominal_samples}, "
+            f"alt={alternative_samples})"
         )
 
     try:
-        args_eff_nom = copy.copy(args)
-        args_eff_nom.samples = ",".join(dedupe_preserve_order(nom_samples))
-        args_eff_alt = copy.copy(args)
-        args_eff_alt.samples = ",".join(dedupe_preserve_order(alt_samples))
-        eff_nom_str, _ = effmc_utils.get_mc_eff_pt_sim(
-            flavour, args_eff_nom, wp, bin_lo, bin_hi, zll_alt=False
+        args_nominal = copy.copy(args)
+        args_nominal.samples = ",".join(
+            dedupe_preserve_order(
+                nominal_samples
+            )
         )
-        eff_alt_str, _ = effmc_utils.get_mc_eff_pt_sim(
+
+        args_alternative = copy.copy(args)
+        args_alternative.samples = ",".join(
+            dedupe_preserve_order(
+                alternative_samples
+            )
+        )
+
+        (
+            nominal_efficiency,
+            nominal_error,
+        ) = effmc_utils.get_mc_eff_pt_sim(
             flavour,
-            args_eff_alt,
+            args_nominal,
             wp,
             bin_lo,
             bin_hi,
-            zll_alt=(regime in {"zll", "combined"}),
+            zll_alt=False,
         )
-        eff_nom = float(eff_nom_str)
-        eff_alt = float(eff_alt_str)
-        if eff_nom <= 0:
-            raise ZeroDivisionError("Nominal efficiency is <= 0")
-        ratio = eff_alt / eff_nom
+
+        (
+            alternative_efficiency,
+            alternative_error,
+        ) = effmc_utils.get_mc_eff_pt_sim(
+            flavour,
+            args_alternative,
+            wp,
+            bin_lo,
+            bin_hi,
+            zll_alt=(
+                regime
+                in {"zll", "combined"}
+            ),
+        )
+
+        nominal_efficiency = float(
+            nominal_efficiency
+        )
+        nominal_error = abs(
+            float(nominal_error)
+        )
+        alternative_efficiency = float(
+            alternative_efficiency
+        )
+        alternative_error = abs(
+            float(alternative_error)
+        )
+
+        values = {
+            "nominal efficiency": (
+                nominal_efficiency
+            ),
+            "nominal error": nominal_error,
+            "alternative efficiency": (
+                alternative_efficiency
+            ),
+            "alternative error": (
+                alternative_error
+            ),
+        }
+
+        for label, value in values.items():
+            if not math.isfinite(value):
+                raise RuntimeError(
+                    f"{label} is non-finite: "
+                    f"{value}"
+                )
+
+        if nominal_efficiency <= 0.0:
+            raise ZeroDivisionError(
+                "Nominal efficiency is <= 0"
+            )
+
+        ratio = (
+            alternative_efficiency
+            / nominal_efficiency
+        )
+
+        ratio_error = math.sqrt(
+            (
+                alternative_error
+                / nominal_efficiency
+            ) ** 2
+            + (
+                alternative_efficiency
+                * nominal_error
+                / nominal_efficiency ** 2
+            ) ** 2
+        )
+
         print(
-            f"INFO: Truth SF for SF_{flavour} WP={wp} pT=[{bin_lo},{bin_hi}] "
-            f"source={regime} nominal={','.join(nom_samples)} "
-            f"alt={','.join(alt_samples)} ({TRUTH_REFERENCE_LABELS[regime]}): "
-            f"eff_nom={eff_nom:.6f}, eff_alt={eff_alt:.6f}, ratio={ratio:.6f}"
+            "INFO: Truth SF for "
+            f"SF_{flavour} WP={wp} "
+            f"pT=[{bin_lo},{bin_hi}] "
+            f"source={regime}: "
+            f"eff_nom="
+            f"{nominal_efficiency:.6f}"
+            f" ± {nominal_error:.6f}, "
+            f"eff_alt="
+            f"{alternative_efficiency:.6f}"
+            f" ± {alternative_error:.6f}, "
+            f"ratio={ratio:.6f}"
+            f" ± {ratio_error:.6f}"
         )
-        return ratio
+
+        return ratio, ratio_error
+
     except Exception as exc:
         raise RuntimeError(
-            f"Failed to compute truth SF ratio for flavour='{flavour}', WP='{wp}', "
-            f"pT=[{bin_lo},{bin_hi}] using {regime} sources "
-            f"(nominal={nom_samples}, alt={alt_samples}): {exc}"
+            "Failed to compute truth SF ratio for "
+            f"flavour={flavour!r}, WP={wp!r}, "
+            f"pT=[{bin_lo},{bin_hi}] using "
+            f"{regime} sources "
+            f"(nominal={nominal_samples}, "
+            f"alt={alternative_samples}): "
+            f"{exc}"
         ) from exc
+
+
+def truth_sf_ratio_pcbt(
+    args,
+    flavour: str,
+    wp: str,
+    bin_lo: int,
+    bin_hi: int,
+) -> float:
+    """Return only the central alt/nominal ratio."""
+
+    value, _ = truth_sf_ratio_pcbt_with_error(
+        args,
+        flavour,
+        wp,
+        bin_lo,
+        bin_hi,
+    )
+
+    return value

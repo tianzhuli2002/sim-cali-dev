@@ -46,17 +46,17 @@ FitBlock:
 
 RegionsBlock:
   
-  - Region: "Zll_ENHANCED_PASS_{Bin_lo}_{Bin_hi}"
+  - Region: "Zll_PASS_{Bin_lo}_{Bin_hi}"
     Type: SIGNAL
-    Label: "Zll-enh. tagged, [{Bin_lo}-{Bin_hi}] GeV"
+    Label: "Z->ll. tagged, [{Bin_lo}-{Bin_hi}] GeV"
     VariableTitle: SV Mass [a.u.]
     #Binning: "0,250,500,1000,1500,2000,2500,3000,3500,4000,5000,6000"
     Binning: "-1000,0,3000,6000"
     # "-1000,3000,6000"
     DataType: "{data_type}"
-  - Region: "Zll_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}"
+  - Region: "Zll_FAIL_{Bin_lo}_{Bin_hi}"
     Type: SIGNAL
-    Label: "Zll-enh. anti-tagged, [{Bin_lo}-{Bin_hi}] GeV"
+    Label: "Z->ll. anti-tagged, [{Bin_lo}-{Bin_hi}] GeV"
     VariableTitle: SV Mass [a.u.]
     LogScale: TRUE
     Binning: "-1000,0,3000,6000"
@@ -66,7 +66,7 @@ RegionsBlock:
 SamplesBlock:
   
 ##############################
-#  Samples - Zll-enhanced #
+#  Samples - Z->llanced #
 ##############################
   - Sample: "Zll_b_jets_pass_{Bin_lo}_{Bin_hi}"
     Type: BACKGROUND
@@ -75,7 +75,7 @@ SamplesBlock:
     HistoNames: "pTSplits/Zll_basic_final_passWP{WP}_b/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_passWP{WP}_b"
     FillColor: 41
     LineColor: 41
-    Regions: "Zll_ENHANCED_PASS_{Bin_lo}_{Bin_hi}"
+    Regions: "Zll_PASS_{Bin_lo}_{Bin_hi}"
   - Sample: "Zll_c_jets_pass_{Bin_lo}_{Bin_hi}"
     Type: BACKGROUND
     HistoFiles: "{Zll_MCsamples}"
@@ -83,7 +83,7 @@ SamplesBlock:
     HistoNames: "pTSplits/Zll_basic_final_passWP{WP}_c/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_passWP{WP}_c"
     FillColor: 38
     LineColor: 38
-    Regions: "Zll_ENHANCED_PASS_{Bin_lo}_{Bin_hi}"
+    Regions: "Zll_PASS_{Bin_lo}_{Bin_hi}"
   - Sample: "Zll_light_jets_pass_{Bin_lo}_{Bin_hi}"
     Type: SIGNAL
     HistoFiles: "{Zll_MCsamples}"
@@ -91,13 +91,13 @@ SamplesBlock:
     HistoNames: "pTSplits/Zll_basic_final_passWP{WP}_l/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_passWP{WP}_l"
     FillColor: 50
     LineColor: 50
-    Regions: "Zll_ENHANCED_PASS_{Bin_lo}_{Bin_hi}"
+    Regions: "Zll_PASS_{Bin_lo}_{Bin_hi}"
   - Sample: "Zll_data_jets_pass_{Bin_lo}_{Bin_hi}"
     Type: DATA
     HistoFiles: "{Zll_data}"
     Title: "data [{Bin_lo}-{Bin_hi}] GeV"
     HistoNames: "pTSplits/Zll_basic_final_passWP{WP}/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_passWP{WP}"
-    Regions: "Zll_ENHANCED_PASS_{Bin_lo}_{Bin_hi}"
+    Regions: "Zll_PASS_{Bin_lo}_{Bin_hi}"
   - Sample: "Zll_b_jets_fail_{Bin_lo}_{Bin_hi}"
     Type: BACKGROUND
     HistoFiles: "{Zll_MCsamples}"
@@ -105,7 +105,7 @@ SamplesBlock:
     HistoNames: "pTSplits/Zll_basic_final_failWP{WP}_b/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_failWP{WP}_b"
     FillColor: 41
     LineColor: 41
-    Regions: "Zll_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}"
+    Regions: "Zll_FAIL_{Bin_lo}_{Bin_hi}"
   - Sample: "Zll_c_jets_fail_{Bin_lo}_{Bin_hi}"
     Type: BACKGROUND
     HistoFiles: "{Zll_MCsamples}"
@@ -113,7 +113,7 @@ SamplesBlock:
     HistoNames: "pTSplits/Zll_basic_final_failWP{WP}_c/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_failWP{WP}_c"
     FillColor: 38
     LineColor: 38
-    Regions: "Zll_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}"
+    Regions: "Zll_FAIL_{Bin_lo}_{Bin_hi}"
   - Sample: "Zll_light_jets_fail_{Bin_lo}_{Bin_hi}"
     Type: BACKGROUND
     HistoFiles: "{Zll_MCsamples}"
@@ -121,13 +121,13 @@ SamplesBlock:
     HistoNames: "pTSplits/Zll_basic_final_failWP{WP}_l/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_failWP{WP}_l"
     FillColor: 50
     LineColor: 50
-    Regions: "Zll_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}"
+    Regions: "Zll_FAIL_{Bin_lo}_{Bin_hi}"
   - Sample: "Zll_data_jets_fail_{Bin_lo}_{Bin_hi}"
     Type: DATA
     HistoFiles: "{Zll_data}"
     Title: "data [{Bin_lo}-{Bin_hi}] GeV"
     HistoNames: "pTSplits/Zll_basic_final_failWP{WP}/jet1_SV_mass_pt{Bin_lo}to{Bin_hi}_Zll_basic_final_failWP{WP}"
-    Regions: "Zll_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}"
+    Regions: "Zll_FAIL_{Bin_lo}_{Bin_hi}"
   
 # Systematic: Zjets_Generator
 #   Samples: Zjets

@@ -1,5 +1,28 @@
+from dataclasses import dataclass
 import itertools
 import re
+from typing import Dict, Optional, Tuple, Union
+
+
+NumberOrText = Union[str, float]
+
+
+@dataclass(frozen=True)
+class SplitBin:
+    key: str
+    hist_suffix: str
+    label: str
+    low: Optional[NumberOrText] = None
+    high: Optional[NumberOrText] = None
+
+
+@dataclass(frozen=True)
+class SplitScheme:
+    key: str
+    family: str
+    variable: str
+    bins: Tuple[SplitBin, ...]
+    replaces_parent: bool = True
 
 
 MUON_65WP_REFERENCE_WP = "65"
@@ -23,9 +46,19 @@ ZLL_100_GN2FLIP_STATES = ("GN2Flip_ltm3", "GN2Flip_m3tom1p34")
 ZLL_FLAVOURS = ("b", "c", "l")
 ZLL_GN2_TAGGERS = ("GN2v01", "GN2Flip")
 ELECTRON_MLB_STATES = ("mLB_0_60", "mLB_60_100", "mLB_100_150", "mLB_150_inf")
+ELECTRON_MLB_TWO_BIN_STATES = ("mLB_low", "mLB_high")
 ELECTRON_100_GN2_STATES = ("GN2_ltm3", "GN2_m3tom1p34")
+ELECTRON_MULT3_TWO_BIN_STATES = ("HyPERScore_low", "HyPERScore_high")
+ELECTRON_MULT3_FOUR_BIN_STATES = (
+    "mult3Score_0_025",
+    "mult3Score_025_05",
+    "mult3Score_05_075",
+    "mult3Score_075_1",
+)
 
 SPLIT_HIST_LABELS = {
+    "mLB_low": ("mLB", "low"),
+    "mLB_high": ("mLB", "high"),
     "mLB_0_60": ("mLB", "0to60"),
     "mLB_60_100": ("mLB", "60to100"),
     "mLB_100_150": ("mLB", "100to150"),
@@ -42,7 +75,105 @@ SPLIT_HIST_LABELS = {
     "MZJ_150_250": ("MZJ", "150to250"),
     "MZJ_250_400": ("MZJ", "250to400"),
     "MZJ_400_inf": ("MZJ", "400toinf"),
+    "HyPERScore_low": ("HyPERScore", "low"),
+    "HyPERScore_high": ("HyPERScore", "high"),
+    "mult3Score_0_025": ("mult3Score", "0to025"),
+    "mult3Score_025_05": ("mult3Score", "025to05"),
+    "mult3Score_05_075": ("mult3Score", "05to075"),
+    "mult3Score_075_1": ("mult3Score", "075to1"),
 }
+
+
+ELECTRON_MLB_TWO_BIN_SCHEME = SplitScheme(
+    key="electron_mlb_two_bin",
+    family="electron_fail",
+    variable="mLB",
+    bins=(
+        SplitBin("mLB_low", "mLB_low", "mBL low"),
+        SplitBin("mLB_high", "mLB_high", "mBL high"),
+    ),
+)
+
+ELECTRON_MLB_FOUR_BIN_SCHEME = SplitScheme(
+    key="electron_mlb_four_bin",
+    family="electron_fail",
+    variable="mLB",
+    bins=(
+        SplitBin("mLB_0_60", "mLB_0to60", "mBL [0,60]", 0.0, 60.0),
+        SplitBin("mLB_60_100", "mLB_60to100", "mBL [60,100]", 60.0, 100.0),
+        SplitBin("mLB_100_150", "mLB_100to150", "mBL [100,150]", 100.0, 150.0),
+        SplitBin("mLB_150_inf", "mLB_150toinf", "mBL > 150", 150.0, None),
+    ),
+)
+
+ELECTRON_100_GN2_TWO_BIN_SCHEME = SplitScheme(
+    key="electron_100wp_gn2_two_bin",
+    family="electron_fail",
+    variable="raw_GN2",
+    bins=(
+        SplitBin("GN2_ltm3", "GN2_ltm3", "GN2 < -3", None, -3.0),
+        SplitBin("GN2_m3tom1p34", "GN2_m3tom1p34", "-3 < GN2 < -1.34", -3.0, -1.34),
+    ),
+)
+
+ELECTRON_MULT3_TWO_BIN_SCHEME = SplitScheme(
+    key="electron_mult3_two_bin",
+    family="electron_fail",
+    variable="HyPERScore",
+    bins=tuple(SplitBin(state, state, state) for state in ELECTRON_MULT3_TWO_BIN_STATES),
+)
+
+ELECTRON_MULT3_FOUR_BIN_SCHEME = SplitScheme(
+    key="electron_mult3_four_bin",
+    family="electron_fail",
+    variable="mult3Score",
+    bins=tuple(SplitBin(state, state, state) for state in ELECTRON_MULT3_FOUR_BIN_STATES),
+)
+
+MUON_65WP_GN2_SCHEME = SplitScheme(
+    key="muon_65wp_gn2_two_bin",
+    family="muon_wprobe",
+    variable="GN2",
+    bins=(
+        SplitBin("GN2lt6", "GN2_lt6", "GN2 < 6"),
+        SplitBin("GN2ge6", "GN2_ge6", "GN2 >= 6"),
+    ),
+)
+
+ZLL_65WP_GN2_SCHEME = SplitScheme(
+    key="zll_65wp_gn2_two_bin",
+    family="zll_PCBT65",
+    variable="GN2",
+    bins=tuple(SplitBin(state, state, state) for state in ZLL_GN2_STATES),
+)
+
+ZLL_65WP_GN2FLIP_SCHEME = SplitScheme(
+    key="zll_65wp_gn2flip_two_bin",
+    family="zll_PCBT65",
+    variable="GN2Flip",
+    bins=tuple(SplitBin(state, state, state) for state in ZLL_GN2FLIP_STATES),
+)
+
+ZLL_100_MZJ_SCHEME = SplitScheme(
+    key="zll_100_mzj_four_bin",
+    family="zll_PCBT100",
+    variable="mZJ",
+    bins=tuple(SplitBin(state, state, state) for state in ZLL_MZJ_STATES),
+)
+
+ZLL_100_GN2_SCHEME = SplitScheme(
+    key="zll_100_gn2_two_bin",
+    family="zll_PCBT100",
+    variable="raw_GN2",
+    bins=tuple(SplitBin(state, state, state) for state in ZLL_100_GN2_STATES),
+)
+
+ZLL_100_GN2FLIP_SCHEME = SplitScheme(
+    key="zll_100_gn2flip_two_bin",
+    family="zll_PCBT100",
+    variable="raw_GN2Flip",
+    bins=tuple(SplitBin(state, state, state) for state in ZLL_100_GN2FLIP_STATES),
+)
 
 
 def _tokens(value) -> list[str]:
@@ -55,6 +186,153 @@ def _tokens(value) -> list[str]:
             if token.strip()
         ]
     return [str(token).strip() for token in value if str(token).strip()]
+
+
+def _is_enabled(value) -> bool:
+    return str(value or "").strip().lower() not in {"", "off", "false", "none"}
+
+
+def _electron_scheme_for_mode(option: str, mode: str) -> Optional[SplitScheme]:
+    mode = str(mode or "none").strip().lower()
+    if mode in {"", "off", "false", "none"}:
+        return None
+    if option == "electron_mlb":
+        if mode == "two_bin":
+            return ELECTRON_MLB_TWO_BIN_SCHEME
+        if mode == "four_bin":
+            return ELECTRON_MLB_FOUR_BIN_SCHEME
+    if option == "electron_100wp_gn2":
+        if mode in {"true", "two_bin"}:
+            return ELECTRON_100_GN2_TWO_BIN_SCHEME
+    if option == "electron_mult3":
+        if mode == "two_bin":
+            return ELECTRON_MULT3_TWO_BIN_SCHEME
+        if mode == "four_bin":
+            return ELECTRON_MULT3_FOUR_BIN_SCHEME
+    raise ValueError(f"Unsupported {option} split mode: {mode!r}")
+
+
+def active_electron_fail_split(args) -> Optional[SplitScheme]:
+    enabled = []
+    if getattr(args, "enable_electron_mlb_splits", False):
+        enabled.append(
+            _electron_scheme_for_mode(
+                "electron_mlb", getattr(args, "electron_mlb_split_mode", "none")
+            )
+        )
+    if getattr(args, "enable_electron_100_gn2_splits", False):
+        enabled.append(
+            _electron_scheme_for_mode(
+                "electron_100wp_gn2",
+                getattr(args, "electron_100_gn2_split_mode", "none"),
+            )
+        )
+    if getattr(args, "enable_electron_mult3_splits", False):
+        enabled.append(
+            _electron_scheme_for_mode(
+                "electron_mult3", getattr(args, "electron_mult3_split_mode", "none")
+            )
+        )
+    enabled = [scheme for scheme in enabled if scheme is not None]
+    if len(enabled) > 1:
+        validate_region_split_settings(args)
+    return enabled[0] if enabled else None
+
+
+def active_muon_wprobe_splits(args) -> Dict[Tuple[str, str], SplitScheme]:
+    if not getattr(args, "enable_muon_65wp_gn2_splits", False):
+        return {}
+    split_wps = getattr(args, "muon_65wp_split_wps", []) or []
+    return {
+        tuple(pair): MUON_65WP_GN2_SCHEME
+        for pair in muon_65wp_ordered_pairs(split_wps)
+    }
+
+
+def _normalize_wp(wp) -> str:
+    value = str(wp).strip()
+    if value.upper().startswith("PCBT"):
+        value = value[4:]
+    return value
+
+
+def active_zll_split(args, wp) -> Optional[SplitScheme]:
+    wp = _normalize_wp(wp)
+    tagger = normalize_zll_gn2_tagger(getattr(args, "zll_tagger", "GN2v01"))
+    if wp == "65" and getattr(args, "enable_zll_65wp_gn2_splits", False):
+        return ZLL_65WP_GN2FLIP_SCHEME if tagger == "GN2Flip" else ZLL_65WP_GN2_SCHEME
+    if wp == "100":
+        if bool(zll_mzj_specs(getattr(args, "zll_100_mzj_split_mode", "none"))):
+            return ZLL_100_MZJ_SCHEME
+        if bool(
+            zll_100_gn2_specs(
+                getattr(args, "zll_100_gn2_split_mode", "none"),
+                tagger,
+            )
+        ):
+            return ZLL_100_GN2FLIP_SCHEME if tagger == "GN2Flip" else ZLL_100_GN2_SCHEME
+    return None
+
+
+def electron_fail_parent_replaced(args) -> bool:
+    scheme = active_electron_fail_split(args)
+    return bool(scheme and scheme.replaces_parent)
+
+
+def muon_parent_replaced(args, wp1, wp2) -> bool:
+    return (_normalize_wp(wp1), _normalize_wp(wp2)) in active_muon_wprobe_splits(args)
+
+
+def zll_parent_replaced(args, wp) -> bool:
+    scheme = active_zll_split(args, wp)
+    return bool(scheme and scheme.replaces_parent)
+
+
+def _enabled_split_text(args, key: str, mode_attr: str) -> Optional[str]:
+    value = getattr(args, mode_attr, "none")
+    if _is_enabled(value):
+        return f"{key}={value}"
+    return None
+
+
+def validate_region_split_settings(args) -> None:
+    electron_enabled = []
+    if getattr(args, "enable_electron_mlb_splits", False):
+        electron_enabled.append(_enabled_split_text(args, "electron_mlb", "electron_mlb_split_mode"))
+    if getattr(args, "enable_electron_100_gn2_splits", False):
+        electron_enabled.append(
+            _enabled_split_text(args, "electron_100wp_gn2", "electron_100_gn2_split_mode")
+        )
+    if getattr(args, "enable_electron_mult3_splits", False):
+        electron_enabled.append(_enabled_split_text(args, "electron_mult3", "electron_mult3_split_mode"))
+    electron_enabled = [item for item in electron_enabled if item]
+    if len(electron_enabled) > 1:
+        raise ValueError(
+            "Only one electron fail/PCBT100 split can be active at once. "
+            f"Enabled: {', '.join(electron_enabled)}. "
+            "Choose one split variable unless a true 2D split is implemented."
+        )
+
+    if getattr(args, "enable_zll_100_mzj_splits", False) and getattr(
+        args, "enable_zll_100_gn2_splits", False
+    ):
+        raise ValueError(
+            "Only one Zll PCBT100 split can be active at once. "
+            "Enabled: zll_100_mzj and zll_100_gn2. "
+            "Choose one split variable unless a true 2D split is implemented."
+        )
+
+
+def electron_fail_split_sample_suffix(split_bin: SplitBin) -> str:
+    return split_bin.key
+
+
+def electron_fail_split_region_suffix(split_bin: SplitBin) -> str:
+    return split_bin.key
+
+
+def split_hist_suffix(split_bin: SplitBin) -> str:
+    return split_bin.hist_suffix
 
 
 def normalize_muon_65wp_split_wps(value) -> list[str]:
@@ -258,18 +536,12 @@ def muon_histoname(
 
 def normalize_zll_gn2_tagger(tagger: str | None) -> str:
     value = str(tagger or "GN2v01").strip()
-    aliases = {
-        "gn2": "GN2v01",
-        "gn2v01": "GN2v01",
-        "gn2flip": "GN2Flip",
-    }
-    normalized = aliases.get(value.lower(), value)
-    if normalized not in ZLL_GN2_TAGGERS:
+    if value not in ZLL_GN2_TAGGERS:
         raise ValueError(
             f"Unsupported Zll GN2 tagger {tagger!r}; allowed values: "
             + ", ".join(ZLL_GN2_TAGGERS)
         )
-    return normalized
+    return value
 
 
 def zll_gn2_specs(enabled: bool, tagger: str | None = "GN2v01") -> list[str]:
@@ -312,16 +584,7 @@ def is_zll_mzj_split_region(name: str) -> bool:
 
 
 def parent_zll_region_replaced_by_split(wp: str, args) -> bool:
-    wp = str(wp)
-    if wp == ZLL_GN2_SPLIT_WP and getattr(args, "enable_zll_65wp_gn2_splits", False):
-        return True
-    return wp == ZLL_MZJ_SPLIT_WP and (
-        bool(zll_mzj_specs(getattr(args, "zll_100_mzj_split_mode", "none")))
-        or bool(zll_100_gn2_specs(
-            getattr(args, "zll_100_gn2_split_mode", "none"),
-            getattr(args, "zll_tagger", "GN2v01"),
-        ))
-    )
+    return zll_parent_replaced(args, wp)
 
 
 def fastframes_zll_region_name(
@@ -340,7 +603,7 @@ def fastframes_zll_region_name(
 
 
 def trex_zll_region_name(wp: str, state: str, pt: tuple[int, int]) -> str:
-    return f"Zll_ENHANCED_PASSPCBT{wp}_{state}_{int(pt[0])}_{int(pt[1])}"
+    return f"Zll_PASSPCBT{wp}_{state}_{int(pt[0])}_{int(pt[1])}"
 
 
 def compact_zll_sample_name(

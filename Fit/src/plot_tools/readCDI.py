@@ -1,8 +1,8 @@
-import config_tools.arguments_utils as arguments_utils
 import config_tools.effmc_utils as effmc_utils
-from messages import fail, info, warn
+from messages import info
 import math
 import os
+from pathlib import Path
 import re
 
 
@@ -26,7 +26,6 @@ COMMON_LIGHT_BIN_INDEX = {
 }
 
 _CDI_FILE_CACHE = {}
-_CDI_FALLBACK_WARNINGS = set()
 
 
 def _bin_matches_wp(bin_descriptor: str, wp: str) -> bool:
@@ -58,10 +57,11 @@ def sum_in_quadrature(values):
     return math.sqrt(sum(val**2 for val in values))
 
 
-def _normalise_cdi_number(raw_value, default):
-    if raw_value.lower() in ["nan", "-nan"]:
-        return default
-    return float(raw_value)
+def _normalise_cdi_number(raw_value, context):
+    value = float(raw_value)
+    if not math.isfinite(value):
+        raise ValueError(f"Non-finite CDI value for {context}: {raw_value}")
+    return value
 
 
 def _cdi_fix_debug_enabled():
@@ -77,27 +77,6 @@ def _cdi_record_descriptor(record):
     return f"{record['pt_lo']}-{record['pt_hi']}"
 
 
-def _warn_cdi_fallback(flavour, wp, bin_lo, bin_hi, strategy, record):
-    key = (
-        flavour,
-        str(wp),
-        float(bin_lo),
-        float(bin_hi),
-        strategy,
-        record["pt_lo"],
-        record["pt_hi"],
-    )
-    if key in _CDI_FALLBACK_WARNINGS:
-        return
-
-    _CDI_FALLBACK_WARNINGS.add(key)
-    warn(
-        "CDI fallback used for "
-        f"flavour={flavour}, WP={wp}, analysis_bin={bin_lo}-{bin_hi}, "
-        f"strategy={strategy}; selected CDI bin={_cdi_record_descriptor(record)}."
-    )
-
-
 def _debug_cdi_choice(flavour, wp, bin_lo, bin_hi, strategy, record, analysis_bin_index):
     if not _cdi_fix_debug_enabled() or record is None:
         return
@@ -108,7 +87,6 @@ def _debug_cdi_choice(flavour, wp, bin_lo, bin_hi, strategy, record, analysis_bi
         f"analysis_index={analysis_bin_index}, strategy={strategy}, "
         f"selected={_cdi_record_descriptor(record)}, sf={record['sf']:.6g}"
     )
-
 
 def comb_CDI_txt_filename(args, flav, WP):
     WP = str(WP)
@@ -125,73 +103,35 @@ def comb_CDI_txt_filename(args, flav, WP):
         l_jets_cdi = args.l_jets_cdi
         return l_jets_cdi.replace("{WP}", WP)
 
-    return None
+    raise ValueError(f"Unsupported CDI flavour '{flav}' for WP={WP}")
 
 
 def _resolve_cdi_base_dir(args):
-    cdi_base = (getattr(args, "cdi_txt", "") or "").strip()
+    configured = str(getattr(args, "cdi_txt", "") or "").strip()
+    if not configured:
+        raise ValueError("[cdi] base_dir is required")
 
-    if not cdi_base:
-        return os.getcwd()
+    base = Path(configured).expanduser()
+    if base.is_absolute():
+        return str(base)
 
-    if os.path.isabs(cdi_base):
-        return cdi_base
-
-    return os.path.join(os.getcwd(), cdi_base)
-
-
-def _has_explicit_cdi_paths(args):
-    if (getattr(args, "cdi_txt", "") or "").strip():
-        return True
-
-    for attr in ("b_jets_cdi", "c_jets_cdi", "l_jets_cdi"):
-        if (getattr(args, attr, "") or "").strip():
-            return True
-
-    return False
+    settings_file = Path(str(getattr(args, "settings_file", ""))).expanduser()
+    if not str(settings_file):
+        raise ValueError("settings_file is required to resolve a relative CDI base_dir")
+    return str(settings_file.resolve().parent / base)
 
 
 def _resolve_cdi_file_path(args, flav, WP):
-    if _has_explicit_cdi_paths(args):
-        base_dir = _resolve_cdi_base_dir(args)
-        configured_name = (comb_CDI_txt_filename(args, flav, WP) or "").strip()
-
-        if configured_name:
-            if os.path.isabs(configured_name):
-                info(f"Using absolute configured CDI path for {flav} WP{WP}: {configured_name}")
-                return configured_name
-
-            configured_name = configured_name.lstrip("/")
-
-            if configured_name.startswith(
-                ("bjets/", "cjets/", "ljets/", "negative_tags/", "taujets/")
-            ):
-                resolved = os.path.join(base_dir, configured_name)
-                info(f"Using configured CDI path for {flav} WP{WP}: {resolved}")
-                return resolved
-
-            if configured_name.startswith((f"{flav}jets/",)):
-                resolved = os.path.join(base_dir, configured_name)
-                info(f"Using configured CDI path for {flav} WP{WP}: {resolved}")
-                return resolved
-
-            resolved = os.path.join(base_dir, f"{flav}jets", configured_name)
-            info(f"Using configured CDI path for {flav} WP{WP}: {resolved}")
-            return resolved
-
-    if getattr(args, "local_cdi_txt", False):
-        resolved = os.path.join(os.getcwd(), "CDI", f"{flav}_Fixed{WP}.txt")
-        info(f"Using legacy local CDI fallback for {flav} WP{WP}: {resolved}")
-        return resolved
-
-    resolved = os.path.join(_resolve_cdi_base_dir(args), f"{flav}_Fixed{WP}.txt")
-    info(f"Using base-dir CDI fallback for {flav} WP{WP}: {resolved}")
+    base_dir = _resolve_cdi_base_dir(args)
+    configured_name = comb_CDI_txt_filename(args, flav, WP).strip()
+    if not configured_name:
+        raise ValueError(f"Missing configured CDI file for flavour={flav}, WP={WP}")
+    if os.path.isabs(configured_name):
+        resolved = configured_name
+    else:
+        resolved = os.path.join(base_dir, configured_name.lstrip("/"))
+    info(f"Using configured CDI path for {flav} WP{WP}: {resolved}")
     return resolved
-
-
-def cdi_txt_filename(args, base_dir, flav, WP):
-    _ = base_dir
-    return _resolve_cdi_file_path(args, flav, WP)
 
 
 def _build_cdi_record(
@@ -203,11 +143,17 @@ def _build_cdi_record(
     show_cdi_uncertainty,
     order,
 ):
+    number = r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?|[-+]?nan"
     central_value_pattern = re.compile(
-        r"central_value\(\s*([\d.]+|-?nan)\s*,\s*([\d.]+|-?nan)%?\s*\)"
+        rf"central_value\(\s*({number})\s*,\s*({number})%?\s*\)",
+        flags=re.IGNORECASE,
     )
-    sys_pattern = re.compile(r"sys\([a-zA-Z0-9_]+,([\d.-]+)%\)")
-    usys_pattern = re.compile(r"usys\([a-zA-Z0-9_]+,([\d.-]+)%\)")
+    sys_pattern = re.compile(
+        rf"sys\([a-zA-Z0-9_]+,({number})%\)", flags=re.IGNORECASE
+    )
+    usys_pattern = re.compile(
+        rf"usys\([a-zA-Z0-9_]+,({number})%\)", flags=re.IGNORECASE
+    )
 
     central_value_match = central_value_pattern.search(bin_content)
     if not central_value_match:
@@ -216,8 +162,13 @@ def _build_cdi_record(
     pt_min = int(pt_min_raw)
     pt_max = int(pt_max_raw)
 
-    central_value = _normalise_cdi_number(central_value_match.group(1), 1.0)
-    central_percent = _normalise_cdi_number(central_value_match.group(2), 0.0)
+    interval = f"WP={wp}, pT=[{pt_min},{pt_max}]"
+    central_value = _normalise_cdi_number(
+        central_value_match.group(1), f"central value ({interval})"
+    )
+    central_percent = _normalise_cdi_number(
+        central_value_match.group(2), f"central uncertainty ({interval})"
+    )
 
     sys_percentages = [float(s) for s in sys_pattern.findall(bin_content)]
     usys_percentages = [float(u) for u in usys_pattern.findall(bin_content)]
@@ -270,49 +221,35 @@ def _extract_cdi_records(content, wp, show_cdi_uncertainty):
     return records
 
 
-def _extract_cdi_points(content, wp, show_cdi_uncertainty):
-    records = _extract_cdi_records(content, wp, show_cdi_uncertainty)
+def CDI_SFs_reader(args, flav, WP):
+    """Read the configured CDI points for one flavour and PCBT interval."""
 
-    edges = []
-    for record in records:
-        if record["pt_lo"] not in edges:
-            edges.append(record["pt_lo"])
-        if record["pt_hi"] not in edges:
-            edges.append(record["pt_hi"])
-
-    return (
-        sorted(set(edges)),
-        [record["sf"] for record in records],
-        [record["err"] for record in records],
-    )
-
-
-def CDI_SFs_reader(flav, WP):
-    parser = arguments_utils.parser_arguments()
-    args = parser.parse_args()
-
-    if args.settings_file:
-        args = arguments_utils.args_from_config(args, parser)
-    else:
-        fail("Please, provide settings.ini file")
-        raise SystemExit(1)
-
-    base_dir = _resolve_cdi_base_dir(args)
-    cdi_txt_flav_txt = cdi_txt_filename(args, base_dir, flav, WP)
-
-    info(f"Reading CDI txt for {flav} WP{WP}: {cdi_txt_flav_txt}")
-
-    if not os.path.exists(cdi_txt_flav_txt):
-        fail(f"CDI file not found: {cdi_txt_flav_txt}")
-        return [], [], []
-
-    with open(cdi_txt_flav_txt, "r") as file:
-        content = file.read()
-
-    return _extract_cdi_points(
+    cdi_path = _resolve_cdi_file_path(args, flav, WP)
+    info(f"Reading CDI txt for {flav} WP{WP}: {cdi_path}")
+    if not os.path.isfile(cdi_path):
+        raise FileNotFoundError(f"CDI file not found: {cdi_path}")
+    with open(cdi_path) as handle:
+        content = handle.read()
+    records = _extract_cdi_records(
         content,
         WP,
         getattr(args, "show_cdi_uncertainty", True),
+    )
+    if not records:
+        raise RuntimeError(f"No CDI records found for flavour={flav}, WP={WP} in {cdi_path}")
+    for previous, current in zip(records[:-1], records[1:]):
+        if float(previous["pt_hi"]) != float(current["pt_lo"]):
+            raise RuntimeError(
+                f"Non-contiguous CDI bins for flavour={flav}, WP={WP} in {cdi_path}: "
+                f"{previous['pt_lo']}-{previous['pt_hi']} followed by "
+                f"{current['pt_lo']}-{current['pt_hi']}"
+            )
+
+    edges = [records[0]["pt_lo"], *[record["pt_hi"] for record in records]]
+    return (
+        edges,
+        [record["sf"] for record in records],
+        [record["err"] for record in records],
     )
 
 
@@ -432,6 +369,7 @@ def _select_mc_weighted_overlap(records, args, flavour, wp, bin_lo, bin_hi):
     """Return an MC-pass-yield-weighted CDI SF over overlapping CDI pT bins."""
 
     weighted_sum = 0.0
+    weighted_error_squared = 0.0
     total_weight = 0.0
 
     for record in records:
@@ -444,28 +382,38 @@ def _select_mc_weighted_overlap(records, args, flavour, wp, bin_lo, bin_hi):
         if overlap_hi <= overlap_lo:
             continue
 
-        weight = None
+        try:
+            pass_yield, _fail_yield = effmc_utils.get_mc_pass_fail_yields_pt_sim_allmc(
+                flavour,
+                args,
+                wp,
+                overlap_lo,
+                overlap_hi,
+            )
+            weight = float(pass_yield)
+        except Exception as exc:
+            raise RuntimeError(
+                "Could not obtain the MC pass yield required for CDI weighting: "
+                f"flavour={flavour}, WP={wp}, pT=[{overlap_lo},{overlap_hi}]"
+            ) from exc
 
-        if hasattr(effmc_utils, "get_mc_pass_fail_yields_pt_sim_allmc"):
-            try:
-                pass_yield, _fail_yield = effmc_utils.get_mc_pass_fail_yields_pt_sim_allmc(
-                    flavour,
-                    args,
-                    wp,
-                    overlap_lo,
-                    overlap_hi,
-                )
-                weight = float(pass_yield)
-            except Exception as exc:
-                warn(
-                    "MC-weighted CDI lookup failed to get pass yield for "
-                    f"flavour={flavour}, WP={wp}, pT={overlap_lo}-{overlap_hi}: {exc}"
-                )
+        sf = float(record["sf"])
+        error = float(record["err"])
+        if not all(math.isfinite(value) for value in (weight, sf, error)):
+            raise RuntimeError(
+                "Non-finite MC-weighted CDI input: "
+                f"flavour={flavour}, WP={wp}, pT=[{overlap_lo},{overlap_hi}], "
+                f"weight={weight}, sf={sf}, error={error}"
+            )
+        if weight <= 0.0:
+            raise RuntimeError(
+                "Non-positive MC pass yield required for CDI weighting: "
+                f"flavour={flavour}, WP={wp}, pT=[{overlap_lo},{overlap_hi}], "
+                f"yield={weight}"
+            )
 
-        if weight is None or weight <= 0:
-            weight = overlap_hi - overlap_lo
-
-        weighted_sum += weight * float(record["sf"])
+        weighted_sum += weight * sf
+        weighted_error_squared += (weight * error) ** 2
         total_weight += weight
 
     if total_weight <= 0:
@@ -476,13 +424,13 @@ def _select_mc_weighted_overlap(records, args, flavour, wp, bin_lo, bin_hi):
         "pt_lo": float(bin_lo),
         "pt_hi": float(bin_hi),
         "sf": weighted_sum / total_weight,
-        "err": 0.0,
+        "err": math.sqrt(weighted_error_squared) / total_weight,
         "order": -1,
         "descriptor": "mc_weighted_overlap",
     }
 
 
-def _ordered_or_fallback(records, analysis_bin_index):
+def _record_by_index(records, analysis_bin_index):
     if analysis_bin_index is None:
         return None
 
@@ -493,24 +441,13 @@ def _ordered_or_fallback(records, analysis_bin_index):
 
 
 def _strategy_ordered(records, flavour, wp, bin_lo, bin_hi, analysis_bin_index):
-    selected = _ordered_or_fallback(records, analysis_bin_index)
+    """Select the explicitly requested ordered CDI record without fallback."""
 
-    if selected is not None:
-        return selected, analysis_bin_index, "ordered"
-
-    inferred = _infer_analysis_bin_index(bin_lo, bin_hi)
-    if inferred is not None:
-        selected = _ordered_or_fallback(records, inferred)
-        if selected is not None:
-            return selected, inferred, "ordered"
-
-    warn(
-        "Could not infer ordered CDI mapping index for "
-        f"flavour={flavour}, WP={wp}, analysis_bin={bin_lo}-{bin_hi}; "
-        "falling back to explicit_range."
-    )
-
-    return None, inferred, "explicit_range"
+    resolved_index = analysis_bin_index
+    if resolved_index is None:
+        resolved_index = _infer_analysis_bin_index(bin_lo, bin_hi)
+    selected = _record_by_index(records, resolved_index)
+    return selected, resolved_index
 
 
 def _select_record_for_strategy(
@@ -523,6 +460,8 @@ def _select_record_for_strategy(
     analysis_bin_index,
     args=None,
 ):
+    """Apply exactly the configured CDI mapping strategy."""
+
     if strategy not in CDI_FIXING_STRATEGIES:
         raise ValueError(
             f"Unsupported CDI fixing strategy {strategy!r}; "
@@ -530,12 +469,10 @@ def _select_record_for_strategy(
         )
 
     target_lo, target_hi = map_light_pt_to_cdi_range(bin_lo, bin_hi, flavour)
-    chosen_strategy = strategy
-    selected = None
-    resolved_analysis_bin_index = analysis_bin_index
+    resolved_index = analysis_bin_index
 
-    if chosen_strategy == "ordered":
-        selected, resolved_analysis_bin_index, chosen_strategy = _strategy_ordered(
+    if strategy == "ordered":
+        selected, resolved_index = _strategy_ordered(
             records,
             flavour,
             wp,
@@ -543,54 +480,25 @@ def _select_record_for_strategy(
             bin_hi,
             analysis_bin_index,
         )
-
-    if selected is None and chosen_strategy == "explicit_range":
+    elif strategy == "explicit_range":
         selected = _select_exact_range(records, target_lo, target_hi)
-
-    if selected is None and chosen_strategy == "max_overlap":
+    elif strategy == "max_overlap":
         selected = _select_max_overlap(records, target_lo, target_hi)
-
-    if selected is None and chosen_strategy == "first_overlap":
+    elif strategy == "first_overlap":
         selected = _select_first_overlap(records, target_lo, target_hi)
-
-    if selected is None and chosen_strategy == "mc_weighted_overlap":
+    else:
         if args is None:
-            warn(
-                "CDI strategy mc_weighted_overlap requested without args; "
-                "falling back to max_overlap."
-            )
-            selected = _select_max_overlap(records, target_lo, target_hi)
-        else:
-            selected = _select_mc_weighted_overlap(
-                records,
-                args,
-                flavour,
-                wp,
-                bin_lo,
-                bin_hi,
-            )
-
-    if selected is None and chosen_strategy == "explicit_range":
-        selected = _select_first_overlap(records, target_lo, target_hi)
-
-    if selected is None:
-        selected = _select_exact_range(records, target_lo, target_hi)
-
-    if selected is None:
-        selected = _select_first_overlap(records, target_lo, target_hi)
-
-    if selected is None:
-        selected = _select_max_overlap(records, target_lo, target_hi)
-
-    used_fallback = selected is not None and chosen_strategy != strategy
-
-    if selected is not None and not used_fallback and strategy == "explicit_range":
-        used_fallback = (
-            selected["pt_lo"] != target_lo
-            or selected["pt_hi"] != target_hi
+            raise ValueError("CDI strategy mc_weighted_overlap requires parsed fit settings")
+        selected = _select_mc_weighted_overlap(
+            records,
+            args,
+            flavour,
+            wp,
+            bin_lo,
+            bin_hi,
         )
 
-    return selected, resolved_analysis_bin_index, used_fallback
+    return selected, resolved_index
 
 
 def get_cdi_sf_for_light_bin_from_path(
@@ -623,7 +531,7 @@ def get_cdi_sf_for_light_bin_from_path(
     if not records:
         return None
 
-    selected, resolved_analysis_bin_index, used_fallback = _select_record_for_strategy(
+    selected, resolved_analysis_bin_index = _select_record_for_strategy(
         records,
         strategy,
         flavour,
@@ -637,8 +545,6 @@ def get_cdi_sf_for_light_bin_from_path(
     if selected is None:
         return None
 
-    if used_fallback:
-        _warn_cdi_fallback(flavour, wp, bin_lo, bin_hi, strategy, selected)
 
     _debug_cdi_choice(
         flavour,
@@ -709,7 +615,7 @@ def get_cdi_sf_err_for_light_bin_from_path(
     if not records:
         return None
 
-    selected, resolved_analysis_bin_index, used_fallback = _select_record_for_strategy(
+    selected, resolved_analysis_bin_index = _select_record_for_strategy(
         records,
         strategy,
         flavour,
@@ -723,8 +629,6 @@ def get_cdi_sf_err_for_light_bin_from_path(
     if selected is None:
         return None
 
-    if used_fallback:
-        _warn_cdi_fallback(flavour, wp, bin_lo, bin_hi, strategy, selected)
 
     _debug_cdi_choice(
         flavour,
@@ -736,7 +640,7 @@ def get_cdi_sf_err_for_light_bin_from_path(
         resolved_analysis_bin_index,
     )
 
-    return float(selected["sf"]), float(selected.get("err", 0.0))
+    return float(selected["sf"]), float(selected["err"])
 
 
 def get_cdi_sf_err_for_light_bin(
@@ -763,7 +667,3 @@ def get_cdi_sf_err_for_light_bin(
         analysis_bin_index=analysis_bin_index,
         args=args,
     )
-
-
-def get_cdi_sf_for_bin(args, flavour, wp, bin_lo, bin_hi):
-    return get_cdi_sf_for_light_bin(args, flavour, wp, bin_lo, bin_hi)

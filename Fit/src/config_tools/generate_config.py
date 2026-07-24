@@ -2,7 +2,9 @@ from messages import fail, info
 import config_tools.line_filler as line_filler
 import config_tools.samples_utils as samples_utils
 import config_tools.arguments_utils as arguments_utils
-from config_tools.fit_model import config_output_dir, config_path, write_fit_manifest
+from config_tools import config_audit
+from config_tools import fit_paths
+from config_tools.fit_model import config_output_dir, config_path
 import os
 import yaml
 
@@ -26,6 +28,46 @@ def main():
 
     # Make some sanity checks about the samples passed
     samples_utils.check_samples(args.samples)
+
+    tag = fit_paths.fit_tag(args)
+    info(
+        f"Fit name: {tag}\n"
+        f"  profile={args.fit_model.calibration_profile} "
+        f"target={args.fit_model.fit_target}"
+    )
+    if getattr(args, "dry_run", False):
+        info(f"Generated config: {fit_paths.resolve_generated_config(args)}")
+        info(f"TREx output: {fit_paths.resolve_trex_output_dir(args)}")
+        info(f"Histogram input: {args.input_dir}")
+        info(f"Split histogram input: {args.split_dir}")
+        info(
+            "pT intervals: "
+            + ", ".join(
+                f"[{values[0]},{values[1]})"
+                for values in args.jet_pt.values()
+            )
+            + " (underflow/overflow excluded)"
+        )
+        info(f"Working points: {','.join(map(str, args.working_points['wp']))}")
+        info(
+            "Observed samples: ttbar="
+            f"{list(args.fit_model.ttbar_sl.observed_samples)} "
+            f"zll={list(args.fit_model.zll.observed_samples)}"
+        )
+        info(
+            "Nominal samples: ttbar="
+            f"{list(args.fit_model.ttbar_sl.nominal_samples)} "
+            f"zll={list(args.fit_model.zll.nominal_samples)}"
+        )
+        info(
+            "Parameter policy: "
+            + ", ".join(
+                f"{name}={policy}"
+                for name, policy in sorted(args.parameter_policies.items())
+            )
+        )
+        info(f"Region splits: {args.region_splits}")
+        return
 
     # Read config file template
     dict_template = load_template(args.config_file, args)
@@ -70,7 +112,8 @@ def build_config(dict_template, args):
         sample_block_list,
         normfa_block_list,
     )
-    write_fit_manifest(args, out_file_name)
+    config_audit.audit_config_file(out_file_name)
+    write_zll_flavfrac_summary(args)
 
 def write_out_config(
     out_file_name,
@@ -121,6 +164,19 @@ def output_config(args, wp):
     if not os.path.exists(out_dir):
         os.makedirs(out_dir)
     return config_path(args, wp)
+
+
+def write_zll_flavfrac_summary(args):
+    summary = getattr(args, "_zll_flavfrac_summary", None)
+    if not summary:
+        return
+    out_dir = config_output_dir(args)
+    if not os.path.exists(out_dir):
+        os.makedirs(out_dir)
+    out_path = os.path.join(out_dir, "zll_flavour_fraction_parameterisation_summary.yaml")
+    with open(out_path, "w") as out_file:
+        yaml.safe_dump(summary, out_file, sort_keys=False)
+    info(f"Wrote zll_flav_frac summary: {out_path}")
 
 
 if __name__ == "__main__":

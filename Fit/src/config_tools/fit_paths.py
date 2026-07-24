@@ -1,0 +1,116 @@
+"""Central path resolution for Fit config generation."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class FitPaths:
+    input_dir: Path
+    split_dir: Path
+    config_dir: Path
+    fit_dir: Path
+
+
+def fit_tag(settings_or_args) -> str:
+    """Return the one explicit human-readable TREx name for these settings."""
+    args = _args_from_settings(settings_or_args)
+    fit_name = str(getattr(args, "fit_name", "")).strip()
+    tagger = str(getattr(args, "zll_tagger", "GN2v01")).strip()
+    reco_alg = str(getattr(args, "reco_alg", "")).strip()
+    if not fit_name or not tagger or not reco_alg:
+        raise ValueError(
+            "fit_name, zll_tagger and reco_alg are required to construct the fit path"
+        )
+    return f"SIM_CAL_{tagger}_PCBT_{reco_alg}_{fit_name}"
+
+
+def infer_split_dir(input_dir: Path) -> Path:
+    if input_dir.name != "all":
+        raise ValueError(
+            f"Cannot infer split_dir from input_dir={input_dir}. "
+            "Expected input_dir to end with '/all'. "
+            "Set [paths] split_dir explicitly if using a non-standard layout."
+        )
+    return input_dir.parent / "splitByPt"
+
+
+def resolve_fit_paths(args) -> FitPaths:
+    input_dir = Path(getattr(args, "input_dir", ""))
+    split_dir_value = getattr(args, "split_dir", "")
+    split_dir = Path(split_dir_value) if split_dir_value else infer_split_dir(input_dir)
+    config_dir = Path(getattr(args, "config_dir", ""))
+    fit_dir = Path(getattr(args, "fit_dir", ""))
+    return FitPaths(
+        input_dir=input_dir,
+        split_dir=split_dir,
+        config_dir=config_dir,
+        fit_dir=fit_dir,
+    )
+
+
+def fit_paths_for_args(args) -> FitPaths:
+    paths = getattr(args, "fit_paths", None)
+    if paths is None:
+        paths = resolve_fit_paths(args)
+        setattr(args, "fit_paths", paths)
+    return paths
+
+
+def input_dir_for_args(args) -> str:
+    return str(fit_paths_for_args(args).input_dir)
+
+
+def split_dir_for_args(args) -> str:
+    return str(fit_paths_for_args(args).split_dir)
+
+
+def _args_from_settings(settings):
+    if not isinstance(settings, (str, Path)):
+        return settings
+
+    from config_tools import arguments_utils
+
+    parser = arguments_utils.parser_arguments()
+    args = parser.parse_args(["--settings", str(settings)])
+    return arguments_utils.args_from_config(args, parser)
+
+
+def resolve_generated_config(settings_or_args) -> Path:
+    """Return the generated TRExFitter config path for settings/args."""
+    args = _args_from_settings(settings_or_args)
+    from config_tools.fit_model import config_path
+
+    return Path(config_path(args, ""))
+
+
+def resolve_trex_output_dir(settings_or_args, *, must_exist: bool = False) -> Path:
+    """Return the one settings-derived TREx output directory."""
+    args = _args_from_settings(settings_or_args)
+    result = Path(getattr(args, "fit_dir", "")) / fit_tag(args)
+    if must_exist and not result.is_dir():
+        raise FileNotFoundError(f"TREx output directory not found for settings identity: {result}")
+    return result
+
+
+def resolve_histograms_dir(settings_or_args, *, must_exist: bool = False) -> Path:
+    output_dir = resolve_trex_output_dir(settings_or_args, must_exist=must_exist)
+    histograms_dir = output_dir / "Histograms"
+    if must_exist and not histograms_dir.exists():
+        print(f"ERROR: Histograms directory does not exist: {histograms_dir}")
+        raise FileNotFoundError(f"Histograms directory not found: {histograms_dir}")
+    return histograms_dir
+
+
+def resolve_fit_result_file(settings_or_args, *, must_exist: bool = False) -> Path:
+    args = _args_from_settings(settings_or_args)
+    output_dir = resolve_trex_output_dir(args, must_exist=must_exist)
+    tag = output_dir.name
+    result = output_dir / "Fits" / f"{tag}.txt"
+    if result.exists() or not must_exist:
+        return result
+
+    raise FileNotFoundError(f"Fit result file not found for settings identity: {result}")
+

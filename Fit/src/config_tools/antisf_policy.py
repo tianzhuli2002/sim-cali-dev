@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 import re
 
 import config_tools.effmc_utils as effmc_utils
@@ -49,24 +50,31 @@ def antisf_coefficients(
 
     n_fail, _ = yield_reader(jet_flavour, args, fail_wp, bin_lo, bin_hi)
     n_fail = float(n_fail)
-    denominator = sum(float(v) for v in pass_yields.values()) + n_fail
-    if denominator > 0.0:
-        fail_eff = n_fail / denominator
-        pass_coeffs = {wp: float(value) / denominator for wp, value in pass_yields.items()}
-    else:
-        print(
-            f"WARNING: zero denominator while building AntiSF coeffs for "
-            f"flav={jet_flavour} pT=[{bin_lo},{bin_hi}]; using tiny fail fraction"
+    all_yields = [*pass_yields.values(), n_fail]
+    if not all(math.isfinite(float(value)) for value in all_yields):
+        raise RuntimeError(
+            f"Non-finite AntiSF yields for flavour={jet_flavour}, "
+            f"pT=[{bin_lo},{bin_hi}]: pass={pass_yields}, fail={n_fail}"
         )
-        fail_eff = 1e-6
-        pass_coeffs = {str(wp): 0.0 for wp in wps}
 
-    if fail_eff <= 0:
-        print(
-            f"WARNING: anti_eff <= 0 for flav={jet_flavour} pT=[{bin_lo},{bin_hi}] "
-            f"(anti_eff={fail_eff}); using 1e-6"
+    denominator = sum(float(value) for value in pass_yields.values()) + n_fail
+    if denominator <= 0.0:
+        raise RuntimeError(
+            f"Non-positive AntiSF denominator for flavour={jet_flavour}, "
+            f"pT=[{bin_lo},{bin_hi}]: pass={pass_yields}, fail={n_fail}"
         )
-        fail_eff = 1e-6
+
+    fail_eff = n_fail / denominator
+    if fail_eff <= 0.0:
+        raise RuntimeError(
+            f"Non-positive 100-90 fail efficiency for flavour={jet_flavour}, "
+            f"pT=[{bin_lo},{bin_hi}]: fail={n_fail}, denominator={denominator}"
+        )
+
+    pass_coeffs = {
+        wp: float(value) / denominator
+        for wp, value in pass_yields.items()
+    }
 
     coefficients = AntiSFCoefficients(
         pass_coeffs,
@@ -76,6 +84,11 @@ def antisf_coefficients(
         fail_yield=n_fail,
         fail_source_wp=fail_wp,
     )
+    if not validate_antisf_closure(coefficients):
+        raise RuntimeError(
+            f"AntiSF efficiencies do not close for flavour={jet_flavour}, "
+            f"pT=[{bin_lo},{bin_hi}): pass={pass_coeffs}, fail={fail_eff}"
+        )
     if getattr(args, "debug_antisf", False):
         closure = sum(coefficients.pass_coefficients.values()) + coefficients.fail_efficiency
         print(
@@ -91,6 +104,42 @@ def antisf_coefficients(
         )
     return coefficients
 
+
+
+def evaluate_antisf(
+    coefficients: AntiSFCoefficients,
+    sf_values: dict[str, float],
+    sf_errors: dict[str, float],
+) -> tuple[float, float]:
+    """Evaluate the configured anti-SF expression and its fit-only uncertainty."""
+
+    required = set(coefficients.pass_coefficients)
+    missing_values = sorted(required - set(sf_values))
+    missing_errors = sorted(required - set(sf_errors))
+    if missing_values or missing_errors:
+        raise RuntimeError(
+            f"Missing AntiSF inputs: values={missing_values}, errors={missing_errors}"
+        )
+
+    numerator = 1.0
+    variance = 0.0
+    for wp, coefficient in coefficients.pass_coefficients.items():
+        sf = float(sf_values[wp])
+        error = abs(float(sf_errors[wp]))
+        if not math.isfinite(sf) or not math.isfinite(error):
+            raise RuntimeError(
+                f"Non-finite AntiSF input for WP={wp}: sf={sf}, error={error}"
+            )
+        numerator -= coefficient * sf
+        variance += (coefficient / coefficients.fail_efficiency * error) ** 2
+
+    value = numerator / coefficients.fail_efficiency
+    uncertainty = math.sqrt(variance)
+    if not math.isfinite(value) or not math.isfinite(uncertainty):
+        raise RuntimeError(
+            f"Non-finite AntiSF result: value={value}, uncertainty={uncertainty}"
+        )
+    return value, uncertainty
 
 def validate_antisf_closure(coefficients: AntiSFCoefficients, tolerance=1e-9) -> bool:
     total = sum(coefficients.pass_coefficients.values()) + coefficients.fail_efficiency
@@ -121,10 +170,15 @@ def build_antisf_expression(
     for wp in wps:
         wp_str = str(wp)
         wp_param = pcbt_wp_for_sf_param(args, jet_flavour, wp_str)
-        coeff = float(coefficients.pass_coefficients.get(wp_str, 0.0))
-        expression += f"-(SF{jet_flavour}_pcbt{wp_param}_{bin_lo}_{bin_hi}*{coeff:.6f})"
+        if wp_str not in coefficients.pass_coefficients:
+            raise RuntimeError(
+                f"Missing anti-SF coefficient for flavour={jet_flavour}, WP={wp_str}, "
+                f"pT=[{bin_lo},{bin_hi})"
+            )
+        coeff = float(coefficients.pass_coefficients[wp_str])
+        expression += f"-(SF{jet_flavour}_pcbt{wp_param}_{bin_lo}_{bin_hi}*{coeff:.12g})"
 
-    expression += f")/({coefficients.fail_efficiency:.6f})"
+    expression += f")/({coefficients.fail_efficiency:.12g})"
     if option == 2:
         expression = f"({expression})*({expression})"
 

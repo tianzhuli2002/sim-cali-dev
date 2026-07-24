@@ -87,7 +87,7 @@ def b_enhanced_sample_filler(args, pTbin, samp_dic, helpers: SampleRenderHelpers
     filled_samp["HistoNames"] = helpers.fill_pt_range(samp_dic["HistoNames"], bin_lo, bin_hi)
 
     if "fail" in filled_samp["Sample"]:
-        if _replace_electron_fail_with_mlb_templates(args, filled_samp["Sample"]):
+        if _replace_electron_fail_with_split_templates(args, filled_samp["Sample"]):
             return []
         fail_wp = helpers.fail_region_wp()
         filled_samp["Regions"] = helpers.fill_line_pcbt(filled_samp["Regions"], args)
@@ -197,32 +197,13 @@ def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, helpers: SampleRen
 
 def electron_split_suffixes(args):
     """Return enabled electron passPCBTWP100 split suffixes."""
-    suffixes = []
-    if getattr(args, "enable_electron_mlb_splits", False):
-        mode = getattr(args, "electron_mlb_split_mode", "none")
-        if mode == "two_bin":
-            suffixes.extend(["mLB_low", "mLB_high"])
-        elif mode == "four_bin":
-            suffixes.extend(region_splits.ELECTRON_MLB_STATES)
-    suffixes.extend(
-        region_splits.electron_100_gn2_specs(
-            getattr(args, "electron_100_gn2_split_mode", "none")
-        )
-    )
-    if getattr(args, "enable_electron_mult3_splits", False):
-        mode = getattr(args, "electron_mult3_split_mode", "none")
-        if mode == "two_bin":
-            suffixes.extend(["HyPERScore_low", "HyPERScore_high"])
-        elif mode == "four_bin":
-            suffixes.extend(
-                [
-                    "mult3Score_0_025",
-                    "mult3Score_025_05",
-                    "mult3Score_05_075",
-                    "mult3Score_075_1",
-                ]
-            )
-    return suffixes
+    scheme = region_splits.active_electron_fail_split(args)
+    if not scheme:
+        return []
+    return [
+        region_splits.electron_fail_split_sample_suffix(split_bin)
+        for split_bin in scheme.bins
+    ]
 
 
 def split_sample_blocks(args, helpers: SampleRenderHelpers):
@@ -240,7 +221,10 @@ def split_sample_blocks(args, helpers: SampleRenderHelpers):
         "l": ("light", "light-jets", 50),
     }
     for bin_lo, bin_hi in (tuple(v) for v in args.jet_pt.values()):
-        for suffix in electron_split_suffixes(args):
+        scheme = region_splits.active_electron_fail_split(args)
+        split_bins = scheme.bins if scheme else ()
+        for split_bin in split_bins:
+            suffix = region_splits.electron_fail_split_sample_suffix(split_bin)
             region_name = f"B_ENHANCED_SPLIT_PCBT100_{suffix}_{bin_lo}_{bin_hi}"
             for flavour, (sample_flavour, title, color) in flavour_meta.items():
                 samples.append(
@@ -359,9 +343,9 @@ def zll_split_sample_blocks(args, helpers: SampleRenderHelpers):
     return samples
 
 
-def _replace_electron_fail_with_mlb_templates(args, sample_name: str) -> bool:
-    """Return True when an unsplit b-enhanced fail sample is decomposed by mLB templates."""
-    if not getattr(args, "enable_electron_mlb_splits", False):
+def _replace_electron_fail_with_split_templates(args, sample_name: str) -> bool:
+    """Return True when an unsplit b-enhanced fail sample is decomposed by split templates."""
+    if not region_splits.electron_fail_parent_replaced(args):
         return False
     return bool(re.match(r"^(b|c|light|data)_jets_fail_\d+_\d+$", sample_name))
 
@@ -377,8 +361,6 @@ def _is_zll_sample_template(sample_name: str) -> bool:
 
 def _replace_muon_parent_with_gn2_templates(args, sample_name: str) -> bool:
     """Return True when an unsplit 65WP-side W-probe sample is decomposed by GN2 templates."""
-    if not getattr(args, "enable_muon_65wp_gn2_splits", False):
-        return False
     match = re.match(
         r"^clenh_PCBT(?P<w1>\d+)_PCBT(?P<w2>\d+)_(?P<kind>[bcl]{2}|data)_\d+_\d+$",
         sample_name,
@@ -387,11 +369,7 @@ def _replace_muon_parent_with_gn2_templates(args, sample_name: str) -> bool:
         return False
     w1_wp = match.group("w1")
     w2_wp = match.group("w2")
-    return region_splits.is_active_muon_65wp_split_pair(
-        w1_wp,
-        w2_wp,
-        getattr(args, "muon_65wp_split_wps", []) or [],
-    )
+    return region_splits.muon_parent_replaced(args, w1_wp, w2_wp)
 
 
 def _electron_split_histoname(args, suffix, flavour, bin_lo, bin_hi):

@@ -2,6 +2,7 @@ import config_tools.samples_utils as samples_utils
 import config_tools.effmc_utils as effmc_utils
 import config_tools.yield_io as yield_io
 from config_tools import region_splits
+from config_tools import fit_paths
 from config_tools import truth_reference
 from config_tools import normfactor_policy
 from config_tools import antisf_policy
@@ -19,7 +20,7 @@ from config_tools.parameter_policy import (
     sf_parameter_update as _sf_parameter_update,
     sf_reference_source as _sf_reference_source,
 )
-import re
+from pathlib import Path
 
 # CDI value cache to avoid repeated file reads
 _CDI_SF_CACHE = {}
@@ -50,11 +51,7 @@ def _fail_histoname_to_untagged_pass(histo_name: str) -> str:
 
 
 def _get_cdi_sf_value(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> float:
-    """Get CDI SF value for a specific flavor, WP, and pT bin.
-    
-    Handles binning mismatch by finding the CDI bin that best overlaps with the requested range.
-    Returns 1.0 if the CDI cannot be read or the bin is not found.
-    """
+    """Get one configured CDI SF; missing mappings are fatal."""
     from plot_tools.readCDI import get_cdi_sf_for_light_bin
 
     cache_key = (flavour, wp, bin_lo, bin_hi)
@@ -64,15 +61,18 @@ def _get_cdi_sf_value(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> 
     try:
         sf = get_cdi_sf_for_light_bin(args, flavour, wp, bin_lo, bin_hi)
         if sf is None:
-            print(f"WARNING: Could not find mapped CDI SF for {flavour}, WP={wp}, pT=[{bin_lo},{bin_hi}]")
-            sf = 1.0
-        else:
-            print(f"INFO: Using mapped CDI SF={sf:.6f} for {flavour}, WP={wp}, pT=[{bin_lo},{bin_hi}]")
+            raise RuntimeError(
+                f"Could not find mapped CDI SF for {flavour}, WP={wp}, "
+                f"pT=[{bin_lo},{bin_hi})"
+            )
+        print(f"INFO: Using mapped CDI SF={sf:.6f} for {flavour}, WP={wp}, pT=[{bin_lo},{bin_hi})")
         _CDI_SF_CACHE[cache_key] = sf
         return sf
-    except Exception as e:
-        print(f"WARNING: Failed to read CDI for {flavour}, WP={wp}: {e}")
-        return 1.0
+    except Exception as exc:
+        raise RuntimeError(
+            f"Failed to resolve CDI SF for {flavour}, WP={wp}, "
+            f"pT=[{bin_lo},{bin_hi}): {exc}"
+        ) from exc
 
 
 def _w_probe_pt_pairs_from_args(args) -> list[tuple[tuple[int, int], tuple[int, int]]]:
@@ -130,10 +130,15 @@ def _merge_samples_value(existing_samples, new_samples):
 def _append_logged_zll_norms(normfa_list, norm_blocks, scope: str):
     for norm_block in norm_blocks:
         normfa_list.append(norm_block)
+        if "Nominal" not in norm_block:
+            raise RuntimeError(
+                f"Generated {scope} NormFactor {norm_block.get('NormFactor', '<unnamed>')} "
+                "has no Nominal value"
+            )
         state = "Constant" if norm_block.get("Constant", False) else "Floating"
         print(
             f"INFO: Applying {scope} norm {norm_block['NormFactor']} = "
-            f"{norm_block.get('Nominal', 1.0):.6f} ({state})"
+            f"{norm_block['Nominal']:.6f} ({state})"
         )
 
 
@@ -174,11 +179,9 @@ def fill_job_block(jobdict, args, wp="90"):
     and write into the final config"""
     job_block = jobdict.copy()
 
-    # PCBT-only workflow: always generate PCBt-style job name and POI list
-    job_block["Job"] = job_block["Job"] + "_PCBT" + f"_{args.reco_alg}_{args.fit_name}"
-    job_block["Job"] = job_block["Job"].replace("{WP}", "")
-    if _is_asimov(args):
-        job_block["Job"] = job_block["Job"] + "_Asimov"
+    # TREx uses this name as its output-directory key. It must be identical to
+    # the identity used by genconfig and every maintained plotting command.
+    job_block["Job"] = fit_paths.fit_tag(args)
 
     poi_string = ",".join(_build_poi_items(args))
     job_block["POI"] = poi_string
@@ -419,10 +422,12 @@ def fill_pt_range(line, bin_lo, bin_hi):
 
 
 def split_template_dir(input_dir: str, split_subdir: str = "splitByPt") -> str:
-    path = input_dir.rstrip("/")
-    if path.endswith("/all"):
-        return path.rsplit("/", 1)[0] + f"/{split_subdir}"
-    return f"{path}/{split_subdir}"
+    if split_subdir != "splitByPt":
+        base = Path(input_dir)
+        if base.name == "all":
+            return str(base.parent / split_subdir)
+        return str(base / split_subdir)
+    return str(fit_paths.infer_split_dir(Path(input_dir)))
 
 
 def fill_line(line, args, wp=90, bin_lo=-99, bin_hi=-99):
@@ -432,7 +437,7 @@ def fill_line(line, args, wp=90, bin_lo=-99, bin_hi=-99):
     if "{WP}" in line:
         line = line.replace("{WP}", wp)
     if "{input_dir}" in line:
-        line = line.replace("{input_dir}", split_template_dir(args.input_dir))
+        line = line.replace("{input_dir}", fit_paths.split_dir_for_args(args))
     if "{fit_dir}" in line:
         line = line.replace("{fit_dir}", args.fit_dir)
     if "{EFFMCB}" in line:

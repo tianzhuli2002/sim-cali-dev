@@ -50,10 +50,14 @@ def pt_binned_samples_list(
         else:
             if "pass" in samp:
                 samp = samp.replace("pass", f"pass_pcbt{wp}")
-            if which_sf == "AntiSF" and _uses_electron_mlb_split_for_antisf(args, samp, helpers):
-                entry = f"{samp}_split_mLB_*_{bin_lo}_{bin_hi}"
-                filled_sample_list = f"{filled_sample_list},{entry}" if filled_sample_list else entry
-                continue
+            if which_sf == "AntiSF":
+                split_samples = _electron_split_antisf_samples(args, samp, bin_lo, bin_hi)
+                if split_samples:
+                    filled_sample_list = helpers.merge_samples_value(
+                        filled_sample_list,
+                        ", ".join(split_samples),
+                    )
+                    continue
             entry = f"{samp}_{bin_lo}_{bin_hi}"
             filled_sample_list = f"{filled_sample_list},{entry}" if filled_sample_list else entry
 
@@ -72,13 +76,24 @@ def pt_binned_samples_list(
     return filled_sample_list
 
 
+def _electron_split_antisf_samples(args, sample_name: str, bin_lo, bin_hi) -> list[str]:
+    """Return explicit AntiSF fail samples for the active electron fail split."""
+    if sample_name.startswith("Zll_") or not sample_name.endswith("_jets_fail"):
+        return []
+    if sample_name not in {"b_jets_fail", "c_jets_fail", "light_jets_fail"}:
+        return []
+    scheme = region_splits.active_electron_fail_split(args)
+    if not scheme:
+        return []
+    return [
+        f"{sample_name}_split_{region_splits.electron_fail_split_sample_suffix(split_bin)}_{bin_lo}_{bin_hi}"
+        for split_bin in scheme.bins
+    ]
+
+
 def _uses_electron_mlb_split_for_antisf(args, sample_name: str, helpers: SFSampleHelpers) -> bool:
-    """Return whether an AntiSF fail template is emitted through electron mLB split samples."""
-    return (
-        sample_name.endswith("_jets_fail")
-        and not sample_name.startswith("Zll_")
-        and bool(helpers.electron_split_suffixes(args))
-    )
+    """Compatibility wrapper for older callers; new code uses explicit split samples."""
+    return bool(_electron_split_antisf_samples(args, sample_name, 0, 0))
 
 
 def _drop_embedded_gn2_parent_tokens(args, samples_value: str, helpers: SFSampleHelpers) -> str:

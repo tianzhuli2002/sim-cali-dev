@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import os
-
 import config_tools.samples_utils as samples_utils
 from config_tools import region_splits
+from config_tools import fit_paths
+from config_tools.pt_intervals import select_root_axis_interval
 
 
 _TOTAL_YIELD_RATIO_CACHE = {}
@@ -15,33 +15,55 @@ def _is_missing(hist) -> bool:
     return not hist or (hasattr(hist, "IsZombie") and hist.IsZombie())
 
 
-def pt_bin_indices_half_open(hist, bin_lo: int, bin_hi: int):
-    """Return ROOT bin indices implementing [bin_lo, bin_hi) on a pT axis."""
-    nbins = int(hist.GetNbinsX())
-    lo_idx = int(hist.FindBin(bin_lo))
-    hi_idx = int(hist.FindBin(bin_hi)) - 1
-    lo_idx = max(1, min(lo_idx, nbins))
-    hi_idx = max(0, min(hi_idx, nbins))
-    return lo_idx, hi_idx
+def pt_bin_indices_half_open(
+    hist,
+    bin_lo: int,
+    bin_hi: int,
+    *,
+    include_overflow: bool = False,
+):
+    """Return strict ``[bin_lo, bin_hi)`` ROOT bins for a pT histogram."""
+    selected = select_root_axis_interval(
+        hist.GetXaxis(),
+        bin_lo,
+        bin_hi,
+        include_overflow=include_overflow,
+    )
+    return selected.first_bin, selected.last_bin
 
 
-def integral_half_open(hist, bin_lo: int, bin_hi: int) -> float:
+def integral_half_open(
+    hist,
+    bin_lo: int,
+    bin_hi: int,
+    *,
+    include_overflow: bool = False,
+) -> float:
     """Integrate histogram in [bin_lo, bin_hi), excluding under/overflow bins."""
-    lo_idx, hi_idx = pt_bin_indices_half_open(hist, bin_lo, bin_hi)
+    lo_idx, hi_idx = pt_bin_indices_half_open(
+        hist,
+        bin_lo,
+        bin_hi,
+        include_overflow=include_overflow,
+    )
     if hi_idx < lo_idx:
         return 0.0
     return float(hist.Integral(lo_idx, hi_idx))
+
+
+def integral_observable_yield(hist) -> float:
+    """Integrate observable underflow plus regular bins, excluding overflow.
+
+    The SV-mass underflow is a physical no-reconstructed-SV category. Its
+    overflow is outside the fitted observable range and is excluded.
+    """
+    return float(hist.Integral(0, hist.GetNbinsX()))
 
 
 def _zll_region_base(wp: str, flavour: str, passed: bool, tagger: str | None = "GN2v01") -> str:
     tagger = region_splits.normalize_zll_gn2_tagger(tagger)
     state = "pass" if passed else "fail"
     return f"Zll_basic_final_{tagger}_{state}PCBTWP{wp}_{flavour}"
-
-
-def _legacy_zll_region_base(wp: str, flavour: str, passed: bool) -> str:
-    state = "pass" if passed else "fail"
-    return f"Zll_basic_final_{state}PCBTWP{wp}_{flavour}"
 
 
 def get_zll_ptsplits_pass_fail_histos(
@@ -70,49 +92,6 @@ def get_zll_ptsplits_pass_fail_histos(
 
     pass_hist = in_file.Get(pass_name)
     fail_hist = in_file.Get(fail_name)
-    if _is_missing(pass_hist) or _is_missing(fail_hist):
-        legacy_pass_region = _legacy_zll_region_base(wp, flavour, True)
-        legacy_fail_region = _legacy_zll_region_base(wp, flavour, False)
-        legacy_pass_name = (
-            f"pTSplits/{legacy_pass_region}/jet1_SV_mass_pt{bin_lo}to{bin_hi}_"
-            f"{legacy_pass_region}"
-        )
-        legacy_fail_name = (
-            f"pTSplits/{legacy_fail_region}/jet1_SV_mass_pt{bin_lo}to{bin_hi}_"
-            f"{legacy_fail_region}"
-        )
-        pass_hist = in_file.Get(legacy_pass_name)
-        fail_hist = in_file.Get(legacy_fail_name)
-        if not _is_missing(pass_hist) and not _is_missing(fail_hist):
-            return pass_hist, fail_hist
-
-    if _is_missing(pass_hist):
-        raise RuntimeError(f"Failed to retrieve pass histogram: {pass_name}")
-    if _is_missing(fail_hist):
-        raise RuntimeError(f"Failed to retrieve fail histogram: {fail_name}")
-    return pass_hist, fail_hist
-
-
-def get_zll_legacy_pass_fail_histos(in_file, wp: str, flavour: str, tagger: str | None = "GN2v01"):
-    """Return legacy NOSYS Zll pass/fail pT histograms."""
-    wp = str(wp)
-    flavour = str(flavour)
-    pass_dir = _zll_region_base(wp, flavour, True, tagger)
-    fail_dir = _zll_region_base(wp, flavour, False, tagger)
-    pass_name = f"NOSYS/{pass_dir}/jet1_pt_{pass_dir}"
-    fail_name = f"NOSYS/{fail_dir}/jet1_pt_{fail_dir}"
-    pass_hist = in_file.Get(pass_name)
-    fail_hist = in_file.Get(fail_name)
-    if _is_missing(pass_hist) or _is_missing(fail_hist):
-        legacy_pass_dir = _legacy_zll_region_base(wp, flavour, True)
-        legacy_fail_dir = _legacy_zll_region_base(wp, flavour, False)
-        legacy_pass_name = f"NOSYS/{legacy_pass_dir}/jet1_pt_{legacy_pass_dir}"
-        legacy_fail_name = f"NOSYS/{legacy_fail_dir}/jet1_pt_{legacy_fail_dir}"
-        pass_hist = in_file.Get(legacy_pass_name)
-        fail_hist = in_file.Get(legacy_fail_name)
-        if not _is_missing(pass_hist) and not _is_missing(fail_hist):
-            return pass_hist, fail_hist
-
     if _is_missing(pass_hist):
         raise RuntimeError(f"Failed to retrieve pass histogram: {pass_name}")
     if _is_missing(fail_hist):
@@ -128,21 +107,14 @@ def get_zll_pass_fail_yields_from_file(
     bin_hi: int,
     tagger: str | None = "GN2v01",
 ):
-    """Read Zll pass/fail yields from pTSplits, falling back to legacy pT histograms."""
-    try:
-        pass_hist, fail_hist = get_zll_ptsplits_pass_fail_histos(
-            in_file, wp, flavour, bin_lo, bin_hi, tagger
-        )
-        return (
-            float(pass_hist.Integral(0, pass_hist.GetNbinsX())),
-            float(fail_hist.Integral(0, fail_hist.GetNbinsX())),
-        )
-    except RuntimeError:
-        pass_hist, fail_hist = get_zll_legacy_pass_fail_histos(in_file, wp, flavour, tagger)
-        return (
-            integral_half_open(pass_hist, int(bin_lo), int(bin_hi)),
-            integral_half_open(fail_hist, int(bin_lo), int(bin_hi)),
-        )
+    """Read Zll pass/fail yields from the required production split templates."""
+    pass_hist, fail_hist = get_zll_ptsplits_pass_fail_histos(
+        in_file, wp, flavour, bin_lo, bin_hi, tagger
+    )
+    return (
+        integral_observable_yield(pass_hist),
+        integral_observable_yield(fail_hist),
+    )
 
 
 def get_pass_fail_histos(region_prefix, in_file, args, wp, flavour):
@@ -242,27 +214,65 @@ def truth_tokens_from_histofiles(args, flavour=None, sample_blocks=None):
 
 
 def read_zll_total_yield_sample(args, sample_token, flavour, bin_lo, bin_hi):
-    """Read one Zll total-yield pT integral from nominal or all/ fallback files."""
+    """Read one Zll total-yield pT integral from the configured input directory."""
     import ROOT as root
 
     sample_stem = sample_with_run_tag(sample_token, args)
-    primary = f"{args.input_dir}/{sample_stem}.root"
-    fallback = f"{args.input_dir}/all/{sample_stem}.root"
+    input_dir = fit_paths.input_dir_for_args(args)
+    primary = f"{input_dir}/{sample_stem}.root"
     file_handle = root.TFile.Open(primary, "READ")
-    if (not file_handle or file_handle.IsZombie()) and os.path.isdir(f"{args.input_dir}/all"):
-        file_handle = root.TFile.Open(fallback, "READ")
     if not file_handle or file_handle.IsZombie():
-        return 0.0
+        raise RuntimeError(
+            f"Cannot open Zll yield source for sample '{sample_token}': '{primary}'"
+        )
 
     try:
         basic_dir = f"Zll_basic_final_{flavour}"
         basic_hist = f"jet1_pt_{basic_dir}"
         hist = file_handle.Get(f"NOSYS/{basic_dir}/{basic_hist}")
         if not hist:
-            return 0.0
+            raise RuntimeError(
+                f"Missing Zll yield histogram 'NOSYS/{basic_dir}/{basic_hist}' "
+                f"in '{file_handle.GetName()}'"
+            )
         return integral_half_open(hist, int(bin_lo), int(bin_hi))
     finally:
         file_handle.Close()
+
+
+def zll_nominal_flavour_yields(args, bin_lo, bin_hi, sample_blocks=None):
+    """Return nominal Zll MC yields by truth flavour for one pT bin.
+
+    The source list is taken from active generated Zll MC sample blocks when
+    available, with a fallback to the canonical configured Zll MC sample list.
+    Data is explicitly excluded in both paths.
+    """
+    yields = {}
+    used_tokens = {}
+    for flavour in ("b", "c", "l"):
+        tokens = truth_tokens_from_histofiles(args, flavour, sample_blocks=sample_blocks)
+        tokens = [
+            token
+            for token in tokens
+            if samples_utils.classify_sample(token).role != "zll_data"
+            and samples_utils.classify_sample(token).role.startswith("zll_")
+        ]
+        if not tokens:
+            tokens = samples_utils.resolve_yield_source_samples(
+                args,
+                "zll",
+                source_kind="nominal",
+                zjets_only=False,
+                include_fallback=False,
+                with_run_tag=False,
+            )
+        tokens = list(dict.fromkeys(tokens))
+        used_tokens[flavour] = tokens
+        yields[flavour] = sum(
+            read_zll_total_yield_sample(args, token, flavour, bin_lo, bin_hi)
+            for token in tokens
+        )
+    return yields, used_tokens
 
 
 def total_zll_yield_ratio(args, flavour, bin_lo, bin_hi, zjets_only=True, sample_blocks=None):
@@ -278,57 +288,54 @@ def total_zll_yield_ratio(args, flavour, bin_lo, bin_hi, zjets_only=True, sample
     if cache_key in _TOTAL_YIELD_RATIO_CACHE:
         return _TOTAL_YIELD_RATIO_CACHE[cache_key]
 
-    try:
-        tokens = truth_tokens_from_histofiles(args, flavour, sample_blocks=sample_blocks)
-        nom_tokens = samples_utils.zll_truth_source_samples(
-            args,
-            tokens=tokens,
-            alt=False,
-            zjets_only=zjets_only,
-            with_run_tag=False,
-        )
+    tokens = truth_tokens_from_histofiles(args, flavour, sample_blocks=sample_blocks)
+    nom_tokens = samples_utils.zll_truth_source_samples(
+        args,
+        tokens=tokens,
+        alt=False,
+        zjets_only=zjets_only,
+        with_run_tag=False,
+    )
+    alt_tokens = samples_utils.zll_truth_source_samples(
+        args,
+        tokens=tokens,
+        alt=True,
+        zjets_only=zjets_only,
+        with_run_tag=False,
+    )
+
+    # In LCali templates, MC HistoFiles are often nominal-only by design.
+    # Use the explicitly configured alternative sample list when it is absent.
+    if not alt_tokens:
         alt_tokens = samples_utils.zll_truth_source_samples(
             args,
-            tokens=tokens,
             alt=True,
             zjets_only=zjets_only,
             with_run_tag=False,
         )
 
-        # In LCali templates, MC HistoFiles are often nominal-only by design.
-        # If alt Z+jets is not present in HistoFiles, fall back to configured
-        # sample list so truth-norm ratio still evaluates alt/nominal.
-        if not alt_tokens:
-            alt_tokens = samples_utils.zll_truth_source_samples(
-                args,
-                alt=True,
-                zjets_only=zjets_only,
-                with_run_tag=False,
-            )
-
-        total_nom = sum(
-            read_zll_total_yield_sample(args, token, flavour, bin_lo, bin_hi)
-            for token in nom_tokens
+    if not nom_tokens or not alt_tokens:
+        raise RuntimeError(
+            f"Missing nominal or alternative Zll yield sources for flavour='{flavour}', "
+            f"pT=[{bin_lo},{bin_hi}]: nominal={nom_tokens}, alternative={alt_tokens}"
         )
-        total_alt = sum(
-            read_zll_total_yield_sample(args, token, flavour, bin_lo, bin_hi)
-            for token in alt_tokens
+    total_nom = sum(
+        read_zll_total_yield_sample(args, token, flavour, bin_lo, bin_hi)
+        for token in nom_tokens
+    )
+    total_alt = sum(
+        read_zll_total_yield_sample(args, token, flavour, bin_lo, bin_hi)
+        for token in alt_tokens
+    )
+    if total_nom <= 0:
+        raise ZeroDivisionError(
+            f"Nominal Zll total <= 0 for flavour='{flavour}', pT=[{bin_lo},{bin_hi}]"
         )
-
-        if total_nom <= 0:
-            raise ZeroDivisionError(f"Nominal total events <= 0 for flavor {flavour}")
-
-        ratio = total_alt / total_nom
-        print(
-            f"INFO: Norm factor ratio for {flavour} pT=[{bin_lo},{bin_hi}]: "
-            f"nom={total_nom:.1f}, alt={total_alt:.1f}, ratio={ratio:.6f} "
-        )
-    except Exception as exc:
-        print(
-            f"WARNING: failed to compute total yield ratio for flavour='{flavour}', "
-            f"pT=[{bin_lo},{bin_hi}] ({exc}); falling back to 1.0"
-        )
-        ratio = 1.0
+    ratio = total_alt / total_nom
+    print(
+        f"INFO: Norm factor ratio for {flavour} pT=[{bin_lo},{bin_hi}]: "
+        f"nom={total_nom:.1f}, alt={total_alt:.1f}, ratio={ratio:.6f} "
+    )
 
     _TOTAL_YIELD_RATIO_CACHE[cache_key] = ratio
     return ratio

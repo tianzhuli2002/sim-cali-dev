@@ -10,6 +10,8 @@ from .parameter_policy import (
     parse_parameter_policy,
 )
 from .histonames import CANONICAL_FLAVOURS
+from . import region_splits
+from .fit_paths import resolve_fit_paths
 from .region_splits import normalize_muon_65wp_split_wps
 
 
@@ -25,6 +27,17 @@ CANONICAL_SECTIONS = {
     "jet_pt",
     "plotting",
     "region_splits",
+}
+ALLOWED_KEYS = {
+    "fit": {"fit_name", "target", "profile", "alt_mc_source", "reco_alg", "run_period", "config_file", "do_lhscan", "zll_tagger", "zll_flav_frac", "only_ptbin", "only_wp"},
+    "paths": {"input_dir", "split_dir", "config_dir", "fit_dir"},
+    "samples": {"ttbar_sl", "zll", "zll_pseudodata_file"},
+    "constraints": {"exclude_wprobe_norm_combos", "exclude_wprobe_norm_bins", "merge_sfl_tail_bins", "fix_sfl_65_0_to_one", "merge_wprobe_light_charm_norms"},
+    "norm_factors": {"blep_mlb_flavours"},
+    "cdi": {"base_dir", "b_jets", "c_jets", "l_jets", "cdi_fixing_strategy", "compare_external_sf"},
+    "working_points": {"wp"},
+    "plotting": {"comparison", "output_format", "plot_flavours", "show_cdi_uncertainty"},
+    "region_splits": {"electron_mlb", "electron_mult3", "electron_100wp_gn2", "muon_65wp_gn2", "zll_65wp_gn2", "zll_100_mzj", "zll_100_gn2"},
 }
 
 CANONICAL_ONLY_ERROR = "Only canonical settings are supported."
@@ -88,11 +101,11 @@ def _select_single_pt_bin(jet_pt_dict, selector):
         except Exception:
             pass
 
-    print(
-        "WARNING: special.only_ptbin='{}' did not match any configured jet_pt bin; "
-        "using all bins.".format(raw)
+    raise ValueError(
+        "fit.only_ptbin={!r} did not match configured jet_pt bins: {}".format(
+            raw, list(jet_pt_dict)
+        )
     )
-    return jet_pt_dict
 
 
 def args_from_config(args, parser):
@@ -114,6 +127,16 @@ def _looks_canonical(config):
     if any(section not in CANONICAL_SECTIONS for section in config.sections()):
         return False
     return config.has_section("fit") and config.has_section("paths")
+
+
+def _validate_settings_keys(config):
+    for section in config.sections():
+        if section in {"jet_pt", "parameters"}:
+            continue
+        allowed = ALLOWED_KEYS.get(section, set())
+        for key in config[section]:
+            if key not in allowed:
+                raise ValueError(f"Unknown settings key {section}.{key}")
 
 
 def _require_sections(config, sections):
@@ -291,55 +314,18 @@ def _parse_zll_100_mzj_split(config):
 
 def _normalise_zll_tagger(raw):
     value = str(raw or "GN2v01").strip()
-    aliases = {
-        "gn2": "GN2v01",
-        "gn2v01": "GN2v01",
-        "gn2flip": "GN2Flip",
-    }
-    normalized = aliases.get(value.lower(), value)
-    if normalized not in {"GN2v01", "GN2Flip"}:
+    if value not in {"GN2v01", "GN2Flip"}:
         raise ValueError(
             f"Unsupported fit.zll_tagger: {raw!r}. Use GN2v01 or GN2Flip."
         )
-    return normalized
+    return value
 
 
 def _parse_zll_tagger(config):
-    """Parse the Zll tagger/WP family.
-
-    Preferred canonical setting:
-        [fit]
-        zll_tagger = GN2v01|GN2Flip
-
-    Backward-compatible legacy setting:
-        [region_splits]
-        zll_gn2_tagger = GN2v01|GN2Flip
-
-    The tagger is not conceptually a region-split option because it changes
-    the Zll PCBT working-point parent region family even when no split is used.
-    """
-    raw_fit = _config_get(config, "fit", "zll_tagger", fallback=None)
-    raw_legacy = _config_get(config, "region_splits", "zll_gn2_tagger", fallback=None)
-
-    if raw_fit is not None and raw_legacy is not None:
-        fit_tagger = _normalise_zll_tagger(raw_fit)
-        legacy_tagger = _normalise_zll_tagger(raw_legacy)
-        if fit_tagger != legacy_tagger:
-            raise ValueError(
-                "Conflicting Zll tagger settings: "
-                f"fit.zll_tagger={raw_fit!r} but "
-                f"region_splits.zll_gn2_tagger={raw_legacy!r}. "
-                "Use only fit.zll_tagger."
-            )
-        return fit_tagger
-
-    raw = raw_fit if raw_fit is not None else raw_legacy
-    return _normalise_zll_tagger(raw or "GN2v01")
-
-
-def _parse_zll_gn2_tagger(config):
-    """Deprecated compatibility wrapper. Use _parse_zll_tagger."""
-    return _parse_zll_tagger(config)
+    """Parse the one supported Zll tagger setting."""
+    return _normalise_zll_tagger(
+        _config_get(config, "fit", "zll_tagger", fallback="GN2v01")
+    )
 
 
 def _parse_two_bin_split(config, option):
@@ -641,6 +627,7 @@ def _validate_reference_policy_compatibility(args):
 
 
 def _args_from_canonical_config(args, config, settings_file):
+    _validate_settings_keys(config)
     _require_sections(
         config,
         ["fit", "paths", "samples", "parameters","working_points", "jet_pt"], # "constraints", "cdi", 
@@ -674,8 +661,10 @@ def _args_from_canonical_config(args, config, settings_file):
     args.alt_mc_source = alt_mc_source
 
     args.input_dir = config.get("paths", "input_dir")
+    args.split_dir = config.get("paths", "split_dir", fallback="").strip()
     args.config_dir = config.get("paths", "config_dir")
     args.fit_dir = config.get("paths", "fit_dir")
+    args.fit_paths = resolve_fit_paths(args)
 
     sample_groups = {
         "ttbar_sl": _csv(config.get("samples", "ttbar_sl", fallback="")),
@@ -730,6 +719,7 @@ def _args_from_canonical_config(args, config, settings_file):
             )
     parameter_policies = {name: _policy(config, name) for name in sf_names}
     parameter_policies.update({name: _policy(config, name, fallback="off") for name in family_norm_names})
+    args.zll_flav_frac = _config_getboolean(config, "fit", "zll_flav_frac", fallback=False)
     # PCBT-only option: merge the two loosest PCBT light-jet SF bins
     # (70-65% and 65-0%) onto a single parameter. Default is conservative:
     # emit separate bins unless the setting explicitly opts into the merge.
@@ -793,6 +783,8 @@ def _args_from_canonical_config(args, config, settings_file):
     args.fit_model = resolve_fit_model(args)
     has_ttbar_sl_samples = args.fit_model.ttbar_sl.enabled
     has_zll_samples = args.fit_model.zll.enabled
+    if args.zll_flav_frac and not has_zll_samples:
+        raise ValueError("fit.zll_flav_frac=true requires active Zll samples.")
     args.has_ttbar_sl_samples = has_ttbar_sl_samples
     args.has_zll_samples = has_zll_samples
     args.exclude_w_probe_norms = _parse_excluded_w_probe_norms(config)
@@ -850,7 +842,6 @@ def _args_from_canonical_config(args, config, settings_file):
     
     # 5. inputs for cdi comparison plot
     args.cdi_txt = config["cdi"]["base_dir"]
-    args.local_cdi_txt = False
     args.b_jets_cdi = config["cdi"]["b_jets"]
     args.c_jets_cdi = config["cdi"]["c_jets"]
     args.l_jets_cdi = config["cdi"]["l_jets"]
@@ -873,8 +864,6 @@ def _args_from_canonical_config(args, config, settings_file):
     args.compare_truth = args.plot_comparison_resolved == "truth"
     args.show_cdi_uncertainty = _config_getboolean(config, "plotting", "show_cdi_uncertainty", fallback=True)
     args.output_format = _config_get(config, "plotting", "output_format", fallback="pdf").strip()
-    args.use_manifest_for_plotting = _config_getboolean(config, "plotting", "use_manifest", fallback=False)
-
     args.enable_electron_mlb_splits, args.electron_mlb_split_mode = _parse_electron_split_mode(
         config, "electron_mlb"
     )
@@ -905,7 +894,6 @@ def _args_from_canonical_config(args, config, settings_file):
     args.muon_gn2_split_mode = "none"
     args.enable_muon_65wp_gn2_splits, args.muon_65wp_split_wps = _parse_muon_65wp_gn2_split(config)
     args.zll_tagger = _parse_zll_tagger(config)
-    args.zll_gn2_tagger = args.zll_tagger  # temporary compatibility alias
     args.enable_zll_65wp_gn2_splits, args.zll_65wp_gn2_split_mode = _parse_zll_65wp_gn2_split(config)
     args.enable_zll_100_mzj_splits, args.zll_100_mzj_split_mode = _parse_zll_100_mzj_split(config)
     args.enable_electron_100_gn2_splits, args.electron_100_gn2_split_mode = _parse_two_bin_split(
@@ -929,6 +917,7 @@ def _args_from_canonical_config(args, config, settings_file):
     args.external_sf_file = ""
     args.external_sf_label = "External reference"
 
+    region_splits.validate_region_split_settings(args)
     _validate_mode_combinations(args)
     return args
 
@@ -966,5 +955,7 @@ def parser_arguments():
         dest="settings_file",
         help="Configuration files with script settings in ini standard",
     )
+    parser.add_argument("--mode", choices=("production", "development"), default="production")
+    parser.add_argument("--dry-run", action="store_true")
 
     return parser

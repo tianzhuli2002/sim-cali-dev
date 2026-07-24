@@ -33,7 +33,7 @@ def fill_region_block(dict_list, args, helpers: RegionRenderHelpers):
     for reg_dic in dict_list:
         if "B_ENHANCED" in reg_dic["Region"]:
             b_enhanced_list.append(reg_dic)
-        elif "Zll_ENHANCED" in reg_dic["Region"]:
+        elif "Zll" in reg_dic["Region"]:
             zll_enhanced_list.append(reg_dic)
         else:
             # PCBT-only: only include the PCBT c/l-enhanced regions.
@@ -82,7 +82,7 @@ def b_enhanced_region_filler(args, pTbin, reg_dic, wps, helpers: RegionRenderHel
     filled_reg["DataType"] = helpers.fill_line(filled_reg["DataType"], args)
 
     if "FAIL" in filled_reg["Region"]:
-        if _replace_electron_fail_with_mlb_regions(args, filled_reg["Region"]):
+        if _replace_electron_fail_with_split_regions(args, filled_reg["Region"]):
             return []
         filled_reg["Region"] = helpers.fill_line_pcbt(filled_reg["Region"], args)
         filled_reg["Label"] = helpers.fill_line_pcbt(filled_reg["Label"], args)
@@ -166,6 +166,7 @@ def cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps, helpers: Regio
             "2 b-tagged", f"{wp1}_{wp2}"
         )
         filled_reg_pcbt["Binning"] = cl_enhanced_sv_mass_binning(wp1, wp2)
+        filled_reg_pcbt["VariableTitle"] = cl_enhanced_variable_title(wp1, wp2)
         reg_list.append(filled_reg_pcbt)
 
     return reg_list
@@ -184,7 +185,7 @@ def split_region_blocks(args, helpers: RegionRenderHelpers):
                         "Type": "SIGNAL",
                         "Label": f"Zll-enh. PCBT65 {state}, [{pt[0]}-{pt[1]}] GeV",
                         "VariableTitle": "SV Mass [a.u.]",
-                        "Binning": "-10,0,3000,6000",
+                        "Binning": "-1000,0,3000,6000",
                         "DataType": data_type,
                     }
                 )
@@ -195,7 +196,7 @@ def split_region_blocks(args, helpers: RegionRenderHelpers):
                         "Type": "SIGNAL",
                         "Label": f"Zll-enh. PCBT100 {state}, [{pt[0]}-{pt[1]}] GeV",
                         "VariableTitle": "SV Mass [a.u.]",
-                        "Binning": "-10,0,3000,6000",
+                        "Binning": "-1000,0,3000,6000",
                         "DataType": data_type,
                     }
                 )
@@ -206,14 +207,17 @@ def split_region_blocks(args, helpers: RegionRenderHelpers):
                         "Type": "SIGNAL",
                         "Label": f"Zll-enh. PCBT100 {state}, [{pt[0]}-{pt[1]}] GeV",
                         "VariableTitle": "SV Mass [a.u.]",
-                        "Binning": "-10,0,3000,6000",
+                        "Binning": "-1000,0,3000,6000",
                         "DataType": data_type,
                     }
                 )
 
     if getattr(args, "has_ttbar_sl_samples", False):
         for bin_lo, bin_hi in (tuple(v) for v in args.jet_pt.values()):
-            for suffix in helpers.electron_split_suffixes(args):
+            scheme = region_splits.active_electron_fail_split(args)
+            split_bins = scheme.bins if scheme else ()
+            for split_bin in split_bins:
+                suffix = region_splits.electron_fail_split_region_suffix(split_bin)
                 regions.append(
                     {
                         "Region": f"B_ENHANCED_SPLIT_PCBT100_{suffix}_{bin_lo}_{bin_hi}",
@@ -245,7 +249,7 @@ def split_region_blocks(args, helpers: RegionRenderHelpers):
                             f"W1 [{int(w1_pt[0])}-{int(w1_pt[1])}] GeV, "
                             f"W2 [{int(w2_pt[0])}-{int(w2_pt[1])}] GeV"
                         ),
-                        "VariableTitle": "SV Mass [a.u.]",
+                        "VariableTitle": cl_enhanced_variable_title(w1_wp, w2_wp),
                         "Binning": cl_enhanced_sv_mass_binning(w1_wp, w2_wp),
                         "DataType": data_type,
                     }
@@ -254,23 +258,24 @@ def split_region_blocks(args, helpers: RegionRenderHelpers):
     return regions
 
 
-def _replace_electron_fail_with_mlb_regions(args, region_name: str) -> bool:
-    if not getattr(args, "enable_electron_mlb_splits", False):
+def _replace_electron_fail_with_split_regions(args, region_name: str) -> bool:
+    if not region_splits.electron_fail_parent_replaced(args):
         return False
     return bool(region_name.startswith("B_ENHANCED_FAIL"))
 
 
 def _replace_muon_parent_with_gn2_regions(args, wp1: str, wp2: str) -> bool:
-    if not getattr(args, "enable_muon_65wp_gn2_splits", False):
-        return False
-    return region_splits.is_active_muon_65wp_split_pair(
-        wp1,
-        wp2,
-        getattr(args, "muon_65wp_split_wps", []) or [],
-    )
+    return region_splits.muon_parent_replaced(args, wp1, wp2)
 
 
 def cl_enhanced_sv_mass_binning(wp1: str, wp2: str) -> str:
     if str(wp1) == "100" or str(wp2) == "100":
         return "-1000,0,10000,26000"
     return "-1000,26000"
+
+
+def cl_enhanced_variable_title(wp1: str, wp2: str) -> str:
+    """Label one-bin counting regions as yields, not SV-mass shapes."""
+    if str(wp1) == "100" or str(wp2) == "100":
+        return "mean(SV Mass) [a.u.]"
+    return "Event yield"

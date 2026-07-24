@@ -1,8 +1,17 @@
-import ROOT as root
 import ctypes
+import math
+from config_tools import fit_paths
 import config_tools.samples_utils as samples_utils
 import config_tools.yield_io as yield_io
 debug_effmc = True
+
+
+def _root_module():
+    try:
+        import ROOT
+    except ImportError as exc:
+        raise RuntimeError("PyROOT is required for MC efficiency calculations") from exc
+    return ROOT
 
 def _pt_bin_indices_half_open(hist, bin_lo: int, bin_hi: int):
     """Return ROOT bin indices implementing [bin_lo, bin_hi) on a pT axis."""
@@ -11,6 +20,7 @@ def _pt_bin_indices_half_open(hist, bin_lo: int, bin_hi: int):
 def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: bool = False):
     """computes MC pt-efficiency for different flavours
     considering both b-enhanced and c/l-enhanced regions"""
+    root = _root_module()
     if reco_alg == "":
         reco_alg = args.reco_alg
 
@@ -32,6 +42,7 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
         raise RuntimeError("No MC samples resolved")
 
     mc_samples = [s + ".root" for s in mc_list]
+    input_dir = fit_paths.input_dir_for_args(args)
 
     pass_events = 0
     total_events = 0
@@ -40,7 +51,13 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
     var_tot = 0
 
     for sample_name in mc_samples:
-        mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
+        filename = f"{input_dir}/{sample_name}"
+        mc_file = root.TFile.Open(filename, "READ")
+        if not mc_file or mc_file.IsZombie():
+            raise RuntimeError(
+                f"Cannot open MC efficiency input '{filename}' for flavour={flavour}, "
+                f"WP={wp}, pT=[{bin_lo},{bin_hi})"
+            )
         if "Zll" not in sample_name:
             region_prefix = f"bLep_{reco_alg}_pt_Electron_basic_final_{reco_alg}_B"
             pass_hist_b, fail_hist_b = get_pass_fail_histos(
@@ -91,12 +108,24 @@ def get_mc_eff_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", zll_alt: b
 
         var_pass += errP.value**2
         var_tot += errT.value**2
+        mc_file.Close()
 
         if getattr(args, "debug_effmc", False):
             print(f"pass_events: {pass_events}")
             print(f"total_events: {total_events}")
     
     # stddev_eff = ((var_pass / (pass_events**2)) + (pass_events**2 * var_tot / (total_events**4)) - (2 * pass_events * var_pass / (total_events**3)))**0.5
+    if not math.isfinite(total_events) or total_events <= 0:
+        raise RuntimeError(
+            f"Invalid MC efficiency denominator for flavour={flavour}, WP={wp}, "
+            f"pT=[{bin_lo},{bin_hi}): total={total_events}, pass={pass_events}, "
+            f"samples={mc_samples}"
+        )
+    if not math.isfinite(pass_events):
+        raise RuntimeError(
+            f"Non-finite MC pass yield for flavour={flavour}, WP={wp}, "
+            f"pT=[{bin_lo},{bin_hi}): {pass_events}"
+        )
     eff = pass_events / total_events
     stddev_eff = (eff * (1 - eff) / total_events) ** 0.5
     #stddev_eff = (eff*(1-eff)*var_tot / (total_events**2))**0.5
@@ -118,6 +147,7 @@ def get_mc_pass_fail_yields_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="
     Zll is treated like the ttbar SL pT-efficiency inputs: read the
     tagger-aware jet1_pt histogram and integrate the requested pT bin.
     """
+    root = _root_module()
     if reco_alg == "":
         reco_alg = args.reco_alg
 
@@ -131,15 +161,18 @@ def get_mc_pass_fail_yields_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="
             f"get_mc_pass_fail_yields_pt_sim: no Zll samples found "
             f"(zll_alt={zll_alt}, samples={args.samples!r})"
         )
+    input_dir = fit_paths.input_dir_for_args(args)
 
     pass_events = 0.0
     fail_events = 0.0
 
     for sample_name in mc_samples:
-        mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
+        mc_file = root.TFile.Open(f"{input_dir}/{sample_name}", "READ")
         if not mc_file or mc_file.IsZombie():
-            print(f"WARNING get_mc_pass_fail_yields_pt_sim: cannot open {args.input_dir}/{sample_name}")
-            continue
+            raise RuntimeError(
+                f"Cannot open Zll efficiency input '{input_dir}/{sample_name}' for "
+                f"flavour={flavour}, WP={wp}, pT=[{bin_lo},{bin_hi})"
+            )
 
         errP = ctypes.c_double(0.0)
         errF = ctypes.c_double(0.0)
@@ -159,7 +192,10 @@ def get_mc_pass_fail_yields_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="
                 pass_events += pass_hist.IntegralAndError(lo_idx, hi_idx, errP)
                 fail_events += fail_hist.IntegralAndError(lo_idx, hi_idx, errF)
         except Exception as exc:
-            print(f"WARNING get_mc_pass_fail_yields_pt_sim: {sample_name} WP={wp} pT=[{bin_lo},{bin_hi}]: {exc}")
+            raise RuntimeError(
+                f"Failed Zll pass/fail lookup in '{input_dir}/{sample_name}' for "
+                f"flavour={flavour}, WP={wp}, pT=[{bin_lo},{bin_hi}): {exc}"
+            ) from exc
         finally:
             mc_file.Close()
 
@@ -173,6 +209,7 @@ def get_mc_pass_fail_yields_pt_sim_allmc(flavour, args, wp, bin_lo, bin_hi, reco
     used to build antiSF coefficients with a common denominator across all
     exclusive pass bins plus fail.
     """
+    root = _root_module()
     if reco_alg == "":
         reco_alg = args.reco_alg
 
@@ -188,15 +225,18 @@ def get_mc_pass_fail_yields_pt_sim_allmc(flavour, args, wp, bin_lo, bin_hi, reco
     mc_samples = [s + ".root" for s in mc_list if s.strip()]
     if not mc_samples:
         raise RuntimeError("get_mc_pass_fail_yields_pt_sim_allmc: no MC samples resolved")
+    input_dir = fit_paths.input_dir_for_args(args)
 
     pass_events = 0.0
     fail_events = 0.0
 
     for sample_name in mc_samples:
-        mc_file = root.TFile.Open(f"{args.input_dir}/{sample_name}", "READ")
+        mc_file = root.TFile.Open(f"{input_dir}/{sample_name}", "READ")
         if not mc_file or mc_file.IsZombie():
-            print(f"WARNING get_mc_pass_fail_yields_pt_sim_allmc: cannot open {args.input_dir}/{sample_name}")
-            continue
+            raise RuntimeError(
+                f"Cannot open MC pass/fail input '{input_dir}/{sample_name}' for "
+                f"flavour={flavour}, WP={wp}, pT=[{bin_lo},{bin_hi})"
+            )
 
         if "Zll" not in sample_name:
             region_prefix = f"bLep_{reco_alg}_pt_Electron_basic_final_{reco_alg}_B"

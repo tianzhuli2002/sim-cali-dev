@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+# Import applies the established SF plotting style.
+import smplotlib  # noqa: F401
+
 import os
 from pathlib import Path
 
@@ -9,12 +12,6 @@ from matplotlib.lines import Line2D
 from matplotlib.legend_handler import HandlerTuple
 from matplotlib.ticker import FormatStrFormatter, LogLocator, NullFormatter
 
-
-# Use smplotlib if available, but do not make plotting fail if it is missing.
-try:
-    import smplotlib  # noqa: F401
-except ImportError:
-    pass
 
 
 FLAV_AXIS = {"l": 0, "c": 1, "b": 2}
@@ -92,7 +89,7 @@ def format_sf_axis(ax, flav: str, *, anti_sf: bool = False) -> None:
     add_sf_unity_line(ax)
 
     ax.yaxis.set_major_formatter(
-        FormatStrFormatter("%.3f" if anti_sf else "%.2f")
+        FormatStrFormatter("%.4f" if anti_sf else "%.2f")
     )
 
     ax.grid(True, which="major", axis="both", alpha=0.28, linewidth=0.8)
@@ -247,25 +244,12 @@ def sf_errorbar_kwargs(flav: str, *, alpha: float = 1.0) -> dict:
 
 def reference_errorbar_kwargs(
     *,
-    marker: str = "o",
-    alpha: float = 0.68,
+    marker: str = "D",
+    alpha: float = 0.6,
     colour: str = "0.38",
 ) -> dict:
-    """
-    Standard keyword arguments for truth / CDI / reference SF points.
+    """Style truth/CDI points so their uncertainties remain visible."""
 
-    The reference is intentionally softer than the fitted SF points so that
-    overlapping fit markers remain visible.
-
-    Usage:
-        ax.errorbar(
-            Pts,
-            truth_SFs,
-            xerr=errPts,
-            yerr=err_truth_SFs,
-            **reference_errorbar_kwargs(),
-        )
-    """
     return {
         "fmt": marker,
         "color": colour,
@@ -273,13 +257,14 @@ def reference_errorbar_kwargs(
         "markeredgecolor": colour,
         "markeredgewidth": 1.15,
         "markersize": 5.8,
-        "elinewidth": 0.95,
-        "capsize": 2.0,
-        "capthick": 0.85,
+        "elinewidth": 1.30,
+        "capsize": 2.8,
+        "capthick": 1.10,
         "alpha": alpha,
         "linestyle": "None",
-        "zorder": 2,
+        "zorder": 8,
     }
+
 
 
 # -------------------------------------------------------------------------
@@ -312,14 +297,13 @@ def _fit_handles(*, alpha: float = 1.0, flavours=None):
 
 
 def _reference_handle(
-    marker: str = "o",
+    marker: str = "D",
     *,
     colour: str = "0.38",
-    alpha: float = 0.75,
+    alpha: float = 0.6,
 ):
-    """
-    Open grey marker used for truth / CDI / reference SFs.
-    """
+    """Open grey marker used for truth/CDI/reference SFs."""
+
     return Line2D(
         [0],
         [0],
@@ -332,6 +316,7 @@ def _reference_handle(
         markersize=6,
         alpha=alpha,
     )
+
 
 
 def add_sf_legend(
@@ -410,26 +395,24 @@ def pcbt_label(wp: int | str) -> str:
     return PCBT_WP_LABELS.get(int(wp), str(wp))
 
 
+def run_lumi_label(*, is_run2: bool) -> str:
+    """Return the standard data-taking label used by Fit plots."""
+
+    return "Run 2 140/fb" if is_run2 else "Run 3 166/fb"
+
+
 def make_gn2_pcbt_title(
     *,
     wp: int | str,
     reco_alg: str,
     is_run2: bool = False,
-    lumi_label: str = "140/fb",
     anti_sf: bool = False,
     tagger: str = "GN2v01",
 ) -> str:
-    """
-    Standard title used by the PCBT SF plots.
-    """
-    if is_run2:
-        run_nb = 3
-        lumi_label = "166/fb"
-        # run_nb = 2 
-        # lumi_label = "140/fb"
-    else:
-        run_nb = 3
-        lumi_label = "166/fb"
-    wp_label = "100-90" if anti_sf else pcbt_label(wp)
+    """Return the standard PCBT SF title from explicit fit settings."""
 
-    return f"Run {run_nb} {lumi_label}, {tagger} {wp_label}%, {reco_alg}"
+    wp_label = "100-90" if anti_sf else pcbt_label(wp)
+    return (
+        f"{run_lumi_label(is_run2=is_run2)}, "
+        f"{tagger} {wp_label}%, {reco_alg}"
+    )
