@@ -2,27 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import itertools
 
 from config_tools import region_splits
+from config_tools import line_filler as rendering
 
 
-@dataclass(frozen=True)
-class RegionRenderHelpers:
-    fill_line: callable
-    fill_line_pcbt: callable
-    fill_pt_range: callable
-    is_asimov: callable
-    electron_split_suffixes: callable
-    w_probe_pt_pairs_from_args: callable
-    muon_65wp_gn2_split_specs: callable
-    zll_65wp_gn2_split_specs: callable
-    zll_100_mzj_split_specs: callable
-    zll_100_gn2_split_specs: callable
-
-
-def fill_region_block(dict_list, args, helpers: RegionRenderHelpers):
+def fill_region_block(dict_list, args):
     """Render TREx Region blocks from template dictionaries."""
 
     jet_pt = args.jet_pt
@@ -40,12 +26,12 @@ def fill_region_block(dict_list, args, helpers: RegionRenderHelpers):
             if "CL_ENHANCED_2B" in reg_dic["Region"]:
                 lc_enhanced_list.append(reg_dic)
 
-    wps = args.working_points["wp"]
+    wps = list(args.working_points)
 
     regions_list = []
     for value in jet_pt.values():
         for reg_dic in b_enhanced_list:
-            b_reg_dic = b_enhanced_region_filler(args, value, reg_dic, wps, helpers)
+            b_reg_dic = b_enhanced_region_filler(args, value, reg_dic, wps)
             if isinstance(b_reg_dic, list):
                 regions_list.extend(b_reg_dic)
             else:
@@ -53,7 +39,7 @@ def fill_region_block(dict_list, args, helpers: RegionRenderHelpers):
 
     for value in jet_pt.values():
         for reg_dic in zll_enhanced_list:
-            zll_reg_dic = zll_enhanced_region_filler(args, value, reg_dic, wps, helpers)
+            zll_reg_dic = zll_enhanced_region_filler(args, value, reg_dic, wps)
             if isinstance(zll_reg_dic, list):
                 regions_list.extend(zll_reg_dic)
             else:
@@ -61,78 +47,101 @@ def fill_region_block(dict_list, args, helpers: RegionRenderHelpers):
 
     for pt_perm in itertools.combinations_with_replacement(jet_pt.keys(), 2):
         for reg_dic in lc_enhanced_list:
-            cl_reg_dic = cl_enhanced_region_filler(args, jet_pt, pt_perm, reg_dic, wps, helpers)
+            cl_reg_dic = cl_enhanced_region_filler(args, jet_pt, pt_perm, reg_dic, wps)
             if isinstance(cl_reg_dic, list):
                 regions_list.extend(cl_reg_dic)
             else:
                 regions_list.append(cl_reg_dic)
 
-    regions_list.extend(split_region_blocks(args, helpers))
+    regions_list.extend(split_region_blocks(args))
     return regions_list
 
 
-def b_enhanced_region_filler(args, pTbin, reg_dic, wps, helpers: RegionRenderHelpers):
+def b_enhanced_region_filler(args, pTbin, reg_dic, wps):
     """Render a b-enhanced region template."""
 
     bin_lo = pTbin[0]
     bin_hi = pTbin[1]
     filled_reg = reg_dic.copy()
-    filled_reg["Label"] = helpers.fill_pt_range(reg_dic["Label"], bin_lo, bin_hi)
-    filled_reg["Region"] = helpers.fill_pt_range(reg_dic["Region"], bin_lo, bin_hi)
-    filled_reg["DataType"] = helpers.fill_line(filled_reg["DataType"], args)
+    filled_reg["Label"] = rendering.fill_pt_range(reg_dic["Label"], bin_lo, bin_hi)
+    filled_reg["Region"] = rendering.fill_pt_range(reg_dic["Region"], bin_lo, bin_hi)
+    filled_reg["DataType"] = rendering.fill_line(filled_reg["DataType"], args)
 
     if "FAIL" in filled_reg["Region"]:
+        if region_splits.zll_score_parent_replaced(args, "FAILWP90", tuple(pTbin)):
+            return []
         if _replace_electron_fail_with_split_regions(args, filled_reg["Region"]):
             return []
-        filled_reg["Region"] = helpers.fill_line_pcbt(filled_reg["Region"], args)
-        filled_reg["Label"] = helpers.fill_line_pcbt(filled_reg["Label"], args)
-        return filled_reg
+        filled_reg["Region"] = rendering.fill_line_PCBT(filled_reg["Region"], args)
+        filled_reg["Label"] = rendering.fill_line_PCBT(filled_reg["Label"], args)
+        filled_reg["Region"] = region_splits.apply_ttbar_b_enh_selection(
+            filled_reg["Region"], args.ttbar_b_enh_sel
+        )
+        return _partition_b_enhanced_regions(args, filled_reg)
 
     reg_list = []
     for wp in wps:
         filled_reg_pcbt = filled_reg.copy()
-        filled_reg_pcbt["Region"] = helpers.fill_line_pcbt(
+        filled_reg_pcbt["Region"] = rendering.fill_line_PCBT(
             filled_reg_pcbt["Region"], args, wp
         )
-        filled_reg_pcbt["Label"] = helpers.fill_line_pcbt(
+        filled_reg_pcbt["Label"] = rendering.fill_line_PCBT(
             filled_reg_pcbt["Label"], args, wp
         )
-        reg_list.append(filled_reg_pcbt)
+        filled_reg_pcbt["Region"] = region_splits.apply_ttbar_b_enh_selection(
+            filled_reg_pcbt["Region"], args.ttbar_b_enh_sel
+        )
+        reg_list.extend(_partition_b_enhanced_regions(args, filled_reg_pcbt))
     return reg_list
 
 
-def zll_enhanced_region_filler(args, pTbin, reg_dic, wps, helpers: RegionRenderHelpers):
+def _partition_b_enhanced_regions(args, region: dict) -> list[dict]:
+    categories = region_splits.active_ttbar_b_enh_partition(args)
+    if not categories:
+        return [region]
+    output = []
+    for category in categories:
+        child = region.copy()
+        child["Region"] = region_splits.category_logical_region(child["Region"], category)
+        child["Label"] = f"{child['Label']} — {category.label}"
+        output.append(child)
+    return output
+
+
+def zll_enhanced_region_filler(args, pTbin, reg_dic, wps):
     """Render a Zll-enhanced region template."""
 
     bin_lo = pTbin[0]
     bin_hi = pTbin[1]
     filled_reg = reg_dic.copy()
-    filled_reg["Label"] = helpers.fill_pt_range(reg_dic["Label"], bin_lo, bin_hi)
-    filled_reg["Region"] = helpers.fill_pt_range(reg_dic["Region"], bin_lo, bin_hi)
-    filled_reg["DataType"] = helpers.fill_line(filled_reg["DataType"], args)
+    filled_reg["Label"] = rendering.fill_pt_range(reg_dic["Label"], bin_lo, bin_hi)
+    filled_reg["Region"] = rendering.fill_pt_range(reg_dic["Region"], bin_lo, bin_hi)
+    filled_reg["DataType"] = rendering.fill_line(filled_reg["DataType"], args)
 
     if "FAIL" in filled_reg["Region"]:
-        filled_reg["Region"] = helpers.fill_line_pcbt(filled_reg["Region"], args)
-        filled_reg["Label"] = helpers.fill_line_pcbt(filled_reg["Label"], args)
+        filled_reg["Region"] = rendering.fill_line_PCBT(filled_reg["Region"], args)
+        filled_reg["Label"] = rendering.fill_line_PCBT(filled_reg["Label"], args)
         return filled_reg
 
     reg_list = []
     for wp in wps:
         wp = str(wp)
+        if region_splits.zll_score_parent_replaced(args, f"PCBT{wp}", tuple(pTbin)):
+            continue
         if region_splits.parent_zll_region_replaced_by_split(wp, args):
             continue
         filled_reg_pcbt = filled_reg.copy()
-        filled_reg_pcbt["Region"] = helpers.fill_line_pcbt(
+        filled_reg_pcbt["Region"] = rendering.fill_line_PCBT(
             filled_reg_pcbt["Region"], args, wp
         )
-        filled_reg_pcbt["Label"] = helpers.fill_line_pcbt(
+        filled_reg_pcbt["Label"] = rendering.fill_line_PCBT(
             filled_reg_pcbt["Label"], args, wp
         )
         reg_list.append(filled_reg_pcbt)
     return reg_list
 
 
-def cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps, helpers: RegionRenderHelpers):
+def cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps):
     """Render a c/l-enhanced PCBT region template."""
 
     ptW1_lo = str(pTbin[pT_perm[1]][0])
@@ -147,7 +156,7 @@ def cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps, helpers: Regio
     filled_reg["Label"] = (
         f"{filled_reg['Label']}_{ptW1_lo}{ptW1_hi}_{ptW2_lo}{ptW2_hi}"
     )
-    filled_reg["DataType"] = helpers.fill_line(filled_reg["DataType"], args)
+    filled_reg["DataType"] = rendering.fill_line(filled_reg["DataType"], args)
 
     reg_list = []
     all_bins = wps.copy()
@@ -156,10 +165,11 @@ def cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps, helpers: Regio
     for wp1, wp2 in itertools.product(all_bins, repeat=2):
         wp1 = str(wp1)
         wp2 = str(wp2)
-        if _replace_muon_parent_with_gn2_regions(args, wp1, wp2):
+        if (_replace_muon_parent_with_gn2_regions(args, wp1, wp2)
+                or region_splits.wprobe_d1c_parent_replaced(args, wp1, wp2)):
             continue
         filled_reg_pcbt = filled_reg.copy()
-        filled_reg_pcbt["Region"] = helpers.fill_line_pcbt(
+        filled_reg_pcbt["Region"] = rendering.fill_line_PCBT(
             filled_reg_pcbt["Region"], args, wp1=wp1, wp2=wp2
         )
         filled_reg_pcbt["Label"] = filled_reg_pcbt["Label"].replace(
@@ -172,67 +182,71 @@ def cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps, helpers: Regio
     return reg_list
 
 
-def split_region_blocks(args, helpers: RegionRenderHelpers):
+def split_region_blocks(args):
     regions = []
-    data_type = "ASIMOV" if helpers.is_asimov(args) else "DATA"
+    if getattr(args, "fit_target", "data") == "asimov":
+        data_type = "ASIMOV"
+    else:
+        data_type = "DATA"
 
-    if getattr(args, "has_zll_samples", False):
-        for pt in (tuple(v) for v in args.jet_pt.values()):
-            for state in helpers.zll_65wp_gn2_split_specs(args):
-                regions.append(
-                    {
-                        "Region": region_splits.trex_zll_region_name("65", state, pt),
-                        "Type": "SIGNAL",
-                        "Label": f"Zll-enh. PCBT65 {state}, [{pt[0]}-{pt[1]}] GeV",
-                        "VariableTitle": "SV Mass [a.u.]",
-                        "Binning": "-1000,0,3000,6000",
-                        "DataType": data_type,
-                    }
-                )
-            for state in helpers.zll_100_mzj_split_specs(args):
-                regions.append(
-                    {
-                        "Region": region_splits.trex_zll_region_name("100", state, pt),
-                        "Type": "SIGNAL",
-                        "Label": f"Zll-enh. PCBT100 {state}, [{pt[0]}-{pt[1]}] GeV",
-                        "VariableTitle": "SV Mass [a.u.]",
-                        "Binning": "-1000,0,3000,6000",
-                        "DataType": data_type,
-                    }
-                )
-            for state in helpers.zll_100_gn2_split_specs(args):
-                regions.append(
-                    {
-                        "Region": region_splits.trex_zll_region_name("100", state, pt),
-                        "Type": "SIGNAL",
-                        "Label": f"Zll-enh. PCBT100 {state}, [{pt[0]}-{pt[1]}] GeV",
-                        "VariableTitle": "SV Mass [a.u.]",
-                        "Binning": "-1000,0,3000,6000",
-                        "DataType": data_type,
-                    }
-                )
-
-    if getattr(args, "has_ttbar_sl_samples", False):
+    if args.fit_model.zll.enabled:
+        score = args.zll_score_split
+        if score:
+            pts = score.pt_bins or tuple(tuple(v) for v in args.jet_pt.values())
+            for parent in score.parents:
+                for pt in pts:
+                    for category in region_splits.zll_score_categories(args):
+                        regions.append({
+                            "Region": region_splits.zll_score_region_name(parent, category, pt),
+                            "Type": "SIGNAL",
+                            "Label": f"Zll {parent} {category}, [{pt[0]}-{pt[1]}] GeV",
+                            "VariableTitle": "SV Mass [a.u.]",
+                            "Binning": "-1000,0,3000,6000",
+                            "DataType": data_type,
+                        })
+    if args.fit_model.ttbar_sl.enabled:
+        d1c = args.wprobe_d1c_split
+        if d1c:
+            for w1_wp, w2_wp in region_splits.wprobe_d1c_pairs(args):
+                for w1_pt, w2_pt in rendering._w_probe_pt_pairs_from_args(args):
+                    for category in region_splits.wprobe_d1c_categories(args):
+                        regions.append({
+                            "Region": region_splits.trex_wprobe_d1c_region_name(
+                                w1_wp, w2_wp, category, w1_pt, w2_pt
+                            ),
+                            "Type": "SIGNAL",
+                            "Label": (
+                                f"c/l-enh. PCBT{w1_wp}/PCBT{w2_wp} {category}, "
+                                f"W1 [{int(w1_pt[0])}-{int(w1_pt[1])}] GeV, "
+                                f"W2 [{int(w2_pt[0])}-{int(w2_pt[1])}] GeV"
+                            ),
+                            "VariableTitle": cl_enhanced_variable_title(w1_wp, w2_wp),
+                            "Binning": cl_enhanced_sv_mass_binning(w1_wp, w2_wp),
+                            "DataType": data_type,
+                        })
         for bin_lo, bin_hi in (tuple(v) for v in args.jet_pt.values()):
             scheme = region_splits.active_electron_fail_split(args)
             split_bins = scheme.bins if scheme else ()
             for split_bin in split_bins:
                 suffix = region_splits.electron_fail_split_region_suffix(split_bin)
-                regions.append(
-                    {
-                        "Region": f"B_ENHANCED_SPLIT_PCBT100_{suffix}_{bin_lo}_{bin_hi}",
+                region_name = region_splits.apply_ttbar_b_enh_selection(
+                    f"B_ENHANCED_SPLIT_PCBT100_{suffix}_{bin_lo}_{bin_hi}",
+                    args.ttbar_b_enh_sel,
+                )
+                record = {
+                        "Region": region_name,
                         "Type": "SIGNAL",
                         "Label": f"b-enh. PCBT100 {suffix}, [{bin_lo}-{bin_hi}] GeV",
                         "VariableTitle": "SV Mass [a.u.]",
                         "Binning": "-1000,0,2000,6000",
                         "DataType": data_type,
-                    }
-                )
+                }
+                regions.extend(_partition_b_enhanced_regions(args, record))
 
     seen_muon_regions = set()
-    if getattr(args, "has_ttbar_sl_samples", False):
-        for w1_wp, w2_wp, gn2_state, _pair in helpers.muon_65wp_gn2_split_specs(args):
-            for w1_pt, w2_pt in helpers.w_probe_pt_pairs_from_args(args):
+    if args.fit_model.ttbar_sl.enabled:
+        for w1_wp, w2_wp, gn2_state, _pair in rendering.muon_65wp_gn2_split_specs(args):
+            for w1_pt, w2_pt in rendering._w_probe_pt_pairs_from_args(args):
                 region_name = (
                     f"CL_ENHANCED_PCBT{w1_wp}_PCBT{w2_wp}_{gn2_state}_"
                     f"{int(w1_pt[0])}_{int(w1_pt[1])}_{int(w2_pt[0])}_{int(w2_pt[1])}"

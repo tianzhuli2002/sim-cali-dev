@@ -552,7 +552,7 @@ def _run_batch(args) -> int:
     for subdir in subdirs:
         subdir_path = results_dir / subdir
         for period in periods:
-            sherpa_file = subdir_path / f"Zll_Z_jets_{period}.root"
+            sherpa_file = subdir_path / f"Zll_Z_jets_Sherpa_{period}.root"
             mg_file = subdir_path / f"Zll_Z_jets_MadGraph_{period}.root"
             output_file = subdir_path / f"Zll_Z_jets_MAPPED_to_MG_{period}.root"
 

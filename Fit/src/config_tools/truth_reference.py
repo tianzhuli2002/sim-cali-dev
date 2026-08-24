@@ -7,7 +7,6 @@ mapping lives here so config generation and plotting do not drift apart.
 
 from __future__ import annotations
 
-import copy
 import math
 
 import config_tools.effmc_utils as effmc_utils
@@ -52,8 +51,6 @@ def source_samples(args, regime: str | None = None, source_kind: str = "nominal"
                     args,
                     component,
                     source_kind=source_kind,
-                    zjets_only=False,
-                    include_fallback=(component == "zll"),
                     with_run_tag=True,
                 )
             )
@@ -63,46 +60,7 @@ def source_samples(args, regime: str | None = None, source_kind: str = "nominal"
         args,
         regime,
         source_kind=source_kind,
-        zjets_only=(regime == "zll"),
-        include_fallback=(regime == "zll"),
         with_run_tag=True,
-    )
-
-
-def args_for_truth_eff(args, source_kind: str = "nominal"):
-    """Return a shallow copy restricted to the explicit truth-reference samples."""
-
-    args_eff = copy.copy(args)
-    samples = source_samples(args, source_kind=source_kind)
-    if not samples:
-        raise RuntimeError(
-            f"No {source_kind} truth-reference samples for profile={source_regime(args)}"
-        )
-    args_eff.samples = ",".join(samples)
-
-    if source_regime(args) != "zll":
-        return args_eff
-
-    zjets_only = samples_utils.resolve_yield_source_samples(
-        args_eff,
-        "zll",
-        source_kind="alt" if source_kind == "alt" else "nominal",
-        zjets_only=True,
-        include_fallback=False,
-        with_run_tag=True,
-    )
-    if not zjets_only:
-        raise RuntimeError(
-            f"No Z+jets-only {source_kind} truth-reference samples were resolved"
-        )
-    args_eff.samples = ",".join(zjets_only)
-    return args_eff
-
-
-def contains_zll_alt(args) -> bool:
-    return any(
-        samples_utils.classify_sample(sample).role == "zll_zjets_alt"
-        for sample in samples_utils.sample_tokens(getattr(args, "samples", ""))
     )
 
 
@@ -112,6 +70,7 @@ def truth_sf_ratio_pcbt_with_error(
     wp: str,
     bin_lo: int,
     bin_hi: int,
+    scope: str = "global_ttbar",
 ) -> tuple[float, float]:
     """Return alt/nominal efficiency ratio and MC statistical error."""
 
@@ -143,30 +102,17 @@ def truth_sf_ratio_pcbt_with_error(
         )
 
     try:
-        args_nominal = copy.copy(args)
-        args_nominal.samples = ",".join(
-            dedupe_preserve_order(
-                nominal_samples
-            )
-        )
-
-        args_alternative = copy.copy(args)
-        args_alternative.samples = ",".join(
-            dedupe_preserve_order(
-                alternative_samples
-            )
-        )
-
         (
             nominal_efficiency,
             nominal_error,
         ) = effmc_utils.get_mc_eff_pt_sim(
             flavour,
-            args_nominal,
+            args,
             wp,
             bin_lo,
             bin_hi,
-            zll_alt=False,
+            sample_names=dedupe_preserve_order(nominal_samples),
+            truth_scope=scope,
         )
 
         (
@@ -174,14 +120,12 @@ def truth_sf_ratio_pcbt_with_error(
             alternative_error,
         ) = effmc_utils.get_mc_eff_pt_sim(
             flavour,
-            args_alternative,
+            args,
             wp,
             bin_lo,
             bin_hi,
-            zll_alt=(
-                regime
-                in {"zll", "combined"}
-            ),
+            sample_names=dedupe_preserve_order(alternative_samples),
+            truth_scope=scope,
         )
 
         nominal_efficiency = float(
@@ -244,6 +188,7 @@ def truth_sf_ratio_pcbt_with_error(
             f"SF_{flavour} WP={wp} "
             f"pT=[{bin_lo},{bin_hi}] "
             f"source={regime}: "
+            f"scope={scope}: "
             f"eff_nom="
             f"{nominal_efficiency:.6f}"
             f" ± {nominal_error:.6f}, "
@@ -274,6 +219,7 @@ def truth_sf_ratio_pcbt(
     wp: str,
     bin_lo: int,
     bin_hi: int,
+    scope: str = "global_ttbar",
 ) -> float:
     """Return only the central alt/nominal ratio."""
 
@@ -283,6 +229,84 @@ def truth_sf_ratio_pcbt(
         wp,
         bin_lo,
         bin_hi,
+        scope=scope,
     )
 
     return value
+
+
+def ttbar_truth_sf_point(
+    args,
+    flavour: str,
+    wp: str,
+    bin_lo: int,
+    bin_hi: int,
+    *,
+    scope: str = "global_ttbar",
+) -> dict:
+    """Return a complete scoped ttbar truth-SF point with Sumw2 provenance."""
+    if source_regime(args) != "ttbar_sl":
+        raise ValueError("Scoped ttbar truth points require calibration profile 'ttbar_sl'")
+    nominal_samples = dedupe_preserve_order(source_samples(args, "ttbar_sl", "nominal"))
+    alternative_samples = dedupe_preserve_order(source_samples(args, "ttbar_sl", "alt"))
+    nominal = effmc_utils.ttbar_scope_pass_fail_yields(
+        flavour, args, wp, bin_lo, bin_hi,
+        scope=scope, sample_names=nominal_samples,
+    )
+    alternative = effmc_utils.ttbar_scope_pass_fail_yields(
+        flavour, args, wp, bin_lo, bin_hi,
+        scope=scope, sample_names=alternative_samples,
+    )
+    nominal_efficiency, nominal_uncertainty = effmc_utils.weighted_efficiency(*nominal)
+    alternative_efficiency, alternative_uncertainty = effmc_utils.weighted_efficiency(*alternative)
+    if nominal_efficiency <= 0.0:
+        raise ZeroDivisionError(
+            f"Nominal efficiency is <= 0 for {scope}/{flavour}/{wp}/[{bin_lo},{bin_hi})"
+        )
+    # Preserve the established six-decimal efficiency interface used by the
+    # default truth reference.  The unrounded efficiencies and Sumw/Sumw2 are
+    # still exported above for exact provenance.
+    nominal_for_reference = float(f"{nominal_efficiency:.6f}")
+    alternative_for_reference = float(f"{alternative_efficiency:.6f}")
+    nominal_uncertainty_for_reference = float(f"{nominal_uncertainty:.6f}")
+    alternative_uncertainty_for_reference = float(f"{alternative_uncertainty:.6f}")
+    truth_sf = alternative_for_reference / nominal_for_reference
+    truth_sf_uncertainty = math.sqrt(
+        (alternative_uncertainty_for_reference / nominal_for_reference) ** 2
+        + (alternative_for_reference * nominal_uncertainty_for_reference / nominal_for_reference**2) ** 2
+    )
+    prefixes = effmc_utils.ttbar_efficiency_region_prefixes(args)
+    populations = {
+        "global_ttbar": ("electron_bLep", "muon_W1", "muon_W2"),
+        "muon_wprobe": ("muon_W1", "muon_W2"),
+        "electron_blep": ("electron_bLep",),
+    }[scope]
+    sources = []
+    for kind, samples in (("nominal", nominal_samples), ("alternative", alternative_samples)):
+        for sample in samples:
+            for population in populations:
+                base = "splitByPt" if population == "electron_bLep" else "all"
+                sources.append(
+                    f"{kind}:{base}/{sample}.root::{prefixes[population]}::WP{wp}:{flavour}:pt{bin_lo}to{bin_hi}"
+                )
+    return {
+        "scope": scope,
+        "flavour": flavour,
+        "pcbt_interval": str(wp),
+        "pt_interval": f"[{bin_lo},{bin_hi})",
+        "nominal_pass": nominal[0],
+        "nominal_fail": nominal[1],
+        "nominal_pass_sumw2": nominal[2],
+        "nominal_fail_sumw2": nominal[3],
+        "alternative_pass": alternative[0],
+        "alternative_fail": alternative[1],
+        "alternative_pass_sumw2": alternative[2],
+        "alternative_fail_sumw2": alternative[3],
+        "nominal_efficiency": nominal_efficiency,
+        "nominal_efficiency_uncertainty": nominal_uncertainty,
+        "alternative_efficiency": alternative_efficiency,
+        "alternative_efficiency_uncertainty": alternative_uncertainty,
+        "truth_sf": truth_sf,
+        "truth_sf_uncertainty": truth_sf_uncertainty,
+        "source_histograms": ";".join(sources),
+    }

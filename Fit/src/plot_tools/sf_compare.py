@@ -8,8 +8,12 @@ import argparse
 import csv
 import math
 import re
+import shutil
 from collections import defaultdict
 from pathlib import Path
+
+# Initialise the established Fit plotting style before importing pyplot.
+from plot_tools import sf_plot_style as _sf_plot_style  # noqa: F401
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -253,7 +257,7 @@ def _infer_labels(settings_files: list[str]) -> list[str]:
         return labels
 
     expanded = [
-        f"{label} ({args.zll_tagger})"
+        f"{label} ({args.zll_parent_tagger})"
         for label, args in zip(labels, parsed)
     ]
     if len(set(expanded)) != len(expanded):
@@ -1688,7 +1692,7 @@ def _comparison_wp_selection(
 
     configured = [
         str(wp)
-        for wp in fit_args.working_points["wp"]
+        for wp in fit_args.working_points
     ]
 
     if not requested:
@@ -1872,6 +1876,76 @@ def _validate_common_references(rows: list[dict]) -> None:
             )
 
 
+
+_OVERLAY_OUTPUT_DIRS = (
+    "sf_vs_pt_individual",
+    "sf_vs_pt_all_flavours",
+    "sf_vs_wp",
+    "residuals",
+    "pulls",
+)
+
+
+def _reference_compatibility(
+    rows: list[dict],
+    comparison: str,
+) -> tuple[bool, str]:
+    """Return whether shared-axis plots have one common reference.
+
+    Separate fit panels remain valid when references differ because each
+    panel draws only that fit and its own resolved reference.
+    """
+    if comparison == "none":
+        return True, ""
+
+    try:
+        _validate_common_references(rows)
+    except RuntimeError as exc:
+        return False, str(exc)
+
+    return True, ""
+
+
+def _remove_incompatible_overlay_outputs(
+    output_dir: Path,
+) -> None:
+    """Remove stale shared-axis products that are invalid for this run."""
+    for name in _OVERLAY_OUTPUT_DIRS:
+        path = output_dir / name
+
+        if path.exists():
+            shutil.rmtree(path)
+
+
+def _write_reference_compatibility_note(
+    output_dir: Path,
+    *,
+    compatible: bool,
+    message: str,
+) -> None:
+    """Record whether overlay products were scientifically well-defined."""
+    tables = output_dir / "tables"
+    tables.mkdir(parents=True, exist_ok=True)
+
+    note = tables / "reference_compatibility.txt"
+
+    if compatible:
+        if note.exists():
+            note.unlink()
+        return
+
+    note.write_text(
+        "REFERENCE COMPATIBILITY: DIFFERENT\n\n"
+        "The compared fits resolve to different truth/reference values.\n"
+        "Per-fit side-by-side panels were produced using each fit's own\n"
+        "reference. Shared-axis overlays, SF-vs-WP overlays, residuals and\n"
+        "pulls were not produced because they would mix incompatible\n"
+        "reference definitions.\n\n"
+        f"{message}\n"
+    )
+
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Compare multiple fitted scale-factor results.")
     parser.add_argument("--settings", required=True, help="Comma-separated settings files")
@@ -2007,13 +2081,12 @@ def main() -> int:
         configured_wps = [
             str(wp)
             for wp in (
-                fit_args
-                .working_points["wp"]
+                fit_args.working_points
             )
         ]
 
         first_configured_wps = [
-            str(wp) for wp in first_args.working_points["wp"]
+            str(wp) for wp in first_args.working_points
         ]
         if derive_antisf and configured_wps != first_configured_wps:
             raise RuntimeError(
@@ -2057,8 +2130,7 @@ def main() -> int:
         configured_wps = [
             str(wp)
             for wp in (
-                first_args
-                .working_points["wp"]
+                first_args.working_points
             )
         ]
 
@@ -2075,9 +2147,6 @@ def main() -> int:
             allow_missing=args.development_allow_missing,
         )
         rows.extend(antisf_rows)
-
-    if comparison != "none":
-        _validate_common_references(rows)
 
     displayed_set = set(
         displayed_wps
@@ -2115,24 +2184,23 @@ def main() -> int:
         output_dir,
     )
 
-    if not args.no_overlay:
-        plot_overlay(
-            rows,
-            output_dir,
-            formats,
-            flavours,
-            displayed_wps,
-        )
+    (
+        references_are_common,
+        reference_conflict,
+    ) = _reference_compatibility(
+        rows,
+        comparison,
+    )
 
-    if not args.no_combined_flavours:
-        plot_all_flavours(
-            rows,
-            output_dir,
-            formats,
-            flavours,
-            displayed_wps,
-        )
+    _write_reference_compatibility_note(
+        output_dir,
+        compatible=references_are_common,
+        message=reference_conflict,
+    )
 
+    # These panels are always scientifically valid: each fit occupies its
+    # own panel and is drawn with the reference resolved from that fit's
+    # settings.
     if not args.no_fit_panels:
         plot_fit_panels(
             rows,
@@ -2150,35 +2218,76 @@ def main() -> int:
             displayed_wps,
         )
 
-    plot_sf_vs_wp(
-        rows,
-        output_dir,
-        formats,
-        flavours,
-    )
+    if references_are_common:
+        if not args.no_overlay:
+            plot_overlay(
+                rows,
+                output_dir,
+                formats,
+                flavours,
+                displayed_wps,
+            )
 
-    if (
-        comparison != "none"
-        and not args.no_residuals
-    ):
-        plot_residuals(
+        if not args.no_combined_flavours:
+            plot_all_flavours(
+                rows,
+                output_dir,
+                formats,
+                flavours,
+                displayed_wps,
+            )
+
+        plot_sf_vs_wp(
             rows,
             output_dir,
             formats,
             flavours,
-            displayed_wps,
         )
 
-    if (
-        comparison != "none"
-        and not args.no_pulls
-    ):
-        plot_pulls(
-            rows,
+        if (
+            comparison != "none"
+            and not args.no_residuals
+        ):
+            plot_residuals(
+                rows,
+                output_dir,
+                formats,
+                flavours,
+                displayed_wps,
+            )
+
+        if (
+            comparison != "none"
+            and not args.no_pulls
+        ):
+            plot_pulls(
+                rows,
+                output_dir,
+                formats,
+                flavours,
+                displayed_wps,
+            )
+    else:
+        # Do not leave stale overlay plots from an earlier compatible run.
+        _remove_incompatible_overlay_outputs(
             output_dir,
-            formats,
-            flavours,
-            displayed_wps,
+        )
+
+        print(
+            "WARNING: compared fits use different references. "
+            "Produced per-fit side-by-side panels and tables only."
+        )
+        print(
+            "INFO: skipped shared-axis outputs: "
+            + ", ".join(_OVERLAY_OUTPUT_DIRS)
+        )
+        print(
+            "INFO: use --reference-settings SETTINGS_FILE "
+            "to request one explicit common reference and enable overlays."
+        )
+        print(
+            "INFO: reference conflict details written to "
+            f"{output_dir / 'tables' / 'reference_compatibility.txt'}"
         )
 
     if args.debug:

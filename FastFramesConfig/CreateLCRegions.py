@@ -1,8 +1,16 @@
 # Description: This script creates a YML file with the light/charm-enhanced regions for the analysis
+from pathlib import Path
+import sys
+
 import yaml
 
+repository_root = str(Path(__file__).resolve().parents[1])
+if repository_root not in sys.path:
+    sys.path.insert(0, repository_root)
+from selection_catalogue import D1C_PARENT_PAIRS
+
 ENABLE_MUON_EFF_REGIONS = True
-ENABLE_MUON_65WP_GN2_SPLITS = True
+ENABLE_MUON_65WP_GN2_SPLITS = False
 ENABLE_MUON_65WP_GN2_ND_HISTOGRAMS = True
 MUON_65WP_SPLIT_WPS = ("100", "90", "85", "77", "70")
 MUON_65WP_GN2_THRESHOLD = 6
@@ -15,13 +23,14 @@ class MyDumper(yaml.Dumper):
 
 # Define a region object
 class Region:
-    def __init__(self,name,selectionString, histograms2D_anchor='' ,histograms3D_anchor='' ,histogramsND_anchor='' ,variables_list=[]):
+    def __init__(self, name, selectionString, histograms2D_anchor='',
+                 histograms3D_anchor='', histogramsND_anchor='', variables_list=None):
         self.name = name
         self.selectionString = selectionString
         self.histograms2D_anchor = histograms2D_anchor
         self.histograms3D_anchor = histograms3D_anchor
         self.histogramsND_anchor = histogramsND_anchor
-        self.variables_list = variables_list
+        self.variables_list = [] if variables_list is None else variables_list
 
     def toDict(self):
         outputDic = {
@@ -44,15 +53,6 @@ class Region:
 # Like: {'2bTWP65' : 'Muon_pass_2bT_WP65_NOSYS'}
 WPs = ['PCBTWP65','PCBTWP70','PCBTWP77','PCBTWP85','PCBTWP90','PCBTWP100']
 recoAlgos = ['KLF','HyPER']
-
-numberOfBTagsDictionary={} # For inclusive calibration
-for reco in recoAlgos:
-    numberOfBTagsDictionary[reco]={}
-    for wp in WPs:
-        if 'PCBT' not in wp:
-            numberOfBTagsDictionary[reco]['2bT'+wp] = f'Muon_pass_2bT_{wp}_{reco}_NOSYS'
-            numberOfBTagsDictionary[reco]['1bT'+wp] = f'Muon_pass_1bT_{wp}_{reco}_NOSYS'
-            numberOfBTagsDictionary[reco]['0bT'+wp] = f'Muon_pass_0bT_{wp}_{reco}_NOSYS'
 
 combinationsPCBTDictionary={} # For PCBT calibration
 for reco in recoAlgos:
@@ -105,17 +105,6 @@ for reco in recoAlgos:
 ListOfRegions = list[Region]
 
 
-def splitByNumberOfBTags(regions : ListOfRegions, nBTagsDictionary : dict):
-    resultRegions = []
-    for region in regions: # Append to the name of the regions and the selection criteria defining each region
-        for reco, subDict in nBTagsDictionary.items():
-            if reco in region.name:
-                for key,values in subDict.items():
-                    newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
-                    resultRegions.append(newRegion)
-
-    return resultRegions
-
 def splitByPCBTCombinations(regions : ListOfRegions, combinationPCBTDictionary : dict):
     resultRegions = []
     for region in regions: # Append to the name of the regions and the selection criteria defining each region
@@ -124,38 +113,6 @@ def splitByPCBTCombinations(regions : ListOfRegions, combinationPCBTDictionary :
                 for key,values in subDict.items():
                     newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
                     resultRegions.append(newRegion)
-
-    return resultRegions
-
-def splitByFlavourOfJets(regions : ListOfRegions, nBTagsDictionary : dict):
-    resultRegions = []
-    for region in regions:
-        # We have different cases for the number of b-tags regions. We need to check this info.
-        is2Tag = '0bT' in region.name
-        is1Tag = '1bT' in region.name
-        is0Tag = '2bT' in region.name
-        # Check that a region is only assigned to one of the three cases
-        if (is2Tag + is1Tag + is0Tag) != 1:
-            raise ValueError('Your naming scheme does not make sense, check!')
-        
-        for reco, subDict in nBTagsDictionary.items():
-            if reco in region.name:
-                # Separate the dictionary for the 2-tag and 0-tag cases
-                zeroOrTwoTagDict = {k:v for k,v in subDict.items() if ('x' not in k or 'other' in k)} 
-                oneTagDict = {k:v for k,v in subDict.items() if ('x' in k or 'other' in k)}
-                
-                # We have to match the 2-tags or 0-tag cases with the first seven dict entries
-                if is2Tag or is0Tag:
-                    for key,values in zeroOrTwoTagDict.items():
-                        newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
-                        resultRegions.append(newRegion)
-                # We have to match the 1-tag cases with the last fourteen dict entries
-                else:
-                    for key,values in oneTagDict.items():
-                        # Extract WP from the region name
-                        WPstring = region.name.split('_')[-1][-4:]+'_'+reco+'_NOSYS'
-                        newRegion = Region(region.name+'_'+key,region.selectionString+' && '+values+WPstring,histograms2D_anchor=region.histograms2D_anchor, histograms3D_anchor=region.histograms3D_anchor, variables_list=region.variables_list)
-                        resultRegions.append(newRegion)
 
     return resultRegions
 
@@ -278,6 +235,33 @@ def add65WPNDHistograms(regions: ListOfRegions,
             region.histogramsND_anchor = ndHistograms
     return regions
 
+
+def addD1cNDHistograms(regions: ListOfRegions,
+                       pairs: tuple[str, ...]):
+    """Book one compact event-level D1c parent in selected PCBT regions."""
+    for region in regions:
+        if "HyPER" not in region.name:
+            continue
+        if not any(
+            f"PCBTWP{pair.replace('x', '_PCBTWP')}" in region.name
+            for pair in pairs
+        ):
+            continue
+        if region.histogramsND_anchor:
+            raise ValueError(
+                f"D1c parent would overwrite an existing ND parent in {region.name}"
+            )
+        region.histogramsND_anchor = [{
+            "variables": [
+                "average_SV_mass_Wjets_HyPER",
+                "jet_W1_HyPER_pt",
+                "jet_W2_HyPER_pt",
+                "probe_W_D1c",
+                "probe_W_D1c_status",
+            ],
+        }]
+    return regions
+
 # This dictionary contains the mapping between the name of the region and the variable used to select if the probe W jet passed or failed the b-tagging WP.
 tagDecisionDictionary={}
 for reco in recoAlgos:
@@ -350,12 +334,6 @@ if __name__ == '__main__':
         baseRegionList,
         flavourOfLightJetsDictionary
     )
-    # Inclusive calibration
-    # Split the base region by the number of b-tags
-    outputRegionsByNtags = splitByNumberOfBTags(baseRegionList,numberOfBTagsDictionary)
-    # Split the regions by the flavour of the jets.
-    outputRegions = splitByFlavourOfJets(outputRegionsByNtags,flavourOfLightJetsDictionary)
-
     # PCBT calibration
     # Split the base region by the PCBT combinations
     outputRegionsByPCBTCombinations = splitByPCBTCombinations(baseRegionList,combinationsPCBTDictionary)
@@ -365,6 +343,9 @@ if __name__ == '__main__':
     if ENABLE_MUON_65WP_GN2_ND_HISTOGRAMS:
         add65WPNDHistograms(outputRegionsByPCBTCombinations, MUON_65WP_SPLIT_WPS)
         add65WPNDHistograms(outputRegionsPCBT, MUON_65WP_SPLIT_WPS)
+
+    addD1cNDHistograms(outputRegionsByPCBTCombinations, D1C_PARENT_PAIRS)
+    addD1cNDHistograms(outputRegionsPCBT, D1C_PARENT_PAIRS)
 
     output65WPGN2Regions = []
     if ENABLE_MUON_65WP_GN2_SPLITS:
@@ -386,9 +367,7 @@ if __name__ == '__main__':
     # Append the efficiency regions to the output regions
     outputRegions = (
         outputEffRegions
-        + outputRegionsByNtags
         + outputRegionsByPCBTCombinations
-        + outputRegions
         + outputRegionsPCBT
         + output65WPGN2Regions
         + baseRegionsByFlavour

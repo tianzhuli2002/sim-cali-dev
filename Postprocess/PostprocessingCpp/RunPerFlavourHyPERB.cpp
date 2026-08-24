@@ -31,7 +31,7 @@ int RunPerFlavourHyPERB(const char* resultsDir = "", const char* inputFile = "")
     const bool plotOriginalRegions = true;
     const bool plotElectronSplits = true;
     const bool plotMuonSplits = true;
-    const bool plotMuon65WPGN2Splits = true;
+    const bool plotMuon65WPSplits = true;
     const bool plotImprovedMuonOriginal = true;
 
     auto outputDir = [&](const std::string& legacyDir) {
@@ -452,27 +452,17 @@ int RunPerFlavourHyPERB(const char* resultsDir = "", const char* inputFile = "")
                                electronSplitBases.end());
     }
 
-    const std::vector<std::string> muon65WPGN2Bases{
-        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP70_GN2lt6",
-        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP70_GN2ge6",
-        "Muon_basic_final_HyPER_B_PCBTWP70_PCBTWP65_GN2lt6",
-        "Muon_basic_final_HyPER_B_PCBTWP70_PCBTWP65_GN2ge6",
-        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP77_GN2lt6",
-        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP77_GN2ge6",
-        "Muon_basic_final_HyPER_B_PCBTWP77_PCBTWP65_GN2lt6",
-        "Muon_basic_final_HyPER_B_PCBTWP77_PCBTWP65_GN2ge6",
-        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP85_GN2lt6",
-        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP85_GN2ge6",
-        "Muon_basic_final_HyPER_B_PCBTWP85_PCBTWP65_GN2lt6",
-        "Muon_basic_final_HyPER_B_PCBTWP85_PCBTWP65_GN2ge6",
-        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP90_GN2lt6",
-        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP90_GN2ge6",
-        "Muon_basic_final_HyPER_B_PCBTWP90_PCBTWP65_GN2lt6",
-        "Muon_basic_final_HyPER_B_PCBTWP90_PCBTWP65_GN2ge6",
-        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100_GN2lt6",
-        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100_GN2ge6",
-        "Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP65_GN2lt6",
-        "Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP65_GN2ge6"
+    const std::vector<std::string> muon65WPBases{
+        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP70",
+        "Muon_basic_final_HyPER_B_PCBTWP70_PCBTWP65",
+        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP77",
+        "Muon_basic_final_HyPER_B_PCBTWP77_PCBTWP65",
+        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP85",
+        "Muon_basic_final_HyPER_B_PCBTWP85_PCBTWP65",
+        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP90",
+        "Muon_basic_final_HyPER_B_PCBTWP90_PCBTWP65",
+        "Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100",
+        "Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP65"
     };
 
     if (electronRegions.empty() && !plotElectronSplits) electronRegions.push_back(electronPrefix);
@@ -522,8 +512,8 @@ int RunPerFlavourHyPERB(const char* resultsDir = "", const char* inputFile = "")
 
     runPlots(electronRegions, electronPlots, outputDir("plots_Electron/HyPERB_PerFlavour"), "l");
     runPlots(muonRegions, muonPlots, outputDir("plots_Muon/HyPERB_PerFlavour"), "ll");
-    if (plotMuonSplits && plotMuon65WPGN2Splits) {
-        runPlots(muon65WPGN2Bases, muonPlots, outputDir("plots_Muon/HyPERB_PerFlavour"), "ll");
+    if (plotMuonSplits && plotMuon65WPSplits) {
+        runPlots(muon65WPBases, muonPlots, outputDir("plots_Muon/HyPERB_PerFlavour"), "ll");
     }
 
     // === Enhanced muon-region diagnostics with improved overlay, 3x3 grid, and KS metrics ===
@@ -573,10 +563,21 @@ int RunPerFlavourHyPERB(const char* resultsDir = "", const char* inputFile = "")
     }
 
     std::vector<std::string> improvedMuonBases{muonPrefix};
-    if (plotMuon65WPGN2Splits) {
+    if (plotMuon65WPSplits) {
         improvedMuonBases.insert(improvedMuonBases.end(),
-                                 muon65WPGN2Bases.begin(),
-                                 muon65WPGN2Bases.end());
+                                 muon65WPBases.begin(),
+                                 muon65WPBases.end());
+    }
+
+    TFile* diagnosticsInput = TFile::Open(input.c_str(), "READ");
+    if (!diagnosticsInput || diagnosticsInput->IsZombie()) {
+        std::cerr << "Error: cannot open configured ttbar input for muon diagnostics: "
+                  << input << std::endl;
+        if (diagnosticsInput) {
+            diagnosticsInput->Close();
+            delete diagnosticsInput;
+        }
+        return 1;
     }
 
     for (int idx = 0; idx < (int)muonVars.size(); ++idx) {
@@ -586,6 +587,13 @@ int RunPerFlavourHyPERB(const char* resultsDir = "", const char* inputFile = "")
         std::cout << "\n=== GENERATING MUON DIAGNOSTICS: " << var.name << " ===" << std::endl;
 
         for (const auto& muonBase : improvedMuonBases) {
+            const std::string referenceRegion = muonBase + "_ll";
+            const std::string referencePath = "NOSYS/" + referenceRegion + "/" +
+                var.name + "_" + referenceRegion;
+            if (!diagnosticsInput->Get(referencePath.c_str())) {
+                continue;
+            }
+
             // A. Improved all-9 overlay with better layout and styling
             std::cout << "  A. Improved overlay: " << muonBase << std::endl;
             process.producePerFlavourPlotsImprovedMuon(
@@ -622,6 +630,9 @@ int RunPerFlavourHyPERB(const char* resultsDir = "", const char* inputFile = "")
                                       idxStr.c_str(), var.name.c_str(), muonBase.c_str()));
         }
     }
+
+    diagnosticsInput->Close();
+    delete diagnosticsInput;
     
     std::cout << "\n=== MUON DIAGNOSTICS COMPLETE ===" << std::endl;
     std::cout << "Completed improved muon diagnostics for " << muonVars.size()

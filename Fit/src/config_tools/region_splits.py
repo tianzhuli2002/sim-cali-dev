@@ -2,6 +2,7 @@ from dataclasses import dataclass
 import itertools
 import re
 from typing import Dict, Optional, Tuple, Union
+import math
 
 
 NumberOrText = Union[str, float]
@@ -35,9 +36,10 @@ MUON_65WP_GN2_ND_OUTPUT_STATES = {
     "GN2_ge6": "GN2_ge6",
 }
 W_PROBE_PAIR_FLAVOURS = ("ll", "lc", "cl", "cc", "lb", "bl", "cb", "bc", "bb")
+SCORE_CATEGORY_STATES = ("low", "high", "invalid")
 ZLL_GN2_SPLIT_WP = "65"
-ZLL_GN2_STATES = ("GN2lt6", "GN2ge6")
-ZLL_GN2FLIP_STATES = ("GN2Fliplt6", "GN2Flipge6")
+ZLL_GN2_STATES = ("GN2lt3p5", "GN2ge3p5")
+ZLL_GN2FLIP_STATES = ("GN2Fliplt3p5", "GN2Flipge3p5")
 ZLL_MZJ_SPLIT_WP = "100"
 ZLL_MZJ_STATES = ("MZJ_0_150", "MZJ_150_250", "MZJ_250_400", "MZJ_400_inf")
 ZLL_100_GN2_SPLIT_WP = "100"
@@ -48,6 +50,9 @@ ZLL_GN2_TAGGERS = ("GN2v01", "GN2Flip")
 ELECTRON_MLB_STATES = ("mLB_0_60", "mLB_60_100", "mLB_100_150", "mLB_150_inf")
 ELECTRON_MLB_TWO_BIN_STATES = ("mLB_low", "mLB_high")
 ELECTRON_100_GN2_STATES = ("GN2_ltm3", "GN2_m3tom1p34")
+ELECTRON_100_GN2_HIGH = -1.34
+ELECTRON_100_GN2_AXIS_LOW = -9.0
+ELECTRON_100_GN2_AXIS_STEP = 0.2
 ELECTRON_MULT3_TWO_BIN_STATES = ("HyPERScore_low", "HyPERScore_high")
 ELECTRON_MULT3_FOUR_BIN_STATES = (
     "mult3Score_0_025",
@@ -55,6 +60,7 @@ ELECTRON_MULT3_FOUR_BIN_STATES = (
     "mult3Score_05_075",
     "mult3Score_075_1",
 )
+from selection_catalogue import require_selection, wmax_partition_categories
 
 SPLIT_HIST_LABELS = {
     "mLB_low": ("mLB", "low"),
@@ -65,10 +71,14 @@ SPLIT_HIST_LABELS = {
     "mLB_150_inf": ("mLB", "150toinf"),
     "GN2lt6": ("GN2", "lt6"),
     "GN2ge6": ("GN2", "ge6"),
+    "GN2lt3p5": ("GN2", "lt3p5"),
+    "GN2ge3p5": ("GN2", "ge3p5"),
     "GN2_ltm3": ("GN2", "ltm3"),
     "GN2_m3tom1p34": ("GN2", "m3tom1p34"),
     "GN2Fliplt6": ("GN2Flip", "lt6"),
     "GN2Flipge6": ("GN2Flip", "ge6"),
+    "GN2Fliplt3p5": ("GN2Flip", "lt3p5"),
+    "GN2Flipge3p5": ("GN2Flip", "ge3p5"),
     "GN2Flip_ltm3": ("GN2Flip", "ltm3"),
     "GN2Flip_m3tom1p34": ("GN2Flip", "m3tom1p34"),
     "MZJ_0_150": ("MZJ", "0to150"),
@@ -82,6 +92,43 @@ SPLIT_HIST_LABELS = {
     "mult3Score_05_075": ("mult3Score", "05to075"),
     "mult3Score_075_1": ("mult3Score", "075to1"),
 }
+
+
+def normalize_ttbar_b_enh_sel(value: str) -> str:
+    return require_selection(value, fit_approved=True).token
+
+
+def apply_ttbar_b_enh_selection(value: str, token: str) -> str:
+    """Map one Fit-approved token onto an exact ROOT or TREx logical name."""
+    selection = require_selection(token, fit_approved=True)
+    if "Electron_basic_final_HyPER_B" in value:
+        if selection.token == "base":
+            return value
+        # Split histogram references contain the ROOT region in both the
+        # directory and object name; both must select the derived region.
+        return value.replace("Electron_basic_final_HyPER_B", selection.root_region)
+    # Keep TREx logical region identities independent of the selected
+    # electron ROOT source.  The selection token changes histogram routing,
+    # not the statistical-model region names.
+    return value
+
+
+def active_ttbar_b_enh_partition(args):
+    """The maintained fit uses one explicit b-enhanced selection, not a partition."""
+    return ()
+
+
+def category_root_region(value: str, category) -> str:
+    """Route a base electron ROOT name to one directly projected category."""
+    stem = "Electron_basic_final_HyPER_B"
+    if stem not in value:
+        return value
+    return value.replace(stem, f"{stem}_{category.root_region_suffix}")
+
+
+def category_logical_region(value: str, category) -> str:
+    """Keep TREx region identities distinct while retaining shared parameters."""
+    return f"{value}_{category.token}"
 
 
 ELECTRON_MLB_TWO_BIN_SCHEME = SplitScheme(
@@ -115,6 +162,48 @@ ELECTRON_100_GN2_TWO_BIN_SCHEME = SplitScheme(
         SplitBin("GN2_m3tom1p34", "GN2_m3tom1p34", "-3 < GN2 < -1.34", -3.0, -1.34),
     ),
 )
+
+
+def _score_token(value: float) -> str:
+    text = f"{abs(value):g}".replace(".", "p")
+    return ("m" if value < 0 else "p") + text
+
+
+def validate_electron_100_gn2_cuts(cuts) -> None:
+    for cut in cuts:
+        if not (ELECTRON_100_GN2_AXIS_LOW < cut < ELECTRON_100_GN2_HIGH):
+            raise ValueError(
+                "ttbar_electron_100wp_gn2_cuts edge "
+                f"{cut:g} lies outside PCBT100-90 ({ELECTRON_100_GN2_AXIS_LOW:g}, "
+                f"{ELECTRON_100_GN2_HIGH:g})"
+            )
+        coordinate = (cut - ELECTRON_100_GN2_AXIS_LOW) / ELECTRON_100_GN2_AXIS_STEP
+        if not math.isclose(coordinate, round(coordinate), abs_tol=1.0e-10):
+            raise ValueError(
+                "ttbar_electron_100wp_gn2_cuts edge "
+                f"{cut:g} is not an exact live parent-axis edge (spacing 0.2)"
+            )
+
+
+def electron_100_gn2_scheme(cuts) -> SplitScheme:
+    cuts = tuple(float(cut) for cut in cuts)
+    validate_electron_100_gn2_cuts(cuts)
+    boundaries = (None,) + cuts + (ELECTRON_100_GN2_HIGH,)
+    bins = []
+    for low, high in zip(boundaries, boundaries[1:]):
+        if low is None:
+            label = f"lt{_score_token(high)}"
+        else:
+            label = f"{_score_token(low)}to{_score_token(high)}"
+        bins.append(
+            SplitBin(f"GN2_{label}", f"GN2_{label}", f"GN2 [{low}, {high})", low, high)
+        )
+    return SplitScheme(
+        key="electron_100wp_gn2_custom",
+        family="electron_fail",
+        variable="raw_GN2",
+        bins=tuple(bins),
+    )
 
 ELECTRON_MULT3_TWO_BIN_SCHEME = SplitScheme(
     key="electron_mult3_two_bin",
@@ -202,6 +291,8 @@ def _electron_scheme_for_mode(option: str, mode: str) -> Optional[SplitScheme]:
         if mode == "four_bin":
             return ELECTRON_MLB_FOUR_BIN_SCHEME
     if option == "electron_100wp_gn2":
+        if mode == "custom":
+            raise ValueError("custom electron GN2 scheme requires explicit cuts")
         if mode in {"true", "two_bin"}:
             return ELECTRON_100_GN2_TWO_BIN_SCHEME
     if option == "electron_mult3":
@@ -213,39 +304,13 @@ def _electron_scheme_for_mode(option: str, mode: str) -> Optional[SplitScheme]:
 
 
 def active_electron_fail_split(args) -> Optional[SplitScheme]:
-    enabled = []
-    if getattr(args, "enable_electron_mlb_splits", False):
-        enabled.append(
-            _electron_scheme_for_mode(
-                "electron_mlb", getattr(args, "electron_mlb_split_mode", "none")
-            )
-        )
-    if getattr(args, "enable_electron_100_gn2_splits", False):
-        enabled.append(
-            _electron_scheme_for_mode(
-                "electron_100wp_gn2",
-                getattr(args, "electron_100_gn2_split_mode", "none"),
-            )
-        )
-    if getattr(args, "enable_electron_mult3_splits", False):
-        enabled.append(
-            _electron_scheme_for_mode(
-                "electron_mult3", getattr(args, "electron_mult3_split_mode", "none")
-            )
-        )
-    enabled = [scheme for scheme in enabled if scheme is not None]
-    if len(enabled) > 1:
-        validate_region_split_settings(args)
-    return enabled[0] if enabled else None
+    return _electron_scheme_for_mode("electron_mlb", args.electron_fail90_mlb)
 
 
 def active_muon_wprobe_splits(args) -> Dict[Tuple[str, str], SplitScheme]:
-    if not getattr(args, "enable_muon_65wp_gn2_splits", False):
-        return {}
-    split_wps = getattr(args, "muon_65wp_split_wps", []) or []
     return {
-        tuple(pair): MUON_65WP_GN2_SCHEME
-        for pair in muon_65wp_ordered_pairs(split_wps)
+        tuple(pair.split("x", 1)): MUON_65WP_GN2_SCHEME
+        for pair in args.wprobe_gn2_pairs
     }
 
 
@@ -257,20 +322,7 @@ def _normalize_wp(wp) -> str:
 
 
 def active_zll_split(args, wp) -> Optional[SplitScheme]:
-    wp = _normalize_wp(wp)
-    tagger = normalize_zll_gn2_tagger(getattr(args, "zll_tagger", "GN2v01"))
-    if wp == "65" and getattr(args, "enable_zll_65wp_gn2_splits", False):
-        return ZLL_65WP_GN2FLIP_SCHEME if tagger == "GN2Flip" else ZLL_65WP_GN2_SCHEME
-    if wp == "100":
-        if bool(zll_mzj_specs(getattr(args, "zll_100_mzj_split_mode", "none"))):
-            return ZLL_100_MZJ_SCHEME
-        if bool(
-            zll_100_gn2_specs(
-                getattr(args, "zll_100_gn2_split_mode", "none"),
-                tagger,
-            )
-        ):
-            return ZLL_100_GN2FLIP_SCHEME if tagger == "GN2Flip" else ZLL_100_GN2_SCHEME
+    # Historical static Zll GN2/mZJ split controls are no longer Fit settings.
     return None
 
 
@@ -296,31 +348,7 @@ def _enabled_split_text(args, key: str, mode_attr: str) -> Optional[str]:
 
 
 def validate_region_split_settings(args) -> None:
-    electron_enabled = []
-    if getattr(args, "enable_electron_mlb_splits", False):
-        electron_enabled.append(_enabled_split_text(args, "electron_mlb", "electron_mlb_split_mode"))
-    if getattr(args, "enable_electron_100_gn2_splits", False):
-        electron_enabled.append(
-            _enabled_split_text(args, "electron_100wp_gn2", "electron_100_gn2_split_mode")
-        )
-    if getattr(args, "enable_electron_mult3_splits", False):
-        electron_enabled.append(_enabled_split_text(args, "electron_mult3", "electron_mult3_split_mode"))
-    electron_enabled = [item for item in electron_enabled if item]
-    if len(electron_enabled) > 1:
-        raise ValueError(
-            "Only one electron fail/PCBT100 split can be active at once. "
-            f"Enabled: {', '.join(electron_enabled)}. "
-            "Choose one split variable unless a true 2D split is implemented."
-        )
-
-    if getattr(args, "enable_zll_100_mzj_splits", False) and getattr(
-        args, "enable_zll_100_gn2_splits", False
-    ):
-        raise ValueError(
-            "Only one Zll PCBT100 split can be active at once. "
-            "Enabled: zll_100_mzj and zll_100_gn2. "
-            "Choose one split variable unless a true 2D split is implemented."
-        )
+    active_electron_fail_split(args)
 
 
 def electron_fail_split_sample_suffix(split_bin: SplitBin) -> str:
@@ -515,6 +543,68 @@ def compact_muon_sample_name(
     )
 
 
+def wprobe_d1c_pairs(args) -> tuple[tuple[str, str], ...]:
+    settings = args.wprobe_d1c_split
+    if not settings:
+        return ()
+    return tuple(tuple(token.split("x", 1)) for token in settings.parents)
+
+
+def score_categories(prefix: str, settings) -> tuple[str, ...]:
+    from selection_catalogue import score_threshold_token
+
+    token = score_threshold_token(settings.threshold)
+    return tuple(f"{prefix}_{state}_{token}" for state in SCORE_CATEGORY_STATES)
+
+
+def wprobe_d1c_categories(args) -> tuple[str, ...]:
+    return score_categories("D1c", args.wprobe_d1c_split) if args.wprobe_d1c_split else ()
+
+
+def zll_score_categories(args) -> tuple[str, ...]:
+    return score_categories("C", args.zll_score_split) if args.zll_score_split else ()
+
+
+def wprobe_d1c_parent_replaced(args, w1_wp: str, w2_wp: str) -> bool:
+    return (str(w1_wp), str(w2_wp)) in wprobe_d1c_pairs(args)
+
+
+def trex_wprobe_d1c_region_name(
+    w1_wp: str, w2_wp: str, category: str,
+    w1_pt: tuple[int, int], w2_pt: tuple[int, int],
+) -> str:
+    if not category.startswith("D1c_"):
+        raise ValueError(f"Unsupported D1c category {category!r}")
+    return (
+        f"CL_ENHANCED_PCBT{w1_wp}_PCBT{w2_wp}_{category}_"
+        f"{int(w1_pt[0])}_{int(w1_pt[1])}_{int(w2_pt[0])}_{int(w2_pt[1])}"
+    )
+
+
+def compact_wprobe_d1c_sample_name(
+    w1_wp: str, w2_wp: str, category: str, pair: str,
+    w1_pt: tuple[int, int], w2_pt: tuple[int, int],
+) -> str:
+    if not category.startswith("D1c_"):
+        raise ValueError(f"Unsupported D1c category {category!r}")
+    return (
+        f"clenh_PCBT{w1_wp}_PCBT{w2_wp}_{category}_{pair}_"
+        f"{compact_pt_label(w1_pt)}_{compact_pt_label(w2_pt)}"
+    )
+
+
+def wprobe_d1c_histoname(
+    reco_alg: str, w1_wp: str, w2_wp: str, category: str,
+    pair: str | None, w1_pt: tuple[int, int], w2_pt: tuple[int, int],
+) -> str:
+    region = fastframes_muon_parent_region_name(reco_alg, w1_wp, w2_wp, pair)
+    return (
+        f"pTSplits/{region}/average_SV_mass_Wjets_HyPER_"
+        f"ptW1_{int(w1_pt[0])}to{int(w1_pt[1])}_"
+        f"ptW2_{int(w2_pt[0])}to{int(w2_pt[1])}_{category}_{region}"
+    )
+
+
 def muon_histoname(
     reco_alg: str,
     w1_wp: str,
@@ -585,6 +675,50 @@ def is_zll_mzj_split_region(name: str) -> bool:
 
 def parent_zll_region_replaced_by_split(wp: str, args) -> bool:
     return zll_parent_replaced(args, wp)
+
+
+def zll_score_parent_replaced(args, parent: str, pt: tuple[int, int]) -> bool:
+    settings = args.zll_score_split
+    return bool(
+        settings
+        and parent in settings.parents
+        and (not settings.pt_bins or tuple(map(int, pt)) in settings.pt_bins)
+    )
+
+
+def zll_score_parent_wp(parent: str) -> tuple[str, bool]:
+    from selection_catalogue import require_zll_pcbt_interval
+
+    return str(require_zll_pcbt_interval(parent).pass_wp), False
+
+
+def zll_score_region_name(parent: str, category: str, pt: tuple[int, int]) -> str:
+    return f"Zll_SCORE_{parent}_{category}_{int(pt[0])}_{int(pt[1])}"
+
+
+def zll_score_sample_name(flavour: str, parent: str, category: str, pt: tuple[int, int]) -> str:
+    sample_flavour = {"l": "light", "c": "c", "b": "b", "data": "data"}[flavour]
+    wp, fail = zll_score_parent_wp(parent)
+    state = "fail" if fail else f"pass_pcbt{wp}"
+    return f"Zll_{sample_flavour}_jets_{state}_{int(pt[0])}_{int(pt[1])}_{category}"
+
+
+def zll_score_histoname(
+    args, parent: str, category: str, flavour: str | None, pt: tuple[int, int]
+) -> str:
+    wp, fail = zll_score_parent_wp(parent)
+    # Auxiliary c-vs-light probabilities are a fixed GN2v01 observable.  The
+    # independently configured parent_tagger controls ordinary Zll regions,
+    # not these score-projection parents.
+    tagger = "GN2v01"
+    state = "pass"
+    region = f"Zll_basic_final_{tagger}_{state}PCBTWP{wp}"
+    if flavour:
+        region += f"_{flavour}"
+    return (
+        f"pTSplits/{region}/jet1_SV_mass_pt{int(pt[0])}to{int(pt[1])}_"
+        f"{category}_{region}"
+    )
 
 
 def fastframes_zll_region_name(

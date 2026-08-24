@@ -1,12 +1,33 @@
+"""Explicit topology-local source routing for calibration configurations."""
+
 from dataclasses import dataclass
 import os
+from pathlib import Path
+import re
 
 
 TTBAR_SL_NOMINAL = "ttbar_nonallhad"
-TTBAR_SL_HERWIG = "ttbar_nonallhad_herwig"
-ZLL_ZJETS_NOMINAL = "Zll_Z_jets"
-ZLL_ZJETS_MADGRAPH = "Zll_Z_jets_MadGraph"
-TTBAR_SL_BACKGROUNDS = ("W_jets", "Z_jets", "single_top")
+ZLL_ZJETS_NOMINAL = "Zll_Z_jets_Sherpa"
+TTBAR_PRIMARY_SOURCES = (
+    "ttbar_nonallhad",
+    "ttbar_nonallhad_Herwig",
+    "ttbar_nonallhad_Sherpa",
+)
+ZLL_PRIMARY_SOURCES = (
+    "Zll_Z_jets_Sherpa",
+    "Zll_Z_jets_MadGraph",
+)
+from sample_naming import TTBAR_FIT_BACKGROUND_STEMS
+
+TTBAR_SL_BACKGROUNDS = TTBAR_FIT_BACKGROUND_STEMS
+ZLL_BACKGROUNDS = (
+    "Zll_VBS",
+    "Zll_W_jets_Sherpa",
+    "Zll_ttbar",
+    "Zll_ZZ",
+    "Zll_WZ",
+    "Zll_single_top",
+)
 
 
 @dataclass(frozen=True)
@@ -14,13 +35,14 @@ class RegimeSamples:
     enabled: bool
     observed_samples: tuple[str, ...]
     nominal_samples: tuple[str, ...]
+    nominal_source: str = ""
+    alternative_source: str = ""
     custom_observed: bool = False
 
 
 @dataclass(frozen=True)
 class FitModel:
     fit_target: str
-    alt_mc_source: str
     calibration_profile: str
     ttbar_sl: RegimeSamples
     zll: RegimeSamples
@@ -31,7 +53,7 @@ class SampleInfo:
     raw: str
     base: str
     role: str
-    generator: str
+    generator: str = "nominal"
 
 
 def sample_tokens(samples):
@@ -40,39 +62,73 @@ def sample_tokens(samples):
 
 def strip_run_tag(sample):
     sample = str(sample).strip()
+    if sample.endswith(".root"):
+        sample = os.path.basename(sample)[:-5]
     for suffix in ("_run2", "_run3"):
         if sample.endswith(suffix):
             return sample[: -len(suffix)]
     return sample
 
 
+_SOURCE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_+.-]*$")
+
+
+def source_stem(source: str) -> str:
+    """Validate and return one explicit generator-family sample stem.
+
+    Source settings deliberately omit both the run-period suffix and ``.root``.
+    The configured ``fit.run_period`` supplies the only allowed run suffix.
+    Paths, extensions, and already-tagged values are rejected rather than
+    normalised or guessed.
+    """
+    value = str(source).strip()
+    if not value:
+        raise ValueError("sample source must not be empty")
+    if Path(value).is_absolute() or "/" in value or "\\" in value:
+        raise ValueError(
+            f"sample source must be a basename stem, not a path: {value!r}"
+        )
+    if value.endswith(".root"):
+        raise ValueError(
+            f"sample source must omit the .root extension: {value!r}"
+        )
+    if value.endswith(("_run2", "_run3")):
+        raise ValueError(
+            f"sample source must omit the run-period suffix: {value!r}"
+        )
+    if not _SOURCE_RE.fullmatch(value):
+        raise ValueError(f"invalid sample source stem: {value!r}")
+    return value
+
+
+def resolved_source_stem(source: str, is_run2: bool) -> str:
+    """Return the exact TREx HistoFiles stem for the configured run period."""
+    return with_run_tag(source_stem(source), is_run2)
+
+
+def resolve_source_path(input_dir: str, source: str, is_run2: bool) -> Path:
+    """Return ``input_dir/<source>_<run>.root`` with no discovery or fallback."""
+    return Path(input_dir) / f"{resolved_source_stem(source, is_run2)}.root"
+
+
 def classify_sample(sample):
-    """Classify a configured sample once, before fit-model routing."""
     raw = str(sample).strip()
     base = strip_run_tag(raw)
-    generator = "madgraph" if "_MadGraph" in base else "nominal"
-
-    if base == "Zll_data" or base.startswith("Zll_data_"):
+    if base == "Zll_data":
         role = "zll_data"
-    elif base == "data" or base.startswith("data_"):
+    elif base == "data":
         role = "ttbar_data"
     elif base == TTBAR_SL_NOMINAL:
         role = "ttbar_signal"
-    elif base == TTBAR_SL_HERWIG:
-        role = "ttbar_signal_alt"
-        generator = "herwig"
     elif base in TTBAR_SL_BACKGROUNDS:
         role = "ttbar_background"
-    elif base == ZLL_ZJETS_NOMINAL:
+    elif base == ZLL_ZJETS_NOMINAL or base == "Zll_Z_jets_MAPPED_to_MG":
         role = "zll_zjets"
-    elif base == ZLL_ZJETS_MADGRAPH:
-        role = "zll_zjets_alt"
-    elif base.startswith("Zll_"):
+    elif base in ZLL_BACKGROUNDS:
         role = "zll_background"
     else:
         role = "other"
-
-    return SampleInfo(raw=raw, base=base, role=role, generator=generator)
+    return SampleInfo(raw=raw, base=base, role=role)
 
 
 def sample_infos(samples):
@@ -95,160 +151,108 @@ def join_with_run_tag(samples, is_run2):
     return ",".join(with_run_tag(sample, is_run2) for sample in samples if sample)
 
 
-def run_tagged_list(samples, is_run2):
-    return [with_run_tag(sample, is_run2) for sample in samples if sample]
+def _backgrounds(tokens, prefix):
+    return tuple(info.base for info in sample_infos(",".join(tokens)) if info.role == prefix)
 
 
-def as_trex_histofile_stem(file_value):
-    file_value = (file_value or "").strip()
-    if not file_value:
-        return ""
-    if file_value.startswith("root://"):
-        file_value = file_value.rsplit("/", 1)[-1]
-    elif "/" in file_value:
-        file_value = os.path.basename(file_value)
-    if file_value.endswith(".root"):
-        file_value = file_value[: -len(".root")]
-    return file_value
-
-
-def has_ttbar_sl_samples(samples):
-    infos = sample_infos(samples)
-    return any(
-        info.role in {"ttbar_signal", "ttbar_signal_alt", "ttbar_background", "ttbar_data"}
-        for info in infos
-    )
-
-
-def has_zll_samples(samples):
-    return any(info.role.startswith("zll_") for info in sample_infos(samples))
-
-
-def _infer_or_keep(tokens, nominal, alternative):
-    bases = tuple(strip_run_tag(token) for token in tokens)
-    if alternative in bases:
-        return alternative
-    if nominal in bases:
-        return alternative
-    return ""
-
-
-def _ttbar_nominal_samples(tokens):
-    return tuple(
-        info.base
-        for info in sample_infos(",".join(tokens))
-        if info.role in {"ttbar_signal", "ttbar_background"}
-    )
-
-
-def _ttbar_observed_samples(tokens, fit_target, alt_mc_source):
-    if fit_target == "alt_mc" and alt_mc_source in {"auto", "herwig"}:
-        selected = []
-        alt_ttbar = _infer_or_keep(tokens, TTBAR_SL_NOMINAL, TTBAR_SL_HERWIG)
-        if alt_ttbar:
-            selected.append(alt_ttbar)
-        selected.extend(
-            info.base
-            for info in sample_infos(",".join(tokens))
-            if info.role == "ttbar_background"
-        )
-        return tuple(selected)
-    return tuple(
-        info.base for info in sample_infos(",".join(tokens)) if info.role == "ttbar_data"
-    )
-
-
-def _zll_nominal_samples(tokens):
-    return tuple(
-        info.base
-        for info in sample_infos(",".join(tokens))
-        if info.role in {"zll_zjets", "zll_background"} and info.generator == "nominal"
-    )
-
-
-def _zll_observed_samples(tokens, fit_target, alt_mc_source, explicit_file):
-    explicit = as_trex_histofile_stem(explicit_file)
-    if explicit:
-        return (explicit,), True
-    if fit_target == "alt_mc" and alt_mc_source in {"auto", "madgraph"}:
-        selected = []
-        alt_zjets = _infer_or_keep(tokens, ZLL_ZJETS_NOMINAL, ZLL_ZJETS_MADGRAPH)
-        if alt_zjets:
-            selected.append(alt_zjets)
-        selected.extend(
-            info.base
-            for info in sample_infos(",".join(tokens))
-            if info.role == "zll_background" and info.generator == "nominal"
-        )
-        return tuple(selected), False
-    return tuple(
-        info.base for info in sample_infos(",".join(tokens)) if info.role == "zll_data"
-    ), False
+def _data(tokens, role):
+    return tuple(info.base for info in sample_infos(",".join(tokens)) if info.role == role)
 
 
 def resolve_fit_model(args):
     fit_target = getattr(args, "fit_target", "data")
-    raw_alt_source = getattr(args, "alt_mc_source", "none")
+    if fit_target not in {"data", "alt_mc", "asimov"}:
+        raise ValueError("fit.target must be one of ['alt_mc', 'asimov', 'data']")
+    ttbar_tokens = sample_tokens(getattr(args, "sample_groups", {}).get("ttbar_sl", ""))
+    zll_tokens = sample_tokens(getattr(args, "sample_groups", {}).get("zll", ""))
+    profile = getattr(args, "calibration_profile", "")
+    enabled_ttbar = profile in {"ttbar_sl", "combined"}
+    enabled_zll = profile in {"zll", "combined"}
+    sources = getattr(args, "sample_sources", {})
 
-    valid_targets = {"data", "alt_mc", "asimov"}
-    valid_alt_sources = {"none", "auto", "herwig", "madgraph"}
-    if fit_target not in valid_targets:
-        raise ValueError(f"fit.target must be one of {sorted(valid_targets)}")
-    if raw_alt_source not in valid_alt_sources:
+    def validate_tokens(topology, tokens, allowed_roles):
+        duplicates = sorted({token for token in tokens if tokens.count(token) > 1})
+        if duplicates:
+            raise ValueError(
+                f"samples.{topology} contains duplicate entries: {duplicates}"
+            )
+        invalid = [
+            token
+            for token in tokens
+            if classify_sample(token).role not in allowed_roles
+        ]
+        if invalid:
+            raise ValueError(
+                f"samples.{topology} contains unknown or topology-incompatible "
+                f"samples: {invalid}"
+            )
+
+    validate_tokens("ttbar_sl", ttbar_tokens, {"ttbar_data", "ttbar_background"})
+    validate_tokens("zll", zll_tokens, {"zll_data", "zll_background"})
+
+    def pair(topology):
+        nominal = str(sources.get(f"{topology}_nominal", "")).strip()
+        alternative = str(sources.get(f"{topology}_alternative", "")).strip()
+        if not nominal or (fit_target == "alt_mc" and not alternative):
+            raise ValueError(
+                f"Enabled {topology} requires a nominal source; target=alt_mc "
+                "also requires an alternative source"
+            )
+        allowed = TTBAR_PRIMARY_SOURCES if topology == "ttbar" else ZLL_PRIMARY_SOURCES
+        nominal = source_stem(nominal)
+        alternative = source_stem(alternative) if alternative else ""
+        invalid = [value for value in (nominal, alternative) if value and value not in allowed]
+        if invalid:
+            raise ValueError(
+                f"sample_sources for {topology} contain non-canonical or "
+                f"topology-incompatible stems {invalid}; expected one of {list(allowed)}"
+            )
+        if alternative and nominal == alternative:
+            raise ValueError(
+                f"sample_sources requires distinct {topology}_nominal and "
+                f"{topology}_alternative stems, got {nominal!r}"
+            )
+        return nominal, alternative
+
+    tt_nominal, tt_alternative = pair("ttbar") if enabled_ttbar else ("", "")
+    z_nominal, z_alternative = pair("zll") if enabled_zll else ("", "")
+    tt_backgrounds = _backgrounds(ttbar_tokens, "ttbar_background")
+    if enabled_ttbar and tt_backgrounds != TTBAR_SL_BACKGROUNDS:
         raise ValueError(
-            f"fit.alt_mc_source must be one of {sorted(valid_alt_sources)}"
+            "samples.ttbar_sl backgrounds must match the maintained fit composition "
+            f"exactly: expected {TTBAR_SL_BACKGROUNDS}, got {tt_backgrounds}"
         )
-    if fit_target != "alt_mc" and raw_alt_source != "none":
-        raise ValueError("fit.alt_mc_source must be none unless fit.target=alt_mc")
-    if fit_target == "alt_mc" and raw_alt_source == "none":
-        raise ValueError("fit.target=alt_mc requires alt_mc_source=auto, herwig, or madgraph")
+    z_backgrounds = _backgrounds(zll_tokens, "zll_background")
+    tt_nominal_samples = ((source_stem(tt_nominal),) + tt_backgrounds) if enabled_ttbar else ()
+    z_nominal_samples = ((source_stem(z_nominal),) + z_backgrounds) if enabled_zll else ()
 
-    tokens = sample_tokens(getattr(args, "samples", ""))
-    ttbar_nominal = _ttbar_nominal_samples(tokens)
-    ttbar_observed = _ttbar_observed_samples(tokens, fit_target, raw_alt_source)
-    zll_nominal = _zll_nominal_samples(tokens)
-    zll_observed, zll_custom = _zll_observed_samples(
-        tokens, fit_target, raw_alt_source, getattr(args, "zll_fake_data_file", None)
-    )
-
-    has_ttbar = bool(ttbar_nominal or ttbar_observed)
-    has_zll = bool(zll_nominal or zll_observed)
-    if has_ttbar and has_zll:
-        calibration_profile = "combined"
-    elif has_ttbar:
-        calibration_profile = "ttbar_sl"
-    elif has_zll:
-        calibration_profile = "zll"
-    else:
-        calibration_profile = "none"
-
-    requested_profile = getattr(args, "calibration_profile", None)
-    if requested_profile:
-        if requested_profile not in {"combined", "ttbar_sl", "zll"}:
+    if fit_target == "data":
+        tt_observed = _data(ttbar_tokens, "ttbar_data") if enabled_ttbar else ()
+        z_observed = _data(zll_tokens, "zll_data") if enabled_zll else ()
+        if (enabled_ttbar and not tt_observed) or (enabled_zll and not z_observed):
             raise ValueError(
-                "fit.profile must be one of ['combined', 'ttbar_sl', 'zll']"
+                "target=data requires the real data sample in each enabled [samples] topology"
             )
-        if requested_profile != calibration_profile:
+    elif fit_target == "alt_mc":
+        if _data(ttbar_tokens, "ttbar_data") or _data(zll_tokens, "zll_data"):
             raise ValueError(
-                f"fit.profile={requested_profile} does not match resolved samples "
-                f"({calibration_profile})"
+                "target=alt_mc must not list real data in [samples]; observed data "
+                "are built from the configured alternative primary and nominal backgrounds"
             )
-
+        tt_observed = ((source_stem(tt_alternative),) + tt_backgrounds) if enabled_ttbar else ()
+        z_observed = ((source_stem(z_alternative),) + z_backgrounds) if enabled_zll else ()
+    elif fit_target == "asimov":
+        if _data(ttbar_tokens, "ttbar_data") or _data(zll_tokens, "zll_data"):
+            raise ValueError(
+                "target=asimov must not list real data in [samples]; Asimov data "
+                "are built from the nominal primary and nominal backgrounds"
+            )
+        tt_observed = tt_nominal_samples
+        z_observed = z_nominal_samples
     return FitModel(
-        fit_target=fit_target,
-        alt_mc_source=raw_alt_source,
-        calibration_profile=calibration_profile,
-        ttbar_sl=RegimeSamples(
-            enabled=has_ttbar,
-            observed_samples=ttbar_observed,
-            nominal_samples=ttbar_nominal,
-        ),
-        zll=RegimeSamples(
-            enabled=has_zll,
-            observed_samples=zll_observed,
-            nominal_samples=zll_nominal,
-            custom_observed=zll_custom,
-        ),
+        fit_target=fit_target, calibration_profile=profile,
+        ttbar_sl=RegimeSamples(enabled_ttbar, tt_observed, tt_nominal_samples, tt_nominal, tt_alternative),
+        zll=RegimeSamples(enabled_zll, z_observed, z_nominal_samples, z_nominal, z_alternative),
     )
 
 
@@ -261,34 +265,24 @@ def get_fit_model(args):
 
 
 def uses_alt_ttbar_sample(args):
-    model = get_fit_model(args)
-    return model.fit_target == "alt_mc" and model.alt_mc_source in {"auto", "herwig"}
+    return get_fit_model(args).fit_target == "alt_mc" and get_fit_model(args).ttbar_sl.enabled
 
 
 def uses_alt_zll_sample(args):
-    model = get_fit_model(args)
-    return model.fit_target == "alt_mc" and model.alt_mc_source in {"auto", "madgraph"}
+    return get_fit_model(args).fit_target == "alt_mc" and get_fit_model(args).zll.enabled
 
 
 def config_output_dir(args):
-    config_dir = getattr(args, "config_dir", "")
-    if not config_dir.endswith("_pcbt"):
-        return config_dir + "_pcbt"
-    return config_dir
+    return args.config_dir if args.config_dir.endswith("_pcbt") else args.config_dir + "_pcbt"
 
 
 def config_path(args, wp):
     from config_tools.fit_paths import fit_tag
-
-    return os.path.join(
-        config_output_dir(args),
-        f"config_{fit_tag(args)}.config",
-    )
+    return os.path.join(config_output_dir(args), f"config_{fit_tag(args)}.config")
 
 
 def fit_tag(args, fit_name=None):
     from config_tools.fit_paths import fit_tag as settings_fit_tag
-
     if fit_name is not None and fit_name != args.fit_name:
         raise ValueError("Alternate fit-name path guessing is removed; resolve paths from its settings file")
     return settings_fit_tag(args)

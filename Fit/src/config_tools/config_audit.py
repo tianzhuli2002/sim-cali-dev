@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from pathlib import Path
 import fnmatch
+import math
 
 
 def _split_csv(value: str) -> list[str]:
@@ -33,6 +34,7 @@ def _parse_config(text: str):
     normfactor_samples = defaultdict(list)
     normfactors = []
     sample_regions = defaultdict(list)
+    sample_types = {}
 
     current_kind = None
     current_name = None
@@ -58,13 +60,15 @@ def _parse_config(text: str):
             normfactor_samples[current_name].extend(_split_csv(value))
         elif current_kind == "Sample" and key == "Regions":
             sample_regions[current_name].extend(_split_csv(value))
+        elif current_kind == "Sample" and key == "Type":
+            sample_types[current_name] = value.upper()
 
-    return regions, samples, normfactors, normfactor_samples, sample_regions
+    return regions, samples, normfactors, normfactor_samples, sample_regions, sample_types
 
 
 def normfactor_parameter_map(text: str) -> dict[str, dict[str, list[str]]]:
     """Resolve every NormFactor pattern to its exact samples and regions."""
-    _, samples, normfactors, normfactor_samples, sample_regions = _parse_config(text)
+    _, samples, normfactors, normfactor_samples, sample_regions, _ = _parse_config(text)
     result = {}
     for name in normfactors:
         patterns = normfactor_samples.get(name, [])
@@ -92,7 +96,7 @@ def normfactor_parameter_map(text: str) -> dict[str, dict[str, list[str]]]:
 
 
 def audit_config_text(text: str) -> None:
-    regions, samples, normfactors, normfactor_samples, sample_regions = _parse_config(text)
+    regions, samples, normfactors, normfactor_samples, sample_regions, sample_types = _parse_config(text)
     region_set = set(regions)
     sample_set = set(samples)
     errors = []
@@ -144,6 +148,19 @@ def audit_config_text(text: str) -> None:
                     + [f"      {sample}" for sample in related[:20]]
                 )
             errors.append("\n".join(details))
+        multiply_matched = [
+            sample
+            for sample in samples
+            if sum(
+                fnmatch.fnmatch(sample, ref) if "*" in ref else sample == ref
+                for ref in refs
+            ) > 1
+        ]
+        if multiply_matched:
+            errors.append(
+                f"    NormFactor {normfactor} attaches more than once to sample(s): "
+                f"{multiply_matched[:20]}"
+            )
 
     for sample, refs in sorted(sample_regions.items()):
         missing = [ref for ref in refs if ref not in region_set]
@@ -155,6 +172,14 @@ def audit_config_text(text: str) -> None:
 
     parameter_map = normfactor_parameter_map(text)
     for name, attachment in sorted(parameter_map.items()):
+        attached_data = [
+            sample for sample in attachment["samples"]
+            if sample_types.get(sample) == "DATA"
+        ]
+        if attached_data:
+            errors.append(
+                f"    NormFactor {name} is attached to DATA sample(s): {attached_data}"
+            )
         if not name.startswith("Norm_W_"):
             continue
         if "PCBT" in name.upper():
@@ -174,3 +199,111 @@ def audit_config_text(text: str) -> None:
 
 def audit_config_file(path) -> None:
     audit_config_text(Path(path).read_text())
+
+
+def audit_all_histogram_references(path) -> dict:
+    """Require every exact histogram referenced by every generated Sample."""
+    return _audit_histograms_containing(path, None, "generated-config")
+
+
+def _audit_histograms_containing(path, token: str | None, context: str) -> dict:
+    import ROOT
+
+    config_path = Path(path)
+    text = config_path.read_text()
+    histo_path = None
+    current_kind = None
+    current_name = None
+    blocks = []
+    current_block = None
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or ":" not in line:
+            continue
+        key, value = [part.strip() for part in line.split(":", 1)]
+        if key in {"Job", "Sample", "Region", "NormFactor", "Fit"}:
+            current_kind, current_name = key, value
+            if key == "Sample":
+                current_block = {"sample": value}
+                blocks.append(current_block)
+            else:
+                current_block = None
+            continue
+        if current_kind == "Job" and key == "HistoPath":
+            histo_path = Path(value)
+        elif current_kind == "Sample" and current_block is not None:
+            if key == "HistoFiles":
+                current_block["files"] = _split_csv(value)
+            elif key == "HistoNames":
+                current_block["names"] = _split_csv(value)
+
+    selected = blocks if token is None else [
+        block for block in blocks
+        if any(token in name for name in block.get("names", ()))
+    ]
+    if not selected:
+        raise RuntimeError(
+            f"Generated config contains no selected {context} histogram references: {path}"
+        )
+    if histo_path is None:
+        raise RuntimeError(f"Generated config has no Job.HistoPath: {path}")
+
+    ROOT.gROOT.SetBatch(True)
+    handles = {}
+    checked = 0
+    try:
+        for block in selected:
+            files = block.get("files", ())
+            names = list(block.get("names", ())) if token is None else [
+                name for name in block.get("names", ()) if token in name
+            ]
+            if not files or not names:
+                raise RuntimeError(
+                    f"Incomplete {context} source declaration for Sample {block['sample']} in {path}"
+                )
+            for stem in files:
+                root_path = histo_path / (stem if stem.endswith(".root") else f"{stem}.root")
+                root_path = root_path.resolve()
+                if root_path not in handles:
+                    if not root_path.is_file():
+                        raise FileNotFoundError(
+                            f"Missing {context} ROOT input for Sample {block['sample']}: {root_path}"
+                        )
+                    handle = ROOT.TFile.Open(str(root_path), "READ")
+                    if not handle or handle.IsZombie():
+                        raise RuntimeError(
+                            f"Cannot open {context} ROOT input for Sample {block['sample']}: {root_path}"
+                        )
+                    handles[root_path] = handle
+                handle = handles[root_path]
+                for name in names:
+                    histogram = handle.Get(name)
+                    if not histogram:
+                        raise RuntimeError(
+                            f"Missing required {token or context} histogram for Sample {block['sample']}: "
+                            f"file={root_path}, histogram={name}"
+                        )
+                    if not histogram.InheritsFrom("TH1") or histogram.GetDimension() != 1:
+                        raise RuntimeError(
+                            f"Required {token or context} object has the wrong ROOT class/dimension for "
+                            f"Sample {block['sample']}: file={root_path}, histogram={name}, "
+                            f"class={histogram.ClassName()}"
+                        )
+                    for index in range(histogram.GetNbinsX() + 2):
+                        if not math.isfinite(float(histogram.GetBinContent(index))) or not math.isfinite(
+                            float(histogram.GetBinError(index))
+                        ):
+                            raise RuntimeError(
+                                f"Non-finite required {token or context} histogram bin for Sample "
+                                f"{block['sample']}: file={root_path}, histogram={name}, bin={index}"
+                            )
+                    checked += 1
+    finally:
+        for handle in handles.values():
+            handle.Close()
+    return {
+        "token": token or "all",
+        "files": len(handles),
+        "histograms": checked,
+        "samples": sorted({block["sample"] for block in selected}),
+    }

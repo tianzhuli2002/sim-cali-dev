@@ -1,6 +1,4 @@
 from .fit_model import (
-    ZLL_ZJETS_MADGRAPH,
-    ZLL_ZJETS_NOMINAL,
     classify_sample,
     join_with_run_tag,
     resolve_fit_model,
@@ -29,8 +27,9 @@ def ttbar_prediction_samples(args):
 def ttbar_data_samples(args):
     """Observed sample(s) for ttbar SL regions.
 
-    In alt-MC mode this is Herwig ttbar plus the nominal ttbar-region
-    backgrounds. The prediction remains nominal ttbar plus backgrounds.
+    In alt-MC mode this is the explicitly configured alternative ttbar
+    source plus the nominal ttbar-region backgrounds. The prediction remains
+    the explicitly configured nominal ttbar source plus backgrounds.
     """
     return _join_with_run_tag(_fit_model(args).ttbar_sl.observed_samples, args.isRun2)
 
@@ -41,31 +40,24 @@ def zll_prediction_samples(args):
 
 
 def zll_prediction_zjets_samples(args):
-    """Nominal Zll signal-like Z+jets prediction samples."""
-    samples = (
-        sample
-        for sample in _fit_model(args).zll.nominal_samples
-        if classify_sample(sample).role == "zll_zjets"
-    )
+    """Return the explicitly configured nominal Z+jets source."""
+    model = _fit_model(args)
+    samples = (model.zll.nominal_source,) if model.zll.enabled else ()
     return _join_with_run_tag(samples, args.isRun2)
 
 
 def zll_prediction_background_samples(args):
-    """Nominal Zll non-Z+jets background prediction samples."""
-    samples = (
-        sample
-        for sample in _fit_model(args).zll.nominal_samples
-        if classify_sample(sample).role == "zll_background"
-    )
+    """Return nominal Zll backgrounds, excluding the configured primary source."""
+    model = _fit_model(args)
+    samples = model.zll.nominal_samples[1:] if model.zll.enabled else ()
     return _join_with_run_tag(samples, args.isRun2)
 
 
 def zll_data_samples(args):
     """Observed sample(s) for Zll regions.
 
-    In alt-MC mode this is MadGraph Z+jets plus the nominal Zll backgrounds.
-    A configured zll_fake_data_file remains an explicit override for older toy
-    workflows.
+    In alt-MC mode this is the explicitly configured alternative Z+jets
+    source plus the nominal Zll backgrounds.
     """
     model = _fit_model(args)
     if model.zll.custom_observed:
@@ -78,30 +70,35 @@ def zll_truth_source_samples(
     tokens=None,
     *,
     alt=False,
-    zjets_only=False,
-    include_fallback=True,
     with_run_tag=True,
 ):
-    """Return canonical Zll MC sources used by truth/yield lookups.
+    """Return explicit Zll nominal or alternative sources for truth lookups.
 
-    `alt=True` selects the MadGraph Z+jets closure source. Backgrounds remain
-    nominal unless `zjets_only=True`.
+    The primary Z+jets source always comes from ``[sample_sources]``.  Optional
+    backgrounds are taken from the nominal model composition; no filename
+    inference or fallback source is used.
     """
-    raw_tokens = sample_tokens(",".join(tokens) if tokens is not None else getattr(args, "samples", ""))
-    infos = [classify_sample(token) for token in raw_tokens]
-    target_role = "zll_zjets_alt" if alt else "zll_zjets"
-    fallback = ZLL_ZJETS_MADGRAPH if alt else ZLL_ZJETS_NOMINAL
+    model = _fit_model(args)
+    if not model.zll.enabled:
+        return []
 
-    selected = [info.base for info in infos if info.role == target_role]
-    if include_fallback and not selected:
-        selected.append(fallback)
+    primary = (
+        model.zll.alternative_source if alt else model.zll.nominal_source
+    )
+    selected = [primary]
 
-    if not zjets_only:
-        selected.extend(
-            info.base
-            for info in infos
-            if info.role == "zll_background" and info.generator == "nominal"
-        )
+    pool = sample_tokens(
+        ",".join(tokens) if tokens is not None else ",".join(model.zll.nominal_samples)
+    )
+    primary_sources = {
+        model.zll.nominal_source,
+        model.zll.alternative_source,
+    }
+    selected.extend(
+        info.base
+        for info in (classify_sample(token) for token in pool)
+        if info.base not in primary_sources and info.role == "zll_background"
+    )
 
     selected = list(dict.fromkeys(strip_run_tag(sample) for sample in selected if sample))
     if with_run_tag:
@@ -136,7 +133,6 @@ def resolve_template_samples(args, regime: str, *, with_run_tag=True):
         return _tagged_or_raw(model.zll.nominal_samples, args, with_run_tag)
     raise ValueError(f"Unsupported sample regime '{regime}'")
 
-
 def resolve_observed_samples(args, regime: str, *, with_run_tag=True):
     """Return observed samples, including real data or configured pseudo-data."""
     model = _fit_model(args)
@@ -151,24 +147,21 @@ def resolve_observed_samples(args, regime: str, *, with_run_tag=True):
 
 def _ttbar_yield_source_samples(args, source_kind: str, with_run_tag=True):
     model = _fit_model(args)
+    if not model.ttbar_sl.enabled:
+        return []
     if source_kind == "nominal":
-        samples = model.ttbar_sl.nominal_samples
+        primary = model.ttbar_sl.nominal_source
     elif source_kind == "alt":
-        tokens = sample_tokens(getattr(args, "samples", ""))
-        infos = [classify_sample(token) for token in tokens]
-        selected = [info.base for info in infos if info.role == "ttbar_signal_alt"]
-        if not selected and any(info.role == "ttbar_signal" for info in infos):
-            selected.append("ttbar_nonallhad_herwig")
-        selected.extend(info.base for info in infos if info.role == "ttbar_background")
-        samples = tuple(dict.fromkeys(selected))
+        primary = model.ttbar_sl.alternative_source
     else:
         raise ValueError("source_kind must be 'nominal' or 'alt'")
 
-    return _tagged_or_raw(
-        [sample for sample in samples if classify_sample(sample).role != "ttbar_data"],
-        args,
-        with_run_tag,
-    )
+    backgrounds = [
+        sample
+        for sample in model.ttbar_sl.nominal_samples
+        if classify_sample(sample).role == "ttbar_background"
+    ]
+    return _tagged_or_raw((primary, *backgrounds), args, with_run_tag)
 
 
 def resolve_yield_source_samples(
@@ -176,8 +169,6 @@ def resolve_yield_source_samples(
     regime: str,
     *,
     source_kind="nominal",
-    zjets_only=False,
-    include_fallback=True,
     with_run_tag=True,
 ):
     """Return MC-only source samples for truth/yield calculations."""
@@ -189,91 +180,6 @@ def resolve_yield_source_samples(
         return zll_truth_source_samples(
             args,
             alt=source_kind == "alt",
-            zjets_only=zjets_only,
-            include_fallback=include_fallback,
             with_run_tag=with_run_tag,
         )
     raise ValueError(f"Unsupported sample regime '{regime}'")
-
-
-def extract_MC_samples(samples, is_run2, isHerwig=False):
-    """Compatibility wrapper for nominal ttbar SL prediction samples."""
-    tokens = sample_tokens(samples)
-    infos = [classify_sample(token) for token in tokens]
-
-    if isHerwig or (
-        any(info.role == "ttbar_signal_alt" for info in infos)
-        and not any(info.role == "ttbar_signal" for info in infos)
-    ):
-        selected = [
-            info.base
-            for info in infos
-            if info.role in {"ttbar_signal_alt", "ttbar_background"}
-        ]
-        return _join_with_run_tag(dict.fromkeys(selected), is_run2)
-
-    class _Args:
-        pass
-
-    args = _Args()
-    args.samples = samples
-    args.isRun2 = is_run2
-    return ttbar_prediction_samples(args)
-
-def extract_MC_Zll_samples(samples, is_run2, isAlt=False):
-    """Extract nominal or MadGraph-closure Zll MC samples."""
-    class _Args:
-        pass
-
-    args = _Args()
-    args.samples = samples
-    args.isRun2 = is_run2
-    args.zll_fake_data_file = None
-    if isAlt:
-        args.fit_target = "alt_mc"
-        args.alt_mc_source = "madgraph"
-        return zll_data_samples(args)
-
-    args.fit_target = "data"
-    args.alt_mc_source = "none"
-    return zll_prediction_samples(args)
-
-# def extract_data(samples, split, is_run2):
-#     """extracts the data sample from the list of samples"""
-#     samples = samples.split(",")
-#     for sample in samples:
-#         if "data" in sample:
-#             if "2015" in sample:
-#                 print(
-#                     "WARNING: 2015 data has to be combined with 2016 data. Make sure you have done this."
-#                 )
-#             if is_run2:
-#                 sample = f"{sample}_run2"
-#             else:
-#                 sample = f"{sample}_run3"
-#             return sample
-        
-def extract_data(samples, split, is_run2):
-    """extracts the non-Zll data sample from the list of samples"""
-    for sample in sample_tokens(samples):
-        info = classify_sample(sample)
-        if info.role == "ttbar_data":
-            if "2015" in info.base:
-                print(
-                    "WARNING: 2015 data has to be combined with 2016 data. Make sure you have done this."
-                )
-            return _join_with_run_tag((info.base,), is_run2)
-    return ""
-
-
-def extract_Zll_data(samples, split, is_run2):
-    """extracts the Zll data sample from the list of samples"""
-    for sample in sample_tokens(samples):
-        info = classify_sample(sample)
-        if info.role == "zll_data":
-            return _join_with_run_tag((info.base,), is_run2)
-    return ""
-
-def check_samples(samples):
-    """checks if the samples are valid"""
-    samples = samples.split(",")

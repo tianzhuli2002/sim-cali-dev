@@ -57,11 +57,12 @@ class Sample:
 import ROOT
 # Define list of samples:
 samples = [
-    Sample('data','data_run2.root',41,41,'DATA'),
-    Sample('ttbar_nonallhad','ttbar_nonallhad_run2.root',ROOT.kViolet-9,ROOT.kBlack,'SIGNAL'),
-    Sample('W_jets','W_jets_run2.root',ROOT.kGreen-10,ROOT.kBlack,'BACKGROUND'),
-    Sample('Z_jets','Z_jets_run2.root',ROOT.kYellow-10,ROOT.kBlack,'BACKGROUND'),
-    Sample('single_top','single_top_run2.root',ROOT.kCyan-10,ROOT.kBlack,'BACKGROUND'),
+    Sample('data','data_run3.root',41,41,'DATA'),
+    Sample('ttbar_nonallhad','ttbar_nonallhad_run3.root',ROOT.kViolet-9,ROOT.kBlack,'SIGNAL'),
+    Sample('W_jets_Sherpa','W_jets_Sherpa_run3.root',ROOT.kGreen-10,ROOT.kBlack,'BACKGROUND'),
+    Sample('Z_jets_Sherpa','Z_jets_Sherpa_run3.root',ROOT.kYellow-10,ROOT.kBlack,'BACKGROUND'),
+    Sample('single_top','single_top_run3.root',ROOT.kCyan-10,ROOT.kBlack,'BACKGROUND'),
+    Sample('diboson','diboson_run3.root',ROOT.kOrange-3,ROOT.kBlack,'BACKGROUND'),
 ]
 
 k = 1000.0
@@ -164,6 +165,222 @@ variables = [
   Variable('LC_ENHANCED_mult3_SCORE_HYPER','HyPER Score TopLep*TopHad*WHad', 'lc-enhanced', 'NOSYS/Muon_basic_final_HyPER_B/hyper_TtbarLJets_mult3_Score_Muon_basic_final_HyPER_B', 'VALIDATION',logPlot=True),
   Variable('LC_ENHANCED_sumMult2_SCORE_HYPER','HyPER Score TopLep*TopHad + TopLep*WHad + TopHad*WHad', 'lc-enhanced', 'NOSYS/Muon_basic_final_HyPER_B/hyper_TtbarLJets_sumMult2_Score_Muon_basic_final_HyPER_B', 'VALIDATION',logPlot=True),
 ]
+
+# Keep the pre-fit suite tied to histograms retained by the current FastFrames
+# production.  The older entries above remain as useful plot definitions for
+# reference, but they are not active because those histograms are absent from
+# every current Run-3 sample.
+_CURRENT_VARIABLES = {
+    'B_ENHANCED_SV_BLEP_HYPER',
+    'B_ENHANCED_TOPLEP_PT',
+    'B_ENHANCED_TOPLEP_PT_MORE_BINS',
+    'B_ENHANCED_TOPHAD_PT',
+    'B_ENHANCED_TOPHAD_PT_MORE_BINS',
+    'LC_ENHANCED_W1_PT',
+    'LC_ENHANCED_W2_PT',
+    'LC_ENHANCED_W1_PT_MORE_BINS',
+    'LC_ENHANCED_W2_PT_MORE_BINS',
+}
+variables = [variable for variable in variables if variable.m_name in _CURRENT_VARIABLES]
+variables.extend([
+    Variable('B_ENHANCED_PROBE_SCORE', 'HyPER probe score', 'b-enhanced',
+             'NOSYS/Electron_basic_final_HyPER_B/probe_HyPER_score_Electron_basic_final_HyPER_B',
+             'VALIDATION', rebin=5),
+    Variable('B_ENHANCED_PROBE_MLB', 'm_{lb} [GeV]', 'b-enhanced',
+             'NOSYS/Electron_basic_final_HyPER_B/probe_HyPER_m_lb_Electron_basic_final_HyPER_B',
+             'VALIDATION'),
+    Variable('B_ENHANCED_BLEP_GN2', 'GN2 score j(bLep)', 'b-enhanced',
+                 'NOSYS/Electron_basic_final_HyPER_B/probe_HyPER_GN2_b_discriminant_Electron_basic_final_HyPER_B',
+                 'VALIDATION',
+    rebinning=[-10,-9.5,-9,-8.5,-8,-7.5,-7,-6.5,-6,-5.5,-5,-4.5,-4,-3.75,-3.5,-3.25,-3,-2.75,-2.5,-2.25,-2,-1.5,-1,-0.5,0,0.5,1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,6.5,7,7.5,8,8.5,9,9.5,10],
+
+                                  perBinNorm=0.5,
+),
+    Variable('B_ENHANCED_BHAD_GN2', 'GN2 score j(bHad)', 'b-enhanced',
+             'NOSYS/Electron_basic_final_HyPER_B/jet_bHad_HyPER_GN2_discriminant_Electron_basic_final_HyPER_B',
+             'VALIDATION', rebin=5),
+    Variable('B_ENHANCED_WMIN_GN2', 'minimum W-jet GN2 score', 'b-enhanced',
+             'NOSYS/Electron_basic_final_HyPER_B/min_W_HyPER_GN2_discriminant_Electron_basic_final_HyPER_B',
+             'VALIDATION', rebin=5),
+    Variable('B_ENHANCED_WMAX_GN2', 'maximum W-jet GN2 score', 'b-enhanced',
+             'NOSYS/Electron_basic_final_HyPER_B/max_W_HyPER_GN2_discriminant_Electron_basic_final_HyPER_B',
+             'VALIDATION', rebin=5),
+    Variable('LC_ENHANCED_AVG_W_SV', 'average W-jet SV mass [MeV]', 'lc-enhanced',
+             'NOSYS/Muon_basic_final_HyPER_B/average_SV_mass_Wjets_HyPER_Muon_basic_final_HyPER_B',
+             'VALIDATION', rebinning=[-1000, 0, 500, 1000, 1500, 2000, 2500,
+                                      3000, 4000, 5000, 6000], perBinNorm=500),
+    Variable('LC_ENHANCED_W1_SCORE', 'HyPER score W1', 'lc-enhanced',
+             'NOSYS/Muon_basic_final_HyPER_B/probe_W1_HyPER_score_Muon_basic_final_HyPER_B',
+             'VALIDATION', rebin=5),
+    Variable('LC_ENHANCED_W2_SCORE', 'HyPER score W2', 'lc-enhanced',
+             'NOSYS/Muon_basic_final_HyPER_B/probe_W2_HyPER_score_Muon_basic_final_HyPER_B',
+             'VALIDATION', rebin=5),
+    Variable('LC_ENHANCED_WMIN_GN2', 'minimum W-jet GN2 score', 'lc-enhanced',
+             'NOSYS/Muon_basic_final_HyPER_B/probe_W_min_GN2_Muon_basic_final_HyPER_B',
+             'VALIDATION', rebin=5),
+    Variable('LC_ENHANCED_WMAX_GN2', 'maximum W-jet GN2 score', 'lc-enhanced',
+             'NOSYS/Muon_basic_final_HyPER_B/probe_W_max_GN2_Muon_basic_final_HyPER_B',
+             'VALIDATION', rebin=5),
+])
+
+# BEGIN TTBAR FLAVOUR DIAGNOSTICS
+# Consumed only by plotFlavourDiagnostics.py.  The standard ``samples`` and
+# ``variables`` lists remain unchanged.
+
+class FlavourVariable(Variable):
+    def __init__(
+        self,
+        name,
+        xLabel,
+        plotLabel,
+        histoName,
+        type,
+        *,
+        sampleGroup,
+        logPlot=False,
+        rebin=1,
+        rebinning=None,
+        perBinNorm=-1,
+        referenceLines=(),
+    ):
+        super().__init__(
+            name,
+            xLabel,
+            plotLabel,
+            histoName,
+            type,
+            logPlot=logPlot,
+            rebin=rebin,
+            rebinning=list(rebinning or []),
+            perBinNorm=perBinNorm,
+        )
+        self.m_sampleGroup = sampleGroup
+        self.m_referenceLines = tuple(referenceLines)
+
+
+_FLAVOUR_AUXILIARY_SAMPLES = [
+    Sample('data', 'data_run3.root', 41, 41, 'DATA'),
+    Sample('W_jets_Sherpa', 'W_jets_Sherpa_run3.root', ROOT.kGreen - 10, ROOT.kBlack, 'BACKGROUND'),
+    Sample('Z_jets_Sherpa', 'Z_jets_Sherpa_run3.root', ROOT.kYellow - 10, ROOT.kBlack, 'BACKGROUND'),
+    Sample('single_top', 'single_top_run3.root', ROOT.kCyan - 10, ROOT.kBlack, 'BACKGROUND'),
+    Sample('diboson', 'diboson_run3.root', ROOT.kOrange - 3, ROOT.kBlack, 'BACKGROUND'),
+]
+
+
+def _truth_sample(name, filename, colour):
+    # Use BACKGROUND so all truth components are stacked into the total MC.
+    return Sample(name, filename, colour, ROOT.kBlack, 'BACKGROUND')
+
+
+flavourSampleGroups = {
+    'electron_flavour': [
+        _truth_sample('ttbar_b', 'ttbar_nonallhad_electron_b_run3.root', ROOT.kBlue + 1),
+        _truth_sample('ttbar_c', 'ttbar_nonallhad_electron_c_run3.root', ROOT.kGreen + 2),
+        _truth_sample('ttbar_l', 'ttbar_nonallhad_electron_l_run3.root', ROOT.kOrange + 1),
+        _truth_sample('ttbar_other', 'ttbar_nonallhad_electron_other_run3.root', ROOT.kGray + 1),
+        *_FLAVOUR_AUXILIARY_SAMPLES,
+    ],
+    'electron_wp100_flavour': [
+        _truth_sample('ttbar_b', 'ttbar_nonallhad_electron_wp100_b_run3.root', ROOT.kBlue + 1),
+        _truth_sample('ttbar_c', 'ttbar_nonallhad_electron_wp100_c_run3.root', ROOT.kGreen + 2),
+        _truth_sample('ttbar_l', 'ttbar_nonallhad_electron_wp100_l_run3.root', ROOT.kOrange + 1),
+        _truth_sample('ttbar_other', 'ttbar_nonallhad_electron_wp100_other_run3.root', ROOT.kGray + 1),
+        *_FLAVOUR_AUXILIARY_SAMPLES,
+    ],
+    'muon_flavour': [
+        _truth_sample('ttbar_ll', 'ttbar_nonallhad_muon_ll_run3.root', ROOT.kOrange + 1),
+        _truth_sample('ttbar_lc', 'ttbar_nonallhad_muon_lc_run3.root', ROOT.kGreen),
+        _truth_sample('ttbar_cl', 'ttbar_nonallhad_muon_cl_run3.root', ROOT.kGreen + 1),
+        _truth_sample('ttbar_cc', 'ttbar_nonallhad_muon_cc_run3.root', ROOT.kGreen + 3),
+        _truth_sample('ttbar_lb', 'ttbar_nonallhad_muon_lb_run3.root', ROOT.kAzure - 4),
+        _truth_sample('ttbar_bl', 'ttbar_nonallhad_muon_bl_run3.root', ROOT.kAzure - 2),
+        _truth_sample('ttbar_cb', 'ttbar_nonallhad_muon_cb_run3.root', ROOT.kAzure),
+        _truth_sample('ttbar_bc', 'ttbar_nonallhad_muon_bc_run3.root', ROOT.kAzure + 2),
+        _truth_sample('ttbar_bb', 'ttbar_nonallhad_muon_bb_run3.root', ROOT.kBlue + 3),
+        _truth_sample('ttbar_other', 'ttbar_nonallhad_muon_other_run3.root', ROOT.kGray + 1),
+        *_FLAVOUR_AUXILIARY_SAMPLES,
+    ],
+}
+
+_FINE_GN2_EDGES = [
+    -10, -9.5, -9, -8.5, -8, -7.5, -7, -6.5, -6, -5.5,
+    -5, -4.5, -4, -3.75, -3.5, -3.25, -3, -2.75, -2.5,
+    -2.25, -2, -1.75, -1.5, -1.34,
+]
+
+flavourDiagnosticVariables = [
+    FlavourVariable(
+        'B_ENHANCED_BLEP_GN2_FLAVOUR',
+        'GN2 score j(bLep)',
+        'Electron b-enhanced, inclusive',
+        'NOSYS/Electron_basic_final_HyPER_B/probe_HyPER_GN2_b_discriminant_Electron_basic_final_HyPER_B',
+        'VALIDATION',
+        sampleGroup='electron_flavour',
+        rebinning=[-10, -9, -8, -7, -6, -5, -4, -3.5, -3, -2.5, -2, -1.5, -1, -0.5, 0, 1, 2, 3, 4, 5, 6, 8, 10],
+        perBinNorm=0.5,
+        referenceLines=((-3.0, 'current split'), (-1.34, 'WP90')),
+    ),
+    FlavourVariable(
+        'B_ENHANCED_BLEP_GN2_PCBT100_FLAVOUR',
+        'GN2 score j(bLep)',
+        'Electron b-enhanced, PCBT100',
+        'NOSYS/Electron_basic_final_HyPER_B_passPCBTWP100/probe_HyPER_GN2_b_discriminant_Electron_basic_final_HyPER_B_passPCBTWP100',
+        'VALIDATION',
+        sampleGroup='electron_wp100_flavour',
+        rebinning=_FINE_GN2_EDGES,
+        perBinNorm=0.25,
+        referenceLines=((-3.0, 'current split'), (-1.34, 'WP90')),
+    ),
+    FlavourVariable(
+        'B_ENHANCED_BLEP_SV_PCBT100_FLAVOUR',
+        'SV mass j(bLep) [MeV]',
+        'Electron b-enhanced, PCBT100',
+        'NOSYS/Electron_basic_final_HyPER_B_passPCBTWP100/jet_bLep_HyPER_SV_mass_Electron_basic_final_HyPER_B_passPCBTWP100',
+        'VALIDATION',
+        sampleGroup='electron_wp100_flavour',
+        rebinning=[-1000, 0, 500, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000],
+        perBinNorm=500,
+    ),
+    FlavourVariable(
+        'LC_ENHANCED_WMIN_GN2_FLAVOUR',
+        'minimum W-jet GN2 score',
+        'Muon light/charm-enhanced',
+        'NOSYS/Muon_basic_final_HyPER_B/probe_W_min_GN2_Muon_basic_final_HyPER_B',
+        'VALIDATION',
+        sampleGroup='muon_flavour',
+        rebin=5,
+        referenceLines=((-1.34, 'WP90'), (-0.378, 'WP85'), (0.844, 'WP77')),
+    ),
+    FlavourVariable(
+        'LC_ENHANCED_WMAX_GN2_FLAVOUR',
+        'maximum W-jet GN2 score',
+        'Muon light/charm-enhanced',
+        'NOSYS/Muon_basic_final_HyPER_B/probe_W_max_GN2_Muon_basic_final_HyPER_B',
+        'VALIDATION',
+        sampleGroup='muon_flavour',
+        rebin=5,
+        referenceLines=((-1.34, 'WP90'), (-0.378, 'WP85'), (0.844, 'WP77')),
+    ),
+    FlavourVariable(
+        'LC_ENHANCED_W1_PT_FLAVOUR',
+        'pT(W1) [GeV]',
+        'Muon light/charm-enhanced',
+        'NOSYS/Muon_basic_final_HyPER_B/jet_W1_HyPER_pt_Muon_basic_final_HyPER_B',
+        'VALIDATION',
+        sampleGroup='muon_flavour',
+        rebin=5,
+    ),
+    FlavourVariable(
+        'LC_ENHANCED_W2_PT_FLAVOUR',
+        'pT(W2) [GeV]',
+        'Muon light/charm-enhanced',
+        'NOSYS/Muon_basic_final_HyPER_B/jet_W2_HyPER_pt_Muon_basic_final_HyPER_B',
+        'VALIDATION',
+        sampleGroup='muon_flavour',
+        rebin=5,
+    ),
+]
+# END TTBAR FLAVOUR DIAGNOSTICS
 
 CreateNormFactorsFor = {"ttbar_nonallhad":{'NormFactor':'SFttbar','Nominal':1.0,'Min':0,'Max':3,'Samples':[]}}
 

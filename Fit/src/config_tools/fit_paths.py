@@ -18,29 +18,29 @@ def fit_tag(settings_or_args) -> str:
     """Return the one explicit human-readable TREx name for these settings."""
     args = _args_from_settings(settings_or_args)
     fit_name = str(getattr(args, "fit_name", "")).strip()
-    tagger = str(getattr(args, "zll_tagger", "GN2v01")).strip()
+    tagger = str(args.zll_parent_tagger).strip()
     reco_alg = str(getattr(args, "reco_alg", "")).strip()
     if not fit_name or not tagger or not reco_alg:
         raise ValueError(
-            "fit_name, zll_tagger and reco_alg are required to construct the fit path"
+            "fit_name, zll_parent_tagger and reco_alg are required to construct the fit path"
         )
+    # The settings-defined fit_name is the complete analysis identity.
+    # ttbar_b_enh_sel controls electron ROOT routing only and must not
+    # silently alter config, TREx output, workspace or result names.
     return f"SIM_CAL_{tagger}_PCBT_{reco_alg}_{fit_name}"
 
 
-def infer_split_dir(input_dir: Path) -> Path:
-    if input_dir.name != "all":
-        raise ValueError(
-            f"Cannot infer split_dir from input_dir={input_dir}. "
-            "Expected input_dir to end with '/all'. "
-            "Set [paths] split_dir explicitly if using a non-standard layout."
-        )
-    return input_dir.parent / "splitByPt"
-
-
 def resolve_fit_paths(args) -> FitPaths:
-    input_dir = Path(getattr(args, "input_dir", ""))
-    split_dir_value = getattr(args, "split_dir", "")
-    split_dir = Path(split_dir_value) if split_dir_value else infer_split_dir(input_dir)
+    postprocess_root = str(getattr(args, "postprocess_root", "")).strip()
+    if postprocess_root:
+        input_dir = Path(postprocess_root) / "all"
+        split_dir = Path(postprocess_root) / "splitByPt"
+    else:
+        input_dir = Path(getattr(args, "input_dir", ""))
+        split_dir_value = str(getattr(args, "split_dir", "")).strip()
+        if not split_dir_value:
+            raise ValueError("paths.split_dir is required; path inference is not supported")
+        split_dir = Path(split_dir_value)
     config_dir = Path(getattr(args, "config_dir", ""))
     fit_dir = Path(getattr(args, "fit_dir", ""))
     return FitPaths(
@@ -104,6 +104,23 @@ def resolve_histograms_dir(settings_or_args, *, must_exist: bool = False) -> Pat
     return histograms_dir
 
 
+def resolve_roostats_dir(settings_or_args, *, must_exist: bool = False) -> Path:
+    output_dir = resolve_trex_output_dir(settings_or_args, must_exist=must_exist)
+    result = output_dir / "RooStats"
+    if must_exist and not result.is_dir():
+        raise FileNotFoundError(f"RooStats directory not found: {result}")
+    return result
+
+
+def resolve_workspace_file(settings_or_args, *, must_exist: bool = False) -> Path:
+    output_dir = resolve_trex_output_dir(settings_or_args, must_exist=must_exist)
+    tag = output_dir.name
+    result = output_dir / "RooStats" / f"{tag}_combined_{tag}_model.root"
+    if must_exist and not result.is_file():
+        raise FileNotFoundError(f"Workspace not found for settings identity: {result}")
+    return result
+
+
 def resolve_fit_result_file(settings_or_args, *, must_exist: bool = False) -> Path:
     args = _args_from_settings(settings_or_args)
     output_dir = resolve_trex_output_dir(args, must_exist=must_exist)
@@ -113,4 +130,3 @@ def resolve_fit_result_file(settings_or_args, *, must_exist: bool = False) -> Pa
         return result
 
     raise FileNotFoundError(f"Fit result file not found for settings identity: {result}")
-

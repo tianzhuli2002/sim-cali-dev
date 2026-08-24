@@ -3,7 +3,8 @@ Job: AQP_SUMMARY_02_06_26
   LumiLabel: 140 fb^{-1}
   POI: SFttbar
   ReadFrom: HIST
-  HistoPath: /data/sdellasa/QT_SimCalib/ntuples/postFastFrames/all
+  WorkspaceCreationType: FORPLOTS
+  HistoPath: __HISTO_PATH__
   DebugLevel: 1
   SystControlPlots: TRUE
   UseGammaPulls: TRUE
@@ -19,7 +20,7 @@ Job: AQP_SUMMARY_02_06_26
   ImageFormat: png
   CorrelationThreshold: 0.20
   PlotOptions: CHI2
-  OutputDir: ../../../../TRexPlots
+  OutputDir: __OUTPUT_DIR__
   SystPruningNorm: 0.005
   SystPruningShape: 0.005
   # RatioType: SOVERB

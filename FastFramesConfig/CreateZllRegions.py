@@ -69,7 +69,8 @@ ZLL_MZJ_SPLIT_WP = 'PCBTWP100'
 
 ZLL_MZJ_VARIABLE = 'mZjet1_NOSYS'
 
-ZLL_GN2_THRESHOLD = 6.0
+ZLL_GN2_THRESHOLD = 3.5
+ZLL_GN2_THRESHOLD_TOKEN = f"{ZLL_GN2_THRESHOLD:g}".replace("-", "m").replace(".", "p")
 
 TAGGERS = {
     'GN2v01': {
@@ -109,11 +110,11 @@ def zll_gn2_split_definitions(tagger, threshold):
     variable = TAGGERS[tagger]['gn2_variable']
     return (
         (
-            'GN2lt6',
+            f'GN2lt{ZLL_GN2_THRESHOLD_TOKEN}',
             f'{variable} < {threshold}',
         ),
         (
-            'GN2ge6',
+            f'GN2ge{ZLL_GN2_THRESHOLD_TOKEN}',
             f'{variable} >= {threshold}',
         ),
     )

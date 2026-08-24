@@ -13,6 +13,21 @@ ROOT::RDF::RNode ZllCalibrationFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                               const std::shared_ptr<Sample>& sample,
                                               const UniqueSampleID& id) {
 
+  // Current calibration ntuples expose either explicit loose masks or only
+  // the maintained tight masks.  Preserve the loose-mask selection whenever
+  // present; make the fallback visible and deterministic for the latter ABI.
+  for (const auto& lepton : {std::string("el"), std::string("mu")}) {
+    const std::string loose = lepton + "_select_loose_NOSYS";
+    const std::string tight = lepton + "_select_tight_NOSYS";
+    if (!mainNode.HasColumn(loose)) {
+      LOG(WARNING) << "Missing " << loose << "; using explicit alias to " << tight << "\n";
+      mainNode = m_Calibrator->systematicDefine(
+          mainNode, loose,
+          [](const ROOT::VecOps::RVec<char>& mask) { return mask; },
+          {tight});
+    }
+  }
+
   // You can also use the UniqueSampleID object to apply a custom define
   // based on the sample:
   //   id.dsid() returns sample DSID
@@ -90,14 +105,7 @@ auto PASS_ee = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
 
   auto LeadingJetSV1Mass = [GetLeadingJet_index](const std::vector<float>& pt, const std::vector<float>& eta, const std::vector<char>& passed, const std::vector<float>& sv1mass) {
     auto const leadingJetIndex = GetLeadingJet_index(pt, eta, passed);
-    double svxmass = sv1mass.at(leadingJetIndex);
-    double newsvxmass;
-    if (svxmass == 0){
-      newsvxmass = -1;
-    } else {
-      newsvxmass = svxmass;
-    }
-    return newsvxmass;
+    return CommonVariables::sVMass(sv1mass, leadingJetIndex);
   };
 
   auto GetPtBin= [](double pt){
@@ -1233,6 +1241,60 @@ mainNode = m_Calibrator->systematicDefine(
                                          "jet_GN2v01_pu_NOSYS",
                                          CommonVariables::CreatePtOrderedContainer<float>(),
                                          {"jet_GN2v01_pu", "jets_ptOrderIndex_NOSYS"});
+
+  // The Zll probe is exactly the leading baseline-JVT jet used by jet1_SVMass.
+  mainNode = mainNode.Define(
+      "jet_Zll_probe_index_NOSYS",
+      [](const std::vector<unsigned long>& indices) {
+        return indices.empty() ? -1 : static_cast<int>(indices.front());
+      },
+      {"jets_ptOrderIndex_NOSYS"});
+  mainNode = mainNode.Define(
+      "jet_Zll_probe_pt_interval",
+      [](int index, const std::vector<float>& pt) {
+        if (index < 0 || static_cast<std::size_t>(index) >= pt.size()) return -1;
+        const float value = pt[static_cast<std::size_t>(index)] / 1000.f;
+        if (value >= 20.f && value < 50.f) return 1;
+        if (value >= 50.f && value < 100.f) return 2;
+        if (value >= 100.f && value < 150.f) return 3;
+        if (value >= 150.f && value < 300.f) return 4;
+        return -1;
+      },
+      {"jet_Zll_probe_index_NOSYS", "jet_pt_NOSYS"});
+  mainNode = mainNode.Define(
+      "jet_Zll_probe_GN2_pcbt_rank",
+      [](const std::vector<double>& ranks) {
+        return ranks.empty() ? -1 : static_cast<int>(ranks.front());
+      },
+      {"jet_GN2v01_Continuous_quantile_NOSYS"});
+
+  for (const auto* probability : {"pb", "pc", "pu", "ptau"}) {
+    const std::string output = std::string("jet_Zll_probe_GN2_") + probability;
+    const std::string input = std::string("jet_GN2v01_") + probability;
+    mainNode = mainNode.Define(
+        output, CommonVariables::gn2ProbabilityAtIndex,
+        {input, "jet_Zll_probe_index_NOSYS"});
+  }
+  mainNode = mainNode.Define(
+      "jet_Zll_probe_GN2_plight", CommonVariables::gn2LightProbability,
+      {"jet_Zll_probe_GN2_pu", "jet_Zll_probe_GN2_ptau"});
+  mainNode = mainNode.Define(
+      "jet_Zll_probe_GN2_probability_sum", CommonVariables::gn2ProbabilitySum,
+      {"jet_Zll_probe_GN2_pb", "jet_Zll_probe_GN2_pc",
+       "jet_Zll_probe_GN2_pu", "jet_Zll_probe_GN2_ptau"});
+  mainNode = mainNode.Define(
+      "jet_Zll_probe_GN2_probability_status", CommonVariables::gn2ProbabilityStatus,
+      {"jet_Zll_probe_index_NOSYS", "jet_GN2v01_pb", "jet_GN2v01_pc",
+       "jet_GN2v01_pu", "jet_GN2v01_ptau"});
+  mainNode = mainNode.Define(
+      "jet_Zll_probe_GN2_c_vs_u", CommonVariables::gn2CVsU,
+      {"jet_Zll_probe_GN2_pc", "jet_Zll_probe_GN2_pu"});
+  mainNode = mainNode.Define(
+      "jet_Zll_probe_GN2_c_vs_light", CommonVariables::gn2CVsLight,
+      {"jet_Zll_probe_GN2_pc", "jet_Zll_probe_GN2_plight"});
+  mainNode = mainNode.Define(
+      "jet_Zll_probe_GN2_log_c_over_light", CommonVariables::gn2LogCOverLight,
+      {"jet_Zll_probe_GN2_pc", "jet_Zll_probe_GN2_plight"});
                                        
                                        
   // Since datasets were produced in different runs and this WP was later added check if the column exists and if not add it.
@@ -1352,6 +1414,14 @@ mainNode = m_Calibrator->systematicDefine(
                                           "jet1_Flavour_NOSYS",
                                           CommonVariables::variableAtPtIndex<int>(0,-1,1),
                                           {"jet_TruthFlavour", "jets_ptOrderIndex_NOSYS"});
+    mainNode = mainNode.Define(
+        "jet_Zll_probe_fit_flavour",
+        [](int flavour) {
+          if (flavour == 5) return 2;
+          if (flavour == 4) return 1;
+          return 0;
+        },
+        {"jet1_Flavour_NOSYS"});
 
     LOG(INFO) << "Adding variable: jet2_Flavour_NOSYS\n";
     mainNode = m_Calibrator->systematicDefine(mainNode,

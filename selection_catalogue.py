@@ -1,0 +1,379 @@
+"""Small catalogue of finite calibration selection conventions.
+
+Postprocess consumes the explicit cuts below.  Fit consumes only the token,
+label and ROOT/logical region names.  Score comparisons are strict and all
+non-finite values fail selection.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+import math
+from types import MappingProxyType
+
+
+BASE_ROOT_REGION = "Electron_basic_final_HyPER_B"
+# Raw-score boundaries used by the maintained reconstructed-W anti-tag
+# catalogue.  Keep this as the single source for both postprocessing and Fit
+# category rendering; the integer WP labels are not histogram coordinates.
+WMAX_WP_THRESHOLDS = {"90": -1.34, "85": -0.378, "77": 0.844}
+PCBT_WORKING_POINTS = ("90", "85", "77", "70", "65")
+
+# max_W_HyPER_GN2_WP_rank is monotonic in b-likeness.  The -1 sentinel is
+# deliberately outside the diagnostic Base population and is reported as an
+# invalid assignment rather than folded into a physical selection.
+WMAX_VALID_RANKS = (0, 1, 2, 3)
+WMAX_RANK_LABELS = MappingProxyType({
+    -1: "invalid W assignment",
+    0: "both W jets fail WP90",
+    1: "passes WP90 only",
+    2: "passes WP85",
+    3: "passes WP77",
+})
+
+
+@dataclass(frozen=True)
+class DiagnosticSelection:
+    token: str
+    label: str
+    selection_key: str
+    ranks: tuple[int, ...]
+    complement: str | None
+    order: int
+    fit_approved: bool
+    output_token: str
+
+    def accepts_rank(self, rank: int | float) -> bool:
+        return int(round(float(rank))) in self.ranks
+
+
+DIAGNOSTIC_SELECTIONS = MappingProxyType({
+    "Base": DiagnosticSelection(
+        "Base", "Base", "base", WMAX_VALID_RANKS,
+        None, 0, True, "Base",
+    ),
+    "WAnti90": DiagnosticSelection(
+        "WAnti90", "WAnti90", "WAnti90", (0,),
+        "WAnti90Complement", 1, True, "WAnti90",
+    ),
+    "WAnti90Complement": DiagnosticSelection(
+        "WAnti90Complement", "Base minus WAnti90", "base", (1, 2, 3),
+        "WAnti90", 2, False, "WAnti90Complement",
+    ),
+})
+
+
+# The Zll probe PCBT rank is the first entry of
+# jet_GN2v01_Continuous_quantile_NOSYS. Ranks 1--6 are the exclusive physical
+# intervals below. The first interval is the positive passPCBTWP100 selection;
+# failPCBTWP90 is a broad complement and must never be substituted for it.
+ZLL_PCBT_VALID_RANKS = (1, 2, 3, 4, 5, 6)
+
+
+@dataclass(frozen=True)
+class PcbtInterval:
+    label: str
+    rank: int
+    pass_wp: int
+    fit_token: str
+
+    def fastframes_region(self, tagger: str, flavour: str = "") -> str:
+        suffix = f"_{flavour}" if flavour else ""
+        return f"Zll_basic_final_{tagger}_passPCBTWP{self.pass_wp}{suffix}"
+
+
+ZLL_PCBT_INTERVALS = (
+    PcbtInterval("100-90", 1, 100, "FAILWP90"),
+    PcbtInterval("90-85", 2, 90, "PCBT90"),
+    PcbtInterval("85-77", 3, 85, "PCBT85"),
+    PcbtInterval("77-70", 4, 77, "PCBT77"),
+    PcbtInterval("70-65", 5, 70, "PCBT70"),
+    PcbtInterval("65-0", 6, 65, "PCBT65"),
+)
+ZLL_PCBT_BY_LABEL = MappingProxyType({item.label: item for item in ZLL_PCBT_INTERVALS})
+ZLL_PCBT_BY_RANK = MappingProxyType({item.rank: item for item in ZLL_PCBT_INTERVALS})
+ZLL_PCBT_RANK_LABELS = MappingProxyType({
+    rank: item.label for rank, item in ZLL_PCBT_BY_RANK.items()
+})
+ZLL_NATIVE_PT_INTERVALS = ((20, 50), (50, 100), (100, 150), (150, 300))
+
+# D1c is defined only in these ordered initial W-jet PCBT domains.  The order
+# is physical (W1,W2); 100x90 and 90x100 are deliberately distinct.
+D1C_PARENT_PAIRS = (
+    "100x100", "100x90", "90x100", "100x85", "85x100",
+    "90x90", "90x85", "85x90", "85x85", "100x77", "77x100",
+)
+
+
+def require_zll_pcbt_interval(label: str) -> PcbtInterval:
+    try:
+        return ZLL_PCBT_BY_LABEL[str(label).strip()]
+    except KeyError as exc:
+        raise ValueError(
+            f"Unknown Zll PCBT interval {label!r}; expected "
+            + ", ".join(ZLL_PCBT_BY_LABEL)
+        ) from exc
+
+
+def require_d1c_parent_pair(label: str) -> str:
+    value = str(label).strip()
+    if value not in D1C_PARENT_PAIRS:
+        raise ValueError(
+            f"Unknown D1c parent pair {label!r}; expected "
+            + ", ".join(D1C_PARENT_PAIRS)
+        )
+    return value
+
+
+def score_threshold_token(value: float | str) -> str:
+    """Return the unique child-name token for a parsed bounded score cut."""
+    try:
+        threshold = Decimal(str(value))
+    except InvalidOperation as exc:
+        raise ValueError(f"Invalid score threshold {value!r}") from exc
+    if not threshold.is_finite() or threshold < 0 or threshold > 1:
+        raise ValueError(f"Score threshold must be finite and within [0,1], got {value!r}")
+    text = format(threshold.normalize(), "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return "t" + text.replace(".", "p")
+
+ZLL_DIAGNOSTIC_SELECTIONS = MappingProxyType({
+    "Base": DiagnosticSelection(
+        "Base", "Inclusive PCBT rank", "base", ZLL_PCBT_VALID_RANKS,
+        None, 0, False, "Base",
+    ),
+    **{
+        item.label: DiagnosticSelection(
+            item.label, item.label, item.fit_token, (item.rank,), None,
+            item.rank, False, item.label,
+        )
+        for item in ZLL_PCBT_INTERVALS
+    },
+})
+
+
+def zll_diagnostic_selection(token: str) -> DiagnosticSelection:
+    try:
+        return ZLL_DIAGNOSTIC_SELECTIONS[str(token)]
+    except KeyError as exc:
+        raise ValueError(
+            f"Unknown Zll diagnostic selection {token!r}; expected "
+            + ", ".join(ZLL_DIAGNOSTIC_SELECTIONS)
+        ) from exc
+
+
+def validate_zll_diagnostic_selection_partition() -> None:
+    base = set(zll_diagnostic_selection("Base").ranks)
+    children = [
+        set(zll_diagnostic_selection(label).ranks)
+        for label in ZLL_PCBT_RANK_LABELS.values()
+    ]
+    if set().union(*children) != base or sum(map(len, children)) != len(base):
+        raise RuntimeError("Zll PCBT diagnostic intervals are not exhaustive and disjoint")
+
+
+validate_zll_diagnostic_selection_partition()
+
+
+def diagnostic_selection(token: str) -> DiagnosticSelection:
+    try:
+        return DIAGNOSTIC_SELECTIONS[str(token)]
+    except KeyError as exc:
+        raise ValueError(
+            f"Unknown diagnostic selection {token!r}; expected "
+            + ", ".join(DIAGNOSTIC_SELECTIONS)
+        ) from exc
+
+
+def validate_diagnostic_selection_partition() -> None:
+    base = set(diagnostic_selection("Base").ranks)
+    selected = set(diagnostic_selection("WAnti90").ranks)
+    complement = set(diagnostic_selection("WAnti90Complement").ranks)
+    if selected & complement or selected | complement != base:
+        raise RuntimeError(
+            "Diagnostic W-rank partition is not exhaustive and disjoint: "
+            f"Base={sorted(base)}, WAnti90={sorted(selected)}, "
+            f"complement={sorted(complement)}"
+        )
+
+
+validate_diagnostic_selection_partition()
+
+
+@dataclass(frozen=True)
+class DerivedSelection:
+    token: str
+    label: str
+    build: bool
+    fit_approved: bool
+    wp_rank: str | None = None
+    w_min_lt: float | None = None
+    w_max_lt: float | None = None
+    bhad_gt: float | None = None
+    mult3_gt: float | None = None
+
+    @property
+    def root_region(self) -> str:
+        return BASE_ROOT_REGION if self.token == "base" else f"{BASE_ROOT_REGION}_{self.token}"
+
+    @property
+    def logical_region(self) -> str:
+        return "B_ENH" if self.token == "base" else f"B_ENH_{self.token}"
+
+    def selects(
+        self,
+        *,
+        bhad: float,
+        min_w: float,
+        max_w: float,
+        mult3: float | None = None,
+    ) -> bool:
+        values = [bhad, min_w, max_w]
+        if self.mult3_gt is not None:
+            values.append(float("nan") if mult3 is None else mult3)
+        if not all(math.isfinite(value) for value in values):
+            return False
+        return not (
+            (self.bhad_gt is not None and bhad <= self.bhad_gt)
+            or (self.w_min_lt is not None and min_w >= self.w_min_lt)
+            or (self.w_max_lt is not None and max_w >= self.w_max_lt)
+            or (self.mult3_gt is not None and mult3 <= self.mult3_gt)
+        )
+
+
+@dataclass(frozen=True)
+class WMaxCategory:
+    """One disjoint reconstructed-W-score interval for the b-enhanced fit."""
+
+    token: str
+    label: str
+    low: float | None
+    high: float | None
+
+    @property
+    def root_region_suffix(self) -> str:
+        return self.token
+
+
+def wmax_partition_categories(wps) -> tuple[WMaxCategory, ...]:
+    """Build an exhaustive ordered raw-score partition from WP boundaries."""
+    ordered = [str(wp).strip().removeprefix("WP") for wp in wps]
+    if not ordered:
+        raise ValueError("ttbar_b_enh_partition_wps must contain at least one WP")
+    if len(set(ordered)) != len(ordered):
+        raise ValueError(f"Duplicate WMax partition WPs: {ordered}")
+    unknown = [wp for wp in ordered if wp not in WMAX_WP_THRESHOLDS]
+    if unknown:
+        raise ValueError(
+            "Unknown WMax partition WP(s): " + ", ".join(unknown)
+            + "; available=" + ", ".join(WMAX_WP_THRESHOLDS)
+        )
+    thresholds = [WMAX_WP_THRESHOLDS[wp] for wp in ordered]
+    if any(right <= left for left, right in zip(thresholds, thresholds[1:])):
+        raise ValueError(
+            "ttbar_b_enh_partition_wps must be ordered from tighter to looser "
+            f"anti-tag boundaries: {ordered}"
+        )
+
+    multiplicity = len(ordered) + 1
+    categories = [
+        WMaxCategory(
+            f"WMax{multiplicity}_lt_WP{ordered[0]}",
+            f"Both W jets fail WP{ordered[0]}",
+            None,
+            thresholds[0],
+        )
+    ]
+    for left_wp, right_wp, low, high in zip(
+        ordered, ordered[1:], thresholds, thresholds[1:]
+    ):
+        categories.append(
+            WMaxCategory(
+                f"WMax{multiplicity}_WP{left_wp}_to_WP{right_wp}",
+                f"At least one W jet passes WP{left_wp}; both fail WP{right_wp}",
+                low,
+                high,
+            )
+        )
+    categories.append(
+        WMaxCategory(
+            f"WMax{multiplicity}_ge_WP{ordered[-1]}",
+            f"At least one W jet passes WP{ordered[-1]}",
+            thresholds[-1],
+            None,
+        )
+    )
+    return tuple(categories)
+
+
+SELECTIONS = {
+    item.token: item
+    for item in (
+        DerivedSelection("base", "Baseline", True, True),
+        DerivedSelection("WAnti90", "Both W jets fail WP90", True, True,
+                         wp_rank="WP90", w_max_lt=WMAX_WP_THRESHOLDS["90"]),
+        DerivedSelection("WAnti85", "Both W jets fail WP85", True, True,
+                         wp_rank="WP85", w_max_lt=WMAX_WP_THRESHOLDS["85"]),
+        DerivedSelection("WAnti77", "Both W jets fail WP77", True, True,
+                         wp_rank="WP77", w_max_lt=WMAX_WP_THRESHOLDS["77"]),
+        DerivedSelection(
+            "WAntiAsym90_77",
+            "At least one W jet fails WP90; both fail WP77",
+            True,
+            True,
+            w_min_lt=WMAX_WP_THRESHOLDS["90"],
+            w_max_lt=WMAX_WP_THRESHOLDS["77"],
+        ),
+        DerivedSelection("BHad6", "bHad raw score above 6", False, False,
+                         bhad_gt=6.0),
+        DerivedSelection(
+            "BHad6_WAntiAsym90_77",
+            "bHad above 6 with asymmetric W anti-tag",
+            False,
+            False,
+            bhad_gt=6.0,
+            w_min_lt=WMAX_WP_THRESHOLDS["90"],
+            w_max_lt=WMAX_WP_THRESHOLDS["77"],
+        ),
+    )
+}
+
+SELECTION_ORDER = tuple(SELECTIONS)
+FIT_APPROVED_TOKENS = tuple(
+    token for token, selection in SELECTIONS.items() if selection.fit_approved
+)
+BUILT_DERIVED_TOKENS = tuple(
+    token for token, selection in SELECTIONS.items()
+    if selection.build and token != "base"
+)
+DIAGNOSTIC_ONLY_TOKENS = tuple(
+    token for token, selection in SELECTIONS.items() if not selection.fit_approved
+)
+
+OBSOLETE_TOKENS = {
+    "W0Tag90": "WAnti90",
+    "W0Tag85": "WAnti85",
+    "W0Tag77": "WAnti77",
+    "raw_w_asymmetric_validation": "WAntiAsym90_77",
+}
+
+
+def require_selection(token: str, *, fit_approved: bool = False) -> DerivedSelection:
+    value = str(token).strip()
+    if value in OBSOLETE_TOKENS:
+        raise ValueError(
+            f"Obsolete b-enhanced selection {value!r}; use {OBSOLETE_TOKENS[value]!r}"
+        )
+    if value not in SELECTIONS:
+        raise ValueError(
+            f"Unknown b-enhanced selection {value!r}; expected "
+            + ", ".join(FIT_APPROVED_TOKENS if fit_approved else SELECTION_ORDER)
+        )
+    selection = SELECTIONS[value]
+    if fit_approved and not selection.fit_approved:
+        raise ValueError(
+            f"Selection {value!r} is diagnostic-only and is not approved for Fit"
+        )
+    return selection

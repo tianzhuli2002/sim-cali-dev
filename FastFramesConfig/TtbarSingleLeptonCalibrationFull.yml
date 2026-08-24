@@ -10,14 +10,15 @@ general:
   xsection_files: 
     - campaigns: ["mc20a", "mc20d", "mc20e"]
       files:
-        - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc23.txt
         - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc16.txt
     - campaigns: ["mc23a","mc23d","mc23e"]
       files:
         - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc23.txt
-        - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc16.txt
   
   luminosity:
+        mc20a: 36646.74
+        mc20d: 44630.6
+        mc20e: 58791.6
         mc23a: 29049.3
         mc23d: 27766.7
         mc23e: 109400.0
@@ -1253,6 +1254,106 @@ regions:
           min: -15
           max: 15
           number_of_bins: 150
+      - name: probe_W1_HyPER_GN2_pb
+        title: W1 probe GN2v01 b probability;p_{b};Events
+        definition: probe_W1_HyPER_GN2_pb_NOSYS
+        type: float
+        binning: {min: 0, max: 1, number_of_bins: 50}
+      - name: probe_W1_HyPER_GN2_pc
+        title: W1 probe GN2v01 c probability;p_{c};Events
+        definition: probe_W1_HyPER_GN2_pc_NOSYS
+        type: float
+        binning: {min: 0, max: 1, number_of_bins: 50}
+      - name: probe_W1_HyPER_GN2_pu
+        title: W1 probe GN2v01 light-quark probability;p_{u};Events
+        definition: probe_W1_HyPER_GN2_pu_NOSYS
+        type: float
+        binning: {min: 0, max: 1, number_of_bins: 50}
+      - name: probe_W1_HyPER_GN2_ptau
+        title: W1 probe GN2v01 tau probability;p_{#tau};Events
+        definition: probe_W1_HyPER_GN2_ptau_NOSYS
+        type: float
+        binning: {min: 0, max: 1, number_of_bins: 50}
+      - name: probe_W1_HyPER_GN2_plight
+        title: W1 probe GN2v01 light probability;p_{u}+p_{#tau};Events
+        definition: probe_W1_HyPER_GN2_plight_NOSYS
+        type: float
+        binning: {min: 0, max: 1, number_of_bins: 50}
+      - name: probe_W1_HyPER_GN2_probability_sum
+        title: W1 probe GN2v01 probability sum;#Sigma p;Events
+        definition: probe_W1_HyPER_GN2_probability_sum_NOSYS
+        type: float
+        binning: {min: 0, max: 4, number_of_bins: 80}
+      - name: probe_W1_HyPER_GN2_probability_status
+        title: W1 probe GN2v01 probability status;status;Events
+        definition: probe_W1_HyPER_GN2_probability_status_NOSYS
+        type: int
+        binning: {bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5]}
+      - name: probe_W1_HyPER_GN2_c_vs_light
+        title: W1 probe GN2v01 charm/light score;p_{c}/(p_{c}+p_{light});Events
+        definition: probe_W1_HyPER_GN2_c_vs_light_NOSYS
+        type: float
+        binning: {min: 0, max: 1, number_of_bins: 50}
+      - name: probe_W1_HyPER_GN2_log_c_over_light
+        title: W1 probe GN2v01 log charm/light;log(p_{c}/p_{light});Events
+        definition: probe_W1_HyPER_GN2_log_c_over_light_NOSYS
+        type: float
+        binning: {min: -15, max: 15, number_of_bins: 150}
+      - name: probe_W2_HyPER_GN2_pb
+        title: W2 probe GN2v01 b probability;p_{b};Events
+        definition: probe_W2_HyPER_GN2_pb_NOSYS
+        type: float
+        binning: {min: 0, max: 1, number_of_bins: 50}
+      - name: probe_W2_HyPER_GN2_pc
+        title: W2 probe GN2v01 c probability;p_{c};Events
+        definition: probe_W2_HyPER_GN2_pc_NOSYS
+        type: float
+        binning: {min: 0, max: 1, number_of_bins: 50}
+      - name: probe_W2_HyPER_GN2_pu
+        title: W2 probe GN2v01 light-quark probability;p_{u};Events
+        definition: probe_W2_HyPER_GN2_pu_NOSYS
+        type: float
+        binning: {min: 0, max: 1, number_of_bins: 50}
+      - name: probe_W2_HyPER_GN2_ptau
+        title: W2 probe GN2v01 tau probability;p_{#tau};Events
+        definition: probe_W2_HyPER_GN2_ptau_NOSYS
+        type: float
+        binning: {min: 0, max: 1, number_of_bins: 50}
+      - name: probe_W2_HyPER_GN2_plight
+        title: W2 probe GN2v01 light probability;p_{u}+p_{#tau};Events
+        definition: probe_W2_HyPER_GN2_plight_NOSYS
+        type: float
+        binning: {min: 0, max: 1, number_of_bins: 50}
+      - name: probe_W2_HyPER_GN2_probability_sum
+        title: W2 probe GN2v01 probability sum;#Sigma p;Events
+        definition: probe_W2_HyPER_GN2_probability_sum_NOSYS
+        type: float
+        binning: {min: 0, max: 4, number_of_bins: 80}
+      - name: probe_W2_HyPER_GN2_probability_status
+        title: W2 probe GN2v01 probability status;status;Events
+        definition: probe_W2_HyPER_GN2_probability_status_NOSYS
+        type: int
+        binning: {bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5]}
+      - name: probe_W2_HyPER_GN2_c_vs_light
+        title: W2 probe GN2v01 charm/light score;p_{c}/(p_{c}+p_{light});Events
+        definition: probe_W2_HyPER_GN2_c_vs_light_NOSYS
+        type: float
+        binning: {min: 0, max: 1, number_of_bins: 50}
+      - name: probe_W2_HyPER_GN2_log_c_over_light
+        title: W2 probe GN2v01 log charm/light;log(p_{c}/p_{light});Events
+        definition: probe_W2_HyPER_GN2_log_c_over_light_NOSYS
+        type: float
+        binning: {min: -15, max: 15, number_of_bins: 150}
+      - name: probe_W_D1c
+        title: Maximum W-probe GN2v01 charm/light score;D1c;Events
+        definition: probe_W_D1c_NOSYS
+        type: float
+        binning: {min: 0, max: 1, number_of_bins: 50}
+      - name: probe_W_D1c_status
+        title: W-probe pair D1c status;status;Events
+        definition: probe_W_D1c_status_NOSYS
+        type: int
+        binning: {bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5]}
       - name: mass_bl_HyPER
         title: Mass of bLep and lepton (HyPER); m(bLep,lep) [GeV];Events
         definition: mass_bl_HyPER_NOSYS
@@ -4445,6 +4546,13 @@ regions:
       && Muon_pass_pt_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS && Muon_pass_bhadtag77_HyPER_NOSYS
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP77_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP100_HyPER_NOSYS
     histograms_3d: *3d_variables_HyPER
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W_D1c
+          - probe_W_D1c_status
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP85_PCBTWP65
@@ -4479,6 +4587,13 @@ regions:
       && Muon_pass_pt_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS && Muon_pass_bhadtag77_HyPER_NOSYS
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP85_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP85_HyPER_NOSYS
     histograms_3d: *3d_variables_HyPER
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W_D1c
+          - probe_W_D1c_status
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP85_PCBTWP90
@@ -4486,6 +4601,13 @@ regions:
       && Muon_pass_pt_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS && Muon_pass_bhadtag77_HyPER_NOSYS
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP85_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP90_HyPER_NOSYS
     histograms_3d: *3d_variables_HyPER
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W_D1c
+          - probe_W_D1c_status
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP85_PCBTWP100
@@ -4493,6 +4615,13 @@ regions:
       && Muon_pass_pt_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS && Muon_pass_bhadtag77_HyPER_NOSYS
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP85_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP100_HyPER_NOSYS
     histograms_3d: *3d_variables_HyPER
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W_D1c
+          - probe_W_D1c_status
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP90_PCBTWP65
@@ -4527,6 +4656,13 @@ regions:
       && Muon_pass_pt_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS && Muon_pass_bhadtag77_HyPER_NOSYS
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP90_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP85_HyPER_NOSYS
     histograms_3d: *3d_variables_HyPER
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W_D1c
+          - probe_W_D1c_status
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP90_PCBTWP90
@@ -4534,6 +4670,13 @@ regions:
       && Muon_pass_pt_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS && Muon_pass_bhadtag77_HyPER_NOSYS
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP90_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP90_HyPER_NOSYS
     histograms_3d: *3d_variables_HyPER
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W_D1c
+          - probe_W_D1c_status
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP90_PCBTWP100
@@ -4541,6 +4684,13 @@ regions:
       && Muon_pass_pt_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS && Muon_pass_bhadtag77_HyPER_NOSYS
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP90_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP100_HyPER_NOSYS
     histograms_3d: *3d_variables_HyPER
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W_D1c
+          - probe_W_D1c_status
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP65
@@ -4568,6 +4718,13 @@ regions:
       && Muon_pass_pt_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS && Muon_pass_bhadtag77_HyPER_NOSYS
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP100_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP77_HyPER_NOSYS
     histograms_3d: *3d_variables_HyPER
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W_D1c
+          - probe_W_D1c_status
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP85
@@ -4575,6 +4732,13 @@ regions:
       && Muon_pass_pt_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS && Muon_pass_bhadtag77_HyPER_NOSYS
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP100_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP85_HyPER_NOSYS
     histograms_3d: *3d_variables_HyPER
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W_D1c
+          - probe_W_D1c_status
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP90
@@ -4582,6 +4746,13 @@ regions:
       && Muon_pass_pt_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS && Muon_pass_bhadtag77_HyPER_NOSYS
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP100_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP90_HyPER_NOSYS
     histograms_3d: *3d_variables_HyPER
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W_D1c
+          - probe_W_D1c_status
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP100
@@ -4589,6 +4760,13 @@ regions:
       && Muon_pass_pt_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS && Muon_pass_bhadtag77_HyPER_NOSYS
       && Common_pass_hyper_NOSYS && Muon_pass_W1Tag_PCBTWP100_HyPER_NOSYS && Muon_pass_W2Tag_PCBTWP100_HyPER_NOSYS
     histograms_3d: *3d_variables_HyPER
+    histograms_nd:
+      - variables:
+          - average_SV_mass_Wjets_HyPER
+          - jet_W1_HyPER_pt
+          - jet_W2_HyPER_pt
+          - probe_W_D1c
+          - probe_W_D1c_status
     variables:
       - *fit_variables_LC_HyPER
   - name: Muon_basic_final_KLF_B_2bTWP65_ll
@@ -14985,6 +15163,51 @@ samples:
     campaigns:
       - mc20a
     simulation_type: fastsim
+  - name: ttbar_singlelep_Sherpa_2016
+    dsids:
+      - 700661
+      - 700662
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: ttbar_singlelep_Sherpa_2017
+    dsids:
+      - 700661
+      - 700662
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: ttbar_singlelep_Sherpa_2018
+    dsids:
+      - 700661
+      - 700662
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: ttbar_singlelep_Sherpa_2022
+    dsids:
+      - 700809
+      - 700810
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_singlelep_Sherpa_2023
+    dsids:
+      - 700809
+      - 700810
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: ttbar_singlelep_Sherpa_2024
+    dsids:
+      - 700809
+      - 700810
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
   - name: single_top_1_2023
     dsids:
       - 601352
@@ -15816,175 +16039,532 @@ samples:
     campaigns:
       - mc20a
     simulation_type: fullsim
-  - name: diboson_lep_2016
+  - name: diboson_lep_701055_2016
     dsids:
       - 701055
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: diboson_lep_701040_2016
+    dsids:
       - 701040
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: diboson_lep_701060_2016
+    dsids:
       - 701060
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: diboson_lep_701045_2016
+    dsids:
       - 701045
     campaigns:
       - mc20a
     simulation_type: fullsim
-  - name: diboson_lep_2017
+  - name: diboson_lep_701050_2016
+    dsids:
+      - 701050
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: diboson_lep_701065_2016
+    dsids:
+      - 701065
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: diboson_lep_701055_2017
     dsids:
       - 701055
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: diboson_lep_701040_2017
+    dsids:
       - 701040
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: diboson_lep_701060_2017
+    dsids:
       - 701060
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: diboson_lep_701045_2017
+    dsids:
       - 701045
     campaigns:
       - mc20d
     simulation_type: fullsim
-  - name: diboson_lep_2018
+  - name: diboson_lep_701050_2017
+    dsids:
+      - 701050
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: diboson_lep_701065_2017
+    dsids:
+      - 701065
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: diboson_lep_701055_2018
     dsids:
       - 701055
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: diboson_lep_701040_2018
+    dsids:
       - 701040
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: diboson_lep_701060_2018
+    dsids:
       - 701060
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: diboson_lep_701045_2018
+    dsids:
       - 701045
     campaigns:
       - mc20e
     simulation_type: fullsim
-  - name: diboson_lep_2022
+  - name: diboson_lep_701050_2018
+    dsids:
+      - 701050
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: diboson_lep_701065_2018
+    dsids:
+      - 701065
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: diboson_lep_701040_2022
     dsids:
       - 701040
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_lep_701045_2022
+    dsids:
       - 701045
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_lep_701050_2022
+    dsids:
       - 701050
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_lep_701055_2022
+    dsids:
       - 701055
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_lep_701060_2022
+    dsids:
       - 701060
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_lep_701065_2022
+    dsids:
       - 701065
     campaigns:
       - mc23a
     simulation_type: fullsim
     event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
-  - name: diboson_lep_2023
+  - name: diboson_lep_701040_2023
     dsids:
       - 701040
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_lep_701045_2023
+    dsids:
       - 701045
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_lep_701050_2023
+    dsids:
       - 701050
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_lep_701055_2023
+    dsids:
       - 701055
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_lep_701060_2023
+    dsids:
       - 701060
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_lep_701065_2023
+    dsids:
       - 701065
     campaigns:
       - mc23d
     simulation_type: fullsim
     event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
-  - name: diboson_lep_2024
+  - name: diboson_lep_701040_2024
     dsids:
       - 701040
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_lep_701045_2024
+    dsids:
       - 701045
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_lep_701050_2024
+    dsids:
       - 701050
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_lep_701055_2024
+    dsids:
       - 701055
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_lep_701060_2024
+    dsids:
       - 701060
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_lep_701065_2024
+    dsids:
       - 701065
     campaigns:
       - mc23e
     simulation_type: fullsim
     event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
-  - name: diboson_hadW_2016
+  - name: diboson_hadW_701125_2016
     dsids:
       - 701125
-      - 701115
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: diboson_hadW_701105_2016
+    dsids:
       - 701105
     campaigns:
       - mc20a
     simulation_type: fullsim
-  - name: diboson_hadW_2017
+  - name: diboson_hadW_701125_2017
     dsids:
       - 701125
-      - 701115
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: diboson_hadW_701105_2017
+    dsids:
       - 701105
     campaigns:
       - mc20d
     simulation_type: fullsim
-  - name: diboson_hadW_2018
+  - name: diboson_hadW_701125_2018
     dsids:
       - 701125
-      - 701115
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: diboson_hadW_701105_2018
+    dsids:
       - 701105
     campaigns:
       - mc20e
     simulation_type: fullsim
-  - name: diboson_hadW_2022
+  - name: diboson_hadW_701105_2022
     dsids:
       - 701105
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadW_701110_2022
+    dsids:
       - 701110
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadW_701125_2022
+    dsids:
       - 701125
     campaigns:
       - mc23a
     simulation_type: fullsim
     event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
-  - name: diboson_hadW_2023
+  - name: diboson_hadW_701105_2023
     dsids:
       - 701105
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadW_701110_2023
+    dsids:
       - 701110
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadW_701125_2023
+    dsids:
       - 701125
     campaigns:
       - mc23d
     simulation_type: fullsim
     event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
-  - name: diboson_hadW_2024
+  - name: diboson_hadW_701105_2024
     dsids:
       - 701105
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadW_701110_2024
+    dsids:
       - 701110
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadW_701125_2024
+    dsids:
       - 701125
     campaigns:
       - mc23e
     simulation_type: fullsim
     event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
-  - name: diboson_hadZ_2016
+  - name: diboson_hadZ_701085_2016
     dsids:
       - 701085
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: diboson_hadZ_701090_2016
+    dsids:
       - 701090
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: diboson_hadZ_701115_2016
+    dsids:
+      - 701115
+    campaigns:
+      - mc20a
+    simulation_type: fullsim
+  - name: diboson_hadZ_701120_2016
+    dsids:
       - 701120
     campaigns:
       - mc20a
     simulation_type: fullsim
-  - name: diboson_hadZ_2017
+  - name: diboson_hadZ_701085_2017
     dsids:
       - 701085
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: diboson_hadZ_701090_2017
+    dsids:
       - 701090
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: diboson_hadZ_701115_2017
+    dsids:
+      - 701115
+    campaigns:
+      - mc20d
+    simulation_type: fullsim
+  - name: diboson_hadZ_701120_2017
+    dsids:
       - 701120
     campaigns:
       - mc20d
     simulation_type: fullsim
-  - name: diboson_hadZ_2018
+  - name: diboson_hadZ_701085_2018
     dsids:
       - 701085
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: diboson_hadZ_701090_2018
+    dsids:
       - 701090
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: diboson_hadZ_701115_2018
+    dsids:
+      - 701115
+    campaigns:
+      - mc20e
+    simulation_type: fullsim
+  - name: diboson_hadZ_701120_2018
+    dsids:
       - 701120
     campaigns:
       - mc20e
     simulation_type: fullsim
-  - name: diboson_hadZ_2022
+  - name: diboson_hadZ_701085_2022
     dsids:
       - 701085
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadZ_701090_2022
+    dsids:
       - 701090
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadZ_701095_2022
+    dsids:
       - 701095
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadZ_701100_2022
+    dsids:
       - 701100
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadZ_701115_2022
+    dsids:
       - 701115
+    campaigns:
+      - mc23a
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadZ_701120_2022
+    dsids:
       - 701120
     campaigns:
       - mc23a
     simulation_type: fullsim
     event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
-  - name: diboson_hadZ_2023
+  - name: diboson_hadZ_701085_2023
     dsids:
       - 701085
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadZ_701090_2023
+    dsids:
       - 701090
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadZ_701095_2023
+    dsids:
       - 701095
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadZ_701100_2023
+    dsids:
       - 701100
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadZ_701115_2023
+    dsids:
       - 701115
+    campaigns:
+      - mc23d
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadZ_701120_2023
+    dsids:
       - 701120
     campaigns:
       - mc23d
     simulation_type: fullsim
     event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
-  - name: diboson_hadZ_2024
+  - name: diboson_hadZ_701085_2024
     dsids:
       - 701085
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadZ_701090_2024
+    dsids:
       - 701090
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadZ_701095_2024
+    dsids:
       - 701095
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadZ_701100_2024
+    dsids:
       - 701100
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadZ_701115_2024
+    dsids:
       - 701115
+    campaigns:
+      - mc23e
+    simulation_type: fullsim
+    event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  - name: diboson_hadZ_701120_2024
+    dsids:
       - 701120
     campaigns:
       - mc23e

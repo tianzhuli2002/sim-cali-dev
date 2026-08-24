@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Summarise one-bin SFl-transfer TREx YAML outputs.
 
-The script compares matched *_prefit.yaml files from a no-light-SF and a
+The script compares matched *_postFit.yaml files from a no-light-SF and a
 CDI-light-SF TREx Plots directory. It produces a complete CSV, ranked summary
 plots, WP-pair pT heatmaps, and a compact list of representative standard TREx
 plots to inspect.
@@ -133,7 +133,7 @@ def load_region_yaml(path: Path) -> dict[str, Any]:
 
 
 def region_key(path: Path) -> str:
-    suffix = "_prefit.yaml"
+    suffix = "_postFit.yaml"
     if not path.name.endswith(suffix):
         raise ValueError(path)
     return path.name[: -len(suffix)]
@@ -190,13 +190,13 @@ def collect_yaml(directory: Path) -> dict[str, Path]:
     if not directory.is_dir():
         raise NotADirectoryError(directory)
     result: dict[str, Path] = {}
-    for path in sorted(directory.glob("CL_ENHANCED_*_prefit.yaml")):
+    for path in sorted(directory.glob("CL_ENHANCED_*_postFit.yaml")):
         key = region_key(path)
         if key in result:
             raise RuntimeError(f"Duplicate region YAML {key!r} in {directory}")
         result[key] = path
     if not result:
-        raise RuntimeError(f"No CL_ENHANCED_*_prefit.yaml files found in {directory}")
+        raise RuntimeError(f"No CL_ENHANCED_*_postFit.yaml files found in {directory}")
     return result
 
 

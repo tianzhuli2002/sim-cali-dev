@@ -2,8 +2,8 @@
 
 #include <vector>
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
-#include <algorithm>
 #include <type_traits>
 #include "Math/Vector4D.h"
 #include "ROOT/RDataFrame.hxx"
@@ -87,12 +87,60 @@ namespace CommonVariables {
                                         const std::vector<float>& pb,
                                         const std::vector<float>& pc,
                                         const std::vector<float>& ptau);
+    float gn2ProbabilityAtIndex(const std::vector<float>& probabilities, int index);
+    float gn2LightProbability(float pu, float ptau);
+    float gn2ProbabilitySum(float pb, float pc, float pu, float ptau);
+    float gn2CvsB(float pb, float pc);
+    float gn2LogCOverB(float pb, float pc);
+    float gn2CVsLight(float pc, float plight);
+    float gn2CVsU(float pc, float pu);
+    float gn2LogCOverLight(float pc, float plight);
+    int gn2ProbabilityStatus(int index,
+                             const std::vector<float>& pb,
+                             const std::vector<float>& pc,
+                             const std::vector<float>& pu,
+                             const std::vector<float>& ptau);
+    float wProbeD1c(float w1CvsLight, int w1Status,
+                    float w2CvsLight, int w2Status);
+    int wProbeD1cStatus(int w1Status, int w2Status);
+    enum class WProbeAmbiguityReason : int {
+        NotAmbiguous = 0,
+        InvalidW1Index = 1,
+        InvalidW2Index = 2,
+        UnavailableDownWDaughter = 3,
+        UnavailableUpWDaughter = 4,
+        DuplicatedWDaughterIndex = 5,
+        UnavailableHadronicTopB = 6,
+        UnavailableLeptonicTopB = 7,
+        OverlappingTruthRoleIndices = 8,
+        UnavailableTruthMatchingInput = 9,
+        DataNotApplicable = 10,
+        OtherInconsistentInput = 11,
+    };
+    int wProbeAmbiguityReason(int w1, int w2, int down, int up, int hadB, int lepB,
+                              bool truthMatchingAvailable, bool isData);
+    int wDaughterMatchCount(int w1, int w2, int down, int up);
+    bool wPairContainsIndex(int w1, int w2, int index);
+    bool wPairContainsAdditionalFlavour(int w1, int w2, int down, int up,
+                                        int hadB, int lepB, int w1Flavour,
+                                        int w2Flavour, int targetFlavour);
+    int wPairPrimaryOrigin(int w1, int w2, int down, int up, int hadB, int lepB,
+                           int w1Flavour, int w2Flavour, int ambiguityReason);
     std::vector<int> GN2ContinuousQuantile(const std::vector<float>& D_b);
+    int fitFlavourCategory(int hadronConeExclTruthLabel);
     float mult3(float a, float b, float c);
     float sumMult2(float a, float b, float c);
     double min2(double a, double b);
     double max2(double a, double b);
     double mean2(double a, double b);
+    constexpr float GN2_INVALID_DISCRIMINANT = -1000.0f;
+    float minValidGN2Discriminant(float a, float b);
+    float maxValidGN2Discriminant(float a, float b);
+    int maxWTagRank(const std::vector<char>& passWP77,
+                    const std::vector<char>& passWP85,
+                    const std::vector<char>& passWP90,
+                    int w1Index,
+                    int w2Index);
 
     
     /**
@@ -168,6 +216,7 @@ namespace CommonVariables {
         T m_scale;
     };
     
+    bool isValidSVMass(float mass);
     float sVMass(const std::vector<float>& SVMassVec, std::size_t indexJet);
 
     class svMassFromIndexStoredInColumn {
@@ -188,7 +237,7 @@ namespace CommonVariables {
         svMassAtPtIndex(std::size_t index) : m_index(index) {}
         // Overload operator ()
         float operator()(const std::vector<float>& svMassVec, const std::vector<std::size_t>& ptIndices){
-            if (ptIndices.size() <= m_index) return -1000.0;
+            if (ptIndices.size() <= m_index) return -1000.0f;
             std::size_t index = ptIndices[m_index];
             return sVMass(svMassVec,index);
         }
@@ -495,7 +544,9 @@ namespace ElectronVariables {
                 if (indexFromColumn < 0) return m_referenceValue;
             }
             if (vec.size() <= static_cast<std::size_t>(indexFromColumn)) return m_referenceValue;
-            if (vec[indexFromColumn] == 0) return static_cast<T>(-1.0);
+            if (!CommonVariables::isValidSVMass(static_cast<float>(vec[indexFromColumn]))) {
+                return m_referenceValue;
+            }
             return vec[indexFromColumn] / m_scale;
         }
 

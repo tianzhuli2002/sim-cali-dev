@@ -149,7 +149,6 @@ bool Postprocess::calculateTtbarCategoryFlavourFractions(
 
     std::map<std::string, std::pair<double, double>> yields;
     double categoryTotal = 0.0;
-    double categoryVariance = 0.0;
     for (const auto& category : categories) {
         const std::string region = channelName + "_" + category;
         const std::string path = m_systematicName + region + "/" + observable + "_" + region;
@@ -168,7 +167,6 @@ bool Postprocess::calculateTtbarCategoryFlavourFractions(
         }
         yields[category] = {yield, error * error};
         categoryTotal += yield;
-        categoryVariance += error * error;
     }
 
     const std::string inclusivePath = m_systematicName + channelName + "/" + observable + "_" + channelName;
@@ -178,15 +176,24 @@ bool Postprocess::calculateTtbarCategoryFlavourFractions(
                   << inclusivePath << std::endl;
         return false;
     }
-    const double inclusiveYield = inclusive->Integral(1, inclusive->GetNbinsX() + 1);
+    double inclusiveError = 0.0;
+    const double inclusiveYield = inclusive->IntegralAndError(
+        1, inclusive->GetNbinsX() + 1, inclusiveError
+    );
+    const double inclusiveVariance = inclusiveError * inclusiveError;
     const double closureTolerance = 1e-6 * std::max(1.0, std::abs(inclusiveYield));
-    if (!std::isfinite(inclusiveYield) || inclusiveYield <= 0.0 ||
-        std::abs(categoryTotal - inclusiveYield) > closureTolerance) {
-        std::cerr << "Error: ttbar flavour categories do not close for " << channelName
+    if (!std::isfinite(inclusiveYield) || !std::isfinite(inclusiveError) ||
+        inclusiveYield <= 0.0 || categoryTotal > inclusiveYield + closureTolerance) {
+        std::cerr << "Error: invalid ttbar flavour-category totals for " << channelName
                   << " (inclusive=" << inclusiveYield << ", categories=" << categoryTotal
                   << ", tolerance=" << closureTolerance << ")" << std::endl;
         return false;
     }
+    const double unclassifiedYield = inclusiveYield - categoryTotal;
+    std::cout << "ttbar flavour coverage " << channelName
+              << ": classified=" << categoryTotal
+              << ", unclassified=" << unclassifiedYield
+              << ", inclusive=" << inclusiveYield << std::endl;
 
     struct Marginal { std::string label; std::vector<std::string> categories; };
     std::vector<Marginal> marginals;
@@ -211,7 +218,8 @@ bool Postprocess::calculateTtbarCategoryFlavourFractions(
 
     const std::string outputName = "flavourFractions_" + channelName;
     TH1D output(outputName.c_str(),
-                ("Flavour fractions (weighted inclusive yield = " + std::to_string(inclusiveYield) + ")").c_str(),
+                ("Flavour fractions (weighted inclusive yield = " + std::to_string(inclusiveYield) +
+                 ", unclassified = " + std::to_string(unclassifiedYield) + ")").c_str(),
                 marginals.size(), 0.0, static_cast<double>(marginals.size()));
     for (size_t index = 0; index < marginals.size(); ++index) {
         double numerator = 0.0;
@@ -220,12 +228,12 @@ bool Postprocess::calculateTtbarCategoryFlavourFractions(
             numerator += yields.at(category).first;
             numeratorVariance += yields.at(category).second;
         }
-        const double fraction = numerator / categoryTotal;
-        const double complementVariance = std::max(0.0, categoryVariance - numeratorVariance);
+        const double fraction = numerator / inclusiveYield;
+        const double complementVariance = std::max(0.0, inclusiveVariance - numeratorVariance);
         const double fractionVariance = (
             std::pow(1.0 - fraction, 2) * numeratorVariance +
             std::pow(fraction, 2) * complementVariance
-        ) / std::pow(categoryTotal, 2);
+        ) / std::pow(inclusiveYield, 2);
         output.GetXaxis()->SetBinLabel(index + 1, marginals[index].label.c_str());
         output.SetBinContent(index + 1, 100.0 * fraction);
         output.SetBinError(index + 1, 100.0 * std::sqrt(std::max(0.0, fractionVariance)));

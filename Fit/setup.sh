@@ -9,8 +9,13 @@ if ! command -v setupATLAS >/dev/null 2>&1 || ! command -v lsetup >/dev/null 2>&
     fi
 fi
 
-setupATLAS
-asetup StatAnalysis,0.7,latest
+export ATLAS_LOCAL_ROOT_BASE=/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase
+export ALRB_localConfigDir=$HOME/localConfig
+source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh
+asetup StatAnalysis,0.7,2026-07-26T2301
+
+#setupATLAS
+#asetup StatAnalysis,0.7,2026-07-26T2301
 
 #lsetup "python 3.9.18-x86_64-el9" #only on lxplus
 # Optional: update submodules only when explicitly requested.
@@ -49,8 +54,19 @@ fi
 # setup.sh was sourced.
 export VIRTUAL_ENV="$PWD/.venv"
 export PATH="$VIRTUAL_ENV/bin:$PATH"
-export PYTHONPATH="$PWD/src:${PYTHONPATH:-}"
+export PYTHONPATH="$PWD/src:$(dirname "$PWD"):${PYTHONPATH:-}"
 
 if [ -f "pyproject.toml" ]; then
-    python -m pip install -e . >/dev/null
+    python - <<'PY' || return 1
+import setuptools
+import setuptools.build_meta as backend
+
+if not hasattr(backend, "build_editable"):
+    raise RuntimeError(
+        "The active setuptools backend does not support editable installs: "
+        f"setuptools={setuptools.__version__}, path={setuptools.__file__}"
+    )
+PY
+
+    python -m pip install -e . --no-build-isolation >/dev/null || return 1
 fi

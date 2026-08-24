@@ -90,16 +90,7 @@ def _flavours_to_plot(args):
 
 
 def _effective_pcbt_wp_for_sf_lookup(args, flavour, wp):
-    wp_str = str(wp)
-
-    if (
-        flavour == "l"
-        and wp_str == "65"
-        and getattr(args, "merge_SFl_65_70_PCBT", False)
-    ):
-        return "70"
-
-    return wp_str
+    return str(wp)
 
 
 def main():
@@ -122,7 +113,7 @@ def main():
         jet_pt_bins.append(args.jet_pt[key][0])
     jet_pt_bins.append(args.jet_pt[list(args.jet_pt)[-1]][1])
 
-    wps = args.working_points["wp"]
+    wps = args.working_points
 
     info("Producing SF plots for PCBT")
     _require_fit_results(args)
@@ -147,7 +138,7 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
         reco_alg=args.reco_alg,
         is_run2=getattr(args, "isRun2", False),
         anti_sf=doAntiSFPlot,
-        tagger=args.zll_tagger,
+        tagger=args.zll_parent_tagger,
     )
 
     first_axis = next(ax for ax in axs if ax is not None)
@@ -268,7 +259,7 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
 def plotting_antiSF(flav, axs, args, jet_pt_bins):
     """Plot the fitted 100-90 anti-SF and the direct CDI fail-category reference."""
 
-    working_points = [str(wp) for wp in args.working_points["wp"]]
+    working_points = list(args.working_points)
     sfs_by_wp = {}
     errs_by_wp = {}
     pts = []
@@ -283,14 +274,6 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
         )
         sfs_by_wp[wp] = [float(value) for value in sfs]
         errs_by_wp[wp] = [abs(float(value)) for value in errs]
-
-    if (
-        getattr(args, "use_sfl65_from_7065", False)
-        and flav == "l"
-        and "70" in sfs_by_wp
-    ):
-        sfs_by_wp["65"] = list(sfs_by_wp["70"])
-        errs_by_wp["65"] = list(errs_by_wp["70"])
 
     anti_sfs = []
     anti_errs = []
@@ -389,7 +372,7 @@ def save_figure_PCBT(args, jet_pt_bin):
 
     fig, axs = build_sf_canvas(
         flavours_to_plot,
-        xlabel=f"{args.zll_tagger} PCBT",
+        xlabel=f"{args.zll_parent_tagger} PCBT",
         logx=False,
     )
 
@@ -404,7 +387,7 @@ def save_figure_PCBT(args, jet_pt_bin):
     first_axis = next(ax for ax in axs if ax is not None)
     first_axis.set_title(
         f"{run_lumi_label(is_run2=getattr(args, 'isRun2', False))}, "
-        f"{args.zll_tagger}, Jet $p_T$ = {pt_bin_lo}-{pt_bin_hi} GeV, "
+        f"{args.zll_parent_tagger}, Jet $p_T$ = {pt_bin_lo}-{pt_bin_hi} GeV, "
         f"{args.reco_alg}",
         fontsize=12,
     )
@@ -473,7 +456,7 @@ def get_jet_pt_values(flav, args, jet_pt_bin):
             f"settings {getattr(args, 'settings_file', '<unknown>')}: {all_jet_pt_bins}"
         )
 
-    wps = args.working_points["wp"]
+    wps = args.working_points
 
     for wp in wps:
         wp_eff = _effective_pcbt_wp_for_sf_lookup(args, flav, wp)
@@ -491,15 +474,6 @@ def get_jet_pt_values(flav, args, jet_pt_bin):
         mean, error = result
         SFs.append(mean)
         errSFs.append(error)
-
-    if getattr(args, "use_sfl65_from_7065", False) and flav == "l":
-        try:
-            idx70 = [str(x) for x in wps].index("70")
-            idx65 = [str(x) for x in wps].index("65")
-            SFs[idx65] = SFs[idx70]
-            errSFs[idx65] = errSFs[idx70]
-        except ValueError:
-            pass
 
     return SFs, errSFs, wps
 
@@ -535,9 +509,6 @@ def get_plot_values(WP, flav, args, jet_pt_bins):
         sf, err = result
         sfs.append(sf)
         errs.append(err)
-
-    if getattr(args, "use_sfl65_from_7065", False) and flav == "l" and int(WP) == 65:
-        return get_plot_values(70, flav, args, jet_pt_bins)
 
     return sfs, errs, pts, err_pts
 

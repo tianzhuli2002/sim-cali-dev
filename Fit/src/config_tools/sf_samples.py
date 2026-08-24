@@ -2,29 +2,15 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import itertools
 import re
 
 from config_tools import region_splits
-
-
-@dataclass(frozen=True)
-class SFSampleHelpers:
-    fill_line_pcbt: callable
-    electron_split_suffixes: callable
-    muon_65wp_gn2_split_specs: callable
-    w_probe_pt_pairs_from_args: callable
-    muon_65wp_gn2_sample_name: callable
-    zll_65wp_gn2_split_specs: callable
-    zll_100_mzj_split_specs: callable
-    zll_100_gn2_split_specs: callable
-    fail_region_wp: callable
-    merge_samples_value: callable
-    dedupe_preserve_order: callable
+from config_tools import line_filler as rendering
 
 
 def pt_binned_samples_list(
-    args, which_sf, jet_pt, samples_list, jet_flavour, bin_lo, bin_hi, helpers: SFSampleHelpers, wp=""
+    args, which_sf, jet_pt, samples_list, jet_flavour, bin_lo, bin_hi, wp=""
 ):
     """Return the sample list associated to a pT-binned SF/AntiSF parameter."""
 
@@ -34,7 +20,7 @@ def pt_binned_samples_list(
             if which_sf == "SF":
                 if samp.startswith("clenh_2B"):
                     mod_samp = two_dimension_flavour_sf(
-                        args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, helpers, wp
+                        args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, wp
                     )
                     filled_sample_list = filled_sample_list + f",{mod_samp}"
                 else:
@@ -42,7 +28,7 @@ def pt_binned_samples_list(
             if which_sf == "AntiSF":
                 if samp.startswith("clenh_1B"):
                     mod_samp = two_dimension_flavour_antisf(
-                        args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, helpers, "100"
+                        args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, "100"
                     )
                     filled_sample_list = filled_sample_list + f",{mod_samp}"
                 else:
@@ -53,7 +39,7 @@ def pt_binned_samples_list(
             if which_sf == "AntiSF":
                 split_samples = _electron_split_antisf_samples(args, samp, bin_lo, bin_hi)
                 if split_samples:
-                    filled_sample_list = helpers.merge_samples_value(
+                    filled_sample_list = rendering._merge_samples_value(
                         filled_sample_list,
                         ", ".join(split_samples),
                     )
@@ -62,18 +48,43 @@ def pt_binned_samples_list(
             filled_sample_list = f"{filled_sample_list},{entry}" if filled_sample_list else entry
 
     split_samples = muon_65wp_gn2_parameter_samples(
-        args, which_sf, jet_flavour, bin_lo, bin_hi, helpers, wp
+        args, which_sf, jet_flavour, bin_lo, bin_hi, wp
     )
     if split_samples:
-        filled_sample_list = helpers.merge_samples_value(filled_sample_list, split_samples)
+        filled_sample_list = rendering._merge_samples_value(filled_sample_list, split_samples)
+    d1c_samples = wprobe_d1c_parameter_samples(
+        args, which_sf, jet_flavour, bin_lo, bin_hi, wp
+    )
+    if d1c_samples:
+        filled_sample_list = rendering._merge_samples_value(filled_sample_list, d1c_samples)
     zll_split_samples = zll_split_parameter_samples(
-        args, which_sf, jet_flavour, bin_lo, bin_hi, helpers, wp
+        args, which_sf, jet_flavour, bin_lo, bin_hi, wp
     )
     if zll_split_samples:
-        filled_sample_list = helpers.merge_samples_value(filled_sample_list, zll_split_samples)
-    filled_sample_list = _drop_embedded_gn2_parent_tokens(args, filled_sample_list, helpers)
-    filled_sample_list = _drop_embedded_zll_split_parent_tokens(args, filled_sample_list, helpers)
+        filled_sample_list = rendering._merge_samples_value(filled_sample_list, zll_split_samples)
+    filled_sample_list = _drop_embedded_gn2_parent_tokens(args, filled_sample_list)
+    filled_sample_list = _drop_embedded_d1c_parent_tokens(args, filled_sample_list)
+    filled_sample_list = _drop_embedded_zll_split_parent_tokens(args, filled_sample_list)
+    filled_sample_list = _expand_electron_wmax_categories(
+        args, filled_sample_list
+    )
     return filled_sample_list
+
+
+def _expand_electron_wmax_categories(args, samples_value) -> str:
+    """Attach each shared electron SF/AntiSF block to every WMax category."""
+    categories = region_splits.active_ttbar_b_enh_partition(args)
+    if not categories:
+        return samples_value
+    expanded = []
+    for token in (part.strip() for part in str(samples_value).split(",")):
+        if not token:
+            continue
+        if re.match(r"^(b|c|light)_jets_(pass_pcbt\d+|fail)(?:_|$)", token):
+            expanded.extend(f"{token}_{category.token}" for category in categories)
+        else:
+            expanded.append(token)
+    return ", ".join(rendering._dedupe_preserve_order(expanded))
 
 
 def _electron_split_antisf_samples(args, sample_name: str, bin_lo, bin_hi) -> list[str]:
@@ -91,16 +102,14 @@ def _electron_split_antisf_samples(args, sample_name: str, bin_lo, bin_hi) -> li
     ]
 
 
-def _uses_electron_mlb_split_for_antisf(args, sample_name: str, helpers: SFSampleHelpers) -> bool:
-    """Compatibility wrapper for older callers; new code uses explicit split samples."""
-    return bool(_electron_split_antisf_samples(args, sample_name, 0, 0))
-
-
-def _drop_embedded_gn2_parent_tokens(args, samples_value: str, helpers: SFSampleHelpers) -> str:
+def _drop_embedded_gn2_parent_tokens(args, samples_value: str) -> str:
     """Remove explicit unsplit 65WP-side W-probe tokens replaced by GN2 templates."""
-    if not getattr(args, "enable_muon_65wp_gn2_splits", False):
+    if not args.wprobe_gn2_pairs:
         return samples_value
-    split_wps = {str(wp) for wp in getattr(args, "muon_65wp_split_wps", []) or []}
+    split_wps = {
+        next(wp for wp in pair.split("x") if wp != "65")
+        for pair in args.wprobe_gn2_pairs
+    }
     if not split_wps:
         return samples_value
 
@@ -119,23 +128,58 @@ def _drop_embedded_gn2_parent_tokens(args, samples_value: str, helpers: SFSample
             if replaced:
                 continue
         kept.append(token)
-    return ", ".join(helpers.dedupe_preserve_order(kept))
+    return ", ".join(rendering._dedupe_preserve_order(kept))
 
 
-def _drop_embedded_zll_split_parent_tokens(args, samples_value: str, helpers: SFSampleHelpers) -> str:
+def _drop_embedded_d1c_parent_tokens(args, samples_value: str) -> str:
+    """Replace each attached unsplit W-probe token by all three D1c children."""
+    pairs = set(region_splits.wprobe_d1c_pairs(args))
+    if not pairs:
+        return samples_value
+    kept = []
+    for token in (part.strip() for part in str(samples_value).split(",")):
+        if not token:
+            continue
+        match = re.match(
+            r"^clenh_PCBT(?P<w1>\d+)_PCBT(?P<w2>\d+)_(?P<pair>[bcl]{2})_"
+            r"(?P<w1lo>\d+)(?P<w1hi>\d+)_(?P<w2lo>\d+)(?P<w2hi>\d+)$", token
+        )
+        if match and (match.group("w1"), match.group("w2")) in pairs:
+            # pT boundaries in this analysis are unambiguous only via the
+            # configured grid, so match the compact suffix exactly there.
+            suffix = token.rsplit("_", 2)[-2:]
+            matched_pts = None
+            for w1_pt, w2_pt in rendering._w_probe_pt_pairs_from_args(args):
+                if suffix == [region_splits.compact_pt_label(w1_pt),
+                              region_splits.compact_pt_label(w2_pt)]:
+                    matched_pts = (w1_pt, w2_pt)
+                    break
+            if matched_pts is None:
+                raise ValueError(f"Cannot resolve D1c child pT suffix for attached sample {token}")
+            kept.extend(
+                region_splits.compact_wprobe_d1c_sample_name(
+                    match.group("w1"), match.group("w2"), category,
+                    match.group("pair"), matched_pts[0], matched_pts[1]
+                )
+                for category in region_splits.wprobe_d1c_categories(args)
+            )
+            continue
+        kept.append(token)
+    return ", ".join(rendering._dedupe_preserve_order(kept))
+
+
+def _drop_embedded_zll_split_parent_tokens(args, samples_value: str) -> str:
     """Remove unsplit Zll parent tokens replaced by Zll split templates."""
     split_wps = set()
 
-    if getattr(args, "enable_zll_65wp_gn2_splits", False):
-        split_wps.add("65")
+    score = args.zll_score_split
+    if score:
+        split_wps.update(
+            region_splits.zll_score_parent_wp(parent)[0]
+            for parent in score.parents
+        )
 
-    if helpers.zll_100_mzj_split_specs(args):
-        split_wps.add("100")
-
-    if helpers.zll_100_gn2_split_specs(args):
-        split_wps.add("100")
-
-    if not split_wps:
+    if not split_wps and not score:
         return samples_value
 
     kept = []
@@ -152,20 +196,20 @@ def _drop_embedded_zll_split_parent_tokens(args, samples_value: str, helpers: SF
 
         kept.append(token)
 
-    return ", ".join(helpers.dedupe_preserve_order(kept))
+    return ", ".join(rendering._dedupe_preserve_order(kept))
 
 
-def muon_65wp_gn2_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi, helpers: SFSampleHelpers, wp=""):
+def muon_65wp_gn2_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi, wp=""):
     """Samples for 65WP raw-GN2 split regions that inherit existing SF/AntiSF blocks."""
-    if not getattr(args, "enable_muon_65wp_gn2_splits", False):
+    if not args.wprobe_gn2_pairs:
         return ""
 
     target_pt = (int(bin_lo), int(bin_hi))
     samples = []
-    for w1_wp, w2_wp, gn2_state, pair in helpers.muon_65wp_gn2_split_specs(args):
+    for w1_wp, w2_wp, gn2_state, pair in rendering.muon_65wp_gn2_split_specs(args):
         w1_flavour, w2_flavour = pair[0], pair[1]
-        for w1_pt, w2_pt in helpers.w_probe_pt_pairs_from_args(args):
-            sample = helpers.muon_65wp_gn2_sample_name(w1_wp, w2_wp, gn2_state, pair, w1_pt, w2_pt)
+        for w1_pt, w2_pt in rendering._w_probe_pt_pairs_from_args(args):
+            sample = rendering._muon_65wp_gn2_sample_name(w1_wp, w2_wp, gn2_state, pair, w1_pt, w2_pt)
             if (
                 which_sf == "SF"
                 and str(wp) == w1_wp
@@ -182,81 +226,99 @@ def muon_65wp_gn2_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
                 samples.append(sample)
             if (
                 which_sf == "AntiSF"
-                and w1_wp == helpers.fail_region_wp()
+                and w1_wp == rendering.get_fail_region_wp()
                 and jet_flavour == w1_flavour
                 and target_pt == w1_pt
             ):
                 samples.append(sample)
             if (
                 which_sf == "AntiSF"
-                and w2_wp == helpers.fail_region_wp()
+                and w2_wp == rendering.get_fail_region_wp()
                 and jet_flavour == w2_flavour
                 and target_pt == w2_pt
             ):
                 samples.append(sample)
-    return ", ".join(helpers.dedupe_preserve_order(samples))
+    return ", ".join(rendering._dedupe_preserve_order(samples))
 
 
-def zll_split_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi, helpers: SFSampleHelpers, wp=""):
+def wprobe_d1c_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
+                                 wp=""):
+    """D1c children inherit the exact W1/W2 SF and AntiSF attachments."""
+    d1c = getattr(args, "wprobe_d1c_split", None)
+    if not d1c:
+        return ""
+    target_pt = (int(bin_lo), int(bin_hi))
+    samples = []
+    for w1_wp, w2_wp in region_splits.wprobe_d1c_pairs(args):
+        for pair in region_splits.W_PROBE_PAIR_FLAVOURS:
+            w1_flavour, w2_flavour = pair
+            for w1_pt, w2_pt in rendering._w_probe_pt_pairs_from_args(args):
+                attaches = (
+                    which_sf == "SF" and (
+                        (str(wp) == w1_wp and jet_flavour == w1_flavour and target_pt == w1_pt)
+                        or (str(wp) == w2_wp and jet_flavour == w2_flavour and target_pt == w2_pt)
+                    )
+                ) or (
+                    which_sf == "AntiSF" and (
+                        (w1_wp == rendering.get_fail_region_wp() and jet_flavour == w1_flavour and target_pt == w1_pt)
+                        or (w2_wp == rendering.get_fail_region_wp() and jet_flavour == w2_flavour and target_pt == w2_pt)
+                    )
+                )
+                if not attaches:
+                    continue
+                samples.extend(
+                    region_splits.compact_wprobe_d1c_sample_name(
+                        w1_wp, w2_wp, category, pair, w1_pt, w2_pt
+                    )
+                    for category in region_splits.wprobe_d1c_categories(args)
+                )
+    return ", ".join(rendering._dedupe_preserve_order(samples))
+
+
+def zll_split_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi, wp=""):
     """Zll split samples inherit the existing pT/WP-binned SF blocks."""
     if which_sf != "SF":
         return ""
 
     target_pt = (int(bin_lo), int(bin_hi))
-    specs = [
-        ("65", state) for state in helpers.zll_65wp_gn2_split_specs(args)
-    ] + [
-        ("100", state) for state in helpers.zll_100_mzj_split_specs(args)
-    ] + [
-        ("100", state) for state in helpers.zll_100_gn2_split_specs(args)
-    ]
-
     samples = []
-    for split_wp, state in specs:
-        attach_to_this_wp = str(wp) == split_wp
-
-        # If SFl tail bins are merged, the PCBT65 light split samples should
-        # inherit the SFl_pcbt70 block rather than a separate SFl_pcbt65 block.
-        # Do not apply this to b/c: SFb_pcbt65 and SFc_pcbt65 should still
-        # receive the PCBT65 split b/c samples.
-        if (
-            jet_flavour == "l"
-            and split_wp == "65"
-            and str(wp) == "70"
-            and getattr(args, "merge_SFl_65_70_PCBT", False)
-        ):
-            attach_to_this_wp = True
-
-        if not attach_to_this_wp:
-            continue
-
-        samples.append(
-            region_splits.compact_zll_sample_name(
-                jet_flavour, split_wp, state, target_pt
+    score = args.zll_score_split
+    if score and (not score.pt_bins or target_pt in score.pt_bins):
+        for parent in score.parents:
+            split_wp, fail = region_splits.zll_score_parent_wp(parent)
+            attaches = (
+                (not fail and which_sf == "SF" and str(wp) == split_wp)
+                or (fail and which_sf == "AntiSF" and str(wp) == split_wp)
             )
-        )
-    return ", ".join(helpers.dedupe_preserve_order(samples))
+            if attaches:
+                samples.extend(
+                    region_splits.zll_score_sample_name(
+                        jet_flavour, parent, category, target_pt
+                    )
+                    for category in region_splits.zll_score_categories(args)
+                )
+    return ", ".join(rendering._dedupe_preserve_order(samples))
 
 
 def attach_wps_pcbt_perms(
-    args, perm_samples, samp, pt_perms, wp, which_jet, helpers: SFSampleHelpers, same_flav_pcbt=False
+    args, perm_samples, samp, pt_perms, wp, which_jet, same_flav_pcbt=False
 ):
     samples_string = perm_samples
-    all_bins = args.working_points["wp"].copy()
+    all_bins = list(args.working_points)
     all_bins.append("100")
     for wpi in all_bins:
         if same_flav_pcbt is True and wp == wpi:
             continue
         samp_copy = f"{samp}"
         if which_jet == "first":
-            samp_copy = helpers.fill_line_pcbt(samp_copy, args, wp1=wp, wp2=wpi)
+            samp_copy = rendering.fill_line_PCBT(samp_copy, args, wp1=wp, wp2=wpi)
         if which_jet == "second":
-            samp_copy = helpers.fill_line_pcbt(samp_copy, args, wp1=wpi, wp2=wp)
+            samp_copy = rendering.fill_line_PCBT(samp_copy, args, wp1=wpi, wp2=wp)
         samples_string = samples_string + f"{samp_copy}_{pt_perms},"
     return samples_string
 
 
-def two_dimension_flavour_sf(args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, helpers: SFSampleHelpers, wp=""):
+def two_dimension_flavour_sf(args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, wp=""):
     samp_split = samp.split("_")
     flav_couple = samp_split[2]
     flav_match = [idx for idx, char in enumerate(flav_couple) if char == jet_flavour]
@@ -268,13 +330,13 @@ def two_dimension_flavour_sf(args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, he
                 if bin_lo < value[0]:
                     continue
                 pt_perms = f"{bin_lo}{bin_hi}_{value[0]}{value[1]}"
-                perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "first", helpers)
+                perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "first")
         if flav_match[0] == 1:
             for value in jet_pt.values():
                 if value[0] < bin_lo:
                     continue
                 pt_perms = f"{value[0]}{value[1]}_{bin_lo}{bin_hi}"
-                perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "second", helpers)
+                perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "second")
 
     if len(flav_couple) == 2 and len(flav_match) == 2:
         for value in jet_pt.values():
@@ -282,14 +344,14 @@ def two_dimension_flavour_sf(args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, he
                 continue
             pt_perms = f"{bin_lo}{bin_hi}_{value[0]}{value[1]}"
             perm_samples = attach_wps_pcbt_perms(
-                args, perm_samples, samp, pt_perms, wp, "first", helpers, same_flav_pcbt=True
+                args, perm_samples, samp, pt_perms, wp, "first", same_flav_pcbt=True
             )
         for value in jet_pt.values():
             if value[0] < bin_lo:
                 continue
             pt_perms = f"{value[0]}{value[1]}_{bin_lo}{bin_hi}"
             perm_samples = attach_wps_pcbt_perms(
-                args, perm_samples, samp, pt_perms, wp, "second", helpers, same_flav_pcbt=True
+                args, perm_samples, samp, pt_perms, wp, "second", same_flav_pcbt=True
             )
 
     if len(flav_couple) == 3 and len(flav_match) == 1:
@@ -298,13 +360,13 @@ def two_dimension_flavour_sf(args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, he
                 if bin_lo < value[0]:
                     continue
                 pt_perms = f"{bin_lo}{bin_hi}_{value[0]}{value[1]}"
-                perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "first", helpers)
+                perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "first")
         if flav_match[0] == 1:
             for value in jet_pt.values():
                 if value[0] < bin_lo:
                     continue
                 pt_perms = f"{value[0]}{value[1]}_{bin_lo}{bin_hi}"
-                perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "second", helpers)
+                perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "second")
 
     if len(flav_couple) == 3 and len(flav_match) == 2:
         x_position = flav_couple.index("x")
@@ -314,18 +376,18 @@ def two_dimension_flavour_sf(args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, he
                     if bin_lo < value[0]:
                         continue
                     pt_perms = f"{bin_lo}{bin_hi}_{value[0]}{value[1]}"
-                    perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "first", helpers)
+                    perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "first")
             if x_position == match + 1 and match == 1:
                 for value in jet_pt.values():
                     if value[0] < bin_lo:
                         continue
                     pt_perms = f"{value[0]}{value[1]}_{bin_lo}{bin_hi}"
-                    perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "second", helpers)
+                    perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "second")
 
     return perm_samples
 
 
-def two_dimension_flavour_antisf(args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, helpers: SFSampleHelpers, wp=""):
+def two_dimension_flavour_antisf(args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, wp=""):
     samp_split = samp.split("_")
     flav_couple = samp_split[2]
     flav_match = [idx for idx, char in enumerate(flav_couple) if char == jet_flavour]
@@ -338,14 +400,14 @@ def two_dimension_flavour_antisf(args, samp, jet_pt, jet_flavour, bin_lo, bin_hi
             if bin_lo < value[0]:
                 continue
             pt_perms = f"{bin_lo}{bin_hi}_{value[0]}{value[1]}"
-            perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "first", helpers)
+            perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "first")
         for value in jet_pt.values():
             if bin_lo == value[0]:
                 continue
             if value[0] < bin_lo:
                 continue
             pt_perms = f"{value[0]}{value[1]}_{bin_lo}{bin_hi}"
-            perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "second", helpers)
+            perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "second")
 
     if len(flav_couple) == 3 and len(flav_match) == 1:
         if flav_match[0] == 0:
@@ -353,13 +415,13 @@ def two_dimension_flavour_antisf(args, samp, jet_pt, jet_flavour, bin_lo, bin_hi
                 if bin_lo < value[0]:
                     continue
                 pt_perms = f"{bin_lo}{bin_hi}_{value[0]}{value[1]}"
-                perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "first", helpers)
+                perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "first")
         if flav_match[0] == 2:
             for value in jet_pt.values():
                 if value[0] < bin_lo:
                     continue
                 pt_perms = f"{value[0]}{value[1]}_{bin_lo}{bin_hi}"
-                perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "second", helpers)
+                perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "second")
 
     if len(flav_couple) == 3 and len(flav_match) == 2:
         x_position = flav_couple.index("x")
@@ -369,12 +431,12 @@ def two_dimension_flavour_antisf(args, samp, jet_pt, jet_flavour, bin_lo, bin_hi
                     if bin_lo < value[0]:
                         continue
                     pt_perms = f"{bin_lo}{bin_hi}_{value[0]}{value[1]}"
-                    perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "first", helpers)
+                    perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "first")
             if x_position != match + 1 and match == 2:
                 for value in jet_pt.values():
                     if value[0] < bin_lo:
                         continue
                     pt_perms = f"{value[0]}{value[1]}_{bin_lo}{bin_hi}"
-                    perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "second", helpers)
+                    perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "second")
 
     return perm_samples

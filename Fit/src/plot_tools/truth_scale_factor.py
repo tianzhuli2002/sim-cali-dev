@@ -36,16 +36,7 @@ def _flavours_to_plot(args):
 
 
 def _effective_pcbt_wp_for_sf_lookup(args, flavour, wp):
-    wp_str = str(wp)
-
-    if (
-        flavour == "l"
-        and wp_str == "65"
-        and getattr(args, "merge_SFl_65_70_PCBT", False)
-    ):
-        return "70"
-
-    return wp_str
+    return str(wp)
 
 
 def _require_fit_results(args):
@@ -74,7 +65,7 @@ def main():
 def run_from_args(args):
     jet_pt_bins = [args.jet_pt[key][0] for key in args.jet_pt]
     jet_pt_bins.append(args.jet_pt[list(args.jet_pt)[-1]][1])
-    wps = args.working_points["wp"]
+    wps = args.working_points
 
     _require_fit_results(args)
     info("Producing fitted SF and truth-reference plots for PCBT")
@@ -102,7 +93,7 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
             reco_alg=args.reco_alg,
             is_run2=getattr(args, "isRun2", False),
             anti_sf=doAntiSFPlot,
-            tagger=args.zll_tagger,
+            tagger=args.zll_parent_tagger,
         ),
         fontsize=12,
     )
@@ -187,7 +178,7 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
 def plotting_antiSF(flav, axs, args, jet_pt_bins):
     """Plot fitted and direct truth-reference WP100 fail-category SFs."""
 
-    working_points = [str(wp) for wp in args.working_points["wp"]]
+    working_points = list(args.working_points)
     sfs_by_wp = {}
     errs_by_wp = {}
     pts = []
@@ -202,14 +193,6 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
     )
         sfs_by_wp[wp] = [float(value) for value in sfs]
         errs_by_wp[wp] = [abs(float(value)) for value in errors]
-
-    if (
-        getattr(args, "use_sfl65_from_7065", False)
-        and flav == "l"
-        and "70" in sfs_by_wp
-    ):
-        sfs_by_wp["65"] = list(sfs_by_wp["70"])
-        errs_by_wp["65"] = list(errs_by_wp["70"])
 
     fitted = []
     fitted_errors = []
@@ -336,22 +319,6 @@ def get_plot_values(
         sfs.append(float(sf))
         errs.append(
             abs(float(error))
-        )
-
-    if (
-        getattr(
-            args,
-            "use_sfl65_from_7065",
-            False,
-        )
-        and flav == "l"
-        and int(WP) == 65
-    ):
-        return get_plot_values(
-            70,
-            flav,
-            args,
-            jet_pt_bins,
         )
 
     return (

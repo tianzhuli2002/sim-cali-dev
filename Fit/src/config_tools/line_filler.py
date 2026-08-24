@@ -4,7 +4,6 @@ import config_tools.yield_io as yield_io
 from config_tools import region_splits
 from config_tools import fit_paths
 from config_tools import truth_reference
-from config_tools import normfactor_policy
 from config_tools import antisf_policy
 from config_tools import sample_renderer
 from config_tools import region_renderer
@@ -20,11 +19,9 @@ from config_tools.parameter_policy import (
     sf_parameter_update as _sf_parameter_update,
     sf_reference_source as _sf_reference_source,
 )
-from pathlib import Path
 
 # CDI value cache to avoid repeated file reads
 _CDI_SF_CACHE = {}
-_TTBAR_NORM_TRUTH_CACHE = {}
 
 
 def get_fail_region_wp() -> str:
@@ -88,22 +85,6 @@ def _muon_65wp_gn2_sample_name(
     )
 
 
-def _ttbar_norm_truth_value(args, norm_name: str) -> float:
-    """Return pseudo-data/nominal yield ratio for native ttbar SL norm blocks."""
-    cache_key = (
-        getattr(args, "input_dir", ""),
-        getattr(args, "fit_target", ""),
-        getattr(args, "alt_mc_source", ""),
-        norm_name,
-    )
-    if cache_key in _TTBAR_NORM_TRUTH_CACHE:
-        return _TTBAR_NORM_TRUTH_CACHE[cache_key]
-
-    ratio = normfactor_policy.ttbar_norm_truth_value(args, norm_name)
-    _TTBAR_NORM_TRUTH_CACHE[cache_key] = ratio
-    return ratio
-
-
 def _light_sf_param_name(args, wp: str, bin_lo: int, bin_hi: int) -> str:
     """Return the light-jet SF symbol used in expressions for a given WP."""
     wp_str = str(wp)
@@ -150,28 +131,18 @@ def _truth_sf_source_samples(args, regime: str, source_kind: str) -> list[str]:
     return truth_reference.source_samples(args, regime, source_kind)
 
 
-def _is_asimov(args) -> bool:
-    return getattr(args, "fit_target", "data") == "asimov"
-
-
-def _zjets_only_for_truth(args) -> bool:
-    return truth_reference.source_regime(args) == "zll"
-
-
 def _truth_sf_ratio_pcbt(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> float:
     return truth_reference.truth_sf_ratio_pcbt(args, flavour, wp, bin_lo, bin_hi)
 
-
 def _per_flavor_total_yield_ratio(args, flavour: str, bin_lo: int, bin_hi: int) -> float:
     """Compute alt/nominal total yield ratio for a Zll flavor pT bin."""
-    return yield_io.total_zll_yield_ratio(
+    return yield_io.total_zll_yield_ratio_point(
         args,
         flavour,
         bin_lo,
         bin_hi,
-        zjets_only=_zjets_only_for_truth(args),
-        sample_blocks=getattr(args, "_generated_sample_blocks", None),
-    )
+        sample_blocks=args.generated_sample_blocks,
+    )["ratio"]
 
 
 def fill_job_block(jobdict, args, wp="90"):
@@ -198,7 +169,7 @@ def fill_fit_block(fitdict, args):
     fit_block = fitdict.copy()
 
     pois = ",".join(_build_poi_items(args))
-    if getattr(args, 'do_lhscan', True):
+    if args.do_lhscan:
         fit_block["doLHscan"] = pois
     else:
         # Comment out the LH scan line in the generated config by prefixing
@@ -206,47 +177,23 @@ def fill_fit_block(fitdict, args):
         fit_block["#doLHscan"] = pois
     return fit_block
 
-def _region_helpers():
-    return region_renderer.RegionRenderHelpers(
-        fill_line=fill_line,
-        fill_line_pcbt=fill_line_PCBT,
-        fill_pt_range=fill_pt_range,
-        is_asimov=_is_asimov,
-        electron_split_suffixes=electron_split_suffixes,
-        w_probe_pt_pairs_from_args=_w_probe_pt_pairs_from_args,
-        muon_65wp_gn2_split_specs=muon_65wp_gn2_split_specs,
-        zll_65wp_gn2_split_specs=zll_65wp_gn2_split_specs,
-        zll_100_mzj_split_specs=zll_100_mzj_split_specs,
-        zll_100_gn2_split_specs=zll_100_gn2_split_specs,
-    )
-
-
 def fill_region_block(dict_list, args):
-    return region_renderer.fill_region_block(dict_list, args, _region_helpers())
+    return region_renderer.fill_region_block(dict_list, args)
 
 
 def b_enhanced_region_filler(args, pTbin, reg_dic, wps):
-    return region_renderer.b_enhanced_region_filler(args, pTbin, reg_dic, wps, _region_helpers())
+    return region_renderer.b_enhanced_region_filler(args, pTbin, reg_dic, wps)
 
 
 def Zll_enhanced_region_filler(args, pTbin, reg_dic, wps):
-    return region_renderer.zll_enhanced_region_filler(args, pTbin, reg_dic, wps, _region_helpers())
+    return region_renderer.zll_enhanced_region_filler(args, pTbin, reg_dic, wps)
 
 def cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps):
-    return region_renderer.cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps, _region_helpers())
+    return region_renderer.cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps)
 
 
 def electron_split_suffixes(args):
     return sample_renderer.electron_split_suffixes(args)
-
-
-def muon_gn2_split_specs(args):
-    """Deprecated single-side GN2 diagnostic splits.
-
-    Fit-ready muon split regions use `muon_65wp_gn2_split_specs`, preserving
-    pair flavour and the original PCBTWP naming convention.
-    """
-    return []
 
 
 def muon_65wp_gn2_split_specs(args):
@@ -255,66 +202,20 @@ def muon_65wp_gn2_split_specs(args):
     Each spec is `(w1_wp, w2_wp, gn2_state, pair_flavour)`.  The 65WP side
     is split using the corresponding raw GN2 probe alias in FastFrames.
     """
-    return region_splits.muon_65wp_gn2_specs(
-        getattr(args, "enable_muon_65wp_gn2_splits", False),
-        getattr(args, "muon_65wp_split_wps", []) or [],
-    )
-
-
-def zll_65wp_gn2_split_specs(args):
-    return region_splits.zll_gn2_specs(
-        getattr(args, "enable_zll_65wp_gn2_splits", False),
-        getattr(args, "zll_tagger", "GN2v01"),
-    )
-
-
-def zll_100_mzj_split_specs(args):
-    return region_splits.zll_mzj_specs(
-        getattr(args, "zll_100_mzj_split_mode", "none")
-    )
-
-
-def zll_100_gn2_split_specs(args):
-    return region_splits.zll_100_gn2_specs(
-        getattr(args, "zll_100_gn2_split_mode", "none"),
-        getattr(args, "zll_tagger", "GN2v01"),
-    )
+    other_wps = [next(wp for wp in pair.split("x") if wp != "65") for pair in args.wprobe_gn2_pairs]
+    return region_splits.muon_65wp_gn2_specs(bool(other_wps), other_wps)
 
 
 def split_region_blocks(args):
-    return region_renderer.split_region_blocks(args, _region_helpers())
+    return region_renderer.split_region_blocks(args)
 
 
 def fill_sample_block(dict_list, args, wp="90"):
-    helpers = sample_renderer.SampleRenderHelpers(
-        fill_line=fill_line,
-        fill_line_pcbt=fill_line_PCBT,
-        fill_pt_range=fill_pt_range,
-        fail_region_wp=get_fail_region_wp,
-        fail_histoname_to_untagged_pass=_fail_histoname_to_untagged_pass,
-        w_probe_pt_pairs_from_args=_w_probe_pt_pairs_from_args,
-        muon_65wp_gn2_split_specs=muon_65wp_gn2_split_specs,
-        zll_65wp_gn2_split_specs=zll_65wp_gn2_split_specs,
-        zll_100_mzj_split_specs=zll_100_mzj_split_specs,
-        zll_100_gn2_split_specs=zll_100_gn2_split_specs,
-    )
-    return sample_renderer.fill_sample_block(dict_list, args, helpers, wp)
+    return sample_renderer.fill_sample_block(dict_list, args, wp)
 
 
 def split_sample_blocks(args):
-    helpers = sample_renderer.SampleRenderHelpers(
-        fill_line=fill_line,
-        fill_line_pcbt=fill_line_PCBT,
-        fill_pt_range=fill_pt_range,
-        fail_region_wp=get_fail_region_wp,
-        fail_histoname_to_untagged_pass=_fail_histoname_to_untagged_pass,
-        w_probe_pt_pairs_from_args=_w_probe_pt_pairs_from_args,
-        muon_65wp_gn2_split_specs=muon_65wp_gn2_split_specs,
-        zll_65wp_gn2_split_specs=zll_65wp_gn2_split_specs,
-        zll_100_mzj_split_specs=zll_100_mzj_split_specs,
-        zll_100_gn2_split_specs=zll_100_gn2_split_specs,
-    )
-    return sample_renderer.split_sample_blocks(args, helpers)
+    return sample_renderer.split_sample_blocks(args)
 
 
 def cl_enhanced_sv_mass_binning(wp1: str, wp2: str) -> str:
@@ -322,47 +223,18 @@ def cl_enhanced_sv_mass_binning(wp1: str, wp2: str) -> str:
 
 def fill_normfa_block_pcbt(dict_list, args):
     """Render NormFactor blocks for the PCBT fit."""
-
-    args._ttbar_norm_truth_value = lambda norm_name: _ttbar_norm_truth_value(args, norm_name)
-    helpers = normfactor_renderer.NormFactorRenderHelpers(
-        fill_line=fill_line,
-        fill_line_pcbt=fill_line_PCBT,
-        pt_binned_samples_list=pt_binned_samples_list,
-        get_antisf_expression=get_antiSF_pcbt,
-        pcbt_wp_for_sf_param=_pcbt_wp_for_sf_param,
-        sf_parameter_update=lambda call_args, flavour, wp, lo, hi: _sf_parameter_update(
-            call_args,
-            flavour,
-            lambda: _get_cdi_sf_value(call_args, flavour, wp, lo, hi),
-            lambda: _truth_sf_ratio_pcbt(call_args, flavour, wp, lo, hi),
-            wp,
-            lo,
-            hi,
-        ),
-        sf_reference_source=_sf_reference_source,
-        merge_samples_value=_merge_samples_value,
-        build_ttbar_sl_norm_factors=_build_ttbar_sl_norm_factors,
-        build_zll_ptbin_norm_factors=_build_zll_ptbin_norm_factors,
-        has_zll_normfactor_samples=_has_zll_normfactor_samples,
-        per_flavour_total_yield_ratio=_per_flavor_total_yield_ratio,
-        append_logged_zll_norms=_append_logged_zll_norms,
-    )
-    return normfactor_renderer.fill_normfactor_block(dict_list, args, helpers)
+    return normfactor_renderer.fill_normfactor_block(dict_list, args)
 
 
-def _sf_sample_helpers():
-    return sf_samples.SFSampleHelpers(
-        fill_line_pcbt=fill_line_PCBT,
-        electron_split_suffixes=electron_split_suffixes,
-        muon_65wp_gn2_split_specs=muon_65wp_gn2_split_specs,
-        w_probe_pt_pairs_from_args=_w_probe_pt_pairs_from_args,
-        muon_65wp_gn2_sample_name=_muon_65wp_gn2_sample_name,
-        zll_65wp_gn2_split_specs=zll_65wp_gn2_split_specs,
-        zll_100_mzj_split_specs=zll_100_mzj_split_specs,
-        zll_100_gn2_split_specs=zll_100_gn2_split_specs,
-        fail_region_wp=get_fail_region_wp,
-        merge_samples_value=_merge_samples_value,
-        dedupe_preserve_order=_dedupe_preserve_order,
+def sf_parameter_update(args, flavour, wp, bin_lo, bin_hi):
+    return _sf_parameter_update(
+        args,
+        flavour,
+        lambda: _get_cdi_sf_value(args, flavour, wp, bin_lo, bin_hi),
+        lambda: _truth_sf_ratio_pcbt(args, flavour, wp, bin_lo, bin_hi),
+        wp,
+        bin_lo,
+        bin_hi,
     )
 
 
@@ -380,13 +252,13 @@ def pt_binned_samples_list(
     args, which_sf, jet_pt, samples_list, jet_flavour, bin_lo, bin_hi, wp=""
 ):
     return sf_samples.pt_binned_samples_list(
-        args, which_sf, jet_pt, samples_list, jet_flavour, bin_lo, bin_hi, _sf_sample_helpers(), wp
+        args, which_sf, jet_pt, samples_list, jet_flavour, bin_lo, bin_hi, wp
     )
 
 
 def muon_65wp_gn2_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi, wp=""):
     return sf_samples.muon_65wp_gn2_parameter_samples(
-        args, which_sf, jet_flavour, bin_lo, bin_hi, _sf_sample_helpers(), wp
+        args, which_sf, jet_flavour, bin_lo, bin_hi, wp
     )
 
 
@@ -394,13 +266,13 @@ def attach_wps_pcbt_perms(
     args, perm_samples, samp, pt_perms, wp, which_jet, same_flav_pcbt=False
 ):
     return sf_samples.attach_wps_pcbt_perms(
-        args, perm_samples, samp, pt_perms, wp, which_jet, _sf_sample_helpers(), same_flav_pcbt
+        args, perm_samples, samp, pt_perms, wp, which_jet, same_flav_pcbt
     )
 
 
 def two_dimension_flavour_SF(args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, wp=""):
     return sf_samples.two_dimension_flavour_sf(
-        args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, _sf_sample_helpers(), wp
+        args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, wp
     )
 
 
@@ -408,7 +280,7 @@ def two_dimension_flavour_AntiSF(
     args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, wp=""
 ):
     return sf_samples.two_dimension_flavour_antisf(
-        args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, _sf_sample_helpers(), wp
+        args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, wp
     )
 
 
@@ -419,15 +291,6 @@ def fill_pt_range(line, bin_lo, bin_hi):
     if "{Bin_hi}" in line:
         line = line.replace("{Bin_hi}", str(bin_hi))
     return line
-
-
-def split_template_dir(input_dir: str, split_subdir: str = "splitByPt") -> str:
-    if split_subdir != "splitByPt":
-        base = Path(input_dir)
-        if base.name == "all":
-            return str(base.parent / split_subdir)
-        return str(base / split_subdir)
-    return str(fit_paths.infer_split_dir(Path(input_dir)))
 
 
 def fill_line(line, args, wp=90, bin_lo=-99, bin_hi=-99):
@@ -485,7 +348,7 @@ def fill_line(line, args, wp=90, bin_lo=-99, bin_hi=-99):
         line = line.replace("{Zll_fake_data}", samples_utils.zll_data_samples(args))
         
     if "{data_type}" in line:
-        if _is_asimov(args):
+        if getattr(args, "fit_target", "data") == "asimov":
             line = line.replace("{data_type}", "ASIMOV")
         else:
             line = line.replace("{data_type}", "DATA")
@@ -509,7 +372,7 @@ def fill_line_PCBT(line, args, wp="90", wp1="-99", wp2="-99"):
         line = line.replace("failWP", "failPCBTWP")
     if "Zll_basic_final_passPCBTWP" in line or "Zll_basic_final_failPCBTWP" in line:
         tagger = region_splits.normalize_zll_gn2_tagger(
-            getattr(args, "zll_tagger", "GN2v01")
+            args.zll_parent_tagger
         )
         line = line.replace("Zll_basic_final_passPCBTWP", f"Zll_basic_final_{tagger}_passPCBTWP")
         line = line.replace("Zll_basic_final_failPCBTWP", f"Zll_basic_final_{tagger}_failPCBTWP")

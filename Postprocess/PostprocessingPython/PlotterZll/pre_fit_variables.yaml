@@ -3,7 +3,7 @@ Job: PLOTS_Zll_nom_v_alt_8_7
   LumiLabel: 166 fb^{-1}
   POI: SFZ_jets
   ReadFrom: HIST
-  HistoPath: /data/leet/FFTutorial/sim_cali_ntuples/all
+  HistoPath: __HISTO_PATH__
   DebugLevel: 3
   SystControlPlots: TRUE
   UseGammaPulls: TRUE
@@ -19,7 +19,7 @@ Job: PLOTS_Zll_nom_v_alt_8_7
   ImageFormat: png
   CorrelationThreshold: 0.20
   PlotOptions: NORMDATA
-  OutputDir: /home/leet/FF/TRexPlots
+  OutputDir: __OUTPUT_DIR__
   SystPruningNorm: 0.005
   SystPruningShape: 0.005
   RatioType: DATAOVERMC

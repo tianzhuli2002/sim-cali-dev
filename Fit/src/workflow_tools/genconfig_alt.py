@@ -9,8 +9,20 @@ import subprocess
 from pathlib import Path
 
 from config_tools import arguments_utils
-from config_tools.fit_model import get_fit_model
-from config_tools.fit_paths import fit_tag, input_dir_for_args, resolve_generated_config, resolve_histograms_dir
+from config_tools.fit_model import get_fit_model, resolve_source_path
+from config_tools.fit_paths import (
+    fit_tag,
+    input_dir_for_args,
+    split_dir_for_args,
+    resolve_generated_config,
+    resolve_histograms_dir,
+    resolve_roostats_dir,
+    resolve_trex_output_dir,
+    resolve_workspace_file,
+)
+
+
+FIT_DIR = Path(__file__).resolve().parents[2]
 
 
 def _cmd_text(cmd: list[str]) -> str:
@@ -30,15 +42,47 @@ def _settings_args(settings: Path):
     return arguments_utils.args_from_config(cli, parser)
 
 
-def _alternative_sources(args) -> list[Path]:
+def _source_pairs(args) -> list[tuple[str, Path, Path, Path, Path]]:
+    """Return exact merged and split paths for each enabled source pair."""
     model = get_fit_model(args)
-    suffix = "run2" if args.isRun2 else "run3"
-    names = []
-    if model.ttbar_sl.enabled and model.alt_mc_source in {"auto", "herwig"}:
-        names.append(f"ttbar_nonallhad_herwig_{suffix}.root")
-    if model.zll.enabled and model.alt_mc_source in {"auto", "madgraph"}:
-        names.append(f"Zll_Z_jets_MadGraph_{suffix}.root")
-    return [Path(input_dir_for_args(args)) / name for name in names]
+    pairs = []
+    for topology, regime in (("ttbar", model.ttbar_sl), ("zll", model.zll)):
+        if regime.enabled:
+            pairs.append(
+                (
+                    topology,
+                    resolve_source_path(input_dir_for_args(args), regime.nominal_source, args.isRun2),
+                    resolve_source_path(input_dir_for_args(args), regime.alternative_source, args.isRun2),
+                    resolve_source_path(split_dir_for_args(args), regime.nominal_source, args.isRun2),
+                    resolve_source_path(split_dir_for_args(args), regime.alternative_source, args.isRun2),
+                )
+            )
+    return pairs
+
+
+def _missing_source_files(source_pairs) -> list[Path]:
+    """Return missing merged/split inputs without changing their explicit order."""
+    return [
+        path
+        for _, nominal_merged, alternative_merged, nominal_split, alternative_split in source_pairs
+        for path in (nominal_merged, alternative_merged, nominal_split, alternative_split)
+        if not path.is_file()
+    ]
+
+
+# def _require_clean_output(output_dir: Path) -> None:
+#     stale = [
+#         path
+#         for name in ("Histograms", "RooStats", "Fits")
+#         for path in [output_dir / name]
+#         if path.exists()
+#     ]
+#     if stale:
+#         raise RuntimeError(
+#             "Refusing to reuse a stale alt-MC output workspace. Remove the exact "
+#             "settings-derived output directories before rerunning:\n  "
+#             + "\n  ".join(str(path) for path in stale)
+#         )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -46,7 +90,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--settings", required=True, help="Settings INI file")
     parser.add_argument("--pseudodata-mode", choices=["round", "asimov"], default="round")
     parser.add_argument("--trex-wrapper", default="./trex-fit.sh")
-    parser.add_argument("--force", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--run-wf", action="store_true")
     parser.add_argument("--debug", action="store_true")
@@ -64,12 +107,15 @@ def main() -> int:
         raise RuntimeError(
             f"genconfigalt requires fit.target=alt_mc; got {model.fit_target!r} in {settings}"
         )
-    alternative_sources = _alternative_sources(settings_args)
-    missing_sources = [str(path) for path in alternative_sources if not path.is_file()]
+    source_pairs = _source_pairs(settings_args)
+    missing_sources = [str(path) for path in _missing_source_files(source_pairs)]
     if missing_sources and not args.dry_run:
-        raise FileNotFoundError(f"Configured alternative-MC source files are missing: {missing_sources}")
+        raise FileNotFoundError("Configured source files are missing:\n  " + "\n  ".join(missing_sources))
     generated_config = resolve_generated_config(settings_args)
     histograms_dir = resolve_histograms_dir(settings_args, must_exist=False)
+    output_dir = resolve_trex_output_dir(settings_args)
+    roostats_dir = resolve_roostats_dir(settings_args)
+    workspace = resolve_workspace_file(settings_args)
 
     genconfig_cmd = ["genconfig", "--settings", str(settings)]
     trex_h_cmd = [args.trex_wrapper, str(generated_config), "h"]
@@ -77,33 +123,60 @@ def main() -> int:
         "trexpseudodata",
         "--histograms-dir",
         str(histograms_dir),
+        "--config",
+        str(generated_config),
         "--mode",
         args.pseudodata_mode,
     ]
-    if args.force:
-        pseudodata_cmd.append("--force")
-
-    trex_wf_cmd = [args.trex_wrapper, str(generated_config), "wf"]
+    trex_w_cmd = [args.trex_wrapper, str(generated_config), "w"]
+    trex_f_cmd = [args.trex_wrapper, str(generated_config), "f"]
+    validation_cmd = [
+        "trexpseudodata",
+        "--validate-only",
+        "--validate-xml",
+        str(roostats_dir),
+        "--xml-base-dir",
+        str(FIT_DIR),
+        "--workspace",
+        str(workspace),
+    ]
 
     if args.dry_run:
         print(f"fit name: {tag}")
-        for source in alternative_sources:
-            print(f"alternative source: {source} exists={source.is_file()}")
+        print(f"target: {model.fit_target}")
+        for topology, nominal_merged, alternative_merged, nominal_split, alternative_split in source_pairs:
+            print(f"topology: {topology}")
+            print(f"nominal merged source: {nominal_merged} exists={nominal_merged.is_file()}")
+            print(f"alternative merged source: {alternative_merged} exists={alternative_merged.is_file()}")
+            print(f"nominal split source: {nominal_split} exists={nominal_split.is_file()}")
+            print(f"alternative split source: {alternative_split} exists={alternative_split.is_file()}")
+        print(f"generated config: {generated_config}")
+        print(f"histogram directory: {histograms_dir}")
+        print(f"RooStats directory: {roostats_dir}")
+        print(f"workspace: {workspace}")
+        print("stage order: genconfig -> TREx h -> deterministic pseudo-data -> TREx w -> optional f/d")
         print("genconfig command")
         _run(genconfig_cmd, dry_run=True)
         print("trex-fit h command")
         _run(trex_h_cmd, dry_run=True)
         print("trexpseudodata command")
         _run(pseudodata_cmd, dry_run=True)
-        if args.run_wf:
-            print("trex-fit wf command")
-            _run(trex_wf_cmd, dry_run=True)
+        if args.run_wf or args.fit_plot:
+            print("trex-fit w command")
+            _run(trex_w_cmd, dry_run=True)
+            print("pseudo-data XML/workspace validation command")
+            _run(validation_cmd, dry_run=True)
+            print("trex-fit f command")
+            _run(trex_f_cmd, dry_run=True)
+        if args.fit_plot:
+            _run(["plotsf", "--settings", str(settings)], dry_run=True)
         return 0
 
     if args.debug:
         print(f"INFO: generated_config={generated_config}")
         print(f"INFO: histograms_dir={histograms_dir}")
 
+    # _require_clean_output(output_dir)
     _run(genconfig_cmd, dry_run=False)
     generated_config = resolve_generated_config(settings_args)
     if not generated_config.is_file():
@@ -112,10 +185,11 @@ def main() -> int:
     histograms_dir = resolve_histograms_dir(settings_args, must_exist=True)
     pseudodata_cmd[2] = str(histograms_dir)
     _run(pseudodata_cmd, dry_run=False)
-    if args.run_wf:
-        _run(trex_wf_cmd, dry_run=False)
+    if args.run_wf or args.fit_plot:
+        _run(trex_w_cmd, dry_run=False)
+        _run(validation_cmd, dry_run=False)
+        _run(trex_f_cmd, dry_run=False)
     if args.fit_plot:
-        _run(trex_wf_cmd, dry_run=False)
         _run(["plotsf", "--settings", str(settings)], dry_run=False)
     return 0
     

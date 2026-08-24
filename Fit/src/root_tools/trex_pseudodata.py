@@ -91,15 +91,32 @@ def inherits(obj, cls: str) -> bool:
     return bool(obj) and obj.InheritsFrom(cls)
 
 
-def is_data_like(name: str) -> bool:
-    low = name.lower()
-    return (
-        low == "data"
-        or low.startswith("data_")
-        or low.startswith("data")
-        or "_data_" in low
-        or "data_jets" in low
-    )
+def data_sample_names_from_config(config_path: Path) -> tuple[str, ...]:
+    """Read exact ``Type: DATA`` sample names from one generated TREx config."""
+    if not config_path.is_file():
+        raise FileNotFoundError(f"Generated TREx config does not exist: {config_path}")
+
+    names = []
+    current_sample = None
+    for raw_line in config_path.read_text().splitlines():
+        stripped = raw_line.strip()
+        if raw_line == raw_line.lstrip() and stripped.startswith("Sample:"):
+            current_sample = stripped.partition(":")[2].strip()
+            if not current_sample:
+                raise RuntimeError(f"{config_path}: empty Sample name")
+            continue
+        if raw_line == raw_line.lstrip() and stripped and not stripped.startswith("#"):
+            current_sample = None
+        if current_sample and stripped == "Type: DATA":
+            if current_sample in names:
+                raise RuntimeError(
+                    f"{config_path}: duplicate Type: DATA sample {current_sample!r}"
+                )
+            names.append(current_sample)
+
+    if not names:
+        raise RuntimeError(f"{config_path}: generated config contains no Type: DATA samples")
+    return tuple(names)
 
 
 def unique_key_names(directory) -> list[str]:
@@ -156,14 +173,12 @@ def _resolve_xml_input(xml_path: Path, input_file: str, base_dir: Path | None) -
     path = Path(input_file)
     if path.is_absolute():
         return path
-    candidates = []
-    if base_dir is not None:
-        candidates.append(base_dir / path)
-    candidates.extend((Path.cwd() / path, xml_path.parent / path))
-    for candidate in candidates:
-        if candidate.is_file():
-            return candidate.resolve()
-    return candidates[0].resolve() if candidates else path.resolve()
+    if base_dir is None:
+        raise RuntimeError(
+            f"{xml_path}: relative HistFactory InputFile {input_file!r} requires "
+            "an explicit --xml-base-dir"
+        )
+    return (base_dir / path).resolve()
 
 
 def validate_histfactory_xml(
@@ -264,6 +279,21 @@ def validate_workspace_data_total(
 ) -> dict[str, float]:
     """Prove the workspace data total matches the transformed XML inputs."""
     root_total = histfactory_data_total(xml_paths, base_dir=base_dir)
+    referenced_inputs = {
+        _resolve_xml_input(Path(reference["xml"]), reference["input_file"], base_dir)
+        for xml_path in xml_paths
+        for reference in extract_xml_data_histograms(xml_path)
+    }
+    stale_inputs = [
+        path
+        for path in sorted(referenced_inputs)
+        if path.is_file() and workspace_path.stat().st_mtime_ns < path.stat().st_mtime_ns
+    ] if workspace_path.is_file() else []
+    if stale_inputs:
+        raise RuntimeError(
+            f"Workspace predates transformed HistFactory inputs: {workspace_path}\n  "
+            + "\n  ".join(str(path) for path in stale_inputs)
+        )
     workspace_file = ROOT.TFile.Open(str(workspace_path), "READ")
     if not workspace_file or workspace_file.IsZombie():
         raise RuntimeError(f"Cannot open workspace ROOT file: {workspace_path}")
@@ -297,13 +327,26 @@ def validate_workspace_data_total(
     }
 
 
-def find_data_dirs(top_dir) -> list[tuple[str, object]]:
-    out = []
-    for name in unique_key_names(top_dir):
-        obj = top_dir.Get(name)
-        if inherits(obj, "TDirectory") and is_data_like(name):
-            out.append((name, obj))
-    return out
+def find_data_dirs(top_dir, data_sample_names: tuple[str, ...]) -> list[tuple[str, object]]:
+    """Return every configured Type: DATA directory present in one region file."""
+    available = {
+        name: top_dir.Get(name)
+        for name in unique_key_names(top_dir)
+        if inherits(top_dir.Get(name), "TDirectory")
+    }
+    selected = [
+        (name, available[name])
+        for name in data_sample_names
+        if name in available
+    ]
+    if not selected:
+        raise RuntimeError(
+            "No configured Type: DATA sample directory was found in this "
+            "TREx region file.\n"
+            f"Configured DATA samples: {list(data_sample_names)}\n"
+            f"Available sample directories: {sorted(available)}"
+        )
+    return selected
 
 
 def find_root_files(histograms_dir: Path) -> list[Path]:
@@ -322,8 +365,6 @@ def selected_files(args) -> list[Path]:
     files = []
     if args.input_file:
         files.append(Path(args.input_file))
-    if args.root_file:
-        files.append(Path(args.root_file))
     if args.histograms_dir:
         files.extend(find_root_files(Path(args.histograms_dir)))
 
@@ -338,8 +379,129 @@ def selected_files(args) -> list[Path]:
     return unique
 
 
+def _axis_edges(histogram, axis_name: str) -> tuple[float, ...]:
+    axis = getattr(histogram, f"Get{axis_name}axis")()
+    return tuple(
+        float(axis.GetBinLowEdge(index))
+        for index in range(1, int(axis.GetNbins()) + 2)
+    )
 
 
+def require_compatible_histograms(reference, candidate, *, context: str) -> None:
+    """Require two TREx representations to have identical structure and finite cells."""
+    if not inherits(reference, "TH1") or not inherits(candidate, "TH1"):
+        raise RuntimeError(f"{context}: expected two ROOT TH1 objects")
+    if reference.ClassName() != candidate.ClassName():
+        raise RuntimeError(
+            f"{context}: ROOT classes differ: {reference.ClassName()} != {candidate.ClassName()}"
+        )
+    if int(reference.GetDimension()) != int(candidate.GetDimension()):
+        raise RuntimeError(f"{context}: histogram dimensions differ")
+    if int(reference.GetNcells()) != int(candidate.GetNcells()):
+        raise RuntimeError(f"{context}: histogram cell counts differ")
+    for axis_name in ("X", "Y", "Z")[: int(reference.GetDimension())]:
+        if _axis_edges(reference, axis_name) != _axis_edges(candidate, axis_name):
+            raise RuntimeError(f"{context}: {axis_name}-axis edges differ")
+    for cell in range(int(reference.GetNcells())):
+        values = (
+            float(reference.GetBinContent(cell)),
+            float(candidate.GetBinContent(cell)),
+            float(reference.GetBinError(cell)),
+            float(candidate.GetBinError(cell)),
+        )
+        if not all(math.isfinite(value) for value in values):
+            raise RuntimeError(f"{context}: non-finite content or error in cell {cell}")
+
+
+def require_equivalent_histograms(reference, candidate, *, context: str) -> None:
+    """Require two TREx representations to have identical cells and axes."""
+    require_compatible_histograms(reference, candidate, context=context)
+    for cell in range(int(reference.GetNcells())):
+        values = (
+            float(reference.GetBinContent(cell)),
+            float(candidate.GetBinContent(cell)),
+            float(reference.GetBinError(cell)),
+            float(candidate.GetBinError(cell)),
+        )
+        if values[0] != values[1] or values[2] != values[3]:
+            raise RuntimeError(
+                f"{context}: content/error mismatch in cell {cell}: "
+                f"canonical=({values[0]:.17g},{values[2]:.17g}) "
+                f"candidate=({values[1]:.17g},{values[3]:.17g})"
+            )
+
+
+def _transform_histogram(
+    histogram,
+    *,
+    name: str,
+    mode: str,
+    negative_bins: str,
+    flow_bins: str,
+) -> int:
+    result = int(
+        ROOT.deterministic_pseudodata_th1_fast(
+            histogram,
+            0 if mode == "round" else 1,
+            int(flow_bins == "include"),
+            int(negative_bins == "clamp-zero"),
+        )
+    )
+    if result == -2:
+        raise RuntimeError(f"{name}: non-finite bin content")
+    if result == -3:
+        raise RuntimeError(
+            f"{name}: negative bin content; choose --negative-bins clamp-zero "
+            "only if reviewed"
+        )
+    if result < 0:
+        raise RuntimeError(f"{name}: deterministic transform failed ({result})")
+    return result
+
+
+def _copy_cells(source, target) -> None:
+    for cell in range(int(source.GetNcells())):
+        target.SetBinContent(cell, source.GetBinContent(cell))
+        target.SetBinError(cell, source.GetBinError(cell))
+
+
+def _representation_names(
+    directory,
+    *,
+    context: str,
+    histogram_names: list[str] | None = None,
+) -> tuple[str, str, str]:
+    if histogram_names is None:
+        histogram_names = [
+            name
+            for name in unique_key_names(directory)
+            if inherits(directory.Get(name), "TH1")
+        ]
+    nominal_names = [
+        name
+        for name in histogram_names
+        if not name.endswith(("_orig", "_regBin"))
+    ]
+    if len(nominal_names) != 1:
+        raise RuntimeError(
+            f"{context}: expected exactly one canonical data histogram; "
+            f"found {nominal_names} among {histogram_names}"
+        )
+    nominal_name = nominal_names[0]
+    original_name = f"{nominal_name}_orig"
+    regbin_name = f"{nominal_name}_regBin"
+    missing = [name for name in (original_name, regbin_name) if name not in histogram_names]
+    if missing:
+        raise RuntimeError(
+            f"{context}: missing required data representations {missing}; "
+            f"found {histogram_names}"
+        )
+    unexpected = sorted(set(histogram_names) - {nominal_name, original_name, regbin_name})
+    if unexpected:
+        raise RuntimeError(
+            f"{context}: unexpected additional data histograms: {unexpected}"
+        )
+    return nominal_name, original_name, regbin_name
 
 
 def pseudodata_nominal(
@@ -354,64 +516,72 @@ def pseudodata_nominal(
 ):
     nominal = data_dir.Get("nominal")
     if not inherits(nominal, "TDirectory"):
-        print(f"  SKIP: {data_name} has no nominal directory")
-        return [], 0
+        raise RuntimeError(f"{data_name}: missing required nominal directory")
 
-    hist_names = [
-        name for name in unique_key_names(nominal) if inherits(nominal.Get(name), "TH1")
-    ]
+    context = f"{data_name}/nominal"
+    canonical_name, original_name, regbin_name = _representation_names(
+        nominal, context=context
+    )
+    canonical = nominal.Get(canonical_name)
+    original = nominal.Get(original_name)
+    regbin = nominal.Get(regbin_name)
+    # TREx may preserve the raw weighted-MC object in _orig while applying its
+    # reviewed negative-bin treatment to the canonical histogram.  _orig is an
+    # immutable audit copy, not a second fitted representation.
+    require_compatible_histograms(canonical, original, context=f"{context}: canonical/_orig")
+    require_equivalent_histograms(canonical, regbin, context=f"{context}: canonical/_regBin")
+    changed_names = [canonical_name, regbin_name]
 
     if verbose or dry_run:
-        print(f"  Data dir : {data_name}/nominal")
-        print(f"  Histos   : {len(hist_names)}")
+        print(f"  Data dir : {context}")
+        print(f"  Histos   : {len(changed_names)}")
 
     if dry_run:
-        for name in hist_names[:10]:
+        for name in changed_names:
             print(f"    would update deterministic pseudo-data: {name}")
-        if len(hist_names) > 10:
-            print(f"    ... plus {len(hist_names) - 10} more")
-        return hist_names, 0, {}, {}
+        return changed_names, 0, {}, {}, {}
 
-    mode_code = 0 if mode == "round" else 1
-    changed_histograms = []
-    ncells_total = 0
-    before_fingerprints = {}
-    after_fingerprints = {}
-    for name in hist_names:
-        obj = nominal.Get(name)
-        if not inherits(obj, "TH1"):
-            continue
-        if verbose:
-            print(f"    updating: {name}")
-        object_path = f"{data_name}/nominal/{name}"
-        before_fingerprints[object_path] = histogram_fingerprint(obj)
-        result = int(ROOT.deterministic_pseudodata_th1_fast(
-            obj,
-            mode_code,
-            int(flow_bins == "include"),
-            int(negative_bins == "clamp-zero"),
-        ))
-        if result == -2:
-            raise RuntimeError(f"{data_name}/nominal/{name}: non-finite bin content")
-        if result == -3:
-            raise RuntimeError(
-                f"{data_name}/nominal/{name}: negative bin content; "
-                "choose --negative-bins clamp-zero only if reviewed"
-            )
-        if result < 0:
-            raise RuntimeError(f"{data_name}/nominal/{name}: deterministic transform failed ({result})")
-        ncells_total += result
+    before_fingerprints = {
+        f"{context}/{name}": histogram_fingerprint(nominal.Get(name))
+        for name in changed_names
+    }
+    preserved_fingerprints = {
+        f"{context}/{original_name}": histogram_fingerprint(original)
+    }
+    if verbose:
+        print(f"    updating from canonical source: {canonical_name}")
+    ncells_total = _transform_histogram(
+        canonical,
+        name=f"{context}/{canonical_name}",
+        mode=mode,
+        negative_bins=negative_bins,
+        flow_bins=flow_bins,
+    )
+    _copy_cells(canonical, regbin)
+    for name, obj in ((canonical_name, canonical), (regbin_name, regbin)):
         nominal.cd()
         obj.Write(name, ROOT.TObject.kOverwrite)
-        changed_histograms.append(name)
-        after_fingerprints[object_path] = histogram_fingerprint(obj)
+    require_equivalent_histograms(
+        canonical, regbin, context=f"{context}: transformed canonical/_regBin"
+    )
+    after_fingerprints = {
+        f"{context}/{name}": histogram_fingerprint(nominal.Get(name))
+        for name in changed_names
+    }
 
-    return changed_histograms, ncells_total, before_fingerprints, after_fingerprints
+    return (
+        changed_names,
+        ncells_total,
+        before_fingerprints,
+        after_fingerprints,
+        preserved_fingerprints,
+    )
 
 
 def pseudodata_flat_file(
     root_file,
     *,
+    data_sample_names: tuple[str, ...],
     mode: str,
     dry_run: bool,
     verbose: bool,
@@ -420,55 +590,34 @@ def pseudodata_flat_file(
 ):
     """Update data histograms stored directly at ROOT-file level."""
 
+    def belongs_to_configured_data(name: str) -> bool:
+        base = name
+        for suffix in ("_orig", "_regBin"):
+            if base.endswith(suffix):
+                base = base[: -len(suffix)]
+                break
+        return any(base == sample or base.endswith(f"_{sample}") for sample in data_sample_names)
+
     data_hist_names = [
         name
         for name in unique_key_names(root_file)
-        if (
-            inherits(root_file.Get(name), "TH1")
-            and is_data_like(name)
-        )
+        if inherits(root_file.Get(name), "TH1") and belongs_to_configured_data(name)
     ]
-
-    # TREx flat region files contain three versions:
-    #
-    #   <name>_orig    raw pre-processing copy
-    #   <name>         processed nominal histogram
-    #   <name>_regBin  regular-bin histogram referenced by HistFactory XML
-    #
-    # The generated HistFactory XML reads <name>_regBin as the observed
-    # dataset. Update both the processed nominal histogram and its matching
-    # _regBin representation so plots and the fitted workspace use the same
-    # deterministic pseudo-data. Keep _orig unchanged as the unmodified
-    # reference copy.
-    nominal_names = [
-        name
-        for name in data_hist_names
-        if not name.endswith(("_orig", "_regBin"))
-    ]
-
-    if len(nominal_names) != 1:
-        raise RuntimeError(
-            "Expected exactly one processed nominal data histogram in "
-            "a flat TREx region file.\n"
-            f"All data-like histograms: {data_hist_names}\n"
-            f"Nominal candidates: {nominal_names}"
-        )
-
-    nominal_name = nominal_names[0]
-    regbin_name = f"{nominal_name}_regBin"
-
-    if regbin_name not in data_hist_names:
-        raise RuntimeError(
-            "Missing fit-level _regBin data histogram in flat TREx "
-            "region file.\n"
-            f"Expected: {regbin_name}\n"
-            f"Available data-like histograms: {data_hist_names}"
-        )
-
-    hist_names = [
-        nominal_name,
-        regbin_name,
-    ]
+    nominal_name, original_name, regbin_name = _representation_names(
+        root_file,
+        context="flat TREx region file",
+        histogram_names=data_hist_names,
+    )
+    canonical = root_file.Get(nominal_name)
+    original = root_file.Get(original_name)
+    regbin = root_file.Get(regbin_name)
+    require_compatible_histograms(
+        canonical, original, context="flat TREx region file: canonical/_orig"
+    )
+    require_equivalent_histograms(
+        canonical, regbin, context="flat TREx region file: canonical/_regBin"
+    )
+    hist_names = [nominal_name, regbin_name]
 
     if verbose or dry_run:
         print("  Data layout: flat top-level histograms")
@@ -484,66 +633,47 @@ def pseudodata_flat_file(
             print(
                 f"    ... plus {len(hist_names) - 10} more"
             )
-        return hist_names, 0, {}, {}
+        return hist_names, 0, {}, {}, {}
 
-    mode_code = 0 if mode == "round" else 1
-    changed_histograms = []
-    ncells_total = 0
-    before_fingerprints = {}
-    after_fingerprints = {}
-
-    for name in hist_names:
-        obj = root_file.Get(name)
-
-        if not inherits(obj, "TH1"):
-            continue
-
-        if verbose:
-            print(f"    updating: {name}")
-        before_fingerprints[name] = histogram_fingerprint(obj)
-
-        result = int(
-            ROOT.deterministic_pseudodata_th1_fast(
-                obj,
-                mode_code,
-                int(flow_bins == "include"),
-                int(negative_bins == "clamp-zero"),
-            )
-        )
-
-        if result == -2:
-            raise RuntimeError(
-                f"{name}: non-finite bin content"
-            )
-
-        if result == -3:
-            raise RuntimeError(
-                f"{name}: negative bin content; choose "
-                "--negative-bins clamp-zero only if reviewed"
-            )
-
-        if result < 0:
-            raise RuntimeError(
-                f"{name}: deterministic transform "
-                f"failed ({result})"
-            )
-
-        ncells_total += result
+    before_fingerprints = {
+        name: histogram_fingerprint(root_file.Get(name)) for name in hist_names
+    }
+    preserved_fingerprints = {original_name: histogram_fingerprint(original)}
+    if verbose:
+        print(f"    updating from canonical source: {nominal_name}")
+    ncells_total = _transform_histogram(
+        canonical,
+        name=nominal_name,
+        mode=mode,
+        negative_bins=negative_bins,
+        flow_bins=flow_bins,
+    )
+    _copy_cells(canonical, regbin)
+    for name, obj in ((nominal_name, canonical), (regbin_name, regbin)):
         root_file.cd()
-        obj.Write(
-            name,
-            ROOT.TObject.kOverwrite,
-        )
-        changed_histograms.append(name)
-        after_fingerprints[name] = histogram_fingerprint(obj)
-
-    return changed_histograms, ncells_total, before_fingerprints, after_fingerprints
+        obj.Write(name, ROOT.TObject.kOverwrite)
+    require_equivalent_histograms(
+        canonical,
+        regbin,
+        context="flat TREx region file: transformed canonical/_regBin",
+    )
+    after_fingerprints = {
+        name: histogram_fingerprint(root_file.Get(name)) for name in hist_names
+    }
+    return hist_names, ncells_total, before_fingerprints, after_fingerprints, preserved_fingerprints
 
 
 def process_file(path: Path, args, summary: Summary) -> None:
     if not path.exists():
         raise FileNotFoundError(
             f"ROOT file does not exist: {path}"
+        )
+
+    data_sample_names = tuple(getattr(args, "data_sample_names", ()))
+    if not data_sample_names:
+        raise RuntimeError(
+            "Exact Type: DATA sample names are required; pass the generated TREx "
+            "config with --config"
         )
 
     original_hash = _sha256(path)
@@ -554,7 +684,7 @@ def process_file(path: Path, args, summary: Summary) -> None:
 
     previous_metadata = probe.Get(METADATA_KEY)
 
-    if previous_metadata and not args.force:
+    if previous_metadata:
         payload = (
             previous_metadata.GetTitle()
             if hasattr(previous_metadata, "GetTitle")
@@ -563,8 +693,8 @@ def process_file(path: Path, args, summary: Summary) -> None:
         probe.Close()
         raise RuntimeError(
             f"Pseudo-data metadata already exists in {path}; "
-            "refusing double application. Use --force only "
-            "after review. "
+            "refusing double application. Re-run TREx h in a clean output "
+            "directory before rebuilding pseudo-data. "
             f"Existing metadata: {payload}"
         )
 
@@ -617,29 +747,7 @@ def process_file(path: Path, args, summary: Summary) -> None:
         if len(top_dirs) == 1:
             layout = "nested"
             top_name, top_dir = top_dirs[0]
-            data_dirs = find_data_dirs(top_dir)
-
-            if not data_dirs:
-                available = [
-                    name
-                    for name in unique_key_names(top_dir)
-                    if inherits(
-                        top_dir.Get(name),
-                        "TDirectory",
-                    )
-                ]
-
-                raise RuntimeError(
-                    "No data-like directory found in nested "
-                    "TREx layout.\n"
-                    "Expected something like "
-                    "Zll_data_jets_... or *_data_*.\n"
-                    "Available directories:\n"
-                    + "\n".join(
-                        f"  {name}"
-                        for name in available
-                    )
-                )
+            data_dirs = find_data_dirs(top_dir, data_sample_names)
 
             if args.verbose or args.dry_run:
                 print(
@@ -657,7 +765,7 @@ def process_file(path: Path, args, summary: Summary) -> None:
                 )
 
             for data_name, data_dir in data_dirs:
-                names, ncells, before, after = pseudodata_nominal(
+                names, ncells, before, after, preserved = pseudodata_nominal(
                     data_name,
                     data_dir,
                     mode=args.mode,
@@ -680,6 +788,9 @@ def process_file(path: Path, args, summary: Summary) -> None:
                 after_fingerprints.update(
                     {f"{top_name}/{path}": value for path, value in after.items()}
                 )
+                preserved_fingerprints.update(
+                    {f"{top_name}/{path}": value for path, value in preserved.items()}
+                )
                 file_cells += ncells
 
         elif len(top_dirs) == 0:
@@ -699,13 +810,15 @@ def process_file(path: Path, args, summary: Summary) -> None:
                     "-------------------"
                 )
 
-            for name in unique_key_names(root_file):
-                obj = root_file.Get(name)
-                if name.endswith("_orig") and inherits(obj, "TH1") and is_data_like(name):
-                    preserved_fingerprints[name] = histogram_fingerprint(obj)
-
-            names, file_cells, before_fingerprints, after_fingerprints = pseudodata_flat_file(
+            (
+                names,
+                file_cells,
+                before_fingerprints,
+                after_fingerprints,
+                preserved_fingerprints,
+            ) = pseudodata_flat_file(
                 root_file,
+                data_sample_names=data_sample_names,
                 mode=args.mode,
                 dry_run=args.dry_run,
                 verbose=args.verbose,
@@ -729,10 +842,8 @@ def process_file(path: Path, args, summary: Summary) -> None:
             top_keys = unique_key_names(root_file)
 
             raise RuntimeError(
-                f"No data-like TH1 histograms found in {path}.\n"
-                "Expected histogram or directory names "
-                "containing 'data_jets', '_data_', or "
-                "starting with 'data'.\n"
+                f"No configured Type: DATA histograms found in {path}.\n"
+                f"Configured DATA samples: {list(data_sample_names)}\n"
                 f"Top-level keys: {top_keys}"
             )
 
@@ -742,9 +853,10 @@ def process_file(path: Path, args, summary: Summary) -> None:
                 "layout": layout,
                 "mode": args.mode,
                 "rounding": (
-                    "C++ std::lround "
-                    "(nearest integer, half away from zero)"
+                    "canonical C++ std::lround (nearest integer, half away from zero); "
+                    "copied exactly to _regBin"
                 ),
+                "data_samples": list(data_sample_names),
                 "negative_bins": args.negative_bins,
                 "flow_bins": args.flow_bins,
                 "changed_objects": changed_objects,
@@ -831,16 +943,16 @@ def build_parser() -> argparse.ArgumentParser:
             "No random Poisson toys are implemented."
         )
     )
-    parser.add_argument("root_file", nargs="?", help="Compatibility positional ROOT file")
+    parser.add_argument(
+        "--config",
+        type=Path,
+        help="Generated TREx config owning the exact Type: DATA sample names.",
+    )
     parser.add_argument("--input-file", help="Single TRExFitter histogram ROOT file")
     parser.add_argument("--histograms-dir", help="Directory containing TRExFitter histogram ROOT files")
     parser.add_argument("--mode", choices=["round", "asimov"], default="round")
     parser.add_argument("--negative-bins", choices=["error", "clamp-zero"], default="error")
     parser.add_argument("--flow-bins", choices=["exclude", "include"], default="exclude")
-    parser.add_argument(
-        "--force", action="store_true",
-        help="Reapply after review to a file already carrying pseudo-data metadata",
-    )
     parser.add_argument("--dry-run", action="store_true", help="Only print what would be modified")
     parser.add_argument("--verbose", "--debug", dest="verbose", action="store_true")
     parser.add_argument(
@@ -877,7 +989,9 @@ def main() -> int:
     _load_root()
     files = selected_files(args)
     if not files and not args.validate_only:
-        parser.error("provide --input-file, --histograms-dir, or a positional ROOT file")
+        parser.error("provide --input-file or --histograms-dir")
+    if not args.validate_only and not args.config:
+        parser.error("--config is required when transforming pseudo-data")
     if args.validate_only and not args.validate_xml:
         parser.error("--validate-only requires --validate-xml")
     if args.workspace and not args.validate_xml:
@@ -885,6 +999,8 @@ def main() -> int:
 
     summary = Summary()
     if not args.validate_only:
+        args.data_sample_names = data_sample_names_from_config(args.config)
+        print(f"Configured Type: DATA samples: {list(args.data_sample_names)}")
         for path in files:
             process_file(path, args, summary)
 

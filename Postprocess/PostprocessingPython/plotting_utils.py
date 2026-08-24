@@ -69,22 +69,6 @@ def project_x_in_y_bin(th2, y_min: float, y_max: float):
     return projection
 
 
-def project_x_in_abs_eta_bin(th2, eta_min: float, eta_max: float):
-    ROOT = require_root()
-    projected = None
-    for lower, upper in ((eta_min, eta_max), (-eta_max, -eta_min)):
-        first, last = _axis_bin_range(th2.GetYaxis(), lower, upper)
-        partial = th2.ProjectionX(f"{th2.GetName()}_abs_eta_{first}_{last}", first, last)
-        partial.SetDirectory(0)
-        if projected is None:
-            projected = partial
-        else:
-            projected.Add(partial)
-    if projected is None:
-        projected = ROOT.TH1F(f"{th2.GetName()}_empty_abs_eta", "", th2.GetNbinsX(), 0, 1)
-    return projected
-
-
 def rebin_hist(hist, bin_edges: Iterable[float]):
     ROOT = require_root()
     import array
@@ -119,7 +103,19 @@ def draw_ratio_compare(nominal_hist, alt_hist, output: str | Path, title: str, x
 
     x_values, x_errors, nominal, nominal_errors = histogram_to_arrays(nominal_hist)
     _, _, alternative, alternative_errors = histogram_to_arrays(alt_hist)
-    ratio = divide_value_lists(alternative, nominal)
+    ratio_x: list[float] = []
+    ratio_x_errors: list[float] = []
+    ratio: list[float] = []
+    for index, (num, den) in enumerate(zip(alternative, nominal)):
+        if not math.isfinite(num) or not math.isfinite(den):
+            raise ValueError(f"Non-finite ratio input at index {index}: {num}/{den}")
+        # Empty nominal bins have no defined generator ratio.  They remain in
+        # the yield panel and are omitted only from the ratio panel.
+        if den == 0:
+            continue
+        ratio_x.append(x_values[index])
+        ratio_x_errors.append(x_errors[index])
+        ratio.append(num / den)
 
     fig, (axis, ratio_axis) = plt.subplots(
         2, 1, figsize=(8, 7), sharex=True, gridspec_kw={"height_ratios": [3, 1]}
@@ -131,7 +127,7 @@ def draw_ratio_compare(nominal_hist, alt_hist, output: str | Path, title: str, x
     axis.legend()
 
     ratio_axis.axhline(1.0, color="black", linewidth=1)
-    ratio_axis.errorbar(x_values, ratio, xerr=x_errors, fmt="o", color="black")
+    ratio_axis.errorbar(ratio_x, ratio, xerr=ratio_x_errors, fmt="o", color="black")
     ratio_axis.set_xlabel(x_title)
     ratio_axis.set_ylabel("Alt/Nom")
 

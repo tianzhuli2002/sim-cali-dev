@@ -1,644 +1,1134 @@
 #!/usr/bin/env python3
+"""Focused, region-aware TREx correlation diagnostics.
+
+The standard profile creates readable matrices rather than one oversized matrix:
+
+* one internal SF matrix for each flavour;
+* one SF-versus-NormFactor matrix for each flavour and fitted region;
+* one internal NormFactor matrix for each fitted region.
+
+Scale factors are always on the y-axis in region cross-correlation plots.  SFs
+are ordered light, charm, bottom globally; within one flavour they are ordered
+by pT and then PCBT category 100-90 through 65-0.  Region NormFactors are ordered
+by pT and flavour, or by W1/W2 pT and source family for Norm_W.
+"""
 
 from __future__ import annotations
 
-import re
-import csv
 import argparse
+import csv
+import math
+import re
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
+from typing import Iterable, Sequence
 
 import yaml
+
+from config_tools.normfactor_semantics import describe_normfactor
 
 pd = None
 np = None
 plt = None
 
+from plot_tools.diagnostic_style import (
+    FLAVOUR_LABEL,
+    FLAVOUR_ORDER,
+    NORM_W_ORDER,
+    REGION_LABEL,
+    WP_ORDER,
+    parse_formats,
+    save_figure,
+    wp_label,
+)
+from plot_tools.sf_plot_style import (
+    PLOT_ANNOTATION_SIZE,
+    PLOT_AXIS_LABEL_SIZE,
+    PLOT_TICK_SIZE,
+    PLOT_TITLE_SIZE,
+    format_flavour_label,
+    format_pt_range,
+)
 
-def _load_plotting():
+
+def _load_plotting() -> None:
     global pd, np, plt
     if plt is None:
-        import pandas as pandas
-        import numpy as numpy
+        # sf_plot_style has already initialised the established style.
         import matplotlib.pyplot as pyplot
+        import numpy as numpy
+        import pandas as pandas
 
-        pd = pandas
-        np = numpy
-        plt = pyplot
+        pd, np, plt = pandas, numpy, pyplot
 
 
-# -----------------------------
-# Parameter grouping
-# -----------------------------
+@dataclass(frozen=True)
+class ParameterMeta:
+    name: str
+    kind: str
+    flavour: str = ""
+    wp: int | None = None
+    pt_low: int | None = None
+    pt_high: int | None = None
+    family: str = ""
+    w1_low: int | None = None
+    w1_high: int | None = None
+    w2_low: int | None = None
+    w2_high: int | None = None
 
-GROUPS = {
-    "SFb": (
-        "SFb_",
-        "SF_b_",
-        "SF_b",
-    ),
-    "SFc": (
-        "SFc_",
-        "SF_c_",
-        "SF_c",
-    ),
-    "SFl": (
-        "SFl_",
-        "SF_l_",
-        "SF_l",
-    ),
-    "Norm_bLep": (
-        "Norm_bLep_",
-    ),
-    "Norm_W": (
-        "Norm_W_",
-    ),
-    "Norm_Zll": (
-        "Norm_Zll_",
-        "Norm_Zll",
-    ),
+
+REGION_NORM_KIND = {
+    "ttbar_b_enhanced": "Norm_bLep",
+    "ttbar_lc_enhanced": "Norm_W",
+    "zll": "Norm_Zll",
 }
 
-DEFAULT_PLOTS = {
-    "corr_all_SF": {
-        "groups": ["SFb", "SFc", "SFl"],
-        "title": "SFb, SFc and SFl correlations",
-        "filename": "corr_all_SF",
-    },
-    "corr_SFb_SFc_Norm_bLep": {
-        "groups": ["SFb", "SFc", "Norm_bLep"],
-        "title": "SFb, SFc and Norm_bLep correlations",
-        "filename": "corr_SFb_SFc_Norm_bLep",
-    },
-    "corr_SFb_SFc_SFl_Norm_W": {
-        "groups": ["SFb", "SFc", "SFl", "Norm_W"],
-        "title": "SFb, SFc, SFl and Norm_W correlations",
-        "filename": "corr_SFb_SFc_SFl_Norm_W",
-    },
-    "corr_SFl_Norm_Zll": {
-        "groups": ["SFl", "Norm_Zll"],
-        "title": "SFl and Norm_Zll correlations",
-        "filename": "corr_SFl_Norm_Zll",
-    },
-    "corr_SF_Norm_Zll": {
-        "groups": ["SFb", "SFc", "SFl", "Norm_Zll"],
-        "title": "SFs and Norm_Zll correlations",
-        "filename": "corr_SF_Norm_Zll",
-    },
-    "corr_all_fit_relevant": {
-        "groups": ["SFb", "SFc", "SFl", "Norm_bLep", "Norm_W", "Norm_Zll"],
-        "title": "SF and normalisation correlations",
-        "filename": "corr_all_fit_relevant",
-    },
+_SF = re.compile(r"^(SF[bcl]|SF_[bcl])(?:_)?(?:pcbt|PCBTWP|WP)?(\d+)_(\d+)_(\d+)$", re.I)
+
+
+CORRELATION_LAYOUT_V3 = True
+
+# Physics-facing labels. Correlation sign and magnitude are the only colour
+# encoding; parameter families are identified by text and block structure.
+FLAVOUR_DISPLAY = {"b": "b", "c": "c", "l": "light"}
+W_FAMILY_DISPLAY = {
+    "bl": "b-light",
+    "lb": "light-b",
+    "lcl": "light/c",
+    "Norm_W_recoPair": "pair base",
+    "Ratio_W_1c": "1c/light",
 }
+ZLL_FAMILY_DISPLAY = {
+    "Norm_Zll_rate": "rate",
+    "Ratio_Zll_c_over_l": "c/light",
+    "Ratio_Zll_b_over_l": "b/light",
+}
+W_FAMILY_ORDER = (
+    "lcl", "lb", "bl", "Norm_W_recoPair", "Ratio_W_1c",
+)
+ZLL_FAMILY_ORDER = (
+    "l", "c", "b", "Norm_Zll_rate",
+    "Ratio_Zll_c_over_l", "Ratio_Zll_b_over_l",
+)
 
 
-# -----------------------------
-# Loading / validation
-# -----------------------------
+def flavour_display(flavour: str, *, jet: bool = False) -> str:
+    label = FLAVOUR_DISPLAY.get(flavour, flavour)
+    return f"{label}-jet" if jet else label
+
+
+
+
+
+def parse_parameter(name: str) -> ParameterMeta:
+    match = _SF.fullmatch(name)
+    if match:
+        token, wp, low, high = match.groups()
+        flavour = token.replace("SF_", "SF")[-1].lower()
+        return ParameterMeta(name, "SF", flavour, int(wp), int(low), int(high))
+
+    if name.startswith(("Norm_bLep_", "Norm_W_", "Ratio_W_", "Norm_Zll_", "Ratio_Zll_")):
+        description = describe_normfactor(name)
+        kind = {
+            "electron_blep": "Norm_bLep",
+            "muon_wprobe": "Norm_W",
+            "zll": "Norm_Zll",
+        }[description.topology]
+        family = description.family
+        flavour = ""
+        if description.topology == "electron_blep":
+            flavour = description.category
+            family = description.category
+        elif description.topology == "zll":
+            flavour = (
+                "l" if description.family == "Norm_Zll_rate"
+                else description.category
+            )
+            family = (
+                description.category
+                if description.parameter_kind == "direct_flavour"
+                else description.family
+            )
+        elif description.parameter_kind == "direct_pair":
+            family = description.category
+        if description.second_pt_low is not None:
+            return ParameterMeta(
+                name, kind, flavour=flavour, family=family,
+                w1_low=description.pt_low, w1_high=description.pt_high,
+                w2_low=description.second_pt_low, w2_high=description.second_pt_high,
+            )
+        return ParameterMeta(
+            name, kind, flavour=flavour, family=family,
+            pt_low=description.pt_low, pt_high=description.pt_high,
+        )
+
+    return ParameterMeta(name, "Other")
+
 
 def load_correlation_matrix(directory: str | Path, filename: str = "CorrelationMatrix.yaml"):
+    _load_plotting()
     filepath = Path(directory) / filename
-
-    if not filepath.exists():
+    if not filepath.is_file():
         raise FileNotFoundError(f"Could not find {filepath}")
-
-    with filepath.open() as f:
-        data = yaml.safe_load(f)
-
-    # TREx/YAML can sometimes be emitted as a list of dicts.
+    with filepath.open() as stream:
+        data = yaml.safe_load(stream)
     if isinstance(data, list):
         merged = {}
         for item in data:
             if isinstance(item, dict):
                 merged.update(item)
         data = merged
-
-    if not isinstance(data, dict):
-        raise ValueError(f"Unexpected YAML structure in {filepath}: {type(data)}")
-
-    if "parameters" not in data or "correlation_rows" not in data:
-        raise KeyError(
-            f"{filepath} must contain 'parameters' and 'correlation_rows'. "
-            f"Available keys: {list(data.keys())}"
-        )
-
-    params = list(data["parameters"])
-    rows = data["correlation_rows"]
-
-    corr = pd.DataFrame(rows, index=params, columns=params, dtype=float)
-
-    if corr.shape[0] != corr.shape[1]:
-        raise ValueError(f"Correlation matrix is not square: {corr.shape}")
-
-    if list(corr.index) != list(corr.columns):
-        raise ValueError("Correlation matrix row/column parameter order mismatch")
-
-    print("Loaded:", filepath)
-    print("Matrix shape:", corr.shape)
-    values = corr.values
+    if not isinstance(data, dict) or "parameters" not in data or "correlation_rows" not in data:
+        raise ValueError(f"Malformed correlation YAML: {filepath}")
+    parameters = [str(item) for item in data["parameters"]]
+    matrix = pd.DataFrame(data["correlation_rows"], index=parameters, columns=parameters, dtype=float)
+    values = matrix.to_numpy(dtype=float)
+    if matrix.shape[0] != matrix.shape[1]:
+        raise ValueError(f"Correlation matrix is not square: {matrix.shape}")
     if not np.all(np.isfinite(values)):
-        bad = np.argwhere(~np.isfinite(values))[0]
-        raise ValueError(
-            f"Correlation matrix contains a non-finite value at "
-            f"({params[int(bad[0])]}, {params[int(bad[1])]})"
-        )
+        raise ValueError(f"Correlation matrix contains non-finite values: {filepath}")
     if np.any(np.abs(values) > 1.0 + 1.0e-8):
-        bad = np.argwhere(np.abs(values) > 1.0 + 1.0e-8)[0]
-        raise ValueError(
-            f"Correlation outside [-1,1] at "
-            f"({params[int(bad[0])]}, {params[int(bad[1])]})="
-            f"{values[tuple(bad)]}"
-        )
-    if not np.allclose(values, values.T, atol=1e-8, rtol=1e-8):
+        raise ValueError(f"Correlation matrix contains values outside [-1,1]: {filepath}")
+    if not np.allclose(values, values.T, atol=1.0e-8, rtol=1.0e-8):
         raise ValueError(f"Correlation matrix is not symmetric: {filepath}")
+    if not np.allclose(np.diag(values), 1.0, atol=1.0e-6, rtol=0.0):
+        raise ValueError(f"Correlation matrix diagonal is not unity: {filepath}")
+    return parameters, matrix
 
-    diag = np.diag(values)
-    if not np.allclose(diag, 1.0, atol=1e-6, rtol=0.0):
-        bad = np.where(np.abs(diag - 1.0) > 1e-6)[0]
-        raise ValueError(
-            f"Correlation diagonal differs from one for "
-            f"{[params[int(index)] for index in bad[:10]]}"
+
+def _wp_rank(value: int | None) -> int:
+    return WP_ORDER.index(value) if value in WP_ORDER else 999
+
+
+def _flavour_rank(value: str) -> int:
+    return FLAVOUR_ORDER.index(value) if value in FLAVOUR_ORDER else 999
+
+
+def _norm_w_rank(value: str) -> int:
+    return W_FAMILY_ORDER.index(value) if value in W_FAMILY_ORDER else 999
+
+
+def _zll_family_rank(value: str) -> int:
+    return ZLL_FAMILY_ORDER.index(value) if value in ZLL_FAMILY_ORDER else 999
+
+
+def parameter_sort_key(name: str):
+    meta = parse_parameter(name)
+    if meta.kind == "SF":
+        return (0, _flavour_rank(meta.flavour), meta.pt_low, meta.pt_high, _wp_rank(meta.wp), name)
+    if meta.kind == "Norm_bLep":
+        return (1, meta.pt_low, meta.pt_high, _flavour_rank(meta.flavour), name)
+    if meta.kind == "Norm_Zll":
+        return (1, _zll_family_rank(meta.family), meta.pt_low, meta.pt_high, name)
+    if meta.kind == "Norm_W":
+        if meta.w1_low is not None:
+            return (
+                2, _norm_w_rank(meta.family), 0,
+                meta.w1_low, meta.w1_high, meta.w2_low, meta.w2_high, name,
+            )
+        return (
+            2, _norm_w_rank(meta.family), 1,
+            meta.pt_low, meta.pt_high, -1, -1, name,
+        )
+    return (99, name)
+
+
+def select(parameters: Sequence[str], *, kind: str | None = None, flavour: str | None = None) -> list[str]:
+    chosen = []
+    for name in parameters:
+        meta = parse_parameter(name)
+        if kind is not None and meta.kind != kind:
+            continue
+        if flavour is not None and meta.flavour != flavour:
+            continue
+        chosen.append(name)
+    return sorted(chosen, key=parameter_sort_key)
+
+
+def compact_label(name: str) -> str:
+    """Backward-compatible full compact physics label."""
+    meta = parse_parameter(name)
+    if meta.kind == "SF":
+        return f"$SF_{{{meta.flavour}}}$\nWP{meta.wp}\n{meta.pt_low}-{meta.pt_high}"
+    if meta.kind == "Norm_bLep":
+        return f"$N_{{b\\mathrm{{Lep}}}}^{{{meta.flavour}}}$\n{meta.pt_low}-{meta.pt_high}"
+    if meta.kind == "Norm_Zll":
+        label = ZLL_FAMILY_DISPLAY.get(meta.family, FLAVOUR_DISPLAY.get(meta.flavour, meta.family))
+        return f"$N_{{Z\\ell\\ell}}$ {label}\n{meta.pt_low}-{meta.pt_high}"
+    if meta.kind == "Norm_W":
+        family = W_FAMILY_DISPLAY.get(meta.family, meta.family)
+        if meta.w1_low is not None:
+            return (
+                f"$N_W$ {family}\n"
+                f"W1 {meta.w1_low}-{meta.w1_high}\n"
+                f"W2 {meta.w2_low}-{meta.w2_high}"
+            )
+        return f"$N_W$ {family}\n{meta.pt_low}-{meta.pt_high}"
+    return name
+
+
+def axis_tick_label(name: str) -> str:
+    """Compact labels; hierarchical headers carry repeated pT information."""
+    meta = parse_parameter(name)
+    if meta.kind == "SF":
+        return wp_label(meta.wp)
+    if meta.kind == "Norm_bLep":
+        return FLAVOUR_DISPLAY.get(meta.flavour, meta.flavour)
+    if meta.kind == "Norm_Zll":
+        return ZLL_FAMILY_DISPLAY.get(meta.family, FLAVOUR_DISPLAY.get(meta.flavour, meta.family))
+    if meta.kind == "Norm_W":
+        return W_FAMILY_DISPLAY.get(meta.family, meta.family)
+    return name
+
+
+def axis_block_key(name: str):
+    meta = parse_parameter(name)
+    if meta.kind == "SF":
+        return (meta.pt_low, meta.pt_high)
+    if meta.kind in {"Norm_bLep", "Norm_Zll"}:
+        return (meta.pt_low, meta.pt_high)
+    if meta.kind == "Norm_W":
+        if meta.w1_low is not None:
+            return (meta.family, meta.w1_low, meta.w1_high)
+        return (meta.family, meta.pt_low, meta.pt_high)
+    return (meta.kind,)
+
+
+def axis_block_label(name: str) -> str:
+    meta = parse_parameter(name)
+    if meta.kind in {"SF", "Norm_bLep", "Norm_Zll"}:
+        return format_pt_range(meta.pt_low, meta.pt_high, unit=True, math_text=True)
+    if meta.kind == "Norm_W":
+        if meta.w1_low is not None:
+            return (
+                W_FAMILY_DISPLAY.get(meta.family, meta.family)
+                + ": W1 "
+                + format_pt_range(meta.w1_low, meta.w1_high, unit=True, math_text=True)
+            )
+        return (
+            W_FAMILY_DISPLAY.get(meta.family, meta.family)
+            + ": "
+            + format_pt_range(meta.pt_low, meta.pt_high, unit=True, math_text=True)
+        )
+    return meta.kind
+
+
+def _runs(parameters: Sequence[str]) -> list[tuple[int, int, str]]:
+    if not parameters:
+        return []
+    result = []
+    start = 0
+    key = axis_block_key(parameters[0])
+    for index, name in enumerate(parameters[1:], start=1):
+        next_key = axis_block_key(name)
+        if next_key != key:
+            result.append((start, index, axis_block_label(parameters[start])))
+            start, key = index, next_key
+    result.append((start, len(parameters), axis_block_label(parameters[start])))
+    return result
+
+
+
+
+
+def _figsize(
+    nrows: int,
+    ncols: int,
+    *,
+    hierarchical_columns: bool = False,
+) -> tuple[float, float]:
+    # Balanced canvas with readable cells and little unused whitespace.
+    if nrows == ncols:
+        side = min(11.2, max(6.8, 0.34 * nrows + 2.5))
+        return side + 0.55, side
+
+    matrix_width = max(4.9, 0.46 * ncols)
+    matrix_height = max(4.6, 0.31 * nrows)
+    width = min(14.8, matrix_width + 3.0)
+    height = min(
+        11.2,
+        matrix_height + 2.0 + (0.35 if hierarchical_columns else 0.0),
+    )
+    return width, height
+
+
+
+
+
+def _row_tick_size(nrows: int) -> float:
+    return 9.2 if nrows <= 20 else 8.2 if nrows <= 32 else 7.2
+
+
+
+
+def _column_tick_size(ncols: int) -> float:
+    return 9.2 if ncols <= 15 else 8.1 if ncols <= 28 else 7.0
+
+
+
+def _draw_row_axis(ax, rows: Sequence[str]) -> None:
+    """Draw row pT blocks and row parameter labels in a dedicated gutter."""
+    ax.set_xlim(0.0, 1.0)
+    ax.set_ylim(len(rows) - 0.5, -0.5)
+    ax.axis("off")
+
+    tick_size = _row_tick_size(len(rows))
+    for index, name in enumerate(rows):
+        ax.text(
+            0.98,
+            index,
+            axis_tick_label(name),
+            ha="right",
+            va="center",
+            fontsize=tick_size,
         )
 
-    print("Validated correlation matrix:", filepath, corr.shape)
-    return params, corr
+    for start, stop, label in _runs(rows):
+        ax.text(
+            0.03,
+            0.5 * (start + stop - 1),
+            label,
+            ha="left",
+            va="center",
+            fontsize=max(8.0, tick_size),
+            fontweight="semibold",
+        )
 
 
-# -----------------------------
-# Sorting / matching helpers
-# -----------------------------
-
-def startswith_any(name: str, prefixes: Sequence[str]) -> bool:
-    return any(name.startswith(prefix) for prefix in prefixes)
 
 
-def group_of_param(name: str) -> str:
-    for group, prefixes in GROUPS.items():
-        if startswith_any(name, prefixes):
-            return group
-    return "Other"
+
+def _draw_row_groups(ax, rows: Sequence[str]) -> None:
+    # Keep pT groups and PCBT ticks in one dedicated, non-overlapping gutter.
+    ax.set_xlim(0.0, 1.0)
+    ax.set_ylim(len(rows) - 0.5, -0.5)
+    ax.axis("off")
+
+    tick_size = _row_tick_size(len(rows))
+    for index, name in enumerate(rows):
+        ax.text(
+            0.98,
+            index,
+            axis_tick_label(name),
+            ha="right",
+            va="center",
+            fontsize=tick_size,
+            color="#202020",
+        )
+
+    for start, stop, label in _runs(rows):
+        ax.text(
+            0.02,
+            0.5 * (start + stop - 1),
+            label,
+            ha="left",
+            va="center",
+            fontsize=9.0,
+            fontweight="semibold",
+            color="#242424",
+        )
+
+def _draw_block_lines(
+    ax,
+    rows: Sequence[str],
+    columns: Sequence[str],
+    *,
+    column_runs: Sequence[tuple[int, int, str]] | None = None,
+    top_column_runs: Sequence[tuple[int, int, str]] | None = None,
+) -> None:
+    # Draw only meaningful block boundaries and compact column headers.
+    row_runs = _runs(rows)
+    lower_runs = (
+        list(column_runs)
+        if column_runs is not None
+        else _runs(columns)
+    )
+
+    for start, _stop, _label in row_runs[1:]:
+        ax.axhline(
+            start - 0.5,
+            color="#3f3f3f",
+            linewidth=1.10,
+            zorder=4,
+        )
+
+    for start, _stop, _label in lower_runs[1:]:
+        ax.axvline(
+            start - 0.5,
+            color="#3f3f3f",
+            linewidth=1.10,
+            zorder=4,
+        )
+
+    if top_column_runs is not None:
+        for start, _stop, _label in list(top_column_runs)[1:]:
+            ax.axvline(
+                start - 0.5,
+                color="#1f1f1f",
+                linewidth=1.45,
+                zorder=4,
+            )
+
+    for start, stop, label in lower_runs:
+        ax.text(
+            0.5 * (start + stop - 1),
+            1.025,
+            label,
+            transform=ax.get_xaxis_transform(),
+            ha="center",
+            va="bottom",
+            fontsize=9.1,
+            fontweight="semibold",
+            clip_on=False,
+        )
+
+    if top_column_runs is not None:
+        for start, stop, label in top_column_runs:
+            ax.text(
+                0.5 * (start + stop - 1),
+                1.085,
+                label,
+                transform=ax.get_xaxis_transform(),
+                ha="center",
+                va="bottom",
+                fontsize=9.4,
+                fontweight="semibold",
+                clip_on=False,
+            )
 
 
-def natural_key(text: str):
-    parts = re.split(r"(\d+)", text)
-    return [int(p) if p.isdigit() else p.lower() for p in parts]
 
 
-def extract_wp(name: str) -> int:
-    # Handles pcbt90, PCBTWP90, WP90, etc.
-    patterns = [
-        r"pcbt(\d+)",
-        r"PCBTWP(\d+)",
-        r"WP(\d+)",
-    ]
-    for pat in patterns:
-        m = re.search(pat, name, flags=re.IGNORECASE)
-        if m:
-            return int(m.group(1))
-    return 999
+
+def _draw_cell_grid(ax, nrows: int, ncols: int) -> None:
+    # Use a very subtle cell grid only for genuinely small matrices.
+    if nrows * ncols > 120:
+        return
+    ax.set_xticks(np.arange(-0.5, ncols, 1.0), minor=True)
+    ax.set_yticks(np.arange(-0.5, nrows, 1.0), minor=True)
+    ax.grid(
+        which="minor",
+        color="white",
+        linewidth=0.28,
+        alpha=0.32,
+    )
+    ax.tick_params(which="minor", bottom=False, left=False)
 
 
-def extract_pt_low_high(name: str) -> tuple[int, int]:
-    # Common forms: 20_40, pt20to40, 20to40, 140_400
-    patterns = [
-        r"pt(\d+)to(\d+)",
-        r"_(\d+)to(\d+)",
-        r"_(\d+)_(\d+)(?:_|$)",
-    ]
 
+def _annotation_candidates(
+    values,
+    *,
+    threshold: float,
+    max_annotations: int,
+    triangle: bool,
+) -> tuple[list[tuple[int, int, float]], int]:
     candidates = []
-    for pat in patterns:
-        for m in re.finditer(pat, name):
-            lo, hi = int(m.group(1)), int(m.group(2))
-            if 0 <= lo < hi <= 5000:
-                candidates.append((lo, hi))
-
-    if candidates:
-        # Usually the last numerical pair is the pT range.
-        return candidates[-1]
-
-    return (999999, 999999)
-
-
-def param_sort_key(name: str):
-    group_order = {
-        "SFb": 0,
-        "SFc": 1,
-        "SFl": 2,
-        "Norm_bLep": 3,
-        "Norm_W": 4,
-        "Norm_Zll": 5,
-        "Other": 99,
-    }
-
-    group = group_of_param(name)
-    wp = extract_wp(name)
-    ptlo, pthi = extract_pt_low_high(name)
-
-    return (group_order.get(group, 99), wp, ptlo, pthi, natural_key(name))
+    for iy in range(values.shape[0]):
+        for ix in range(values.shape[1]):
+            if triangle and ix >= iy:
+                continue
+            value = float(values[iy, ix])
+            if not math.isfinite(value) or abs(value) < threshold:
+                continue
+            candidates.append((abs(value), iy, ix, value))
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    total = len(candidates)
+    if max_annotations >= 0:
+        candidates = candidates[:max_annotations]
+    return [(iy, ix, value) for _abs_value, iy, ix, value in candidates], total
 
 
-def select_params(params: Sequence[str], groups: Sequence[str]) -> list[str]:
-    prefixes = []
-    for group in groups:
-        if group not in GROUPS:
-            raise KeyError(f"Unknown group '{group}'. Known groups: {sorted(GROUPS)}")
-        prefixes.extend(GROUPS[group])
-
-    selected = [p for p in params if startswith_any(p, tuple(prefixes))]
-    return sorted(selected, key=param_sort_key)
-
-
-def short_label(name: str) -> str:
-    label = name
-
-    replacements = [
-        ("Norm_", "N_"),
-        ("Norm_bLep_", "N_bLep_"),
-        ("Norm_Zll_", "N_Zll_"),
-        ("SFb_", "SFb_"),
-        ("SFc_", "SFc_"),
-        ("SFl_", "SFl_"),
-        ("SF_b_", "SFb_"),
-        ("SF_c_", "SFc_"),
-        ("SF_l_", "SFl_"),
-        ("PCBTWP", "WP"),
-        ("pcbt", "WP"),
-        ("_run2", ""),
-        ("_run3", ""),
-    ]
-
-    for old, new in replacements:
-        label = label.replace(old, new)
-
-    label = label.replace("_", " ")
-    return label
+def _annotate_values(
+    ax,
+    values,
+    *,
+    threshold: float,
+    max_annotations: int,
+    triangle: bool,
+) -> tuple[int, int]:
+    selected, total = _annotation_candidates(
+        values,
+        threshold=threshold,
+        max_annotations=max_annotations,
+        triangle=triangle,
+    )
+    largest_dimension = max(values.shape)
+    size = PLOT_ANNOTATION_SIZE if largest_dimension <= 20 else 6.5 if largest_dimension <= 36 else 5.8
+    for iy, ix, value in selected:
+        ax.text(
+            ix,
+            iy,
+            f"{value:+.2f}",
+            ha="center",
+            va="center",
+            fontsize=size,
+            fontweight="semibold" if abs(value) >= 0.80 else "normal",
+            color="white" if abs(value) >= 0.56 else "black",
+            zorder=5,
+        )
+    return len(selected), total
 
 
-def group_boundaries(ordered_params: Sequence[str]) -> list[tuple[int, str]]:
-    boundaries = []
-    last = None
-    for i, p in enumerate(ordered_params):
-        g = group_of_param(p)
-        if g != last:
-            boundaries.append((i, g))
-            last = g
-    return boundaries
 
 
-# -----------------------------
-# Plotting
-# -----------------------------
+def _matrix_axes(fig, nrows: int, ncols: int):
+    # Dedicated row-block gutter, main heatmap and narrow colourbar.
+    grid = fig.add_gridspec(
+        1,
+        3,
+        width_ratios=(0.28, 1.0, 0.042),
+        wspace=0.035,
+    )
+    row_group_ax = fig.add_subplot(grid[0, 0])
+    matrix_ax = fig.add_subplot(grid[0, 1])
+    colourbar_ax = fig.add_subplot(grid[0, 2])
+    return row_group_ax, matrix_ax, colourbar_ax
 
-def auto_figsize(n: int, min_size: float = 6.0, max_size: float = 30.0, scale: float = 0.30):
-    size = max(min_size, min(max_size, scale * n))
-    return size, size
 
 
-def plot_subset(
-    corr: pd.DataFrame,
-    params: Sequence[str],
-    groups: Sequence[str],
-    outpath_base: Path,
+
+
+
+
+def _norm_w_w1_runs(columns: Sequence[str]) -> list[tuple[int, int, str]]:
+    if not columns:
+        return []
+    result = []
+    start = 0
+    first = parse_parameter(columns[0])
+    key = (first.w1_low, first.w1_high)
+    for index, name in enumerate(columns[1:], start=1):
+        meta = parse_parameter(name)
+        next_key = (meta.w1_low, meta.w1_high)
+        if next_key != key:
+            low, high = key
+            result.append((
+                start,
+                index,
+                "W1 " + format_pt_range(low, high, unit=True, math_text=True),
+            ))
+            start, key = index, next_key
+    low, high = key
+    result.append((
+        start,
+        len(columns),
+        "W1 " + format_pt_range(low, high, unit=True, math_text=True),
+    ))
+    return result
+
+
+
+def plot_matrix(
+    matrix,
+    rows: Sequence[str],
+    columns: Sequence[str],
+    stem: Path,
     title: str,
     formats: Sequence[str],
-    annotate_threshold: float,
-    max_params: int,
-    use_short_labels: bool = True,
-):
-    keep = select_params(params, groups)
-
-    print(f"\nPlotting: {title}")
-    print(f"Groups: {', '.join(groups)}")
-    print(f"Number of parameters: {len(keep)}")
-
-    if len(keep) == 0:
+    *,
+    triangle: bool = False,
+    annotate_threshold: float = 0.30,
+    max_annotations: int = 180,
+    max_params: int = 160,
+    xlabel: str = "",
+    ylabel: str = "",
+    column_runs: Sequence[tuple[int, int, str]] | None = None,
+    top_column_runs: Sequence[tuple[int, int, str]] | None = None,
+    subtitle: str | None = None,
+) -> dict:
+    _load_plotting()
+    if not rows or not columns:
         raise RuntimeError(
-            f"No parameters matched groups={list(groups)} for requested plot {title!r}"
+            f"Cannot draw empty correlation selection for {title}"
+        )
+    if max(len(rows), len(columns)) > max_params:
+        raise RuntimeError(
+            f"Correlation selection {len(rows)}x{len(columns)} "
+            f"exceeds --max-params={max_params}"
         )
 
-    if len(keep) > max_params:
-        raise RuntimeError(
-            f"{len(keep)} parameters selected for {title!r}, above "
-            f"--max-params={max_params}; choose a smaller explicit plot"
+    values = matrix.loc[list(rows), list(columns)].to_numpy(dtype=float)
+    masked = np.ma.array(values, copy=True)
+    if triangle:
+        if list(rows) != list(columns):
+            raise ValueError(
+                "Triangular matrix requires identical row and column order"
+            )
+        masked.mask = np.triu(
+            np.ones_like(values, dtype=bool),
+            k=0,
         )
 
-    sub = corr.loc[keep, keep]
+    hierarchical = top_column_runs is not None
+    fig = plt.figure(
+        figsize=_figsize(
+            len(rows),
+            len(columns),
+            hierarchical_columns=hierarchical,
+        )
+    )
+    row_group_ax, ax, colourbar_ax = _matrix_axes(
+        fig,
+        len(rows),
+        len(columns),
+    )
 
-    fig_w, fig_h = auto_figsize(len(keep))
-    fig, ax = plt.subplots(figsize=(fig_w, fig_h))
+    cmap = plt.get_cmap("RdBu_r").copy()
+    cmap.set_bad("#f5f5f5")
 
-    im = ax.imshow(
-        sub.values,
-        vmin=-1,
-        vmax=1,
-        cmap="coolwarm",
+    image = ax.imshow(
+        masked,
+        vmin=-1.0,
+        vmax=1.0,
+        cmap=cmap,
         interpolation="nearest",
+        aspect=(
+            "equal"
+            if len(rows) == len(columns) and len(rows) <= 32
+            else "auto"
+        ),
         rasterized=True,
     )
+    ax.set_facecolor("#f5f5f5")
 
-    cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
-    cbar.set_label("Correlation")
+    colourbar = fig.colorbar(
+        image,
+        cax=colourbar_ax,
+        ticks=(-1.0, -0.5, 0.0, 0.5, 1.0),
+    )
+    colourbar.set_label(
+        r"Correlation $\rho$",
+        fontsize=PLOT_AXIS_LABEL_SIZE,
+        labelpad=7,
+    )
+    colourbar.ax.tick_params(
+        labelsize=PLOT_TICK_SIZE,
+        length=3,
+    )
 
-    labels = [short_label(p) if use_short_labels else p for p in keep]
+    rotation = 0 if len(columns) <= 15 else 30
+    horizontal = "center" if rotation == 0 else "right"
 
-    ax.set_xticks(range(len(keep)))
-    ax.set_yticks(range(len(keep)))
-    ax.set_xticklabels(labels, rotation=90, fontsize=6)
-    ax.set_yticklabels(labels, fontsize=6)
+    ax.set_xticks(
+        range(len(columns)),
+        [axis_tick_label(name) for name in columns],
+        rotation=rotation,
+        ha=horizontal,
+        rotation_mode="anchor",
+    )
+    ax.set_yticks(range(len(rows)))
+    ax.set_yticklabels([])
+    ax.tick_params(
+        axis="x",
+        labelsize=_column_tick_size(len(columns)),
+        length=0,
+        pad=7,
+    )
+    ax.tick_params(
+        axis="y",
+        length=0,
+        pad=0,
+    )
 
-    # Group boundary lines and labels.
-    boundaries = group_boundaries(keep)
-    for start, group in boundaries:
-        if start > 0:
-            ax.axhline(start - 0.5, color="black", linewidth=0.8)
-            ax.axvline(start - 0.5, color="black", linewidth=0.8)
+    _draw_row_groups(row_group_ax, rows)
+    _draw_cell_grid(ax, len(rows), len(columns))
+    _draw_block_lines(
+        ax,
+        rows,
+        columns,
+        column_runs=column_runs,
+        top_column_runs=top_column_runs,
+    )
 
-    # Numeric annotations for sizeable correlations.
-    values = sub.values
-    for i in range(values.shape[0]):
-        for j in range(values.shape[1]):
-            val = float(values[i, j])
-            if i == j:
-                continue
-            if abs(val) >= annotate_threshold:
-                ax.text(
-                    j,
-                    i,
-                    f"{100.0 * val:.0f}",
-                    ha="center",
-                    va="center",
-                    fontsize=5,
-                    color="black" if abs(val) < 0.70 else "white",
-                )
+    shown, eligible = _annotate_values(
+        ax,
+        values,
+        threshold=annotate_threshold,
+        max_annotations=max_annotations,
+        triangle=triangle,
+    )
 
-    ax.set_title(title)
-    ax.set_xlim(-0.5, len(keep) - 0.5)
-    ax.set_ylim(len(keep) - 0.5, -0.5)
+    ax.set_xlabel(
+        xlabel,
+        fontsize=PLOT_AXIS_LABEL_SIZE,
+        labelpad=10,
+    )
+    ax.set_ylabel("")
+    fig.text(
+        0.018,
+        0.505,
+        ylabel,
+        rotation=90,
+        ha="center",
+        va="center",
+        fontsize=PLOT_AXIS_LABEL_SIZE,
+    )
+    ax.set_xlim(-0.5, len(columns) - 0.5)
+    ax.set_ylim(len(rows) - 0.5, -0.5)
 
-    plt.tight_layout()
+    for spine in ax.spines.values():
+        spine.set_linewidth(0.85)
+        spine.set_color("#2f2f2f")
 
-    for fmt in formats:
-        outpath = outpath_base.with_suffix(f".{fmt}")
-        fig.savefig(outpath, bbox_inches="tight")
-        print(f"Saved -> {outpath}")
-
-    plt.close(fig)
-
-
-# -----------------------------
-# Summaries
-# -----------------------------
-
-def write_group_summary(params: Sequence[str], outpath: Path):
-    counts = {g: 0 for g in GROUPS}
-    counts["Other"] = 0
-
-    members = {g: [] for g in counts}
-
-    for p in params:
-        g = group_of_param(p)
-        counts[g] += 1
-        members[g].append(p)
-
-    with outpath.open("w") as f:
-        f.write("# Correlation-matrix parameter group summary\n\n")
-        for g in ["SFb", "SFc", "SFl", "Norm_bLep", "Norm_W", "Norm_Zll", "Other"]:
-            f.write(f"## {g}: {counts[g]}\n")
-            for p in sorted(members[g], key=param_sort_key):
-                f.write(f"- {p}\n")
-            f.write("\n")
-
-    print(f"Saved -> {outpath}")
-
-
-def write_top_correlations(
-    corr: pd.DataFrame,
-    outpath: Path,
-    threshold: float,
-    max_rows: int,
-    groups: Sequence[str] | None = None,
-):
-    params = list(corr.index)
-
-    if groups:
-        selected = set(select_params(params, groups))
-        params = [p for p in params if p in selected]
-
-    rows = []
-    for i, p1 in enumerate(params):
-        for j in range(i + 1, len(params)):
-            p2 = params[j]
-            val = float(corr.loc[p1, p2])
-            if abs(val) >= threshold:
-                rows.append(
-                    {
-                        "abs_corr": abs(val),
-                        "corr": val,
-                        "param1": p1,
-                        "group1": group_of_param(p1),
-                        "param2": p2,
-                        "group2": group_of_param(p2),
-                    }
-                )
-
-    rows.sort(key=lambda r: r["abs_corr"], reverse=True)
-    rows = rows[:max_rows]
-
-    with outpath.open("w", newline="") as f:
-        writer = csv.DictWriter(
-            f,
-            fieldnames=["abs_corr", "corr", "group1", "param1", "group2", "param2"],
+    if subtitle is None:
+        subtitle = (
+            rf"Cell labels shown for $|\rho|\geq"
+            f"{annotate_threshold:.2f}$"
         )
-        writer.writeheader()
-        writer.writerows(rows)
+        if triangle:
+            subtitle += "; upper triangle omitted"
 
-    print(f"Saved -> {outpath} ({len(rows)} rows)")
+    fig.suptitle(
+        title,
+        fontsize=PLOT_TITLE_SIZE,
+        fontweight="semibold",
+        y=0.975,
+    )
+    fig.text(
+        0.535,
+        0.940,
+        subtitle,
+        ha="center",
+        va="top",
+        fontsize=8.8,
+        color="#4a4a4a",
+    )
 
+    top = 0.835 if hierarchical else 0.865
+    bottom = 0.15 if rotation == 0 else 0.20
+    fig.subplots_adjust(
+        left=0.075,
+        right=0.945,
+        bottom=bottom,
+        top=top,
+    )
 
-def write_cross_group_correlations(
-    corr: pd.DataFrame,
-    outpath: Path,
-    first_group: str,
-    second_group: str,
-):
-    """Write every correlation between two named parameter groups."""
-    first = select_params(list(corr.index), [first_group])
-    second = select_params(list(corr.index), [second_group])
-    rows = [
-        {
-            "abs_corr": abs(float(corr.loc[p1, p2])),
-            "corr": float(corr.loc[p1, p2]),
-            "group1": first_group,
-            "param1": p1,
-            "group2": second_group,
-            "param2": p2,
-        }
-        for p1 in first
-        for p2 in second
+    save_figure(fig, stem, formats)
+    print(
+        f"  {stem.name}: annotated {shown}/{eligible} cells with "
+        f"|rho| >= {annotate_threshold:.2f}"
+    )
+
+    finite = [
+        abs(float(value))
+        for value in values.ravel()
+        if math.isfinite(float(value))
     ]
-    rows.sort(key=lambda row: row["abs_corr"], reverse=True)
-    with outpath.open("w", newline="") as stream:
-        writer = csv.DictWriter(
-            stream,
-            fieldnames=["abs_corr", "corr", "group1", "param1", "group2", "param2"],
+    return {
+        "plot": str(stem),
+        "rows": len(rows),
+        "columns": len(columns),
+        "maximum_absolute_correlation": max(
+            finite,
+            default=math.nan,
+        ),
+    }
+
+
+
+
+def _norm_w_w2_runs(columns: Sequence[str]) -> list[tuple[int, int, str]]:
+    if not columns:
+        return []
+    result = []
+    start = 0
+    first = parse_parameter(columns[0])
+    key = (first.w2_low, first.w2_high)
+    for index, name in enumerate(columns[1:], start=1):
+        meta = parse_parameter(name)
+        next_key = (meta.w2_low, meta.w2_high)
+        if next_key != key:
+            low, high = key
+            result.append(
+                (
+                    start,
+                    index,
+                    "W2 " + format_pt_range(low, high, unit=True, math_text=True),
+                )
+            )
+            start, key = index, next_key
+    low, high = key
+    result.append(
+        (
+            start,
+            len(columns),
+            "W2 " + format_pt_range(low, high, unit=True, math_text=True),
         )
-        writer.writeheader()
-        writer.writerows(rows)
-    print(f"Saved -> {outpath} ({len(rows)} rows)")
+    )
+    return result
 
 
-def write_missing_group_warnings(params: Sequence[str]):
-    print("\n=== Group counts ===")
-    for group in ["SFb", "SFc", "SFl", "Norm_bLep", "Norm_W", "Norm_Zll"]:
-        selected = select_params(params, [group])
-        print(f"{group:12s}: {len(selected)}")
-        if len(selected) == 0:
-            print(f"  WARNING: no parameters matched {group} prefixes {GROUPS[group]}")
+def _norm_w_w1_groups(columns: Sequence[str]) -> list[tuple[str, list[str]]]:
+    groups = []
+    for start, stop, label in _runs(columns):
+        groups.append((label, list(columns[start:stop])))
+    return groups
 
 
-# -----------------------------
-# Main
-# -----------------------------
 
-def main():
-    parser = argparse.ArgumentParser(
-        description="Plot and summarise subsets of a TRExFitter CorrelationMatrix.yaml"
-    )
-    parser.add_argument(
-        "directory",
-        nargs="?",
-        help="Path to directory containing CorrelationMatrix.yaml",
-    )
-    parser.add_argument(
-        "--settings",
-        help="Resolve the TREx output directory from canonical settings",
-    )
-    parser.add_argument(
-        "--matrix-name",
-        default="CorrelationMatrix.yaml",
-        help="Correlation matrix YAML filename",
-    )
-    parser.add_argument(
-        "--outdir",
-        default=None,
-        help="Output directory. Default: same as input directory",
-    )
-    parser.add_argument(
-        "--formats",
-        default="pdf,png",
-        help="Comma-separated output formats, e.g. pdf,png",
-    )
-    parser.add_argument(
-        "--annotate-threshold",
-        type=float,
-        default=0.10,
-        help="Only annotate cells with |corr| >= threshold",
-    )
-    parser.add_argument(
-        "--top-threshold",
-        type=float,
-        default=0.20,
-        help="Threshold for writing top-correlation CSV",
-    )
-    parser.add_argument(
-        "--top-max-rows",
-        type=int,
-        default=500,
-        help="Maximum number of top correlations to write",
-    )
-    parser.add_argument(
-        "--max-params",
-        type=int,
-        default=120,
-        help="Skip plots with more than this many parameters",
-    )
-    parser.add_argument(
-        "--plots",
-        default="default",
-        help=(
-            "Plots to make. Use 'default' or comma-separated plot keys. "
-            f"Known keys: {','.join(DEFAULT_PLOTS)}"
+def plot_norm_w_facets(
+    matrix,
+    rows: Sequence[str],
+    columns: Sequence[str],
+    stem: Path,
+    title: str,
+    formats: Sequence[str],
+    *,
+    annotate_threshold: float = 0.30,
+    max_annotations: int = 180,
+    max_params: int = 160,
+    xlabel: str = "",
+    ylabel: str = "",
+) -> dict:
+    """One compact W1/W2 hierarchy instead of a sparse tall 2x2 facet."""
+    return plot_matrix(
+        matrix,
+        rows,
+        columns,
+        stem,
+        title,
+        formats,
+        annotate_threshold=annotate_threshold,
+        max_annotations=max_annotations,
+        max_params=max_params,
+        xlabel=xlabel,
+        ylabel=ylabel,
+        column_runs=_norm_w_w2_runs(columns),
+        top_column_runs=_norm_w_w1_runs(columns),
+        subtitle=(
+            f"Upper header: W1 pT; lower header: W2 pT; "
+            f"values shown for $|\\rho|\\geq{annotate_threshold:.2f}$"
         ),
     )
-    parser.add_argument(
-        "--full-labels",
-        action="store_true",
-        help="Use full parameter names on axes instead of compact labels",
-    )
 
-    args = parser.parse_args()
 
-    _load_plotting()
 
-    if bool(args.directory) == bool(args.settings):
-        parser.error("provide exactly one of directory or --settings")
-    if args.settings:
-        from config_tools.fit_paths import resolve_trex_output_dir
+def _write_pairs(matrix, rows: Sequence[str], columns: Sequence[str], path: Path, threshold: float) -> None:
+    payload = []
+    for first in rows:
+        for second in columns:
+            if first == second:
+                continue
+            value = float(matrix.loc[first, second])
+            if abs(value) >= threshold:
+                payload.append({"abs_corr": abs(value), "corr": value, "row_parameter": first, "column_parameter": second})
+    payload.sort(key=lambda row: row["abs_corr"], reverse=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=["abs_corr", "corr", "row_parameter", "column_parameter"])
+        writer.writeheader()
+        writer.writerows(payload)
 
-        directory = resolve_trex_output_dir(args.settings, must_exist=True)
-    else:
-        directory = Path(args.directory)
-    outdir = Path(args.outdir) if args.outdir else directory
-    outdir.mkdir(parents=True, exist_ok=True)
 
-    formats = [x.strip().lstrip(".") for x in args.formats.split(",") if x.strip()]
+def _region_norms(parameters: Sequence[str], region: str) -> list[str]:
+    return select(parameters, kind=REGION_NORM_KIND[region])
 
-    params, corr = load_correlation_matrix(directory, args.matrix_name)
 
-    write_missing_group_warnings(params)
 
-    write_group_summary(
-        params=params,
-        outpath=outdir / "corr_parameter_groups.md",
-    )
+def _plot_standard(
+    matrix,
+    parameters,
+    outdir,
+    formats,
+    threshold,
+    max_annotations,
+    max_params,
+    *,
+    include_internal: bool = True,
+) -> list[dict]:
+    index = []
+    if include_internal:
+        for flavour in FLAVOUR_ORDER:
+            sf = select(parameters, kind="SF", flavour=flavour)
+            if not sf:
+                continue
+            stem = outdir / "sf_internal" / f"{flavour}_jet"
+            index.append(
+                plot_matrix(
+                    matrix,
+                    sf,
+                    sf,
+                    stem,
+                    f"{flavour_display(flavour, jet=True)} scale-factor correlations",
+                    formats,
+                    triangle=True,
+                    annotate_threshold=threshold,
+                    max_annotations=max_annotations,
+                    max_params=max_params,
+                    xlabel="PCBT interval",
+                    ylabel="PCBT interval",
+                )
+            )
+            _write_pairs(matrix, sf, sf, stem.with_suffix(".csv"), threshold)
 
-    write_top_correlations(
-        corr=corr,
-        outpath=outdir / "corr_top_all.csv",
-        threshold=args.top_threshold,
-        max_rows=args.top_max_rows,
-        groups=None,
-    )
+    for region in ("ttbar_b_enhanced", "ttbar_lc_enhanced", "zll"):
+        norms = _region_norms(parameters, region)
+        if not norms:
+            print(f"Skipping {region}: no {REGION_NORM_KIND[region]} parameters in matrix")
+            continue
+        region_dir = outdir / region
+        for flavour in FLAVOUR_ORDER:
+            sf = select(parameters, kind="SF", flavour=flavour)
+            if not sf:
+                continue
+            stem = region_dir / f"sf_{flavour}_vs_norms"
+            common = dict(
+                matrix=matrix,
+                rows=sf,
+                columns=norms,
+                stem=stem,
+                title=f"{flavour_display(flavour, jet=True)} SF correlations with {REGION_LABEL[region]} normalisations",
+                formats=formats,
+                annotate_threshold=threshold,
+                max_annotations=max_annotations,
+                max_params=max_params,
+                xlabel=f"{REGION_LABEL[region]} normalisation",
+                ylabel=f"{flavour_display(flavour, jet=True)} scale factor",
+            )
+            if region == "ttbar_lc_enhanced" and all(
+                parse_parameter(name).w1_low is not None
+                and parse_parameter(name).w2_low is not None
+                for name in norms
+            ):
+                index.append(plot_norm_w_facets(**common))
+            else:
+                index.append(plot_matrix(**common))
+            _write_pairs(matrix, sf, norms, stem.with_suffix(".csv"), threshold)
 
-    write_top_correlations(
-        corr=corr,
-        outpath=outdir / "corr_top_fit_relevant.csv",
-        threshold=args.top_threshold,
-        max_rows=args.top_max_rows,
-        groups=["SFb", "SFc", "SFl", "Norm_bLep", "Norm_W", "Norm_Zll"],
-    )
+        if include_internal:
+            stem = region_dir / "norm_internal"
+            index.append(
+                plot_matrix(
+                    matrix,
+                    norms,
+                    norms,
+                    stem,
+                    f"{REGION_LABEL[region]} normalisation-factor correlations (lower triangle)",
+                    formats,
+                    triangle=True,
+                    annotate_threshold=threshold,
+                    max_annotations=max_annotations,
+                    max_params=max_params,
+                    xlabel="Normalisation-factor parameter within each pT block",
+                    ylabel="Normalisation-factor parameter within each pT block",
+                )
+            )
+            _write_pairs(matrix, norms, norms, stem.with_suffix(".csv"), threshold)
+    return index
 
-    write_cross_group_correlations(
-        corr=corr,
-        outpath=outdir / "corr_SFl_vs_Zll.csv",
-        first_group="SFl",
-        second_group="Norm_Zll",
-    )
 
-    if args.plots == "default":
-        plot_keys = list(DEFAULT_PLOTS.keys())
-    else:
-        plot_keys = [x.strip() for x in args.plots.split(",") if x.strip()]
-
-    for key in plot_keys:
-        if key not in DEFAULT_PLOTS:
-            raise KeyError(f"Unknown plot key '{key}'. Known keys: {sorted(DEFAULT_PLOTS)}")
-
-        spec = DEFAULT_PLOTS[key]
-        plot_subset(
-            corr=corr,
-            params=params,
-            groups=spec["groups"],
-            outpath_base=outdir / spec["filename"],
-            title=spec["title"],
-            formats=formats,
-            annotate_threshold=args.annotate_threshold,
-            max_params=args.max_params,
-            use_short_labels=not args.full_labels,
+def _plot_cross_flavour(
+    matrix,
+    parameters,
+    outdir,
+    formats,
+    threshold,
+    max_annotations,
+    max_params,
+) -> list[dict]:
+    index = []
+    pairs = (("l", "c"), ("l", "b"), ("c", "b"))
+    for row_flavour, column_flavour in pairs:
+        rows = select(parameters, kind="SF", flavour=row_flavour)
+        columns = select(parameters, kind="SF", flavour=column_flavour)
+        if not rows or not columns:
+            continue
+        stem = outdir / "sf_cross_flavour" / f"{row_flavour}_vs_{column_flavour}"
+        index.append(
+            plot_matrix(
+                matrix,
+                rows,
+                columns,
+                stem,
+                f"{flavour_display(row_flavour, jet=True)} × {flavour_display(column_flavour, jet=True)} SF correlations",
+                formats,
+                annotate_threshold=threshold,
+                max_annotations=max_annotations,
+                max_params=max_params,
+                xlabel=f"{flavour_display(column_flavour, jet=True)} SF PCBT interval",
+                ylabel=f"{flavour_display(row_flavour, jet=True)} SF PCBT interval",
+            )
         )
+        _write_pairs(matrix, rows, columns, stem.with_suffix(".csv"), threshold)
+    return index
+
+
+def _write_index(rows: list[dict], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=["plot", "rows", "columns", "maximum_absolute_correlation"])
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", nargs="?", help="Directory containing CorrelationMatrix.yaml")
+    parser.add_argument("--settings", help="Resolve the fit output from settings")
+    parser.add_argument("--matrix-name", default="CorrelationMatrix.yaml")
+    parser.add_argument("--outdir")
+    parser.add_argument("--formats", default="pdf,png")
+    parser.add_argument("--profile", choices=("compact", "standard", "full"), default="standard")
+    parser.add_argument("--annotate-threshold", type=float, default=0.30)
+    parser.add_argument(
+        "--max-annotations",
+        type=int,
+        default=180,
+        help="Maximum numeric cell annotations per output figure; use 0 to disable",
+    )
+    parser.add_argument("--max-params", type=int, default=160)
+    namespace = parser.parse_args(argv)
+    if bool(namespace.directory) == bool(namespace.settings):
+        parser.error("provide exactly one of directory or --settings")
+    if namespace.settings:
+        from config_tools.fit_paths import resolve_trex_output_dir
+        directory = Path(resolve_trex_output_dir(namespace.settings, must_exist=True))
+    else:
+        directory = Path(namespace.directory).expanduser().resolve()
+    outdir = Path(namespace.outdir).expanduser().resolve() if namespace.outdir else directory / "CorrelationPlots"
+    parameters, matrix = load_correlation_matrix(directory, namespace.matrix_name)
+    formats = parse_formats(namespace.formats)
+    recognised = [name for name in parameters if parse_parameter(name).kind != "Other"]
+    if not recognised:
+        raise RuntimeError("No recognised SF or native NormFactor parameters in correlation matrix")
+    print("Correlation inventory:")
+    for flavour in FLAVOUR_ORDER:
+        print(f"  SF {FLAVOUR_LABEL[flavour]:6s}: {len(select(parameters, kind='SF', flavour=flavour))}")
+    for region, kind in REGION_NORM_KIND.items():
+        print(f"  {region:20s}: {len(select(parameters, kind=kind))}")
+    index = []
+    if namespace.profile in {"compact", "standard", "full"}:
+        index.extend(
+            _plot_standard(
+                matrix,
+                parameters,
+                outdir,
+                formats,
+                namespace.annotate_threshold,
+                namespace.max_annotations,
+                namespace.max_params,
+                include_internal=namespace.profile != "compact",
+            )
+        )
+    if namespace.profile == "full":
+        index.extend(
+            _plot_cross_flavour(
+                matrix,
+                parameters,
+                outdir,
+                formats,
+                namespace.annotate_threshold,
+                namespace.max_annotations,
+                namespace.max_params,
+            )
+        )
+    _write_index(index, outdir / "correlation_plot_index.csv")
+    print(f"Correlation output: {outdir}")
+    print("Standard ordering: light, c, b; pT ascending; PCBT 100-90 to 65-0.")
+    print("Region cross matrices always place SFs on the y-axis and region NormFactors on the x-axis.")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

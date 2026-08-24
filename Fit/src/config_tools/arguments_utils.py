@@ -1,141 +1,96 @@
+"""Strict parser for the small human-facing Fit settings files."""
+
+from __future__ import annotations
+
 import argparse
 import ast
 import configparser
+import math
+from pathlib import Path
 import re
+from types import SimpleNamespace
 
-from .fit_model import has_ttbar_sl_samples, has_zll_samples, resolve_fit_model
-from .parameter_policy import (
-    W_PROBE_FLAVOUR_COMBOS,
-    W_PROBE_OVERRIDE_GROUPS,
-    parse_parameter_policy,
+from selection_catalogue import (
+    require_d1c_parent_pair,
+    require_zll_pcbt_interval,
+    score_threshold_token,
 )
-from .histonames import CANONICAL_FLAVOURS
-from . import region_splits
+
+from .fit_model import resolve_fit_model
 from .fit_paths import resolve_fit_paths
-from .region_splits import normalize_muon_65wp_split_wps
+from .fit_settings import (
+    BlepNormSettings,
+    FitSettings,
+    ParameterSetting,
+    ScoreSplitSettings,
+    WProbeNormSettings,
+    ZllNormSettings,
+)
+from . import region_splits
 
 
 CANONICAL_SECTIONS = {
-    "fit",
-    "paths",
-    "samples",
-    "parameters",
-    "constraints",
-    "norm_factors",
-    "cdi",
-    "working_points",
-    "jet_pt",
-    "plotting",
-    "region_splits",
+    "fit", "paths", "ttbar_samples", "zll_samples", "scale_factors",
+    "blep_norms", "wprobe_norms", "zll_norms", "blep_regions",
+    "wprobe_regions", "zll", "zll_score_split", "wprobe_d1c_split",
+    "cdi", "plotting",
 }
 ALLOWED_KEYS = {
-    "fit": {"fit_name", "target", "profile", "alt_mc_source", "reco_alg", "run_period", "config_file", "do_lhscan", "zll_tagger", "zll_flav_frac", "only_ptbin", "only_wp"},
-    "paths": {"input_dir", "split_dir", "config_dir", "fit_dir"},
-    "samples": {"ttbar_sl", "zll", "zll_pseudodata_file"},
-    "constraints": {"exclude_wprobe_norm_combos", "exclude_wprobe_norm_bins", "merge_sfl_tail_bins", "fix_sfl_65_0_to_one", "merge_wprobe_light_charm_norms"},
-    "norm_factors": {"blep_mlb_flavours"},
-    "cdi": {"base_dir", "b_jets", "c_jets", "l_jets", "cdi_fixing_strategy", "compare_external_sf"},
-    "working_points": {"wp"},
+    "fit": {"name", "target", "topology", "reco", "run_period", "do_lhscan"},
+    "paths": {"postprocess_root", "config_dir", "fit_dir"},
+    "ttbar_samples": {"nominal", "alternative", "backgrounds", "data"},
+    "zll_samples": {"nominal", "alternative", "backgrounds", "data", "pseudodata_file"},
+    "scale_factors": {"b", "c", "l"},
+    "blep_norms": {
+        "bottom", "bottom_pt_bins", "charm", "charm_pt_bins",
+        "light", "light_pt_bins",
+    },
+    "wprobe_norms": {"model", "pair_pt_bins", "charm_pt_bins"},
+    "zll_norms": {"model", "light_pt_bins", "charm_pt_bins", "bottom_pt_bins"},
+    "blep_regions": {"selection", "electron_fail90_mlb"},
+    "wprobe_regions": {"gn2_pairs"},
+    "zll": {"parent_tagger"},
+    "zll_score_split": {"parent_intervals", "pt_bins", "threshold"},
+    "wprobe_d1c_split": {"parent_pairs", "threshold"},
+    "cdi": {"base_dir", "b_jets", "c_jets", "l_jets", "cdi_fixing_strategy"},
     "plotting": {"comparison", "output_format", "plot_flavours", "show_cdi_uncertainty"},
-    "region_splits": {"electron_mlb", "electron_mult3", "electron_100wp_gn2", "muon_65wp_gn2", "zll_65wp_gn2", "zll_100_mzj", "zll_100_gn2"},
 }
 
-CANONICAL_ONLY_ERROR = "Only canonical settings are supported."
 FIT_TARGETS = {"data", "alt_mc", "asimov"}
 CALIBRATION_PROFILES = {"combined", "ttbar_sl", "zll"}
-ALT_MC_SOURCES = {"none", "auto", "herwig", "madgraph"}
 ELECTRON_SPLIT_MODES = {"none", "two_bin", "four_bin"}
-CDI_FIXING_STRATEGIES = {"ordered", "explicit_range", "max_overlap", "first_overlap", "mc_weighted_overlap"}
-def _csv_tokens(value):
-    if not isinstance(value, str):
-        return []
-    return [token.strip() for token in value.split(",") if token.strip()]
+CDI_FIXING_STRATEGIES = {
+    "ordered", "explicit_range", "max_overlap", "first_overlap", "mc_weighted_overlap",
+}
 
 
-def _has_ttbar_sl_samples(samples_value):
-    """Return true for the current ttbar single-lepton sample namespace."""
-    return has_ttbar_sl_samples(samples_value)
-
-
-def _has_zll_samples(samples_value):
-    return has_zll_samples(samples_value)
-
-
-def _select_single_pt_bin(jet_pt_dict, selector):
-    """Return a single-entry jet_pt dict selected by key/index/range selector.
-
-    Supported selector formats:
-      - key: "pt2"
-      - index (1-based): "2"
-      - explicit range: "50,100"
-    """
-    if not selector:
-        return jet_pt_dict
-
-    raw = str(selector).strip()
-    if not raw:
-        return jet_pt_dict
-
-    # 1) Direct key lookup (e.g. pt2)
-    if raw in jet_pt_dict:
-        return {raw: jet_pt_dict[raw]}
-
-    # 2) 1-based index lookup (e.g. 2)
-    if raw.isdigit():
-        idx = int(raw) - 1
-        keys = list(jet_pt_dict.keys())
-        if 0 <= idx < len(keys):
-            key = keys[idx]
-            return {key: jet_pt_dict[key]}
-
-    # 3) Explicit range lookup (e.g. 50,100)
-    if "," in raw:
-        try:
-            lo_str, hi_str = [x.strip() for x in raw.split(",", 1)]
-            lo = int(lo_str)
-            hi = int(hi_str)
-            for key, value in jet_pt_dict.items():
-                if isinstance(value, list) and len(value) >= 2:
-                    if int(value[0]) == lo and int(value[1]) == hi:
-                        return {key: value}
-        except Exception:
-            pass
-
-    raise ValueError(
-        "fit.only_ptbin={!r} did not match configured jet_pt bins: {}".format(
-            raw, list(jet_pt_dict)
-        )
+def parser_arguments():
+    parser = argparse.ArgumentParser(description="Generate a Fit config from physical INI settings")
+    parser.add_argument(
+        "--settings_file", "--settings", type=str, required=True,
+        dest="settings_file", help="Current Fit INI settings file",
     )
+    parser.add_argument("--mode", choices=("production", "development"), default="production")
+    parser.add_argument("--dry-run", action="store_true")
+    return parser
 
 
-def args_from_config(args, parser):
-    """Read settings from args.settings_file without reparsing process argv."""
-
-    config = configparser.ConfigParser()
-    settings_file = getattr(args, "settings_file", None)
+def args_from_config(cli_args, parser=None) -> FitSettings:
+    settings_file = getattr(cli_args, "settings_file", None)
     if not settings_file:
         raise ValueError("A settings file path is required")
+    config = configparser.ConfigParser(interpolation=None)
     if not config.read(settings_file):
         raise FileNotFoundError(f"Could not read settings file: {settings_file}")
-
-    if not _looks_canonical(config):
-        raise ValueError(CANONICAL_ONLY_ERROR)
-    return _args_from_canonical_config(args, config, settings_file)
-
-
-def _looks_canonical(config):
-    if any(section not in CANONICAL_SECTIONS for section in config.sections()):
-        return False
-    return config.has_section("fit") and config.has_section("paths")
+    return _settings_from_config(config, settings_file, cli_args)
 
 
 def _validate_settings_keys(config):
     for section in config.sections():
-        if section in {"jet_pt", "parameters"}:
-            continue
-        allowed = ALLOWED_KEYS.get(section, set())
+        if section not in CANONICAL_SECTIONS:
+            raise ValueError(f"Unknown or obsolete settings section [{section}]")
         for key in config[section]:
-            if key not in allowed:
+            if key not in ALLOWED_KEYS[section]:
                 raise ValueError(f"Unknown settings key {section}.{key}")
 
 
@@ -148,814 +103,375 @@ def _require_sections(config, sections):
         )
 
 
-def _literal_section(config, section):
-    values = {}
-    for key, value in config.items(section):
-        values[key] = ast.literal_eval(value)
+def _require_options(config, section, options):
+    missing = [key for key in options if not config.has_option(section, key)]
+    if missing:
+        raise ValueError(
+            f"[{section}] is missing required physical settings: " + ", ".join(missing)
+        )
+
+
+def _string_list(config, section, key, *, required=True) -> tuple[str, ...]:
+    if not config.has_option(section, key):
+        if required:
+            raise ValueError(f"[{section}] requires {key}")
+        return ()
+    values = tuple(item.strip() for item in config.get(section, key).split(",") if item.strip())
+    if not values:
+        raise ValueError(f"{section}.{key} must be a non-empty comma-separated list")
+    if any(any(character in item for character in "[]'\"") for item in values):
+        raise ValueError(
+            f"{section}.{key} uses comma-separated strings without Python brackets or quotes"
+        )
+    if len(set(values)) != len(values):
+        raise ValueError(f"{section}.{key} contains duplicate values: {values}")
     return values
 
 
-def _csv(value):
-    return ",".join(_csv_tokens(value))
+def _numeric_edges(config, section, key, *, required=True):
+    if not config.has_option(section, key):
+        if required:
+            raise ValueError(f"[{section}] requires {key}")
+        return None
+    raw = config.get(section, key).strip()
+    try:
+        parsed = ast.literal_eval(raw)
+    except (ValueError, SyntaxError) as exc:
+        raise ValueError(f"{section}.{key} must be a numeric edge list such as [20, 50, 100]") from exc
+    if not isinstance(parsed, list) or len(parsed) < 2:
+        raise ValueError(f"{section}.{key} requires at least two edges")
+    if any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in parsed):
+        raise ValueError(f"{section}.{key} edges must all be numeric")
+    values = tuple(float(value) for value in parsed)
+    if not all(math.isfinite(value) for value in values):
+        raise ValueError(f"{section}.{key} edges must all be finite")
+    if any(right <= left for left, right in zip(values, values[1:])):
+        raise ValueError(f"{section}.{key} edges must be strictly increasing")
+    return tuple(int(value) if value.is_integer() else value for value in values)
 
 
-def _parse_excluded_w_probe_norms(config):
-    if config.has_section("wprobe"):
-        raise ValueError(
-            "Only canonical settings are supported. Use "
-            "[constraints] exclude_wprobe_norm_combos instead of [wprobe]."
-        )
-    raw = _config_get(config, "constraints", "exclude_wprobe_norm_combos", fallback="")
-    combos = []
-    seen = set()
-    valid = set(W_PROBE_FLAVOUR_COMBOS)
-    for combo in _csv_tokens(raw):
-        combo = combo.lower()
-        if combo not in valid:
+def _parameter_setting(config, section, key, *, allow_reference: bool) -> ParameterSetting:
+    raw = config.get(section, key).strip().lower()
+    if raw in {"float", "truth"}:
+        return ParameterSetting(raw)
+    if raw == "reference":
+        if not allow_reference:
             raise ValueError(
-                "constraints.exclude_wprobe_norm_combos must contain only "
-                f"{list(W_PROBE_FLAVOUR_COMBOS)}; got {combo!r}"
+                f"{section}.{key}=reference is not a physical NormFactor policy; "
+                "use float, truth, fixed:<value>, or gaussian:<percent>%"
             )
-        if combo in seen:
-            continue
-        seen.add(combo)
-        combos.append(combo)
-    if len(combos) == len(W_PROBE_FLAVOUR_COMBOS):
-        raise ValueError("Cannot exclude all W-probe NormFactor combinations")
-    return combos
+        return ParameterSetting("reference")
+    if raw.startswith("fixed:"):
+        return ParameterSetting("fixed", _finite_number(raw.partition(":")[2], f"{section}.{key}=fixed"))
+    if raw.startswith("gaussian:"):
+        value = raw.partition(":")[2].strip()
+        if not value.endswith("%"):
+            raise ValueError(f"{section}.{key}=gaussian must use gaussian:<percent>%")
+        percent = _finite_number(value[:-1], f"{section}.{key}=gaussian")
+        if percent <= 0:
+            raise ValueError(f"{section}.{key}=gaussian percentage must be positive")
+        return ParameterSetting("gaussian", percent)
+    allowed = "float, truth, reference, fixed:<value>, or gaussian:<percent>%" if allow_reference else "float, truth, fixed:<value>, or gaussian:<percent>%"
+    raise ValueError(f"{section}.{key} must be {allowed}")
 
 
-def _pt_labels_from_config(config):
-    labels = set()
-    if not config.has_section("jet_pt"):
-        return labels
-    for _key, value in config.items("jet_pt"):
-        parsed = ast.literal_eval(value)
-        if parsed and isinstance(parsed[0], list):
-            pairs = parsed
-        else:
-            pairs = [parsed]
-        for pair in pairs:
-            if len(pair) >= 2:
-                labels.add(f"{int(pair[0])}_{int(pair[1])}")
-    return labels
+def _finite_number(raw, context):
+    try:
+        value = float(str(raw).strip())
+    except ValueError as exc:
+        raise ValueError(f"{context} requires a finite number") from exc
+    if not math.isfinite(value):
+        raise ValueError(f"{context} requires a finite number")
+    return value
 
 
-def _parse_excluded_w_probe_norm_bins(config):
-    raw = _config_get(config, "constraints", "exclude_wprobe_norm_bins", fallback="")
-    excluded = []
-    seen = set()
-    valid_combos = set(W_PROBE_FLAVOUR_COMBOS)
-    valid_pt = _pt_labels_from_config(config)
-    for token in _csv_tokens(raw):
-        parts = [part.strip().lower() for part in token.split(":")]
-        if len(parts) != 3:
-            raise ValueError(
-                "constraints.exclude_wprobe_norm_bins entries must use "
-                "combo:ptW1:ptW2, for example ll:140_400:140_400"
-            )
-        combo, pt1, pt2 = parts
-        if combo not in valid_combos:
-            raise ValueError(
-                "constraints.exclude_wprobe_norm_bins has invalid combo "
-                f"{combo!r}; expected one of {list(W_PROBE_FLAVOUR_COMBOS)}"
-            )
-        if pt1 not in valid_pt or pt2 not in valid_pt:
-            raise ValueError(
-                "constraints.exclude_wprobe_norm_bins has invalid pT label "
-                f"{pt1!r}:{pt2!r}; expected labels from [jet_pt]: {sorted(valid_pt)}"
-            )
-        item = (combo, pt1, pt2)
-        if item in seen:
-            continue
-        seen.add(item)
-        excluded.append(item)
-    return tuple(excluded)
+def _validate_setting_target(setting, *, target, context, scale_factor):
+    if setting.mode == "truth" and target != "alt_mc":
+        raise ValueError(f"{context}=truth is valid only for fit.target=alt_mc")
+    if setting.mode == "reference" and target == "alt_mc":
+        raise ValueError(f"{context}=reference is not a generator-truth closure policy")
+    if not scale_factor and setting.mode == "reference":
+        raise ValueError(f"{context}=reference is not valid for a normalisation factor")
 
 
-def _parse_electron_split_mode(config, option):
-    old_enable = f"enable_{option}_splits"
-    old_mode = f"{option}_split_mode"
-    if config.has_option("region_splits", old_enable) or config.has_option("region_splits", old_mode):
+def _validate_edges_on_grid(section, key, edges, native_edges):
+    if edges[0] != native_edges[0] or edges[-1] != native_edges[-1]:
+        raise ValueError(f"{section}.{key} must cover [{native_edges[0]}, {native_edges[-1]}] exactly")
+    missing = [value for value in edges if value not in native_edges]
+    if missing:
         raise ValueError(
-            "Old electron split settings are removed. Use "
-            f"region_splits.{option} = off|two_bin|four_bin|true."
+            f"{section}.{key} edges must be exact native pT boundaries; "
+            f"invalid={missing}, native={list(native_edges)}"
         )
-
-    raw = _config_get(config, "region_splits", option, fallback="off")
-    value = str(raw).strip().lower()
-
-    if value == "true":
-        value = "four_bin"
-    if value == "false":
-        value = "off"
-
-    if value == "off":
-        return False, "none"
-
-    if value not in {"two_bin", "four_bin"}:
-        raise ValueError(
-            f"Unsupported region_splits.{option}: {raw!r}. "
-            "Use off, two_bin, four_bin, or true."
-        )
-
-    return True, value
+    return tuple(edges)
 
 
-def _parse_muon_65wp_gn2_split(config):
-    old_options = ("enable_muon_65wp_gn2_splits", "muon_65wp_split_wps")
-    if any(config.has_option("region_splits", option) for option in old_options):
-        raise ValueError(
-            "Only canonical region_splits syntax is supported. Use "
-            "region_splits.muon_65wp_gn2 = off|all|PCBT65_PCBT100[,PCBT65_PCBT85]."
-        )
-    raw = _config_get(config, "region_splits", "muon_65wp_gn2", fallback="off")
-    value = str(raw).strip().lower()
-    if value in {"off", "false", "none", ""}:
-        return False, []
-    if value == "true":
-        value = "all"
-    return True, normalize_muon_65wp_split_wps(value)
-
-
-def _parse_zll_65wp_gn2_split(config):
-    raw = _config_get(config, "region_splits", "zll_65wp_gn2", fallback="off")
-    value = str(raw).strip().lower()
-
-    if value in {"off", "false", "none", ""}:
-        return False, "none"
-
-    if value == "true":
-        value = "two_bin"
-
-    if value != "two_bin":
-        raise ValueError(
-            f"Unsupported region_splits.zll_65wp_gn2: {raw!r}. "
-            "Use off, two_bin, or true."
-        )
-
-    return True, value
-
-
-def _parse_zll_100_mzj_split(config):
-    raw = _config_get(config, "region_splits", "zll_100_mzj", fallback="off")
-    value = str(raw).strip().lower()
-    if value in {"off", "false", "none", ""}:
-        return False, "none"
-    if value == "true":
-        value = "four_bin"
-    if value != "four_bin":
-        raise ValueError(
-            f"Unsupported region_splits.zll_100_mzj: {raw!r}. "
-            "Use off or four_bin."
-        )
-    return True, value
+def _jet_pt_from_edges(edges):
+    return {
+        f"pt{index}": [int(low), int(high)]
+        for index, (low, high) in enumerate(zip(edges[:-1], edges[1:]), 1)
+    }
 
 
 def _normalise_zll_tagger(raw):
-    value = str(raw or "GN2v01").strip()
+    value = str(raw).strip()
     if value not in {"GN2v01", "GN2Flip"}:
-        raise ValueError(
-            f"Unsupported fit.zll_tagger: {raw!r}. Use GN2v01 or GN2Flip."
-        )
+        raise ValueError(f"Unsupported zll.parent_tagger {raw!r}; use GN2v01 or GN2Flip")
     return value
 
 
-def _parse_zll_tagger(config):
-    """Parse the one supported Zll tagger setting."""
-    return _normalise_zll_tagger(
-        _config_get(config, "fit", "zll_tagger", fallback="GN2v01")
-    )
-
-
-def _parse_two_bin_split(config, option):
-    raw = _config_get(config, "region_splits", option, fallback="off")
-    value = str(raw).strip().lower()
-    if value in {"off", "false", "none", ""}:
-        return False, "none"
-    if value == "true":
-        value = "two_bin"
-    if value != "two_bin":
-        raise ValueError(
-            f"Unsupported region_splits.{option}: {raw!r}. "
-            "Use off or two_bin."
-        )
-    return True, value
-
-
-def _parse_blep_mlb_flavours(config):
-    if config.has_option("constraints", "blep_norm_mlb_splits"):
-        raise ValueError(
-            "constraints.blep_norm_mlb_splits is removed; use "
-            "[norm_factors] blep_mlb_flavours = l"
-        )
-    raw = _config_get(config, "norm_factors", "blep_mlb_flavours", fallback="").strip()
-    if not raw or raw.lower() in {"off", "false", "none"}:
-        return []
-    flavours = []
-    seen = set()
-    for token in _csv_tokens(raw):
-        flavour = token.lower()
-        if flavour not in CANONICAL_FLAVOURS:
-            raise ValueError(
-                "norm_factors.blep_mlb_flavours must contain only b,c,l; "
-                f"got {token!r}"
-            )
-        if flavour in seen:
-            continue
-        seen.add(flavour)
-        flavours.append(flavour)
-    return flavours
-
-
-def _config_get(config, section, option, fallback=None):
-    if not config.has_section(section):
-        return fallback
-    return config.get(section, option, fallback=fallback)
-
-
-def _config_getboolean(config, section, option, fallback=False):
-    if not config.has_section(section):
-        return fallback
-    return config.getboolean(section, option, fallback=fallback)
-
-
-def _plot_comparison_from_config(config, target, alt_mc_source):
-    if config.has_option("cdi", "compare"):
-        raise ValueError("Only canonical settings are supported. Use [plotting] comparison.")
-    if config.has_option("cdi", "local"):
-        raise ValueError("Only canonical settings are supported. Use explicit [cdi] file paths.")
-
-    if config.has_option("plotting", "comparison"):
-        requested = config.get("plotting", "comparison").strip().lower()
-    else:
-        requested = "auto"
-
+def _plot_comparison_from_config(config, target):
+    requested = config.get("plotting", "comparison", fallback="auto").strip().lower()
     if requested not in {"auto", "cdi", "truth", "none"}:
         raise ValueError("plotting.comparison must be auto, cdi, truth, or none")
-
-    resolved = "truth" if requested == "auto" and target == "alt_mc" else requested
-    if requested == "auto" and target != "alt_mc":
-        resolved = "cdi"
-
-    if resolved == "truth":
-        if target != "alt_mc":
-            raise ValueError(
-                "plotting.comparison=truth is only valid for fit.target=alt_mc. "
-                "Use comparison=cdi, none, or auto for data/asimov fits."
-            )
-        if alt_mc_source in {"", "none"}:
-            raise ValueError(
-                "plotting.comparison=truth requires fit.alt_mc_source=herwig, "
-                "madgraph, or auto."
-            )
-
+    resolved = ("truth" if target == "alt_mc" else "cdi") if requested == "auto" else requested
+    if resolved == "truth" and target != "alt_mc":
+        raise ValueError("plotting.comparison=truth is valid only for fit.target=alt_mc")
     return requested, resolved
 
 
-def _choice(config, section, option, allowed, fallback):
-    value = _config_get(config, section, option, fallback=fallback)
-    value = str(value).strip().lower()
+def _choice(config, section, key, allowed, fallback):
+    value = config.get(section, key, fallback=fallback).strip().lower()
     if value not in allowed:
-        raise ValueError(
-            f"{section}.{option} must be one of {sorted(allowed)}; got {value!r}"
-        )
+        raise ValueError(f"{section}.{key} must be one of {sorted(allowed)}; got {value!r}")
     return value
 
 
-def _policy(config, name, fallback="float"):
-    value = config.get("parameters", name, fallback=fallback)
-    return parse_parameter_policy(
-        name,
-        value,
-        allow_off=name.startswith("Norm_"),
-    )
+def _parse_zll_probe_score_split(config):
+    if not config.has_section("zll_score_split"):
+        return None
+    parents = _string_list(config, "zll_score_split", "parent_intervals")
+    for parent in parents:
+        require_zll_pcbt_interval(parent)
+    threshold = config.getfloat("zll_score_split", "threshold")
+    score_threshold_token(threshold)
+    if not math.isclose(threshold * 50, round(threshold * 50), abs_tol=1e-10):
+        raise ValueError("zll_score_split.threshold must be an exact 0.02 score-axis boundary")
+    pt_bins = ()
+    if config.has_option("zll_score_split", "pt_bins"):
+        try:
+            parsed = ast.literal_eval(config.get("zll_score_split", "pt_bins"))
+            pt_bins = tuple(tuple(map(int, pair)) for pair in parsed)
+        except (ValueError, SyntaxError, TypeError) as exc:
+            raise ValueError("zll_score_split.pt_bins must be a numeric interval list") from exc
+        native = {(20, 50), (50, 100), (100, 150), (150, 300)}
+        if not pt_bins or any(pair not in native for pair in pt_bins):
+            raise ValueError("zll_score_split.pt_bins contains a non-native Zll interval")
+    return ScoreSplitSettings(threshold, parents, pt_bins)
 
 
-def _override_policy(config, name, value):
-    return parse_parameter_policy(
-        name,
-        value,
-        allow_off=True,
-    )
-
-def _canonical_norm_override_name(raw_name):
-    name = raw_name.strip()
-    valid_blep = {f"Norm_bLep_{flavour}" for flavour in ("b", "c", "l")}
-    valid_w = {f"Norm_W_{combo}" for combo in W_PROBE_FLAVOUR_COMBOS}
-    valid_groups = set(W_PROBE_OVERRIDE_GROUPS)
-
-    for canonical in valid_blep | valid_w | valid_groups:
-        if canonical.lower() == name.lower():
-            return canonical, "group"
-
-    for pattern, prefix in (
-        (r"norm_blep_([bcl])_(\d+)_(\d+)$", "Norm_bLep"),
-        (r"norm_zll_([bcl])_(\d+)_(\d+)$", "Norm_Zll"),
-        (r"norm_w_([bcl]{2})_(\d+)_(\d+)_(\d+)_(\d+)$", "Norm_W"),
-    ):
-        match = re.fullmatch(pattern, name.lower())
-        if not match:
-            continue
-        if prefix == "Norm_W":
-            combo = match.group(1)
-            if combo not in W_PROBE_FLAVOUR_COMBOS:
-                break
-            return (
-                f"{prefix}_{combo}_{int(match.group(2))}_{int(match.group(3))}_"
-                f"{int(match.group(4))}_{int(match.group(5))}",
-                "exact",
-            )
-        return (
-            f"{prefix}_{match.group(1)}_{int(match.group(2))}_{int(match.group(3))}",
-            "exact",
-        )
-    return name, None
+def _parse_wprobe_d1c_split(config):
+    if not config.has_section("wprobe_d1c_split"):
+        return None
+    pairs = _string_list(config, "wprobe_d1c_split", "parent_pairs")
+    for pair in pairs:
+        require_d1c_parent_pair(pair)
+    threshold = config.getfloat("wprobe_d1c_split", "threshold")
+    score_threshold_token(threshold)
+    if not math.isclose(threshold * 50, round(threshold * 50), abs_tol=1e-10):
+        raise ValueError("wprobe_d1c_split.threshold must be an exact 0.02 D1c-axis boundary")
+    return ScoreSplitSettings(threshold, pairs)
 
 
-def _canonical_sf_override_name(raw_name):
-    name = raw_name.strip()
-    lowered = name.lower()
-    for pattern in (
-        r"sf_([bcl])_pcbt(\d+)(?:_(\d+)_(\d+))?$",
-        r"sf([bcl])_pcbt(\d+)(?:_(\d+)_(\d+))?$",
-    ):
-        match = re.fullmatch(pattern, lowered)
-        if not match:
-            continue
-        flavour, wp = match.group(1), int(match.group(2))
-        if match.group(3) is None:
-            return f"SF{flavour}_pcbt{wp}", "wp"
-        return (
-            f"SF{flavour}_pcbt{wp}_{int(match.group(3))}_{int(match.group(4))}",
-            "exact",
-        )
-    return name, None
-
-
-def _expand_parameter_override(raw_name, raw_value, config, overrides, source):
-    """Add one native ttbar SL category override to overrides."""
-    name, override_kind = _canonical_norm_override_name(raw_name)
-    policy = _override_policy(config, name, raw_value)
-
-    if name in W_PROBE_OVERRIDE_GROUPS:
-        expanded_names = [f"Norm_W_{combo}" for combo in W_PROBE_OVERRIDE_GROUPS[name]]
-    elif override_kind in {"group", "exact"}:
-        expanded_names = [name]
-    else:
-        raise ValueError(
-            f"Unsupported normalization parameter '{raw_name}'. Use "
-            "Norm_bLep_b/c/l, Norm_bLep_<flavour>_<pt>, "
-            "Norm_Zll_<flavour>_<pt>, Norm_W_b/c/l, concrete Norm_W_<ij>, "
-            "or exact Norm_W_<ij>_<ptW1>_<ptW2> names."
-        )
-
-    for expanded_name in expanded_names:
-        previous = overrides.get(expanded_name)
-        if previous is not None and previous != policy:
-            raise ValueError(
-                f"Conflicting parameter override for {expanded_name}: "
-                f"{previous} vs {policy} from {source}."
-            )
-        overrides[expanded_name] = policy
-
-
-def _parse_parameter_overrides(config):
-    overrides = {}
-
-    if config.has_section("parameter_overrides"):
-        raise ValueError(
-            "[parameter_overrides] is removed from active settings; put native "
-            "ttbar controls directly in [parameters]."
-        )
-
-    if config.has_section("parameters"):
-        for raw_name, raw_value in config.items("parameters"):
-            if _is_native_ttbar_override_name(raw_name):
-                _expand_parameter_override(raw_name, raw_value, config, overrides, "[parameters]")
-
-    return overrides
-
-
-def _parse_sf_parameter_overrides(config, *, merge_sfl_tail_bins):
-    overrides = {}
-    if not config.has_section("parameters"):
-        return overrides
-
-    for raw_name, raw_value in config.items("parameters"):
-        if raw_name.upper() in {"SF_B", "SF_C", "SF_L"}:
-            continue
-        name, override_kind = _canonical_sf_override_name(raw_name)
-        if override_kind is None:
-            if str(raw_name).lower().startswith("sf"):
-                raise ValueError(
-                    f"Invalid SF override name '{raw_name}'. Use SF_b/c/l, "
-                    "SF_<flavour>_pcbt<wp>, or "
-                    "SF_<flavour>_pcbt<wp>_<pt_low>_<pt_high>."
-                )
-            continue
-        if merge_sfl_tail_bins and re.fullmatch(r"SFl_pcbt65(?:_\d+_\d+)?", name):
-            raise ValueError(
-                f"Invalid SF override '{raw_name}' with "
-                "constraints.merge_sfl_tail_bins=true: the emitted SFl tail "
-                "parameter is merged onto SFl_pcbt70, so a per-65 override is ambiguous."
-            )
-        policy = parse_parameter_policy(name, raw_value, allow_off=False)
-        previous = overrides.get(name)
-        if previous is not None and previous != policy:
-            raise ValueError(
-                f"Conflicting SF parameter override for {name}: "
-                f"{previous} vs {policy} from [parameters]."
-            )
-        overrides[name] = policy
-    return overrides
-
-
-def _is_native_ttbar_override_name(name):
-    _canonical, override_kind = _canonical_norm_override_name(name)
-    return override_kind is not None
-
-
-def _bool_from_run_period(value):
-    run_period = value.strip().lower()
-    if run_period == "run2":
-        return True
-    if run_period == "run3":
-        return False
-    raise ValueError("fit.run_period must be run2 or run3")
-
-
-def _validate_norm_policy(name, policy):
-    parse_parameter_policy(name, policy, allow_off=True)
-
-
-def _policy_kind(policy):
-    """Return the policy keyword without any value suffix."""
-    return str(policy).strip().split(":", 1)[0].lower()
-
-
-def _validate_reference_policy_compatibility(args):
-    """Reject settings that fix SFs to the wrong reference for the fit target.
-
-    Alt-MC closure should use generator truth/reference SFs, not CDI.
-    Data/asimov fits should not use generator-truth fixed SFs.
-    """
-
-    target = getattr(args, "fit_target", "")
-    policies = dict(getattr(args, "parameter_policies", {}) or {})
-    policies.update(getattr(args, "sf_parameter_overrides", {}) or {})
-
-    for name, policy in policies.items():
-        if not str(name).startswith("SF"):
-            continue
-
-        kind = _policy_kind(policy)
-
-        if target == "alt_mc" and kind in {"fix_to_cdi", "fix_to_reference"}:
-            raise ValueError(
-                f"{name}={policy} is incompatible with fit.target=alt_mc. "
-                "Alt-MC closure should use fix_to_truth for fixed SF references, "
-                "or float/constrain for fitted SFs."
-            )
-
-        if target in {"data", "asimov"} and kind == "fix_to_truth":
-            raise ValueError(
-                f"{name}=fix_to_truth is incompatible with fit.target={target}. "
-                "Generator-truth SF references are only meaningful for alt-MC closure. "
-                "Use fix/fix_to_cdi/fix_to_reference, float, or constrain instead."
-            )
-
-
-def _args_from_canonical_config(args, config, settings_file):
+def _settings_from_config(config, settings_file, cli_args):
     _validate_settings_keys(config)
-    _require_sections(
-        config,
-        ["fit", "paths", "samples", "parameters","working_points", "jet_pt"], # "constraints", "cdi", 
-    )
-
-    args = argparse.Namespace(**vars(args))
-    args.settings_file = settings_file
+    _require_sections(config, ("fit", "scale_factors"))
+    _require_options(config, "fit", ("name", "target", "topology", "reco"))
+    _require_options(config, "scale_factors", ("b", "c", "l"))
 
     target = config.get("fit", "target").strip().lower()
-    profile = config.get("fit", "profile").strip().lower()
-    alt_mc_source = config.get("fit", "alt_mc_source", fallback="none").strip().lower()
+    profile = config.get("fit", "topology").strip().lower()
     if target not in FIT_TARGETS:
         raise ValueError(f"fit.target must be one of {sorted(FIT_TARGETS)}")
     if profile not in CALIBRATION_PROFILES:
-        raise ValueError(f"fit.profile must be one of {sorted(CALIBRATION_PROFILES)}")
-    if alt_mc_source not in ALT_MC_SOURCES:
-        raise ValueError(f"fit.alt_mc_source must be one of {sorted(ALT_MC_SOURCES)}")
-    if target == "asimov" and alt_mc_source != "none":
-        raise ValueError("fit.target=asimov requires alt_mc_source=none")
-    if target != "alt_mc" and alt_mc_source != "none":
-        raise ValueError("fit.alt_mc_source must be none unless fit.target=alt_mc")
-    if target == "alt_mc" and alt_mc_source == "none":
-        raise ValueError("fit.target=alt_mc requires alt_mc_source=auto, herwig, or madgraph")
+        raise ValueError(f"fit.topology must be one of {sorted(CALIBRATION_PROFILES)}")
+    has_ttbar = profile in {"ttbar_sl", "combined"}
+    has_zll = profile in {"zll", "combined"}
 
-    args.fit_name = config.get("fit", "fit_name")
-    args.reco_alg = config.get("fit", "reco_alg", fallback="HyPER")
-    args.config_file = config.get("fit", "config_file")
-    args.isRun2 = _bool_from_run_period(config.get("fit", "run_period", fallback="run2"))
-    args.calibration_profile = profile
-    args.fit_target = target
-    args.alt_mc_source = alt_mc_source
+    required = []
+    if has_ttbar:
+        required += ["ttbar_samples", "blep_norms", "wprobe_norms", "blep_regions", "wprobe_regions"]
+    if has_zll:
+        required += ["zll_samples", "zll_norms", "zll"]
+    _require_sections(config, required)
+    if not has_ttbar:
+        bad = [s for s in ("ttbar_samples", "blep_norms", "wprobe_norms", "blep_regions", "wprobe_regions", "wprobe_d1c_split") if config.has_section(s)]
+        if bad:
+            raise ValueError(f"Topology {profile} cannot contain ttbar sections: {bad}")
+    if not has_zll:
+        bad = [s for s in ("zll_samples", "zll_norms", "zll", "zll_score_split") if config.has_section(s)]
+        if bad:
+            raise ValueError(f"Topology {profile} cannot contain Zll sections: {bad}")
 
-    args.input_dir = config.get("paths", "input_dir")
-    args.split_dir = config.get("paths", "split_dir", fallback="").strip()
-    args.config_dir = config.get("paths", "config_dir")
-    args.fit_dir = config.get("paths", "fit_dir")
-    args.fit_paths = resolve_fit_paths(args)
+    fit_name = config.get("fit", "name").strip()
+    reco_alg = config.get("fit", "reco").strip()
+    if not fit_name or not reco_alg:
+        raise ValueError("fit.name and fit.reco must not be empty")
+    run_period = config.get("fit", "run_period", fallback="run3").strip().lower()
+    if run_period not in {"run2", "run3"}:
+        raise ValueError("fit.run_period must be run2 or run3")
+    is_run2 = run_period == "run2"
 
-    sample_groups = {
-        "ttbar_sl": _csv(config.get("samples", "ttbar_sl", fallback="")),
-        "zll": _csv(config.get("samples", "zll", fallback="")),
+    default_root = "/data/leet/FFTutorial/sim_cali_postprocess_30_7"
+    postprocess_root = config.get("paths", "postprocess_root", fallback=default_root).strip()
+    config_dir = config.get("paths", "config_dir", fallback=f"trex-output-sim-{profile}/configs_pcbt").strip()
+    fit_dir = config.get("paths", "fit_dir", fallback=f"trex-output-sim-{profile}/").strip()
+    if not postprocess_root or not config_dir or not fit_dir:
+        raise ValueError("Configured production paths must not be empty")
+    input_dir = str(Path(postprocess_root) / "all")
+    split_dir = str(Path(postprocess_root) / "splitByPt")
+
+    sample_groups = {"ttbar_sl": "", "zll": ""}
+    sample_sources = {}
+    for topology, enabled in (("ttbar", has_ttbar), ("zll", has_zll)):
+        if not enabled:
+            continue
+        section = f"{topology}_samples"
+        required_sample_keys = ["nominal", "backgrounds"]
+        if target == "alt_mc":
+            required_sample_keys.append("alternative")
+        _require_options(config, section, required_sample_keys)
+        nominal = config.get(section, "nominal").strip()
+        alternative = config.get(section, "alternative", fallback="").strip()
+        backgrounds = _string_list(config, section, "backgrounds")
+        data = config.get(section, "data", fallback="").strip()
+        if target == "data" and not data:
+            raise ValueError(f"[{section}] requires data for fit.target=data")
+        if target != "data" and config.has_option(section, "data"):
+            raise ValueError(f"{section}.data is irrelevant for fit.target={target}; remove it")
+        if target != "alt_mc" and config.has_option(section, "alternative"):
+            raise ValueError(f"{section}.alternative is irrelevant for fit.target={target}; remove it")
+        group = ",".join((*((data,) if data else ()), *backgrounds))
+        sample_groups["ttbar_sl" if topology == "ttbar" else "zll"] = group
+        sample_sources[f"{topology}_nominal"] = nominal
+        if alternative:
+            sample_sources[f"{topology}_alternative"] = alternative
+
+    w_edges = _numeric_edges(config, "wprobe_norms", "pair_pt_bins") if has_ttbar else None
+    zll_light = _numeric_edges(config, "zll_norms", "light_pt_bins") if has_zll else None
+    if has_ttbar and has_zll and w_edges != zll_light:
+        raise ValueError(
+            "Combined fits require wprobe_norms.pair_pt_bins and "
+            "zll_norms.light_pt_bins to use the explicit combined pT grid"
+        )
+    native_edges = w_edges if has_ttbar else zll_light
+    jet_pt = _jet_pt_from_edges(native_edges)
+
+    sf_settings = {
+        flavour: _parameter_setting(config, "scale_factors", flavour, allow_reference=True)
+        for flavour in ("b", "c", "l")
     }
-    args.sample_groups = sample_groups
-    if profile == "combined":
-        args.samples = _csv(",".join([sample_groups["ttbar_sl"], sample_groups["zll"]]))
-    else:
-        args.samples = sample_groups[profile]
+    for flavour, setting in sf_settings.items():
+        _validate_setting_target(setting, target=target, context=f"scale_factors.{flavour}", scale_factor=True)
 
-    args.jet_pt = _literal_section(config, "jet_pt")
-    args.working_points = _literal_section(config, "working_points")
-
-    sf_names = ("SF_b", "SF_c", "SF_l")
-    family_norm_names = (
-        "Norm_Zll_b",
-        "Norm_Zll_c",
-        "Norm_Zll_l",
-        "Norm_W",
-        "Norm_bLep",
-    )
-    ttbar_native_names = (
-        "Norm_bLep_b",
-        "Norm_bLep_c",
-        "Norm_bLep_l",
-        "Norm_W_b",
-        "Norm_W_c",
-        "Norm_W_l",
-    )
-    legacy_aliases = ("Norm_bLep_light", "Norm_W_light")
-    fake_ttbar_families = ("Norm_ttbarSL_b", "Norm_ttbarSL_c", "Norm_ttbarSL_l")
-    generic_norms = ("Norm", "Norm.", "Norm_l", "Norm_b", "Norm_c")
-    for name in generic_norms:
-        if config.has_option("parameters", name):
-            raise ValueError(
-                f"parameters.{name} is removed from active settings; use "
-                "region-owned Norm_Zll_b/c/l and native ttbar Norm_bLep_* / "
-                "Norm_W_* controls."
+    blep_norms = None
+    wprobe_norms = None
+    electron_fail90_mlb = "none"
+    ttbar_selection = "base"
+    wprobe_pairs = ()
+    if has_ttbar:
+        _require_options(config, "blep_norms", (
+            "bottom", "bottom_pt_bins", "charm", "charm_pt_bins", "light", "light_pt_bins",
+        ))
+        settings = {
+            physical: _parameter_setting(config, "blep_norms", physical, allow_reference=False)
+            for physical in ("bottom", "charm", "light")
+        }
+        for physical, setting in settings.items():
+            _validate_setting_target(setting, target=target, context=f"blep_norms.{physical}", scale_factor=False)
+        edges = {}
+        for physical in ("bottom", "charm", "light"):
+            key = f"{physical}_pt_bins"
+            edges[physical] = _validate_edges_on_grid(
+                "blep_norms", key, _numeric_edges(config, "blep_norms", key), native_edges
             )
-    for name in legacy_aliases:
-        if config.has_option("parameters", name):
-            raise ValueError(
-                f"parameters.{name} is removed; use explicit native names "
-                "Norm_bLep_l or Norm_W_l."
+        blep_norms = BlepNormSettings(
+            settings["bottom"], edges["bottom"], settings["charm"], edges["charm"],
+            settings["light"], edges["light"],
+        )
+
+        _require_options(config, "wprobe_norms", ("model", "pair_pt_bins"))
+        w_model = config.get("wprobe_norms", "model").strip().lower()
+        if w_model not in {"lcl_shared", "charm_factorised"}:
+            raise ValueError("wprobe_norms.model must be lcl_shared or charm_factorised")
+        charm_edges = _numeric_edges(config, "wprobe_norms", "charm_pt_bins", required=False)
+        if w_model == "lcl_shared" and charm_edges is not None:
+            raise ValueError("wprobe_norms.charm_pt_bins is irrelevant for model=lcl_shared")
+        if w_model == "charm_factorised":
+            if charm_edges is None:
+                raise ValueError("model=charm_factorised requires wprobe_norms.charm_pt_bins")
+            charm_edges = _validate_edges_on_grid("wprobe_norms", "charm_pt_bins", charm_edges, native_edges)
+        wprobe_norms = WProbeNormSettings(w_model, tuple(native_edges), charm_edges)
+
+        _require_options(config, "blep_regions", ("selection", "electron_fail90_mlb"))
+        ttbar_selection = region_splits.normalize_ttbar_b_enh_sel(config.get("blep_regions", "selection"))
+        electron_fail90_mlb = config.get("blep_regions", "electron_fail90_mlb").strip().lower()
+        if electron_fail90_mlb not in ELECTRON_SPLIT_MODES:
+            raise ValueError("blep_regions.electron_fail90_mlb must be none, two_bin, or four_bin")
+        wprobe_pairs = _string_list(config, "wprobe_regions", "gn2_pairs")
+        for pair in wprobe_pairs:
+            if not re.fullmatch(r"(?:65|70|77|85|90|100)x(?:65|70|77|85|90|100)", pair):
+                raise ValueError(f"wprobe_regions.gn2_pairs has invalid ordered physical pair {pair!r}")
+
+    zll_norms = None
+    zll_parent_tagger = "GN2v01"
+    if has_zll:
+        _require_options(config, "zll_norms", ("model", "light_pt_bins", "charm_pt_bins", "bottom_pt_bins"))
+        model = config.get("zll_norms", "model").strip().lower()
+        if model not in {"independent", "factorised"}:
+            raise ValueError("zll_norms.model must be independent or factorised")
+        physical = {
+            "light": zll_light,
+            "charm": _numeric_edges(config, "zll_norms", "charm_pt_bins"),
+            "bottom": _numeric_edges(config, "zll_norms", "bottom_pt_bins"),
+        }
+        for name, values in physical.items():
+            physical[name] = _validate_edges_on_grid(
+                "zll_norms", f"{name}_pt_bins", values, native_edges
             )
-    for name in fake_ttbar_families:
-        if config.has_option("parameters", name):
-            raise ValueError(
-                f"parameters.{name} is not supported; use native ttbar "
-                "Norm_bLep_b/c/l and Norm_W_b/c/l controls."
-            )
-    parameter_policies = {name: _policy(config, name) for name in sf_names}
-    parameter_policies.update({name: _policy(config, name, fallback="off") for name in family_norm_names})
-    args.zll_flav_frac = _config_getboolean(config, "fit", "zll_flav_frac", fallback=False)
-    # PCBT-only option: merge the two loosest PCBT light-jet SF bins
-    # (70-65% and 65-0%) onto a single parameter. Default is conservative:
-    # emit separate bins unless the setting explicitly opts into the merge.
-    merge_sfl_default = False
-    args.merge_SFl_65_70_PCBT = config.getboolean(
-        "constraints", "merge_sfl_tail_bins", fallback=merge_sfl_default
-    )
-    args.fix_SFl_65_0_to_one = config.getboolean(
-        "constraints", "fix_sfl_65_0_to_one", fallback=False
-    )
-    args.parameter_policies = parameter_policies
-    args.parameter_overrides = _parse_parameter_overrides(config)
-    args.sf_parameter_overrides = _parse_sf_parameter_overrides(
-        config,
-        merge_sfl_tail_bins=args.merge_SFl_65_70_PCBT,
-    )
-    for name in family_norm_names:
-        _validate_norm_policy(name, parameter_policies[name])
-
-    sf_b = parameter_policies["SF_b"]
-    sf_c = parameter_policies["SF_c"]
-    sf_l = parameter_policies["SF_l"]
-    for name, policy in (("SF_b", sf_b), ("SF_c", sf_c), ("SF_l", sf_l)):
-        if policy == "off":
-            raise ValueError(f"parameters.{name}=off is not supported for shared SFs")
-
-    _validate_reference_policy_compatibility(args)
-
-    args.zll_fake_data_file = config.get("samples", "zll_pseudodata_file", fallback="").strip() or None
-
-    # Zll sample names are always emitted in the unified namespace
-    # (`Zll_b_jets*`, `Zll_c_jets*`, `Zll_light_jets*`).
-
-    # Optional: use SFl(70-65) central values for SFl(65-0) in post-fit plotting
-    args.use_sfl65_from_7065 = args.merge_SFl_65_70_PCBT
-
-    # Optional: control whether to generate the LH scan line in the Fit block
-    # If false, the generator will comment out the doLHscan line in the config.
-    args.do_lhscan = config.getboolean("fit", "do_lhscan", fallback=True)
-
-    # Optional: run/generate config for only one pT bin.
-    # Supported formats:
-    #   - key: "pt2"
-    #   - 1-based index: "2"
-    #   - explicit range: "50,100"
-    # If empty or missing, all configured bins are used.
-    args.only_ptbin = config.get("fit", "only_ptbin", fallback="").strip()
-    if args.only_ptbin:
-        args.jet_pt = _select_single_pt_bin(args.jet_pt, args.only_ptbin)
-        print(
-            "INFO: only_ptbin={} -> using jet_pt bins: {}".format(
-                args.only_ptbin, list(args.jet_pt.keys())
-            )
+        zll_norms = ZllNormSettings(
+            model, physical["light"], physical["charm"], physical["bottom"]
         )
+        _require_options(config, "zll", ("parent_tagger",))
+        zll_parent_tagger = _normalise_zll_tagger(config.get("zll", "parent_tagger"))
 
-    # Optional: restrict config to a single working point (e.g., "90")
-    args.only_wp = config.get("fit", "only_wp", fallback=None)
-    if args.only_wp:
-        args.only_wp = str(args.only_wp).strip()
-    
-    args.fit_model = resolve_fit_model(args)
-    has_ttbar_sl_samples = args.fit_model.ttbar_sl.enabled
-    has_zll_samples = args.fit_model.zll.enabled
-    if args.zll_flav_frac and not has_zll_samples:
-        raise ValueError("fit.zll_flav_frac=true requires active Zll samples.")
-    args.has_ttbar_sl_samples = has_ttbar_sl_samples
-    args.has_zll_samples = has_zll_samples
-    args.exclude_w_probe_norms = _parse_excluded_w_probe_norms(config)
-    args.exclude_w_probe_norm_bins = set(_parse_excluded_w_probe_norm_bins(config))
-    args.merge_wprobe_light_charm_norms = _config_getboolean(
-        config, "constraints", "merge_wprobe_light_charm_norms", fallback=False
-    )
+    zll_fake_data_file = None
+    if has_zll and config.has_option("zll_samples", "pseudodata_file"):
+        zll_fake_data_file = config.get("zll_samples", "pseudodata_file").strip()
+        if not zll_fake_data_file or target != "alt_mc":
+            raise ValueError("zll_samples.pseudodata_file is non-empty and valid only for target=alt_mc")
 
-    # ttbar SL normalization model for simultaneous ttbar SL + Zll fits.
-    # Defaults are workflow-aware: configs with ttbar SL samples get the W-probe
-    # and b-lep probe NormFactors automatically; Zll-only configs do not.
-    args.disable_ttbar_sl_norm_factors = False
-    default_use_ttbar_sl_norms = has_ttbar_sl_samples and not args.disable_ttbar_sl_norm_factors
-    w_probe_override_policies = [
-        policy
-        for name, policy in args.parameter_overrides.items()
-        if name.startswith("Norm_W_")
-    ]
-    blep_override_policies = [
-        policy
-        for name, policy in args.parameter_overrides.items()
-        if name.startswith("Norm_bLep_")
-    ]
-    args.use_ttbar_sl_norm_factors = default_use_ttbar_sl_norms
-    args.use_w_probe_norm_factors = default_use_ttbar_sl_norms and (
-        parameter_policies["Norm_W"] != "off"
-        or any(policy != "off" for policy in w_probe_override_policies)
+    comparison, comparison_resolved = _plot_comparison_from_config(config, target)
+    temp = SimpleNamespace(
+        fit_target=target, calibration_profile=profile,
+        sample_groups=sample_groups, sample_sources=sample_sources,
+        postprocess_root=postprocess_root, input_dir=input_dir, split_dir=split_dir,
+        config_dir=config_dir, fit_dir=fit_dir,
     )
-    args.use_blep_norm_factors = default_use_ttbar_sl_norms and (
-        parameter_policies["Norm_bLep"] != "off"
-        or any(policy != "off" for policy in blep_override_policies)
+    fit_model = resolve_fit_model(temp)
+    fit_paths = resolve_fit_paths(temp)
+    return FitSettings(
+        settings_file=str(settings_file), mode=getattr(cli_args, "mode", "production"),
+        dry_run=bool(getattr(cli_args, "dry_run", False)), fit_name=fit_name,
+        fit_target=target, calibration_profile=profile, reco_alg=reco_alg,
+        isRun2=is_run2, do_lhscan=config.getboolean("fit", "do_lhscan", fallback=False),
+        config_file=f"sim_calib_{profile}.yaml", postprocess_root=postprocess_root,
+        input_dir=input_dir, split_dir=split_dir, config_dir=config_dir, fit_dir=fit_dir,
+        fit_paths=fit_paths, jet_pt=jet_pt, scale_factor_settings=sf_settings,
+        blep_norms=blep_norms, wprobe_norms=wprobe_norms, zll_norms=zll_norms,
+        sample_groups=sample_groups, sample_sources=sample_sources, fit_model=fit_model,
+        ttbar_b_enh_sel=ttbar_selection, electron_fail90_mlb=electron_fail90_mlb,
+        wprobe_gn2_pairs=wprobe_pairs, zll_parent_tagger=zll_parent_tagger,
+        zll_score_split=_parse_zll_probe_score_split(config),
+        wprobe_d1c_split=_parse_wprobe_d1c_split(config),
+        zll_fake_data_file=zll_fake_data_file,
+        cdi_txt=config.get("cdi", "base_dir", fallback="comb_CDI/CalibrationResults/analyses/2026-03-RUN3-MC23-official"),
+        b_jets_cdi=config.get("cdi", "b_jets", fallback="bjets/ttbar_pdf/continuous/btag_ttbarPDF_v1.0_26-3-24_GN2v01_Continuous-step4-formatted.txt"),
+        c_jets_cdi=config.get("cdi", "c_jets", fallback="cjets/ttbarC/continuous/ttbar1lepC_GN2v01FixedCutBEff_PFlow_Continuous_4bins_22_24_13Mar26_hyper-step4-formatted.txt"),
+        l_jets_cdi=config.get("cdi", "l_jets", fallback="ljets/negative_tags/continuous/LightCalibration_AntiKt4EMPFlowJets_GN2v01_Continuous_16Mar2026_RUN3-step4-formatted.txt"),
+        cdi_fixing_strategy=_choice(config, "cdi", "cdi_fixing_strategy", CDI_FIXING_STRATEGIES, "ordered"),
+        plot_flavor=config.get("plotting", "plot_flavours", fallback="all").strip(),
+        plot_comparison=comparison, plot_comparison_resolved=comparison_resolved,
+        show_cdi_uncertainty=config.getboolean("plotting", "show_cdi_uncertainty", fallback=True),
+        output_format=config.get("plotting", "output_format", fallback="pdf").strip(),
     )
-    args.fix_w_probe_norms = parameter_policies["Norm_W"] != "float"
-    args.fix_blep_norms = parameter_policies["Norm_bLep"] != "float"
-    args._conflicting_w_probe_norm_settings = False
-    args._conflicting_blep_norm_settings = False
-    args.float_w_probe_norm_factors = has_ttbar_sl_samples and (
-        parameter_policies["Norm_W"] == "float"
-        or any(policy == "float" for policy in w_probe_override_policies)
-    )
-    args.float_blep_norm_factors = has_ttbar_sl_samples and (
-        parameter_policies["Norm_bLep"] == "float"
-        or any(policy == "float" for policy in blep_override_policies)
-    )
-    if config.has_option("constraints", "constrain_benhanced_charm_norms") or config.has_option(
-        "constraints", "benhanced_charm_norm_tau"
-    ):
-        raise ValueError(
-            "Only canonical settings are supported. Use "
-            "[parameters] Norm_bLep_c = constrain:<tau>."
-        )
-
-    args.use_flavfrac = False
-    args.use_flavour_fraction_model = False
-    
-    # 5. inputs for cdi comparison plot
-    args.cdi_txt = config["cdi"]["base_dir"]
-    args.b_jets_cdi = config["cdi"]["b_jets"]
-    args.c_jets_cdi = config["cdi"]["c_jets"]
-    args.l_jets_cdi = config["cdi"]["l_jets"]
-    args.cdi_fixing_strategy = _choice(
-        config,
-        "cdi",
-        "cdi_fixing_strategy",
-        CDI_FIXING_STRATEGIES,
-        fallback="ordered",
-    )
-
-    # 6. Optional plot flavor filtering (for single-flavor plots)
-    args.plot_flavor = _config_get(config, "plotting", "plot_flavours", fallback="all").strip()
-    args.plot_comparison, args.plot_comparison_resolved = _plot_comparison_from_config(
-        config,
-        target,
-        alt_mc_source,
-    )
-    args.compare_cdi = args.plot_comparison_resolved == "cdi"
-    args.compare_truth = args.plot_comparison_resolved == "truth"
-    args.show_cdi_uncertainty = _config_getboolean(config, "plotting", "show_cdi_uncertainty", fallback=True)
-    args.output_format = _config_get(config, "plotting", "output_format", fallback="pdf").strip()
-    args.enable_electron_mlb_splits, args.electron_mlb_split_mode = _parse_electron_split_mode(
-        config, "electron_mlb"
-    )
-    args.blep_mlb_flavours = _parse_blep_mlb_flavours(config)
-    if args.blep_mlb_flavours and (
-        not args.enable_electron_mlb_splits
-        or args.electron_mlb_split_mode != "four_bin"
-    ):
-        raise ValueError(
-            "norm_factors.blep_mlb_flavours requires "
-            "region_splits.electron_mlb = four_bin"
-        )
-    args.enable_electron_mult3_splits, args.electron_mult3_split_mode = _parse_electron_split_mode(
-        config, "electron_mult3"
-    )
-    if any(
-        config.has_option("region_splits", option)
-        for option in ("enable_muon_gn2_splits", "muon_gn2_split_basis", "muon_gn2_split_mode")
-    ):
-        raise ValueError(
-            "Generic diagnostic muon_gn2 split settings are not supported in the "
-            "canonical workflow. Use region_splits.muon_65wp_gn2 = "
-            "off|all|PCBT65_PCBT100[,PCBT65_PCBT90] instead."
-        )
-
-    args.enable_muon_gn2_splits = False
-    args.muon_gn2_split_basis = "none"
-    args.muon_gn2_split_mode = "none"
-    args.enable_muon_65wp_gn2_splits, args.muon_65wp_split_wps = _parse_muon_65wp_gn2_split(config)
-    args.zll_tagger = _parse_zll_tagger(config)
-    args.enable_zll_65wp_gn2_splits, args.zll_65wp_gn2_split_mode = _parse_zll_65wp_gn2_split(config)
-    args.enable_zll_100_mzj_splits, args.zll_100_mzj_split_mode = _parse_zll_100_mzj_split(config)
-    args.enable_electron_100_gn2_splits, args.electron_100_gn2_split_mode = _parse_two_bin_split(
-        config, "electron_100wp_gn2"
-    )
-    args.enable_zll_100_gn2_splits, args.zll_100_gn2_split_mode = _parse_two_bin_split(
-        config, "zll_100_gn2"
-    )
-    args.region_splits = {
-        "electron_mlb": args.electron_mlb_split_mode if args.enable_electron_mlb_splits else "off",
-        "electron_100wp_gn2": args.electron_100_gn2_split_mode if args.enable_electron_100_gn2_splits else "off",
-        "electron_mult3": args.electron_mult3_split_mode if args.enable_electron_mult3_splits else "off",
-        "muon_65wp_gn2": list(args.muon_65wp_split_wps) if args.enable_muon_65wp_gn2_splits else "off",
-        "zll_65wp_gn2": args.zll_65wp_gn2_split_mode if args.enable_zll_65wp_gn2_splits else "off",
-        "zll_100_mzj": args.zll_100_mzj_split_mode if args.enable_zll_100_mzj_splits else "off",
-        "zll_100_gn2": args.zll_100_gn2_split_mode if args.enable_zll_100_gn2_splits else "off",
-    }
-
-    # Optional: compare fitted SFs to an external reference CDI/text file
-    args.compare_external_sf = False
-    args.external_sf_file = ""
-    args.external_sf_label = "External reference"
-
-    region_splits.validate_region_split_settings(args)
-    _validate_mode_combinations(args)
-    return args
-
-
-def _validate_mode_combinations(args):
-    if not hasattr(args, "fit_model"):
-        args.fit_model = resolve_fit_model(args)
-    if getattr(args, "disable_ttbar_sl_norm_factors", False) and getattr(
-        args, "use_ttbar_sl_norm_factors", False
-    ):
-        raise ValueError(
-            "Use either disable_ttbar_sl_norm_factors=true or "
-            "use_ttbar_sl_norm_factors=true, not both."
-        )
-    if getattr(args, "_conflicting_w_probe_norm_settings", False):
-        raise ValueError(
-            "Cannot fix and float Norm_W: use either fix_w_probe_norms=true or "
-            "float_w_probe_norm_factors=true, not both."
-        )
-    if getattr(args, "_conflicting_blep_norm_settings", False):
-        raise ValueError(
-            "Cannot fix and float Norm_bLep: use either fix_blep_norms=true or "
-            "float_blep_norm_factors=true, not both."
-        )
-
-def parser_arguments():
-    parser = argparse.ArgumentParser(
-        description="Input arguments defined in settings.ini file"
-    )
-    parser.add_argument(
-        "--settings_file",
-        "--settings",
-        type=str,
-        required=True,
-        dest="settings_file",
-        help="Configuration files with script settings in ini standard",
-    )
-    parser.add_argument("--mode", choices=("production", "development"), default="production")
-    parser.add_argument("--dry-run", action="store_true")
-
-    return parser

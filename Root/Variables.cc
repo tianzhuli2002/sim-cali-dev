@@ -7,10 +7,8 @@
 #include<vector>
 #include <string>
 #include <algorithm>
-#include <cmath>
 #include "Math/Vector4D.h"
 #include "ROOT/RDataFrame.hxx"
-#include "Math/Vector4D.h"
 #include "Math/VectorUtil.h"
 
 namespace CommonVariables {
@@ -157,6 +155,154 @@ int getHyPERW2Index(const std::vector<int>& HyPER_indices,
     return (ptVec[first] < ptVec[second]) ? first : second;
 }
 
+float gn2ProbabilityAtIndex(const std::vector<float>& probabilities, int index){
+    if (index < 0 || static_cast<std::size_t>(index) >= probabilities.size()) return -1.0f;
+    const float value = probabilities[static_cast<std::size_t>(index)];
+    return std::isfinite(value) && value >= 0.0f && value <= 1.0f ? value : -1.0f;
+}
+
+float gn2LightProbability(float pu, float ptau){
+    if (pu < 0.0f || ptau < 0.0f || !std::isfinite(pu) || !std::isfinite(ptau)) return -1.0f;
+    const float value = pu + ptau;
+    return std::isfinite(value) && value <= 1.0f ? value : -1.0f;
+}
+
+float gn2ProbabilitySum(float pb, float pc, float pu, float ptau){
+    if (pb < 0.0f || pc < 0.0f || pu < 0.0f || ptau < 0.0f) return -1.0f;
+    const float value = pb + pc + pu + ptau;
+    return std::isfinite(value) && value > 0.0f ? value : -1.0f;
+}
+
+float gn2CvsB(float pb, float pc){
+    if (!std::isfinite(pb) || !std::isfinite(pc) || pb < 0.0f || pc < 0.0f) return -1000.0f;
+    const float denominator = pb + pc;
+    return denominator > 0.0f ? pc / denominator : -1000.0f;
+}
+
+float gn2LogCOverB(float pb, float pc){
+    if (!std::isfinite(pb) || !std::isfinite(pc) || pb <= 0.0f || pc <= 0.0f) return -1000.0f;
+    return std::log(pc / pb);
+}
+
+float gn2CVsLight(float pc, float plight){
+    if (!std::isfinite(pc) || !std::isfinite(plight) || pc < 0.0f || plight < 0.0f) return -1000.0f;
+    const float denominator = pc + plight;
+    return denominator > 0.0f ? pc / denominator : -1000.0f;
+}
+
+float gn2CVsU(float pc, float pu){
+  return gn2CVsLight(pc, pu);
+}
+
+float gn2LogCOverLight(float pc, float plight){
+  if (!std::isfinite(pc) || !std::isfinite(plight) || pc <= 0.f || plight <= 0.f) {
+    return -99.f;
+  }
+  return std::log(pc / plight);
+}
+
+int gn2ProbabilityStatus(int index,
+                         const std::vector<float>& pb,
+                         const std::vector<float>& pc,
+                         const std::vector<float>& pu,
+                         const std::vector<float>& ptau){
+    if (index < 0) return 1; // invalid HyPER bLep index
+    const auto position = static_cast<std::size_t>(index);
+    if (position >= pb.size() || position >= pc.size() || position >= pu.size() || position >= ptau.size()) return 2;
+    const float values[4] = {pb[position], pc[position], pu[position], ptau[position]};
+    for (const float value : values) if (!std::isfinite(value)) return 3;
+    for (const float value : values) if (value < 0.0f || value > 1.0f) return 4;
+    const float sum = values[0] + values[1] + values[2] + values[3];
+    const float cVsLightDenominator = values[1] + values[2] + values[3];
+    return std::isfinite(sum) && sum > 0.0f
+        && std::isfinite(cVsLightDenominator) && cVsLightDenominator > 0.0f
+        ? 0 : 5;
+}
+
+float wProbeD1c(float w1CvsLight, int w1Status,
+                float w2CvsLight, int w2Status){
+    if (w1Status != 0 || w2Status != 0 ||
+        !std::isfinite(w1CvsLight) || !std::isfinite(w2CvsLight) ||
+        w1CvsLight < 0.0f || w1CvsLight > 1.0f ||
+        w2CvsLight < 0.0f || w2CvsLight > 1.0f) {
+        return -1.0f;
+    }
+    return std::max(w1CvsLight, w2CvsLight);
+}
+
+int wProbeD1cStatus(int w1Status, int w2Status){
+    if (w1Status == 0 && w2Status == 0) return 0;
+    if (w1Status != 0 && w2Status == 0) return 1;
+    if (w1Status == 0 && w2Status != 0) return 2;
+    return 3;
+}
+
+int wProbeAmbiguityReason(int w1, int w2, int down, int up, int hadB, int lepB,
+                          bool truthMatchingAvailable, bool isData){
+    using Reason = WProbeAmbiguityReason;
+    if (isData) return static_cast<int>(Reason::DataNotApplicable);
+    if (!truthMatchingAvailable) return static_cast<int>(Reason::UnavailableTruthMatchingInput);
+    if (w1 < 0) return static_cast<int>(Reason::InvalidW1Index);
+    if (w2 < 0) return static_cast<int>(Reason::InvalidW2Index);
+    if (down < 0) return static_cast<int>(Reason::UnavailableDownWDaughter);
+    if (up < 0) return static_cast<int>(Reason::UnavailableUpWDaughter);
+    if (down == up) return static_cast<int>(Reason::DuplicatedWDaughterIndex);
+
+    // A one- or two-daughter match is already exact without using either top-b
+    // role.  For zero matches those roles are required to distinguish top-b
+    // contamination from additional heavy flavour or radiation.
+    const int matches = wDaughterMatchCount(w1, w2, down, up);
+    if (matches > 0) return static_cast<int>(Reason::NotAmbiguous);
+    if (hadB < 0) return static_cast<int>(Reason::UnavailableHadronicTopB);
+    if (lepB < 0) return static_cast<int>(Reason::UnavailableLeptonicTopB);
+    const int roles[] = {down, up, hadB, lepB};
+    for (std::size_t left = 0; left < 4; ++left) {
+        for (std::size_t right = left + 1; right < 4; ++right) {
+            if (roles[left] == roles[right]) {
+                return static_cast<int>(Reason::OverlappingTruthRoleIndices);
+            }
+        }
+    }
+    if (matches == 0) return static_cast<int>(Reason::NotAmbiguous);
+    return static_cast<int>(Reason::OtherInconsistentInput);
+}
+
+int wDaughterMatchCount(int w1, int w2, int down, int up){
+    if (w1 < 0 || w2 < 0 || down < 0 || up < 0 || down == up) return -1;
+    return static_cast<int>(w1 == down || w2 == down)
+         + static_cast<int>(w1 == up || w2 == up);
+}
+
+bool wPairContainsIndex(int w1, int w2, int index){
+    return index >= 0 && (w1 == index || w2 == index);
+}
+
+bool wPairContainsAdditionalFlavour(int w1, int w2, int down, int up,
+                                    int hadB, int lepB, int w1Flavour,
+                                    int w2Flavour, int targetFlavour){
+    const auto additional = [&](int index, int flavour){
+        return index >= 0 && flavour == targetFlavour && index != down && index != up
+            && index != hadB && index != lepB;
+    };
+    return additional(w1, w1Flavour) || additional(w2, w2Flavour);
+}
+
+int wPairPrimaryOrigin(int w1, int w2, int down, int up, int hadB, int lepB,
+                       int w1Flavour, int w2Flavour, int ambiguityReason){
+    if (ambiguityReason != static_cast<int>(WProbeAmbiguityReason::NotAmbiguous)) return 7;
+    const int matches = wDaughterMatchCount(w1, w2, down, up);
+    if (matches < 0) return 7;
+    if (matches == 2) return 0;
+    if (matches == 1) return 1;
+    if (wPairContainsIndex(w1, w2, lepB)) return 2;
+    if (wPairContainsIndex(w1, w2, hadB)) return 3;
+    if (wPairContainsAdditionalFlavour(w1, w2, down, up, hadB, lepB,
+                                       w1Flavour, w2Flavour, 5)) return 4;
+    if (wPairContainsAdditionalFlavour(w1, w2, down, up, hadB, lepB,
+                                       w1Flavour, w2Flavour, 4)) return 5;
+    return 6; // radiation or unmatched
+}
+
 int regionDependentProbeIndex(const char& isMuonEvent,
                               const char& isElectronEvent,
                               const int electronProbeIndex,
@@ -214,6 +360,12 @@ std::vector<int> GN2ContinuousQuantile(const std::vector<float>& D_b){
     return tagBins;
 }
 
+int fitFlavourCategory(int hadronConeExclTruthLabel){
+    if (hadronConeExclTruthLabel == 5) return 2;
+    if (hadronConeExclTruthLabel == 4) return 1;
+    return 0;
+}
+
 float mult3(float a, float b, float c){
     return a * b * c;
 }
@@ -232,6 +384,57 @@ double max2(double a, double b){
 
 double mean2(double a, double b){
     return 0.5 * (a + b);
+}
+
+float minValidGN2Discriminant(float a, float b){
+    if (a == GN2_INVALID_DISCRIMINANT || b == GN2_INVALID_DISCRIMINANT) {
+        return GN2_INVALID_DISCRIMINANT;
+    }
+    return std::min(a, b);
+}
+
+float maxValidGN2Discriminant(float a, float b){
+    if (a == GN2_INVALID_DISCRIMINANT || b == GN2_INVALID_DISCRIMINANT) {
+        return GN2_INVALID_DISCRIMINANT;
+    }
+    return std::max(a, b);
+}
+
+int maxWTagRank(const std::vector<char>& passWP77,
+                const std::vector<char>& passWP85,
+                const std::vector<char>& passWP90,
+                int w1Index,
+                int w2Index){
+    // Rank is monotonic in b-likeness and is defined from the established
+    // fixed-WP decisions: 0 fails WP90, 1 passes WP90 only, 2 passes WP85,
+    // and 3 passes WP77. Invalid HyPER assignments use the explicit -1
+    // sentinel and must therefore fail every W-jet anti-tag projection.
+    const auto validIndex = [&](int index) {
+        if (index < 0) return false;
+        const auto position = static_cast<std::size_t>(index);
+        return position < passWP77.size()
+            && position < passWP85.size()
+            && position < passWP90.size();
+    };
+    if (!validIndex(w1Index) || !validIndex(w2Index)) return -1;
+
+    const auto rank = [&](int index) {
+        const auto position = static_cast<std::size_t>(index);
+        const bool wp77 = static_cast<bool>(passWP77[position]);
+        const bool wp85 = static_cast<bool>(passWP85[position]);
+        const bool wp90 = static_cast<bool>(passWP90[position]);
+        if ((wp77 && !wp85) || (wp85 && !wp90)) {
+            throw std::runtime_error(
+                "Inconsistent GN2 fixed-WP decisions while deriving max W b-likeness rank"
+            );
+        }
+        if (wp77) return 3;
+        if (wp85) return 2;
+        if (wp90) return 1;
+        return 0;
+    };
+
+    return std::max(rank(w1Index), rank(w2Index));
 }
 
 // ----------------------------------------------------
@@ -291,10 +494,14 @@ float massJetLepton(const FourVectorContainer& jetContainer,
                                              pass_mujets, pass_ejets, bLep_index);
 }
 
+bool isValidSVMass(float mass){
+    return std::isfinite(mass) && mass > 0.0f;
+}
+
 float sVMass(const std::vector<float>& SVMassVec, std::size_t indexJet){
     if (SVMassVec.size() <= indexJet) return -1000.0f;
-    if (SVMassVec[indexJet] > 0.0) return SVMassVec[indexJet];
-    return -1000.0f;
+    const float mass = SVMassVec[indexJet];
+    return isValidSVMass(mass) ? mass : -1000.0f;
 }
 
 ROOT::VecOps::RVec<float> sortedPassedChargeVector25(
@@ -650,26 +857,30 @@ int untagJetIndex(const std::vector<char>& algorithm, int indexJet1, int indexJe
 }
 
 float averageLightJetsSVMass(const std::vector<float>& SVMassVec, int indexJet1, int indexJet2){
-    if (indexJet1 < 0 || indexJet2 < 0) return -1.0f;
+    constexpr float missing = -1000.0f;
+    constexpr float oneGeV = 1000.0f;
+
+    if (indexJet1 < 0 || indexJet2 < 0) return missing;
     if (SVMassVec.size() <= static_cast<std::size_t>(indexJet1) ||
         SVMassVec.size() <= static_cast<std::size_t>(indexJet2)) {
-        return -1.0f;
+        return missing;
     }
-    float oneK = 1000.0;
-    if (SVMassVec[indexJet1] > 0.0 && SVMassVec[indexJet2] > 0.0){
-        float average = (SVMassVec[indexJet1]+SVMassVec[indexJet2])/2.0;
-        return (average > 10*oneK) ? 9.9*oneK : average;
+
+    const float mass1 = SVMassVec[indexJet1];
+    const float mass2 = SVMassVec[indexJet2];
+    const bool valid1 = CommonVariables::isValidSVMass(mass1);
+    const bool valid2 = CommonVariables::isValidSVMass(mass2);
+
+    if (valid1 && valid2){
+        return std::min(0.5f * (mass1 + mass2), 9.9f * oneGeV);
     }
-    if (SVMassVec[indexJet1] > 0.0 && SVMassVec[indexJet2] == 0.0){
-        float result = 10*oneK + SVMassVec[indexJet1];
-        return (result > 20*oneK) ? 19.9*oneK : result;
+    if (valid1 && !valid2){
+        return std::min(10.0f * oneGeV + mass1, 19.9f * oneGeV);
     }
-    if (SVMassVec[indexJet1] == 0.0 && SVMassVec[indexJet2] > 0.0){
-        float result = 20*oneK + SVMassVec[indexJet2];
-        return (result > 30*oneK) ? 29.9*oneK : result;
+    if (!valid1 && valid2){
+        return std::min(20.0f * oneGeV + mass2, 29.9f * oneGeV);
     }
-    if (SVMassVec[indexJet1] == 0.0 && SVMassVec[indexJet2] == 0.0) return -1.0;
-    return 35*oneK;
+    return missing;
 }
 
 } // namespace MuonVariables

@@ -59,6 +59,21 @@ set_property( TARGET Calibrator
 target_include_directories(Calibrator PUBLIC ${CMAKE_CURRENT_LIST_DIR} )
 target_compile_options(Calibrator PUBLIC -Wno-shadow)
 
+include(CTest)
+if(BUILD_TESTING)
+   add_executable(test_sv_mass tests/test_sv_mass.cxx)
+   target_link_libraries(test_sv_mass PRIVATE Calibrator)
+   add_test(NAME sv_mass COMMAND test_sv_mass)
+
+   add_executable(test_w_veto_rank tests/test_w_veto_rank.cxx)
+   target_link_libraries(test_w_veto_rank PRIVATE Calibrator)
+   add_test(NAME w_veto_rank COMMAND test_w_veto_rank)
+
+   add_executable(test_probe_diagnostics tests/test_probe_diagnostics.cxx)
+   target_link_libraries(test_probe_diagnostics PRIVATE Calibrator)
+   add_test(NAME probe_diagnostics COMMAND test_probe_diagnostics)
+endif()
+
 set(SETUP ${CMAKE_CURRENT_BINARY_DIR}/setup.sh)
 file(WRITE ${SETUP} "#!/bin/bash\n")
 file(APPEND ${SETUP} "# this is an auto-generated setup script\n" )

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools"]
+requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
@@ -14,7 +14,9 @@ version = "0.0.1"
 dependencies = [
 	"matplotlib>=3.9.1",
 	"numpy>=1.23,<2",
+	"pandas>=2.0",
 	"PyYAML>=6.0.1",
+	"smplotlib>=0.0.9",
 ]
 
 [project.scripts]
@@ -25,7 +27,5 @@ plotcorr = "plot_tools.correlation:main"
 maphisto = "root_tools.map_histo:main"
 trexpseudodata = "root_tools.trex_pseudodata:main"
 genconfigalt = "workflow_tools.genconfig_alt:main"
-simcali-settings = "config_tools.settings_cli:main"
-sfltransfer = "workflow_tools.sfl_transfer_validation:main"
 plotnftruth = "plot_tools.normfactor_truth:main"
-
+plotdiagnostics = "workflow_tools.plot_diagnostics:main"

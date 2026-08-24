@@ -6,18 +6,12 @@ import math
 import re
 
 import config_tools.samples_utils as samples_utils
-from config_tools import fit_paths
+from config_tools import fit_yield_contract
+from config_tools import wprobe_model
 
 
 def dedupe_preserve_order(items):
     return list(dict.fromkeys(items))
-
-
-def charm_constraint_tau(args, flavour: str, policy: str, existing_tau):
-    """Return the b-enhanced charm constraint tau from canonical policy syntax."""
-    if existing_tau is not None:
-        return existing_tau
-    return None
 
 
 def safe_sparse_ratio(num: float, den: float, context: str) -> float:
@@ -30,153 +24,148 @@ def safe_sparse_ratio(num: float, den: float, context: str) -> float:
 
 
 def ttbar_source_samples_for_norm(args, source_kind: str) -> list[str]:
-    return [
+    """Return the configured primary ttbar source for NF truth calculation.
+
+    ``Norm_W_*`` and ``Norm_bLep_*`` scale ttbar template components. The
+    nominal backgrounds included in both the pseudo-data and fit model cancel
+    in the closure equation and must not enter the truth ratio.
+    """
+    resolved = [
         sample
         for sample in samples_utils.resolve_yield_source_samples(
-            args, "ttbar_sl", source_kind=source_kind, with_run_tag=True
+            args,
+            "ttbar_sl",
+            source_kind=source_kind,
+            with_run_tag=True,
         )
         if sample
     ]
-
-
-def _root_file_integral(args, sample_stem: str, hist_path: str) -> tuple[float, float]:
-    import ROOT as root
-
-    directory = (
-        fit_paths.split_dir_for_args(args)
-        if hist_path.startswith("pTSplits/")
-        else fit_paths.input_dir_for_args(args)
-    )
-    path = f"{directory}/{sample_stem}.root"
-    root_file = root.TFile.Open(path, "READ")
-    if not root_file or root_file.IsZombie():
-        raise FileNotFoundError(
-            f"Configured ROOT file is missing or unreadable for sample={sample_stem}: {path}"
-        )
-    hist = root_file.Get(hist_path)
-    if not hist:
-        root_file.Close()
+    if not resolved:
         raise RuntimeError(
-            f"Missing histogram for sample={sample_stem}, ROOT file={path}, path={hist_path}"
+            f"No {source_kind} ttbar source samples resolved"
         )
-    error = root.Double(0.0)
-    value = float(hist.IntegralAndError(0, hist.GetNbinsX(), error))
-    error = float(error)
-    root_file.Close()
-    if not math.isfinite(value) or not math.isfinite(error):
+
+    primary = resolved[0]
+    backgrounds = resolved[1:]
+    if primary in backgrounds:
         raise RuntimeError(
-            f"Non-finite histogram integral/error for sample={sample_stem}, ROOT file={path}, path={hist_path}"
+            f"Primary {source_kind} ttbar source is duplicated in its "
+            f"background list: primary={primary}, backgrounds={backgrounds}"
         )
-    return value, error
 
-
-def _sum_ttbar_histograms(args, source_kind: str, hist_paths: list[str]) -> tuple[float, float, list[str]]:
-    total = 0.0
-    variance = 0.0
-    samples = ttbar_source_samples_for_norm(args, source_kind)
-    if not samples:
-        raise RuntimeError(f"No {source_kind} ttbar source samples resolved")
-    for sample in samples:
-        sample_stem = sample[:-5] if sample.endswith(".root") else sample
-        for hist_path in hist_paths:
-            value, error = _root_file_integral(args, sample_stem, hist_path)
-            total += value
-            variance += error * error
-    if not math.isfinite(total) or not math.isfinite(variance):
-        raise RuntimeError(f"Non-finite summed {source_kind} ttbar yield")
-    return total, math.sqrt(variance), samples
-
-
-def blep_norm_truth_hist_paths(args, flavour: str, bin_lo: int, bin_hi: int) -> list[str]:
-    reco = args.reco_alg
-    paths = [
-        (
-            f"pTSplits/Electron_basic_final_{reco}_B_passPCBTWP{wp}_{flavour}/"
-            f"jet_bLep_SV_mass_pt{bin_lo}to{bin_hi}_Electron_basic_final_{reco}_B_passPCBTWP{wp}_{flavour}"
-        )
-        for wp in args.working_points["wp"]
-    ]
-    paths.append(
-        f"pTSplits/Electron_basic_final_{reco}_B_passPCBTWP100_{flavour}/"
-        f"jet_bLep_SV_mass_pt{bin_lo}to{bin_hi}_Electron_basic_final_{reco}_B_passPCBTWP100_{flavour}"
-    )
-    return paths
-
-
-def w_norm_truth_hist_paths(args, combo: str, pt1: tuple[int, int], pt2: tuple[int, int]) -> list[str]:
-    reco = args.reco_alg
-    paths = []
-    # The CL renderer includes the untagged PCBT100 state in addition to the
-    # configured tagged WPs.  It is part of a Norm_W sample attachment and
-    # must therefore also enter the closure truth yield.
-    wps = [str(wp) for wp in args.working_points["wp"]] + ["100"]
-    for wp1 in wps:
-        for wp2 in wps:
-            paths.append(
-                f"pTSplits/Muon_basic_final_{reco}_B_PCBTWP{wp1}_PCBTWP{wp2}_{combo}/"
-                f"jet_bLep_SV_mass_ptW1_{pt1[0]}to{pt1[1]}_ptW2_{pt2[0]}to{pt2[1]}_"
-                f"Muon_basic_final_{reco}_B_PCBTWP{wp1}_PCBTWP{wp2}_{combo}"
-            )
-    return paths
+    return [primary]
 
 
 def ttbar_norm_truth_point(args, norm_name: str) -> dict:
-    """Return the exact alternative/nominal MC truth point for a ttbar NF.
+    """Return alt/nominal truth from the exact fitted Sample blocks."""
+    if getattr(args, "wprobe_norms", None) is not None and (
+        norm_name.startswith("Norm_W_recoPair_")
+        or norm_name.startswith("Ratio_W_")
+    ):
+        points = factorised_wprobe_truth_points(args)
+        if norm_name not in points["parameters"]:
+            raise KeyError(f"Unknown factorised W-probe parameter: {norm_name}")
+        return points["parameters"][norm_name]
 
-    Yield errors are summed in quadrature from the ROOT ``Sumw2`` errors.
-    Nominal and alternative source sets must be disjoint for the independent
-    MC-statistical ratio propagation used here.
-    """
-    if norm_name.startswith("Norm_bLep_"):
-        match = re.fullmatch(r"Norm_bLep_([bcl])_(\d+)_(\d+)", norm_name)
-        if not match:
-            raise ValueError(f"Unsupported Norm_bLep name '{norm_name}'")
-        flavour, lo, hi = match.group(1), int(match.group(2)), int(match.group(3))
-        hist_paths = blep_norm_truth_hist_paths(args, flavour, lo, hi)
-    elif norm_name.startswith("Norm_W_"):
-        match = re.fullmatch(r"Norm_W_([bcl]{2}|lcl)_(\d+)_(\d+)_(\d+)_(\d+)", norm_name)
-        if not match:
-            raise ValueError(f"Unsupported Norm_W name '{norm_name}'")
-        combo = match.group(1)
-        pt1 = (int(match.group(2)), int(match.group(3)))
-        pt2 = (int(match.group(4)), int(match.group(5)))
-        if combo == "lcl":
-            pt1_label = f"{pt1[0]}_{pt1[1]}"
-            pt2_label = f"{pt2[0]}_{pt2[1]}"
-            combos = [
-                item
-                for item in ("ll", "lc", "cl")
-                if item not in getattr(args, "exclude_w_probe_norms", [])
-                and (item, pt1_label, pt2_label) not in getattr(args, "exclude_w_probe_norm_bins", set())
-            ]
-            hist_paths = [
-                path
-                for item in combos
-                for path in w_norm_truth_hist_paths(args, item, pt1, pt2)
-            ]
-        else:
-            hist_paths = w_norm_truth_hist_paths(args, combo, pt1, pt2)
-    else:
-        raise ValueError(f"Unsupported ttbar NormFactor name '{norm_name}'")
+    records = (
+        fit_yield_contract
+        .normfactor_histogram_records(
+            args,
+            norm_name,
+        )
+    )
 
-    numerator, numerator_error, alternative_samples = _sum_ttbar_histograms(args, "alt", hist_paths)
-    denominator, denominator_error, nominal_samples = _sum_ttbar_histograms(args, "nominal", hist_paths)
-    overlap = set(alternative_samples) & set(nominal_samples)
+    alternative_samples = (
+        ttbar_source_samples_for_norm(
+            args,
+            "alt",
+        )
+    )
+    nominal_samples = (
+        ttbar_source_samples_for_norm(
+            args,
+            "nominal",
+        )
+    )
+
+    overlap = (
+        set(alternative_samples)
+        & set(nominal_samples)
+    )
+
     if overlap:
         raise RuntimeError(
-            f"Alternative and nominal ttbar source samples overlap for {norm_name}: {sorted(overlap)}"
+            "Alternative and nominal ttbar sources overlap "
+            f"for {norm_name}: {sorted(overlap)}"
         )
+
+    def summed(samples):
+        total = 0.0
+        variance = 0.0
+
+        for sample in samples:
+            value, sumw2 = (
+                fit_yield_contract
+                .sum_histogram_records(
+                    args,
+                    sample,
+                    records,
+                )
+            )
+            total += value
+            variance += sumw2
+
+        if (
+            not math.isfinite(total)
+            or not math.isfinite(variance)
+            or variance < 0.0
+        ):
+            raise RuntimeError(
+                f"Invalid summed yield for {norm_name}: "
+                f"sumw={total}, sumw2={variance}"
+            )
+
+        return total, math.sqrt(variance)
+
+    numerator, numerator_error = summed(
+        alternative_samples
+    )
+    denominator, denominator_error = summed(
+        nominal_samples
+    )
+
     ratio = safe_sparse_ratio(
         numerator,
         denominator,
-        f"{norm_name} truth ratio (ttbar alt/nominal source)",
+        (
+            f"{norm_name} truth ratio "
+            "(exact fitted children)"
+        ),
     )
+
     ratio_error = math.sqrt(
         (numerator_error / denominator) ** 2
-        + (numerator * denominator_error / (denominator * denominator)) ** 2
+        + (
+            numerator
+            * denominator_error
+            / denominator**2
+        ) ** 2
     )
+
     if not math.isfinite(ratio_error):
-        raise RuntimeError(f"Non-finite truth ratio uncertainty for {norm_name}")
+        raise RuntimeError(
+            f"Non-finite truth uncertainty for {norm_name}"
+        )
+
+    histogram_paths = [
+        record["histogram_path"]
+        for record in records
+    ]
+    sample_blocks = [
+        record["sample_block"]
+        for record in records
+    ]
+
     return {
         "alternative_yield": numerator,
         "alternative_error": numerator_error,
@@ -184,18 +173,221 @@ def ttbar_norm_truth_point(args, norm_name: str) -> dict:
         "nominal_error": denominator_error,
         "ratio": ratio,
         "ratio_error": ratio_error,
-        "histogram_paths": hist_paths,
+        "histogram_paths": histogram_paths,
+        "sample_blocks": sample_blocks,
+        "histogram_records": records,
         "alternative_samples": alternative_samples,
         "nominal_samples": nominal_samples,
     }
 
 
-def ttbar_norm_truth_value(args, norm_name: str) -> float:
-    """Compatibility convenience wrapper returning only the truth ratio."""
-    point = ttbar_norm_truth_point(args, norm_name)
-    print(
-        f"INFO: ttbar NormFactor truth ratio {norm_name}: "
-        f"alt={point['alternative_yield']:.6g}, nominal={point['nominal_yield']:.6g}, "
-        f"ratio={point['ratio']:.6g}"
+def _sum_wprobe_attachments(args, source_kind: str, attachments) -> dict:
+    records = fit_yield_contract.wprobe_attachment_records(args, attachments)
+    total = 0.0
+    variance = 0.0
+    samples = ttbar_source_samples_for_norm(args, source_kind)
+    for sample in samples:
+        value, sumw2 = fit_yield_contract.sum_histogram_records(args, sample, records)
+        total += value
+        variance += sumw2
+    if not math.isfinite(total) or not math.isfinite(variance) or variance < 0:
+        raise RuntimeError(
+            f"Invalid {source_kind} W-probe attachment yield: "
+            f"attachments={attachments}, sumw={total}, sumw2={variance}"
+        )
+    return {
+        "sumw": total,
+        "sumw2": variance,
+        "records": records,
+        "samples": samples,
+    }
+
+
+def wprobe_attachment_truth_point(args, attachment) -> dict:
+    """Return alt/nominal truth for one complete fitted W-probe attachment."""
+    nominal = _sum_wprobe_attachments(args, "nominal", (attachment,))
+    alternative = _sum_wprobe_attachments(args, "alt", (attachment,))
+    ratio = safe_sparse_ratio(
+        alternative["sumw"], nominal["sumw"],
+        f"W-probe attachment truth {attachment}",
     )
-    return point["ratio"]
+    return {
+        "alternative_yield": alternative["sumw"],
+        "alternative_error": math.sqrt(alternative["sumw2"]),
+        "nominal_yield": nominal["sumw"],
+        "nominal_error": math.sqrt(nominal["sumw2"]),
+        "ratio": ratio,
+        "ratio_error": _ratio_error(alternative, nominal),
+        "histogram_records": alternative["records"],
+        "histogram_paths": [
+            row["histogram_path"] for row in alternative["records"]
+        ],
+        "sample_blocks": [
+            row["sample_block"] for row in alternative["records"]
+        ],
+        "alternative_samples": alternative["samples"],
+        "nominal_samples": nominal["samples"],
+        "truth_definition": "complete fitted W-probe attachment: alt/nominal",
+    }
+
+
+def _ratio_error(numerator: dict, denominator: dict) -> float:
+    num = numerator["sumw"]
+    den = denominator["sumw"]
+    return math.sqrt(
+        numerator["sumw2"] / den**2
+        + num**2 * denominator["sumw2"] / den**4
+    )
+
+
+def factorised_wprobe_truth_points(args) -> dict:
+    """Calculate pair and residual truth points from exact generated attachments."""
+    cached = getattr(args, "_factorised_wprobe_truth_points", None)
+    if cached is not None:
+        return cached
+    specs = wprobe_model.factor_specs(args.wprobe_norms)
+    pair_specs = [spec for spec in specs if spec.family == "Norm_W_recoPair"]
+    relative_specs = [spec for spec in specs if spec.family != "Norm_W_recoPair"]
+    parameters = {}
+    cell_pair_truth = {}
+
+    for spec in pair_specs:
+        ll_attachments = tuple(item for item in spec.attachments if item[0] == "ll")
+        nominal = _sum_wprobe_attachments(args, "nominal", ll_attachments)
+        alternative = _sum_wprobe_attachments(args, "alt", ll_attachments)
+        ratio = safe_sparse_ratio(
+            alternative["sumw"], nominal["sumw"],
+            f"{spec.name} ll pair truth",
+        )
+        for _pair, leading, subleading in ll_attachments:
+            key = (leading, subleading)
+            if key in cell_pair_truth:
+                raise RuntimeError(f"Native W-probe cell has two pair truth factors: {key}")
+            cell_pair_truth[key] = ratio
+        parameters[spec.name] = {
+            "alternative_yield": alternative["sumw"],
+            "alternative_error": math.sqrt(alternative["sumw2"]),
+            "nominal_yield": nominal["sumw"],
+            "nominal_error": math.sqrt(nominal["sumw2"]),
+            "ratio": ratio,
+            "ratio_error": _ratio_error(alternative, nominal),
+            "histogram_records": alternative["records"],
+            "histogram_paths": [row["histogram_path"] for row in alternative["records"]],
+            "sample_blocks": [row["sample_block"] for row in alternative["records"]],
+            "alternative_samples": alternative["samples"],
+            "nominal_samples": nominal["samples"],
+            "truth_definition": "sum_alt(ll)/sum_nominal(ll)",
+        }
+
+    if len(cell_pair_truth) != len(wprobe_model.native_pair_cells(
+        tuple(zip(args.wprobe_norms.pair_pt_bins[:-1], args.wprobe_norms.pair_pt_bins[1:]))
+    )):
+        raise RuntimeError("Pair truth factors do not cover every physical native W1/W2 cell")
+
+    for spec in relative_specs:
+        numerator_sumw = numerator_sumw2 = 0.0
+        denominator_sumw = denominator_sumw2 = 0.0
+        records = []
+        sample_blocks = []
+        for attachment in spec.attachments:
+            alternative = _sum_wprobe_attachments(args, "alt", (attachment,))
+            nominal = _sum_wprobe_attachments(args, "nominal", (attachment,))
+            mu = cell_pair_truth[(attachment[1], attachment[2])]
+            numerator_sumw += alternative["sumw"]
+            numerator_sumw2 += alternative["sumw2"]
+            denominator_sumw += nominal["sumw"] * mu
+            denominator_sumw2 += nominal["sumw2"] * mu * mu
+            records.extend(alternative["records"])
+            sample_blocks.extend(row["sample_block"] for row in alternative["records"])
+        ratio = safe_sparse_ratio(
+            numerator_sumw, denominator_sumw,
+            f"{spec.name} residual truth after pair correction",
+        )
+        numerator = {"sumw": numerator_sumw, "sumw2": numerator_sumw2}
+        denominator = {"sumw": denominator_sumw, "sumw2": denominator_sumw2}
+        parameters[spec.name] = {
+            "alternative_yield": numerator_sumw,
+            "alternative_error": math.sqrt(numerator_sumw2),
+            "nominal_yield": denominator_sumw,
+            "nominal_error": math.sqrt(denominator_sumw2),
+            "ratio": ratio,
+            "ratio_error": _ratio_error(numerator, denominator),
+            "histogram_records": records,
+            "histogram_paths": [row["histogram_path"] for row in records],
+            "sample_blocks": sample_blocks,
+            "alternative_samples": ttbar_source_samples_for_norm(args, "alt"),
+            "nominal_samples": ttbar_source_samples_for_norm(args, "nominal"),
+            "truth_definition": "sum_alt/sum(nominal*pair_truth)",
+        }
+
+    result = {
+        "parameters": parameters,
+        "cell_pair_truth": cell_pair_truth,
+    }
+    args._factorised_wprobe_truth_points = result
+    return result
+
+
+def factorised_wprobe_residual_rows(args) -> list[dict]:
+    """Return native-cell factorisation closure with exact Sumw and Sumw2."""
+    truth = factorised_wprobe_truth_points(args)
+    specs = wprobe_model.factor_specs(args.wprobe_norms)
+    relative_by_attachment = {}
+    for spec in specs:
+        if spec.family == "Norm_W_recoPair":
+            continue
+        for attachment in spec.attachments:
+            if attachment in relative_by_attachment:
+                raise RuntimeError(
+                    f"W-probe attachment receives two relative factors: {attachment}"
+                )
+            relative_by_attachment[attachment] = spec.name
+
+    native = tuple(zip(
+        args.wprobe_norms.pair_pt_bins[:-1],
+        args.wprobe_norms.pair_pt_bins[1:],
+    ))
+    rows = []
+    for pair in wprobe_model.active_factorised_pairs(args.wprobe_norms):
+        for leading, subleading in wprobe_model.native_pair_cells(native):
+            attachment = (pair, leading, subleading)
+            nominal = _sum_wprobe_attachments(args, "nominal", (attachment,))
+            alternative = _sum_wprobe_attachments(args, "alt", (attachment,))
+            raw_ratio = safe_sparse_ratio(
+                alternative["sumw"], nominal["sumw"],
+                f"factorisation residual {attachment}",
+            )
+            pair_truth = truth["cell_pair_truth"][(leading, subleading)]
+            relative_name = relative_by_attachment.get(attachment)
+            relative_truth = (
+                truth["parameters"][relative_name]["ratio"]
+                if relative_name else 1.0
+            )
+            predicted = pair_truth * relative_truth
+            rows.append({
+                "raw_pair": pair,
+                "leading_pt_low": leading[0],
+                "leading_pt_high": leading[1],
+                "subleading_pt_low": subleading[0],
+                "subleading_pt_high": subleading[1],
+                "nominal_sumw": nominal["sumw"],
+                "nominal_sumw2": nominal["sumw2"],
+                "alternative_sumw": alternative["sumw"],
+                "alternative_sumw2": alternative["sumw2"],
+                "raw_alt_over_nominal": raw_ratio,
+                "pair_truth_factor": pair_truth,
+                "relative_factor": relative_name or "off",
+                "relative_truth_factor": relative_truth,
+                "factorised_predicted_ratio": predicted,
+                "residual": raw_ratio - predicted,
+                "statistical_uncertainty": _ratio_error(alternative, nominal),
+                "nominal_effective_entries": (
+                    nominal["sumw"] ** 2 / nominal["sumw2"]
+                    if nominal["sumw2"] > 0 else 0.0
+                ),
+                "alternative_effective_entries": (
+                    alternative["sumw"] ** 2 / alternative["sumw2"]
+                    if alternative["sumw2"] > 0 else 0.0
+                ),
+            })
+    return rows

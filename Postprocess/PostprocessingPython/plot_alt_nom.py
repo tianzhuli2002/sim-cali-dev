@@ -73,6 +73,12 @@ def build_parser():
     )
     parser.add_argument("--nominal", required=True, help="Nominal ROOT file.")
     parser.add_argument("--alt", required=True, help="Alternative ROOT file.")
+    parser.add_argument(
+        "--background",
+        action="append",
+        default=[],
+        help="ROOT file added to both nominal and alternative totals; repeat as needed.",
+    )
     parser.add_argument("--hist", required=True, help="Histogram path inside both ROOT files.")
     parser.add_argument("--output", required=True, help="Output image path.")
     parser.add_argument("--title", default="", help="Plot title. Defaults to the histogram path.")
@@ -90,9 +96,26 @@ def main(argv=None):
 
     nominal_file = open_root_file(args.nominal, "nominal")
     alt_file = open_root_file(args.alt, "alternative")
+    background_files = []
     try:
         nominal_hist = get_histogram(nominal_file, args.hist)
         alt_hist = get_histogram(alt_file, args.hist)
+        if args.background:
+            nominal_hist = nominal_hist.Clone("nominal_total")
+            alt_hist = alt_hist.Clone("alternative_total")
+            nominal_hist.SetDirectory(0)
+            alt_hist.SetDirectory(0)
+            for index, background_path in enumerate(args.background):
+                background_file = open_root_file(
+                    background_path, f"background {index + 1}"
+                )
+                background_files.append(background_file)
+                background_hist = get_histogram(background_file, args.hist)
+                if not nominal_hist.Add(background_hist) or not alt_hist.Add(background_hist):
+                    raise RuntimeError(
+                        f"Could not add background histogram {args.hist} from "
+                        f"{background_path}"
+                    )
         title = args.title or args.hist
         x_title = args.x_title or nominal_hist.GetXaxis().GetTitle() or args.hist
         if args.plot_mode == "yield":
@@ -117,6 +140,8 @@ def main(argv=None):
                 ratio_title=ratio_title,
             )
     finally:
+        for background_file in background_files:
+            background_file.Close()
         nominal_file.Close()
         alt_file.Close()
 

@@ -8,6 +8,7 @@ install/
 *.egg-info/
 .venv/
 *.venv/
+*.patch
 
 # ROOT/ATLAS/runtime outputs
 *.root
@@ -57,3 +58,6 @@ simon_cali/
 
 # Local legacy code
 legacy/
+
+# Local Fit regression tests (kept in working checkout only)
+Fit/tests/

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import ctypes
+import math
+
 import config_tools.samples_utils as samples_utils
 from config_tools import region_splits
 from config_tools import fit_paths
@@ -117,6 +120,127 @@ def get_zll_pass_fail_yields_from_file(
     )
 
 
+def integral_observable_yield_and_variance(hist):
+    """Return fitted observable yield and Sumw2, including SV underflow."""
+    error = ctypes.c_double(0.0)
+    value = float(
+        hist.IntegralAndError(
+            0,
+            hist.GetNbinsX(),
+            error,
+        )
+    )
+    variance = float(error.value) ** 2
+
+    if (
+        not math.isfinite(value)
+        or not math.isfinite(variance)
+        or variance < 0.0
+    ):
+        raise RuntimeError(
+            "Invalid observable yield/variance: "
+            f"value={value}, variance={variance}"
+        )
+
+    return value, variance
+
+
+def get_ttbar_electron_ptsplits_pass_fail_histos(
+    in_file,
+    region_prefix: str,
+    wp: str,
+    flavour: str,
+    bin_lo: int,
+    bin_hi: int,
+):
+    """Return the exact selected electron templates used by the fit."""
+    if "Electron" not in region_prefix:
+        raise ValueError(
+            f"Expected electron region prefix, got: {region_prefix}"
+        )
+
+    region_base = (
+        "Electron"
+        + region_prefix.split("Electron", 1)[-1]
+    )
+
+    pass_region = (
+        f"{region_base}_passPCBTWP{wp}_{flavour}"
+    )
+    fail_region = (
+        f"{region_base}_failPCBTWP{wp}_{flavour}"
+    )
+
+    pass_name = (
+        f"pTSplits/{pass_region}/"
+        f"jet_bLep_SV_mass_pt{bin_lo}to{bin_hi}_"
+        f"{pass_region}"
+    )
+    fail_name = (
+        f"pTSplits/{fail_region}/"
+        f"jet_bLep_SV_mass_pt{bin_lo}to{bin_hi}_"
+        f"{fail_region}"
+    )
+
+    pass_hist = in_file.Get(pass_name)
+    fail_hist = in_file.Get(fail_name)
+
+    source = (
+        in_file.GetName()
+        if hasattr(in_file, "GetName")
+        else "<unknown>"
+    )
+
+    if _is_missing(pass_hist):
+        raise RuntimeError(
+            "Failed to retrieve electron fit pass histogram: "
+            f"{pass_name} from {source}"
+        )
+
+    if _is_missing(fail_hist):
+        raise RuntimeError(
+            "Failed to retrieve electron fit fail histogram: "
+            f"{fail_name} from {source}"
+        )
+
+    return pass_hist, fail_hist
+
+
+def get_ttbar_electron_pass_fail_yields_from_file(
+    in_file,
+    region_prefix: str,
+    wp: str,
+    flavour: str,
+    bin_lo: int,
+    bin_hi: int,
+):
+    """Read electron yields from exact pT-split fit templates."""
+    pass_hist, fail_hist = (
+        get_ttbar_electron_ptsplits_pass_fail_histos(
+            in_file,
+            region_prefix,
+            wp,
+            flavour,
+            bin_lo,
+            bin_hi,
+        )
+    )
+
+    pass_yield, pass_variance = (
+        integral_observable_yield_and_variance(pass_hist)
+    )
+    fail_yield, fail_variance = (
+        integral_observable_yield_and_variance(fail_hist)
+    )
+
+    return (
+        pass_yield,
+        fail_yield,
+        pass_variance,
+        fail_variance,
+    )
+
+
 def get_pass_fail_histos(region_prefix, in_file, args, wp, flavour):
     """Return ttbar/Zll pass and fail histograms for the canonical PCBT layout."""
     if "W1" in region_prefix:
@@ -177,10 +301,13 @@ def sample_with_run_tag(sample: str, args) -> str:
 def truth_tokens_from_histofiles(args, flavour=None, sample_blocks=None):
     """Return MC sample tokens derived from generated SampleBlock HistoFiles."""
     if sample_blocks is None:
-        sample_blocks = getattr(args, "_generated_sample_blocks", None)
+        sample_blocks = args.generated_sample_blocks
     if not sample_blocks:
-        samples_raw = getattr(args, "samples", "") or ""
-        return [s.strip() for s in samples_raw.split(",") if s.strip()]
+        model = args.fit_model
+        tokens = tuple(model.ttbar_sl.nominal_samples) + tuple(model.zll.nominal_samples)
+        if not tokens:
+            raise RuntimeError("No generated sample blocks or enabled nominal physics samples")
+        return list(dict.fromkeys(tokens))
 
     flav_tag = None
     if flavour == "b":
@@ -209,12 +336,13 @@ def truth_tokens_from_histofiles(args, flavour=None, sample_blocks=None):
     if tokens:
         return tokens
 
-    samples_raw = getattr(args, "samples", "") or ""
-    return [s.strip() for s in samples_raw.split(",") if s.strip()]
+    raise RuntimeError(
+        f"Generated sample blocks contain no MC HistoFiles for flavour={flavour!r}"
+    )
 
 
-def read_zll_total_yield_sample(args, sample_token, flavour, bin_lo, bin_hi):
-    """Read one Zll total-yield pT integral from the configured input directory."""
+def read_zll_total_yield_point_sample(args, sample_token, flavour, bin_lo, bin_hi):
+    """Read one exact half-open Zll pT yield and its Sumw2 uncertainty."""
     import ROOT as root
 
     sample_stem = sample_with_run_tag(sample_token, args)
@@ -235,55 +363,26 @@ def read_zll_total_yield_sample(args, sample_token, flavour, bin_lo, bin_hi):
                 f"Missing Zll yield histogram 'NOSYS/{basic_dir}/{basic_hist}' "
                 f"in '{file_handle.GetName()}'"
             )
-        return integral_half_open(hist, int(bin_lo), int(bin_hi))
+        first, last = pt_bin_indices_half_open(hist, int(bin_lo), int(bin_hi))
+        if last < first:
+            return 0.0, 0.0
+        error = ctypes.c_double(0.0)
+        value = float(hist.IntegralAndError(first, last, error))
+        if not math.isfinite(value) or not math.isfinite(error.value):
+            raise RuntimeError(f"Non-finite Zll yield/error for sample='{sample_token}', flavour='{flavour}', pT=[{bin_lo},{bin_hi})")
+        return value, float(error.value)
     finally:
         file_handle.Close()
 
 
-def zll_nominal_flavour_yields(args, bin_lo, bin_hi, sample_blocks=None):
-    """Return nominal Zll MC yields by truth flavour for one pT bin.
-
-    The source list is taken from active generated Zll MC sample blocks when
-    available, with a fallback to the canonical configured Zll MC sample list.
-    Data is explicitly excluded in both paths.
-    """
-    yields = {}
-    used_tokens = {}
-    for flavour in ("b", "c", "l"):
-        tokens = truth_tokens_from_histofiles(args, flavour, sample_blocks=sample_blocks)
-        tokens = [
-            token
-            for token in tokens
-            if samples_utils.classify_sample(token).role != "zll_data"
-            and samples_utils.classify_sample(token).role.startswith("zll_")
-        ]
-        if not tokens:
-            tokens = samples_utils.resolve_yield_source_samples(
-                args,
-                "zll",
-                source_kind="nominal",
-                zjets_only=False,
-                include_fallback=False,
-                with_run_tag=False,
-            )
-        tokens = list(dict.fromkeys(tokens))
-        used_tokens[flavour] = tokens
-        yields[flavour] = sum(
-            read_zll_total_yield_sample(args, token, flavour, bin_lo, bin_hi)
-            for token in tokens
-        )
-    return yields, used_tokens
-
-
-def total_zll_yield_ratio(args, flavour, bin_lo, bin_hi, zjets_only=True, sample_blocks=None):
-    """Return alt/nominal total-yield ratio for one Zll flavour pT bin."""
+def total_zll_yield_ratio_point(args, flavour, bin_lo, bin_hi, sample_blocks=None):
+    """Return truth for the complete attached Zll flavour block."""
     cache_key = (
         "total_zll_yield_ratio",
         getattr(args, "input_dir", ""),
         str(flavour),
         int(bin_lo),
         int(bin_hi),
-        bool(zjets_only),
     )
     if cache_key in _TOTAL_YIELD_RATIO_CACHE:
         return _TOTAL_YIELD_RATIO_CACHE[cache_key]
@@ -293,14 +392,12 @@ def total_zll_yield_ratio(args, flavour, bin_lo, bin_hi, zjets_only=True, sample
         args,
         tokens=tokens,
         alt=False,
-        zjets_only=zjets_only,
         with_run_tag=False,
     )
     alt_tokens = samples_utils.zll_truth_source_samples(
         args,
         tokens=tokens,
         alt=True,
-        zjets_only=zjets_only,
         with_run_tag=False,
     )
 
@@ -310,7 +407,6 @@ def total_zll_yield_ratio(args, flavour, bin_lo, bin_hi, zjets_only=True, sample
         alt_tokens = samples_utils.zll_truth_source_samples(
             args,
             alt=True,
-            zjets_only=zjets_only,
             with_run_tag=False,
         )
 
@@ -319,23 +415,38 @@ def total_zll_yield_ratio(args, flavour, bin_lo, bin_hi, zjets_only=True, sample
             f"Missing nominal or alternative Zll yield sources for flavour='{flavour}', "
             f"pT=[{bin_lo},{bin_hi}]: nominal={nom_tokens}, alternative={alt_tokens}"
         )
-    total_nom = sum(
-        read_zll_total_yield_sample(args, token, flavour, bin_lo, bin_hi)
-        for token in nom_tokens
-    )
-    total_alt = sum(
-        read_zll_total_yield_sample(args, token, flavour, bin_lo, bin_hi)
-        for token in alt_tokens
-    )
+    nominal_points = [read_zll_total_yield_point_sample(args, token, flavour, bin_lo, bin_hi) for token in nom_tokens]
+    alternative_points = [read_zll_total_yield_point_sample(args, token, flavour, bin_lo, bin_hi) for token in alt_tokens]
+    total_nom = sum(value for value, _ in nominal_points)
+    total_alt = sum(value for value, _ in alternative_points)
+    nominal_error = math.sqrt(sum(error * error for _, error in nominal_points))
+    alternative_error = math.sqrt(sum(error * error for _, error in alternative_points))
     if total_nom <= 0:
         raise ZeroDivisionError(
             f"Nominal Zll total <= 0 for flavour='{flavour}', pT=[{bin_lo},{bin_hi}]"
         )
     ratio = total_alt / total_nom
+    ratio_error = math.sqrt((alternative_error / total_nom) ** 2 + (total_alt * nominal_error / total_nom ** 2) ** 2)
+    if not all(math.isfinite(value) for value in (ratio, ratio_error, total_alt, total_nom)):
+        raise RuntimeError(f"Non-finite Zll truth ratio/error for flavour='{flavour}', pT=[{bin_lo},{bin_hi})")
     print(
         f"INFO: Norm factor ratio for {flavour} pT=[{bin_lo},{bin_hi}]: "
         f"nom={total_nom:.1f}, alt={total_alt:.1f}, ratio={ratio:.6f} "
     )
 
-    _TOTAL_YIELD_RATIO_CACHE[cache_key] = ratio
-    return ratio
+    point = {
+        "alternative_yield": total_alt,
+        "alternative_error": alternative_error,
+        "nominal_yield": total_nom,
+        "nominal_error": nominal_error,
+        "ratio": ratio,
+        "ratio_error": ratio_error,
+        "alternative_samples": alt_tokens,
+        "nominal_samples": nom_tokens,
+        "truth_definition": (
+            "full attached Zll flavour block: "
+            "sum(alternative) / sum(nominal)"
+        ),
+    }
+    _TOTAL_YIELD_RATIO_CACHE[cache_key] = point
+    return point

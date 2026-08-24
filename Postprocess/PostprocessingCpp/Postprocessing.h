@@ -143,6 +143,26 @@ class Postprocess {
         bool writeToNewFile = true,
         const std::string& regionNameFilter = ""
     );
+    int splitByTwoJetPtAndScoreValidityND(
+        const std::string& inputFileName,
+        const std::string& baseNameMultiDHistogram,
+        const VecFloat& ptValues,
+        float threshold,
+        const std::string& splitName,
+        const std::string& observableName,
+        bool writeToNewFile = true,
+        const std::string& regionNameFilter = ""
+    );
+    int splitByPtAndScoreValidityND(
+        const std::string& inputFileName,
+        const std::string& baseNameMultiDHistogram,
+        const VecFloat& ptValues,
+        float threshold,
+        const std::string& splitName,
+        const std::string& observableName,
+        bool writeToNewFile = true,
+        const std::string& regionNameFilter = ""
+    );
     void produceSVMassPerFlavourPlots(const std::string& inputFileName);
     void producePerFlavourPlot(const RegionPlotRequest& request);
     void producePerFlavourPlotsZll(

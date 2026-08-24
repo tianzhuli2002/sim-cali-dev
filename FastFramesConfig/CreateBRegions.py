@@ -38,7 +38,7 @@ def splitByTaggingDecision(regions : ListOfRegions, tagDecisionDict : dict):
         for reco, subDict in tagDecisionDict.items():
             if reco in region.name: 
                 for key, value in subDict.items():
-                    newRegion = Region(region.name+'_'+key,region.selectionString+' && '+value,histograms2D_anchor=region.histograms2D_anchor,variables_list=region.variables_list)
+                    newRegion = Region(region.name+'_'+key,region.selectionString+' && '+value,histograms2D_anchor=region.histograms2D_anchor,histogramsND_anchor=region.histogramsND_anchor,variables_list=region.variables_list)
                     resultRegions.append(newRegion)
 
     return resultRegions
@@ -49,7 +49,7 @@ def splitByFlavour(regions : ListOfRegions, flavourDict : dict):
         for reco, subDict in flavourDict.items():
             if reco in region.name: 
                 for key, value in subDict.items():
-                    newRegion = Region(region.name+'_'+key,region.selectionString+' && '+value,histograms2D_anchor=region.histograms2D_anchor,variables_list=region.variables_list)
+                    newRegion = Region(region.name+'_'+key,region.selectionString+' && '+value,histograms2D_anchor=region.histograms2D_anchor,histogramsND_anchor=region.histogramsND_anchor,variables_list=region.variables_list)
                     resultRegions.append(newRegion)
 
     return resultRegions
@@ -104,6 +104,7 @@ def splitPassPCBTWP100ByProbeVariables(regions: ListOfRegions,
                     new_name,
                     f"{region.selectionString} && {cut}",
                     histograms2D_anchor=region.histograms2D_anchor,
+                    histogramsND_anchor=region.histogramsND_anchor,
                     variables_list=region.variables_list,
                 )
             )
@@ -123,7 +124,17 @@ if __name__ == '__main__':
         TwoDHistogramAnchor = f'*Electron_basic_final_{reco}_B_histograms_2d'
         OneDHistogramAnchor = [f'*fit_variables_B_{reco}']
 
-        baseRegion = Region(baseSelectionName,baseSelection,histograms2D_anchor=TwoDHistogramAnchor,variables_list=OneDHistogramAnchor)
+        ndHistogramAnchor = (
+            '*Electron_basic_final_HyPER_B_w_antitag_histograms_nd'
+            if reco == 'HyPER' else ''
+        )
+        baseRegion = Region(
+            baseSelectionName,
+            baseSelection,
+            histograms2D_anchor=TwoDHistogramAnchor,
+            histogramsND_anchor=ndHistogramAnchor,
+            variables_list=OneDHistogramAnchor,
+        )
         # Create a list with the base region, this is expected by the next function.
         baseRegionList.append(baseRegion)
 

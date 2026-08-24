@@ -42,15 +42,21 @@ def run_hadd_atomic(output: str | Path, inputs: list[str | Path], *, jobs: int =
 
 
 def atomic_hadd_shell_lines(output: str, inputs: list[str], *, jobs: int = 8) -> list[str]:
-    temporary = output + ".tmp-$$"
-    command = ["hadd", "-f", "-j", str(jobs), temporary, *inputs]
+    output_path = Path(output)
+    temporary_prefix = str(
+        output_path.parent / f".{output_path.name}.tmp-"
+    )
+    rendered_command = " ".join(
+        ["hadd", "-f", "-j", str(jobs), '"$tmp"']
+        + [shlex.quote(item) for item in inputs]
+    )
     return [
         "set -euo pipefail",
-        f"tmp={shlex.quote(temporary)}",
+        f'tmp={shlex.quote(temporary_prefix)}"${{BASHPID}}"',
         "trap 'rm -f \"$tmp\"' EXIT",
-        "echo " + shlex.quote("hadd command: " + shlex.join(command)),
+        f'echo "hadd command: {rendered_command}"',
         *["echo " + shlex.quote(f"hadd input: {item}") for item in inputs],
-        shlex.join(command).replace(shlex.quote(temporary), '"$tmp"', 1),
+        rendered_command,
         "test -s \"$tmp\"",
         "test \"$(head -c 4 \"$tmp\")\" = root",
         f"mv -f \"$tmp\" {shlex.quote(output)}",

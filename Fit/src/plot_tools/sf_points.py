@@ -37,7 +37,7 @@ def selected_flavours(args, flavours: str | None = None) -> list[str]:
 
 
 def selected_wps(args, wps: str | None = None) -> list[str]:
-    values = [str(x) for x in args.working_points["wp"]]
+    values = list(args.working_points)
     if not wps:
         return values
     requested = [x.strip() for x in wps.split(",") if x.strip()]
@@ -48,14 +48,7 @@ def selected_wps(args, wps: str | None = None) -> list[str]:
 
 
 def effective_pcbt_wp_for_sf_lookup(args, flavour: str, wp: str) -> str:
-    wp_str = str(wp)
-    if (
-        flavour == "l"
-        and wp_str == "65"
-        and getattr(args, "merge_SFl_65_70_PCBT", False)
-    ):
-        return "70"
-    return wp_str
+    return str(wp)
 
 
 def extract_fit_points(settings_file: str, label: str, *, flavours=None, wps=None) -> list[dict]:
@@ -90,7 +83,7 @@ def extract_fit_points(settings_file: str, label: str, *, flavours=None, wps=Non
                         "fit_name": getattr(args, "fit_name", ""),
                         "fit_tag": tag,
                         "topology": args.fit_model.calibration_profile,
-                        "tagger": args.zll_tagger,
+                        "tagger": args.zll_parent_tagger,
                         "point_status": "fitted_or_declared_fixed",
                         "warnings": "",
                         "status": "ok",

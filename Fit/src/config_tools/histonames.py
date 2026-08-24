@@ -94,10 +94,61 @@ def samples_for_blep_normfactor(
     return ", ".join(samples)
 
 
-def samples_for_blep_mlb_normfactor(flavour: str, bin_lo: int, bin_hi: int, mlb_suffix: str) -> str:
+def samples_for_blep_normfactor_children(
+    flavour: str,
+    children: tuple[tuple[int, int], ...],
+    *,
+    categories=(),
+    include_split: bool = False,
+    include_fail: bool = True,
+) -> str:
+    """Exact bLep NF attachments for fine pT children and WMax categories."""
+    patterns = []
+    suffixes = [""] if not categories else [f"_{category.token}" for category in categories]
+    for low, high in children:
+        for suffix in suffixes:
+            flavour_name = config_flavour_name(flavour)
+            patterns.append(f"{flavour_name}_jets_pass_pcbt*_{low}_{high}{suffix}")
+            if include_fail:
+                patterns.append(f"{flavour_name}_jets_fail_{low}_{high}{suffix}")
+            if include_split:
+                patterns.append(f"{flavour_name}_jets_fail_split_*_{low}_{high}{suffix}")
+    return ", ".join(dedupe_preserve_order(patterns))
+
+
+def samples_for_blep_mlb_normfactor(
+    flavour: str,
+    bin_lo: int,
+    bin_hi: int,
+    mlb_suffix: str,
+    *,
+    categories=(),
+) -> str:
     """Sample owned by an electron mLB-split b-leptonic-probe NormFactor."""
     flav_name = config_flavour_name(flavour)
-    return f"{flav_name}_jets_fail_split_{mlb_suffix}_{bin_lo}_{bin_hi}"
+    suffixes = [""] if not categories else [f"_{category.token}" for category in categories]
+    return ", ".join(
+        f"{flav_name}_jets_fail_split_{mlb_suffix}_{bin_lo}_{bin_hi}{suffix}"
+        for suffix in suffixes
+    )
+
+
+def samples_for_blep_mlb_normfactor_children(
+    flavour: str,
+    children,
+    mlb_suffix: str,
+    *,
+    categories=(),
+) -> str:
+    """Exact mLB-split attachments for every constituent fine pT bin."""
+    return ", ".join(
+        dedupe_preserve_order(
+            samples_for_blep_mlb_normfactor(
+                flavour, low, high, mlb_suffix, categories=categories
+            )
+            for low, high in children
+        )
+    )
 
 
 def blep_mlb_normfactor_name(flavour: str, bin_lo: int, bin_hi: int, mlb_suffix: str) -> str:
@@ -105,25 +156,16 @@ def blep_mlb_normfactor_name(flavour: str, bin_lo: int, bin_hi: int, mlb_suffix:
     return f"Norm_bLep_{check_flavour(flavour)}_{pt_label(bin_lo, bin_hi)}_{mlb_suffix}"
 
 
-def samples_for_w_probe_normfactor(combo: str, pt1: tuple, pt2: tuple, args=None) -> str:
+def samples_for_w_probe_normfactor(combo: str, pt1: tuple, pt2: tuple) -> str:
     """Samples for ttbar SL muon W-probe flavour-combination NormFactors."""
     if combo not in W_PROBE_SAMPLE_VARIANTS:
         raise ValueError(f"Unsupported W-probe flavour combo '{combo}'")
     probe_pt_suffix = f"{pt_suffix(pt1[0], pt1[1])}_{pt_suffix(pt2[0], pt2[1])}"
+    # The one wildcard family deliberately covers ordinary, GN2 and D1c child
+    # samples.  Listing child names again makes the same parameter match a
+    # sample twice without changing its physical attachment domain.
     samples = [
         f"clenh_PCBT*_PCBT*_{variant}_{probe_pt_suffix}"
         for variant in W_PROBE_SAMPLE_VARIANTS[combo]
     ]
-    if args is not None:
-        for w1_wp, w2_wp, state, split_combo in region_splits.muon_65wp_gn2_specs(
-            getattr(args, "enable_muon_65wp_gn2_splits", False),
-            getattr(args, "muon_65wp_split_wps", []) or [],
-        ):
-            if split_combo != combo:
-                continue
-            samples.append(
-                region_splits.compact_muon_sample_name(
-                    w1_wp, w2_wp, state, combo, pt1, pt2
-                )
-            )
     return ", ".join(dedupe_preserve_order(samples))

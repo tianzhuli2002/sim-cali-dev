@@ -1,29 +1,14 @@
 """Sample block rendering for canonical PCBT config generation."""
-
 from __future__ import annotations
 
-from dataclasses import dataclass
 import itertools
 import re
 
 from config_tools import region_splits
+from config_tools import line_filler as rendering
 
 
-@dataclass(frozen=True)
-class SampleRenderHelpers:
-    fill_line: callable
-    fill_line_pcbt: callable
-    fill_pt_range: callable
-    fail_region_wp: callable
-    fail_histoname_to_untagged_pass: callable
-    w_probe_pt_pairs_from_args: callable
-    muon_65wp_gn2_split_specs: callable
-    zll_65wp_gn2_split_specs: callable
-    zll_100_mzj_split_specs: callable
-    zll_100_gn2_split_specs: callable
-
-
-def fill_sample_block(dict_list, args, helpers: SampleRenderHelpers, wp="90"):
+def fill_sample_block(dict_list, args, wp="90"):
     """Render TREx Sample blocks from template dictionaries."""
 
     jet_pt = args.jet_pt
@@ -46,7 +31,7 @@ def fill_sample_block(dict_list, args, helpers: SampleRenderHelpers, wp="90"):
     samples_list = []
     for value in jet_pt.values():
         for samp_dic in b_enhanced_list:
-            b_samp_dic = b_enhanced_sample_filler(args, value, samp_dic, helpers, wp)
+            b_samp_dic = b_enhanced_sample_filler(args, value, samp_dic, wp)
             if isinstance(b_samp_dic, list):
                 samples_list.extend(b_samp_dic)
             else:
@@ -54,7 +39,7 @@ def fill_sample_block(dict_list, args, helpers: SampleRenderHelpers, wp="90"):
 
     for value in jet_pt.values():
         for samp_dic in zll_enhanced_list:
-            zll_samp_dic = zll_enhanced_sample_filler(args, value, samp_dic, helpers, wp)
+            zll_samp_dic = zll_enhanced_sample_filler(args, value, samp_dic, wp)
             if isinstance(zll_samp_dic, list):
                 samples_list.extend(zll_samp_dic)
             else:
@@ -62,92 +47,113 @@ def fill_sample_block(dict_list, args, helpers: SampleRenderHelpers, wp="90"):
 
     for pt_perm in itertools.combinations_with_replacement(jet_pt.keys(), 2):
         for samp_dic in lc_enhanced_list:
-            cl_samp_dic = cl_enhanced_sample_filler(args, jet_pt, pt_perm, samp_dic, helpers, wp)
+            cl_samp_dic = cl_enhanced_sample_filler(args, jet_pt, pt_perm, samp_dic, wp)
             if isinstance(cl_samp_dic, list):
                 samples_list.extend(cl_samp_dic)
             else:
                 samples_list.append(cl_samp_dic)
 
-    samples_list.extend(split_sample_blocks(args, helpers))
+    samples_list.extend(split_sample_blocks(args))
     return samples_list
 
 
-def b_enhanced_sample_filler(args, pTbin, samp_dic, helpers: SampleRenderHelpers, wp):
+def b_enhanced_sample_filler(args, pTbin, samp_dic, wp):
     """Render a b-enhanced or Zll-enhanced sample template."""
 
     bin_lo = pTbin[0]
     bin_hi = pTbin[1]
 
-    wps = args.working_points["wp"]
+    wps = list(args.working_points)
 
     filled_samp = samp_dic.copy()
-    filled_samp["Sample"] = helpers.fill_pt_range(samp_dic["Sample"], bin_lo, bin_hi)
-    filled_samp["Title"] = helpers.fill_pt_range(samp_dic["Title"], bin_lo, bin_hi)
-    filled_samp["Regions"] = helpers.fill_pt_range(samp_dic["Regions"], bin_lo, bin_hi)
-    filled_samp["HistoNames"] = helpers.fill_pt_range(samp_dic["HistoNames"], bin_lo, bin_hi)
+    filled_samp["Sample"] = rendering.fill_pt_range(samp_dic["Sample"], bin_lo, bin_hi)
+    filled_samp["Title"] = rendering.fill_pt_range(samp_dic["Title"], bin_lo, bin_hi)
+    filled_samp["Regions"] = rendering.fill_pt_range(samp_dic["Regions"], bin_lo, bin_hi)
+    filled_samp["HistoNames"] = rendering.fill_pt_range(samp_dic["HistoNames"], bin_lo, bin_hi)
 
     if "fail" in filled_samp["Sample"]:
+        if region_splits.zll_score_parent_replaced(args, "FAILWP90", tuple(pTbin)):
+            return []
         if _replace_electron_fail_with_split_templates(args, filled_samp["Sample"]):
             return []
-        fail_wp = helpers.fail_region_wp()
-        filled_samp["Regions"] = helpers.fill_line_pcbt(filled_samp["Regions"], args)
-        histo_name = helpers.fill_line(filled_samp["HistoNames"], args, fail_wp)
-        histo_name = helpers.fail_histoname_to_untagged_pass(histo_name)
-        filled_samp["HistoNames"] = helpers.fill_line_pcbt(histo_name, args, fail_wp)
-        filled_samp["HistoFiles"] = helpers.fill_line(samp_dic["HistoFiles"], args, fail_wp)
-        return filled_samp
+        fail_wp = rendering.get_fail_region_wp()
+        filled_samp["Regions"] = rendering.fill_line_PCBT(filled_samp["Regions"], args)
+        histo_name = rendering.fill_line(filled_samp["HistoNames"], args, fail_wp)
+        histo_name = rendering._fail_histoname_to_untagged_pass(histo_name)
+        filled_samp["HistoNames"] = rendering.fill_line_PCBT(histo_name, args, fail_wp)
+        filled_samp["HistoFiles"] = rendering.fill_line(samp_dic["HistoFiles"], args, fail_wp)
+        _apply_b_enhanced_selection(filled_samp, args)
+        return _partition_b_enhanced_samples(args, filled_samp)
 
     samp_list = []
     for wpi in wps:
         filled_samp_pcbt = filled_samp.copy()
         filled_samp_pcbt["Sample"] = filled_samp_pcbt["Sample"].replace("pass", f"pass_pcbt{wpi}")
-        filled_samp_pcbt["Regions"] = helpers.fill_line_pcbt(filled_samp_pcbt["Regions"], args, wpi)
-        filled_samp_pcbt["HistoNames"] = helpers.fill_line(filled_samp_pcbt["HistoNames"], args, wpi)
-        filled_samp_pcbt["HistoNames"] = helpers.fill_line_pcbt(filled_samp_pcbt["HistoNames"], args)
-        filled_samp_pcbt["HistoFiles"] = helpers.fill_line(samp_dic["HistoFiles"], args, wpi)
-        samp_list.append(filled_samp_pcbt)
+        filled_samp_pcbt["Regions"] = rendering.fill_line_PCBT(filled_samp_pcbt["Regions"], args, wpi)
+        filled_samp_pcbt["HistoNames"] = rendering.fill_line(filled_samp_pcbt["HistoNames"], args, wpi)
+        filled_samp_pcbt["HistoNames"] = rendering.fill_line_PCBT(filled_samp_pcbt["HistoNames"], args)
+        filled_samp_pcbt["HistoFiles"] = rendering.fill_line(samp_dic["HistoFiles"], args, wpi)
+        _apply_b_enhanced_selection(filled_samp_pcbt, args)
+        samp_list.extend(_partition_b_enhanced_samples(args, filled_samp_pcbt))
     return samp_list
 
 
-def zll_enhanced_sample_filler(args, pTbin, samp_dic, helpers: SampleRenderHelpers, wp):
+def _partition_b_enhanced_samples(args, sample: dict) -> list[dict]:
+    categories = region_splits.active_ttbar_b_enh_partition(args)
+    if not categories:
+        return [sample]
+    output = []
+    for category in categories:
+        child = sample.copy()
+        child["Sample"] = f"{child['Sample']}_{category.token}"
+        child["Regions"] = region_splits.category_logical_region(child["Regions"], category)
+        child["HistoNames"] = region_splits.category_root_region(child["HistoNames"], category)
+        child["Title"] = f"{child.get('Title', child['Sample'])} — {category.label}"
+        output.append(child)
+    return output
+
+
+def zll_enhanced_sample_filler(args, pTbin, samp_dic, wp):
     """Render a Zll-enhanced sample template."""
 
     bin_lo = pTbin[0]
     bin_hi = pTbin[1]
 
-    wps = args.working_points["wp"]
+    wps = list(args.working_points)
 
     filled_samp = samp_dic.copy()
-    filled_samp["Sample"] = helpers.fill_pt_range(samp_dic["Sample"], bin_lo, bin_hi)
-    filled_samp["Title"] = helpers.fill_pt_range(samp_dic["Title"], bin_lo, bin_hi)
-    filled_samp["Regions"] = helpers.fill_pt_range(samp_dic["Regions"], bin_lo, bin_hi)
-    filled_samp["HistoNames"] = helpers.fill_pt_range(samp_dic["HistoNames"], bin_lo, bin_hi)
+    filled_samp["Sample"] = rendering.fill_pt_range(samp_dic["Sample"], bin_lo, bin_hi)
+    filled_samp["Title"] = rendering.fill_pt_range(samp_dic["Title"], bin_lo, bin_hi)
+    filled_samp["Regions"] = rendering.fill_pt_range(samp_dic["Regions"], bin_lo, bin_hi)
+    filled_samp["HistoNames"] = rendering.fill_pt_range(samp_dic["HistoNames"], bin_lo, bin_hi)
 
     if "fail" in filled_samp["Sample"]:
-        fail_wp = helpers.fail_region_wp()
-        filled_samp["Regions"] = helpers.fill_line_pcbt(filled_samp["Regions"], args)
-        histo_name = helpers.fill_line(filled_samp["HistoNames"], args, fail_wp)
-        histo_name = helpers.fail_histoname_to_untagged_pass(histo_name)
-        filled_samp["HistoNames"] = helpers.fill_line_pcbt(histo_name, args, fail_wp)
-        filled_samp["HistoFiles"] = helpers.fill_line(samp_dic["HistoFiles"], args, fail_wp)
+        fail_wp = rendering.get_fail_region_wp()
+        filled_samp["Regions"] = rendering.fill_line_PCBT(filled_samp["Regions"], args)
+        histo_name = rendering.fill_line(filled_samp["HistoNames"], args, fail_wp)
+        histo_name = rendering._fail_histoname_to_untagged_pass(histo_name)
+        filled_samp["HistoNames"] = rendering.fill_line_PCBT(histo_name, args, fail_wp)
+        filled_samp["HistoFiles"] = rendering.fill_line(samp_dic["HistoFiles"], args, fail_wp)
         return filled_samp
 
     samp_list = []
     for wpi in wps:
         wpi = str(wpi)
+        if region_splits.zll_score_parent_replaced(args, f"PCBT{wpi}", tuple(pTbin)):
+            continue
         if region_splits.parent_zll_region_replaced_by_split(wpi, args):
             continue
         filled_samp_pcbt = filled_samp.copy()
         filled_samp_pcbt["Sample"] = filled_samp_pcbt["Sample"].replace("pass", f"pass_pcbt{wpi}")
-        filled_samp_pcbt["Regions"] = helpers.fill_line_pcbt(filled_samp_pcbt["Regions"], args, wpi)
-        filled_samp_pcbt["HistoNames"] = helpers.fill_line(filled_samp_pcbt["HistoNames"], args, wpi)
-        filled_samp_pcbt["HistoNames"] = helpers.fill_line_pcbt(filled_samp_pcbt["HistoNames"], args)
-        filled_samp_pcbt["HistoFiles"] = helpers.fill_line(samp_dic["HistoFiles"], args, wpi)
+        filled_samp_pcbt["Regions"] = rendering.fill_line_PCBT(filled_samp_pcbt["Regions"], args, wpi)
+        filled_samp_pcbt["HistoNames"] = rendering.fill_line(filled_samp_pcbt["HistoNames"], args, wpi)
+        filled_samp_pcbt["HistoNames"] = rendering.fill_line_PCBT(filled_samp_pcbt["HistoNames"], args)
+        filled_samp_pcbt["HistoFiles"] = rendering.fill_line(samp_dic["HistoFiles"], args, wpi)
         samp_list.append(filled_samp_pcbt)
     return samp_list
 
 
-def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, helpers: SampleRenderHelpers, wp):
+def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, wp):
     """Render a c/l-enhanced PCBT sample template."""
 
     ptW1_lo = str(pTbin[pT_perm[1]][0])
@@ -155,20 +161,20 @@ def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, helpers: SampleRen
     ptW2_lo = str(pTbin[pT_perm[0]][0])
     ptW2_hi = str(pTbin[pT_perm[0]][1])
 
-    wps = args.working_points["wp"]
+    wps = list(args.working_points)
 
     filled_samp = samp_dic.copy()
     filled_samp["Sample"] = (
         f"{filled_samp['Sample']}_{ptW1_lo}{ptW1_hi}_{ptW2_lo}{ptW2_hi}"
     )
-    filled_samp["HistoFiles"] = helpers.fill_line(samp_dic["HistoFiles"], args, wp)
+    filled_samp["HistoFiles"] = rendering.fill_line(samp_dic["HistoFiles"], args, wp)
 
     pt_suff = f"_ptW1_{ptW1_lo}to{ptW1_hi}_ptW2_{ptW2_lo}to{ptW2_hi}"
 
     filled_samp["HistoNames"] = filled_samp["HistoNames"].replace(
         "SV_mass", f"SV_mass{pt_suff}"
     )
-    filled_samp["HistoNames"] = helpers.fill_line(filled_samp["HistoNames"], args, wp)
+    filled_samp["HistoNames"] = rendering.fill_line(filled_samp["HistoNames"], args, wp)
     filled_samp["Regions"] = (
         f"{filled_samp['Regions']}_{ptW1_lo}{ptW1_hi}_{ptW2_lo}{ptW2_hi}"
     )
@@ -179,15 +185,18 @@ def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, helpers: SampleRen
 
     for wp_perm in itertools.product(all_bins, repeat=2):
         filled_samp_pcbt = filled_samp.copy()
-        filled_samp_pcbt["Sample"] = helpers.fill_line_pcbt(
+        filled_samp_pcbt["Sample"] = rendering.fill_line_PCBT(
             filled_samp_pcbt["Sample"], args, wp1=wp_perm[0], wp2=wp_perm[1]
         )
-        if _replace_muon_parent_with_gn2_templates(args, filled_samp_pcbt["Sample"]):
+        if (_replace_muon_parent_with_gn2_templates(args, filled_samp_pcbt["Sample"])
+                or region_splits.wprobe_d1c_parent_replaced(
+                    args, str(wp_perm[0]), str(wp_perm[1])
+                )):
             continue
-        filled_samp_pcbt["Regions"] = helpers.fill_line_pcbt(
+        filled_samp_pcbt["Regions"] = rendering.fill_line_PCBT(
             filled_samp_pcbt["Regions"], args, wp1=wp_perm[0], wp2=wp_perm[1]
         )
-        filled_samp_pcbt["HistoNames"] = helpers.fill_line_pcbt(
+        filled_samp_pcbt["HistoNames"] = rendering.fill_line_PCBT(
             filled_samp_pcbt["HistoNames"], args, wp1=wp_perm[0], wp2=wp_perm[1]
         )
         samp_list.append(filled_samp_pcbt)
@@ -206,13 +215,13 @@ def electron_split_suffixes(args):
     ]
 
 
-def split_sample_blocks(args, helpers: SampleRenderHelpers):
+def split_sample_blocks(args):
     samples = []
 
-    if getattr(args, "has_zll_samples", False):
-        samples.extend(zll_split_sample_blocks(args, helpers))
+    if args.fit_model.zll.enabled:
+        samples.extend(zll_split_sample_blocks(args))
 
-    if not getattr(args, "has_ttbar_sl_samples", False):
+    if not args.fit_model.ttbar_sl.enabled:
         return samples
 
     flavour_meta = {
@@ -225,35 +234,69 @@ def split_sample_blocks(args, helpers: SampleRenderHelpers):
         split_bins = scheme.bins if scheme else ()
         for split_bin in split_bins:
             suffix = region_splits.electron_fail_split_sample_suffix(split_bin)
-            region_name = f"B_ENHANCED_SPLIT_PCBT100_{suffix}_{bin_lo}_{bin_hi}"
+            region_name = region_splits.apply_ttbar_b_enh_selection(
+                f"B_ENHANCED_SPLIT_PCBT100_{suffix}_{bin_lo}_{bin_hi}",
+                args.ttbar_b_enh_sel,
+            )
             for flavour, (sample_flavour, title, color) in flavour_meta.items():
-                samples.append(
-                    {
+                record = {
                         "Sample": f"{sample_flavour}_jets_fail_split_{suffix}_{bin_lo}_{bin_hi}",
                         "Type": "BACKGROUND" if flavour != "b" else "SIGNAL",
-                        "HistoFiles": helpers.fill_line("{MCsamples}", args),
+                        "HistoFiles": rendering.fill_line("{MCsamples}", args),
                         "Title": f"{title} {suffix} [{bin_lo}-{bin_hi}] GeV",
                         "HistoNames": _electron_split_histoname(args, suffix, flavour, bin_lo, bin_hi),
                         "FillColor": color,
                         "LineColor": color,
                         "Regions": region_name,
-                    }
-                )
-            samples.append(
-                {
+                }
+                samples.extend(_partition_b_enhanced_samples(args, record))
+            data_record = {
                     "Sample": f"data_jets_fail_split_{suffix}_{bin_lo}_{bin_hi}",
                     "Type": "DATA",
-                    "HistoFiles": helpers.fill_line("{data}", args),
+                    "HistoFiles": rendering.fill_line("{data}", args),
                     "Title": "data",
                     "HistoNames": _electron_split_histoname(args, suffix, "", bin_lo, bin_hi),
                     "Regions": region_name,
-                }
-            )
+            }
+            samples.extend(_partition_b_enhanced_samples(args, data_record))
 
     colour = {"b": 41, "c": 38, "l": 50}
     emitted_data_samples = set()
-    for w1_wp, w2_wp, gn2_state, pair in helpers.muon_65wp_gn2_split_specs(args):
-        for w1_pt, w2_pt in helpers.w_probe_pt_pairs_from_args(args):
+    d1c = getattr(args, "wprobe_d1c_split", None)
+    if d1c:
+        for w1_wp, w2_wp in region_splits.wprobe_d1c_pairs(args):
+            for w1_pt, w2_pt in rendering._w_probe_pt_pairs_from_args(args):
+                for category in region_splits.wprobe_d1c_categories(args):
+                    region_name = region_splits.trex_wprobe_d1c_region_name(
+                        w1_wp, w2_wp, category, w1_pt, w2_pt
+                    )
+                    samples.append({
+                        "Sample": region_splits.compact_wprobe_d1c_sample_name(
+                            w1_wp, w2_wp, category, "data", w1_pt, w2_pt
+                        ),
+                        "Type": "DATA", "HistoFiles": rendering.fill_line("{data}", args),
+                        "Title": "data",
+                        "HistoNames": region_splits.wprobe_d1c_histoname(
+                            args.reco_alg, w1_wp, w2_wp, category, None, w1_pt, w2_pt
+                        ),
+                        "Regions": region_name,
+                    })
+                    for pair in region_splits.W_PROBE_PAIR_FLAVOURS:
+                        dominant = "b" if "b" in pair else "c" if "c" in pair else "l"
+                        samples.append({
+                            "Sample": region_splits.compact_wprobe_d1c_sample_name(
+                                w1_wp, w2_wp, category, pair, w1_pt, w2_pt
+                            ),
+                            "Type": "BACKGROUND", "HistoFiles": rendering.fill_line("{MCsamples}", args),
+                            "Title": f"{pair} PCBT{w1_wp}/PCBT{w2_wp} {category}",
+                            "HistoNames": region_splits.wprobe_d1c_histoname(
+                                args.reco_alg, w1_wp, w2_wp, category, pair, w1_pt, w2_pt
+                            ),
+                            "FillColor": colour[dominant], "LineColor": colour[dominant],
+                            "Regions": region_name,
+                        })
+    for w1_wp, w2_wp, gn2_state, pair in rendering.muon_65wp_gn2_split_specs(args):
+        for w1_pt, w2_pt in rendering._w_probe_pt_pairs_from_args(args):
             region_name = region_splits.trex_muon_region_name(w1_wp, w2_wp, gn2_state, w1_pt, w2_pt)
             data_sample_name = _muon_65wp_gn2_data_sample_name(
                 w1_wp, w2_wp, gn2_state, w1_pt, w2_pt
@@ -264,7 +307,7 @@ def split_sample_blocks(args, helpers: SampleRenderHelpers):
                     {
                         "Sample": data_sample_name,
                         "Type": "DATA",
-                        "HistoFiles": helpers.fill_line("{data}", args),
+                        "HistoFiles": rendering.fill_line("{data}", args),
                         "Title": "data",
                         "HistoNames": _muon_65wp_gn2_data_histoname(
                             args, w1_wp, w2_wp, gn2_state, w1_pt, w2_pt
@@ -278,7 +321,7 @@ def split_sample_blocks(args, helpers: SampleRenderHelpers):
                 {
                     "Sample": sample_name,
                     "Type": "BACKGROUND",
-                    "HistoFiles": helpers.fill_line("{MCsamples}", args),
+                    "HistoFiles": rendering.fill_line("{MCsamples}", args),
                     "Title": f"{pair} PCBT{w1_wp}/PCBT{w2_wp} {gn2_state}",
                     "HistoNames": _muon_65wp_gn2_histoname(args, w1_wp, w2_wp, gn2_state, pair, w1_pt, w2_pt),
                     "FillColor": colour[dominant],
@@ -289,57 +332,38 @@ def split_sample_blocks(args, helpers: SampleRenderHelpers):
     return samples
 
 
-def zll_split_sample_blocks(args, helpers: SampleRenderHelpers):
+def zll_split_sample_blocks(args):
     samples = []
     colour = {"b": 41, "c": 38, "l": 50}
     title = {"b": "b-jets", "c": "c-jets", "l": "light-jets"}
 
-    split_specs = [
-        ("65", state) for state in helpers.zll_65wp_gn2_split_specs(args)
-    ] + [
-        ("100", state) for state in helpers.zll_100_mzj_split_specs(args)
-    ] + [
-        ("100", state) for state in helpers.zll_100_gn2_split_specs(args)
-    ]
-
-    for wp, state in split_specs:
-        for pt in (tuple(v) for v in args.jet_pt.values()):
-            region_name = region_splits.trex_zll_region_name(wp, state, pt)
-            for flavour in region_splits.ZLL_FLAVOURS:
-                samples.append(
-                    {
-                        "Sample": region_splits.compact_zll_sample_name(flavour, wp, state, pt),
-                        "Type": "SIGNAL" if flavour == "l" else "BACKGROUND",
-                        "HistoFiles": helpers.fill_line("{Zll_MCsamples}", args),
-                        "Title": f"{title[flavour]} PCBT{wp} {state} [{pt[0]}-{pt[1]}] GeV",
-                        "HistoNames": region_splits.zll_histoname(
-                            wp,
-                            state,
-                            flavour,
-                            pt,
-                            tagger=getattr(args, "zll_tagger", "GN2v01"),
-                        ),
-                        "FillColor": colour[flavour],
-                        "LineColor": colour[flavour],
+    score = args.zll_score_split
+    if score:
+        pts = score.pt_bins or tuple(tuple(v) for v in args.jet_pt.values())
+        for parent in score.parents:
+            for pt in pts:
+                for category in region_splits.zll_score_categories(args):
+                    region_name = region_splits.zll_score_region_name(parent, category, pt)
+                    for flavour in region_splits.ZLL_FLAVOURS:
+                        samples.append({
+                            "Sample": region_splits.zll_score_sample_name(flavour, parent, category, pt),
+                            "Type": "SIGNAL" if flavour == "l" else "BACKGROUND",
+                            "HistoFiles": rendering.fill_line("{Zll_MCsamples}", args),
+                            "Title": f"{title[flavour]} {parent} {category} [{pt[0]}-{pt[1]}] GeV",
+                            "HistoNames": region_splits.zll_score_histoname(args, parent, category, flavour, pt),
+                            "FillColor": colour[flavour],
+                            "LineColor": colour[flavour],
+                            "Regions": region_name,
+                        })
+                    samples.append({
+                        "Sample": region_splits.zll_score_sample_name("data", parent, category, pt),
+                        "Type": "DATA",
+                        "HistoFiles": rendering.fill_line("{Zll_data}", args),
+                        "Title": "data",
+                        "HistoNames": region_splits.zll_score_histoname(args, parent, category, None, pt),
                         "Regions": region_name,
-                    }
-                )
-            samples.append(
-                {
-                    "Sample": region_splits.compact_zll_sample_name("data", wp, state, pt),
-                    "Type": "DATA",
-                    "HistoFiles": helpers.fill_line("{Zll_data}", args),
-                    "Title": "data",
-                    "HistoNames": region_splits.zll_histoname(
-                        wp,
-                        state,
-                        None,
-                        pt,
-                        tagger=getattr(args, "zll_tagger", "GN2v01"),
-                    ),
-                    "Regions": region_name,
-                }
-            )
+                    })
+
     return samples
 
 
@@ -373,11 +397,14 @@ def _replace_muon_parent_with_gn2_templates(args, sample_name: str) -> bool:
 
 
 def _electron_split_histoname(args, suffix, flavour, bin_lo, bin_hi):
-    return region_splits.electron_split_histoname(
+    histoname = region_splits.electron_split_histoname(
         args.reco_alg,
         suffix,
         flavour if flavour else None,
         (int(bin_lo), int(bin_hi)),
+    )
+    return region_splits.apply_ttbar_b_enh_selection(
+        histoname, args.ttbar_b_enh_sel
     )
 
 
@@ -413,3 +440,11 @@ def _muon_65wp_gn2_data_sample_name(
     return region_splits.compact_muon_sample_name(
         w1_wp, w2_wp, gn2_state, "data", w1_pt, w2_pt
     )
+
+
+def _apply_b_enhanced_selection(sample: dict, args) -> None:
+    for key in ("Regions", "HistoNames"):
+        if key in sample:
+            sample[key] = region_splits.apply_ttbar_b_enh_selection(
+                sample[key], args.ttbar_b_enh_sel
+            )

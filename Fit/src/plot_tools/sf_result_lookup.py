@@ -56,10 +56,8 @@ def read_fit_result_parameter(filename, parameter_name):
 
 
 def info_fixed_sf_once(args, flavour):
-    policy = (getattr(args, "parameter_policies", {}) or {}).get(
-        f"SF_{flavour}", "float"
-    )
-    if policy in {"float", "constrain"}:
+    policy = args.scale_factor_settings[flavour].mode
+    if policy in {"float", "gaussian"}:
         return
 
     key = (str(getattr(args, "fit_name", "")), str(flavour), str(policy))

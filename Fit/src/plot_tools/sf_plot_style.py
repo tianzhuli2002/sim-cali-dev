@@ -32,6 +32,76 @@ PCBT_WP_LABELS = {
 }
 
 
+# Shared typography for all Fit plots.  Keep diagnostic plots aligned with
+# the established plotsf appearance.
+PLOT_TITLE_SIZE = 12
+PLOT_AXIS_LABEL_SIZE = 12
+PLOT_TICK_SIZE = 11
+PLOT_LEGEND_SIZE = 10
+PLOT_ANNOTATION_SIZE = 7
+
+FLAVOUR_ORDER = ("l", "c", "b")
+FLAVOUR_LABEL = {"l": "light", "c": "charm", "b": "bottom"}
+FLAVOUR_DISPLAY = {
+    "l": "Light-jet",
+    "c": "Charm-jet",
+    "b": "Bottom-jet",
+}
+REGION_LABEL = {
+    "ttbar_b_enhanced": r"$t\bar{t}$ b-enhanced",
+    "ttbar_lc_enhanced": r"$t\bar{t}$ l/c-enhanced",
+    "zll": r"$Z\rightarrow\ell\ell$",
+}
+
+
+def _plain_number(value: int | float) -> str:
+    number = float(value)
+    return str(int(number)) if number.is_integer() else f"{number:g}"
+
+
+def format_pt_range(
+    low: int | float,
+    high: int | float,
+    *,
+    unit: bool = False,
+    math_text: bool = False,
+) -> str:
+    """Return an ASCII-source pT interval with deterministic rendering."""
+    interval = f"{_plain_number(low)}-{_plain_number(high)}"
+    if math_text:
+        return (
+            rf"${interval}\,\mathrm{{GeV}}$"
+            if unit
+            else rf"${interval}$"
+        )
+    return f"{interval} GeV" if unit else interval
+
+
+def format_region_label(region: str) -> str:
+    try:
+        return REGION_LABEL[region]
+    except KeyError as error:
+        raise ValueError(f"Unknown plotting region: {region!r}") from error
+
+
+def format_flavour_label(flavour: str, *, jet: bool = False) -> str:
+    try:
+        return FLAVOUR_DISPLAY[flavour] if jet else FLAVOUR_LABEL[flavour]
+    except KeyError as error:
+        raise ValueError(f"Unknown plotting flavour: {flavour!r}") from error
+
+
+def format_public_axis(ax) -> None:
+    """Apply the standard plotsf-sized labels and ticks to one axis."""
+    ax.tick_params(
+        axis="both",
+        which="major",
+        labelsize=PLOT_TICK_SIZE,
+        length=4.0,
+        width=0.8,
+    )
+
+
 # -------------------------------------------------------------------------
 # Output helpers
 # -------------------------------------------------------------------------
@@ -97,8 +167,8 @@ def format_sf_axis(ax, flav: str, *, anti_sf: bool = False) -> None:
 
     ax.set_ylabel(f"{flav}-jets SF")
 
-    ax.tick_params(axis="both", which="major", labelsize=11)
-    ax.tick_params(axis="both", which="minor", labelsize=10)
+    ax.tick_params(axis="both", which="major", labelsize=PLOT_TICK_SIZE)
+    ax.tick_params(axis="both", which="minor", labelsize=PLOT_LEGEND_SIZE)
 
 
 def _format_logx(ax, *, xmin: float = 15.0, xmax: float = 1500.0) -> None:
@@ -146,10 +216,10 @@ def build_sf_canvas(
         if logx:
             _format_logx(ax)
 
-        ax.set_xlabel(xlabel, fontsize=12)
+        ax.set_xlabel(xlabel, fontsize=PLOT_AXIS_LABEL_SIZE)
 
         if title:
-            ax.set_title(title, fontsize=12)
+            ax.set_title(title, fontsize=PLOT_TITLE_SIZE)
 
         fig.subplots_adjust(left=0.13, right=0.97, top=0.91, bottom=0.13)
         return fig, axs
@@ -172,13 +242,13 @@ def build_sf_canvas(
     if logx:
         _format_logx(bottom_ax)
 
-    bottom_ax.set_xlabel(xlabel, fontsize=12)
+    bottom_ax.set_xlabel(xlabel, fontsize=PLOT_AXIS_LABEL_SIZE)
 
     for ax in created_axes[:-1]:
         ax.tick_params(labelbottom=False)
 
     if title:
-        created_axes[0].set_title(title, fontsize=12)
+        created_axes[0].set_title(title, fontsize=PLOT_TITLE_SIZE)
 
     fig.subplots_adjust(left=0.13, right=0.97, top=0.93, bottom=0.08)
 
