@@ -8,53 +8,126 @@ from config_tools import region_splits
 from config_tools import line_filler as rendering
 
 
-def fill_sample_block(dict_list, args, wp="90"):
-    """Render TREx Sample blocks from template dictionaries."""
+_FLAVOUR_STYLE = {
+    "b": ("b", "b-jets", 41),
+    "c": ("c", "c-jets", 38),
+    "l": ("light", "light-jets", 50),
+}
+_PAIR_STYLE = {
+    "bb": (41, None), "cc": (38, None), "cb": (30, "bc+cb"),
+    "bc": (30, "bc+cb"), "lb": (29, "bl+lb"), "bl": (29, "bl+lb"),
+    "ll": (45, None), "lc": (40, "lc+cl"), "cl": (39, "lc+cl"),
+}
 
-    jet_pt = args.jet_pt
 
-    b_enhanced_list = []
-    lc_enhanced_list = []
-    zll_enhanced_list = []
-    for samp_dic in dict_list:
-        sample_name = samp_dic["Sample"]
+def _blep_templates():
+    templates = []
+    for state in ("pass", "fail"):
+        for flavour, (sample_flavour, title, colour) in _FLAVOUR_STYLE.items():
+            templates.append({
+                "Sample": f"{sample_flavour}_jets_{state}_{{Bin_lo}}_{{Bin_hi}}",
+                "Type": "SIGNAL" if state == "pass" and flavour == "b" else "BACKGROUND",
+                "HistoFiles": "{MCsamples}",
+                "Title": f"{title} [{{Bin_lo}}-{{Bin_hi}}] GeV",
+                "HistoNames": (
+                    f"pTSplits/Electron_basic_final_{{RECOALG}}_B_{state}WP{{WP}}_{flavour}/"
+                    f"jet_bLep_SV_mass_pt{{Bin_lo}}to{{Bin_hi}}_"
+                    f"Electron_basic_final_{{RECOALG}}_B_{state}WP{{WP}}_{flavour}"
+                ),
+                "FillColor": colour, "LineColor": colour,
+                "Regions": f"B_ENHANCED_{state.upper()}_{{Bin_lo}}_{{Bin_hi}}",
+            })
+        templates.append({
+            "Sample": f"data_jets_{state}_{{Bin_lo}}_{{Bin_hi}}", "Type": "DATA",
+            "HistoFiles": "{data}",
+            "Title": f"data [{{Bin_lo}}-{{Bin_hi}}] GeV" if state == "pass" else "data",
+            "HistoNames": (
+                f"pTSplits/Electron_basic_final_{{RECOALG}}_B_{state}WP{{WP}}/"
+                f"jet_bLep_SV_mass_pt{{Bin_lo}}to{{Bin_hi}}_"
+                f"Electron_basic_final_{{RECOALG}}_B_{state}WP{{WP}}"
+            ),
+            "Regions": f"B_ENHANCED_{state.upper()}_{{Bin_lo}}_{{Bin_hi}}",
+        })
+    return templates
 
-        if "clenh_" in sample_name:
-            # PCBT-only: only include 2B PCBT c/l-enhanced samples.
-            if "clenh_2B_" in sample_name:
-                lc_enhanced_list.append(samp_dic)
-        elif _is_zll_sample_template(sample_name):
-            zll_enhanced_list.append(samp_dic)
-        else:
-            b_enhanced_list.append(samp_dic)
 
-    samples_list = []
-    for value in jet_pt.values():
-        for samp_dic in b_enhanced_list:
-            b_samp_dic = b_enhanced_sample_filler(args, value, samp_dic, wp)
-            if isinstance(b_samp_dic, list):
-                samples_list.extend(b_samp_dic)
-            else:
-                samples_list.append(b_samp_dic)
+def _wprobe_templates():
+    templates = []
+    for pair, (colour, group) in _PAIR_STYLE.items():
+        record = {
+            "Sample": f"clenh_2B_{pair}", "Type": "BACKGROUND",
+            "HistoFiles": "{MCsamples}", "Title": pair,
+            "HistoNames": (
+                f"pTSplits/Muon_basic_final_{{RECOALG}}_B_2bTWP{{WP}}_{pair}/"
+                f"jet_bLep_SV_mass_Muon_basic_final_{{RECOALG}}_B_2bTWP{{WP}}_{pair}"
+            ),
+            "FillColor": colour, "LineColor": colour, "Regions": "CL_ENHANCED_2B",
+        }
+        if group:
+            record["Group"] = group
+        templates.append(record)
+    templates.append({
+        "Sample": "clenh_2B_data", "Type": "DATA", "HistoFiles": "{data}",
+        "Title": "data",
+        "HistoNames": (
+            "pTSplits/Muon_basic_final_{RECOALG}_B_2bTWP{WP}/"
+            "jet_bLep_SV_mass_Muon_basic_final_{RECOALG}_B_2bTWP{WP}"
+        ),
+        "Regions": "CL_ENHANCED_2B",
+    })
+    return templates
 
-    for value in jet_pt.values():
-        for samp_dic in zll_enhanced_list:
-            zll_samp_dic = zll_enhanced_sample_filler(args, value, samp_dic, wp)
-            if isinstance(zll_samp_dic, list):
-                samples_list.extend(zll_samp_dic)
-            else:
-                samples_list.append(zll_samp_dic)
 
-    for pt_perm in itertools.combinations_with_replacement(jet_pt.keys(), 2):
-        for samp_dic in lc_enhanced_list:
-            cl_samp_dic = cl_enhanced_sample_filler(args, jet_pt, pt_perm, samp_dic, wp)
-            if isinstance(cl_samp_dic, list):
-                samples_list.extend(cl_samp_dic)
-            else:
-                samples_list.append(cl_samp_dic)
+def _zll_templates():
+    templates = []
+    for state in ("pass", "fail"):
+        for flavour, (sample_flavour, title, colour) in _FLAVOUR_STYLE.items():
+            templates.append({
+                "Sample": f"Zll_{sample_flavour}_jets_{state}_{{Bin_lo}}_{{Bin_hi}}",
+                "Type": "SIGNAL" if state == "pass" and flavour == "l" else "BACKGROUND",
+                "HistoFiles": "{Zll_MCsamples}",
+                "Title": f"{title} [{{Bin_lo}}-{{Bin_hi}}] GeV",
+                "HistoNames": (
+                    f"pTSplits/Zll_basic_final_{state}WP{{WP}}_{flavour}/"
+                    f"jet1_SV_mass_pt{{Bin_lo}}to{{Bin_hi}}_"
+                    f"Zll_basic_final_{state}WP{{WP}}_{flavour}"
+                ),
+                "FillColor": colour, "LineColor": colour,
+                "Regions": f"Zll_{state.upper()}_{{Bin_lo}}_{{Bin_hi}}",
+            })
+        templates.append({
+            "Sample": f"Zll_data_jets_{state}_{{Bin_lo}}_{{Bin_hi}}", "Type": "DATA",
+            "HistoFiles": "{Zll_data}",
+            "Title": f"data [{{Bin_lo}}-{{Bin_hi}}] GeV",
+            "HistoNames": (
+                f"pTSplits/Zll_basic_final_{state}WP{{WP}}/"
+                f"jet1_SV_mass_pt{{Bin_lo}}to{{Bin_hi}}_Zll_basic_final_{state}WP{{WP}}"
+            ),
+            "Regions": f"Zll_{state.upper()}_{{Bin_lo}}_{{Bin_hi}}",
+        })
+    return templates
 
-    samples_list.extend(split_sample_blocks(args))
-    return samples_list
+
+def build_samples(args):
+    """Build maintained topology samples without name-based classification."""
+    samples = []
+    if args.fit_model.ttbar_sl.enabled:
+        for pt in args.jet_pt.values():
+            for template in _blep_templates():
+                built = b_enhanced_sample_filler(args, pt, template, "90")
+                samples.extend(built if isinstance(built, list) else [built])
+        for pt_pair in itertools.combinations_with_replacement(args.jet_pt.keys(), 2):
+            for template in _wprobe_templates():
+                samples.extend(cl_enhanced_sample_filler(
+                    args, args.jet_pt, pt_pair, template, "90"
+                ))
+    if args.fit_model.zll.enabled:
+        for pt in args.jet_pt.values():
+            for template in _zll_templates():
+                built = zll_enhanced_sample_filler(args, pt, template, "90")
+                samples.extend(built if isinstance(built, list) else [built])
+    samples.extend(split_sample_blocks(args))
+    return samples
 
 
 def b_enhanced_sample_filler(args, pTbin, samp_dic, wp):

@@ -2,20 +2,13 @@
 
 from __future__ import annotations
 
-import ctypes
 import math
 
 import config_tools.samples_utils as samples_utils
-from config_tools import region_splits
-from config_tools import fit_paths
 from config_tools.pt_intervals import select_root_axis_interval
 
 
 _TOTAL_YIELD_RATIO_CACHE = {}
-
-
-def _is_missing(hist) -> bool:
-    return not hist or (hasattr(hist, "IsZombie") and hist.IsZombie())
 
 
 def pt_bin_indices_half_open(
@@ -33,262 +26,6 @@ def pt_bin_indices_half_open(
         include_overflow=include_overflow,
     )
     return selected.first_bin, selected.last_bin
-
-
-def integral_half_open(
-    hist,
-    bin_lo: int,
-    bin_hi: int,
-    *,
-    include_overflow: bool = False,
-) -> float:
-    """Integrate histogram in [bin_lo, bin_hi), excluding under/overflow bins."""
-    lo_idx, hi_idx = pt_bin_indices_half_open(
-        hist,
-        bin_lo,
-        bin_hi,
-        include_overflow=include_overflow,
-    )
-    if hi_idx < lo_idx:
-        return 0.0
-    return float(hist.Integral(lo_idx, hi_idx))
-
-
-def integral_observable_yield(hist) -> float:
-    """Integrate observable underflow plus regular bins, excluding overflow.
-
-    The SV-mass underflow is a physical no-reconstructed-SV category. Its
-    overflow is outside the fitted observable range and is excluded.
-    """
-    return float(hist.Integral(0, hist.GetNbinsX()))
-
-
-def _zll_region_base(wp: str, flavour: str, passed: bool, tagger: str | None = "GN2v01") -> str:
-    tagger = region_splits.normalize_zll_gn2_tagger(tagger)
-    state = "pass" if passed else "fail"
-    return f"Zll_basic_final_{tagger}_{state}PCBTWP{wp}_{flavour}"
-
-
-def get_zll_ptsplits_pass_fail_histos(
-    in_file,
-    wp: str,
-    flavour: str,
-    bin_lo: int,
-    bin_hi: int,
-    tagger: str | None = "GN2v01",
-):
-    """Return Zll pass/fail templates for one pT split bin."""
-    wp = str(wp)
-    flavour = str(flavour)
-    pass_region = _zll_region_base(wp, flavour, True, tagger)
-    fail_region = _zll_region_base(wp, flavour, False, tagger)
-    pass_dir = f"pTSplits/{pass_region}"
-    fail_dir = f"pTSplits/{fail_region}"
-    pass_name = (
-        f"{pass_dir}/jet1_SV_mass_pt{bin_lo}to{bin_hi}_"
-        f"{pass_region}"
-    )
-    fail_name = (
-        f"{fail_dir}/jet1_SV_mass_pt{bin_lo}to{bin_hi}_"
-        f"{fail_region}"
-    )
-
-    pass_hist = in_file.Get(pass_name)
-    fail_hist = in_file.Get(fail_name)
-    if _is_missing(pass_hist):
-        raise RuntimeError(f"Failed to retrieve pass histogram: {pass_name}")
-    if _is_missing(fail_hist):
-        raise RuntimeError(f"Failed to retrieve fail histogram: {fail_name}")
-    return pass_hist, fail_hist
-
-
-def get_zll_pass_fail_yields_from_file(
-    in_file,
-    wp: str,
-    flavour: str,
-    bin_lo: int,
-    bin_hi: int,
-    tagger: str | None = "GN2v01",
-):
-    """Read Zll pass/fail yields from the required production split templates."""
-    pass_hist, fail_hist = get_zll_ptsplits_pass_fail_histos(
-        in_file, wp, flavour, bin_lo, bin_hi, tagger
-    )
-    return (
-        integral_observable_yield(pass_hist),
-        integral_observable_yield(fail_hist),
-    )
-
-
-def integral_observable_yield_and_variance(hist):
-    """Return fitted observable yield and Sumw2, including SV underflow."""
-    error = ctypes.c_double(0.0)
-    value = float(
-        hist.IntegralAndError(
-            0,
-            hist.GetNbinsX(),
-            error,
-        )
-    )
-    variance = float(error.value) ** 2
-
-    if (
-        not math.isfinite(value)
-        or not math.isfinite(variance)
-        or variance < 0.0
-    ):
-        raise RuntimeError(
-            "Invalid observable yield/variance: "
-            f"value={value}, variance={variance}"
-        )
-
-    return value, variance
-
-
-def get_ttbar_electron_ptsplits_pass_fail_histos(
-    in_file,
-    region_prefix: str,
-    wp: str,
-    flavour: str,
-    bin_lo: int,
-    bin_hi: int,
-):
-    """Return the exact selected electron templates used by the fit."""
-    if "Electron" not in region_prefix:
-        raise ValueError(
-            f"Expected electron region prefix, got: {region_prefix}"
-        )
-
-    region_base = (
-        "Electron"
-        + region_prefix.split("Electron", 1)[-1]
-    )
-
-    pass_region = (
-        f"{region_base}_passPCBTWP{wp}_{flavour}"
-    )
-    fail_region = (
-        f"{region_base}_failPCBTWP{wp}_{flavour}"
-    )
-
-    pass_name = (
-        f"pTSplits/{pass_region}/"
-        f"jet_bLep_SV_mass_pt{bin_lo}to{bin_hi}_"
-        f"{pass_region}"
-    )
-    fail_name = (
-        f"pTSplits/{fail_region}/"
-        f"jet_bLep_SV_mass_pt{bin_lo}to{bin_hi}_"
-        f"{fail_region}"
-    )
-
-    pass_hist = in_file.Get(pass_name)
-    fail_hist = in_file.Get(fail_name)
-
-    source = (
-        in_file.GetName()
-        if hasattr(in_file, "GetName")
-        else "<unknown>"
-    )
-
-    if _is_missing(pass_hist):
-        raise RuntimeError(
-            "Failed to retrieve electron fit pass histogram: "
-            f"{pass_name} from {source}"
-        )
-
-    if _is_missing(fail_hist):
-        raise RuntimeError(
-            "Failed to retrieve electron fit fail histogram: "
-            f"{fail_name} from {source}"
-        )
-
-    return pass_hist, fail_hist
-
-
-def get_ttbar_electron_pass_fail_yields_from_file(
-    in_file,
-    region_prefix: str,
-    wp: str,
-    flavour: str,
-    bin_lo: int,
-    bin_hi: int,
-):
-    """Read electron yields from exact pT-split fit templates."""
-    pass_hist, fail_hist = (
-        get_ttbar_electron_ptsplits_pass_fail_histos(
-            in_file,
-            region_prefix,
-            wp,
-            flavour,
-            bin_lo,
-            bin_hi,
-        )
-    )
-
-    pass_yield, pass_variance = (
-        integral_observable_yield_and_variance(pass_hist)
-    )
-    fail_yield, fail_variance = (
-        integral_observable_yield_and_variance(fail_hist)
-    )
-
-    return (
-        pass_yield,
-        fail_yield,
-        pass_variance,
-        fail_variance,
-    )
-
-
-def get_pass_fail_histos(region_prefix, in_file, args, wp, flavour):
-    """Return ttbar/Zll pass and fail histograms for the canonical PCBT layout."""
-    if "W1" in region_prefix:
-        flavour = f"W1{flavour}"
-    if "W2" in region_prefix:
-        flavour = f"W2{flavour}"
-
-    if "Electron" in region_prefix:
-        region_dir = "Electron" + region_prefix.split("Electron", 1)[-1]
-    elif "Muon" in region_prefix:
-        region_dir = "Muon" + region_prefix.split("Muon", 1)[-1]
-    elif "Zll" in region_prefix:
-        region_dir = "Zll" + region_prefix.split("Zll", 1)[-1]
-    else:
-        raise ValueError(f"Unsupported region prefix: {region_prefix}")
-
-    if "Electron" in region_prefix or "Muon" in region_prefix:
-        pass_name = (
-            f"NOSYS/{region_dir}_passPCBTWP{wp}_{flavour}/"
-            f"jet_{region_prefix}_passPCBTWP{wp}_{flavour}"
-        )
-        fail_name = (
-            f"NOSYS/{region_dir}_failPCBTWP{wp}_{flavour}/"
-            f"jet_{region_prefix}_failPCBTWP{wp}_{flavour}"
-        )
-    else:
-        pass_name = (
-            f"NOSYS/{region_dir}_passPCBTWP{wp}_{flavour}/"
-            f"jet1_{region_prefix}_passPCBTWP{wp}_{flavour}"
-        )
-        fail_name = (
-            f"NOSYS/{region_dir}_failPCBTWP{wp}_{flavour}/"
-            f"jet1_{region_prefix}_failPCBTWP{wp}_{flavour}"
-        )
-
-    if getattr(args, "debug_effmc", False):
-        print(f"Getting histograms {pass_name} and {fail_name}")
-        print(f"from file {in_file.GetName()}")
-        print(f"for flavour {flavour} and WP {wp}")
-        print(f"for region {region_prefix}")
-
-    pass_hist = in_file.Get(pass_name)
-    fail_hist = in_file.Get(fail_name)
-    if _is_missing(pass_hist):
-        raise RuntimeError(f"Failed to retrieve pass histogram: {pass_name}")
-    if _is_missing(fail_hist):
-        raise RuntimeError(f"Failed to retrieve fail histogram: {fail_name}")
-    return pass_hist, fail_hist
 
 
 def sample_with_run_tag(sample: str, args) -> str:
@@ -342,37 +79,31 @@ def truth_tokens_from_histofiles(args, flavour=None, sample_blocks=None):
 
 
 def read_zll_total_yield_point_sample(args, sample_token, flavour, bin_lo, bin_hi):
-    """Read one exact half-open Zll pT yield and its Sumw2 uncertainty."""
-    import ROOT as root
+    """Read one complete Zll flavour/pT yield from fitted intervals."""
+    from config_tools import fit_yield_contract
 
-    sample_stem = sample_with_run_tag(sample_token, args)
-    input_dir = fit_paths.input_dir_for_args(args)
-    primary = f"{input_dir}/{sample_stem}.root"
-    file_handle = root.TFile.Open(primary, "READ")
-    if not file_handle or file_handle.IsZombie():
-        raise RuntimeError(
-            f"Cannot open Zll yield source for sample '{sample_token}': '{primary}'"
-        )
-
-    try:
-        basic_dir = f"Zll_basic_final_{flavour}"
-        basic_hist = f"jet1_pt_{basic_dir}"
-        hist = file_handle.Get(f"NOSYS/{basic_dir}/{basic_hist}")
-        if not hist:
-            raise RuntimeError(
-                f"Missing Zll yield histogram 'NOSYS/{basic_dir}/{basic_hist}' "
-                f"in '{file_handle.GetName()}'"
+    patterns = []
+    for wp in [*(str(value) for value in args.working_points), "100"]:
+        patterns.extend(
+            fit_yield_contract.zll_interval_sample_patterns(
+                args, flavour, wp, bin_lo, bin_hi
             )
-        first, last = pt_bin_indices_half_open(hist, int(bin_lo), int(bin_hi))
-        if last < first:
-            return 0.0, 0.0
-        error = ctypes.c_double(0.0)
-        value = float(hist.IntegralAndError(first, last, error))
-        if not math.isfinite(value) or not math.isfinite(error.value):
-            raise RuntimeError(f"Non-finite Zll yield/error for sample='{sample_token}', flavour='{flavour}', pT=[{bin_lo},{bin_hi})")
-        return value, float(error.value)
-    finally:
-        file_handle.Close()
+        )
+    records = fit_yield_contract.histogram_records_for_patterns(
+        args,
+        patterns,
+        context=(
+            f"Zll total yield flavour={flavour}, "
+            f"pT=[{bin_lo},{bin_hi})"
+        ),
+    )
+    sample_stem = sample_with_run_tag(sample_token, args)
+    value, variance = fit_yield_contract.sum_histogram_records(
+        args,
+        sample_stem,
+        records,
+    )
+    return value, math.sqrt(variance)
 
 
 def total_zll_yield_ratio_point(args, flavour, bin_lo, bin_hi, sample_blocks=None):

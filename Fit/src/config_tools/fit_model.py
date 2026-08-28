@@ -223,6 +223,11 @@ def resolve_fit_model(args):
             f"exactly: expected {TTBAR_SL_BACKGROUNDS}, got {tt_backgrounds}"
         )
     z_backgrounds = _backgrounds(zll_tokens, "zll_background")
+    if enabled_zll and z_backgrounds != ZLL_BACKGROUNDS:
+        raise ValueError(
+            "samples.zll backgrounds must match the maintained fit composition "
+            f"exactly: expected {ZLL_BACKGROUNDS}, got {z_backgrounds}"
+        )
     tt_nominal_samples = ((source_stem(tt_nominal),) + tt_backgrounds) if enabled_ttbar else ()
     z_nominal_samples = ((source_stem(z_nominal),) + z_backgrounds) if enabled_zll else ()
 

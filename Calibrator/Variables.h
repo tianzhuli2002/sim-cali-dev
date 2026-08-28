@@ -65,7 +65,6 @@ namespace CommonVariables {
                                                         const std::vector<char>& selection1,
                                                         const std::vector<char>& selection2);
 
-    int fromKLFToNtupleIndex(const std::vector<unsigned int>& klfIndex);
     int getPartonTruthDown(const std::vector<int>& eventJetTruthIndex);
     int getPartonTruthUp(const std::vector<int>& eventJetTruthIndex);
     int getPartonTruthBHad(const std::vector<int>& eventJetTruthIndex);
@@ -128,6 +127,8 @@ namespace CommonVariables {
                            int w1Flavour, int w2Flavour, int ambiguityReason);
     std::vector<int> GN2ContinuousQuantile(const std::vector<float>& D_b);
     int fitFlavourCategory(int hadronConeExclTruthLabel);
+    int orderedFitFlavourPairCategory(int w1HadronConeExclTruthLabel,
+                                      int w2HadronConeExclTruthLabel);
     float mult3(float a, float b, float c);
     float sumMult2(float a, float b, float c);
     double min2(double a, double b);
@@ -449,9 +450,6 @@ namespace CommonVariables {
         const std::vector<float>& pt,
         const std::vector<float>& eta,
         const std::vector<char>& selection);
-
-    int getPtBin(double leadingjetpt);
-
 
     /**
      * @brief Create a container from a variable stored in a column. The container is created with the indices of the pT ordered objects.

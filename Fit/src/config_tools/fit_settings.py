@@ -12,7 +12,15 @@ from .fit_paths import FitPaths
 @dataclass(frozen=True)
 class ParameterSetting:
     mode: str
-    value: float | None = None
+    fixed_value: float | None = None
+    sigma_relative: float | None = None
+
+    @property
+    def tau(self) -> float | None:
+        """Return the TREx Gaussian precision for a relative prior width."""
+        if self.sigma_relative is None:
+            return None
+        return 1.0 / self.sigma_relative
 
 
 @dataclass(frozen=True)
@@ -75,7 +83,6 @@ class FitSettings:
     reco_alg: str
     isRun2: bool
     do_lhscan: bool
-    config_file: str
     postprocess_root: str
     input_dir: str
     split_dir: str

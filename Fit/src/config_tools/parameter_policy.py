@@ -67,13 +67,13 @@ def sf_parameter_update(args, flavour: str, cdi_value, truth_value, wp=None, bin
     if source is None:
         return {}
     if source == "constant":
-        nominal = setting.value
+        nominal = setting.fixed_value
     elif source == "cdi":
         nominal = cdi_value()
     elif source == "truth":
         nominal = truth_value()
     elif source == "constrain":
-        return {"Tau": setting.value}
+        return {"Tau": setting.tau}
     else:
         raise ValueError(f"Unsupported SF reference source {source!r}")
     return {"Nominal": float(f"{float(nominal):.6g}"), "Constant": "TRUE"}
@@ -137,9 +137,9 @@ def _normalisation_state(args, setting: ParameterSetting, name: str):
     if setting.mode == "float":
         return 1.0, True, None
     if setting.mode == "gaussian":
-        return 1.0, True, setting.value
+        return 1.0, True, setting.tau
     if setting.mode == "fixed":
-        return setting.value, False, None
+        return setting.fixed_value, False, None
     if setting.mode == "truth":
         point = normfactor_policy.ttbar_norm_truth_point(args, name)
         value = float(point["ratio"])

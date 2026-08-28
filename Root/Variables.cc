@@ -88,11 +88,6 @@ std::vector<std::size_t> indexPtOrderedGoodTwoSelec(const std::vector<float>& pt
     return DefineHelpers::sortedPassedIndices(ptVec, selection1, selection2);
 }
 
-int fromKLFToNtupleIndex(const std::vector<unsigned int>& klfIndex){
-    if (klfIndex.empty()) return -1;
-    return klfIndex[0];
-}
-
 int getPartonTruthDown(const std::vector<int>& eventJetTruthIndex){
     if (eventJetTruthIndex.size() <= 5) return -1;
     if (eventJetTruthIndex[2] != -1 && eventJetTruthIndex[5] == -1) return eventJetTruthIndex[2];
@@ -364,6 +359,15 @@ int fitFlavourCategory(int hadronConeExclTruthLabel){
     if (hadronConeExclTruthLabel == 5) return 2;
     if (hadronConeExclTruthLabel == 4) return 1;
     return 0;
+}
+
+int orderedFitFlavourPairCategory(int w1HadronConeExclTruthLabel,
+                                  int w2HadronConeExclTruthLabel){
+    // Ordered categories are ll, lc, lb, cl, cc, cb, bl, bc, bb.  Keeping
+    // W1 as the major coordinate preserves the physical higher-pT/lower-pT
+    // orientation without spending two truth axes in every sparse parent.
+    return 3 * fitFlavourCategory(w1HadronConeExclTruthLabel)
+        + fitFlavourCategory(w2HadronConeExclTruthLabel);
 }
 
 float mult3(float a, float b, float c){
@@ -770,24 +774,6 @@ std::size_t sortedPassedIndex(const std::vector<float>& pt,
 
 
 
-
-int getPtBin(double leadingjetpt) {
-    // if (leadingjetpt < 20 || leadingjetpt > 500) {
-    //     return "x";
-    if (leadingjetpt >= 20 && leadingjetpt < 50) {
-        return 2;
-    } else if (leadingjetpt >= 50 && leadingjetpt < 100) {
-        return 3;
-    } else if (leadingjetpt >= 100 && leadingjetpt < 150) {
-        return 4;
-    } else if (leadingjetpt >= 150 && leadingjetpt < 300) {
-        return 5;
-    } else { // 300 ≤ leadingjetpt ≤ 500
-        return 6;
-    }
-}
-
-       
 
 } // namespace CommonVariables
 

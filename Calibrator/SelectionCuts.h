@@ -36,7 +36,6 @@ namespace CommonCuts {
     bool bFlavour(int jetFlavour);
     bool met(float met);
     bool transverseMass(const std::vector<float>& transverseMassVec,const std::vector<std::size_t>& ptIndex);
-    bool klfitterLH(const std::vector<float>& klfitterLH);
     bool hyperScore(float score);
     bool fullyMatched(int truthDownIndex, int truthUpIndex, int truthBHadIndex, int truthBLepIndex, bool isTtbarSL);
 }

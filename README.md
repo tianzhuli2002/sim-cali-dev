@@ -54,7 +54,11 @@ Create your metadata files using:
 python3 python/produce_metadata_files.py --root_files_folder <path_to_root_files_folder> --output_path <path_to_output_folder>
 ```
 
-Before creating your histograms, make sure you have the correct paths in `SimCalibFrame/FastFramesConfig/sim_calib_config.yml`.
+Before creating your histograms, choose the maintained topology configuration:
+`FastFramesConfig/TtbarSingleLeptonCalibration.yml` for ttbar or
+`FastFramesConfig/ZllCalibration.yml` for Zll. Input and output paths belong in
+the FastFrames/batch configuration used for the campaign; the checked-in YAML
+defines the physics regions and compact parents.
 
 In particular, set `output_path_histograms` to `/your/histograms/path/all` and create an `all` and a `splitByPt` directories in `/your/histogram/path`:
 ```
@@ -72,104 +76,46 @@ If the jobs are held because of a lack of memory, split them using the `split_n_
 
 ## Postprocessing the histograms
 
-In `SimCalibFrame/Fit/settings.ini`, set the `input_dir` parameter to `/your/histograms/path/all`.
+Set `SIM_CALI_POSTPROCESS_ROOT` to the Postprocess output root, then initialise
+the ATLAS/ROOT environment. The maintained interface is explicit about the
+topology and operation:
 
-Then, go to the `SimCalibFrame/Postprocess` directory and setup the environment you need by running:
-``` bash
-setupATLAS
-asetup StatAnalysis <latest version>
 ```
-
-You can then merge your histograms ROOT files into a single file per physics process by running:
-```
-python3 runPostprocessing.py --jobs 1
-```
-, it will create a HTCondor job for every file to be created.
-
-To create the histograms TRexFitter uses in the fit, you need to split the SV mass (and average SV mass histograms) by pT range. If you want to modify the pT bins, change the values in `PostProcess/PostprocessingCpp/RunPtSplit.cpp`, else just run 
-```
-python3 runPostprocessing.py --jobs 4-true
+python3 Postprocess/runPostprocessing.py merge ttbar
+python3 Postprocess/runPostprocessing.py make-inputs ttbar
+python3 Postprocess/runPostprocessing.py check ttbar --stage inputs
 ```
 
-Read the `Postprocessing/README.md` for further information about this section.
+Use `zll` in place of `ttbar` for the Zll chain. `make-inputs` projects the
+compact FastFrames parents into exact fit-ready `splitByPt` histograms and
+performs the closure checks. See `Postprocess/README.md` for resume, atomic
+publication, and diagnostic commands.
 
 ## Fitting
 
-The next step is to derive the scale factors with the simultaneous fit. There are three main configuration available: Asimov fit, alternative MC fit, data fit. Read the `Fit/README.md` for more information about this section.
+The maintained settings are the nine `Fit/settings_*.ini` files. From `Fit/`,
+initialise the environment and read `Fit/README.md` for the complete model and
+alternative-MC/data workflows:
 
-### Setup
-
-This setup was experimented on Chicago, slight changes might be necessary in other platforms.
-
-Go to your `Fit` directory, and run:
 ```bash
 source setup.sh
-pip install -e .
+genconfig --settings settings_ttbar_sl.ini
 ```
 
-### Asimov fit 
+### Fit modes
 
-To run the Asimov fit, i.e. fitting Pythia ttbar + backgrounds to itself, set the `fitAsimov` parameter in your `Fit/settings.ini` file to `true`. You should also ensure that every `fix_<parameter>` variable is set to false and that all the paths are set as you want them.
+The fit target is selected explicitly in each maintained settings file (`data`,
+an alternative-MC closure, or an Asimov target).
 
-You can then create the TRexFitter configuration file by running:
-```
-genconfig --settings_file settings.ini 
-```
+The generated configuration is run with the shared ATLAS/ROOT environment:
 
-To be in the right environment to run TRexFitter, open a new terminal, go to your `Fit` repository, and run: 
-```
-source setup_trex.sh
-```
-
-You can then create the histograms, the workspace and run the fit to derive the SFs:
-```
-trex-fitter hwf <yourTRexFitterConfig>
-```
-
-### Alternative MC fit
-
-To run the alternative MC fit, i.e. fit Pythia ttbar + backgrounds to Herwig ttbar + backgrounds, set the `fitHerwig` parameter to `true`.
-
-You can then create the TRexFitter configuration file by running:
-```
-genconfig --settings_file settings.ini 
-```
-
-To be in the right environment to run TRexFitter, open a new terminal, go to your `Fit` repository, and run: 
-```
-source setup_trex.sh
-```
-
-Create the TRexFitter histograms:
-```
-trex-fitter h <yourTRexFitterConfig>
-```
-
-To have the Herwig histograms behave like pseudodata (integer number of events, Poissonian uncertainty), run `Fit/trexHist_altMCToData.sh` from your `Fit` directory:
 ```bash
-bash trexHist_altMCToData.sh
+trex-fitter h <generated.config>  # histogram/readiness preflight
+trex-fitter w <generated.config>  # workspace
+trex-fitter f <generated.config>  # fit
 ```
 
-You can now create the workspace and derive the SFs in the fit:
-```
-trex-fitter wf <yourTRexFitterConfig>
-```
-
-### Data fit
-
-To run the MC to data fit, set the `fitAsimov` and `fitHerwig` parameters in your `Fit/settings.ini` file to `false`.
-
-You can then create the TRexFitter configuration file by running:
-```
-genconfig --settings_file settings.ini 
-```
-
-To be in the right environment to run TRexFitter, open a new terminal, go to your `Fit` repository, and run: 
-```
-source setup_trex.sh
-```
-
-You can then create the histograms, the workspace and run the fit to derive the SFs:
-```
-trex-fitter hwf <yourTRexFitterConfig>
-```
+The repository wrapper `Fit/trex-fit.sh` accepts the same configuration and
+stage arguments. Alternative-MC and data workflows are represented by their
+corresponding maintained INI, so the generated model, inputs and constraints
+remain visible in one file.

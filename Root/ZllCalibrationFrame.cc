@@ -3,6 +3,7 @@
 #include "FastFrames/UniqueSampleID.h"
 #include "Calibrator/SelectionCuts.h"
 #include "Calibrator/Variables.h"
+#include <stdexcept>
 // #include "Math/Vector4D.h"
 // #include "Math/VectorUtil.h"
 // //#include "MyFrame/SelectionCuts.h"
@@ -13,18 +14,16 @@ ROOT::RDF::RNode ZllCalibrationFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                               const std::shared_ptr<Sample>& sample,
                                               const UniqueSampleID& id) {
 
-  // Current calibration ntuples expose either explicit loose masks or only
-  // the maintained tight masks.  Preserve the loose-mask selection whenever
-  // present; make the fallback visible and deterministic for the latter ABI.
+  const bool isMC = !sample->isData();
+  mainNode = mainNode.Define("Common_isMC_NOSYS", [isMC]() { return isMC; });
+
+  // The maintained Zll selection is defined with the explicit loose masks.
   for (const auto& lepton : {std::string("el"), std::string("mu")}) {
     const std::string loose = lepton + "_select_loose_NOSYS";
-    const std::string tight = lepton + "_select_tight_NOSYS";
     if (!mainNode.HasColumn(loose)) {
-      LOG(WARNING) << "Missing " << loose << "; using explicit alias to " << tight << "\n";
-      mainNode = m_Calibrator->systematicDefine(
-          mainNode, loose,
-          [](const ROOT::VecOps::RVec<char>& mask) { return mask; },
-          {tight});
+      throw std::runtime_error(
+          "Zll input ABI requires branch " + loose +
+          "; tight-mask substitution would change the selected population");
     }
   }
 
@@ -108,10 +107,6 @@ auto PASS_ee = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
     return CommonVariables::sVMass(sv1mass, leadingJetIndex);
   };
 
-  auto GetPtBin= [](double pt){
-      return CommonVariables::getPtBin(pt);
-    };
-
   auto GetLeptons = [PASS_ee, PASS_mumu](const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
                                    const std::vector<char>& elLHwpPassed,
                                    const std::vector<float>& el_charge,
@@ -194,12 +189,6 @@ auto PASS_ee = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
                                           "LeadingJet_index_NOSYS",
                                           GetLeadingJet_index,
                                           {"jet_pt_NOSYS","jet_eta","jet_select_baselineJvt_NOSYS"});
-   mainNode = m_Calibrator->systematicDefine(mainNode,
-                                          "PtBin_NOSYS",
-                                          GetPtBin,
-                                          {"leading_jet_pt_NOSYS"});
-
-
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "sorted_el_eta_NOSYS", 
                                          sorteta,
@@ -482,31 +471,18 @@ if (!sample->isData() && hasBeamspot) {
                                          CommonVariables::mZjet1,
                                          {"sorted_el_TLV_NOSYS", "sorted_mu_TLV_NOSYS","sorted_el_charge_NOSYS","sorted_mu_charge_NOSYS", "sorted_jet_TLV_NOSYS"});
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-  ////////////////////////////////////////////////////////////// Jet KLFitter indices ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-  // LOG(INFO) << "Adding variable: topHad_indexKLF_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
-  //                                        "topHad_indexKLF_NOSYS",
-  //                                        CommonVariables::fromKLFToNtupleIndex,
   //                                        {"b_from_tophad_jetIndex_NOSYS"});
     
-  // LOG(INFO) << "Adding variable: topLep_indexKLF_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
-  //                                        "topLep_indexKLF_NOSYS",
-  //                                        CommonVariables::fromKLFToNtupleIndex,
   //                                        {"b_from_toplep_jetIndex_NOSYS"});
 
-  // LOG(INFO) << "Adding variable: W1_indexKLF_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
-  //                                        "W1_indexKLF_NOSYS",
-  //                                        CommonVariables::fromKLFToNtupleIndex,
   //                                        {"jet1_from_W_jetIndex_NOSYS"});
 
-  // LOG(INFO) << "Adding variable: W2_indexKLF_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
-  //                                        "W2_indexKLF_NOSYS",
-  //                                        CommonVariables::fromKLFToNtupleIndex,
   //                                        {"jet2_from_W_jetIndex_NOSYS"});
 
 
@@ -1267,6 +1243,12 @@ mainNode = m_Calibrator->systematicDefine(
         return ranks.empty() ? -1 : static_cast<int>(ranks.front());
       },
       {"jet_GN2v01_Continuous_quantile_NOSYS"});
+  mainNode = mainNode.Define(
+      "jet_Zll_probe_GN2Flip_pcbt_rank",
+      [](const std::vector<double>& ranks) {
+        return ranks.empty() ? -1 : static_cast<int>(ranks.front());
+      },
+      {"jet_GN2Flip_Continuous_quantile_NOSYS"});
 
   for (const auto* probability : {"pb", "pc", "pu", "ptau"}) {
     const std::string output = std::string("jet_Zll_probe_GN2_") + probability;
@@ -1382,31 +1364,24 @@ mainNode = m_Calibrator->systematicDefine(
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "jet_topHad_SVMass_NOSYS",
   //                                        CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
-  //                                        {jet_SVMass, "topHad_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: jet_topLep_SVMass_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "jet_topLep_SVMass_NOSYS",
   //                                        CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
-  //                                        {jet_SVMass, "topLep_indexKLF_NOSYS"});
                                          
   // LOG(INFO) << "Adding variable: jet_W1_SVMass_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "jet_W1_SVMass_NOSYS",
   //                                        CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
-  //                                        {jet_SVMass, "W1_indexKLF_NOSYS"});    
 
   // LOG(INFO) << "Adding variable: jet_W2_SVMass_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "jet_W2_SVMass_NOSYS",
   //                                        CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
-  //                                        {jet_SVMass, "W2_indexKLF_NOSYS"}); 
 
-  // LOG(INFO) << "Adding variable: KLFitter_llh_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
-  //                                        "KLFitter_llh_NOSYS",
   //                                        CommonVariables::variableFromStaticIndex<float>(0,1.f,1.0f),
-  //                                        {"klfitter_logLikelihood_NOSYS"});                                                                                                                
 
   if (!sample->isData()){
     LOG(INFO) << "Adding variable: jet1_Flavour_NOSYS\n";
@@ -1445,48 +1420,39 @@ mainNode = m_Calibrator->systematicDefine(
     // mainNode = m_Calibrator->systematicDefine(mainNode,
     //                                       "jet_topHad_Flavour_NOSYS",
     //                                       CommonVariables::variableFromIndexStoredInColumn<int,int>(-1,1),
-    //                                       {"jet_TruthFlavour","topHad_indexKLF_NOSYS"});
     
     // LOG(INFO) << "Adding variable: jet_topLep_Flavour_NOSYS\n";
     // mainNode = m_Calibrator->systematicDefine(mainNode,
     //                                       "jet_topLep_Flavour_NOSYS",
     //                                       CommonVariables::variableFromIndexStoredInColumn<int,int>(-1,1),
-    //                                       {"jet_TruthFlavour","topLep_indexKLF_NOSYS"});
 
     // LOG(INFO) << "Adding variable: jet_W1_Flavour_NOSYS\n";
     // mainNode = m_Calibrator->systematicDefine(mainNode,
     //                                       "jet_W1_Flavour_NOSYS",
     //                                       CommonVariables::variableFromIndexStoredInColumn<int,int>(-1,1),
-    //                                       {"jet_TruthFlavour","W1_indexKLF_NOSYS"});
 
     // LOG(INFO) << "Adding variable: jet_W2_Flavour_NOSYS\n";
     // mainNode = m_Calibrator->systematicDefine(mainNode,
     //                                       "jet_W2_Flavour_NOSYS",
     //                                       CommonVariables::variableFromIndexStoredInColumn<int,int>(-1,1),
-    //                                       {"jet_TruthFlavour","W2_indexKLF_NOSYS"});
   //   // }
 
   // MultipleVariables::addKinematics(m_Calibrator, mainNode, "jet_topHad",
-  //                       "topHad_indexKLF_NOSYS",
   //                       "jet_pt_NOSYS", "jet_eta", "jet_phi");
 
   // MultipleVariables::addKinematics(m_Calibrator, mainNode, "jet_topLep",
-  //                       "topLep_indexKLF_NOSYS",
   //                       "jet_pt_NOSYS", "jet_eta", "jet_phi");
 
   // MultipleVariables::addKinematics(m_Calibrator, mainNode, "jet_W1",
-  //                       "W1_indexKLF_NOSYS",
   //                       "jet_pt_NOSYS", "jet_eta", "jet_phi");
 
   // MultipleVariables::addKinematics(m_Calibrator, mainNode, "jet_W2",
-  //                       "W2_indexKLF_NOSYS",
   //                       "jet_pt_NOSYS", "jet_eta", "jet_phi");
 
   // LOG(INFO) << "Adding variable: ljets_SV_Mass_average_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "ljets_SV_Mass_average_NOSYS",
   //                                        MuonVariables::averageLightJetsSVMass,
-  //                                        {jet_SVMass,"W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: three_jet_Mass_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
@@ -1516,11 +1482,7 @@ mainNode = m_Calibrator->systematicDefine(
                                          CommonCuts::met,
                                          {"met_met_NOSYS"});
   
-  // LOG(INFO) << "Adding variable: Common_pass_klf_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
-  //                                        "Common_pass_klf_NOSYS",
-  //                                        CommonCuts::klfitterLH,
-  //                                        {"klfitter_logLikelihood_NOSYS"});
 
   //   LOG(INFO) << "Adding variable: Common_pass_nbjets_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
@@ -1579,79 +1541,66 @@ mainNode = m_Calibrator->systematicDefine(
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Electron_pass_bleptag_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_FixedCutBEff_65_select","topLep_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Electron_pass_bhadtag_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Electron_pass_bhadtag_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_FixedCutBEff_65_select","topHad_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Electron_pass_probetag_WP65_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Electron_pass_probetag_WP65_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_FixedCutBEff_65_select","topLep_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Electron_pass_probetag_PCBTWP65_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Electron_pass_probetag_PCBTWP65_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_PCBT_65_select","topLep_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Electron_pass_probetag_WP70_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Electron_pass_probetag_WP70_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_FixedCutBEff_70_select","topLep_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Electron_pass_probetag_PCBTWP70_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Electron_pass_probetag_PCBTWP70_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_PCBT_70_select","topLep_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Electron_pass_probetag_WP77_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Electron_pass_probetag_WP77_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_FixedCutBEff_77_select","topLep_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Electron_pass_probetag_PCBTWP77_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Electron_pass_probetag_PCBTWP77_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_PCBT_77_select","topLep_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Electron_pass_probetag_WP85_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Electron_pass_probetag_WP85_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_FixedCutBEff_85_select","topLep_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Electron_pass_probetag_PCBTWP85_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Electron_pass_probetag_PCBTWP85_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_PCBT_85_select","topLep_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Electron_pass_probetag_WP90_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Electron_pass_probetag_WP90_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_FixedCutBEff_90_select","topLep_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Electron_pass_probetag_PCBTWP90_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Electron_pass_probetag_PCBTWP90_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_PCBT_90_select","topLep_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Electron_pass_probetag_PCBTWP100_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Electron_pass_probetag_PCBTWP100_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_PCBT_100_select","topLep_indexKLF_NOSYS"});
 
   // if (!sample->isData()){
   //   LOG(INFO) << "Adding variable: Electron_pass_lFlavour_NOSYS\n";
@@ -1793,139 +1742,116 @@ mainNode = m_Calibrator->systematicDefine(
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_bleptag_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_FixedCutBEff_65_select","topLep_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_bhadtag_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_bhadtag_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_FixedCutBEff_65_select","topHad_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_bleptag70_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_bleptag70_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_FixedCutBEff_70_select","topLep_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_bhadtag70_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_bhadtag70_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_FixedCutBEff_70_select","topHad_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_bleptag77_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_bleptag77_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_FixedCutBEff_77_select","topLep_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_bhadtag77_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_bhadtag77_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_FixedCutBEff_77_select","topHad_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_bleptag85_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_bleptag85_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_FixedCutBEff_85_select","topLep_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_bhadtag85_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_bhadtag85_NOSYS",
   //                                        CommonCuts::selectedByAlgorithmFromIndexStoredInColumn,
-  //                                        {"jet_GN2v01_FixedCutBEff_85_select","topHad_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_2bT_WP65_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_2bT_WP65_NOSYS",
   //                                        MuonSelection::bothLightJetsTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_65_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_2bT_WP70_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_2bT_WP70_NOSYS",
   //                                        MuonSelection::bothLightJetsTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_70_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_2bT_WP77_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_2bT_WP77_NOSYS",
   //                                        MuonSelection::bothLightJetsTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_77_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_2bT_WP85_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_2bT_WP85_NOSYS",
   //                                        MuonSelection::bothLightJetsTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_85_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_2bT_WP90_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_2bT_WP90_NOSYS",
   //                                        MuonSelection::bothLightJetsTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_90_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_1bT_WP65_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_1bT_WP65_NOSYS",
   //                                        MuonSelection::exactlyOneLightJetTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_65_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_1bT_WP70_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_1bT_WP70_NOSYS",
   //                                        MuonSelection::exactlyOneLightJetTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_70_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_1bT_WP77_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_1bT_WP77_NOSYS",
   //                                        MuonSelection::exactlyOneLightJetTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_77_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_1bT_WP85_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_1bT_WP85_NOSYS",
   //                                        MuonSelection::exactlyOneLightJetTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_85_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_1bT_WP90_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_1bT_WP90_NOSYS",
   //                                        MuonSelection::exactlyOneLightJetTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_90_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
                                          
   // LOG(INFO) << "Adding variable: Muon_pass_0bT_WP65_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_0bT_WP65_NOSYS",
   //                                        MuonSelection::noLightJetsTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_65_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_0bT_WP70_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_0bT_WP70_NOSYS",
   //                                        MuonSelection::noLightJetsTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_70_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_0bT_WP77_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_0bT_WP77_NOSYS",
   //                                        MuonSelection::noLightJetsTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_77_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_0bT_WP85_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_0bT_WP85_NOSYS",
   //                                        MuonSelection::noLightJetsTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_85_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_0bT_WP90_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_0bT_WP90_NOSYS",
   //                                        MuonSelection::noLightJetsTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_90_select","W1_indexKLF_NOSYS","W2_indexKLF_NOSYS"});                                      
 
   // if (!sample->isData()){
 
@@ -2024,133 +1950,111 @@ mainNode = m_Calibrator->systematicDefine(
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W1Tag_WP65_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_65_select","W1_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W2Tag_WP65_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W2Tag_WP65_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_65_select","W2_indexKLF_NOSYS"});           
 
   // LOG(INFO) << "Adding variable: Muon_pass_W1Tag_WP70_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W1Tag_WP70_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_70_select","W1_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W2Tag_WP70_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W2Tag_WP70_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_70_select","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W1Tag_WP77_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W1Tag_WP77_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_77_select","W1_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W2Tag_WP77_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W2Tag_WP77_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_77_select","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W1Tag_WP85_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W1Tag_WP85_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_85_select","W1_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W2Tag_WP85_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W2Tag_WP85_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_85_select","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W1Tag_WP90_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W1Tag_WP90_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_90_select","W1_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W2Tag_WP90_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W2Tag_WP90_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_FixedCutBEff_90_select","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W1Tag_PCBTWP65_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W1Tag_PCBTWP65_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_PCBT_65_select","W1_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W2Tag_PCBTWP65_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W2Tag_PCBTWP65_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_PCBT_65_select","W2_indexKLF_NOSYS"});           
 
   // LOG(INFO) << "Adding variable: Muon_pass_W1Tag_PCBTWP70_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W1Tag_PCBTWP70_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_PCBT_70_select","W1_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W2Tag_PCBTWP70_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W2Tag_PCBTWP70_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_PCBT_70_select","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W1Tag_PCBTWP77_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W1Tag_PCBTWP77_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_PCBT_77_select","W1_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W2Tag_PCBTWP77_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W2Tag_PCBTWP77_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_PCBT_77_select","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W1Tag_PCBTWP85_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W1Tag_PCBTWP85_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_PCBT_85_select","W1_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W2Tag_PCBTWP85_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W2Tag_PCBTWP85_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_PCBT_85_select","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W1Tag_PCBTWP90_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W1Tag_PCBTWP90_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_PCBT_90_select","W1_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W2Tag_PCBTWP90_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W2Tag_PCBTWP90_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_PCBT_90_select","W2_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W1Tag_PCBTWP100_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W1Tag_PCBTWP100_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_PCBT_100_select","W1_indexKLF_NOSYS"});
 
   // LOG(INFO) << "Adding variable: Muon_pass_W2Tag_PCBTWP100_NOSYS\n";
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W2Tag_PCBTWP100_NOSYS",
   //                                        MuonSelection::lightJetTagged,
-  //                                        {"jet_GN2v01_PCBT_100_select","W2_indexKLF_NOSYS"});
   
   return mainNode;
 }

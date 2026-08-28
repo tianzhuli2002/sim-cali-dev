@@ -7,13 +7,39 @@ from dataclasses import dataclass
 import math
 from pathlib import Path
 
-from config_tools.effmc_utils import weighted_efficiency
 from diagnostics.blep_score_diagnostics import WeightedYield, iter_cells
 from diagnostics.gn2_scores import SCORE_REGISTRY
 from diagnostics.schemas import CANDIDATE_CUTS, BLEP_GN2_RAW_TRUTH, BLEP_GN2_SCORE_TRUTH
 
 
 FLAVOURS = {0: "light", 1: "c", 2: "b"}
+
+
+def _weighted_efficiency(pass_yield, fail_yield, pass_sumw2, fail_sumw2):
+    """Return P/(P+F) and its weighted-count uncertainty for diagnostics."""
+    values = (pass_yield, fail_yield, pass_sumw2, fail_sumw2)
+    if not all(math.isfinite(value) for value in values):
+        raise RuntimeError(f"Non-finite weighted-efficiency inputs: {values}")
+    if pass_sumw2 < 0.0 or fail_sumw2 < 0.0:
+        raise RuntimeError(f"Negative Sumw2 in weighted-efficiency inputs: {values}")
+    total = pass_yield + fail_yield
+    if total <= 0.0:
+        raise RuntimeError(
+            f"Invalid weighted-efficiency denominator: pass={pass_yield}, "
+            f"fail={fail_yield}, total={total}"
+        )
+    efficiency = pass_yield / total
+    variance = (
+        fail_yield * fail_yield * pass_sumw2
+        + pass_yield * pass_yield * fail_sumw2
+    ) / total**4
+    if not math.isfinite(variance) or variance < 0.0:
+        raise RuntimeError(
+            f"Invalid weighted-efficiency variance {variance}: "
+            f"pass={pass_yield}, fail={fail_yield}, "
+            f"pass_sumw2={pass_sumw2}, fail_sumw2={fail_sumw2}"
+        )
+    return efficiency, math.sqrt(variance)
 
 
 def truth_sf_from_counts(nominal: dict, alternative: dict) -> tuple[float, float, float]:
@@ -23,11 +49,11 @@ def truth_sf_from_counts(nominal: dict, alternative: dict) -> tuple[float, float
     intentionally summed before this function is called; ratios are never
     averaged across categories.
     """
-    nominal_eff, _ = weighted_efficiency(
+    nominal_eff, _ = _weighted_efficiency(
         nominal["pass_sumw"], nominal["fail_sumw"],
         nominal["pass_sumw2"], nominal["fail_sumw2"],
     )
-    alternative_eff, _ = weighted_efficiency(
+    alternative_eff, _ = _weighted_efficiency(
         alternative["pass_sumw"], alternative["fail_sumw"],
         alternative["pass_sumw2"], alternative["fail_sumw2"],
     )

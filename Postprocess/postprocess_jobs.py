@@ -59,28 +59,6 @@ def _run(command: list[str], *, cwd: Path | None = None, dry_run: bool = False) 
         subprocess.run(command, cwd=cwd, check=True)
 
 
-def _render_plot_config(
-    template: Path,
-    output: Path,
-    *,
-    input_dir: Path,
-    output_dir: Path,
-) -> None:
-    text = template.read_text()
-    replacements = {
-        "__HISTO_PATH__": str(input_dir),
-        "__OUTPUT_DIR__": str(output_dir),
-    }
-    for token, value in replacements.items():
-        count = text.count(token)
-        if count != 1:
-            raise RuntimeError(
-                f"Plot template {template} must contain {token!r} exactly once; found {count}"
-            )
-        text = text.replace(token, value)
-    output.write_text(text)
-
-
 def _root() -> object:
     try:
         import ROOT  # type: ignore
@@ -116,7 +94,7 @@ def _merge(context: PostprocessContext, topology: str, options: RunOptions) -> N
     mode = "local" if options.local else "condor"
     jobs_dir = context.resolve_output_path(execution["condor_jobs_dir"]) / topology
     logs_dir = context.resolve_output_path(execution["condor_logs_dir"]) / topology
-    setup = Path(execution["hadd_setup"]).expanduser()
+    setup = context.resolve_config_path(execution["hadd_setup"])
     # Dry-run is a real preflight: inventories, sizes, and ROOT headers are
     # checked exactly as they are for execution.
     plans = build_merge_plan(
@@ -267,78 +245,19 @@ def _sv_mass(context: PostprocessContext, topology: str, options: RunOptions) ->
         raise RuntimeError(f"SV-mass job produced no new maintained PNG output under {output}")
 
 
-def _plots(context: PostprocessContext, topology: str, options: RunOptions) -> None:
-    settings = context.job_settings("plots", topology)
-    input_dir = context.resolve_output_path(settings["input_dir"])
-    work_dir = context.resolve_output_path(settings["working_dir"])
-    template = context.repo_root / settings["config_template"]
-    output_dir = context.resolve_output_path(settings["output_dir"])
-    plan = {"input_dir": str(input_dir), "working_dir": str(work_dir), "template": str(template), "output_dir": str(output_dir)}
-    if topology == "zll":
-        plan["required_extracted_files"] = [str(input_dir / value) for value in settings["extracted_flavour_files"].values()]
-        plan["extraction_input"] = str(input_dir / settings["extraction_input"])
-    print(json.dumps(plan, indent=2))
-    if options.dry_run or options.compile_only:
-        return
-    _require_file(template, "TREx plotting template")
-    if topology == "zll":
-        missing = [str(input_dir / value) for value in settings["extracted_flavour_files"].values() if not (input_dir / value).is_file()]
-        if missing:
-            from FF.sim_cali_test.Postprocess.PostprocessingPython.PlotterZll.extractFlavourZll import extract_flavours
-
-            extraction_input = input_dir / settings["extraction_input"]
-            _require_file(extraction_input, "Zll flavour-extraction input")
-            extract_flavours(extraction_input, settings["extracted_flavour_files"])
-    work_dir.mkdir(parents=True, exist_ok=True)
-    generated = work_dir / template.name
-    _render_plot_config(
-        template,
-        generated,
-        input_dir=input_dir,
-        output_dir=output_dir,
-    )
-    job_names = [
-        line.split(":", 1)[1].strip()
-        for line in generated.read_text().splitlines()
-        if line.startswith("Job:")
-    ]
-    if len(job_names) != 1 or not job_names[0]:
-        raise RuntimeError(
-            f"TREx plotting template {generated} must define exactly one Job name"
-        )
-    # TRExFitter does not create this leaf itself for validation-only
-    # FORPLOTS workspaces, but it must exist before the measurement is written.
-    (output_dir / job_names[0] / "RooStats").mkdir(parents=True, exist_ok=True)
-    if topology == "ttbar":
-        from PostprocessingPython.Plotter import createConfig as config_creator
-    else:
-        from PostprocessingPython.PlotterZll import createConfigZll as config_creator
-
-    previous = Path.cwd()
-    try:
-        os.chdir(work_dir)
-        config_creator.main()
-    finally:
-        os.chdir(previous)
-
-    for filename in ("Regions.txt", "Variables.txt", "NormFactors.txt"):
-        _require_file(work_dir / filename, f"generated TREx {filename}")
-
-    _run(
-        ["trex-fitter", "hwd", str(generated)],
-        cwd=work_dir,
-    )
-
-
 def _ttbar_variation_directories(root_file) -> set[str]:
-    """Return only top-level directories containing the ttbar base region."""
+    """Return variations containing the maintained ttbar compact parents."""
     variations = set()
     for key in root_file.GetListOfKeys() or []:
         if str(key.GetClassName()) not in {"TDirectory", "TDirectoryFile"}:
             continue
         name = str(key.GetName())
         directory = root_file.GetDirectory(name)
-        if directory and directory.GetDirectory("Electron_basic_final_HyPER_B"):
+        if (
+            directory
+            and directory.GetDirectory("ElectronCalibrationParent")
+            and directory.GetDirectory("MuonCalibrationParent")
+        ):
             variations.add(name)
     return variations
 
@@ -466,7 +385,8 @@ def _check_outputs(
                     f"Cannot validate {output}: merged source is missing: {source}"
                 )
             validation_reports[name] = validate_split_output(
-                source, output, topology, schemes
+                source, output, topology, schemes,
+                context.split_is_data(topology, name),
             )
             checked += 1
 
@@ -741,13 +661,15 @@ def _probe_diagnostics(
     print(json.dumps(reports, indent=2, sort_keys=True))
 
 
-JOBS = {spec.name: spec for spec in (
+PRODUCTION_JOBS = {spec.name: spec for spec in (
     JobSpec("merge", "merge", "Read configured FastFrames shards; write all/ ROOT files; modifies ROOT; no truth required.", frozenset({"ttbar", "zll"}), _merge),
-    JobSpec("flavour-fractions", "flavour_fractions", "Read all/; write diagnostics tables/plots; no ROOT modification; truth required.", frozenset({"ttbar", "zll"}), _flavour_fractions),
     JobSpec("make-inputs", "split", "Read all/; atomically write splitByPt/ ROOT files; modifies ROOT; no truth required.", frozenset({"ttbar", "zll"}), _pt_split),
-    JobSpec("sv-mass", "sv_mass", "Read all/; write diagnostics plots; no ROOT modification; truth required.", frozenset({"ttbar", "zll"}), _sv_mass),
-    JobSpec("prefit-plots", "plots", "Read configured all/ or splitByPt/ inputs; write pre-fit plots; no ROOT modification; truth not required.", frozenset({"ttbar", "zll"}), _plots),
     JobSpec("check", None, "Read all/ or splitByPt/; validate only; no ROOT modification; truth not required.", frozenset({"ttbar", "zll"}), _check_outputs),
+) }
+
+DIAGNOSTIC_JOBS = {spec.name: spec for spec in (
+    JobSpec("flavour-fractions", "flavour_fractions", "Read all/; write diagnostics tables/plots; no ROOT modification; truth required.", frozenset({"ttbar", "zll"}), _flavour_fractions),
+    JobSpec("sv-mass", "sv_mass", "Read all/; write diagnostics plots; no ROOT modification; truth required.", frozenset({"ttbar", "zll"}), _sv_mass),
     JobSpec("per-flavour-plots", "per_flavour", "Read all/; write per-flavour plots; no ROOT modification; truth required.", frozenset({"ttbar", "zll"}), _per_flavour),
     JobSpec("alt-nom", "alt_nom_plots", "Read all/; write nominal/alternative plots; no ROOT modification; truth required.", frozenset({"ttbar", "zll"}), _alt_nom),
     JobSpec("flavour-yields", "flavour_yields", "Read all/; write Zll flavour-yield plots; no ROOT modification; truth required.", frozenset({"zll"}), _flavour_yields),
@@ -757,10 +679,18 @@ JOBS = {spec.name: spec for spec in (
 TOPOLOGIES = {"ttbar", "zll"}
 
 
-def resolve_job(value: str) -> JobSpec:
-    if value not in JOBS:
-        raise ConfigError(f"unknown Postprocess job {value!r}; use --list-jobs")
-    return JOBS[value]
+def _resolve_job(value: str, jobs: dict[str, JobSpec], interface: str) -> JobSpec:
+    if value not in jobs:
+        raise ConfigError(f"unknown {interface} job {value!r}; use --list-jobs")
+    return jobs[value]
+
+
+def resolve_production_job(value: str) -> JobSpec:
+    return _resolve_job(value, PRODUCTION_JOBS, "Postprocess production")
+
+
+def resolve_diagnostic_job(value: str) -> JobSpec:
+    return _resolve_job(value, DIAGNOSTIC_JOBS, "Postprocess diagnostic")
 
 
 def resolve_topology(value: str) -> str:
@@ -770,22 +700,9 @@ def resolve_topology(value: str) -> str:
     return key
 
 
-def print_jobs(context: PostprocessContext) -> None:
-    groups = {
-        "Production": ("merge", "make-inputs", "check"),
-        "Physics studies": (
-            "b-enh-diagnostics", "flavour-fractions", "sv-mass", "flavour-yields",
-            "alt-nom", "probe-diagnostics",
-        ),
-        "Plotting": ("prefit-plots", "per-flavour-plots"),
-    }
-    by_name = {job.name: job for job in JOBS.values()}
-    for heading, names in groups.items():
-        print(f"{heading}:")
-        for name in names:
-            job = by_name.get(name)
-            if job:
-                print(
-                    f"  {job.name:<20} [{','.join(sorted(job.topologies))}] "
-                    f"{job.description}"
-                )
+def print_jobs(jobs: dict[str, JobSpec]) -> None:
+    for job in jobs.values():
+        print(
+            f"{job.name:<20} [{','.join(sorted(job.topologies))}] "
+            f"{job.description}"
+        )

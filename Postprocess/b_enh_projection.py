@@ -112,20 +112,23 @@ def _set_wmax_category_range(parent, category) -> None:
     axis.SetRange(first, last)
 
 
+PCBT_WORKING_POINTS = ("65", "70", "77", "85", "90", "100")
+
+
+def _required_regions() -> tuple[str, ...]:
+    return tuple(
+        f"Electron_basic_final_HyPER_B_passPCBTWP{wp}{suffix}"
+        for wp in PCBT_WORKING_POINTS
+        for suffix in ("", "_b", "_c", "_l")
+    )
+
+
 def _single_regions(nominal) -> tuple[str, ...]:
-    regions = []
-    for key in nominal.GetListOfKeys() or []:
-        region = str(key.GetName())
-        directory = nominal.GetDirectory(region)
-        if (
-            region.startswith("Electron_basic_final_HyPER_B")
-            and directory
-            and directory.GetKey(SINGLE_PREFIX + region)
-        ):
-            regions.append(region)
-    if not regions:
-        raise RuntimeError("No compact single-b selection parents were found")
-    return tuple(sorted(regions))
+    regions = _required_regions()
+    for region in regions:
+        if not nominal.GetDirectory(region):
+            raise RuntimeError(f"Missing required region directory NOSYS/{region}")
+    return regions
 
 
 def _selection_region(region: str, selection: BEnhSelection) -> str:
@@ -195,94 +198,22 @@ def append_b_enh_selections(
     try:
         for region in _single_regions(nominal):
             region_directory = nominal.GetDirectory(region)
-            parent = region_directory.GetKey(SINGLE_PREFIX + region).ReadObj()
-            if not parent.InheritsFrom("THnBase") or parent.GetNdimensions() != 6:
-                raise RuntimeError(f"Expected 6D compact single-b parent for {region}")
             raw_selections = {
                 token: selection for token, selection in selections.items()
                 if selection.wp_rank is None
             }
-            for selection in raw_selections.values():
-                _set_selection_ranges(parent, selection)
-                output_region = _selection_region(region, selection)
-                for low, high in zip(pt_edges, pt_edges[1:]):
-                    parent.GetAxis(1).SetRange(
-                        *_selected_axis_bins(parent.GetAxis(1), low, high)
+            categories = built_wmax_categories(wmax_partitions)
+            if raw_selections or categories:
+                key = region_directory.GetKey(SINGLE_PREFIX + region)
+                if not key:
+                    raise RuntimeError(
+                        f"Missing compact selection parent NOSYS/{region}/"
+                        f"{SINGLE_PREFIX}{region}"
                     )
-                    name = f"jet_bLep_SV_mass_pt{low:g}to{high:g}_{output_region}"
-                    projection = parent.Projection(0)
-                    try:
-                        _write_projection(
-                            destination, output_region, name, projection, written,
-                        )
-                        count += 1
-                    finally:
-                        projection.Delete()
-                # Mirror the ordinary m_lb splitter inventory exactly: it is
-                # booked for the inclusive base and the pass-PCBT100 parents.
-                if region == "Electron_basic_final_HyPER_B" or "passPCBTWP100" in region:
-                    for mlb_low, mlb_high, label in _MLB_BINS:
-                        first = parent.GetAxis(2).FindFixBin(mlb_low)
-                        last = (
-                            parent.GetAxis(2).GetNbins() + 1
-                            if mlb_high is None
-                            else parent.GetAxis(2).FindFixBin(
-                                math.nextafter(mlb_high, -math.inf)
-                            )
-                        )
-                        parent.GetAxis(2).SetRange(first, last)
-                        for low, high in zip(pt_edges, pt_edges[1:]):
-                            parent.GetAxis(1).SetRange(
-                                *_selected_axis_bins(parent.GetAxis(1), low, high)
-                            )
-                            name = (
-                                f"jet_bLep_SV_mass_pt{low:g}to{high:g}_mLB_{label}_"
-                                f"{output_region}"
-                            )
-                            projection = parent.Projection(0)
-                            try:
-                                _write_projection(
-                                    destination, output_region, name, projection,
-                                    written,
-                                )
-                                count += 1
-                            finally:
-                                projection.Delete()
-                _reset(parent)
-
-            # Fit WMax categories are direct disjoint projections of the
-            # six-dimensional raw-score parent.  Never derive a complement
-            # through TH1 subtraction: that loses exact disjoint Sumw2.
-            for category in built_wmax_categories(wmax_partitions).values():
-                _set_wmax_category_range(parent, category)
-                output_region = _selection_region(region, category)
-                for low, high in zip(pt_edges, pt_edges[1:]):
-                    parent.GetAxis(1).SetRange(
-                        *_selected_axis_bins(parent.GetAxis(1), low, high)
-                    )
-                    name = f"jet_bLep_SV_mass_pt{low:g}to{high:g}_{output_region}"
-                    projection = parent.Projection(0)
-                    try:
-                        _write_projection(destination, output_region, name, projection, written)
-                        count += 1
-                    finally:
-                        projection.Delete()
-                if region == "Electron_basic_final_HyPER_B" or "passPCBTWP100" in region:
-                    for mlb_low, mlb_high, label in _MLB_BINS:
-                        first = parent.GetAxis(2).FindFixBin(mlb_low)
-                        last = parent.GetAxis(2).GetNbins() + 1 if mlb_high is None else parent.GetAxis(2).FindFixBin(math.nextafter(mlb_high, -math.inf))
-                        parent.GetAxis(2).SetRange(first, last)
-                        for low, high in zip(pt_edges, pt_edges[1:]):
-                            parent.GetAxis(1).SetRange(*_selected_axis_bins(parent.GetAxis(1), low, high))
-                            name = f"jet_bLep_SV_mass_pt{low:g}to{high:g}_mLB_{label}_{output_region}"
-                            projection = parent.Projection(0)
-                            try:
-                                _write_projection(destination, output_region, name, projection, written)
-                                count += 1
-                            finally:
-                                projection.Delete()
-                _reset(parent)
-            parent.Delete()
+                parent = key.ReadObj()
+                if not parent.InheritsFrom("THnBase") or parent.GetNdimensions() != 6:
+                    raise RuntimeError(f"Expected 6D compact single-b parent for {region}")
+                parent.Delete()
 
             rank_key = region_directory.GetKey(RANK_PREFIX + region)
             if not rank_key:
@@ -401,8 +332,9 @@ def validate_b_enh_output(
     output_path: Path,
     selections: dict[str, BEnhSelection],
     wmax_partitions: tuple[tuple[str, ...], ...],
+    pt_edges: tuple[float, ...],
 ) -> dict[str, int]:
-    """Require the exact selected-region inventory derived from baseline regions."""
+    """Require the exact maintained b-enhanced projection inventory."""
     import ROOT
 
     root_file = ROOT.TFile.Open(str(output_path), "READ")
@@ -427,55 +359,21 @@ def validate_b_enh_output(
         if any(region.startswith("DOUBLE_B_") for region in region_names):
             raise RuntimeError(f"Obsolete DOUBLE_B region found in {output_path}")
 
-        base_regions = sorted(
-            region for region in region_names
-            if region.startswith("Electron_basic_final_HyPER_B")
-            and not _is_selected_region(region, selections, wmax_partitions)
-        )
-        if not base_regions:
-            raise RuntimeError(f"No baseline b-enhanced regions found in {output_path}")
-
         expected_by_region: dict[str, set[str]] = {}
-        for base_region in base_regions:
-            base_directory = split.GetDirectory(base_region)
-            if not base_directory:
-                raise RuntimeError(f"Missing baseline directory pTSplits/{base_region}")
-            baseline_names = set()
-            for key in base_directory.GetListOfKeys() or []:
-                name = str(key.GetName())
-                root_class = ROOT.gROOT.GetClass(str(key.GetClassName()))
-                if (
-                    not name.startswith("jet_bLep_SV_mass_pt")
-                    or not name.endswith(f"_{base_region}")
-                    or not root_class
-                    or not root_class.InheritsFrom("TH1")
-                ):
-                    continue
-                middle = name[
-                    len("jet_bLep_SV_mass_pt") : -len(f"_{base_region}")
-                ]
-                # Derived WAnti parents retain the primary pT projection and
-                # the maintained mLB subdivision.  Independent raw-GN2
-                # secondary splits remain baseline-only by construction.
-                if "_" not in middle or "_mLB_" in middle:
-                    baseline_names.add(name)
-            if not baseline_names:
-                raise RuntimeError(
-                    f"No baseline jet_bLep SV-mass pT histograms in "
-                    f"pTSplits/{base_region}"
-                )
+        for base_region in _required_regions():
             for token, selection in selections.items():
                 selected_region = _selection_region(base_region, selection)
-                expected_by_region[selected_region] = {
-                    name.replace(base_region, selected_region, 1)
-                    for name in baseline_names
+                names = {
+                    f"jet_bLep_SV_mass_pt{low:g}to{high:g}_{selected_region}"
+                    for low, high in zip(pt_edges, pt_edges[1:])
                 }
-            for category in built_wmax_categories(wmax_partitions).values():
-                selected_region = _selection_region(base_region, category)
-                expected_by_region[selected_region] = {
-                    name.replace(base_region, selected_region, 1)
-                    for name in baseline_names
-                }
+                if "passPCBTWP100" in base_region:
+                    names.update(
+                        f"jet_bLep_SV_mass_pt{low:g}to{high:g}_mLB_{label}_{selected_region}"
+                        for low, high in zip(pt_edges, pt_edges[1:])
+                        for _, _, label in _MLB_BINS
+                    )
+                expected_by_region[selected_region] = names
 
         actual_selected = {
             region for region in region_names

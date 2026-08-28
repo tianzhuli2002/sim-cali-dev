@@ -1,14 +1,10 @@
 output_root: /data/leet/FFTutorial/sim_cali_postprocess_30_7
-b_enhanced:
-  wmax_category_partitions:
-  - ["90"]
-  - ["90", "77"]
 execution:
   hadd_jobs: 4
   request_memory: 16GB
   condor_jobs_dir: /home/leet/hadd_jobs/sim_cali_postprocess_30_7
   condor_logs_dir: /home/leet/hadd_logs/sim_cali_postprocess_30_7
-  hadd_setup: /home/leet/FF/sim_cali_test/Fit/hadd_setup.sh
+  hadd_setup: ../hadd_setup.sh
 binning:
   ttbar_probe_pt:
   - 20
@@ -268,78 +264,16 @@ jobs:
     ttbar:
       input_dir: all
       output_dir: splitByPt
+      data_files: [data_run2.root, data_run3.root]
       pt_schemes:
         common: ttbar_probe_pt
-      score_split:
-        score: d1c
-        threshold: 0.50
-        parent_pairs: [100x100, 100x90, 90x100]
-      variable_bins:
-        m_lb:
-        - low: 0
-          high: 60
-          label: 0to60
-        - low: 60
-          high: 100
-          label: 60to100
-        - low: 100
-          high: 150
-          label: 100to150
-        - low: 150
-          high: null
-          label: 150toinf
-        electron_gn2:
-        - low: -99
-          high: -3
-          label: ltm3
-        - low: -3
-          high: -1.34
-          label: m3tom1p34
-        w_probe_gn2:
-        - low: -99
-          high: 6
-          label: lt6
-        - low: 6
-          high: null
-          label: ge6
     zll:
       input_dir: all
       output_dir: splitByPt
+      data_files: [Zll_data_run2.root, Zll_data_run3.root]
       pt_schemes:
         common: zll_common_pt
         native: zll_native_pt
-      score_split:
-        score: c_vs_light
-        threshold: 0.50
-        parent_intervals: [100-90, 90-85, 85-77]
-      variable_bins:
-        mzj:
-        - low: 0
-          high: 150
-          label: 0to150
-        - low: 150
-          high: 250
-          label: 150to250
-        - low: 250
-          high: 400
-          label: 250to400
-        - low: 400
-          high: null
-          label: 400toinf
-        gn2_wp65:
-        - low: -99
-          high: 3.5
-          label: lt3p5
-        - low: 3.5
-          high: null
-          label: ge3p5
-        gn2_wp100:
-        - low: -99
-          high: -3
-          label: ltm3
-        - low: -3
-          high: -1.34
-          label: m3tom1p34
   flavour_fractions:
     ttbar:
       input_file: ttbar_nonallhad_run2.root
@@ -370,22 +304,6 @@ jobs:
       output_dir: plots/flavour_yields/zll
       yvar: jet1_eta
       channel: inclusive
-  plots:
-    ttbar:
-      input_dir: all
-      output_dir: diagnostics/prefit/ttbar
-      working_dir: logs/trex_plots/ttbar
-      config_template: Postprocess/PostprocessingPython/Plotter/pre_fit_variables.yaml
-    zll:
-      input_dir: splitByPt
-      output_dir: diagnostics/prefit/zll
-      working_dir: logs/trex_plots/zll
-      config_template: Postprocess/PostprocessingPython/PlotterZll/pre_fit_variables.yaml
-      extraction_input: Zll_Z_jets_Sherpa_run2.root
-      extracted_flavour_files:
-        light: Zll_basic_final_l.root
-        charm: Zll_basic_final_c.root
-        bottom: Zll_basic_final_b.root
   alt_nom_plots:
     ttbar:
       default:

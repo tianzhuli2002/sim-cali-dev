@@ -549,7 +549,8 @@ std::vector<HistogramLocation> collectHistogramLocations(
     const std::string& systematicName,
     const std::string& baseName,
     bool keepLegacyPtNameGuard,
-    const std::string& regionNameFilter = ""
+    const std::string& regionNameFilter = "",
+    const VecStr& exactRegions = {}
 ) {
     std::vector<HistogramLocation> locations;
     TDirectory* systematic = file.GetDirectory(directoryName(systematicName).c_str());
@@ -557,6 +558,34 @@ std::vector<HistogramLocation> collectHistogramLocations(
         throw std::runtime_error(
             "Could not open systematic directory '" + directoryName(systematicName) + "'"
         );
+    }
+
+    if (!exactRegions.empty()) {
+        if (!regionNameFilter.empty()) {
+            throw std::runtime_error(
+                "An exact projection-region contract cannot be combined with a region substring filter"
+            );
+        }
+        const std::string separator =
+            !baseName.empty() && baseName.back() == '_' ? "" : "_";
+        for (const std::string& regionName : exactRegions) {
+            TDirectory* region = systematic->GetDirectory(regionName.c_str());
+            if (!region) {
+                throw std::runtime_error(
+                    "Missing required region directory '" + directoryName(systematicName)
+                    + "/" + regionName + "'"
+                );
+            }
+            const std::string histogramName = baseName + separator + regionName;
+            if (!region->GetKey(histogramName.c_str())) {
+                throw std::runtime_error(
+                    "Missing required histogram key '" + directoryName(systematicName)
+                    + "/" + regionName + "/" + histogramName + "'"
+                );
+            }
+            locations.push_back({regionName, histogramName});
+        }
+        return locations;
     }
 
     TIter nextRegion(systematic->GetListOfKeys());
@@ -1273,7 +1302,9 @@ int Postprocess::splitByPt(
             *file,
             m_systematicName,
             baseNameMultiDHistogram,
-            true
+            true,
+            "",
+            m_projectionRegions
         );
         SplitOutputWriter writer(
             m_inputFilesPath,
@@ -1294,7 +1325,6 @@ int Postprocess::splitByPt(
                 : dynamic_cast<TH2*>(object.get());
 
             if (twoDHistogram) {
-                if (location.region.find("Muon") != std::string::npos) continue;
                 if (!axisHasFiveGeVBins(twoDHistogram->GetYaxis())) {
                     throw std::runtime_error(
                         "Histogram '" + location.name +
@@ -1316,7 +1346,6 @@ int Postprocess::splitByPt(
             }
 
             if (threeDHistogram) {
-                if (location.region.find("Electron") != std::string::npos) continue;
                 if (!axisHasFiveGeVBins(threeDHistogram->GetYaxis()) ||
                     !axisHasFiveGeVBins(threeDHistogram->GetZaxis())) {
                     throw std::runtime_error(
@@ -1338,8 +1367,10 @@ int Postprocess::splitByPt(
                 continue;
             }
 
-            std::cerr << "Warning: histogram " << location.name
-                      << " is not TH2/TH3; skipping." << std::endl;
+            throw std::runtime_error(
+                "Required histogram '" + location.region + "/" + location.name
+                + "' is not TH2 or TH3"
+            );
         }
 
         writer.flush();
@@ -1382,7 +1413,9 @@ int Postprocess::splitByPtZll(
             *file,
             m_systematicName,
             baseNameMultiDHistogram,
-            true
+            true,
+            "",
+            m_projectionRegions
         );
         SplitOutputWriter writer(
             m_inputFilesPath,
@@ -1399,9 +1432,10 @@ int Postprocess::splitByPtZll(
             );
             TH2* histogram = dynamic_cast<TH2*>(object.get());
             if (!histogram || dynamic_cast<TH3*>(object.get())) {
-                std::cerr << "Warning: histogram " << location.name
-                          << " is not TH2; skipping." << std::endl;
-                continue;
+                throw std::runtime_error(
+                    "Required histogram '" + location.region + "/" + location.name
+                    + "' is not exactly TH2"
+                );
             }
             ++parents;
             projectPt2DStreaming(
@@ -1458,7 +1492,9 @@ void Postprocess::splitByTwoJetPt(
             *file,
             m_systematicName,
             baseNameMultiDHistogram,
-            false
+            false,
+            "",
+            m_projectionRegions
         );
         SplitOutputWriter writer(
             m_inputFilesPath,
@@ -1531,7 +1567,9 @@ int Postprocess::splitByPtEtaZll(
             *file,
             m_systematicName,
             baseNameMultiDHistogram,
-            false
+            false,
+            "",
+            m_projectionRegions
         );
         SplitOutputWriter writer(
             m_inputFilesPath,

@@ -1,6 +1,0 @@
-NormFactor: SFZ_jets
-  Nominal: 1.0
-  Min: 0
-  Max: 3
-  Samples: Z + b-jet_SV_MASS,Z + b-jet_L_ENHANCED_JET1_PT,Z + b-jet_L_ENHANCED_MZJet1,Z + b-jet_L_ENHANCED_GN2,Z + b-jet_L_ENHANCED_PT_Z
-

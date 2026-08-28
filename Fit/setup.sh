@@ -1,4 +1,5 @@
 # Initialise ATLASLocalRootBase if setupATLAS/lsetup are not already available.
+FIT_SETUP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if ! command -v setupATLAS >/dev/null 2>&1 || ! command -v lsetup >/dev/null 2>&1; then
     ALRB_SETUP="/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/user/atlasLocalSetup.sh"
     if [ -f "$ALRB_SETUP" ]; then
@@ -29,18 +30,18 @@ asetup StatAnalysis,0.7,2026-07-26T2301
 
 FIT_PYTHON_VERSION="$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
 FIT_VENV_VERSION=""
-if [ -x ".venv/bin/python" ]; then
-    FIT_VENV_VERSION="$(.venv/bin/python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null || true)"
+if [ -x "$FIT_SETUP_DIR/.venv/bin/python" ]; then
+    FIT_VENV_VERSION="$("$FIT_SETUP_DIR/.venv/bin/python" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null || true)"
 fi
 
-if [ ! -d ".venv" ] || [ "$FIT_VENV_VERSION" != "$FIT_PYTHON_VERSION" ]; then
+if [ ! -d "$FIT_SETUP_DIR/.venv" ] || [ "$FIT_VENV_VERSION" != "$FIT_PYTHON_VERSION" ]; then
     echo "setting up virtual environment and activating it"
-    python3 -m venv --clear --system-site-packages .venv || return 1
-    source .venv/bin/activate
-    python -m pip install -r requirements || return 1
+    python3 -m venv --clear --system-site-packages "$FIT_SETUP_DIR/.venv" || return 1
+    source "$FIT_SETUP_DIR/.venv/bin/activate"
+    python -m pip install -r "$FIT_SETUP_DIR/requirements" || return 1
 else
     echo "virtual environment already set, activating it"
-    source .venv/bin/activate
+    source "$FIT_SETUP_DIR/.venv/bin/activate"
 fi
 
 if ! python -c 'import ROOT' >/dev/null 2>&1; then
@@ -52,11 +53,11 @@ fi
 # activation metadata and editable-install .pth pointed at the old checkout.
 # Keep command-line tools such as `genconfig` bound to the checkout whose
 # setup.sh was sourced.
-export VIRTUAL_ENV="$PWD/.venv"
+export VIRTUAL_ENV="$FIT_SETUP_DIR/.venv"
 export PATH="$VIRTUAL_ENV/bin:$PATH"
-export PYTHONPATH="$PWD/src:$(dirname "$PWD"):${PYTHONPATH:-}"
+export PYTHONPATH="$FIT_SETUP_DIR/src:$(dirname "$FIT_SETUP_DIR"):${PYTHONPATH:-}"
 
-if [ -f "pyproject.toml" ]; then
+if [ -f "$FIT_SETUP_DIR/pyproject.toml" ]; then
     python - <<'PY' || return 1
 import setuptools
 import setuptools.build_meta as backend
@@ -68,5 +69,7 @@ if not hasattr(backend, "build_editable"):
     )
 PY
 
-    python -m pip install -e . --no-build-isolation >/dev/null || return 1
+    python -m pip install -e "$FIT_SETUP_DIR" --no-build-isolation >/dev/null || return 1
 fi
+
+unset FIT_SETUP_DIR FIT_PYTHON_VERSION FIT_VENV_VERSION

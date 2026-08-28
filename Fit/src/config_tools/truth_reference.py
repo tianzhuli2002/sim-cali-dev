@@ -275,7 +275,6 @@ def ttbar_truth_sf_point(
         (alternative_uncertainty_for_reference / nominal_for_reference) ** 2
         + (alternative_for_reference * nominal_uncertainty_for_reference / nominal_for_reference**2) ** 2
     )
-    prefixes = effmc_utils.ttbar_efficiency_region_prefixes(args)
     populations = {
         "global_ttbar": ("electron_bLep", "muon_W1", "muon_W2"),
         "muon_wprobe": ("muon_W1", "muon_W2"),
@@ -285,9 +284,14 @@ def ttbar_truth_sf_point(
     for kind, samples in (("nominal", nominal_samples), ("alternative", alternative_samples)):
         for sample in samples:
             for population in populations:
-                base = "splitByPt" if population == "electron_bLep" else "all"
+                source = (
+                    "fitted electron pTSplits"
+                    if population == "electron_bLep"
+                    else "pTSplits/efficiencyInputs W1/W2 marginal"
+                )
                 sources.append(
-                    f"{kind}:{base}/{sample}.root::{prefixes[population]}::WP{wp}:{flavour}:pt{bin_lo}to{bin_hi}"
+                    f"{kind}:splitByPt/{sample}.root::{source}::"
+                    f"WP{wp}:{flavour}:pt{bin_lo}to{bin_hi}"
                 )
     return {
         "scope": scope,

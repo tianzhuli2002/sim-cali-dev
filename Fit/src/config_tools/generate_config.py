@@ -1,17 +1,15 @@
 from messages import fail, info
-import config_tools.line_filler as line_filler
-import config_tools.samples_utils as samples_utils
 import config_tools.arguments_utils as arguments_utils
 from config_tools import config_audit
 from config_tools import fit_paths
 from config_tools.fit_model import config_output_dir, config_path
 from config_tools.fit_model import resolve_source_path
+from config_tools.trex_model import build_model
 import os
 import shlex
 import subprocess
 import sys
 from pathlib import Path
-import yaml
 from selection_catalogue import require_selection
 
 
@@ -81,13 +79,27 @@ def main():
                         f"alternative split={resolve_source_path(args.split_dir, regime.alternative_source, args.isRun2)}",
                     ))
                 info(f"Source routing {topology}: " + " ".join(routes))
+        def describe_parameter(setting):
+            if setting.mode == "gaussian":
+                return (
+                    f"Gaussian sigma_rel={setting.sigma_relative:g}, "
+                    f"Tau={setting.tau:g}"
+                )
+            if setting.mode == "fixed":
+                return f"fixed={setting.fixed_value:g}"
+            return setting.mode
+
         info(
             "Scale factors: "
-            + ", ".join(f"{flavour}={setting.mode}" for flavour, setting in args.scale_factor_settings.items())
+            + ", ".join(
+                f"{flavour}={describe_parameter(setting)}"
+                for flavour, setting in args.scale_factor_settings.items()
+            )
         )
         if args.blep_norms:
             info("bLep normalisations: " + ", ".join(
-                f"{flavour}={args.blep_norms.setting(flavour).mode}" for flavour in ("b", "c", "l")
+                f"{flavour}={describe_parameter(args.blep_norms.setting(flavour))}"
+                for flavour in ("b", "c", "l")
             ))
         if args.wprobe_norms:
             info(f"W-probe model: {args.wprobe_norms.model}")
@@ -97,11 +109,8 @@ def main():
             _print_fit_plot_commands(args)
         return
 
-    # Read config file template
-    dict_template = load_template(args.config_file, args)
-
     info("Running PCBT WP configuration")
-    generated_config = build_config(dict_template, args)
+    generated_config = build_config(args)
 
     if args.fit_plot:
         _run_fit_plot(args, generated_config)
@@ -196,41 +205,17 @@ def _run_fit_plot(args, generated_config):
     info("Fit and scale-factor plotting completed")
 
 
-def load_template(config_file, args):
-    """load the template configuration file
-    and return a dictionary"""
-    with open(config_file, "r") as yaml_file:
-        dict_template = yaml.load(yaml_file, Loader=yaml.FullLoader)
-    return dict_template
-
-
-def build_config(dict_template, args):
-    """read the input configuration file template
-    modifies the parameters and creates a trexfitter config
-    for the pseudocontinuous WPs"""
-
-    job_block = line_filler.fill_job_block(dict_template["JobBlock"][0], args)
-    fit_block = line_filler.fill_fit_block(dict_template["FitBlock"][0], args)
-    region_block_list = line_filler.fill_region_block(
-        dict_template["RegionsBlock"], args
-    )
-    sample_block_list = line_filler.fill_sample_block(
-        dict_template["SamplesBlock"], args
-    )
-    # Keep truth computations aligned with emitted HistoFiles by exposing the
-    # generated sample block list to line_filler helpers.
-    args.generated_sample_blocks = sample_block_list
-    normfa_block_list = line_filler.fill_normfa_block_pcbt(
-        dict_template["NormFactorBlock"], args
-    )
+def build_config(args):
+    """Build one resolved model and serialise it as a TREx configuration."""
+    model = build_model(args)
     out_file_name = output_config(args, "")
     write_out_config(
         out_file_name,
-        job_block,
-        fit_block,
-        region_block_list,
-        sample_block_list,
-        normfa_block_list,
+        model.job,
+        model.fit,
+        model.regions,
+        model.samples,
+        model.norm_factors,
     )
     # These checks protect the fit itself.  Development inventories and
     # migration reports are deliberately kept out of normal generation.

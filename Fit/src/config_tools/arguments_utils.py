@@ -6,6 +6,7 @@ import argparse
 import ast
 import configparser
 import math
+import os
 from pathlib import Path
 import re
 from types import SimpleNamespace
@@ -162,7 +163,10 @@ def _parameter_setting(config, section, key, *, allow_reference: bool) -> Parame
             )
         return ParameterSetting("reference")
     if raw.startswith("fixed:"):
-        return ParameterSetting("fixed", _finite_number(raw.partition(":")[2], f"{section}.{key}=fixed"))
+        return ParameterSetting(
+            "fixed",
+            fixed_value=_finite_number(raw.partition(":")[2], f"{section}.{key}=fixed"),
+        )
     if raw.startswith("gaussian:"):
         value = raw.partition(":")[2].strip()
         if not value.endswith("%"):
@@ -170,7 +174,7 @@ def _parameter_setting(config, section, key, *, allow_reference: bool) -> Parame
         percent = _finite_number(value[:-1], f"{section}.{key}=gaussian")
         if percent <= 0:
             raise ValueError(f"{section}.{key}=gaussian percentage must be positive")
-        return ParameterSetting("gaussian", percent)
+        return ParameterSetting("gaussian", sigma_relative=percent / 100.0)
     allowed = "float, truth, reference, fixed:<value>, or gaussian:<percent>%" if allow_reference else "float, truth, fixed:<value>, or gaussian:<percent>%"
     raise ValueError(f"{section}.{key} must be {allowed}")
 
@@ -307,13 +311,23 @@ def _settings_from_config(config, settings_file, cli_args):
     reco_alg = config.get("fit", "reco").strip()
     if not fit_name or not reco_alg:
         raise ValueError("fit.name and fit.reco must not be empty")
+    if reco_alg != "HyPER":
+        raise ValueError("fit.reco must be HyPER; no other reconstruction ABI is maintained")
     run_period = config.get("fit", "run_period", fallback="run3").strip().lower()
     if run_period not in {"run2", "run3"}:
         raise ValueError("fit.run_period must be run2 or run3")
     is_run2 = run_period == "run2"
 
-    default_root = "/data/leet/FFTutorial/sim_cali_postprocess_30_7"
-    postprocess_root = config.get("paths", "postprocess_root", fallback=default_root).strip()
+    if config.has_option("paths", "postprocess_root"):
+        raise ValueError(
+            "paths.postprocess_root is runtime state, not a physics setting; "
+            "set SIM_CALI_POSTPROCESS_ROOT"
+        )
+    postprocess_root = os.environ.get("SIM_CALI_POSTPROCESS_ROOT", "").strip()
+    if not postprocess_root:
+        raise ValueError(
+            "SIM_CALI_POSTPROCESS_ROOT must name the exact Postprocess output root"
+        )
     config_dir = config.get("paths", "config_dir", fallback=f"trex-output-sim-{profile}/configs_pcbt").strip()
     fit_dir = config.get("paths", "fit_dir", fallback=f"trex-output-sim-{profile}/").strip()
     if not postprocess_root or not config_dir or not fit_dir:
@@ -455,7 +469,7 @@ def _settings_from_config(config, settings_file, cli_args):
         dry_run=bool(getattr(cli_args, "dry_run", False)), fit_name=fit_name,
         fit_target=target, calibration_profile=profile, reco_alg=reco_alg,
         isRun2=is_run2, do_lhscan=config.getboolean("fit", "do_lhscan", fallback=False),
-        config_file=f"sim_calib_{profile}.yaml", postprocess_root=postprocess_root,
+        postprocess_root=postprocess_root,
         input_dir=input_dir, split_dir=split_dir, config_dir=config_dir, fit_dir=fit_dir,
         fit_paths=fit_paths, jet_pt=jet_pt, scale_factor_settings=sf_settings,
         blep_norms=blep_norms, wprobe_norms=wprobe_norms, zll_norms=zll_norms,

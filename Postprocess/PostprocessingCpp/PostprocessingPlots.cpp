@@ -7,9 +7,6 @@ void Postprocess::produceSVMassPerFlavourPlots(const std::string& inputFileName)
         return;
     }
 
-    // The active Run-3 campaign produces HyPER regions only.  KLF was removed
-    // from FastFrames and must not make the maintained job fail before doing
-    // any useful work.
     for (auto recoAlgo : {"HyPER"}){
         std::string recoAlgorithm = recoAlgo;
         // STEP 2: Define the relevant histograms to extract.

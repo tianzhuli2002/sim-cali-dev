@@ -8,9 +8,6 @@ from typing import Any
 import yaml
 from selection_catalogue import (
     ZLL_PCBT_BY_LABEL,
-    require_d1c_parent_pair,
-    require_zll_pcbt_interval,
-    score_threshold_token,
 )
 
 
@@ -44,7 +41,6 @@ JOB_NAMES = {
     "split",
     "flavour_fractions",
     "sv_mass",
-    "plots",
     "per_flavour",
     "alt_nom_plots",
     "flavour_yields",
@@ -103,13 +99,6 @@ class PtScheme:
 
 
 @dataclass(frozen=True)
-class VariableBin:
-    low: float
-    high: float | None
-    label: str
-
-
-@dataclass(frozen=True)
 class PostprocessContext:
     config_path: Path
     repo_root: Path
@@ -126,6 +115,11 @@ class PostprocessContext:
     def resolve_output_path(self, value: str | Path) -> Path:
         path = Path(value).expanduser()
         return path if path.is_absolute() else self.output_root / path
+
+    def resolve_config_path(self, value: str | Path) -> Path:
+        """Resolve a repository resource relative to the selected YAML file."""
+        path = Path(value).expanduser()
+        return path if path.is_absolute() else (self.config_path.parent / path).resolve()
 
     def job_settings(self, name: str, topology: str) -> dict[str, Any]:
         section = self.data["jobs"].get(name, {})
@@ -179,6 +173,16 @@ class PostprocessContext:
     def split_output_dir(self, topology: str) -> Path:
         return self.resolve_output_path(self.split_settings(topology)["output_dir"])
 
+    def split_is_data(self, topology: str, filename: str) -> bool:
+        """Return the explicit data/MC role for a configured merged file."""
+        settings = self.split_settings(topology)
+        data_files = tuple(settings["data_files"])
+        if filename not in self.split_files(topology):
+            raise ConfigError(
+                f"{filename!r} is not a configured {topology} split input"
+            )
+        return filename in data_files
+
     def binning(self, name: str) -> tuple[float, ...]:
         values = self.data["binning"].get(name)
         if values is None:
@@ -192,23 +196,9 @@ class PostprocessContext:
             for name, reference in schemes.items()
         )
 
-    def score_split(self, topology: str) -> dict[str, Any] | None:
-        return self.split_settings(topology).get("score_split")
-
-    def variable_bins(self, topology: str, name: str) -> tuple[VariableBin, ...]:
-        values = self.split_settings(topology).get("variable_bins", {}).get(name)
-        if values is None:
-            raise ConfigError(f"jobs.split.{topology}.variable_bins.{name}: missing configuration")
-        return _parse_variable_bins(values, f"jobs.split.{topology}.variable_bins.{name}")
-
     def resolve_merged_file(self, value: str | Path) -> Path:
         path = Path(value).expanduser()
         return path if path.is_absolute() else self.merged_dir / path
-
-    def wmax_category_partitions(self) -> tuple[tuple[str, ...], ...]:
-        raw = self.data.get("b_enhanced", {}).get("wmax_category_partitions", [])
-        return tuple(tuple(str(wp) for wp in partition) for partition in raw)
-
 
 def _finite_values(value: Any, key_path: str) -> tuple[float, ...]:
     if not isinstance(value, list) or not value:
@@ -226,40 +216,6 @@ def _finite_values(value: Any, key_path: str) -> tuple[float, ...]:
         result.append(parsed)
     if len(set(result)) != len(result):
         raise ConfigError(f"{key_path}: duplicate threshold")
-    return tuple(result)
-
-
-def _parse_variable_bins(raw: Any, key_path: str) -> tuple[VariableBin, ...]:
-    if not isinstance(raw, list) or not raw:
-        raise ConfigError(f"{key_path}: expected a non-empty list")
-    result = []
-    labels = set()
-    previous_high: float | None = None
-    for index, item in enumerate(raw):
-        value = _mapping(item, f"{key_path}[{index}]")
-        _reject_unknown(value, {"low", "high", "label"}, f"{key_path}[{index}]")
-        label = value.get("label")
-        if not isinstance(label, str) or not label:
-            raise ConfigError(f"{key_path}[{index}].label: required")
-        if label in labels:
-            raise ConfigError(f"{key_path}[{index}].label: duplicate label {label!r}")
-        try:
-            low = float(value["low"])
-            high_value = value.get("high")
-            high = None if high_value is None else float(high_value)
-        except (KeyError, TypeError, ValueError) as exc:
-            raise ConfigError(f"{key_path}[{index}]: finite interval required") from exc
-        if not math.isfinite(low) or (
-            high is not None and (not math.isfinite(high) or high <= low)
-        ):
-            raise ConfigError(f"{key_path}[{index}]: invalid interval")
-        if previous_high is not None and low < previous_high:
-            raise ConfigError(f"{key_path}[{index}]: overlapping intervals")
-        if previous_high is None and index:
-            raise ConfigError(f"{key_path}[{index}]: interval after open final interval")
-        result.append(VariableBin(low, high, label))
-        labels.add(label)
-        previous_high = high
     return tuple(result)
 
 
@@ -308,19 +264,29 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
             "output_dir",
             "files",
             "pt_schemes",
-            "variable_bins",
-            "score_split",
+            "data_files",
         },
         path,
     )
     for key in ("input_dir", "output_dir"):
         if not isinstance(value.get(key), str) or not value[key]:
             raise ConfigError(f"{path}.{key}: required")
+    data_files = _strings(value.get("data_files"), f"{path}.data_files")
     if topology in jobs.get("merge", {}):
         if "files" in value:
             raise ConfigError(f"{path}.files duplicates jobs.merge.{topology}.outputs; remove it")
     else:
         _strings(value.get("files"), f"{path}.files")
+    configured_files = (
+        tuple(jobs["merge"][topology]["outputs"])
+        if topology in jobs.get("merge", {})
+        else tuple(value["files"])
+    )
+    unknown_data = sorted(set(data_files) - set(configured_files))
+    if unknown_data:
+        raise ConfigError(
+            f"{path}.data_files: not configured split inputs: {unknown_data}"
+        )
     schemes = _mapping(value.get("pt_schemes"), f"{path}.pt_schemes")
     if not schemes:
         raise ConfigError(f"{path}.pt_schemes: at least one scheme required")
@@ -333,30 +299,6 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
             raise ConfigError(f"{path}.pt_schemes: non-empty names required")
         if not isinstance(reference, str) or reference not in binning:
             raise ConfigError(f"{path}.pt_schemes.{name}: unknown binning reference {reference!r}")
-    variables = _mapping(value.get("variable_bins", {}), f"{path}.variable_bins")
-    for name, bins in variables.items():
-        _parse_variable_bins(bins, f"{path}.variable_bins.{name}")
-    score = value.get("score_split")
-    if score is not None:
-        score_path = f"{path}.score_split"
-        score = _mapping(score, score_path)
-        parent_key = "parent_pairs" if topology == "ttbar" else "parent_intervals"
-        expected_score = "d1c" if topology == "ttbar" else "c_vs_light"
-        _reject_unknown(score, {"score", "threshold", parent_key}, score_path)
-        if score.get("score") != expected_score:
-            raise ConfigError(f"{score_path}.score must be {expected_score}")
-        try:
-            threshold = float(score["threshold"])
-            score_threshold_token(threshold)
-        except (KeyError, TypeError, ValueError) as exc:
-            raise ConfigError(f"{score_path}.threshold: finite value in [0,1] required") from exc
-        parents = _strings(score.get(parent_key), f"{score_path}.{parent_key}")
-        try:
-            for parent in parents:
-                (require_d1c_parent_pair if topology == "ttbar" else require_zll_pcbt_interval)(parent)
-        except ValueError as exc:
-            raise ConfigError(f"{score_path}.{parent_key}: {exc}") from exc
-
 def _validate_diagnostic_job(
     name: str,
     topology: str,
@@ -367,7 +309,6 @@ def _validate_diagnostic_job(
     allowed = {
         "flavour_fractions": {"input_file", "output_root", "output_dir"},
         "sv_mass": {"input_file", "output_dir"},
-        "plots": {"input_dir", "output_dir", "working_dir", "config_template", "extraction_input", "extracted_flavour_files"},
         "per_flavour": {"input_file", "output_dir"},
         "flavour_yields": {"nominal", "alternative", "output_dir", "yvar", "channel"},
         "b_enhanced_diagnostics": {
@@ -382,14 +323,6 @@ def _validate_diagnostic_job(
     path = f"jobs.{name}.{topology}"
     entry = _mapping(raw, path)
     _reject_unknown(entry, allowed[name], path)
-    if name == "plots":
-        required = {"input_dir", "output_dir", "working_dir", "config_template"}
-        if topology == "zll":
-            required |= {"extraction_input", "extracted_flavour_files"}
-        missing = sorted(key for key in required if not entry.get(key))
-        if missing:
-            raise ConfigError(f"{path}: missing required settings {missing}")
-        return
     if name == "b_enhanced_diagnostics":
         required = {
             "input_dir", "nominal", "alternative", "data", "backgrounds", "pt_binning",
@@ -490,7 +423,7 @@ def load_context(
         data = _mapping(yaml.load(handle, Loader=_UniqueKeyLoader), "config")
 
     _reject_unknown(
-        data, {"output_root", "execution", "binning", "b_enhanced", "jobs"}, "config"
+        data, {"output_root", "execution", "binning", "jobs"}, "config"
     )
     if not isinstance(data.get("output_root"), str) or not data["output_root"]:
         raise ConfigError("output_root: required")
@@ -516,25 +449,6 @@ def load_context(
         if not isinstance(name, str) or not name:
             raise ConfigError("binning: non-empty names required")
         _finite_edges(edges, f"binning.{name}")
-
-    b_enhanced = _mapping(data.get("b_enhanced", {}), "b_enhanced")
-    _reject_unknown(b_enhanced, {"wmax_category_partitions"}, "b_enhanced")
-    partitions = b_enhanced.get("wmax_category_partitions", [])
-    if not isinstance(partitions, list):
-        raise ConfigError("b_enhanced.wmax_category_partitions: expected a list")
-    seen_partitions = set()
-    for index, partition in enumerate(partitions):
-        parsed = _strings(
-            partition,
-            f"b_enhanced.wmax_category_partitions[{index}]",
-        )
-        if parsed in seen_partitions:
-            raise ConfigError(
-                "b_enhanced.wmax_category_partitions: duplicate partition "
-                f"{list(parsed)}"
-            )
-        seen_partitions.add(parsed)
-
 
     jobs = _mapping(data.get("jobs"), "jobs")
     _reject_unknown(jobs, JOB_NAMES, "jobs")

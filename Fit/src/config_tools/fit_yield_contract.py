@@ -358,6 +358,43 @@ def histogram_records_for_patterns(
     return records
 
 
+def zll_interval_sample_patterns(
+    args,
+    flavour: str,
+    working_point: str,
+    bin_low: int,
+    bin_high: int,
+) -> list[str]:
+    """Return exact fitted Sample names for one Zll exclusive interval."""
+    flavour = str(flavour)
+    working_point = str(working_point)
+    pt = (int(bin_low), int(bin_high))
+    sample_flavour = "light" if flavour == "l" else flavour
+    state = "fail" if working_point == "100" else f"pass_pcbt{working_point}"
+    base = f"Zll_{sample_flavour}_jets_{state}_{pt[0]}_{pt[1]}"
+
+    settings = getattr(args, "zll_score_split", None)
+    replaced = []
+    if settings:
+        replaced = [
+            parent
+            for parent in settings.parents
+            if region_splits.zll_score_parent_replaced(args, parent, pt)
+            and region_splits.zll_score_parent_wp(parent)[0] == working_point
+        ]
+    if not replaced:
+        return [base]
+    if len(replaced) != 1:
+        raise RuntimeError(
+            "More than one Zll score split replaces the same fitted interval: "
+            f"flavour={flavour}, WP={working_point}, pT={pt}, parents={replaced}"
+        )
+    return [
+        region_splits.zll_score_sample_name(flavour, replaced[0], category, pt)
+        for category in region_splits.zll_score_categories(args)
+    ]
+
+
 def wprobe_attachment_records(args, attachments) -> list[dict]:
     """Resolve exact fitted records for explicit (raw pair,W1 pT,W2 pT) attachments."""
     patterns = []
@@ -517,30 +554,20 @@ def sum_histogram_records(
         for record in records
     ]
 
-    stages = {
-        (
-            "split"
-            if path.startswith("pTSplits/")
-            else "all"
-        )
-        for path in paths
-    }
-
-    if len(stages) != 1:
+    upstream_paths = [
+        path for path in paths
+        if not path.startswith("pTSplits/")
+    ]
+    if upstream_paths:
         raise RuntimeError(
-            "One yield contract mixes all/ and splitByPt/ "
-            f"histograms: {sorted(stages)}"
+            "Fit yield calculations may read only fit-ready pTSplits "
+            f"histograms; upstream paths={upstream_paths}"
         )
 
-    stage = next(iter(stages))
-
-    directory = (
-        fit_paths.split_dir_for_args(args)
-        if stage == "split"
-        else fit_paths.input_dir_for_args(args)
+    filename = (
+        Path(fit_paths.split_dir_for_args(args))
+        / f"{sample_stem}.root"
     )
-
-    filename = Path(directory) / f"{sample_stem}.root"
     root_file = ROOT.TFile.Open(
         str(filename),
         "READ",

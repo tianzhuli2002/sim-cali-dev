@@ -5,10 +5,6 @@ from config_tools import region_splits
 from config_tools import fit_paths
 from config_tools import truth_reference
 from config_tools import antisf_policy
-from config_tools import sample_renderer
-from config_tools import region_renderer
-from config_tools import normfactor_renderer
-from config_tools import sf_samples
 from config_tools.parameter_policy import (
     build_poi_items as _build_poi_items,
     build_ttbar_sl_norm_factors as _build_ttbar_sl_norm_factors,
@@ -177,25 +173,6 @@ def fill_fit_block(fitdict, args):
         fit_block["#doLHscan"] = pois
     return fit_block
 
-def fill_region_block(dict_list, args):
-    return region_renderer.fill_region_block(dict_list, args)
-
-
-def b_enhanced_region_filler(args, pTbin, reg_dic, wps):
-    return region_renderer.b_enhanced_region_filler(args, pTbin, reg_dic, wps)
-
-
-def Zll_enhanced_region_filler(args, pTbin, reg_dic, wps):
-    return region_renderer.zll_enhanced_region_filler(args, pTbin, reg_dic, wps)
-
-def cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps):
-    return region_renderer.cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps)
-
-
-def electron_split_suffixes(args):
-    return sample_renderer.electron_split_suffixes(args)
-
-
 def muon_65wp_gn2_split_specs(args):
     """Return enabled pair-preserving 65WP raw-GN2 split specs.
 
@@ -204,26 +181,6 @@ def muon_65wp_gn2_split_specs(args):
     """
     other_wps = [next(wp for wp in pair.split("x") if wp != "65") for pair in args.wprobe_gn2_pairs]
     return region_splits.muon_65wp_gn2_specs(bool(other_wps), other_wps)
-
-
-def split_region_blocks(args):
-    return region_renderer.split_region_blocks(args)
-
-
-def fill_sample_block(dict_list, args, wp="90"):
-    return sample_renderer.fill_sample_block(dict_list, args, wp)
-
-
-def split_sample_blocks(args):
-    return sample_renderer.split_sample_blocks(args)
-
-
-def cl_enhanced_sv_mass_binning(wp1: str, wp2: str) -> str:
-    return region_renderer.cl_enhanced_sv_mass_binning(wp1, wp2)
-
-def fill_normfa_block_pcbt(dict_list, args):
-    """Render NormFactor blocks for the PCBT fit."""
-    return normfactor_renderer.fill_normfactor_block(dict_list, args)
 
 
 def sf_parameter_update(args, flavour, wp, bin_lo, bin_hi):
@@ -246,42 +203,6 @@ def get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi, option=1, yield_read
         args, wps, jet_flavour, bin_lo, bin_hi, option=option, yield_reader=reader
     )
 
-
-
-def pt_binned_samples_list(
-    args, which_sf, jet_pt, samples_list, jet_flavour, bin_lo, bin_hi, wp=""
-):
-    return sf_samples.pt_binned_samples_list(
-        args, which_sf, jet_pt, samples_list, jet_flavour, bin_lo, bin_hi, wp
-    )
-
-
-def muon_65wp_gn2_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi, wp=""):
-    return sf_samples.muon_65wp_gn2_parameter_samples(
-        args, which_sf, jet_flavour, bin_lo, bin_hi, wp
-    )
-
-
-def attach_wps_pcbt_perms(
-    args, perm_samples, samp, pt_perms, wp, which_jet, same_flav_pcbt=False
-):
-    return sf_samples.attach_wps_pcbt_perms(
-        args, perm_samples, samp, pt_perms, wp, which_jet, same_flav_pcbt
-    )
-
-
-def two_dimension_flavour_SF(args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, wp=""):
-    return sf_samples.two_dimension_flavour_sf(
-        args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, wp
-    )
-
-
-def two_dimension_flavour_AntiSF(
-    args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, wp=""
-):
-    return sf_samples.two_dimension_flavour_antisf(
-        args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, wp
-    )
 
 
 def fill_pt_range(line, bin_lo, bin_hi):

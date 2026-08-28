@@ -51,12 +51,6 @@ namespace CommonCuts {
         return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],40);
     }
 
-    // Pass a certain KLFitterScore
-    bool klfitterLH(const std::vector<float>& klfitterLH){
-        if (klfitterLH.size()==0) return false;
-        return CommonCuts::greaterThan(klfitterLH,0,-53);
-    }
-
     bool hyperScore(float score){ return score > 0; }
 
     bool fullyMatched(int truthDownIndex, int truthUpIndex, int truthBHadIndex, int truthBLepIndex, bool isTtbarSL){

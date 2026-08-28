@@ -99,7 +99,6 @@ general:
 #       - el2_eta
 #       - el2_phi
 #       #- el2_transMass
-#     #- KLFitter_llh
 #     selections:
 #       - selection: Zll_pass_basic_NOSYS
 #         title: "ejets"
@@ -113,1875 +112,484 @@ general:
 #       - selection: Zll_pass_Zpt_NOSYS
 #         title: "Zpt"
 #         associated_var: el1_pt #&& el2_pt
-#       # - selection: Common_pass_klf_NOSYS
-#       #   title: "klf"
-#       #   associated_var: KLFitter_llh
 #       # - selection: Electron_pass_bhadtag_NOSYS
 #       #   title: "bhadtag"
   
 
 regions:
-  # - name: "Zll_total"
-  #   selection: "pass_OSll_NOSYS"
-  #   variables: 
-  #     # CUTS HISTOGRAMS
-  #     - name: passed_OSll
-  #       title: "histo title;X axis title;Y axis title"
-  #       definition: pass_OSll_NOSYS
-  #       type: bool
-  #       binning:
-  #         min: 0
-  #         max: 2
-  #         number_of_bins: 2
-  #     - name: passed_Zll
-  #       title: "histo title;X axis title;Y axis title"
-  #       definition: Zll_pass_basic_NOSYS
-  #       type: bool
-  #       binning:
-  #         min: 0
-  #         max: 2
-  #         number_of_bins: 2
-  #     # - name: passed_triggers_el
-  #     #   title: "histo title;X axis title;Y axis title"
-  #     #   definition: Electron_pass_triggers_NOSYS
-  #     #   type: bool
-  #     #   binning:
-  #     #     min: 0
-  #     #     max: 2
-  #     #     number_of_bins: 2
-  #     # - name: passed_triggers_mu
-  #     #   title: "histo title;X axis title;Y axis title"
-  #     #   definition: Muon_pass_triggers_NOSYS
-  #     #   type: bool
-  #     #   binning:
-  #     #     min: 0
-  #     #     max: 2
-  #     #     number_of_bins: 2 
-  #     - name: passed_single_lepton_triggers
-  #       title: "histo title;X axis title;Y axis title"
-  #       definition: SingleLepton_pass_triggers_NOSYS
-  #       type: bool
-  #       binning:
-  #         min: 0
-  #         max: 2
-  #         number_of_bins: 2
-  #     - name: passed_triggerMatch
-  #       title: "histo title;X axis title;Y axis title"
-  #       definition: globalTriggerMatch_NOSYS_bool
-  #       type: bool
-  #       binning:
-  #         min: 0
-  #         max: 2
-  #         number_of_bins: 2
-  #     - name: nJets
-  #       title: "Number of jets;Number of jets;Events"
-  #       definition: nJets_good_NOSYS
-  #       type: int
-  #       binning:
-  #         min: 0
-  #         max: 10
-  #         number_of_bins: 10
-  
-  - name: "Zll_basic_final"
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50)
-    variables: &fit_variables_Zll
-      # JET HISTOGRAMS 
-      - name: jet1_SV_mass
-        title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
-        definition: jet1_SVMass_NOSYS
-        type: float
-        binning:
-          bin_edges: &SV_mass_bins [-1000, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750, 4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000]
-      - name: jet_Zll_probe_pt_interval
-        title: Zll probe native pT interval;native pT interval;Events
-        definition: jet_Zll_probe_pt_interval
-        type: int
-        binning: {min: 0.5, max: 4.5, number_of_bins: 4}
-      - name: jet_Zll_probe_GN2_pcbt_rank
-        title: Zll probe PCBT interval;PCBT interval rank;Events
-        definition: jet_Zll_probe_GN2_pcbt_rank
-        type: int
-        binning: {min: 0.5, max: 6.5, number_of_bins: 6}
-      - &zll_gn2_pb
-        name: jet_Zll_probe_GN2_pb
-        title: Zll probe GN2 p_b;p_b;Events
-        definition: jet_Zll_probe_GN2_pb
-        type: float
-        binning: &zll_probability_binning {min: 0, max: 1, number_of_bins: 25}
-      - &zll_gn2_pc
-        name: jet_Zll_probe_GN2_pc
-        title: Zll probe GN2 p_c;p_c;Events
-        definition: jet_Zll_probe_GN2_pc
-        type: float
-        binning: *zll_probability_binning
-      - &zll_gn2_pu
-        name: jet_Zll_probe_GN2_pu
-        title: Zll probe GN2 p_u;p_u;Events
-        definition: jet_Zll_probe_GN2_pu
-        type: float
-        binning: *zll_probability_binning
-      - &zll_gn2_ptau
-        name: jet_Zll_probe_GN2_ptau
-        title: Zll probe GN2 p_tau;p_tau;Events
-        definition: jet_Zll_probe_GN2_ptau
-        type: float
-        binning: *zll_probability_binning
-      - name: jet_Zll_probe_GN2_plight
-        title: Zll probe derived p_light = p_u + p_tau;p_light;Events
-        definition: jet_Zll_probe_GN2_plight
-        type: float
-        binning: *zll_probability_binning
-      - name: jet_Zll_probe_GN2_probability_sum
-        title: Zll probe GN2 probability sum;p_b+p_c+p_u+p_tau;Events
-        definition: jet_Zll_probe_GN2_probability_sum
-        type: float
-        binning: {min: 0, max: 2, number_of_bins: 50}
-      - name: jet_Zll_probe_GN2_probability_status
-        title: Zll probe GN2 probability status;status code;Events
-        definition: jet_Zll_probe_GN2_probability_status
-        type: int
-        binning: {min: -0.5, max: 5.5, number_of_bins: 6}
-      - name: jet_Zll_probe_GN2_c_vs_u
-        title: Zll probe p_c/(p_c+p_u);c vs u;Events
-        definition: jet_Zll_probe_GN2_c_vs_u
-        type: float
-        binning: &zll_bounded_score_binning {min: 0, max: 1, number_of_bins: 50}
-      - name: jet_Zll_probe_GN2_c_vs_light
-        title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
-        definition: jet_Zll_probe_GN2_c_vs_light
-        type: float
-        binning: *zll_bounded_score_binning
-      - name: jet_Zll_probe_GN2_log_c_over_light
-        title: Zll probe log(p_c/p_light), p_light=p_u+p_tau;log c over light;Events
-        definition: jet_Zll_probe_GN2_log_c_over_light
-        type: float
-        binning: {min: -12, max: 12, number_of_bins: 96}
-      
-      - name: jet2_SV_mass
-        title: Secondary vertex mass jet2;SV mass jet2 [MeV];Events
-        definition: jet2_SVMass_NOSYS
-        type: float
-        binning:
-          bin_edges: *SV_mass_bins
-      - name: jet3_SV_mass
-        title: Secondary vertex mass jet3;SV mass jet3 [MeV];Events
-        definition: jet3_SVMass_NOSYS
-        type: float
-        binning:
-          bin_edges: *SV_mass_bins
-      - name: jet4_SV_mass
-        title: Secondary vertex mass jet4;SV mass jet4 [MeV];Events
-        definition: jet4_SVMass_NOSYS
-        type: float
-        binning:
-          bin_edges: *SV_mass_bins
-      - name: jet1_pt
-        title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
-        definition: jet1_pt_NOSYS
-        type: float
-        binning:
-          min: 20
-          max: 500
-          number_of_bins: 96
-      - name: jet2_pt
-        title: Transverse momentum jet2;p_{T} jet2 [GeV];Events
-        definition: jet2_pt_NOSYS
-        type: float
-        binning:
-          min: 20
-          max: 500
-          number_of_bins: 96
-      - name: jet3_pt
-        title: Transverse momentum jet3;p_{T} jet3 [GeV];Events
-        definition: jet3_pt_NOSYS
-        type: float
-        binning:
-          min: 20
-          max: 500
-          number_of_bins: 96
-      - name: jet4_pt
-        title: Transverse momentum jet4;p_{T} jet4 [GeV];Events
-        definition: jet4_pt_NOSYS
-        type: float
-        binning:
-          min: 20
-          max: 500
-          number_of_bins: 96
-      - name: jet1_eta
-        title: Pseudorapidity jet1;#eta jet1 ;Events
-        definition: jet1_eta_NOSYS
-        type: float
-        binning:
-          min: -3
-          max: 3
-          number_of_bins: 60
-      - name: jet2_eta
-        title: Pseudorapidity jet2;#eta jet2 ;Events
-        definition: jet2_eta_NOSYS
-        type: float
-        binning:
-          min: -3
-          max: 3
-          number_of_bins: 60
-      - name: jet3_eta
-        title: Pseudorapidity jet3;#eta jet3 ;Events
-        definition: jet3_eta_NOSYS
-        type: float
-        binning:
-          min: -3
-          max: 3
-          number_of_bins: 60
-      - name: jet4_eta
-        title: Pseudorapidity jet4;#eta jet4 ;Events
-        definition: jet4_eta_NOSYS
-        type: float
-        binning:
-          min: -3
-          max: 3
-          number_of_bins: 60
-      - name: jet1_abs_eta
-        title: Absolute pseudorapidity jet1;|#eta| jet1 ;Events
-        definition: abs(jet1_eta_NOSYS)
-        type: float
-        binning:
-          min: 0
-          max: 2.5
-          number_of_bins: 50
-      - name: jet2_abs_eta
-        title: Absolute pseudorapidity jet2;|#eta| jet2 ;Events
-        definition: abs(jet2_eta_NOSYS)
-        type: float
-        binning:
-          min: 0
-          max: 2.5
-          number_of_bins: 50
-      - name: jet3_abs_eta
-        title: Absolute pseudorapidity jet3;|#eta| jet3 ;Events
-        definition: abs(jet3_eta_NOSYS)
-        type: float
-        binning:
-          min: 0
-          max: 2.5
-          number_of_bins: 50
-      - name: jet4_abs_eta
-        title: Absolute pseudorapidity jet4;|#eta| jet4 ;Events
-        definition: abs(jet4_eta_NOSYS)
-        type: float
-        binning:
-          min: 0
-          max: 2.5
-          number_of_bins: 50
-      - name: jet1_phi
-        title: Azimuthal angle jet1;#phi jet1 ;Events
-        definition: jet1_phi_NOSYS
-        type: float
-        binning:
-          min: -3.2
-          max: 3.2
-          number_of_bins: 64
-      - name: jet2_phi
-        title: Azimuthal angle jet2;#phi jet2 ;Events
-        definition: jet2_phi_NOSYS
-        type: float
-        binning:
-          min: -3.2
-          max: 3.2
-          number_of_bins: 64
-      - name: jet3_phi
-        title: Azimuthal angle jet3;#phi jet3 ;Events
-        definition: jet3_phi_NOSYS
-        type: float
-        binning:
-          min: -3.2
-          max: 3.2
-          number_of_bins: 64
-      - name: jet4_phi
-        title: Azimuthal angle jet4;#phi jet4 ;Events
-        definition: jet4_phi_NOSYS
-        type: float
-        binning:
-          min: -3.2
-          max: 3.2
-          number_of_bins: 64
-      - name: jet1_GN2Score
-        title: GN2v01 b-tag score jet1;GN2Score jet1 ;Events
-        definition: jet1_GN2v01_Continuous_quantile_NOSYS
-        type: double
-        binning:
-          min: 0
-          max: 12
-          number_of_bins: 12 #105
-      - name: jet2_GN2Score
-        title: GN2v01 b-tag score jet2;GN2Score jet2 ;Events
-        definition: jet2_GN2v01_Continuous_quantile_NOSYS
-        type: double
-        binning:
-          min: -9
-          max: 12
-          number_of_bins: 105
-      - name: jet3_GN2Score
-        title: GN2v01 b-tag score jet3;GN2Score jet3 ;Events
-        definition: jet3_GN2v01_Continuous_quantile_NOSYS
-        type: double
-        binning:
-          min: -9
-          max: 12
-          number_of_bins: 105
-      - name: jet4_GN2Score
-        title: GN2v01 b-tag score jet4;GN2Score jet4 ;Events
-        definition: jet4_GN2v01_Continuous_quantile_NOSYS
-        type: double
-        binning:
-          min: -9
-          max: 12
-          number_of_bins: 105      
-      - name: jet1_Flavour
-        title: "Jet1 flavour;Jet1 flavour;Events"
-        definition: jet1_Flavour_NOSYS
-        type: int
-        binning:
-          min: 0
-          max: 10
-          number_of_bins: 10
-      - name: jet2_Flavour
-        title: "Jet2 flavour;Jet2 flavour;Events"
-        definition: jet2_Flavour_NOSYS
-        type: int
-        binning:
-          min: 0
-          max: 10
-          number_of_bins: 10
-      - name: jet3_Flavour
-        title: "Jet3 flavour;Jet3 flavour;Events"
-        definition: jet3_Flavour_NOSYS
-        type: int
-        binning:
-          min: 0
-          max: 10
-          number_of_bins: 10
-      - name: jet4_Flavour
-        title: "Jet4 flavour;Jet4 flavour;Events"
-        definition: jet4_Flavour_NOSYS
-        type: int
-        binning:
-          min: 0
-          max: 10
-          number_of_bins: 10
-      - name: nJets
-        title: "Number of jets;Number of jets;Events"
-        definition: nJets_good_NOSYS
-        type: int
-        binning:
-          min: 0
-          max: 10
-          number_of_bins: 10
-
-          # MET HISTOGRAMS     
-      - name: "met_met"
-        title : "Missing transverse energy;MET [GeV]; Events"
-        definition: "met_met_NOSYS"
-        type: float
-        binning:
-          min: 20000
-          max: 300000
-          number_of_bins: 56
-      - name: "met_phi"
-        title : "histo title;X axis title;Y axis title"
-        definition: "met_phi_NOSYS"
-        type: float
-        binning:
-          min: -3.2
-          max: 3.2
-          number_of_bins: 32
-      
-      # MUON HISTOGRAMS
-      - name: "mu1_pt"
-        title : "Muon transverse momentum; mu1 pT [GeV];Events"
-        definition: "mu1_pt_NOSYS"
-        type: float
-        binning:
-          min: 25
-          max: 200
-          number_of_bins: 35
-      - name: "mu1_eta"
-        title : "Muon pseudorapidity; mu1(eta);Events"
-        definition: "mu1_eta_NOSYS"
-        type: float
-        binning:
-          min: -3
-          max: 3
-          number_of_bins: 60
-      - name: "mu1_phi"
-        title : "Muon azimutal angle; mu(phi);Events"
-        definition: "mu1_phi_NOSYS"
-        type: float
-        binning:
-          min: -3.2
-          max: 3.2
-          number_of_bins: 32
-      # - name: "mu1_transMass"
-      #   title: "Transverse mass muon; mT(#mu) [GeV]"
-      #   definition: mu1_transMass_NOSYS
-      #   type: float
-      #   binning:
-      #     min: 0
-      #     max: 150
-      #     number_of_bins: 30
-
-      - name: "mu2_pt"
-        title : "Muon transverse momentum; mu2 pT [GeV];Events"
-        definition: "mu2_pt_NOSYS"
-        type: float
-        binning:
-          min: 25
-          max: 200
-          number_of_bins: 35
-      - name: "mu2_eta"
-        title : "Muon pseudorapidity; mu2(eta);Events"
-        definition: "mu2_eta_NOSYS"
-        type: float
-        binning:
-          min: -3
-          max: 3
-          number_of_bins: 60
-      - name: "mu2_phi"
-        title : "Muon azimutal angle; mu2(phi);Events"
-        definition: "mu2_phi_NOSYS"
-        type: float
-        binning:
-          min: -3.2
-          max: 3.2
-          number_of_bins: 32
-      # - name: "mu2_transMass"
-      #   title: "Transverse mass muon; mT(#mu) [GeV]"
-      #   definition: mu2_transMass_NOSYS
-      #   type: float
-      #   binning:
-      #     min: 0
-      #     max: 150
-      #     number_of_bins: 30
-      # # SFs
-      - name: "totalLepSF"
-        title : "Total Lep SF; Total Lep SF; Events"
-        definition: "weight_leptonSF_tight_NOSYS"
-        type: float
-        binning:
-          min: -2.0
-          max: 2.0
-          number_of_bins: 80
-      # - name: "MCweight"
-      #   title: "MC weight; MC weight; Events"
-      #   definition: "weight_mc_NOSYS"
-      #   type: float
-      #   binning:
-      #     min: -2.0
-      #     max: 2.0
-      #     number_of_bins: 80
-      # - name: "recoSF"
-      #   title : "Reconstruction SF; Reco SF; Events"
-      #   definition: "el1_recoSF_NOSYS"
-      #   type: float
-      #   binning:
-      #     min: -2.0
-      #     max: 2.0
-      #     number_of_bins: 80
-      # - name: "idSF"
-      #  title : "Identification SF; ID SF; Events"
-      #  definition: "el1_idSF_NOSYS"
-      #  type: float
-      #  binning:
-      #    min: -2.0
-      #    max: 2.0
-      #    number_of_bins: 80
-      # - name: "isolSF"
-      #   title : "Isolation SF; Iso SF; Events"
-      #   definition: "el1_isolSF_NOSYS"
-      #   type: float
-      #   binning:
-      #     min: -2.0
-      #     max: 2.0
-      #     number_of_bins: 80
-      - name: "pileupSF"
-        title : "Pileup SF; Pileup SF; Events"
-        definition: "weight_pileup_NOSYS"
-        type: float
-        binning:
-          min: -2.0
-          max: 2.0
-          number_of_bins: 80
-      - name: "jvtSF"
-        title : "Jvt SF; Jvt SF; Events"
-        definition: "weight_jvt_effSF_NOSYS"
-        type: float
-        binning:
-          min: -2.0
-          max: 2.0
-          number_of_bins: 80
-      - name: "triggerSF"
-        title : "Trigger SF; Trigger SF; Events"
-        definition: "globalTriggerEffSF_NOSYS"
-        type: float
-        binning:
-          min: -2.0
-          max: 2.0
-          number_of_bins: 80
-       # ELECTRON HISTOGRAMS
-      - name: "el1_pt"
-        title : "Electron transverse momentum; e1 pT [GeV];Events"
-        definition: "el1_pt_NOSYS"
-        type: float
-        binning:
-          min: 25
-          max: 200
-          number_of_bins: 35
-      - name: "el1_eta"
-        title : "Electron pseudorapidity; e1(eta);Events"
-        definition: "el1_eta_NOSYS"
-        type: float
-        binning:
-          min: -3
-          max: 3
-          number_of_bins: 60
-      - name: "el1_phi"
-        title : "Electron azimutal angle; e1(phi);Events"
-        definition: "el1_phi_NOSYS"
-        type: float
-        binning:
-          min: -3.2
-          max: 3.2
-          number_of_bins: 32
-      # - name: "el1_transMass"
-      #   title: "Transverse mass electron; mT(e) [GeV]"
-      #   definition: el1_transMass_NOSYS
-      #   type: float
-      #   binning:
-      #     min: 0
-      #     max: 150
-      #     number_of_bins: 30    
-
-      - name: "el2_pt"
-        title : "Electron transverse momentum; e1 pT [GeV];Events"
-        definition: "el2_pt_NOSYS"
-        type: float
-        binning:
-          min: 25
-          max: 200
-          number_of_bins: 35
-      - name: "el2_eta"
-        title : "Electron pseudorapidity; e1(eta);Events"
-        definition: "el2_eta_NOSYS"
-        type: float
-        binning:
-          min: -3
-          max: 3
-          number_of_bins: 60
-      - name: "el2_phi"
-        title : "Electron azimutal angle; e1(phi);Events"
-        definition: "el2_phi_NOSYS"
-        type: float
-        binning:
-          min: -3.2
-          max: 3.2
-          number_of_bins: 32
-      - name: "mll"
-        title : "Dilepton Invariant Mass; m_{ll} [GeV]; Events"
-        definition: "mll_NOSYS"
-        type: float
-        binning:
-          min: 0
-          max: 150
-          number_of_bins: 50
-      - name: "pTZ"
-        title : "Z boson Transverse Momentum; p_{T}^{Z} [GeV]; Events"
-        definition: "pTZ_NOSYS"
-        type: float
-        binning:
-          min: 0
-          max: 300
-          number_of_bins: 50
-      - name: "mZjet1"
-        title : "Invariant mass Z and leading jet; m(Z,jet1) [GeV]; Events"
-        definition: "mZjet1_NOSYS"
-        type: float
-        binning:
-          min: 0
-          max: 1000
-          number_of_bins: 50
-      - name: "jet1_GN2v01_score"
-        title: "GN2v01 b-discriminant jet1;GN2v01 b-discriminant jet1;Events"
-        definition: jet1_GN2v01_b_discriminant_NOSYS
-        type: float
-        binning:
-          min: -9
-          max: 12
-          number_of_bins: 105
-      - name: "jet1_GN2Flip_score"
-        title: "GN2Flip b-discriminant jet1;GN2Flip b-discriminant jet1;Events"
-        definition: jet1_GN2Flip_b_discriminant_NOSYS
-        type: float
-        binning:
-          min: -9
-          max: 12
-          number_of_bins: 105
-
-    histograms_2d: &fit_2d_variables
-      - x: jet1_SV_mass
-        y: jet1_pt
-      - x: mZjet1
-        y: jet1_pt
-    histograms_3d: &fit_3d_variables
-      # For pT x eta splitting
-      - x: jet1_SV_mass
-        y: jet1_pt
-        z: jet1_abs_eta
-      - x: jet1_SV_mass
-        y: jet1_pt
-        z: jet1_GN2v01_score
-      - x: jet1_SV_mass
-        y: jet1_pt
-        z: jet1_GN2Flip_score
-      - x: jet1_SV_mass
-        y: jet1_pt
-        z: mZjet1
-      # For pT x nJets splitting
-      # - x: jet1_SV_mass
-      #   y: jet1_pt
-      #   z: nJets
-
-  - name: Zll_basic_final_GN2v01_passPCBTWP65
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP65_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_failPCBTWP65
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP65_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP65_GN2lt3p5
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP65_NOSYS && jet1_GN2v01_b_discriminant_NOSYS
-      < 3.5
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP65_GN2ge3p5
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP65_NOSYS && jet1_GN2v01_b_discriminant_NOSYS
-      >= 3.5
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP70
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP70_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_failPCBTWP70
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP70_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP77
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP77_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_failPCBTWP77
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP77_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP85
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP85_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: &zll_gn2v01_score_reco_parent
-      - variables: [jet1_SV_mass, jet1_pt, jet_Zll_probe_GN2_c_vs_light, jet_Zll_probe_GN2_probability_status]
-  - name: Zll_basic_final_GN2v01_failPCBTWP85
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP85_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP90
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP90_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_score_reco_parent
-  - name: Zll_basic_final_GN2v01_failPCBTWP90
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP90_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP100
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_score_reco_parent
-  - name: Zll_basic_final_GN2v01_failPCBTWP100
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP100_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_MZJ_0_150
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && mZjet1_NOSYS < 150.0
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_MZJ_150_250
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && mZjet1_NOSYS >= 150.0
-      && mZjet1_NOSYS < 250.0
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_MZJ_250_400
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && mZjet1_NOSYS >= 250.0
-      && mZjet1_NOSYS < 400.0
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_MZJ_400_inf
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && mZjet1_NOSYS >= 400.0
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP65
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_failPCBTWP65
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP65_GN2lt3p5
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && jet1_GN2Flip_b_discriminant_NOSYS
-      < 3.5
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP65_GN2ge3p5
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && jet1_GN2Flip_b_discriminant_NOSYS
-      >= 3.5
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP70
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP70_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_failPCBTWP70
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP70_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP77
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP77_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_failPCBTWP77
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP77_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP85
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP85_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: &zll_gn2v01_aux_score_reco_parent
-      - variables:
-          - jet1_SV_mass
-          - jet1_pt
-          - jet_Zll_probe_GN2_c_vs_light
-          - jet_Zll_probe_GN2_probability_status
-  - name: Zll_basic_final_GN2Flip_failPCBTWP85
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP85_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP90
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP90_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_aux_score_reco_parent
-  - name: Zll_basic_final_GN2Flip_failPCBTWP90
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP90_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_aux_score_reco_parent
-  - name: Zll_basic_final_GN2Flip_failPCBTWP100
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_MZJ_0_150
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && mZjet1_NOSYS
-      < 150.0
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_MZJ_150_250
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && mZjet1_NOSYS
-      >= 150.0 && mZjet1_NOSYS < 250.0
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_MZJ_250_400
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && mZjet1_NOSYS
-      >= 250.0 && mZjet1_NOSYS < 400.0
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_MZJ_400_inf
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && mZjet1_NOSYS
-      >= 400.0
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP65_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP65_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP65_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP65_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP65_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP65_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_failPCBTWP65_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP65_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_failPCBTWP65_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP65_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_failPCBTWP65_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP65_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP65_GN2lt3p5_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP65_NOSYS && jet1_GN2v01_b_discriminant_NOSYS
-      < 3.5 && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP65_GN2lt3p5_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP65_NOSYS && jet1_GN2v01_b_discriminant_NOSYS
-      < 3.5 && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP65_GN2lt3p5_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP65_NOSYS && jet1_GN2v01_b_discriminant_NOSYS
-      < 3.5 && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP65_GN2ge3p5_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP65_NOSYS && jet1_GN2v01_b_discriminant_NOSYS
-      >= 3.5 && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP65_GN2ge3p5_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP65_NOSYS && jet1_GN2v01_b_discriminant_NOSYS
-      >= 3.5 && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP65_GN2ge3p5_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP65_NOSYS && jet1_GN2v01_b_discriminant_NOSYS
-      >= 3.5 && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP70_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP70_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP70_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP70_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP70_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP70_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_failPCBTWP70_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP70_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_failPCBTWP70_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP70_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_failPCBTWP70_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP70_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP77_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP77_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP77_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP77_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP77_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP77_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_failPCBTWP77_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP77_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_failPCBTWP77_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP77_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_failPCBTWP77_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP77_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP85_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP85_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-      - &zll_gn2v01_fit_flavour_axis
-        name: jet_Zll_probe_fit_flavour
-        title: Zll probe fit flavour;0=light,1=charm,2=bottom;Events
-        definition: jet_Zll_probe_fit_flavour
-        type: int
-        binning: {min: -0.5, max: 2.5, number_of_bins: 3}
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: &zll_gn2v01_score_truth_parent
-      - variables: [jet1_SV_mass, jet1_pt, jet_Zll_probe_GN2_c_vs_light, jet_Zll_probe_GN2_probability_status]
-  - name: Zll_basic_final_GN2v01_passPCBTWP85_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP85_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-      - *zll_gn2v01_fit_flavour_axis
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_score_truth_parent
-  - name: Zll_basic_final_GN2v01_passPCBTWP85_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP85_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-      - *zll_gn2v01_fit_flavour_axis
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_score_truth_parent
-  - name: Zll_basic_final_GN2v01_failPCBTWP85_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP85_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_failPCBTWP85_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP85_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_failPCBTWP85_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP85_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP90_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP90_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-      - *zll_gn2v01_fit_flavour_axis
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_score_truth_parent
-  - name: Zll_basic_final_GN2v01_passPCBTWP90_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP90_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-      - *zll_gn2v01_fit_flavour_axis
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_score_truth_parent
-  - name: Zll_basic_final_GN2v01_passPCBTWP90_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP90_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-      - *zll_gn2v01_fit_flavour_axis
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_score_truth_parent
-  - name: Zll_basic_final_GN2v01_failPCBTWP90_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP90_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-      - *zll_gn2v01_fit_flavour_axis
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_failPCBTWP90_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP90_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-      - *zll_gn2v01_fit_flavour_axis
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_failPCBTWP90_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP90_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-      - *zll_gn2v01_fit_flavour_axis
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_score_truth_parent
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_score_truth_parent
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_score_truth_parent
-  - name: Zll_basic_final_GN2v01_failPCBTWP100_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP100_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_failPCBTWP100_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP100_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_failPCBTWP100_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_PCBTWP100_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_MZJ_0_150_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && mZjet1_NOSYS < 150.0
-      && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_MZJ_0_150_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && mZjet1_NOSYS < 150.0
-      && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_MZJ_0_150_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && mZjet1_NOSYS < 150.0
-      && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_MZJ_150_250_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && mZjet1_NOSYS >= 150.0
-      && mZjet1_NOSYS < 250.0 && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_MZJ_150_250_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && mZjet1_NOSYS >= 150.0
-      && mZjet1_NOSYS < 250.0 && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_MZJ_150_250_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && mZjet1_NOSYS >= 150.0
-      && mZjet1_NOSYS < 250.0 && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_MZJ_250_400_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && mZjet1_NOSYS >= 250.0
-      && mZjet1_NOSYS < 400.0 && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_MZJ_250_400_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && mZjet1_NOSYS >= 250.0
-      && mZjet1_NOSYS < 400.0 && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_MZJ_250_400_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && mZjet1_NOSYS >= 250.0
-      && mZjet1_NOSYS < 400.0 && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_MZJ_400_inf_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && mZjet1_NOSYS >= 400.0
-      && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_MZJ_400_inf_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && mZjet1_NOSYS >= 400.0
-      && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2v01_passPCBTWP100_MZJ_400_inf_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_PCBTWP100_NOSYS && mZjet1_NOSYS >= 400.0
-      && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP65_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP65_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP65_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_failPCBTWP65_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_failPCBTWP65_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_failPCBTWP65_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP65_GN2lt3p5_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && jet1_GN2Flip_b_discriminant_NOSYS
-      < 3.5 && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP65_GN2lt3p5_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && jet1_GN2Flip_b_discriminant_NOSYS
-      < 3.5 && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP65_GN2lt3p5_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && jet1_GN2Flip_b_discriminant_NOSYS
-      < 3.5 && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP65_GN2ge3p5_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && jet1_GN2Flip_b_discriminant_NOSYS
-      >= 3.5 && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP65_GN2ge3p5_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && jet1_GN2Flip_b_discriminant_NOSYS
-      >= 3.5 && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP65_GN2ge3p5_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP65_NOSYS && jet1_GN2Flip_b_discriminant_NOSYS
-      >= 3.5 && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP70_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP70_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP70_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP70_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP70_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP70_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_failPCBTWP70_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP70_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_failPCBTWP70_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP70_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_failPCBTWP70_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP70_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP77_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP77_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP77_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP77_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP77_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP77_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_failPCBTWP77_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP77_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_failPCBTWP77_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP77_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_failPCBTWP77_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP77_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP85_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP85_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-      - &zll_probe_fit_flavour_axis
-        name: jet_Zll_probe_fit_flavour
-        title: Zll probe fit flavour;0=light,1=charm,2=bottom;Events
-        definition: jet_Zll_probe_fit_flavour
-        type: int
-        binning: {min: -0.5, max: 2.5, number_of_bins: 3}
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: &zll_gn2v01_aux_score_truth_parent
-      - variables:
-          - jet1_SV_mass
-          - jet1_pt
-          - jet_Zll_probe_GN2_c_vs_light
-          - jet_Zll_probe_GN2_probability_status
-  - name: Zll_basic_final_GN2Flip_passPCBTWP85_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP85_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-      - *zll_probe_fit_flavour_axis
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_aux_score_truth_parent
-  - name: Zll_basic_final_GN2Flip_passPCBTWP85_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP85_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-      - *zll_probe_fit_flavour_axis
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_aux_score_truth_parent
-  - name: Zll_basic_final_GN2Flip_failPCBTWP85_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP85_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_failPCBTWP85_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP85_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_failPCBTWP85_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP85_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP90_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP90_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-      - *zll_probe_fit_flavour_axis
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_aux_score_truth_parent
-  - name: Zll_basic_final_GN2Flip_passPCBTWP90_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP90_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-      - *zll_probe_fit_flavour_axis
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_aux_score_truth_parent
-  - name: Zll_basic_final_GN2Flip_passPCBTWP90_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP90_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-      - *zll_probe_fit_flavour_axis
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_aux_score_truth_parent
-  - name: Zll_basic_final_GN2Flip_failPCBTWP90_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP90_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-      - *zll_probe_fit_flavour_axis
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_failPCBTWP90_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP90_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-      - *zll_probe_fit_flavour_axis
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_failPCBTWP90_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP90_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-      - *zll_probe_fit_flavour_axis
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_aux_score_truth_parent
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_aux_score_truth_parent
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-    histograms_nd: *zll_gn2v01_aux_score_truth_parent
-  - name: Zll_basic_final_GN2Flip_failPCBTWP100_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_failPCBTWP100_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_failPCBTWP100_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && !Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_MZJ_0_150_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && mZjet1_NOSYS
-      < 150.0 && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_MZJ_0_150_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && mZjet1_NOSYS
-      < 150.0 && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_MZJ_0_150_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && mZjet1_NOSYS
-      < 150.0 && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_MZJ_150_250_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && mZjet1_NOSYS
-      >= 150.0 && mZjet1_NOSYS < 250.0 && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_MZJ_150_250_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && mZjet1_NOSYS
-      >= 150.0 && mZjet1_NOSYS < 250.0 && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_MZJ_150_250_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && mZjet1_NOSYS
-      >= 150.0 && mZjet1_NOSYS < 250.0 && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_MZJ_250_400_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && mZjet1_NOSYS
-      >= 250.0 && mZjet1_NOSYS < 400.0 && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_MZJ_250_400_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && mZjet1_NOSYS
-      >= 250.0 && mZjet1_NOSYS < 400.0 && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_MZJ_250_400_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && mZjet1_NOSYS
-      >= 250.0 && mZjet1_NOSYS < 400.0 && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_MZJ_400_inf_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && mZjet1_NOSYS
-      >= 400.0 && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_MZJ_400_inf_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && mZjet1_NOSYS
-      >= 400.0 && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2Flip_passPCBTWP100_MZJ_400_inf_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS && mZjet1_NOSYS
-      >= 400.0 && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_b
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_pass_jet1_bFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_c
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_pass_jet1_cFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_l
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50) && Zll_pass_jet1_lFlavour_NOSYS
-    variables:
-      - *fit_variables_Zll
-    histograms_2d: *fit_2d_variables
-    histograms_3d: *fit_3d_variables
-  - name: Zll_basic_final_GN2DiagnosticsReco
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50)
-    variables:
-      - *fit_variables_Zll
-    histograms_nd:
-      - variables:
-          - jet1_SV_mass
-          - jet_Zll_probe_pt_interval
-          - jet_Zll_probe_GN2_pcbt_rank
-          - jet_Zll_probe_GN2_pb
-          - jet_Zll_probe_GN2_pc
-          - jet_Zll_probe_GN2_pu
-          - jet_Zll_probe_GN2_ptau
-          - jet_Zll_probe_GN2_probability_status
-      - variables:
-          - jet_Zll_probe_pt_interval
-          - jet_Zll_probe_GN2_pcbt_rank
-          - jet_Zll_probe_GN2_plight
-          - jet_Zll_probe_GN2_probability_sum
-          - jet_Zll_probe_GN2_probability_status
-      - variables: &zll_gn2_pc_score_axes
-          - jet1_SV_mass
-          - jet_Zll_probe_pt_interval
-          - jet_Zll_probe_GN2_pcbt_rank
-          - jet_Zll_probe_GN2_pc
-          - jet_Zll_probe_GN2_probability_status
-      - variables: &zll_gn2_c_vs_u_score_axes
-          - jet1_SV_mass
-          - jet_Zll_probe_pt_interval
-          - jet_Zll_probe_GN2_pcbt_rank
-          - jet_Zll_probe_GN2_c_vs_u
-          - jet_Zll_probe_GN2_probability_status
-      - variables: &zll_gn2_c_vs_light_score_axes
-          - jet1_SV_mass
-          - jet_Zll_probe_pt_interval
-          - jet_Zll_probe_GN2_pcbt_rank
-          - jet_Zll_probe_GN2_c_vs_light
-          - jet_Zll_probe_GN2_probability_status
-      - variables: &zll_gn2_log_c_over_light_score_axes
-          - jet1_SV_mass
-          - jet_Zll_probe_pt_interval
-          - jet_Zll_probe_GN2_pcbt_rank
-          - jet_Zll_probe_GN2_log_c_over_light
-          - jet_Zll_probe_GN2_probability_status
-  - name: Zll_basic_final_GN2DiagnosticsTruth
-    selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS
-      !=-1) && (ZPt_NOSYS>50)
-    variables:
-      - *fit_variables_Zll
-      - name: jet_Zll_probe_fit_flavour
-        title: Zll probe fit flavour;0=light,1=charm,2=bottom;Events
-        definition: jet_Zll_probe_fit_flavour
-        type: int
-        binning: {min: -0.5, max: 2.5, number_of_bins: 3}
-    histograms_nd:
-      - variables:
-          - jet1_SV_mass
-          - jet_Zll_probe_pt_interval
-          - jet_Zll_probe_GN2_pcbt_rank
-          - jet_Zll_probe_GN2_pb
-          - jet_Zll_probe_GN2_pc
-          - jet_Zll_probe_GN2_pu
-          - jet_Zll_probe_GN2_ptau
-          - jet_Zll_probe_GN2_probability_status
-          - jet_Zll_probe_fit_flavour
-      - variables:
-          - jet1_SV_mass
-          - jet_Zll_probe_pt_interval
-          - jet_Zll_probe_GN2_pcbt_rank
-          - jet_Zll_probe_GN2_pc
-          - jet_Zll_probe_GN2_probability_status
-          - jet_Zll_probe_fit_flavour
-      - variables:
-          - jet1_SV_mass
-          - jet_Zll_probe_pt_interval
-          - jet_Zll_probe_GN2_pcbt_rank
-          - jet_Zll_probe_GN2_c_vs_u
-          - jet_Zll_probe_GN2_probability_status
-          - jet_Zll_probe_fit_flavour
-      - variables:
-          - jet1_SV_mass
-          - jet_Zll_probe_pt_interval
-          - jet_Zll_probe_GN2_pcbt_rank
-          - jet_Zll_probe_GN2_c_vs_light
-          - jet_Zll_probe_GN2_probability_status
-          - jet_Zll_probe_fit_flavour
-      - variables:
-          - jet1_SV_mass
-          - jet_Zll_probe_pt_interval
-          - jet_Zll_probe_GN2_pcbt_rank
-          - jet_Zll_probe_GN2_log_c_over_light
-          - jet_Zll_probe_GN2_probability_status
-          - jet_Zll_probe_fit_flavour
+- name: ZllCalibrationGN2FlipParent
+  selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  variables:
+  - name: jet1_SV_mass
+    title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
+    definition: jet1_SVMass_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+  - name: jet1_pt
+    title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
+    definition: jet1_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet1_abs_eta
+    title: Absolute pseudorapidity jet1;|#eta| jet1 ;Events
+    definition: abs(jet1_eta_NOSYS)
+    type: float
+    binning:
+      min: 0
+      max: 2.5
+      number_of_bins: 50
+  - name: jet_Zll_probe_GN2Flip_pcbt_rank
+    title: Zll probe GN2Flip PCBT interval;GN2Flip PCBT interval rank;Events
+    definition: jet_Zll_probe_GN2Flip_pcbt_rank
+    type: int
+    binning:
+      min: 0.5
+      max: 6.5
+      number_of_bins: 6
+  histograms_nd:
+  - variables:
+    - jet1_SV_mass
+    - jet1_pt
+    - jet1_abs_eta
+    - jet_Zll_probe_GN2Flip_pcbt_rank
+- name: ZllCalibrationGN2FlipTruthParent
+  selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+    && Common_isMC_NOSYS
+  variables:
+  - name: jet1_SV_mass
+    title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
+    definition: jet1_SVMass_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+  - name: jet1_pt
+    title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
+    definition: jet1_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet1_abs_eta
+    title: Absolute pseudorapidity jet1;|#eta| jet1 ;Events
+    definition: abs(jet1_eta_NOSYS)
+    type: float
+    binning:
+      min: 0
+      max: 2.5
+      number_of_bins: 50
+  - name: jet_Zll_probe_GN2Flip_pcbt_rank
+    title: Zll probe GN2Flip PCBT interval;GN2Flip PCBT interval rank;Events
+    definition: jet_Zll_probe_GN2Flip_pcbt_rank
+    type: int
+    binning:
+      min: 0.5
+      max: 6.5
+      number_of_bins: 6
+  - name: jet_Zll_calibration_fit_flavour
+    title: Zll probe fit flavour;0=light,1=charm,2=bottom;Events
+    definition: jet_Zll_probe_fit_flavour
+    type: int
+    binning:
+      min: -0.5
+      max: 2.5
+      number_of_bins: 3
+  histograms_nd:
+  - variables:
+    - jet1_SV_mass
+    - jet1_pt
+    - jet1_abs_eta
+    - jet_Zll_probe_GN2Flip_pcbt_rank
+    - jet_Zll_calibration_fit_flavour
+- name: Zll_basic_final_GN2DiagnosticsReco
+  selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  variables:
+  - name: jet1_SV_mass
+    title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
+    definition: jet1_SVMass_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+  - name: jet_Zll_probe_pt_interval
+    title: Zll probe native pT interval;native pT interval;Events
+    definition: jet_Zll_probe_pt_interval
+    type: int
+    binning:
+      min: 0.5
+      max: 4.5
+      number_of_bins: 4
+  - name: jet_Zll_probe_GN2_pcbt_rank
+    title: Zll probe PCBT interval;PCBT interval rank;Events
+    definition: jet_Zll_probe_GN2_pcbt_rank
+    type: int
+    binning:
+      min: 0.5
+      max: 6.5
+      number_of_bins: 6
+  - name: jet_Zll_probe_GN2_pb
+    title: Zll probe GN2 p_b;p_b;Events
+    definition: jet_Zll_probe_GN2_pb
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 25
+  - name: jet_Zll_probe_GN2_pc
+    title: Zll probe GN2 p_c;p_c;Events
+    definition: jet_Zll_probe_GN2_pc
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 25
+  - name: jet_Zll_probe_GN2_pu
+    title: Zll probe GN2 p_u;p_u;Events
+    definition: jet_Zll_probe_GN2_pu
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 25
+  - name: jet_Zll_probe_GN2_ptau
+    title: Zll probe GN2 p_tau;p_tau;Events
+    definition: jet_Zll_probe_GN2_ptau
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 25
+  - name: jet_Zll_probe_GN2_probability_status
+    title: Zll probe GN2 probability status;status code;Events
+    definition: jet_Zll_probe_GN2_probability_status
+    type: int
+    binning:
+      min: -0.5
+      max: 5.5
+      number_of_bins: 6
+  - name: jet_Zll_probe_GN2_plight
+    title: Zll probe derived p_light = p_u + p_tau;p_light;Events
+    definition: jet_Zll_probe_GN2_plight
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 25
+  - name: jet_Zll_probe_GN2_probability_sum
+    title: Zll probe GN2 probability sum;p_b+p_c+p_u+p_tau;Events
+    definition: jet_Zll_probe_GN2_probability_sum
+    type: float
+    binning:
+      min: 0
+      max: 2
+      number_of_bins: 50
+  - name: jet_Zll_probe_GN2_c_vs_u
+    title: Zll probe p_c/(p_c+p_u);c vs u;Events
+    definition: jet_Zll_probe_GN2_c_vs_u
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 50
+  - name: jet_Zll_probe_GN2_c_vs_light
+    title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
+    definition: jet_Zll_probe_GN2_c_vs_light
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 50
+  - name: jet_Zll_probe_GN2_log_c_over_light
+    title: Zll probe log(p_c/p_light), p_light=p_u+p_tau;log c over light;Events
+    definition: jet_Zll_probe_GN2_log_c_over_light
+    type: float
+    binning:
+      min: -12
+      max: 12
+      number_of_bins: 96
+  histograms_nd:
+  - variables:
+    - jet1_SV_mass
+    - jet_Zll_probe_pt_interval
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_pb
+    - jet_Zll_probe_GN2_pc
+    - jet_Zll_probe_GN2_pu
+    - jet_Zll_probe_GN2_ptau
+    - jet_Zll_probe_GN2_probability_status
+  - variables:
+    - jet_Zll_probe_pt_interval
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_plight
+    - jet_Zll_probe_GN2_probability_sum
+    - jet_Zll_probe_GN2_probability_status
+  - variables:
+    - jet1_SV_mass
+    - jet_Zll_probe_pt_interval
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_pc
+    - jet_Zll_probe_GN2_probability_status
+  - variables:
+    - jet1_SV_mass
+    - jet_Zll_probe_pt_interval
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_c_vs_u
+    - jet_Zll_probe_GN2_probability_status
+  - variables:
+    - jet1_SV_mass
+    - jet_Zll_probe_pt_interval
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_c_vs_light
+    - jet_Zll_probe_GN2_probability_status
+  - variables:
+    - jet1_SV_mass
+    - jet_Zll_probe_pt_interval
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_log_c_over_light
+    - jet_Zll_probe_GN2_probability_status
+- name: Zll_basic_final_GN2DiagnosticsTruth
+  selection: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50) && Common_isMC_NOSYS
+  variables:
+  - name: jet1_SV_mass
+    title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
+    definition: jet1_SVMass_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+  - name: jet_Zll_probe_pt_interval
+    title: Zll probe native pT interval;native pT interval;Events
+    definition: jet_Zll_probe_pt_interval
+    type: int
+    binning:
+      min: 0.5
+      max: 4.5
+      number_of_bins: 4
+  - name: jet_Zll_probe_GN2_pcbt_rank
+    title: Zll probe PCBT interval;PCBT interval rank;Events
+    definition: jet_Zll_probe_GN2_pcbt_rank
+    type: int
+    binning:
+      min: 0.5
+      max: 6.5
+      number_of_bins: 6
+  - name: jet_Zll_probe_GN2_pb
+    title: Zll probe GN2 p_b;p_b;Events
+    definition: jet_Zll_probe_GN2_pb
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 25
+  - name: jet_Zll_probe_GN2_pc
+    title: Zll probe GN2 p_c;p_c;Events
+    definition: jet_Zll_probe_GN2_pc
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 25
+  - name: jet_Zll_probe_GN2_pu
+    title: Zll probe GN2 p_u;p_u;Events
+    definition: jet_Zll_probe_GN2_pu
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 25
+  - name: jet_Zll_probe_GN2_ptau
+    title: Zll probe GN2 p_tau;p_tau;Events
+    definition: jet_Zll_probe_GN2_ptau
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 25
+  - name: jet_Zll_probe_GN2_probability_status
+    title: Zll probe GN2 probability status;status code;Events
+    definition: jet_Zll_probe_GN2_probability_status
+    type: int
+    binning:
+      min: -0.5
+      max: 5.5
+      number_of_bins: 6
+  - name: jet_Zll_probe_fit_flavour
+    title: Zll probe fit flavour;0=light,1=charm,2=bottom;Events
+    definition: jet_Zll_probe_fit_flavour
+    type: int
+    binning:
+      min: -0.5
+      max: 2.5
+      number_of_bins: 3
+  - name: jet_Zll_probe_GN2_c_vs_u
+    title: Zll probe p_c/(p_c+p_u);c vs u;Events
+    definition: jet_Zll_probe_GN2_c_vs_u
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 50
+  - name: jet_Zll_probe_GN2_c_vs_light
+    title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
+    definition: jet_Zll_probe_GN2_c_vs_light
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 50
+  - name: jet_Zll_probe_GN2_log_c_over_light
+    title: Zll probe log(p_c/p_light), p_light=p_u+p_tau;log c over light;Events
+    definition: jet_Zll_probe_GN2_log_c_over_light
+    type: float
+    binning:
+      min: -12
+      max: 12
+      number_of_bins: 96
+  histograms_nd:
+  - variables:
+    - jet1_SV_mass
+    - jet_Zll_probe_pt_interval
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_pb
+    - jet_Zll_probe_GN2_pc
+    - jet_Zll_probe_GN2_pu
+    - jet_Zll_probe_GN2_ptau
+    - jet_Zll_probe_GN2_probability_status
+    - jet_Zll_probe_fit_flavour
+  - variables:
+    - jet1_SV_mass
+    - jet_Zll_probe_pt_interval
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_pc
+    - jet_Zll_probe_GN2_probability_status
+    - jet_Zll_probe_fit_flavour
+  - variables:
+    - jet1_SV_mass
+    - jet_Zll_probe_pt_interval
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_c_vs_u
+    - jet_Zll_probe_GN2_probability_status
+    - jet_Zll_probe_fit_flavour
+  - variables:
+    - jet1_SV_mass
+    - jet_Zll_probe_pt_interval
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_c_vs_light
+    - jet_Zll_probe_GN2_probability_status
+    - jet_Zll_probe_fit_flavour
+  - variables:
+    - jet1_SV_mass
+    - jet_Zll_probe_pt_interval
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_log_c_over_light
+    - jet_Zll_probe_GN2_probability_status
+    - jet_Zll_probe_fit_flavour
 samples:
 - name: Zll_data_2015
   dsids:
@@ -2004,9 +612,8 @@ samples:
   - pileupSF
   - beamspotSF
   exclude_regions:
-  - ^Zll_basic_final_[bcl]$
-  - ^Zll_basic_final_GN2v01_.*_[bcl]$
-  - ^Zll_basic_final_GN2Flip_.*_[bcl]$
+  - ^ZllCalibrationGN2FlipTruthParent$
+  - ^Zll_basic_final_GN2DiagnosticsTruth$
 - name: Zll_data_2016
   dsids:
   - 0
@@ -2028,9 +635,8 @@ samples:
   - pileupSF
   - beamspotSF
   exclude_regions:
-  - ^Zll_basic_final_[bcl]$
-  - ^Zll_basic_final_GN2v01_.*_[bcl]$
-  - ^Zll_basic_final_GN2Flip_.*_[bcl]$
+  - ^ZllCalibrationGN2FlipTruthParent$
+  - ^Zll_basic_final_GN2DiagnosticsTruth$
 - name: Zll_data_2017
   dsids:
   - 0
@@ -2052,9 +658,8 @@ samples:
   - pileupSF
   - beamspotSF
   exclude_regions:
-  - ^Zll_basic_final_[bcl]$
-  - ^Zll_basic_final_GN2v01_.*_[bcl]$
-  - ^Zll_basic_final_GN2Flip_.*_[bcl]$
+  - ^ZllCalibrationGN2FlipTruthParent$
+  - ^Zll_basic_final_GN2DiagnosticsTruth$
 - name: Zll_data_2018
   dsids:
   - 0
@@ -2076,9 +681,8 @@ samples:
   - pileupSF
   - beamspotSF
   exclude_regions:
-  - ^Zll_basic_final_[bcl]$
-  - ^Zll_basic_final_GN2v01_.*_[bcl]$
-  - ^Zll_basic_final_GN2Flip_.*_[bcl]$
+  - ^ZllCalibrationGN2FlipTruthParent$
+  - ^Zll_basic_final_GN2DiagnosticsTruth$
 - name: Zll_data_2022
   dsids:
   - 0
@@ -2100,9 +704,8 @@ samples:
   - pileupSF
   - beamspotSF
   exclude_regions:
-  - ^Zll_basic_final_[bcl]$
-  - ^Zll_basic_final_GN2v01_.*_[bcl]$
-  - ^Zll_basic_final_GN2Flip_.*_[bcl]$
+  - ^ZllCalibrationGN2FlipTruthParent$
+  - ^Zll_basic_final_GN2DiagnosticsTruth$
 - name: Zll_data_2023
   dsids:
   - 0
@@ -2124,9 +727,8 @@ samples:
   - pileupSF
   - beamspotSF
   exclude_regions:
-  - ^Zll_basic_final_[bcl]$
-  - ^Zll_basic_final_GN2v01_.*_[bcl]$
-  - ^Zll_basic_final_GN2Flip_.*_[bcl]$
+  - ^ZllCalibrationGN2FlipTruthParent$
+  - ^Zll_basic_final_GN2DiagnosticsTruth$
 - name: Zll_data_2024
   dsids:
   - 0
@@ -2148,9 +750,8 @@ samples:
   - pileupSF
   - beamspotSF
   exclude_regions:
-  - ^Zll_basic_final_[bcl]$
-  - ^Zll_basic_final_GN2v01_.*_[bcl]$
-  - ^Zll_basic_final_GN2Flip_.*_[bcl]$
+  - ^ZllCalibrationGN2FlipTruthParent$
+  - ^Zll_basic_final_GN2DiagnosticsTruth$
 - name: Zll_W_jets_Sherpa_2016
   dsids:
   - 700338
@@ -2168,7 +769,7 @@ samples:
   campaigns:
   - mc20a
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_Z_jets_Sherpa_2016
   dsids:
   - 700335
@@ -2186,7 +787,7 @@ samples:
   campaigns:
   - mc20a
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_Z_jets_MadGraph_2016
   dsids:
   - 506193
@@ -2201,7 +802,7 @@ samples:
   campaigns:
   - mc20a
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_WZ_2016
   dsids:
   - 701105
@@ -2210,14 +811,14 @@ samples:
   campaigns:
   - mc20a
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_WW_2016
   dsids:
   - 701125
   campaigns:
   - mc20a
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_ZZ_2016
   dsids:
   - 701085
@@ -2225,7 +826,7 @@ samples:
   campaigns:
   - mc20a
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_VBS_2016
   dsids:
   - 701040
@@ -2237,7 +838,7 @@ samples:
   campaigns:
   - mc20a
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_single_top_2016
   dsids:
   - 601352
@@ -2249,14 +850,14 @@ samples:
   campaigns:
   - mc20a
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_ttbar_2016
   dsids:
   - 410470
   campaigns:
   - mc20a
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_W_jets_Sherpa_2017
   dsids:
   - 700338
@@ -2274,7 +875,7 @@ samples:
   campaigns:
   - mc20d
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_Z_jets_Sherpa_2017
   dsids:
   - 700335
@@ -2292,7 +893,7 @@ samples:
   campaigns:
   - mc20d
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_Z_jets_MadGraph_2017
   dsids:
   - 506193
@@ -2307,7 +908,7 @@ samples:
   campaigns:
   - mc20d
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_WZ_2017
   dsids:
   - 701105
@@ -2316,14 +917,14 @@ samples:
   campaigns:
   - mc20d
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_WW_2017
   dsids:
   - 701125
   campaigns:
   - mc20d
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_ZZ_2017
   dsids:
   - 701085
@@ -2331,7 +932,7 @@ samples:
   campaigns:
   - mc20d
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_VBS_2017
   dsids:
   - 701040
@@ -2343,7 +944,7 @@ samples:
   campaigns:
   - mc20d
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_single_top_2017
   dsids:
   - 601352
@@ -2355,14 +956,14 @@ samples:
   campaigns:
   - mc20d
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_ttbar_2017
   dsids:
   - 410470
   campaigns:
   - mc20d
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_W_jets_Sherpa_2018
   dsids:
   - 700338
@@ -2380,7 +981,7 @@ samples:
   campaigns:
   - mc20e
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_Z_jets_Sherpa_2018
   dsids:
   - 700335
@@ -2398,7 +999,7 @@ samples:
   campaigns:
   - mc20e
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_Z_jets_MadGraph_2018
   dsids:
   - 506193
@@ -2413,7 +1014,7 @@ samples:
   campaigns:
   - mc20e
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_WZ_2018
   dsids:
   - 701105
@@ -2422,14 +1023,14 @@ samples:
   campaigns:
   - mc20e
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_WW_2018
   dsids:
   - 701125
   campaigns:
   - mc20e
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_ZZ_2018
   dsids:
   - 701085
@@ -2437,7 +1038,7 @@ samples:
   campaigns:
   - mc20e
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_VBS_2018
   dsids:
   - 701040
@@ -2449,7 +1050,7 @@ samples:
   campaigns:
   - mc20e
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_single_top_2018
   dsids:
   - 601352
@@ -2461,14 +1062,14 @@ samples:
   campaigns:
   - mc20e
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_ttbar_2018
   dsids:
   - 410470
   campaigns:
   - mc20e
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_W_jets_Sherpa_2022
   dsids:
   - 700777
@@ -2483,7 +1084,7 @@ samples:
   campaigns:
   - mc23a
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_Z_jets_Sherpa_2022
   dsids:
   - 700795
@@ -2501,7 +1102,7 @@ samples:
   campaigns:
   - mc23a
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_Z_jets_MadGraph_2022
   dsids:
   - 558480
@@ -2537,7 +1138,7 @@ samples:
   campaigns:
   - mc23a
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_WZ_2022
   dsids:
   - 701105
@@ -2547,14 +1148,14 @@ samples:
   campaigns:
   - mc23a
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_WW_2022
   dsids:
   - 701125
   campaigns:
   - mc23a
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_ZZ_2022
   dsids:
   - 701085
@@ -2564,7 +1165,7 @@ samples:
   campaigns:
   - mc23a
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_VBS_2022
   dsids:
   - 701040
@@ -2576,7 +1177,7 @@ samples:
   campaigns:
   - mc23a
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_single_top_2022
   dsids:
   - 601352
@@ -2588,7 +1189,7 @@ samples:
   campaigns:
   - mc23a
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_ttbar_2022
   dsids:
   - 601230
@@ -2596,7 +1197,7 @@ samples:
   campaigns:
   - mc23a
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_W_jets_Sherpa_2023
   dsids:
   - 700777
@@ -2611,7 +1212,7 @@ samples:
   campaigns:
   - mc23d
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_Z_jets_Sherpa_2023
   dsids:
   - 700795
@@ -2629,7 +1230,7 @@ samples:
   campaigns:
   - mc23d
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_Z_jets_MadGraph_2023
   dsids:
   - 558480
@@ -2665,7 +1266,7 @@ samples:
   campaigns:
   - mc23d
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_WZ_2023
   dsids:
   - 701105
@@ -2675,14 +1276,14 @@ samples:
   campaigns:
   - mc23d
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_WW_2023
   dsids:
   - 701125
   campaigns:
   - mc23d
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_ZZ_2023
   dsids:
   - 701085
@@ -2692,7 +1293,7 @@ samples:
   campaigns:
   - mc23d
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_VBS_2023
   dsids:
   - 701040
@@ -2704,7 +1305,7 @@ samples:
   campaigns:
   - mc23d
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_single_top_2023
   dsids:
   - 601352
@@ -2716,7 +1317,7 @@ samples:
   campaigns:
   - mc23d
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_ttbar_2023
   dsids:
   - 601230
@@ -2724,7 +1325,7 @@ samples:
   campaigns:
   - mc23d
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_W_jets_Sherpa_2024
   dsids:
   - 700777
@@ -2739,7 +1340,7 @@ samples:
   campaigns:
   - mc23e
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_Z_jets_Sherpa_2024
   dsids:
   - 700795
@@ -2757,7 +1358,7 @@ samples:
   campaigns:
   - mc23e
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_Z_jets_MadGraph_2024
   dsids:
   - 558480
@@ -2793,7 +1394,7 @@ samples:
   campaigns:
   - mc23e
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_WZ_2024
   dsids:
   - 701105
@@ -2803,14 +1404,14 @@ samples:
   campaigns:
   - mc23e
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_WW_2024
   dsids:
   - 701125
   campaigns:
   - mc23e
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_ZZ_2024
   dsids:
   - 701085
@@ -2820,7 +1421,7 @@ samples:
   campaigns:
   - mc23e
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_VBS_2024
   dsids:
   - 701040
@@ -2832,7 +1433,7 @@ samples:
   campaigns:
   - mc23e
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_single_top_2024
   dsids:
   - 601352
@@ -2844,7 +1445,7 @@ samples:
   campaigns:
   - mc23e
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_ttbar_2024
   dsids:
   - 601230
@@ -2852,4 +1453,4 @@ samples:
   campaigns:
   - mc23e
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (LeadingJet_index_NOSYS !=-1) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)

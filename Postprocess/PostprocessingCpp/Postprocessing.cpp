@@ -8,6 +8,7 @@
 #include <map>
 #include <memory>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -44,6 +45,15 @@ Postprocess::Postprocess(
     m_outputSubdir(PostprocessPaths::stripSlashes(outputSubdir))
 {}
 Postprocess::~Postprocess() {}
+
+void Postprocess::setProjectionSystematic(const std::string& systematic) {
+    if (systematic.empty() || systematic.find('/') != std::string::npos) {
+        throw std::invalid_argument(
+            "Projection systematic must be one non-empty ROOT directory name"
+        );
+    }
+    m_systematicName = systematic + "/";
+}
 
 #include "PostprocessingSplit.cpp"
 #include "PostprocessingPlotUtils.cpp"

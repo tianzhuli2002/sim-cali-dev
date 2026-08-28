@@ -3,46 +3,116 @@
 from __future__ import annotations
 
 from messages import fail
-from config_tools import region_splits
+from config_tools import region_splits, sf_samples
 from config_tools import line_filler as rendering
 
 
-def fill_normfactor_block(dict_list, args):
-    """Render all TREx NormFactor blocks for the PCBT workflow."""
+_SF_SAMPLE_BASES = {
+    "b": (
+        "b_jets_pass", "Zll_b_jets_pass", "clenh_2B_lb", "clenh_2B_bl",
+        "clenh_2B_cb", "clenh_2B_bc", "clenh_1B_bxb", "clenh_1B_bxc",
+        "clenh_1B_bbx", "clenh_1B_cbx", "clenh_1B_bxl", "clenh_1B_lbx",
+        "clenh_2B_bb",
+    ),
+    "c": (
+        "c_jets_pass", "Zll_c_jets_pass", "clenh_2B_lc", "clenh_2B_cl",
+        "clenh_2B_bc", "clenh_2B_cb", "clenh_1B_cxb", "clenh_1B_cxc",
+        "clenh_1B_bcx", "clenh_1B_ccx", "clenh_1B_cxl", "clenh_1B_lcx",
+        "clenh_2B_cc",
+    ),
+    "l": (
+        "light_jets_pass", "Zll_light_jets_pass", "clenh_2B_lb", "clenh_2B_bl",
+        "clenh_2B_lc", "clenh_2B_cl", "clenh_1B_lxb", "clenh_1B_lxc",
+        "clenh_1B_blx", "clenh_1B_clx", "clenh_1B_lxl", "clenh_1B_llx",
+        "clenh_2B_ll",
+    ),
+}
+_ANTISF_SAMPLE_BASES = {
+    "b": (
+        "b_jets_fail", "Zll_b_jets_fail", "clenh_1B_bxb", "clenh_1B_bcx",
+        "clenh_1B_bbx", "clenh_1B_cxb", "clenh_1B_blx", "clenh_1B_lxb",
+        "clenh_0B_bb",
+    ),
+    "c": (
+        "c_jets_fail", "Zll_c_jets_fail", "clenh_1B_cbx", "clenh_1B_cxc",
+        "clenh_1B_bxc", "clenh_1B_ccx", "clenh_1B_clx", "clenh_1B_lxc",
+        "clenh_0B_cc",
+    ),
+    "l": (
+        "light_jets_fail", "Zll_light_jets_fail", "clenh_1B_lbx", "clenh_1B_lcx",
+        "clenh_1B_bxl", "clenh_1B_cxl", "clenh_1B_lxl", "clenh_1B_llx",
+        "clenh_0B_ll",
+    ),
+}
 
+
+def build_norm_factors(args):
+    """Build SF, AntiSF and topology normalisations from explicit physics bases."""
     sf_templates = []
-    squared_sf_templates = []
     antisf_templates = []
+    squared_sf_templates = []
     squared_antisf_templates = []
-    for norm_dic in dict_list:
-        name = norm_dic["NormFactor"]
-        if name.startswith("SF"):
-            sf_templates.append(norm_dic)
-        elif name.startswith("SquaredSF"):
-            squared_sf_templates.append(norm_dic)
-        elif name.startswith("SquaredAntiSF"):
-            squared_antisf_templates.append(norm_dic)
-        elif name.startswith("Anti"):
-            antisf_templates.append(norm_dic)
+    zll_only = args.calibration_profile == "zll"
+    combined = args.calibration_profile == "combined"
+    for flavour in ("b", "c", "l"):
+        symbol = f"SF{flavour}"
+        if zll_only:
+            sf_samples = [
+                f"Zll_{'light' if flavour == 'l' else flavour}_jets_pass"
+            ]
+            antisf_samples = [
+                f"Zll_{'light' if flavour == 'l' else flavour}_jets_fail"
+            ]
         else:
-            fail(f"NormFactor named {name} format not allowed")
+            sf_samples = [
+                item for item in _SF_SAMPLE_BASES[flavour]
+                if combined or not item.startswith("Zll_")
+            ]
+            antisf_samples = [
+                item for item in _ANTISF_SAMPLE_BASES[flavour]
+                if combined or not item.startswith("Zll_")
+            ]
+        sf_templates.append({
+            "NormFactor": symbol, "Nominal": 1,
+            "Min": 0.5 if zll_only else 0.1,
+            "Max": 5.0 if zll_only else 3.0,
+            "Samples": sf_samples,
+        })
+        antisf_templates.append({
+            "NormFactor": f"AntiSF{flavour}", "Nominal": 1,
+            "Min": 0.5 if zll_only else 0.1,
+            "Max": 5.0 if zll_only else 3.0,
+            "Samples": antisf_samples,
+        })
+        if not zll_only:
+            squared_sf_templates.append({
+                "NormFactor": f"SquaredSF{flavour}", "Nominal": 1,
+                "Min": 0.01, "Max": 9.0,
+                "Expression": f"{symbol}*{symbol}: {symbol}[1,0.1,3.0]",
+                "Samples": [f"clenh_2B_{flavour}{flavour}"],
+            })
+            squared_antisf_templates.append({
+                "NormFactor": f"SquaredAntiSF{flavour}", "Nominal": 1,
+                "Min": 0.01, "Max": 9.0,
+                "Samples": [f"clenh_0B_{flavour}{flavour}"],
+            })
 
+    factors = []
     wps = args.working_points
-    normfa_list = []
-    normfa_list.extend(_render_sf_blocks(sf_templates, args, wps))
-    normfa_list.extend(_render_antisf_blocks(antisf_templates, args, wps))
-    normfa_list.extend(_render_squared_sf_blocks(squared_sf_templates, args, wps))
-    normfa_list.extend(_render_squared_antisf_blocks(squared_antisf_templates, args, wps))
-
-    normfa_list.extend(rendering._build_ttbar_sl_norm_factors(args))
-
+    factors.extend(_render_sf_blocks(sf_templates, args, wps))
+    factors.extend(_render_antisf_blocks(antisf_templates, args, wps))
+    factors.extend(_render_squared_sf_blocks(squared_sf_templates, args, wps))
+    factors.extend(_render_squared_antisf_blocks(squared_antisf_templates, args, wps))
+    factors.extend(rendering._build_ttbar_sl_norm_factors(args))
     if rendering._has_zll_normfactor_samples(args):
-        norm_blocks = rendering._build_zll_ptbin_norm_factors(
+        blocks = rendering._build_zll_ptbin_norm_factors(
             args,
-            lambda flav, lo, hi: rendering._per_flavor_total_yield_ratio(args, flav, lo, hi),
+            lambda flav, lo, hi: rendering._per_flavor_total_yield_ratio(
+                args, flav, lo, hi
+            ),
         )
-        rendering._append_logged_zll_norms(normfa_list, norm_blocks, "per-flavor pT-bin")
-    return normfa_list
+        rendering._append_logged_zll_norms(factors, blocks, "per-flavor pT-bin")
+    return factors
 
 
 def _render_sf_blocks(templates, args, wps):
@@ -57,7 +127,7 @@ def _render_sf_blocks(templates, args, wps):
                 block = base_block.copy()
                 wp_param = rendering._pcbt_wp_for_sf_param(args, jet_flavour, wp)
                 normfactor_name = f"{block['NormFactor']}_pcbt{wp_param}_{bin_lo}_{bin_hi}"
-                samples = rendering.pt_binned_samples_list(
+                samples = sf_samples.pt_binned_samples_list(
                     args,
                     "SF",
                     args.jet_pt,
@@ -90,7 +160,7 @@ def _render_antisf_blocks(templates, args, wps):
             block = template.copy()
             jet_flavour = block["NormFactor"].partition("AntiSF")[2]
             block["NormFactor"] = f"{block['NormFactor']}_{bin_lo}_{bin_hi}"
-            block["Samples"] = rendering.pt_binned_samples_list(
+            block["Samples"] = sf_samples.pt_binned_samples_list(
                 args,
                 "AntiSF",
                 args.jet_pt,

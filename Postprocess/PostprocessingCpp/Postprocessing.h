@@ -109,15 +109,17 @@ class Postprocess {
     void setIncludeFinalPtOverflow(bool enabled) {
         m_includeFinalPtOverflow = enabled;
     }
+    void setProjectionRegions(const VecStr& regions) {
+        m_projectionRegions = regions;
+    }
+    void setProjectionSystematic(const std::string& systematic);
 
     // Methods to do postprocessing
     void Draw(const std::string& inputFile, const std::string& histogramName);
-    void calculateFlavourFractions(const std::string& inputFile,const std::string& channelName,VecStr& jetNames);
     bool calculateTtbarCategoryFlavourFractions(
         const std::string& inputFile, const std::string& channelName
     );
     void calculateFlavourFractionsZll(const std::string& inputFile,const std::string& channelName,VecStr& jetNames);
-    void flavourFractionNominalComparison(VecStr& jetNames);
     int splitByPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile = true);
     void splitByTwoJetPt(const std::string& inputFileName, const std::string& baseNameMultiDHistogram, const std::string& outputHistogramBaseName, const VecFloat& ptValues, bool writeToNewFile = true);
     int splitByPtZll(const std::string& inputFileName, const std::string& baseNameMultiDHistogram ,const VecFloat& ptValues, bool writeToNewFile = true);
@@ -254,5 +256,6 @@ void produceMSVRatioPlots(const std::string& inputFile1,
     std::string m_outputSubdir;
     std::string m_systematicName = "NOSYS/";
     bool m_includeFinalPtOverflow = false;
+    VecStr m_projectionRegions;
 
 };

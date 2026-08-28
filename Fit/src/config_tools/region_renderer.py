@@ -8,53 +8,60 @@ from config_tools import region_splits
 from config_tools import line_filler as rendering
 
 
-def fill_region_block(dict_list, args):
-    """Render TREx Region blocks from template dictionaries."""
-
-    jet_pt = args.jet_pt
-
-    b_enhanced_list = []
-    lc_enhanced_list = []
-    zll_enhanced_list = []
-    for reg_dic in dict_list:
-        if "B_ENHANCED" in reg_dic["Region"]:
-            b_enhanced_list.append(reg_dic)
-        elif "Zll" in reg_dic["Region"]:
-            zll_enhanced_list.append(reg_dic)
-        else:
-            # PCBT-only: only include the PCBT c/l-enhanced regions.
-            if "CL_ENHANCED_2B" in reg_dic["Region"]:
-                lc_enhanced_list.append(reg_dic)
-
+def build_regions(args):
+    """Build the maintained topology regions without classifying templates."""
+    regions = []
     wps = list(args.working_points)
+    data_type = "{data_type}"
+    if args.fit_model.ttbar_sl.enabled:
+        blep = (
+            {
+                "Region": "B_ENHANCED_PASS_{Bin_lo}_{Bin_hi}", "Type": "SIGNAL",
+                "Label": "b-enh. tagged, [{Bin_lo}-{Bin_hi}] GeV",
+                "VariableTitle": "SV Mass [a.u.]", "Binning": "-1000,0,2000,6000",
+                "DataType": data_type,
+            },
+            {
+                "Region": "B_ENHANCED_FAIL_{Bin_lo}_{Bin_hi}", "Type": "SIGNAL",
+                "Label": "b-enh. anti-tagged, [{Bin_lo}-{Bin_hi}] GeV",
+                "VariableTitle": "SV Mass [a.u.]", "LogScale": True,
+                "Binning": "-1000,0,2000,6000", "DataType": data_type,
+            },
+        )
+        wprobe = {
+            "Region": "CL_ENHANCED_2B", "Type": "SIGNAL",
+            "Label": "c/l-enh. 2 b-tagged", "VariableTitle": "mean(SV Mass) [a.u.]",
+            "LogScale": True, "Binning": "-1000,26000", "DataType": data_type,
+        }
+        for pt in args.jet_pt.values():
+            for template in blep:
+                built = b_enhanced_region_filler(args, pt, template, wps)
+                regions.extend(built if isinstance(built, list) else [built])
+        for pt_pair in itertools.combinations_with_replacement(args.jet_pt.keys(), 2):
+            regions.extend(cl_enhanced_region_filler(args, args.jet_pt, pt_pair, wprobe, wps))
 
-    regions_list = []
-    for value in jet_pt.values():
-        for reg_dic in b_enhanced_list:
-            b_reg_dic = b_enhanced_region_filler(args, value, reg_dic, wps)
-            if isinstance(b_reg_dic, list):
-                regions_list.extend(b_reg_dic)
-            else:
-                regions_list.append(b_reg_dic)
+    if args.fit_model.zll.enabled:
+        zll = (
+            {
+                "Region": "Zll_PASS_{Bin_lo}_{Bin_hi}", "Type": "SIGNAL",
+                "Label": "Z->ll. tagged, [{Bin_lo}-{Bin_hi}] GeV",
+                "VariableTitle": "SV Mass [a.u.]", "Binning": "-1000,0,3000,6000",
+                "DataType": data_type,
+            },
+            {
+                "Region": "Zll_FAIL_{Bin_lo}_{Bin_hi}", "Type": "SIGNAL",
+                "Label": "Z->ll. anti-tagged, [{Bin_lo}-{Bin_hi}] GeV",
+                "VariableTitle": "SV Mass [a.u.]", "Binning": "-1000,0,3000,6000",
+                "LogScale": True, "DataType": data_type,
+            },
+        )
+        for pt in args.jet_pt.values():
+            for template in zll:
+                built = zll_enhanced_region_filler(args, pt, template, wps)
+                regions.extend(built if isinstance(built, list) else [built])
 
-    for value in jet_pt.values():
-        for reg_dic in zll_enhanced_list:
-            zll_reg_dic = zll_enhanced_region_filler(args, value, reg_dic, wps)
-            if isinstance(zll_reg_dic, list):
-                regions_list.extend(zll_reg_dic)
-            else:
-                regions_list.append(zll_reg_dic)
-
-    for pt_perm in itertools.combinations_with_replacement(jet_pt.keys(), 2):
-        for reg_dic in lc_enhanced_list:
-            cl_reg_dic = cl_enhanced_region_filler(args, jet_pt, pt_perm, reg_dic, wps)
-            if isinstance(cl_reg_dic, list):
-                regions_list.extend(cl_reg_dic)
-            else:
-                regions_list.append(cl_reg_dic)
-
-    regions_list.extend(split_region_blocks(args))
-    return regions_list
+    regions.extend(split_region_blocks(args))
+    return regions
 
 
 def b_enhanced_region_filler(args, pTbin, reg_dic, wps):

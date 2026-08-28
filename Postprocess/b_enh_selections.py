@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Iterable
 
 from selection_catalogue import (
-    BUILT_DERIVED_TOKENS,
     SELECTIONS,
     DerivedSelection,
     WMAX_WP_THRESHOLDS,
@@ -55,8 +54,8 @@ def derived_selections() -> dict[str, BEnhSelection]:
 
 
 def built_selections() -> dict[str, BEnhSelection]:
-    """Return the exact derived selections projected into ``splitByPt``."""
-    return {token: SELECTIONS[token] for token in BUILT_DERIVED_TOKENS}
+    """Return the maintained fit selection projected into ``splitByPt``."""
+    return {"WAnti90": SELECTIONS["WAnti90"]}
 
 
 def require_axis_edges(selection: BEnhSelection, axis_edges: Iterable[float]) -> None:
