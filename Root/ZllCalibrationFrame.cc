@@ -12,7 +12,7 @@
 
 ROOT::RDF::RNode ZllCalibrationFrame::defineVariables(ROOT::RDF::RNode mainNode,
                                               const std::shared_ptr<Sample>& sample,
-                                              const UniqueSampleID& id) {
+                                              const UniqueSampleID&) {
 
   const bool isMC = !sample->isData();
   mainNode = mainNode.Define("Common_isMC_NOSYS", [isMC]() { return isMC; });
@@ -80,6 +80,54 @@ auto PASS_ee = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
         const std::vector<float>& mu_charge){
             return CommonVariables::passes_ee(muons,muonLHwpPassed,mu_charge,electrons,elLHwpPassed,el_charge);
     };
+
+    // The calibration deliberately starts from the explicit loose same-flavour
+    // pair.  This helper is diagnostic only: it records how many of the two
+    // selected loose leptons also pass the tight mask without changing the
+    // production population.
+    auto selectedTightCategory = [PASS_ee, PASS_mumu](
+        const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
+        const std::vector<char>& elLoose,
+        const std::vector<char>& elTight,
+        const std::vector<float>& elCharge,
+        const std::vector<ROOT::Math::PtEtaPhiEVector>& muons,
+        const std::vector<char>& muLoose,
+        const std::vector<char>& muTight,
+        const std::vector<float>& muCharge) {
+      auto classify = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& objects,
+                         const std::vector<char>& loose,
+                         const std::vector<char>& tight) {
+        if (objects.size() != loose.size() || objects.size() != tight.size()) {
+          throw std::invalid_argument("Zll loose/tight lepton masks have different sizes");
+        }
+        const auto indices = DefineHelpers::sortedPassedIndices(objects, loose);
+        if (indices.size() != 2) return -1;
+        const int nTight = static_cast<int>(tight.at(indices.at(0)) != 0) +
+                           static_cast<int>(tight.at(indices.at(1)) != 0);
+        if (nTight == 2) return 0;  // both selected leptons tight
+        if (nTight == 1) return 1;  // exactly one tight
+        return 2;                    // both loose-not-tight
+      };
+      if (PASS_ee(electrons, elLoose, elCharge, muons, muLoose, muCharge)) {
+        return classify(electrons, elLoose, elTight);
+      }
+      if (PASS_mumu(electrons, elLoose, elCharge, muons, muLoose, muCharge)) {
+        return classify(muons, muLoose, muTight);
+      }
+      return -1;
+    };
+
+    auto selectedChannel = [PASS_ee, PASS_mumu](
+        const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
+        const std::vector<char>& elLoose,
+        const std::vector<float>& elCharge,
+        const std::vector<ROOT::Math::PtEtaPhiEVector>& muons,
+        const std::vector<char>& muLoose,
+        const std::vector<float>& muCharge) {
+      if (PASS_ee(electrons, elLoose, elCharge, muons, muLoose, muCharge)) return 0;
+      if (PASS_mumu(electrons, elLoose, elCharge, muons, muLoose, muCharge)) return 1;
+      return -1;
+    };
     
     auto GetLeadingJet_index= [](const std::vector<float>& pt, const std::vector<float>& eta, const std::vector<char>& passed){
       return CommonVariables::sortedPassedIndex(pt, eta, passed);
@@ -95,11 +143,12 @@ auto PASS_ee = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
     };
 
 
-  auto LeadingJetPt = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& jets,
-                         const std::vector<char>& passed) {
-    auto sortedJets = DefineHelpers::sortedPassedVector(jets, passed);
-    if (sortedJets.empty()) return -1.;
-    return sortedJets.at(0).pt()/1e3;
+  auto LeadingJetPt = [GetLeadingJet_index](const std::vector<float>& pt,
+                                             const std::vector<float>& eta,
+                                             const std::vector<char>& passed) {
+    const auto index = GetLeadingJet_index(pt, eta, passed);
+    if (index == static_cast<std::size_t>(-1)) return -1.;
+    return static_cast<double>(pt.at(index)) / 1e3;
   };
 
   auto LeadingJetSV1Mass = [GetLeadingJet_index](const std::vector<float>& pt, const std::vector<float>& eta, const std::vector<char>& passed, const std::vector<float>& sv1mass) {
@@ -120,13 +169,13 @@ auto PASS_ee = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
 
     if (PASS_ee(electrons, elLHwpPassed, el_charge, muons, muonLHwpPassed, mu_charge)) {
       auto sortedElectrons = DefineHelpers::sortedPassedVector(electrons, elLHwpPassed);
-      if (!sortedElectrons.empty()) {
+      if (sortedElectrons.size() >= 2) {
         leptonPair.push_back(sortedElectrons.at(0));
         leptonPair.push_back(sortedElectrons.at(1));
       }
     } else if (PASS_mumu(electrons, elLHwpPassed, el_charge, muons, muonLHwpPassed, mu_charge)) {
       auto sortedMuons = DefineHelpers::sortedPassedVector(muons, muonLHwpPassed);
-      if (!sortedMuons.empty()) {
+      if (sortedMuons.size() >= 2) {
         leptonPair.push_back(sortedMuons.at(0));
         leptonPair.push_back(sortedMuons.at(1));
       }
@@ -169,7 +218,7 @@ auto PASS_ee = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "leading_jet_pt_NOSYS", // name of the new column
                                          LeadingJetPt, // functor (function that is called)
-                                         {"jet_TLV_NOSYS", "jet_select_baselineJvt_NOSYS"}); // what it depends on
+                                         {"jet_pt_NOSYS", "jet_eta", "jet_select_baselineJvt_NOSYS"}); // what it depends on
 
 //   mainNode = m_Calibrator->systematicDefine(mainNode,
 //                                          "passed_4j50GeV_1btag_NOSYS",
@@ -682,7 +731,7 @@ if (!sample->isData() && hasBeamspot) {
     const double f_c = 0.2;
     const double f_tau = 0.01; //Alex, June 2025: The values of f_c and f_tau recommended as per the FTAG docs for b-tagging discriminant score
     std::vector<float> D_b;
-    for (int i = 0; i < pu.size(); i++){
+    for (std::size_t i = 0; i < pu.size(); ++i){
       float D_b_jet;
       D_b_jet = std::log( pb.at(i)/( f_c * pc.at(i) + f_tau * ptau.at(i) + (1 - f_c - f_tau) * pu.at(i)) );
       D_b.push_back(D_b_jet);
@@ -697,7 +746,7 @@ if (!sample->isData() && hasBeamspot) {
     const double f_b = 0.3;
     const double f_tau = 0.05; //Alex, June 2025: The values of f_c and f_tau recommended as per the FTAG docs for b-tagging discriminant score
     std::vector<float> D_c;
-    for (int i = 0; i < pu.size(); i++){
+    for (std::size_t i = 0; i < pu.size(); ++i){
       float D_c_jet;
       D_c_jet = std::log( pc.at(i)/( f_b * pb.at(i) + f_tau * ptau.at(i) + (1 - f_b - f_tau) * pu.at(i)) );
       D_c.push_back(D_c_jet);
@@ -709,7 +758,7 @@ if (!sample->isData() && hasBeamspot) {
 
   auto GN2ContinuousQuantile = [](const std::vector<float> D_b) {
     std::vector<int> TagBin;
-    for (int i = 0; i < D_b.size(); i++){
+    for (std::size_t i = 0; i < D_b.size(); ++i){
       int tagbin_jet = -1;
 
       if (D_b.at(i) <= -1.34){
@@ -734,38 +783,6 @@ if (!sample->isData() && hasBeamspot) {
     }
     return TagBin;
   };
-
-  auto GN2Continuous2DQuantile = [](const std::vector<float> D_b, const std::vector<float> D_c) {
-    std::vector<int> TagBin;
-    for (int i = 0; i < D_b.size(); i++){
-      int tagbin_jet = -1;
-
-      if (D_b.at(i) > 0.844 && D_b.at(i) <= 1.892){
-        tagbin_jet =  4;
-      }
-      if (D_b.at(i) > 1.892 && D_b.at(i) <= 2.669){
-        tagbin_jet =  5;
-      }
-      if (D_b.at(i) > 2.669){
-        tagbin_jet =  6;
-      }
-      if (D_c.at(i) >= 3.958 && D_b.at(i)<0.844){
-        tagbin_jet = 3;    
-      }
-      if (D_c.at(i) >= 2.09 && D_c.at(i) < 3.958 && D_b.at(i)<0.844){
-        tagbin_jet = 2;
-      }
-      if (D_c.at(i) >= 0.503 && D_c.at(i) < 2.09 && D_b.at(i)<0.844){
-        tagbin_jet = 1;
-      }
-      if (D_c.at(i)<0.503 && D_b.at(i)<0.844){
-        tagbin_jet = 0;
-      }
-      TagBin.push_back(tagbin_jet);
-    }
-    return TagBin;
-  };
-
 
   // Calculate b and c discriminants
   LOG(INFO) << "Adding variable: jet_GN2v01_b_discriminant_NOSYS\n";
@@ -863,37 +880,6 @@ if (!sample->isData() && hasBeamspot) {
                                          "jet_GN2v01_Continuous_quantile_NOSYS",
                                          CommonVariables::CreatePtOrderedContainer<double>(),
                                          {"jet_GN2v01_Continuous_quantile_double_NOSYS" , "jets_ptOrderIndex_NOSYS"});
-  mainNode = m_Calibrator->systematicDefine(
-  mainNode,
-  "jet1_GN2v01_Continuous_quantile_NOSYS",
-  [](const std::vector<double>& v) {
-    return v.empty() ? 0.0 : v[0];
-  },
-  {"jet_GN2v01_Continuous_quantile_NOSYS"});
-  
-    mainNode = m_Calibrator->systematicDefine(
-  mainNode,
-  "jet2_GN2v01_Continuous_quantile_NOSYS",
-  [](const std::vector<double>& v) {
-    return v.empty() ? 0.0 : v[1];
-  },
-  {"jet_GN2v01_Continuous_quantile_NOSYS"});
-
-    mainNode = m_Calibrator->systematicDefine(
-  mainNode,
-  "jet3_GN2v01_Continuous_quantile_NOSYS",
-  [](const std::vector<double>& v) {
-    return v.empty() ? 0.0 : v[2];
-  },
-  {"jet_GN2v01_Continuous_quantile_NOSYS"});
-
-    mainNode = m_Calibrator->systematicDefine(
-  mainNode,
-  "jet4_GN2v01_Continuous_quantile_NOSYS",
-  [](const std::vector<double>& v) {
-    return v.empty() ? 0.0 : v[3];
-  },
-  {"jet_GN2v01_Continuous_quantile_NOSYS"});
 
 
   
@@ -1038,37 +1024,6 @@ mainNode = m_Calibrator->systematicDefine(
                                          "jet_GN2Flip_Continuous_quantile_NOSYS",
                                          CommonVariables::CreatePtOrderedContainer<double>(),
                                          {"jet_GN2Flip_Continuous_quantile_double_NOSYS" , "jets_ptOrderIndex_NOSYS"});
-  mainNode = m_Calibrator->systematicDefine(
-  mainNode,
-  "jet1_GN2Flip_Continuous_quantile_NOSYS",
-  [](const std::vector<double>& v) {
-    return v.empty() ? 0.0 : v[0];
-  },
-  {"jet_GN2Flip_Continuous_quantile_NOSYS"});
-  
-    mainNode = m_Calibrator->systematicDefine(
-  mainNode,
-  "jet2_GN2Flip_Continuous_quantile_NOSYS",
-  [](const std::vector<double>& v) {
-    return v.empty() ? 0.0 : v[1];
-  },
-  {"jet_GN2Flip_Continuous_quantile_NOSYS"});
-
-    mainNode = m_Calibrator->systematicDefine(
-  mainNode,
-  "jet3_GN2Flip_Continuous_quantile_NOSYS",
-  [](const std::vector<double>& v) {
-    return v.empty() ? 0.0 : v[2];
-  },
-  {"jet_GN2Flip_Continuous_quantile_NOSYS"});
-
-    mainNode = m_Calibrator->systematicDefine(
-  mainNode,
-  "jet4_GN2Flip_Continuous_quantile_NOSYS",
-  [](const std::vector<double>& v) {
-    return v.empty() ? 0.0 : v[3];
-  },
-  {"jet_GN2Flip_Continuous_quantile_NOSYS"});
 
   // LOG(INFO) << "Adding variable: jet_GN2Flip_PCBT_100_select\n";
   // mainNode = mainNode.Define("jet_GN2Flip_PCBT_100_select",
@@ -1225,6 +1180,35 @@ mainNode = m_Calibrator->systematicDefine(
         return indices.empty() ? -1 : static_cast<int>(indices.front());
       },
       {"jets_ptOrderIndex_NOSYS"});
+  // Both indices are intended to name the same leading baseline-JVT jet.
+  // Keep the comparison explicit so a changed input ABI cannot silently mix
+  // the selection, SV mass, and GN2 probe definitions.
+  mainNode = mainNode.Define(
+      "Zll_probe_index_matches_leading_NOSYS",
+      [](std::size_t leading, int probe) {
+        return (probe >= 0 && leading == static_cast<std::size_t>(probe)) ? 1 : 0;
+      },
+      {"LeadingJet_index_NOSYS", "jet_Zll_probe_index_NOSYS"});
+  // This is the one maintained Zll calibration population.  The same column
+  // is used by the compact parents and by all auxiliary calibration checks.
+  mainNode = mainNode.Define(
+      "Zll_pass_calibration_NOSYS",
+      [](bool passEE, bool passMu, double mass, std::size_t leadingIndex,
+         double leadingPt, double zPt) {
+        const bool validLeading = leadingIndex != static_cast<std::size_t>(-1);
+        return (passEE || passMu) && mass > 81.0 && mass < 101.0 &&
+               validLeading && leadingPt >= 20.0 && zPt > 50.0;
+      },
+      {"pass_ee_NOSYS", "pass_mumu_NOSYS", "ZMass_NOSYS",
+       "LeadingJet_index_NOSYS", "leading_jet_pt_NOSYS", "ZPt_NOSYS"});
+  mainNode = mainNode.Define(
+      "Zll_selected_channel_NOSYS", selectedChannel,
+      {"el_TLV_NOSYS", "el_select_loose_NOSYS", "el_charge",
+       "mu_TLV_NOSYS", "mu_select_loose_NOSYS", "mu_charge"});
+  mainNode = mainNode.Define(
+      "Zll_selected_tight_category_NOSYS", selectedTightCategory,
+      {"el_TLV_NOSYS", "el_select_loose_NOSYS", "el_select_tight_NOSYS", "el_charge",
+       "mu_TLV_NOSYS", "mu_select_loose_NOSYS", "mu_select_tight_NOSYS", "mu_charge"});
   mainNode = mainNode.Define(
       "jet_Zll_probe_pt_interval",
       [](int index, const std::vector<float>& pt) {
@@ -1504,6 +1488,21 @@ mainNode = m_Calibrator->systematicDefine(
       "globalTriggerMatch_NOSYS_bool",
       [](const char& v){ return static_cast<bool>(v); },
       {"globalTriggerMatch_NOSYS"}); }
+  // Trigger matching is an input-contract audit, not an implicit selection.
+  // A value of -1 means that this branch is unavailable in the input ABI.
+  if (mainNode.HasColumn("globalTriggerMatch_NOSYS")) {
+    mainNode = mainNode.Define(
+        "Zll_trigger_match_audit_NOSYS",
+        [](const char& value) { return static_cast<int>(value != 0); },
+        {"globalTriggerMatch_NOSYS"});
+    mainNode = mainNode.Define(
+        "Zll_trigger_match_available_NOSYS", []() { return 1; }, {});
+  } else {
+    mainNode = mainNode.Define(
+        "Zll_trigger_match_audit_NOSYS", []() { return -1; }, {});
+    mainNode = mainNode.Define(
+        "Zll_trigger_match_available_NOSYS", []() { return 0; }, {});
+  }
   // } else {
   //   LOG(INFO) << "globalTriggerMatch_NOSYS not found; adding default true bool\\n";
   //   mainNode = m_Calibrator->systematicDefine(mainNode,

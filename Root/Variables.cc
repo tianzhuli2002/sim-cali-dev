@@ -869,4 +869,18 @@ float averageLightJetsSVMass(const std::vector<float>& SVMassVec, int indexJet1,
     return missing;
 }
 
+int lightJetsSVState(const std::vector<float>& SVMassVec, int indexJet1, int indexJet2){
+    if (indexJet1 < 0 || indexJet2 < 0 ||
+        SVMassVec.size() <= static_cast<std::size_t>(indexJet1) ||
+        SVMassVec.size() <= static_cast<std::size_t>(indexJet2)) {
+        return 3;  // neither jet has a usable SV
+    }
+    const bool valid1 = CommonVariables::isValidSVMass(SVMassVec[indexJet1]);
+    const bool valid2 = CommonVariables::isValidSVMass(SVMassVec[indexJet2]);
+    if (valid1 && valid2) return 0;
+    if (valid1) return 1;
+    if (valid2) return 2;
+    return 3;
+}
+
 } // namespace MuonVariables

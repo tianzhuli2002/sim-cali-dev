@@ -526,6 +526,7 @@ namespace MuonVariables {
     int tagJetIndex(const std::vector<char>& algorithm, int indexJet1, int indexJet2);
     int untagJetIndex(const std::vector<char>& algorithm, int indexJet1, int indexJet2);
     float averageLightJetsSVMass(const std::vector<float>& SVMassVec, int indexJet1, int indexJet2);
+    int lightJetsSVState(const std::vector<float>& SVMassVec, int indexJet1, int indexJet2);
 
 }
 

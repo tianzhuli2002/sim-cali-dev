@@ -23,6 +23,13 @@ AXES = (
 )
 ORIGINS = W_PRIMARY_ORIGINS
 RAW_W_PAIRS = ("ll", "lc", "cl", "cc", "lb", "bl", "cb", "bc", "bb")
+SV_STATE_AXES = (
+    "jet_W1_HyPER_pt_origin", "jet_W2_HyPER_pt_origin",
+    "jet_W1_HyPER_flavour_origin", "jet_W2_HyPER_flavour_origin",
+    "wprobe_W1_pcbt_rank", "wprobe_W2_pcbt_rank",
+    "wprobe_primary_origin", "wprobe_sv_state",
+)
+SV_STATES = {0: "both_valid", 1: "W1_only", 2: "W2_only", 3: "neither"}
 
 
 def _semantic_pt_axes(pair: str) -> tuple[str, str]:
@@ -121,6 +128,109 @@ def read_matrix_cells(path: Path):
         parent.Delete()
         source.Close()
     return cells
+
+
+def read_sv_state_cells(path: Path):
+    """Read the direct SV-validity state correlated with exact W origin."""
+    import ROOT
+    source = ROOT.TFile.Open(str(path), "READ")
+    if not source or source.IsZombie():
+        raise RuntimeError(f"Cannot open W-origin input: {path}")
+    name = "hist_nd_" + "_vs_".join(SV_STATE_AXES) + "_" + REGION
+    key = f"NOSYS/{REGION}/{name}"
+    parent = source.Get(key)
+    if not parent or not parent.InheritsFrom("THnBase") or parent.GetNdimensions() != len(SV_STATE_AXES):
+        source.Close()
+        raise RuntimeError(f"Missing exact {len(SV_STATE_AXES)}D W SV-state parent {key} in {path}")
+    coordinates = array("i", [0] * len(SV_STATE_AXES))
+    rows = []
+    try:
+        for linear in range(int(parent.GetNbins())):
+            weight = float(parent.GetBinContent(linear, coordinates))
+            variance = float(parent.GetBinError2(linear))
+            if not math.isfinite(weight) or not math.isfinite(variance) or variance < 0:
+                raise RuntimeError(f"Invalid W SV-state sparse cell {linear} in {path}:{key}")
+            values = tuple(float(parent.GetAxis(i).GetBinCenter(coordinates[i])) for i in range(len(SV_STATE_AXES)))
+            lows = tuple(float(parent.GetAxis(i).GetBinLowEdge(coordinates[i])) for i in (0, 1))
+            highs = tuple(float(parent.GetAxis(i).GetBinUpEdge(coordinates[i])) for i in (0, 1))
+            rows.append((values, lows, highs, weight, variance))
+    finally:
+        parent.Delete()
+        source.Close()
+    return rows
+
+
+def build_sv_state_diagnostics(paths: dict[str, Path], output_dir: Path) -> dict:
+    totals: dict[tuple, Yield] = {}
+    states: dict[tuple, Yield] = {}
+    rows = []
+    for sample, path in paths.items():
+        for values, lows, highs, weight, variance in read_sv_state_cells(path):
+            pair = _flavour(values[2]) + _flavour(values[3])
+            key = (
+                sample, pair, lows[0], highs[0], lows[1], highs[1],
+                round(values[4]), round(values[5]), round(values[6]), round(values[7]),
+            )
+            base = key[:-1]
+            totals.setdefault(base, Yield()).add(weight, variance)
+            states.setdefault(key, Yield()).add(weight, variance)
+    for key in sorted(states):
+        sample, pair, w1lo, w1hi, w2lo, w2hi, rank1, rank2, origin, state = key
+        item, total = states[key], totals[key[:-1]]
+        rows.append({
+            "sample": sample, "flavour_pair": pair,
+            "W1_pT": f"{w1lo:g}-{w1hi:g}", "W2_pT": f"{w2lo:g}-{w2hi:g}",
+            "W1_pcbt_rank": rank1, "W2_pcbt_rank": rank2,
+            "origin": ORIGINS.get(origin, str(origin)),
+            "sv_state": SV_STATES.get(state, str(state)),
+            "sumw": item.sumw, "sumw2": item.sumw2, "effective_entries": item.neff,
+            "fraction_in_origin_cell": _fraction(item, total),
+        })
+    _write(output_dir / "wprobe_sv_state_by_origin.csv", rows)
+    _plot_sv_state_summary(output_dir / "wprobe_sv_state_by_flavour.png", rows)
+    return {"rows": len(rows), "states": SV_STATES}
+
+
+def _plot_sv_state_summary(path: Path, rows: list[dict]) -> None:
+    """Show the four physical SV-validity states without connecting categories."""
+    import matplotlib.pyplot as plt
+
+    pairs = RAW_W_PAIRS
+    states = tuple(SV_STATES.values())
+    totals: dict[tuple[str, str], float] = {}
+    state_yields: dict[tuple[str, str, str], float] = {}
+    for row in rows:
+        pair = row["flavour_pair"]
+        sample = row["sample"]
+        state = row["sv_state"]
+        weight = float(row["sumw"])
+        totals[(sample, pair)] = totals.get((sample, pair), 0.0) + weight
+        key = sample, pair, state
+        state_yields[key] = state_yields.get(key, 0.0) + weight
+
+    fig, axes = plt.subplots(2, 1, figsize=(10, 8), sharex=True)
+    for ax, sample in zip(axes, ("nominal", "alternative"), strict=True):
+        bottoms = [0.0] * len(pairs)
+        for state in states:
+            fractions = []
+            for pair in pairs:
+                denominator = totals.get((sample, pair), 0.0)
+                fractions.append(
+                    state_yields.get((sample, pair, state), 0.0) / denominator
+                    if denominator else 0.0
+                )
+            ax.bar(range(len(pairs)), fractions, bottom=bottoms, label=state)
+            bottoms = [left + value for left, value in zip(bottoms, fractions, strict=True)]
+        ax.set_ylim(0, 1)
+        ax.set_ylabel("fraction")
+        ax.set_title(sample)
+    axes[0].legend(ncol=4, fontsize=8)
+    axes[-1].set_xticks(range(len(pairs)), pairs)
+    axes[-1].set_xlabel("ordered reconstructed W truth-flavour pair")
+    fig.suptitle("W secondary-vertex reconstruction state")
+    fig.tight_layout()
+    fig.savefig(path, dpi=160)
+    plt.close(fig)
 
 
 def _flavour(value: float) -> str:
@@ -628,9 +738,13 @@ def build(nominal: Path, alternative: Path, output_dir: Path,
     _write(output_dir / "wprobe_generator_migration.csv", migration_rows)
     _write(output_dir / "wprobe_effective_entries.csv", effective_rows)
     _make_plots(output_dir, yield_rows, match_rows, origin_rows, migration_rows)
+    sv_state = build_sv_state_diagnostics(
+        {"nominal": nominal, "alternative": alternative}, output_dir,
+    )
     return {
         "legacy_cells": {sample: len(cells) for sample, cells in sample_cells.items()},
         "rank_origin": rank_report,
+        "sv_state": sv_state,
     }
 
 
