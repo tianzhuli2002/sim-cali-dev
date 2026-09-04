@@ -333,7 +333,7 @@ def _physical_row(
 
 def _reconstructed_zll_rows(args, primitive_rows, correlation_matrix):
     settings = args.zll_norms
-    if not settings or settings.model != "factorised":
+    if not settings or settings.model != "factorised_to_light":
         return []
     primitive, covariance = _primitive_covariance(primitive_rows, correlation_matrix)
     rate_by_child = {}
@@ -444,7 +444,7 @@ def _reconstructed_zll_rows(args, primitive_rows, correlation_matrix):
 
 def _reconstructed_wprobe_rows(args, primitive_rows, correlation_matrix):
     settings = args.wprobe_norms
-    if not settings or settings.model != "charm_factorised":
+    if not settings or settings.model != "factorised_one_charm":
         return []
     primitive, covariance = _primitive_covariance(primitive_rows, correlation_matrix)
     base_by_attachment = {}
@@ -805,7 +805,8 @@ def _scatter(rows, output, formats, region, summary=False):
     )
 
 
-def _family_plots(rows, output, formats, region, family):
+def _family_plots(rows, output, formats, region, family, plot_types=None):
+    plot_types = set(plot_types or {"comparison", "delta", "pull"})
     rows = _ordered(rows)
     count = len(rows)
     x = np.arange(count, dtype=float)
@@ -961,7 +962,10 @@ def _family_plots(rows, output, formats, region, family):
     fig.subplots_adjust(bottom=bottom_margin)
 
     stem = output / "plots" / region / family
-    _save(fig, stem / "comparison", formats)
+    if "comparison" in plot_types:
+        _save(fig, stem / "comparison", formats)
+    else:
+        plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(width, 4.1))
     ax.errorbar(
@@ -1000,7 +1004,10 @@ def _family_plots(rows, output, formats, region, family):
         rotation_mode="anchor",
     )
     fig.subplots_adjust(bottom=0.24)
-    _save(fig, stem / "delta", formats)
+    if "delta" in plot_types:
+        _save(fig, stem / "delta", formats)
+    else:
+        plt.close(fig)
 
     pull_rows = [row for row in rows if math.isfinite(row["pull"])]
     if pull_rows:
@@ -1029,7 +1036,10 @@ def _family_plots(rows, output, formats, region, family):
             rotation_mode="anchor",
         )
         fig.subplots_adjust(bottom=0.24)
-        _save(fig, stem / "pull", formats)
+        if "pull" in plot_types:
+            _save(fig, stem / "pull", formats)
+        else:
+            plt.close(fig)
 
     # Heatmaps are intentionally not produced by default.
 
@@ -1326,11 +1336,48 @@ def _write_tables(output, rows):
     return summary
 
 
+def _normalise_plot_types(raw: str | None) -> set[str]:
+    """Parse the small, explicit NF-truth plotting suite selector."""
+    allowed = {"default", "overview", "comparison", "delta", "pull", "physical", "all"}
+    requested = {
+        token.strip().lower()
+        for token in str(raw or "default").split(",")
+        if token.strip()
+    }
+    unknown = requested - allowed
+    if unknown:
+        raise ValueError(
+            "--plot-types must contain only: "
+            + ", ".join(sorted(allowed))
+            + f"; unknown={sorted(unknown)}"
+        )
+    if "all" in requested:
+        return {"comparison", "overview", "families", "physical", "delta", "pull"}
+    if "default" in requested:
+        requested.remove("default")
+        requested.update({"overview", "families"})
+    if "physical" in requested:
+        requested.add("families")
+    if requested.intersection({"comparison", "delta", "pull"}):
+        requested.add("families")
+    return requested
+
+
 def main(argv=None):
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument("--settings",required=True);parser.add_argument("--output-dir");parser.add_argument("--regions");parser.add_argument("--families");parser.add_argument("--plot-types");parser.add_argument("--formats",default="pdf,png"); ns=parser.parse_args(argv)
-    formats=[x.strip().lstrip('.') for x in ns.formats.split(',') if x.strip()]
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--settings",required=True)
+    parser.add_argument("--output-dir")
+    parser.add_argument("--regions")
+    parser.add_argument("--families")
+    parser.add_argument("--plot-types", help="default, overview, comparison, delta, pull, physical, or all")
+    parser.add_argument("--formats", default=None, help="Override [plotting].formats")
+    ns=parser.parse_args(argv)
+    parser2=arguments_utils.parser_arguments()
+    args=arguments_utils.args_from_config(parser2.parse_args(["--settings", ns.settings]),parser2)
+    plot_types = _normalise_plot_types(ns.plot_types)
+    configured_formats = ",".join(args.output_formats)
+    formats=[x.strip().lstrip('.') for x in (ns.formats or configured_formats).split(',') if x.strip()]
     if not formats or any(x not in {"pdf","png"} for x in formats): raise ValueError("--formats must contain pdf and/or png")
-    parser2=arguments_utils.parser_arguments();args=arguments_utils.args_from_config(parser2.parse_args(["--settings",ns.settings]),parser2)
     if args.fit_target != "alt_mc": raise ValueError("plotnftruth requires fit.target=alt_mc so an alternative-MC truth is defined")
     fit_output=fit_paths.resolve_trex_output_dir(args,must_exist=True); output=(Path(ns.output_dir).expanduser() if ns.output_dir else fit_output/"NFTruthPlots").resolve(); config=fit_paths.resolve_generated_config(args); result=fit_paths.resolve_fit_result_file(args,must_exist=True)
     selected_regions=set(ns.regions.split(',')) if ns.regions else None; selected_families=set(ns.families.split(',')) if ns.families else None; primitive_rows=[]
@@ -1356,9 +1403,24 @@ def main(argv=None):
     by_region=defaultdict(list)
     for row in rows: by_region[row['region']].append(row)
     for region, group in by_region.items():
-        _scatter(group,output,formats,region);_overview(group,output,formats,region)
-        for family in sorted({r['family'] for r in group}): _family_plots(family_rows(rows, region, family),output,formats,region,family)
-    if len(by_region)>1:_scatter(rows,output,formats,"",summary=True)
+        if "comparison" in plot_types:
+            _scatter(group,output,formats,region)
+        if "overview" in plot_types:
+            _overview(group,output,formats,region)
+        if "families" in plot_types:
+            for family in sorted({r['family'] for r in group}):
+                family_group = family_rows(rows, region, family)
+                if family_group:
+                    family_plot_types = {
+                        key for key in ("comparison", "delta", "pull")
+                        if key in plot_types
+                    } or {"comparison", "delta", "pull"}
+                    _family_plots(
+                        family_group,output,formats,region,family,
+                        family_plot_types,
+                    )
+    if len(by_region)>1 and "comparison" in plot_types:
+        _scatter(rows,output,formats,"",summary=True)
     print("NormFactor truth comparison")
     for item in summary: print(f"{REGION_LABEL[item['region']]}  {item['family']}: {item['number_of_parameters']} parameters, max |delta| = {item['maximum_absolute_delta']:.4g}, max |pull| = {item['largest_absolute_pull']:.4g}")
     for item in covariance_summary: print(f"{REGION_LABEL[item['region']]} reconstructed closure: chi2/rank = {item['correlated_chi_square']:.4g}/{item['covariance_rank']}")

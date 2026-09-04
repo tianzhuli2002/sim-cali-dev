@@ -102,6 +102,20 @@ namespace CommonVariables {
     float wProbeD1c(float w1CvsLight, int w1Status,
                     float w2CvsLight, int w2Status);
     int wProbeD1cStatus(int w1Status, int w2Status);
+    // Pair-level charm/light probabilities.  These use the same conditional
+    // c_vs_light inputs as wProbeD1c; invalid W probabilities return -1.
+    float wProbePll(float w1CvsLight, int w1Status,
+                    float w2CvsLight, int w2Status);
+    float wProbePlc(float w1CvsLight, int w1Status,
+                    float w2CvsLight, int w2Status);
+    float wProbePcl(float w1CvsLight, int w1Status,
+                    float w2CvsLight, int w2Status);
+    float wProbePcc(float w1CvsLight, int w1Status,
+                    float w2CvsLight, int w2Status);
+    float wProbeExact1c(float w1CvsLight, int w1Status,
+                        float w2CvsLight, int w2Status);
+    float wProbeExact1cVsLl(float w1CvsLight, int w1Status,
+                            float w2CvsLight, int w2Status);
     enum class WProbeAmbiguityReason : int {
         NotAmbiguous = 0,
         InvalidW1Index = 1,
@@ -447,6 +461,15 @@ namespace CommonVariables {
         const std::vector<float>& mu_charge);
 
     std::size_t sortedPassedIndex(
+        const std::vector<float>& pt,
+        const std::vector<float>& eta,
+        const std::vector<char>& selection);
+
+    /** Diagnostic reconstruction of the accepted leading jet from an
+     * independently supplied pT ordering.  This must not define production.
+     */
+    std::size_t acceptedLeadingIndexFromOrder(
+        const std::vector<std::size_t>& ptOrder,
         const std::vector<float>& pt,
         const std::vector<float>& eta,
         const std::vector<char>& selection);

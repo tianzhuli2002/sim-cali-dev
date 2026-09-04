@@ -46,38 +46,26 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
   };
 
   const bool isMC = !id.isData();
-  const std::vector<std::string> maintainedCampaigns = {
-    "mc20a", "mc20d", "mc20e", "mc23a", "mc23d", "mc23e",
-    "2015", "2016", "2017", "2018", "2022", "2023", "2024"
-  };
-  if (std::find(maintainedCampaigns.begin(), maintainedCampaigns.end(), id.campaign()) ==
-      maintainedCampaigns.end()) {
-    throw std::runtime_error(
-      "Unsupported ttbar campaign in trigger ABI: " + id.campaign());
-  }
+  // Trigger behaviour is an analysis choice, not something inferred from
+  // whichever optional branches happen to be present in a particular ntuple.
   const bool useGlobalTriggerMatch =
-    id.campaign() == "mc23e" || (id.isData() && id.campaign() == "2024");
-  const bool useGlobalTriggerEffSF = id.campaign() == "mc23e";
+      id.campaign() == "mc23e" || (id.isData() && id.campaign() == "2024");
+  const bool useGlobalTriggerEffSF =
+      !id.isData() && id.campaign() == "mc23e";
+
+  // Only fail when an input is genuinely required by the chosen physics
+  // prescription. Extra unused branches are harmless.
   if (useGlobalTriggerMatch && !hasInputColumn("globalTriggerMatch_NOSYS")) {
     throw std::runtime_error(
-      "ttbar campaign " + id.campaign() +
-      " requires globalTriggerMatch_NOSYS in the maintained input ABI");
+        "Campaign " + id.campaign() +
+        " requires globalTriggerMatch_NOSYS");
   }
   if (useGlobalTriggerEffSF && !hasInputColumn("globalTriggerEffSF_NOSYS")) {
     throw std::runtime_error(
-      "ttbar campaign " + id.campaign() +
-      " requires globalTriggerEffSF_NOSYS in the maintained input ABI");
+        "Campaign " + id.campaign() +
+        " requires globalTriggerEffSF_NOSYS");
   }
-  if (!useGlobalTriggerMatch && hasInputColumn("globalTriggerMatch_NOSYS")) {
-    throw std::runtime_error(
-      "ttbar campaign " + id.campaign() +
-      " unexpectedly contains globalTriggerMatch_NOSYS; update the explicit campaign ABI");
-  }
-  if (!useGlobalTriggerEffSF && hasInputColumn("globalTriggerEffSF_NOSYS")) {
-    throw std::runtime_error(
-      "ttbar campaign " + id.campaign() +
-      " unexpectedly contains globalTriggerEffSF_NOSYS; update the explicit campaign ABI");
-  }
+
   LOG(INFO) << "Adding variable: Common_isMC_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(
       mainNode, "Common_isMC_NOSYS", [isMC]() { return isMC; }, {});
@@ -93,6 +81,21 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
                                            "globalTriggerMatch_bool_NOSYS",
                                            CommonVariables::dummyBool,
                                            {});
+  }
+
+  LOG(INFO) << "Adding variable: ttbar_triggerEffSF_NOSYS\n";
+  if (useGlobalTriggerEffSF) {
+    mainNode = m_Calibrator->systematicDefine(
+        mainNode,
+        "ttbar_triggerEffSF_NOSYS",
+        [](float sf) { return sf; },
+        {"globalTriggerEffSF_NOSYS"});
+  } else {
+    mainNode = m_Calibrator->systematicDefine(
+        mainNode,
+        "ttbar_triggerEffSF_NOSYS",
+        []() { return 1.0f; },
+        {});
   }
 
   LOG(INFO) << "Adding variable: nElectrons_tight_NOSYS\n";
@@ -485,6 +488,32 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
        "probe_W1_HyPER_GN2_probability_status_NOSYS",
        "probe_W2_HyPER_GN2_c_vs_light_NOSYS",
        "probe_W2_HyPER_GN2_probability_status_NOSYS"});
+
+  // Keep the two W scores jointly available.  The fit parent stores the
+  // per-W inputs and these event-level quantities together with SV mass, so
+  // Postprocess can test max-D1c, exactly-one-charm and ordered categories
+  // without combining statistically independent marginal projections.
+  const std::vector<std::string> wCharmInputs = {
+      "probe_W1_HyPER_GN2_c_vs_light_NOSYS",
+      "probe_W1_HyPER_GN2_probability_status_NOSYS",
+      "probe_W2_HyPER_GN2_c_vs_light_NOSYS",
+      "probe_W2_HyPER_GN2_probability_status_NOSYS"};
+  // Keep these as explicit definitions.  Apart from being easier to audit,
+  // this avoids hiding the RDataFrame callable type behind a function-pointer
+  // container in the FastFrames template machinery.
+  mainNode = m_Calibrator->systematicDefine(
+      mainNode, "probe_W_P_ll_NOSYS", CommonVariables::wProbePll, wCharmInputs);
+  mainNode = m_Calibrator->systematicDefine(
+      mainNode, "probe_W_P_lc_NOSYS", CommonVariables::wProbePlc, wCharmInputs);
+  mainNode = m_Calibrator->systematicDefine(
+      mainNode, "probe_W_P_cl_NOSYS", CommonVariables::wProbePcl, wCharmInputs);
+  mainNode = m_Calibrator->systematicDefine(
+      mainNode, "probe_W_P_cc_NOSYS", CommonVariables::wProbePcc, wCharmInputs);
+  mainNode = m_Calibrator->systematicDefine(
+      mainNode, "probe_W_exact1c_NOSYS", CommonVariables::wProbeExact1c, wCharmInputs);
+  mainNode = m_Calibrator->systematicDefine(
+      mainNode, "probe_W_exact1c_vs_ll_NOSYS",
+      CommonVariables::wProbeExact1cVsLl, wCharmInputs);
 
   const char* jetGN2Score = "jet_GN2v01_b_discriminant_NOSYS";
   // Since datasets were produced in different runs and this WP was later added check if the column exists and if not add it.
@@ -1022,27 +1051,6 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Define the electron selection cuts ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-  // Pre-2024 inputs have an explicit legacy no-match contract.  This is a
-  // campaign choice, not a fallback selected by whichever branches exist.
-  if (!useGlobalTriggerMatch) {
-    LOG(INFO) << "Adding variable: globalTriggerMatch_NOSYS\n";
-    mainNode = m_Calibrator->systematicDefine(mainNode,
-                                         "globalTriggerMatch_NOSYS",
-                                         CommonCuts::returnTrue,
-                                         {"pass_ejets_NOSYS"});
-
-  }
-
-  if (!useGlobalTriggerEffSF) {
-    auto dummySF = [](const char& dummy){(void)(dummy); return 1.0f;};
-    LOG(INFO) << "Adding variable: globalTriggerEffSF_NOSYS\n";
-    mainNode = m_Calibrator->systematicDefine(mainNode,
-                                         "globalTriggerEffSF_NOSYS",
-                                         dummySF,
-                                         {"pass_ejets_NOSYS"}); 
-  }
-
 
   if (id.campaign() == "mc23e" || (id.isData() && id.campaign() == "2024")) {
 

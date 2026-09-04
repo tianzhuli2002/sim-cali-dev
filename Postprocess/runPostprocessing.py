@@ -43,6 +43,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--verbose", action="store_true", help="Print every resolved physical merge input.")
     parser.add_argument("--ready-only", action="store_true", help="Merge complete configured families and report incomplete ones.")
     parser.add_argument("--stage", choices=("merged", "inputs"), help="check: validate merged or final input files.")
+    parser.add_argument("--workers", type=int, default=1, help="Bounded source-file workers for make-inputs (default: 1).")
     parser.add_argument("--list-jobs", action="store_true", help="List supported jobs and exit.")
     return parser
 
@@ -62,6 +63,10 @@ def main(argv: list[str] | None = None) -> int:
 
         job = resolve_production_job(args.job)
         topology = resolve_topology(args.topology)
+        if args.workers < 1:
+            raise ConfigError("--workers must be at least 1")
+        if args.workers > 1 and job.name != "make-inputs":
+            raise ConfigError("--workers > 1 is supported only by make-inputs")
         if topology not in job.topologies:
             raise ConfigError(
                 f"job {job.name} is not supported for topology {topology}"
@@ -105,6 +110,7 @@ def main(argv: list[str] | None = None) -> int:
                 verbose=args.verbose,
                 ready_only=args.ready_only,
                 stage=args.stage,
+                workers=args.workers,
             ),
         )
         return 0

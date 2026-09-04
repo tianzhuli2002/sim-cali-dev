@@ -25,6 +25,7 @@ from typing import Iterable, Sequence
 
 import yaml
 
+from config_tools import arguments_utils
 from config_tools.normfactor_semantics import describe_normfactor
 
 pd = None
@@ -1068,9 +1069,9 @@ def main(argv=None) -> int:
     parser.add_argument("--settings", help="Resolve the fit output from settings")
     parser.add_argument("--matrix-name", default="CorrelationMatrix.yaml")
     parser.add_argument("--outdir")
-    parser.add_argument("--formats", default="pdf,png")
-    parser.add_argument("--profile", choices=("compact", "standard", "full"), default="standard")
-    parser.add_argument("--annotate-threshold", type=float, default=0.30)
+    parser.add_argument("--formats", default=None, help="Override [plotting].formats")
+    parser.add_argument("--profile", choices=("compact", "standard", "full"), default=None, help="Override [plotting].correlation_profile")
+    parser.add_argument("--annotate-threshold", type=float, default=None, help="Override [plotting].correlation_annotation_threshold")
     parser.add_argument(
         "--max-annotations",
         type=int,
@@ -1081,14 +1082,27 @@ def main(argv=None) -> int:
     namespace = parser.parse_args(argv)
     if bool(namespace.directory) == bool(namespace.settings):
         parser.error("provide exactly one of directory or --settings")
+    settings_args = None
     if namespace.settings:
+        settings_parser = arguments_utils.parser_arguments()
+        settings_namespace = settings_parser.parse_args(["--settings", namespace.settings])
+        settings_args = arguments_utils.args_from_config(settings_namespace, settings_parser)
         from config_tools.fit_paths import resolve_trex_output_dir
         directory = Path(resolve_trex_output_dir(namespace.settings, must_exist=True))
     else:
         directory = Path(namespace.directory).expanduser().resolve()
     outdir = Path(namespace.outdir).expanduser().resolve() if namespace.outdir else directory / "CorrelationPlots"
     parameters, matrix = load_correlation_matrix(directory, namespace.matrix_name)
-    formats = parse_formats(namespace.formats)
+    configured_formats = ",".join(settings_args.output_formats) if settings_args is not None else "pdf,png"
+    formats = parse_formats(namespace.formats or configured_formats)
+    profile = namespace.profile or (settings_args.correlation_profile if settings_args is not None else "standard")
+    annotate_threshold = (
+        namespace.annotate_threshold
+        if namespace.annotate_threshold is not None
+        else (settings_args.correlation_annotation_threshold if settings_args is not None else 0.30)
+    )
+    if not math.isfinite(annotate_threshold) or not 0.0 <= annotate_threshold <= 1.0:
+        raise ValueError("correlation annotation threshold must be finite in [0,1]")
     recognised = [name for name in parameters if parse_parameter(name).kind != "Other"]
     if not recognised:
         raise RuntimeError("No recognised SF or native NormFactor parameters in correlation matrix")
@@ -1098,27 +1112,27 @@ def main(argv=None) -> int:
     for region, kind in REGION_NORM_KIND.items():
         print(f"  {region:20s}: {len(select(parameters, kind=kind))}")
     index = []
-    if namespace.profile in {"compact", "standard", "full"}:
+    if profile in {"compact", "standard", "full"}:
         index.extend(
             _plot_standard(
                 matrix,
                 parameters,
                 outdir,
                 formats,
-                namespace.annotate_threshold,
+                annotate_threshold,
                 namespace.max_annotations,
                 namespace.max_params,
-                include_internal=namespace.profile != "compact",
+                include_internal=profile != "compact",
             )
         )
-    if namespace.profile == "full":
+    if profile == "full":
         index.extend(
             _plot_cross_flavour(
                 matrix,
                 parameters,
                 outdir,
                 formats,
-                namespace.annotate_threshold,
+                annotate_threshold,
                 namespace.max_annotations,
                 namespace.max_params,
             )

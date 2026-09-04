@@ -2,7 +2,7 @@ general:
   debug_level: INFO
   input_filelist_path: "/home/leet/FF/metadata_sim_cali_Z_jets_2_8/filelist.txt" #"/data/leet/FFTutorial/metadata_cali_28_1/filelist_run3.txt"  #"../metadata_calibration_mc23ad/filelist_valid_mc23ad.txt" "/data/leet/FFTutorial/metadata_cali_28_1/filelist_run3.txt" #"../metadata_calibration_mc23ad/filelist_valid_mc23ad.txt" #"/data/leet/FFTutorial/Zll_run2_samples/filelist_valid.txt" #
   input_sumweights_path: "/home/leet/FF/metadata_sim_cali_Z_jets_2_8/sum_of_weights.txt" #"/data/leet/FFTutorial/metadata_calibration_mc23ad/filelist_mc23ad.txt" #"/data/leet/FFTutorial/metadata_cali_28_1/sumofweights_run3.txt" #"../metadata_calibration_mc23ad/sum_of_weights_mc23ad.txt" #"/data/leet/FFTutorial/Zll_run2_samples/sum_of_weights.txt" #"../metadata_calibration_mc23ad/sum_of_weights_mc23ad.txt"
-  output_path_histograms: "/data/leet/FFTutorial/output_histograms_sim_cali_Zll_6_8" #"../output_histograms_calibration_20_1_1jet"
+  output_path_histograms: "/data/leet/FFTutorial/output_histograms_sim_cali_Zll_2_9_repro" #"../output_histograms_calibration_20_1_1jet"
   output_path_ntuples: "/data/leet/FFTutorial/output_ntuples_calibration_Zll_2_8"
   default_sumweights: "NOSYS"
   default_event_weights: "weight_mc_NOSYS * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS
@@ -122,7 +122,7 @@ regions:
   variables:
   - name: jet1_SV_mass
     title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
-    definition: jet1_SVMass_NOSYS
+    definition: jet_Zll_probe_SV_mass_NOSYS
     type: float
     binning:
       bin_edges:
@@ -154,7 +154,7 @@ regions:
       - 6000
   - name: jet1_pt
     title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
-    definition: jet1_pt_NOSYS
+    definition: jet_Zll_probe_pt_NOSYS
     type: float
     binning:
       min: 20
@@ -162,7 +162,7 @@ regions:
       number_of_bins: 96
   - name: jet1_abs_eta
     title: Absolute pseudorapidity jet1;|#eta| jet1 ;Events
-    definition: abs(jet1_eta_NOSYS)
+    definition: jet_Zll_probe_abs_eta_NOSYS
     type: float
     binning:
       min: 0
@@ -187,7 +187,7 @@ regions:
   variables:
   - name: jet1_SV_mass
     title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
-    definition: jet1_SVMass_NOSYS
+    definition: jet_Zll_probe_SV_mass_NOSYS
     type: float
     binning:
       bin_edges:
@@ -219,7 +219,7 @@ regions:
       - 6000
   - name: jet1_pt
     title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
-    definition: jet1_pt_NOSYS
+    definition: jet_Zll_probe_pt_NOSYS
     type: float
     binning:
       min: 20
@@ -227,7 +227,7 @@ regions:
       number_of_bins: 96
   - name: jet1_abs_eta
     title: Absolute pseudorapidity jet1;|#eta| jet1 ;Events
-    definition: abs(jet1_eta_NOSYS)
+    definition: jet_Zll_probe_abs_eta_NOSYS
     type: float
     binning:
       min: 0
@@ -261,7 +261,7 @@ regions:
   variables:
   - name: jet1_SV_mass
     title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
-    definition: jet1_SVMass_NOSYS
+    definition: jet_Zll_probe_SV_mass_NOSYS
     type: float
     binning:
       bin_edges:
@@ -432,7 +432,7 @@ regions:
   variables:
   - name: jet1_SV_mass
     title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
-    definition: jet1_SVMass_NOSYS
+    definition: jet_Zll_probe_SV_mass_NOSYS
     type: float
     binning:
       bin_edges:
@@ -644,7 +644,7 @@ regions:
       number_of_bins: 60
   - name: zll_control_probe_pt
     title: Calibration probe transverse momentum;p_{T}(probe) [GeV];Events
-    definition: jet1_pt_NOSYS
+    definition: jet_Zll_probe_pt_NOSYS
     type: float
     binning:
       min: 0
@@ -652,7 +652,7 @@ regions:
       number_of_bins: 100
   - name: zll_control_probe_abs_eta
     title: Calibration probe absolute pseudorapidity;|#eta|(probe);Events
-    definition: abs(jet1_eta_NOSYS)
+    definition: jet_Zll_probe_abs_eta_NOSYS
     type: float
     binning:
       min: 0
@@ -668,7 +668,7 @@ regions:
       number_of_bins: 12
   - name: zll_control_probe_sv_mass
     title: Calibration probe secondary-vertex mass;SV mass [MeV];Events
-    definition: jet1_SVMass_NOSYS
+    definition: jet_Zll_probe_SV_mass_NOSYS
     type: float
     binning:
       bin_edges:
@@ -710,7 +710,7 @@ regions:
       max: 2.5
       number_of_bins: 3
   - name: zll_control_probe_identity
-    title: Leading-jet/probe identity;1=identical;Events
+    title: Canonical/independent accepted-probe identity;1=identical;Events
     definition: Zll_probe_index_matches_leading_NOSYS
     type: int
     binning:
@@ -770,7 +770,7 @@ regions:
   variables:
   - name: zll_aux_probe_sv_mass
     title: Calibration probe secondary-vertex mass;SV mass [MeV];Events
-    definition: jet1_SVMass_NOSYS
+    definition: jet_Zll_probe_SV_mass_NOSYS
     type: float
     binning:
       bin_edges:
@@ -831,7 +831,7 @@ regions:
   variables:
   - name: zll_aux_probe_sv_mass
     title: Calibration probe secondary-vertex mass;SV mass [MeV];Events
-    definition: jet1_SVMass_NOSYS
+    definition: jet_Zll_probe_SV_mass_NOSYS
     type: float
     binning:
       bin_edges:

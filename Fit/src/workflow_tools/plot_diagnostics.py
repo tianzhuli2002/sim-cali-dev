@@ -20,8 +20,8 @@ def _settings_args(settings: str):
 def build_commands(
     settings: str,
     *,
-    formats: str,
-    corr_profile: str = "standard",
+    formats: str | None = None,
+    corr_profile: str | None = None,
     nf_plot_types: str = "default",
     corr_plots: str | None = None,
     skip_sf: bool,
@@ -32,6 +32,8 @@ def build_commands(
     if corr_plots not in (None, "default"):
         corr_profile = "full"
     args = _settings_args(settings)
+    formats = formats or ",".join(args.output_formats)
+    corr_profile = corr_profile or args.correlation_profile
     commands = []
     if not skip_sf:
         commands.append(("plotsf", [sys.executable, "-m", "plot_tools.all_in_one_scale_factor", "--settings", settings]))
@@ -47,9 +49,9 @@ def build_commands(
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--settings", required=True)
-    parser.add_argument("--formats", default="pdf,png")
-    parser.add_argument("--corr-profile", choices=("compact", "standard", "full"), default="standard")
-    parser.add_argument("--nf-plot-types", default="default")
+    parser.add_argument("--formats", default=None, help="Override [plotting].formats")
+    parser.add_argument("--corr-profile", choices=("compact", "standard", "full"), default=None, help="Override [plotting].correlation_profile")
+    parser.add_argument("--nf-plot-types", default=None, help="Override [plotting] NF truth suite")
     parser.add_argument("--skip-sf", action="store_true")
     parser.add_argument("--skip-nftruth", action="store_true")
     parser.add_argument("--skip-corr", action="store_true")
@@ -58,7 +60,15 @@ def main(argv=None) -> int:
     settings = str(Path(namespace.settings).expanduser().resolve())
     if not Path(settings).is_file():
         raise FileNotFoundError(f"Settings file does not exist: {settings}")
-    commands = build_commands(settings, formats=namespace.formats, corr_profile=namespace.corr_profile, nf_plot_types=namespace.nf_plot_types, skip_sf=namespace.skip_sf, skip_nftruth=namespace.skip_nftruth, skip_corr=namespace.skip_corr)
+    commands = build_commands(
+        settings,
+        formats=namespace.formats,
+        corr_profile=namespace.corr_profile,
+        nf_plot_types=namespace.nf_plot_types or "default",
+        skip_sf=namespace.skip_sf,
+        skip_nftruth=namespace.skip_nftruth,
+        skip_corr=namespace.skip_corr,
+    )
     if not commands:
         raise ValueError("All diagnostic stages were disabled")
     for label, command in commands:

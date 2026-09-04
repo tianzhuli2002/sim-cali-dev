@@ -60,7 +60,13 @@ ELECTRON_MULT3_FOUR_BIN_STATES = (
     "mult3Score_05_075",
     "mult3Score_075_1",
 )
-from selection_catalogue import require_selection, wmax_partition_categories
+from selection_catalogue import (
+    require_selection,
+    score_category_tokens as catalogue_score_category_tokens,
+    wmax_partition_categories,
+    wprobe_score_label,
+    ZLL_PCBT_INTERVALS,
+)
 
 SPLIT_HIST_LABELS = {
     "mLB_low": ("mLB", "low"),
@@ -544,21 +550,41 @@ def compact_muon_sample_name(
 
 
 def wprobe_d1c_pairs(args) -> tuple[tuple[str, str], ...]:
-    settings = args.wprobe_d1c_split
+    """Backward-compatible name for the selected W-score parent pairs."""
+    return wprobe_score_pairs(args)
+
+
+def wprobe_score_pairs(args) -> tuple[tuple[str, str], ...]:
+    """Return ordered parent pairs for the selected W score family."""
+    settings = getattr(args, "wprobe_d1c_split", None)
     if not settings:
         return ()
     return tuple(tuple(token.split("x", 1)) for token in settings.parents)
 
 
 def score_categories(prefix: str, settings) -> tuple[str, ...]:
-    from selection_catalogue import score_threshold_token
-
-    token = score_threshold_token(settings.threshold)
-    return tuple(f"{prefix}_{state}_{token}" for state in SCORE_CATEGORY_STATES)
+    if prefix == "D1c":
+        label = wprobe_score_label(getattr(settings, "score", "d1c_max"))
+    else:
+        label = prefix
+    edges = getattr(settings, "edges", ()) or (
+        () if getattr(settings, "threshold", None) is None
+        else (settings.threshold,)
+    )
+    return catalogue_score_category_tokens(
+        label, getattr(settings, "mode", "binary"), edges
+    )
 
 
 def wprobe_d1c_categories(args) -> tuple[str, ...]:
-    return score_categories("D1c", args.wprobe_d1c_split) if args.wprobe_d1c_split else ()
+    """Backward-compatible name for selected W-score categories."""
+    return wprobe_score_categories(args)
+
+
+def wprobe_score_categories(args) -> tuple[str, ...]:
+    """Render categories for the selected explicit W score variant."""
+    settings = getattr(args, "wprobe_d1c_split", None)
+    return score_categories("D1c", settings) if settings else ()
 
 
 def zll_score_categories(args) -> tuple[str, ...]:
@@ -566,30 +592,51 @@ def zll_score_categories(args) -> tuple[str, ...]:
 
 
 def wprobe_d1c_parent_replaced(args, w1_wp: str, w2_wp: str) -> bool:
-    return (str(w1_wp), str(w2_wp)) in wprobe_d1c_pairs(args)
+    return wprobe_score_parent_replaced(args, w1_wp, w2_wp)
+
+
+def wprobe_score_parent_replaced(args, w1_wp: str, w2_wp: str) -> bool:
+    return (str(w1_wp), str(w2_wp)) in wprobe_score_pairs(args)
 
 
 def trex_wprobe_d1c_region_name(
     w1_wp: str, w2_wp: str, category: str,
     w1_pt: tuple[int, int], w2_pt: tuple[int, int],
 ) -> str:
-    if not category.startswith("D1c_"):
-        raise ValueError(f"Unsupported D1c category {category!r}")
+    if not category or any(character in category for character in "/\\{}[]()"):
+        raise ValueError(f"Unsupported W-probe score category {category!r}")
     return (
         f"CL_ENHANCED_PCBT{w1_wp}_PCBT{w2_wp}_{category}_"
         f"{int(w1_pt[0])}_{int(w1_pt[1])}_{int(w2_pt[0])}_{int(w2_pt[1])}"
     )
 
 
+def trex_wprobe_score_region_name(
+    w1_wp: str, w2_wp: str, category: str,
+    w1_pt: tuple[int, int], w2_pt: tuple[int, int],
+) -> str:
+    """Name a W-score region; the category carries score/mode identity."""
+    return trex_wprobe_d1c_region_name(w1_wp, w2_wp, category, w1_pt, w2_pt)
+
+
 def compact_wprobe_d1c_sample_name(
     w1_wp: str, w2_wp: str, category: str, pair: str,
     w1_pt: tuple[int, int], w2_pt: tuple[int, int],
 ) -> str:
-    if not category.startswith("D1c_"):
-        raise ValueError(f"Unsupported D1c category {category!r}")
+    if not category or any(character in category for character in "/\\{}[]()"):
+        raise ValueError(f"Unsupported W-probe score category {category!r}")
     return (
         f"clenh_PCBT{w1_wp}_PCBT{w2_wp}_{category}_{pair}_"
         f"{compact_pt_label(w1_pt)}_{compact_pt_label(w2_pt)}"
+    )
+
+
+def compact_wprobe_score_sample_name(
+    w1_wp: str, w2_wp: str, category: str, pair: str,
+    w1_pt: tuple[int, int], w2_pt: tuple[int, int],
+) -> str:
+    return compact_wprobe_d1c_sample_name(
+        w1_wp, w2_wp, category, pair, w1_pt, w2_pt
     )
 
 
@@ -602,6 +649,15 @@ def wprobe_d1c_histoname(
         f"pTSplits/{region}/average_SV_mass_Wjets_HyPER_"
         f"ptW1_{int(w1_pt[0])}to{int(w1_pt[1])}_"
         f"ptW2_{int(w2_pt[0])}to{int(w2_pt[1])}_{category}_{region}"
+    )
+
+
+def wprobe_score_histoname(
+    reco_alg: str, w1_wp: str, w2_wp: str, category: str,
+    pair: str | None, w1_pt: tuple[int, int], w2_pt: tuple[int, int],
+) -> str:
+    return wprobe_d1c_histoname(
+        reco_alg, w1_wp, w2_wp, category, pair, w1_pt, w2_pt
     )
 
 
@@ -679,9 +735,22 @@ def parent_zll_region_replaced_by_split(wp: str, args) -> bool:
 
 def zll_score_parent_replaced(args, parent: str, pt: tuple[int, int]) -> bool:
     settings = args.zll_score_split
+    # Fit sample/region fillers use the compact ``PCBT90`` token, while the
+    # score configuration is deliberately written with the physical interval
+    # label ``90-85``.  Resolve that representation at this boundary so a
+    # score split replaces the ordinary parent everywhere, not only in the
+    # yield-contract code that already uses interval labels.
+    parent_token = str(parent)
+    if parent_token == "FAILWP90":
+        parent_token = "100-90"
+    elif parent_token.startswith("PCBT"):
+        wp = parent_token.removeprefix("PCBT")
+        matches = [item.label for item in ZLL_PCBT_INTERVALS if str(item.pass_wp) == wp]
+        if len(matches) == 1:
+            parent_token = matches[0]
     return bool(
         settings
-        and parent in settings.parents
+        and parent_token in settings.parents
         and (not settings.pt_bins or tuple(map(int, pt)) in settings.pt_bins)
     )
 
@@ -693,7 +762,8 @@ def zll_score_parent_wp(parent: str) -> tuple[str, bool]:
 
 
 def zll_score_region_name(parent: str, category: str, pt: tuple[int, int]) -> str:
-    return f"Zll_SCORE_{parent}_{category}_{int(pt[0])}_{int(pt[1])}"
+    safe_parent = parent.replace("-", "_")
+    return f"Zll_SCORE_{safe_parent}_{category}_{int(pt[0])}_{int(pt[1])}"
 
 
 def zll_score_sample_name(flavour: str, parent: str, category: str, pt: tuple[int, int]) -> str:

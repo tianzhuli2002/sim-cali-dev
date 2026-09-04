@@ -173,7 +173,7 @@ def cl_enhanced_region_filler(args, pTbin, pT_perm, reg_dic, wps):
         wp1 = str(wp1)
         wp2 = str(wp2)
         if (_replace_muon_parent_with_gn2_regions(args, wp1, wp2)
-                or region_splits.wprobe_d1c_parent_replaced(args, wp1, wp2)):
+                or region_splits.wprobe_score_parent_replaced(args, wp1, wp2)):
             continue
         filled_reg_pcbt = filled_reg.copy()
         filled_reg_pcbt["Region"] = rendering.fill_line_PCBT(
@@ -212,13 +212,13 @@ def split_region_blocks(args):
                             "DataType": data_type,
                         })
     if args.fit_model.ttbar_sl.enabled:
-        d1c = args.wprobe_d1c_split
-        if d1c:
-            for w1_wp, w2_wp in region_splits.wprobe_d1c_pairs(args):
+        score_split = args.wprobe_d1c_split
+        if score_split:
+            for w1_wp, w2_wp in region_splits.wprobe_score_pairs(args):
                 for w1_pt, w2_pt in rendering._w_probe_pt_pairs_from_args(args):
-                    for category in region_splits.wprobe_d1c_categories(args):
+                    for category in region_splits.wprobe_score_categories(args):
                         regions.append({
-                            "Region": region_splits.trex_wprobe_d1c_region_name(
+                            "Region": region_splits.trex_wprobe_score_region_name(
                                 w1_wp, w2_wp, category, w1_pt, w2_pt
                             ),
                             "Type": "SIGNAL",

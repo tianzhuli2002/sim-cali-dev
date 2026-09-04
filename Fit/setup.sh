@@ -13,12 +13,11 @@ fi
 export ATLAS_LOCAL_ROOT_BASE=/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase
 export ALRB_localConfigDir=$HOME/localConfig
 source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh
-asetup StatAnalysis,0.7,2026-07-26T2301
+# Pin the coherent release used by the nominal-pipeline validation.  Failing
+# asetup must stop here: continuing would leave a misleading partially
+# configured shell with neither ROOT nor TRExFitter available.
+asetup StatAnalysis,0.7,2026-08-27T2301 || return 1 2>/dev/null || exit 1
 
-#setupATLAS
-#asetup StatAnalysis,0.7,2026-07-26T2301
-
-#lsetup "python 3.9.18-x86_64-el9" #only on lxplus
 # Optional: update submodules only when explicitly requested.
 # Running this by default can reset `comb_CDI` to the commit pinned by the parent repo.
 # if [ "${FIT_UPDATE_SUBMODULES:-0}" = "1" ]; then

@@ -17,16 +17,20 @@ class ResolvedTrexModel:
 
 
 def _job_template(args) -> dict:
-    zll_only = args.calibration_profile == "zll"
+    is_run2 = bool(getattr(args, "isRun2", False))
+    tagger = str(getattr(args, "zll_parent_tagger", "GN2v01")).strip() or "GN2v01"
     template = {
-        "Job": "SIM_CAL_GN2v01{WP}",
-        "CmeLabel": "13.6 TeV" if zll_only else "13 TeV",
-        "LumiLabel": "166 fb^{-1}" if zll_only else "140 fb^{-1}",
+        "Job": f"SIM_CAL_{tagger}{{WP}}",
+        # The label follows the configured data-taking period, not the
+        # topology.  All maintained settings are Run 3, so ttbar, Zll and
+        # combined models must present the same 13.6 TeV/166 fb^{-1} context.
+        "CmeLabel": "13 TeV" if is_run2 else "13.6 TeV",
+        "LumiLabel": "140 fb^{-1}" if is_run2 else "166 fb^{-1}",
         "POI": "SF", "ReadFrom": "HIST", "HistoPath": "{input_dir}",
         "DebugLevel": 1, "SystControlPlots": True, "UseGammaPulls": True,
-        "Label": "GN2v01 {WP}% OP", "MCstatThreshold": 0.02,
+        "Label": f"{tagger} {{WP}}% OP", "MCstatThreshold": 0.02,
         "SystErrorBars": True, "RatioYmax": 1.2, "RatioYmin": 0.8,
-        "HistoChecks": "NOCRASH", "SuppressNegativeBinWarnings": zll_only,
+        "HistoChecks": "NOCRASH", "SuppressNegativeBinWarnings": args.calibration_profile == "zll",
         "SystCategoryTables": True, "RankingMaxNP": 20,
         "RankingPOIName": "SF", "DoTables": True,
         "CorrelationThreshold": 0.1 if args.calibration_profile == "ttbar_sl" else 0.2,
@@ -37,8 +41,9 @@ def _job_template(args) -> dict:
     }
     if args.calibration_profile == "ttbar_sl":
         template["UseFolderStructure"] = False
-    if zll_only:
-        template["MCstatConstraint"] = "GAUSSIAN"
+    # Keep the finite-MC treatment explicit and identical for standalone and
+    # combined comparisons.  This avoids a topology-dependent TREx default.
+    template["MCstatConstraint"] = "GAUSSIAN"
     return template
 
 

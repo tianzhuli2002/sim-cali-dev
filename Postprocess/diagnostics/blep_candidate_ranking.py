@@ -7,7 +7,11 @@ from dataclasses import dataclass
 import math
 from pathlib import Path
 
-from diagnostics.blep_score_diagnostics import WeightedYield, iter_cells
+from diagnostics.blep_score_diagnostics import (
+    WeightedYield,
+    iter_cells,
+    resolve_blep_scores,
+)
 from diagnostics.gn2_scores import SCORE_REGISTRY
 from diagnostics.schemas import CANDIDATE_CUTS, BLEP_GN2_RAW_TRUTH, BLEP_GN2_SCORE_TRUTH
 
@@ -130,11 +134,18 @@ def _pareto(rows: list[dict]) -> None:
         row["pareto_optimal"] = not dominated
 
 
-def build_candidate_ranking(nominal: Path, alternative: Path, output_dir: Path,
-                            selections=("Base", "WAnti90")) -> dict:
+def build_candidate_ranking(
+    nominal: Path,
+    alternative: Path,
+    output_dir: Path,
+    selections=("Base", "WAnti90"),
+    scores=tuple(CANDIDATE_CUTS),
+) -> dict:
+    scores = resolve_blep_scores(scores)
     maps, closure, stability, ranking = [], [], [], []
     for selection in selections:
-        for score, thresholds in CANDIDATE_CUTS.items():
+        for score in scores:
+            thresholds = CANDIDATE_CUTS[score]
             schema = _schema(score)
             cells = {
                 "nominal": list(iter_cells(nominal, score, truth=True, selection=selection)),

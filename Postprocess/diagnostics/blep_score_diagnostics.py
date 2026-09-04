@@ -5,7 +5,6 @@ from __future__ import annotations
 from array import array
 import argparse
 import csv
-from dataclasses import dataclass
 import math
 from pathlib import Path
 from time import perf_counter
@@ -20,27 +19,34 @@ from diagnostics.schemas import (
     CANDIDATE_CUTS,
     DiagnosticSchema,
 )
+from diagnostics.weighted import WeightedCount
 from selection_catalogue import DIAGNOSTIC_SELECTIONS, diagnostic_selection
 
 
 RAW_SCORES = frozenset(("pb", "pc", "plight"))
 SUPPORTED_CUTS = frozenset((*RAW_SCORES, *BLEP_GN2_SCORE_RECO))
+DEFAULT_BLEP_SCORES = tuple(CANDIDATE_CUTS)
 
 
-@dataclass(slots=True)
-class WeightedYield:
-    sumw: float = 0.0
-    sumw2: float = 0.0
+def resolve_blep_scores(scores) -> tuple[str, ...]:
+    """Validate and preserve the configured bLep score ordering."""
+    resolved = tuple(str(score) for score in scores)
+    if not resolved:
+        raise ValueError("At least one bLep diagnostic score is required")
+    if len(resolved) != len(set(resolved)):
+        raise ValueError(f"Duplicate bLep diagnostic scores: {resolved}")
 
-    def add(self, weight: float, variance: float) -> None:
-        if not math.isfinite(weight) or not math.isfinite(variance) or variance < 0:
-            raise RuntimeError(f"Invalid sparse weight/Sumw2: {weight}, {variance}")
-        self.sumw += weight
-        self.sumw2 += variance
+    unknown = tuple(score for score in resolved if score not in CANDIDATE_CUTS)
+    if unknown:
+        raise KeyError(
+            "Scores are not available in the bLep compact diagnostic parents: "
+            + ", ".join(unknown)
+        )
 
-    @property
-    def effective_entries(self) -> float:
-        return self.sumw * self.sumw / self.sumw2 if self.sumw2 > 0 else 0.0
+    return resolved
+
+
+WeightedYield = WeightedCount
 
 
 def _schema(score: str, truth: bool) -> DiagnosticSchema:
@@ -78,6 +84,194 @@ def _open_parent(path: Path, score: str, *, truth: bool):
 
 def _centre(parent, dimension: int, coordinate: int) -> float:
     return float(parent.GetAxis(dimension).GetBinCenter(coordinate))
+
+
+def _reset_axes(parent) -> None:
+    """Reset all sparse axes before applying one small projection query."""
+    for index in range(int(parent.GetNdimensions())):
+        parent.GetAxis(index).SetRange(0, 0)
+
+
+def _set_rank_range(parent, schema, selected) -> None:
+    axis = parent.GetAxis(schema.axis_index("w_rank"))
+    first = int(axis.FindFixBin(min(selected.ranks)))
+    last = int(axis.FindFixBin(max(selected.ranks)))
+    axis.SetRange(first, last)
+
+
+def _set_status_range(parent, schema, status: int) -> None:
+    axis = parent.GetAxis(schema.axis_index("status"))
+    bin_number = int(axis.FindFixBin(float(status)))
+    if bin_number < 1 or bin_number > int(axis.GetNbins()):
+        raise RuntimeError(f"Status {status} is not representable in {schema.key}")
+    axis.SetRange(bin_number, bin_number)
+
+
+def _histogram_weight(histogram) -> WeightedYield:
+    result = WeightedYield()
+    for index in range(int(histogram.GetNbinsX()) + 2):
+        weight = float(histogram.GetBinContent(index))
+        variance = float(histogram.GetBinError(index)) ** 2
+        result.add(weight, variance)
+    return result
+
+
+def _histogram_regular_bins(histogram) -> tuple[list[float], list[float], list[float]]:
+    centres, contents, errors = [], [], []
+    for index in range(1, int(histogram.GetNbinsX()) + 1):
+        centres.append(float(histogram.GetBinCenter(index)))
+        contents.append(float(histogram.GetBinContent(index)))
+        errors.append(abs(float(histogram.GetBinError(index))))
+    return centres, contents, errors
+
+
+def _project_distribution(parent, axis_index: int):
+    histogram = parent.Projection(int(axis_index))
+    if not histogram:
+        raise RuntimeError(f"THnSparse projection failed for axis {axis_index}")
+    histogram.SetDirectory(0)
+    return histogram
+
+
+def _exact_score_cut_bin(axis, threshold: float) -> int:
+    cut_bin = int(axis.FindFixBin(float(threshold)))
+    if cut_bin < 1 or cut_bin > int(axis.GetNbins()) + 1:
+        raise ValueError(f"Score cut {threshold:g} is outside the live score axis")
+    edge = float(axis.GetBinLowEdge(cut_bin))
+    if not math.isclose(edge, float(threshold), rel_tol=0.0, abs_tol=1.0e-10):
+        raise ValueError(
+            f"Score cut {threshold:g} is not an exact live parent-axis edge "
+            f"(nearest lower edge {edge:g})"
+        )
+    return cut_bin
+
+
+def _score_projection_summary(path: Path, score: str, selection: str) -> dict:
+    """Project one truth parent at a time into compact score summaries.
+
+    This deliberately keeps no sparse-cell Python representation.  Each
+    flavour/category is a short TH1 projection which is copied to scalar
+    weighted totals (and, for plots, regular-bin arrays) before the parent is
+    closed.
+    """
+    import ROOT
+
+    source, parent, key, schema = _open_parent(path, score, truth=True)
+    selected = diagnostic_selection(selection)
+    score_axis_index = _score_axis(score, True)
+    score_axis = parent.GetAxis(score_axis_index)
+    status_axis = parent.GetAxis(_status_axis(score, True))
+    valid_status = int(status_axis.FindFixBin(0.0))
+    if not (1 <= valid_status <= int(status_axis.GetNbins())):
+        raise RuntimeError(f"Valid probability status is not representable in {key}")
+    lower, upper = SCORE_REGISTRY[score].plotting_limits
+    # All maintained bLep candidate cuts are exact parent-axis edges.  Failing
+    # loudly here avoids silently assigning a cut to a whole sparse bin.
+    cut_bins = {
+        float(threshold): _exact_score_cut_bin(score_axis, threshold)
+        for threshold in CANDIDATE_CUTS[score]
+    }
+    flavour_axis = parent.GetAxis(schema.axis_index("truth_flavour"))
+    flavour_codes = {
+        label: int(flavour_axis.FindFixBin(float(code)))
+        for code, label in ((0, "light"), (1, "c"), (2, "b"))
+    }
+    selected_flavours = ("light", "c", "b", "other")
+    result = {
+        "sparse_bins": int(parent.GetNbins()),
+        "categories": {},
+        "by_flavour": {},
+        "distributions": {},
+    }
+    try:
+        for threshold, cut_bin in cut_bins.items():
+            categories = {}
+            for category, first, last in (
+                ("low", 1, cut_bin - 1),
+                ("high", cut_bin, int(score_axis.GetNbins())),
+            ):
+                _reset_axes(parent)
+                _set_rank_range(parent, schema, selected)
+                _set_status_range(parent, schema, 0)
+                if first > last:
+                    categories[category] = WeightedYield()
+                    continue
+                score_axis.SetRange(first, last)
+                histogram = _project_distribution(parent, score_axis_index)
+                categories[category] = _histogram_weight(histogram)
+                histogram.Delete()
+
+            invalid = WeightedYield()
+            # Status codes 1--5 are explicit invalid categories in the parent
+            # ABI.  Add them directly instead of forming a complement.
+            for status in range(1, int(status_axis.GetNbins())):
+                _reset_axes(parent)
+                _set_rank_range(parent, schema, selected)
+                _set_status_range(parent, schema, status)
+                histogram = _project_distribution(parent, score_axis_index)
+                item = _histogram_weight(histogram)
+                invalid.add(item.sumw, item.sumw2)
+                histogram.Delete()
+            categories["invalid"] = invalid
+            result["categories"][threshold] = categories
+
+        _reset_axes(parent)
+        _set_rank_range(parent, schema, selected)
+        _set_status_range(parent, schema, 0)
+        for flavour in selected_flavours:
+            if flavour == "other":
+                continue
+            _reset_axes(parent)
+            _set_rank_range(parent, schema, selected)
+            _set_status_range(parent, schema, 0)
+            flavour_axis.SetRange(flavour_codes[flavour], flavour_codes[flavour])
+            histogram = _project_distribution(parent, score_axis_index)
+            result["by_flavour"][flavour] = _histogram_weight(histogram)
+            result["distributions"][flavour] = _histogram_regular_bins(histogram)
+            histogram.Delete()
+    finally:
+        parent.Delete()
+        source.Close()
+    return result
+
+
+def _raw_distribution(path: Path, score: str, selection: str, *, truth: bool) -> tuple[list[float], list[float], list[float]]:
+    """Return one projected raw-score distribution, then close its parent."""
+    source, parent, key, schema = _open_parent(path, score, truth=truth)
+    selected = diagnostic_selection(selection)
+    axis_index = _score_axis(score, truth)
+    try:
+        _reset_axes(parent)
+        _set_rank_range(parent, schema, selected)
+        _set_status_range(parent, schema, 0)
+        histogram = _project_distribution(parent, axis_index)
+        result = _histogram_regular_bins(histogram)
+        histogram.Delete()
+        return result
+    finally:
+        parent.Delete()
+        source.Close()
+
+
+def _status_yields(path: Path, selection: str) -> dict[int, WeightedYield]:
+    """Project the raw-parent status axis for one source and close it."""
+    source, parent, _key, schema = _open_parent(path, "pc", truth=False)
+    selected = diagnostic_selection(selection)
+    status_axis_index = schema.axis_index("status")
+    try:
+        _reset_axes(parent)
+        _set_rank_range(parent, schema, selected)
+        histogram = _project_distribution(parent, status_axis_index)
+        result = {}
+        for index in range(1, int(histogram.GetNbinsX()) + 1):
+            value = float(histogram.GetBinContent(index))
+            variance = float(histogram.GetBinError(index)) ** 2
+            result[int(round(histogram.GetBinCenter(index)))] = WeightedYield(value, variance)
+        histogram.Delete()
+        return result
+    finally:
+        parent.Delete()
+        source.Close()
 
 
 def iter_cells(path: Path, score: str = "pc", *, truth: bool, selection: str = "Base"):
@@ -226,68 +420,52 @@ def _monitor_values(path: Path, role: str, selection: str):
     if not parent or not parent.InheritsFrom("THnBase") or parent.GetNdimensions() != schema.ndim:
         source.Close()
         raise RuntimeError(f"Missing exact GN2 monitoring parent {schema.root_key()} in {path}")
-    coordinates = array("i", [0] * schema.ndim)
     selected = diagnostic_selection(selection)
     role_axis = schema.axis_index(role)
-    rank_axis = schema.axis_index("w_rank")
-    status_axis = schema.axis_index("status")
-    values, weights = [], []
     try:
-        for linear in range(int(parent.GetNbins())):
-            weight = float(parent.GetBinContent(linear, coordinates))
-            rank = _centre(parent, rank_axis, coordinates[rank_axis])
-            status = round(_centre(parent, status_axis, coordinates[status_axis]))
-            if selected.accepts_rank(rank) and (role == "status" or status == 0):
-                values.append(_centre(parent, role_axis, coordinates[role_axis]))
-                weights.append(weight)
+        _reset_axes(parent)
+        _set_rank_range(parent, schema, selected)
+        if role != "status":
+            _set_status_range(parent, schema, 0)
+        histogram = _project_distribution(parent, role_axis)
+        result = _histogram_regular_bins(histogram)
+        histogram.Delete()
+        return result
     finally:
         parent.Delete()
         source.Close()
-    return values, weights
 
 
-def _make_plots(output_dir: Path, sample_cells, raw_sample_cells, sample_paths,
-                cut_rows, migration_rows, effective_rows, selection: str) -> None:
+def _make_plots(output_dir: Path, score_plot_data, raw_plot_data,
+                cut_rows, migration_rows, effective_rows, selection: str,
+                scores: tuple[str, ...]) -> None:
     import matplotlib.pyplot as plt
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    raw_schema = BLEP_GN2_RAW_TRUTH
-    raw_axes = {
-        "pb": raw_schema.axis_index("pb"), "pc": raw_schema.axis_index("pc"),
-        "pu": None, "ptau": None, "plight": raw_schema.axis_index("plight"),
-    }
-    # pu and ptau are read from the centrally registered 1D products; the compact
-    # sparse stores their exact sum only to control output size.
-    for raw, axis in raw_axes.items():
+    for raw in ("pb", "pc", "pu", "ptau", "plight"):
         fig, ax = plt.subplots(figsize=(6.8, 4.8))
-        for sample, cells in raw_sample_cells.items():
-            if axis is None:
-                values, weights = _monitor_values(sample_paths[sample], raw, selection)
-            else:
-                status = raw_schema.axis_index("status")
-                values = [cell[0][axis] for cell in cells if round(cell[0][status]) == 0]
-                weights = [cell[1] for cell in cells if round(cell[0][status]) == 0]
-            ax.hist(values, bins=40, range=(0, 1), weights=weights, histtype="step", label=sample)
+        for sample, distributions in raw_plot_data.items():
+            values, weights, _ = distributions[raw]
+            ax.step(values, weights, where="mid", label=sample)
         ax.set_xlabel(raw); ax.set_ylabel("weighted events"); ax.legend(); fig.tight_layout()
         fig.savefig(output_dir / f"blep_gn2_{raw}_data_mc.png", dpi=160); plt.close(fig)
 
-    for score, definition in SCORE_REGISTRY.items():
-        axis = _score_axis(score, True)
+    for score in scores:
+        definition = SCORE_REGISTRY[score]
         fig, ax = plt.subplots(figsize=(7, 4.8))
-        nominal = sample_cells["nominal"][score]
-        status = _status_axis(score, True)
         for flavour in ("b", "c", "light", "other"):
-            cells = [cell for cell in nominal if _flavour(cell[0][-1]) == flavour and round(cell[0][status]) == 0]
-            ax.hist([cell[0][axis] for cell in cells], bins=40,
-                    range=definition.plotting_limits, weights=[cell[1] for cell in cells],
-                    histtype="step", label=flavour)
+            distribution = score_plot_data["nominal"][score].get(flavour)
+            if distribution is None:
+                continue
+            values, weights, _ = distribution
+            ax.step(values, weights, where="mid", label=flavour)
         ax.set_xlabel(definition.display_name); ax.set_ylabel("weighted events"); ax.legend(); fig.tight_layout()
         ax.figure.savefig(output_dir / f"blep_{score}_flavour_composition.png", dpi=160)
         plt.close(fig)
 
     def grouped_plot(filename, rows, title, value):
         fig, ax = plt.subplots(figsize=(8.5, 4.8))
-        for score in SCORE_REGISTRY:
+        for score in scores:
             selected = [row for row in rows if row["score"] == score]
             if selected:
                 ax.plot([float(row["threshold"]) for row in selected],
@@ -318,13 +496,14 @@ def _make_plots(output_dir: Path, sample_cells, raw_sample_cells, sample_paths,
         for flavour in flavours:
             rows = [row for row in effective_rows if row["sample"] == "nominal" and row["flavour"] == flavour]
             ax.plot(range(len(rows)), [float(row["sumw"]) for row in rows], marker="o", label=flavour)
-        ax.set_xticks(range(len(SCORE_REGISTRY)), SCORE_REGISTRY, rotation=25)
+        ax.set_xticks(range(len(scores)), scores, rotation=25)
         ax.set_ylabel("weighted yield"); ax.legend(); fig.tight_layout(); fig.savefig(output_dir / filename, dpi=160)
         plt.close(fig)
 
 
 def _build_selection(nominal: Path, alternative: Path, output_dir: Path,
-                     selection: str, extra_samples: dict[str, Path]) -> dict:
+                     selection: str, extra_samples: dict[str, Path],
+                     scores: tuple[str, ...]) -> dict:
     started = perf_counter()
     samples = {"nominal": nominal, "alternative": alternative}
     cut_rows = []
@@ -332,51 +511,51 @@ def _build_selection(nominal: Path, alternative: Path, output_dir: Path,
     effective_rows = []
     composition_rows = []
     totals = {}
-    sample_cells = {
-        sample: {
-            score: list(iter_cells(path, score, truth=True, selection=selection))
-            for score in SCORE_REGISTRY
-        }
-        for sample, path in samples.items()
-    }
     plot_paths = {**samples, **extra_samples}
-    raw_sample_cells = {
-        sample: list(iter_cells(path, "pc", truth=False, selection=selection))
-        for sample, path in plot_paths.items()
-    }
+    score_plot_data = {sample: {} for sample in samples}
+    raw_plot_data = {}
     for sample, path in samples.items():
-        totals[sample] = {score: len(cells) for score, cells in sample_cells[sample].items()}
-        for score, cuts in CANDIDATE_CUTS.items():
-            cells = sample_cells[sample][score]
+        totals[sample] = {}
+        for score in scores:
+            summary = _score_projection_summary(path, score, selection)
+            totals[sample][score] = summary["sparse_bins"]
+            cuts = CANDIDATE_CUTS[score]
             for threshold in cuts:
-                yields = exact_cut_yields(
-                    path, score, threshold, truth=True, selection=selection
-                )
+                categories = summary["categories"][float(threshold)]
                 cut_rows.append({
                     "sample": sample, "score": score, "threshold": threshold,
-                    **{f"{part}_{field}": getattr(yields[part], field)
+                    **{f"{part}_{field}": getattr(categories[part], field)
                        for part in ("low", "high", "invalid") for field in ("sumw", "sumw2")},
                 })
-            by_flavour = {}
-            for values, weight, variance in cells:
-                flavour = _flavour(values[-1])
-                item = by_flavour.setdefault(flavour, WeightedYield())
-                item.add(weight, variance)
-            for flavour, item in sorted(by_flavour.items()):
+            score_plot_data[sample][score] = summary["distributions"]
+            for flavour, item in sorted(summary["by_flavour"].items()):
                 composition_rows.append({
                     "sample": sample, "score": score, "flavour": flavour,
                     "sumw": item.sumw, "sumw2": item.sumw2,
                     "effective_entries": item.effective_entries,
                 })
                 effective_rows.append(composition_rows[-1].copy())
-        by_status = {}
-        cells = sample_cells[sample]["pc"]
-        for values, weight, variance in cells:
-            status_axis = BLEP_GN2_RAW_TRUTH.axis_index("status")
-            item = by_status.setdefault(round(values[status_axis]), WeightedYield())
-            item.add(weight, variance)
-        for status, item in sorted(by_status.items()):
-            invalid_rows.append({"sample": sample, "status": status, "sumw": item.sumw, "sumw2": item.sumw2})
+        # The raw parent is opened only for this sample and immediately reduced
+        # to five compact binned distributions; no sparse-cell dictionary is
+        # retained for the next sample.
+        raw_plot_data[sample] = {
+            raw: _raw_distribution(path, raw, selection, truth=False)
+            for raw in ("pb", "pc", "plight")
+        }
+        for status, item in sorted(_status_yields(path, selection).items()):
+            if status != 0:
+                invalid_rows.append({
+                    "sample": sample, "status": status,
+                    "sumw": item.sumw, "sumw2": item.sumw2,
+                })
+
+    for sample, path in plot_paths.items():
+        raw_plot_data.setdefault(sample, {})
+        for raw in ("pb", "pc", "plight"):
+            if raw not in raw_plot_data[sample]:
+                raw_plot_data[sample][raw] = _raw_distribution(path, raw, selection, truth=False)
+        raw_plot_data[sample]["pu"] = _monitor_values(path, "pu", selection)
+        raw_plot_data[sample]["ptau"] = _monitor_values(path, "ptau", selection)
 
     migration_rows = []
     index = {(r["score"], r["threshold"]): r for r in cut_rows if r["sample"] == "nominal"}
@@ -395,8 +574,8 @@ def _build_selection(nominal: Path, alternative: Path, output_dir: Path,
     _write_csv(output_dir / "blep_score_effective_entries.csv", effective_rows)
     _write_csv(output_dir / "blep_score_invalid_counts.csv", invalid_rows)
     _make_plots(
-        output_dir, sample_cells, raw_sample_cells, plot_paths, cut_rows, migration_rows,
-        effective_rows, selection,
+        output_dir, score_plot_data, raw_plot_data, cut_rows, migration_rows,
+        effective_rows, selection, scores,
     )
     return {"filled_cells": totals, "wall_seconds": perf_counter() - started}
 
@@ -404,7 +583,9 @@ def _build_selection(nominal: Path, alternative: Path, output_dir: Path,
 def build_diagnostics(nominal: Path, alternative: Path, output_dir: Path,
                       selections: tuple[str, ...] = tuple(DIAGNOSTIC_SELECTIONS),
                       data: Path | None = None,
-                      backgrounds: tuple[Path, ...] = ()) -> dict:
+                      backgrounds: tuple[Path, ...] = (),
+                      scores: tuple[str, ...] = DEFAULT_BLEP_SCORES) -> dict:
+    scores = resolve_blep_scores(scores)
     extra_samples = {}
     if data is not None:
         extra_samples["data"] = data
@@ -414,7 +595,7 @@ def build_diagnostics(nominal: Path, alternative: Path, output_dir: Path,
         descriptor = diagnostic_selection(selection)
         reports[selection] = _build_selection(
             nominal, alternative, output_dir / descriptor.output_token, selection,
-            extra_samples,
+            extra_samples, scores,
         )
 
     closure_rows = []
@@ -456,11 +637,13 @@ def main(argv=None) -> int:
     parser.add_argument("--background", type=Path, action="append", default=[])
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--selection", action="append", choices=tuple(DIAGNOSTIC_SELECTIONS))
+    parser.add_argument("--score", action="append", choices=DEFAULT_BLEP_SCORES)
     args = parser.parse_args(argv)
     print(build_diagnostics(
         args.nominal, args.alternative, args.output_dir,
         tuple(args.selection) if args.selection else tuple(DIAGNOSTIC_SELECTIONS),
         data=args.data, backgrounds=tuple(args.background),
+        scores=tuple(args.score) if args.score else DEFAULT_BLEP_SCORES,
     ))
     return 0
 

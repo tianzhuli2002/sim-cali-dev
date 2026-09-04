@@ -6,13 +6,15 @@ import argparse
 import ast
 import configparser
 import math
-import os
 from pathlib import Path
 import re
 from types import SimpleNamespace
 
 from selection_catalogue import (
     require_d1c_parent_pair,
+    require_wprobe_score,
+    require_wprobe_score_edge,
+    require_zll_score_edge,
     require_zll_pcbt_interval,
     score_threshold_token,
 )
@@ -32,29 +34,40 @@ from . import region_splits
 
 CANONICAL_SECTIONS = {
     "fit", "paths", "ttbar_samples", "zll_samples", "scale_factors",
-    "blep_norms", "wprobe_norms", "zll_norms", "blep_regions",
-    "wprobe_regions", "zll", "zll_score_split", "wprobe_d1c_split",
+    "normalisation.blep", "normalisation.wprobe", "normalisation.zll",
+    "regions", "region_split.blep_untagged_mlb", "region_split.wprobe_raw_gn2",
+    "region_split.wprobe_d1c", "region_split.wprobe_charm",
+    "region_split.zll_c_vs_light", "zll",
     "cdi", "plotting",
 }
 ALLOWED_KEYS = {
     "fit": {"name", "target", "topology", "reco", "run_period", "do_lhscan"},
-    "paths": {"postprocess_root", "config_dir", "fit_dir"},
+    "paths": {"postprocess_root", "output_root"},
     "ttbar_samples": {"nominal", "alternative", "backgrounds", "data"},
     "zll_samples": {"nominal", "alternative", "backgrounds", "data", "pseudodata_file"},
     "scale_factors": {"b", "c", "l"},
-    "blep_norms": {
+    "normalisation.blep": {
         "bottom", "bottom_pt_bins", "charm", "charm_pt_bins",
         "light", "light_pt_bins",
     },
-    "wprobe_norms": {"model", "pair_pt_bins", "charm_pt_bins"},
-    "zll_norms": {"model", "light_pt_bins", "charm_pt_bins", "bottom_pt_bins"},
-    "blep_regions": {"selection", "electron_fail90_mlb"},
-    "wprobe_regions": {"gn2_pairs"},
-    "zll": {"parent_tagger"},
-    "zll_score_split": {"parent_intervals", "pt_bins", "threshold"},
-    "wprobe_d1c_split": {"parent_pairs", "threshold"},
-    "cdi": {"base_dir", "b_jets", "c_jets", "l_jets", "cdi_fixing_strategy"},
-    "plotting": {"comparison", "output_format", "plot_flavours", "show_cdi_uncertainty"},
+    "normalisation.wprobe": {"model", "pt_bins", "charm_pt_bins"},
+    "normalisation.zll": {"model", "light_pt_bins", "charm_pt_bins", "bottom_pt_bins"},
+    "regions": {"blep_selection"},
+    "region_split.blep_untagged_mlb": {"enabled", "variable", "edges", "overflow"},
+    "region_split.wprobe_raw_gn2": {"enabled", "parents", "threshold"},
+    "region_split.wprobe_d1c": {"enabled", "parents", "threshold", "invalid"},
+    "region_split.wprobe_charm": {
+        "enabled", "score", "variant", "mode", "parents", "edges", "threshold", "invalid",
+    },
+    "region_split.zll_c_vs_light": {
+        "enabled", "parents", "pt_bins", "threshold", "edges", "mode", "variant", "invalid",
+    },
+    "zll": {"tagger"},
+    "cdi": {"base_dir", "b_file", "c_file", "l_file", "bin_mapping"},
+    "plotting": {
+        "reference", "formats", "flavours", "show_reference_uncertainty",
+        "correlation_profile", "correlation_annotation_threshold",
+    },
 }
 
 FIT_TARGETS = {"data", "alt_mc", "asimov"}
@@ -66,13 +79,17 @@ CDI_FIXING_STRATEGIES = {
 
 
 def parser_arguments():
-    parser = argparse.ArgumentParser(description="Generate a Fit config from physical INI settings")
+    parser = argparse.ArgumentParser(description="Read physical Fit INI settings")
     parser.add_argument(
         "--settings_file", "--settings", type=str, required=True,
         dest="settings_file", help="Current Fit INI settings file",
     )
     parser.add_argument("--mode", choices=("production", "development"), default="production")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--postprocess-root", dest="postprocess_root_override", default=None,
+        help="Temporary explicit override for [paths].postprocess_root",
+    )
     return parser
 
 
@@ -129,7 +146,7 @@ def _string_list(config, section, key, *, required=True) -> tuple[str, ...]:
     return values
 
 
-def _numeric_edges(config, section, key, *, required=True):
+def _numeric_edges(config, section, key, *, required=True, min_count=2):
     if not config.has_option(section, key):
         if required:
             raise ValueError(f"[{section}] requires {key}")
@@ -139,8 +156,9 @@ def _numeric_edges(config, section, key, *, required=True):
         parsed = ast.literal_eval(raw)
     except (ValueError, SyntaxError) as exc:
         raise ValueError(f"{section}.{key} must be a numeric edge list such as [20, 50, 100]") from exc
-    if not isinstance(parsed, list) or len(parsed) < 2:
-        raise ValueError(f"{section}.{key} requires at least two edges")
+    if not isinstance(parsed, list) or len(parsed) < min_count:
+        count_text = "one" if min_count == 1 else "two"
+        raise ValueError(f"{section}.{key} requires at least {count_text} edge(s)")
     if any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in parsed):
         raise ValueError(f"{section}.{key} edges must all be numeric")
     values = tuple(float(value) for value in parsed)
@@ -151,17 +169,17 @@ def _numeric_edges(config, section, key, *, required=True):
     return tuple(int(value) if value.is_integer() else value for value in values)
 
 
-def _parameter_setting(config, section, key, *, allow_reference: bool) -> ParameterSetting:
+def _parameter_setting(config, section, key, *, allow_cdi: bool) -> ParameterSetting:
     raw = config.get(section, key).strip().lower()
     if raw in {"float", "truth"}:
         return ParameterSetting(raw)
-    if raw == "reference":
-        if not allow_reference:
+    if raw == "cdi":
+        if not allow_cdi:
             raise ValueError(
-                f"{section}.{key}=reference is not a physical NormFactor policy; "
+                f"{section}.{key}=cdi is not a physical NormFactor policy; "
                 "use float, truth, fixed:<value>, or gaussian:<percent>%"
             )
-        return ParameterSetting("reference")
+        return ParameterSetting("cdi")
     if raw.startswith("fixed:"):
         return ParameterSetting(
             "fixed",
@@ -175,7 +193,7 @@ def _parameter_setting(config, section, key, *, allow_reference: bool) -> Parame
         if percent <= 0:
             raise ValueError(f"{section}.{key}=gaussian percentage must be positive")
         return ParameterSetting("gaussian", sigma_relative=percent / 100.0)
-    allowed = "float, truth, reference, fixed:<value>, or gaussian:<percent>%" if allow_reference else "float, truth, fixed:<value>, or gaussian:<percent>%"
+    allowed = "float, cdi, truth, fixed:<value>, or gaussian:<percent>%" if allow_cdi else "float, truth, fixed:<value>, or gaussian:<percent>%"
     raise ValueError(f"{section}.{key} must be {allowed}")
 
 
@@ -192,10 +210,10 @@ def _finite_number(raw, context):
 def _validate_setting_target(setting, *, target, context, scale_factor):
     if setting.mode == "truth" and target != "alt_mc":
         raise ValueError(f"{context}=truth is valid only for fit.target=alt_mc")
-    if setting.mode == "reference" and target == "alt_mc":
-        raise ValueError(f"{context}=reference is not a generator-truth closure policy")
-    if not scale_factor and setting.mode == "reference":
-        raise ValueError(f"{context}=reference is not valid for a normalisation factor")
+    if setting.mode == "cdi" and target == "alt_mc":
+        raise ValueError(f"{context}=cdi is not a generator-truth closure policy for fit.target=alt_mc")
+    if not scale_factor and setting.mode == "cdi":
+        raise ValueError(f"{context}=cdi is not valid for a normalisation factor")
 
 
 def _validate_edges_on_grid(section, key, edges, native_edges):
@@ -220,18 +238,28 @@ def _jet_pt_from_edges(edges):
 def _normalise_zll_tagger(raw):
     value = str(raw).strip()
     if value not in {"GN2v01", "GN2Flip"}:
-        raise ValueError(f"Unsupported zll.parent_tagger {raw!r}; use GN2v01 or GN2Flip")
+        raise ValueError(f"Unsupported zll.tagger {raw!r}; use GN2v01 or GN2Flip")
     return value
 
 
-def _plot_comparison_from_config(config, target):
-    requested = config.get("plotting", "comparison", fallback="auto").strip().lower()
+def _plot_reference_from_config(config, target):
+    requested = config.get("plotting", "reference", fallback="auto").strip().lower()
     if requested not in {"auto", "cdi", "truth", "none"}:
-        raise ValueError("plotting.comparison must be auto, cdi, truth, or none")
+        raise ValueError("plotting.reference must be auto, cdi, truth, or none")
     resolved = ("truth" if target == "alt_mc" else "cdi") if requested == "auto" else requested
     if resolved == "truth" and target != "alt_mc":
-        raise ValueError("plotting.comparison=truth is valid only for fit.target=alt_mc")
+        raise ValueError("plotting.reference=truth is valid only for fit.target=alt_mc")
     return requested, resolved
+
+
+def _plot_formats_from_config(config) -> tuple[str, ...]:
+    raw = config.get("plotting", "formats", fallback="pdf,png")
+    formats = tuple(item.strip().lower().lstrip(".") for item in raw.split(",") if item.strip())
+    if not formats or any(item not in {"pdf", "png"} for item in formats):
+        raise ValueError("plotting.formats must contain one or more of pdf,png")
+    if len(set(formats)) != len(formats):
+        raise ValueError("plotting.formats must not contain duplicates")
+    return formats
 
 
 def _choice(config, section, key, allowed, fallback):
@@ -242,46 +270,151 @@ def _choice(config, section, key, allowed, fallback):
 
 
 def _parse_zll_probe_score_split(config):
-    if not config.has_section("zll_score_split"):
+    section = "region_split.zll_c_vs_light"
+    if not config.has_section(section):
         return None
-    parents = _string_list(config, "zll_score_split", "parent_intervals")
+    enabled = config.getboolean(section, "enabled", fallback=False)
+    if not enabled:
+        return None
+    parents = _string_list(config, section, "parents")
     for parent in parents:
         require_zll_pcbt_interval(parent)
-    threshold = config.getfloat("zll_score_split", "threshold")
-    score_threshold_token(threshold)
-    if not math.isclose(threshold * 50, round(threshold * 50), abs_tol=1e-10):
-        raise ValueError("zll_score_split.threshold must be an exact 0.02 score-axis boundary")
+    has_threshold = config.has_option(section, "threshold")
+    has_edges = config.has_option(section, "edges")
+    if has_threshold == has_edges:
+        raise ValueError(
+            f"[{section}] must provide exactly one of threshold or edges"
+        )
+    mode = config.get(section, "mode", fallback="binary").strip().lower()
+    if mode not in {"binary", "multi_bin"}:
+        raise ValueError(f"{section}.mode must be binary or multi_bin")
+    if has_threshold:
+        threshold = _finite_number(config.get(section, "threshold"), f"{section}.threshold")
+        edges = (threshold,)
+    else:
+        parsed_edges = _numeric_edges(config, section, "edges", min_count=1)
+        edges = tuple(float(value) for value in parsed_edges)
+    if mode == "binary" and len(edges) != 1:
+        raise ValueError(f"{section}.mode=binary requires exactly one edge")
+    if mode == "multi_bin" and len(edges) < 2:
+        raise ValueError(f"{section}.mode=multi_bin requires at least two edges")
+    for edge in edges:
+        require_zll_score_edge(edge)
+        score_threshold_token(edge)
     pt_bins = ()
-    if config.has_option("zll_score_split", "pt_bins"):
+    if config.has_option(section, "pt_bins"):
         try:
-            parsed = ast.literal_eval(config.get("zll_score_split", "pt_bins"))
+            parsed = ast.literal_eval(config.get(section, "pt_bins"))
             pt_bins = tuple(tuple(map(int, pair)) for pair in parsed)
         except (ValueError, SyntaxError, TypeError) as exc:
-            raise ValueError("zll_score_split.pt_bins must be a numeric interval list") from exc
+            raise ValueError("region_split.zll_c_vs_light.pt_bins must be a numeric interval list") from exc
         native = {(20, 50), (50, 100), (100, 150), (150, 300)}
-        if not pt_bins or any(pair not in native for pair in pt_bins):
-            raise ValueError("zll_score_split.pt_bins contains a non-native Zll interval")
-    return ScoreSplitSettings(threshold, parents, pt_bins)
+        if (
+            not pt_bins
+            or len(set(pt_bins)) != len(pt_bins)
+            or any(pair not in native for pair in pt_bins)
+        ):
+            raise ValueError("region_split.zll_c_vs_light.pt_bins contains a non-native Zll interval")
+    invalid = _choice(config, section, "invalid", {"separate"}, "separate")
+    variant = config.get(section, "variant", fallback=None)
+    threshold = edges[0]
+    if variant is not None:
+        variant = variant.strip()
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", variant):
+            raise ValueError(f"{section}.variant must be a safe physical token")
+    return ScoreSplitSettings(
+        threshold, parents, pt_bins, invalid,
+        score="c_vs_light", mode=mode, edges=edges, variant=variant,
+    )
 
 
 def _parse_wprobe_d1c_split(config):
-    if not config.has_section("wprobe_d1c_split"):
+    section = "region_split.wprobe_d1c"
+    if not config.has_section(section):
         return None
-    pairs = _string_list(config, "wprobe_d1c_split", "parent_pairs")
+    enabled = config.getboolean(section, "enabled", fallback=False)
+    if not enabled:
+        return None
+    pairs = _string_list(config, section, "parents")
     for pair in pairs:
         require_d1c_parent_pair(pair)
-    threshold = config.getfloat("wprobe_d1c_split", "threshold")
+    threshold = _finite_number(config.get(section, "threshold"), f"{section}.threshold")
+    require_wprobe_score_edge(threshold)
     score_threshold_token(threshold)
-    if not math.isclose(threshold * 50, round(threshold * 50), abs_tol=1e-10):
-        raise ValueError("wprobe_d1c_split.threshold must be an exact 0.02 D1c-axis boundary")
-    return ScoreSplitSettings(threshold, pairs)
+    invalid = _choice(config, section, "invalid", {"separate"}, "separate")
+    return ScoreSplitSettings(
+        threshold, pairs, (), invalid,
+        score="d1c_max", mode="binary", edges=(threshold,), variant=None,
+    )
+
+
+def _parse_wprobe_charm_split(config):
+    """Parse one explicit W-probe charm representation into one internal object."""
+    new_section = "region_split.wprobe_charm"
+    old_section = "region_split.wprobe_d1c"
+    if config.has_section(new_section) and config.has_section(old_section):
+        raise ValueError(
+            f"Use only one of [{new_section}] and [{old_section}]"
+        )
+    if config.has_section(old_section):
+        return _parse_wprobe_d1c_split(config)
+    if not config.has_section(new_section):
+        return None
+    section = new_section
+    if not config.getboolean(section, "enabled", fallback=False):
+        return None
+    score = require_wprobe_score(config.get(section, "score"))
+    pairs = _string_list(config, section, "parents")
+    for pair in pairs:
+        require_d1c_parent_pair(pair)
+    mode = config.get(section, "mode", fallback="binary").strip().lower()
+    if mode not in {"binary", "multi_bin", "ordered"}:
+        raise ValueError(f"{section}.mode must be binary, multi_bin, or ordered")
+    if (score == "ordered_c_vs_light") != (mode == "ordered"):
+        raise ValueError(
+            f"{section}: ordered_c_vs_light requires mode=ordered; scalar W-probe "
+            "scores require mode=binary or mode=multi_bin"
+        )
+    has_threshold = config.has_option(section, "threshold")
+    has_edges = config.has_option(section, "edges")
+    if has_threshold == has_edges:
+        raise ValueError(f"[{section}] must provide exactly one of threshold or edges")
+    if has_threshold:
+        edges = (_finite_number(config.get(section, "threshold"), f"{section}.threshold"),)
+    else:
+        edges = tuple(float(value) for value in _numeric_edges(
+            config, section, "edges", min_count=1
+        ))
+    required_count = 1 if mode in {"binary", "ordered"} else 2
+    invalid_count = (
+        len(edges) != required_count
+        if mode in {"binary", "ordered"}
+        else len(edges) < required_count
+    )
+    if invalid_count:
+        requirement = "exactly one" if required_count == 1 else "at least two"
+        raise ValueError(f"{section}.edges: {mode} mode requires {requirement} edge(s)")
+    for edge in edges:
+        require_wprobe_score_edge(edge)
+        score_threshold_token(edge)
+    invalid = _choice(config, section, "invalid", {"separate"}, "separate")
+    variant = config.get(section, "variant", fallback=None)
+    if variant is not None:
+        variant = variant.strip()
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", variant):
+            raise ValueError(f"{section}.variant must be a safe physical token")
+    return ScoreSplitSettings(
+        edges[0], pairs, (), invalid,
+        score=score, mode=mode, edges=edges, variant=variant,
+    )
 
 
 def _settings_from_config(config, settings_file, cli_args):
     _validate_settings_keys(config)
-    _require_sections(config, ("fit", "scale_factors"))
+    _require_sections(config, ("fit", "paths", "scale_factors", "cdi", "plotting"))
     _require_options(config, "fit", ("name", "target", "topology", "reco"))
     _require_options(config, "scale_factors", ("b", "c", "l"))
+    _require_options(config, "cdi", ("base_dir", "b_file", "c_file", "l_file", "bin_mapping"))
 
     target = config.get("fit", "target").strip().lower()
     profile = config.get("fit", "topology").strip().lower()
@@ -294,16 +427,28 @@ def _settings_from_config(config, settings_file, cli_args):
 
     required = []
     if has_ttbar:
-        required += ["ttbar_samples", "blep_norms", "wprobe_norms", "blep_regions", "wprobe_regions"]
+        required += [
+            "ttbar_samples", "normalisation.blep", "normalisation.wprobe",
+            "regions", "region_split.blep_untagged_mlb", "region_split.wprobe_raw_gn2",
+        ]
     if has_zll:
-        required += ["zll_samples", "zll_norms", "zll"]
+        required += ["zll_samples", "normalisation.zll", "zll", "region_split.zll_c_vs_light"]
     _require_sections(config, required)
     if not has_ttbar:
-        bad = [s for s in ("ttbar_samples", "blep_norms", "wprobe_norms", "blep_regions", "wprobe_regions", "wprobe_d1c_split") if config.has_section(s)]
+        bad = [
+            s for s in (
+                "ttbar_samples", "normalisation.blep", "normalisation.wprobe", "regions",
+                "region_split.blep_untagged_mlb", "region_split.wprobe_raw_gn2",
+                "region_split.wprobe_d1c", "region_split.wprobe_charm",
+            ) if config.has_section(s)
+        ]
         if bad:
             raise ValueError(f"Topology {profile} cannot contain ttbar sections: {bad}")
     if not has_zll:
-        bad = [s for s in ("zll_samples", "zll_norms", "zll", "zll_score_split") if config.has_section(s)]
+        bad = [
+            s for s in ("zll_samples", "normalisation.zll", "zll", "region_split.zll_c_vs_light")
+            if config.has_section(s)
+        ]
         if bad:
             raise ValueError(f"Topology {profile} cannot contain Zll sections: {bad}")
 
@@ -318,22 +463,32 @@ def _settings_from_config(config, settings_file, cli_args):
         raise ValueError("fit.run_period must be run2 or run3")
     is_run2 = run_period == "run2"
 
-    if config.has_option("paths", "postprocess_root"):
-        raise ValueError(
-            "paths.postprocess_root is runtime state, not a physics setting; "
-            "set SIM_CALI_POSTPROCESS_ROOT"
-        )
-    postprocess_root = os.environ.get("SIM_CALI_POSTPROCESS_ROOT", "").strip()
-    if not postprocess_root:
-        raise ValueError(
-            "SIM_CALI_POSTPROCESS_ROOT must name the exact Postprocess output root"
-        )
-    config_dir = config.get("paths", "config_dir", fallback=f"trex-output-sim-{profile}/configs_pcbt").strip()
-    fit_dir = config.get("paths", "fit_dir", fallback=f"trex-output-sim-{profile}/").strip()
-    if not postprocess_root or not config_dir or not fit_dir:
-        raise ValueError("Configured production paths must not be empty")
+    _require_options(config, "paths", ("postprocess_root", "output_root"))
+    settings_path = Path(settings_file).expanduser().resolve()
+
+    def resolve_user_path(raw: str, key: str) -> str:
+        value = str(raw).strip()
+        if not value:
+            raise ValueError(f"paths.{key} must not be empty")
+        path = Path(value).expanduser()
+        if not path.is_absolute():
+            path = settings_path.parent / path
+        return str(path.resolve())
+
+    override = getattr(cli_args, "postprocess_root_override", None)
+    postprocess_root = resolve_user_path(
+        override if override is not None else config.get("paths", "postprocess_root"),
+        "postprocess_root",
+    )
+    output_root = resolve_user_path(config.get("paths", "output_root"), "output_root")
+    config_dir = str(Path(output_root) / "configs")
+    fit_dir = output_root
     input_dir = str(Path(postprocess_root) / "all")
     split_dir = str(Path(postprocess_root) / "splitByPt")
+    cdi_base_dir = resolve_user_path(config.get("cdi", "base_dir"), "cdi.base_dir")
+    for cdi_key in ("b_file", "c_file", "l_file"):
+        if not config.get("cdi", cdi_key).strip():
+            raise ValueError(f"cdi.{cdi_key} must not be empty")
 
     sample_groups = {"ttbar_sl": "", "zll": ""}
     sample_sources = {}
@@ -361,18 +516,18 @@ def _settings_from_config(config, settings_file, cli_args):
         if alternative:
             sample_sources[f"{topology}_alternative"] = alternative
 
-    w_edges = _numeric_edges(config, "wprobe_norms", "pair_pt_bins") if has_ttbar else None
-    zll_light = _numeric_edges(config, "zll_norms", "light_pt_bins") if has_zll else None
+    w_edges = _numeric_edges(config, "normalisation.wprobe", "pt_bins") if has_ttbar else None
+    zll_light = _numeric_edges(config, "normalisation.zll", "light_pt_bins") if has_zll else None
     if has_ttbar and has_zll and w_edges != zll_light:
         raise ValueError(
-            "Combined fits require wprobe_norms.pair_pt_bins and "
-            "zll_norms.light_pt_bins to use the explicit combined pT grid"
+            "Combined fits require normalisation.wprobe.pt_bins and "
+            "normalisation.zll.light_pt_bins to use the explicit combined pT grid"
         )
     native_edges = w_edges if has_ttbar else zll_light
     jet_pt = _jet_pt_from_edges(native_edges)
 
     sf_settings = {
-        flavour: _parameter_setting(config, "scale_factors", flavour, allow_reference=True)
+        flavour: _parameter_setting(config, "scale_factors", flavour, allow_cdi=True)
         for flavour in ("b", "c", "l")
     }
     for flavour, setting in sf_settings.items():
@@ -384,70 +539,83 @@ def _settings_from_config(config, settings_file, cli_args):
     ttbar_selection = "base"
     wprobe_pairs = ()
     if has_ttbar:
-        _require_options(config, "blep_norms", (
+        _require_options(config, "normalisation.blep", (
             "bottom", "bottom_pt_bins", "charm", "charm_pt_bins", "light", "light_pt_bins",
         ))
         settings = {
-            physical: _parameter_setting(config, "blep_norms", physical, allow_reference=False)
+            physical: _parameter_setting(config, "normalisation.blep", physical, allow_cdi=False)
             for physical in ("bottom", "charm", "light")
         }
         for physical, setting in settings.items():
-            _validate_setting_target(setting, target=target, context=f"blep_norms.{physical}", scale_factor=False)
+            _validate_setting_target(setting, target=target, context=f"normalisation.blep.{physical}", scale_factor=False)
         edges = {}
         for physical in ("bottom", "charm", "light"):
             key = f"{physical}_pt_bins"
             edges[physical] = _validate_edges_on_grid(
-                "blep_norms", key, _numeric_edges(config, "blep_norms", key), native_edges
+                "normalisation.blep", key, _numeric_edges(config, "normalisation.blep", key), native_edges
             )
         blep_norms = BlepNormSettings(
             settings["bottom"], edges["bottom"], settings["charm"], edges["charm"],
             settings["light"], edges["light"],
         )
 
-        _require_options(config, "wprobe_norms", ("model", "pair_pt_bins"))
-        w_model = config.get("wprobe_norms", "model").strip().lower()
-        if w_model not in {"lcl_shared", "charm_factorised"}:
-            raise ValueError("wprobe_norms.model must be lcl_shared or charm_factorised")
-        charm_edges = _numeric_edges(config, "wprobe_norms", "charm_pt_bins", required=False)
-        if w_model == "lcl_shared" and charm_edges is not None:
-            raise ValueError("wprobe_norms.charm_pt_bins is irrelevant for model=lcl_shared")
-        if w_model == "charm_factorised":
+        _require_options(config, "normalisation.wprobe", ("model", "pt_bins"))
+        w_model = config.get("normalisation.wprobe", "model").strip().lower()
+        if w_model not in {"shared_ll_lc_cl", "factorised_one_charm"}:
+            raise ValueError("normalisation.wprobe.model must be shared_ll_lc_cl or factorised_one_charm")
+        charm_edges = _numeric_edges(config, "normalisation.wprobe", "charm_pt_bins", required=False)
+        if w_model == "shared_ll_lc_cl" and charm_edges is not None:
+            raise ValueError("normalisation.wprobe.charm_pt_bins is irrelevant for model=shared_ll_lc_cl")
+        if w_model == "factorised_one_charm":
             if charm_edges is None:
-                raise ValueError("model=charm_factorised requires wprobe_norms.charm_pt_bins")
-            charm_edges = _validate_edges_on_grid("wprobe_norms", "charm_pt_bins", charm_edges, native_edges)
+                raise ValueError("model=factorised_one_charm requires normalisation.wprobe.charm_pt_bins")
+            charm_edges = _validate_edges_on_grid("normalisation.wprobe", "charm_pt_bins", charm_edges, native_edges)
         wprobe_norms = WProbeNormSettings(w_model, tuple(native_edges), charm_edges)
 
-        _require_options(config, "blep_regions", ("selection", "electron_fail90_mlb"))
-        ttbar_selection = region_splits.normalize_ttbar_b_enh_sel(config.get("blep_regions", "selection"))
-        electron_fail90_mlb = config.get("blep_regions", "electron_fail90_mlb").strip().lower()
-        if electron_fail90_mlb not in ELECTRON_SPLIT_MODES:
-            raise ValueError("blep_regions.electron_fail90_mlb must be none, two_bin, or four_bin")
-        wprobe_pairs = _string_list(config, "wprobe_regions", "gn2_pairs")
+        _require_options(config, "regions", ("blep_selection",))
+        ttbar_selection = region_splits.normalize_ttbar_b_enh_sel(config.get("regions", "blep_selection"))
+        electron_fail90_mlb = "none"
+        mlb_section = "region_split.blep_untagged_mlb"
+        if config.getboolean(mlb_section, "enabled", fallback=False):
+            variable = config.get(mlb_section, "variable", fallback="mLB").strip()
+            overflow = config.get(mlb_section, "overflow", fallback="last").strip().lower()
+            edges = _numeric_edges(config, mlb_section, "edges")
+            if variable != "mLB" or edges != (0, 60, 100, 150) or overflow != "last":
+                raise ValueError(
+                    "region_split.blep_untagged_mlb must use variable=mLB, "
+                    "edges=[0,60,100,150], overflow=last"
+                )
+            electron_fail90_mlb = "four_bin"
+        wprobe_pairs = _string_list(config, "region_split.wprobe_raw_gn2", "parents") if config.getboolean("region_split.wprobe_raw_gn2", "enabled", fallback=False) else ()
         for pair in wprobe_pairs:
             if not re.fullmatch(r"(?:65|70|77|85|90|100)x(?:65|70|77|85|90|100)", pair):
-                raise ValueError(f"wprobe_regions.gn2_pairs has invalid ordered physical pair {pair!r}")
+                raise ValueError(f"region_split.wprobe_raw_gn2.parents has invalid ordered physical pair {pair!r}")
+        if config.getboolean("region_split.wprobe_raw_gn2", "enabled", fallback=False):
+            threshold = config.getfloat("region_split.wprobe_raw_gn2", "threshold")
+            if threshold != 6:
+                raise ValueError("region_split.wprobe_raw_gn2.threshold must be exactly 6")
 
     zll_norms = None
     zll_parent_tagger = "GN2v01"
     if has_zll:
-        _require_options(config, "zll_norms", ("model", "light_pt_bins", "charm_pt_bins", "bottom_pt_bins"))
-        model = config.get("zll_norms", "model").strip().lower()
-        if model not in {"independent", "factorised"}:
-            raise ValueError("zll_norms.model must be independent or factorised")
+        _require_options(config, "normalisation.zll", ("model", "light_pt_bins", "charm_pt_bins", "bottom_pt_bins"))
+        model = config.get("normalisation.zll", "model").strip().lower()
+        if model not in {"independent_flavours", "factorised_to_light"}:
+            raise ValueError("normalisation.zll.model must be independent_flavours or factorised_to_light")
         physical = {
             "light": zll_light,
-            "charm": _numeric_edges(config, "zll_norms", "charm_pt_bins"),
-            "bottom": _numeric_edges(config, "zll_norms", "bottom_pt_bins"),
+            "charm": _numeric_edges(config, "normalisation.zll", "charm_pt_bins"),
+            "bottom": _numeric_edges(config, "normalisation.zll", "bottom_pt_bins"),
         }
         for name, values in physical.items():
             physical[name] = _validate_edges_on_grid(
-                "zll_norms", f"{name}_pt_bins", values, native_edges
+                "normalisation.zll", f"{name}_pt_bins", values, native_edges
             )
         zll_norms = ZllNormSettings(
             model, physical["light"], physical["charm"], physical["bottom"]
         )
-        _require_options(config, "zll", ("parent_tagger",))
-        zll_parent_tagger = _normalise_zll_tagger(config.get("zll", "parent_tagger"))
+        _require_options(config, "zll", ("tagger",))
+        zll_parent_tagger = _normalise_zll_tagger(config.get("zll", "tagger"))
 
     zll_fake_data_file = None
     if has_zll and config.has_option("zll_samples", "pseudodata_file"):
@@ -455,7 +623,14 @@ def _settings_from_config(config, settings_file, cli_args):
         if not zll_fake_data_file or target != "alt_mc":
             raise ValueError("zll_samples.pseudodata_file is non-empty and valid only for target=alt_mc")
 
-    comparison, comparison_resolved = _plot_comparison_from_config(config, target)
+    reference, reference_resolved = _plot_reference_from_config(config, target)
+    plot_formats = _plot_formats_from_config(config)
+    correlation_profile = _choice(
+        config, "plotting", "correlation_profile", {"compact", "standard", "full"}, "standard"
+    )
+    correlation_threshold = config.getfloat("plotting", "correlation_annotation_threshold", fallback=0.30)
+    if not math.isfinite(correlation_threshold) or correlation_threshold < 0 or correlation_threshold > 1:
+        raise ValueError("plotting.correlation_annotation_threshold must be finite in [0,1]")
     temp = SimpleNamespace(
         fit_target=target, calibration_profile=profile,
         sample_groups=sample_groups, sample_sources=sample_sources,
@@ -470,6 +645,7 @@ def _settings_from_config(config, settings_file, cli_args):
         fit_target=target, calibration_profile=profile, reco_alg=reco_alg,
         isRun2=is_run2, do_lhscan=config.getboolean("fit", "do_lhscan", fallback=False),
         postprocess_root=postprocess_root,
+        output_root=output_root,
         input_dir=input_dir, split_dir=split_dir, config_dir=config_dir, fit_dir=fit_dir,
         fit_paths=fit_paths, jet_pt=jet_pt, scale_factor_settings=sf_settings,
         blep_norms=blep_norms, wprobe_norms=wprobe_norms, zll_norms=zll_norms,
@@ -477,15 +653,20 @@ def _settings_from_config(config, settings_file, cli_args):
         ttbar_b_enh_sel=ttbar_selection, electron_fail90_mlb=electron_fail90_mlb,
         wprobe_gn2_pairs=wprobe_pairs, zll_parent_tagger=zll_parent_tagger,
         zll_score_split=_parse_zll_probe_score_split(config),
-        wprobe_d1c_split=_parse_wprobe_d1c_split(config),
+        wprobe_d1c_split=_parse_wprobe_charm_split(config),
         zll_fake_data_file=zll_fake_data_file,
-        cdi_txt=config.get("cdi", "base_dir", fallback="comb_CDI/CalibrationResults/analyses/2026-03-RUN3-MC23-official"),
-        b_jets_cdi=config.get("cdi", "b_jets", fallback="bjets/ttbar_pdf/continuous/btag_ttbarPDF_v1.0_26-3-24_GN2v01_Continuous-step4-formatted.txt"),
-        c_jets_cdi=config.get("cdi", "c_jets", fallback="cjets/ttbarC/continuous/ttbar1lepC_GN2v01FixedCutBEff_PFlow_Continuous_4bins_22_24_13Mar26_hyper-step4-formatted.txt"),
-        l_jets_cdi=config.get("cdi", "l_jets", fallback="ljets/negative_tags/continuous/LightCalibration_AntiKt4EMPFlowJets_GN2v01_Continuous_16Mar2026_RUN3-step4-formatted.txt"),
-        cdi_fixing_strategy=_choice(config, "cdi", "cdi_fixing_strategy", CDI_FIXING_STRATEGIES, "ordered"),
-        plot_flavor=config.get("plotting", "plot_flavours", fallback="all").strip(),
-        plot_comparison=comparison, plot_comparison_resolved=comparison_resolved,
-        show_cdi_uncertainty=config.getboolean("plotting", "show_cdi_uncertainty", fallback=True),
-        output_format=config.get("plotting", "output_format", fallback="pdf").strip(),
+        cdi_txt=cdi_base_dir,
+        b_jets_cdi=config.get("cdi", "b_file").strip(),
+        c_jets_cdi=config.get("cdi", "c_file").strip(),
+        l_jets_cdi=config.get("cdi", "l_file").strip(),
+        cdi_fixing_strategy=_choice(config, "cdi", "bin_mapping", CDI_FIXING_STRATEGIES, "ordered"),
+        plot_flavor=config.get("plotting", "flavours", fallback="all").strip(),
+        plot_comparison=reference, plot_comparison_resolved=reference_resolved,
+        show_reference_uncertainty=config.getboolean(
+            "plotting", "show_reference_uncertainty", fallback=True
+        ),
+        output_format=plot_formats[0],
+        plot_formats=plot_formats,
+        correlation_profile=correlation_profile,
+        correlation_annotation_threshold=correlation_threshold,
     )

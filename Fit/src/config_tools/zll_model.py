@@ -29,7 +29,7 @@ def fine_children(native_edges, interval):
 def factor_specs(settings):
     native = settings.light_pt_bins
     specs = []
-    if settings.model == "independent":
+    if settings.model == "independent_flavours":
         for flavour in ("l", "c", "b"):
             for interval in intervals(settings.pt_bins(flavour)):
                 specs.append(ZllFactorSpec(
@@ -38,7 +38,7 @@ def factor_specs(settings):
                     tuple((flavour, child) for child in fine_children(native, interval)),
                 ))
         return tuple(specs)
-    if settings.model != "factorised":
+    if settings.model != "factorised_to_light":
         raise ValueError(f"Unsupported Zll normalisation model {settings.model!r}")
     for interval in intervals(settings.light_pt_bins):
         children = fine_children(native, interval)

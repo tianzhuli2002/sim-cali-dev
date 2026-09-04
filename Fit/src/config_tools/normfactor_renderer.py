@@ -223,13 +223,13 @@ def _render_squared_antisf_blocks(templates, args, wps):
             block["NormFactor"] = f"{block['NormFactor']}_{bin_lo}_{bin_hi}"
             block["Samples"] = f"{block['Samples'][0]}_{bin_lo}{bin_hi}_{bin_lo}{bin_hi}"
             block["Samples"] = rendering.fill_line_PCBT(block["Samples"], args, wp1="100", wp2="100")
-            if region_splits.wprobe_d1c_parent_replaced(args, "100", "100"):
+            if region_splits.wprobe_score_parent_replaced(args, "100", "100"):
                 pt = (int(bin_lo), int(bin_hi))
                 block["Samples"] = ", ".join(
-                    region_splits.compact_wprobe_d1c_sample_name(
+                    region_splits.compact_wprobe_score_sample_name(
                         "100", "100", category, "ll", pt, pt
                     )
-                    for category in region_splits.wprobe_d1c_categories(args)
+                    for category in region_splits.wprobe_score_categories(args)
                 )
             block["Expression"] = rendering.get_antiSF_pcbt(
                 args, wps, jet_flavour, bin_lo, bin_hi, option=2

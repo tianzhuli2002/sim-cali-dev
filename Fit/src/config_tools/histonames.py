@@ -161,9 +161,9 @@ def samples_for_w_probe_normfactor(combo: str, pt1: tuple, pt2: tuple) -> str:
     if combo not in W_PROBE_SAMPLE_VARIANTS:
         raise ValueError(f"Unsupported W-probe flavour combo '{combo}'")
     probe_pt_suffix = f"{pt_suffix(pt1[0], pt1[1])}_{pt_suffix(pt2[0], pt2[1])}"
-    # The one wildcard family deliberately covers ordinary, GN2 and D1c child
-    # samples.  Listing child names again makes the same parameter match a
-    # sample twice without changing its physical attachment domain.
+    # The second PCBT wildcard intentionally spans the optional raw-GN2 or
+    # charm-score category, so one physical flavour pattern covers ordinary,
+    # raw-GN2 and score-child samples without duplicate attachments.
     samples = [
         f"clenh_PCBT*_PCBT*_{variant}_{probe_pt_suffix}"
         for variant in W_PROBE_SAMPLE_VARIANTS[combo]

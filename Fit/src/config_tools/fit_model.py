@@ -278,7 +278,10 @@ def uses_alt_zll_sample(args):
 
 
 def config_output_dir(args):
-    return args.config_dir if args.config_dir.endswith("_pcbt") else args.config_dir + "_pcbt"
+    # ``config_dir`` is derived once from [paths].output_root by the strict
+    # settings parser.  Do not append a historical ``_pcbt`` suffix here:
+    # generated configuration paths must be deterministic from the INI.
+    return str(args.config_dir)
 
 
 def config_path(args, wp):

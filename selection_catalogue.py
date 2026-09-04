@@ -97,12 +97,37 @@ ZLL_PCBT_RANK_LABELS = MappingProxyType({
     rank: item.label for rank, item in ZLL_PCBT_BY_RANK.items()
 })
 ZLL_NATIVE_PT_INTERVALS = ((20, 50), (50, 100), (100, 150), (150, 300))
+ZLL_SCORE_AXIS_STEP = 0.02
+
+# FastFrames stores W charm scores on this exact [0, 1] grid.  Fit and
+# Postprocess import the same rule instead of rounding thresholds locally.
+W_PROBE_SCORE_AXIS_LOW = 0.0
+W_PROBE_SCORE_AXIS_HIGH = 1.0
+W_PROBE_SCORE_AXIS_STEP = 0.025
+W_PROBE_SCORE_TOKENS = (
+    "d1c_max", "exact1c", "exact1c_vs_ll", "ordered_c_vs_light",
+)
+W_PROBE_SCORE_LABELS = MappingProxyType({
+    "d1c_max": "D1c",
+    "exact1c": "Exact1c",
+    "exact1c_vs_ll": "Exact1cVsLl",
+    "ordered_c_vs_light": "OrderedCvsLight",
+})
 
 # D1c is defined only in these ordered initial W-jet PCBT domains.  The order
 # is physical (W1,W2); 100x90 and 90x100 are deliberately distinct.
 D1C_PARENT_PAIRS = (
     "100x100", "100x90", "90x100", "100x85", "85x100",
     "90x90", "90x85", "85x90", "85x85", "100x77", "77x100",
+)
+
+# Ordered W-probe pairs for which the PCBT65-side raw GN2 discriminant is
+# retained by MuonCalibrationRawGN2{Truth}Parent.  This is a production
+# capability catalogue; individual Fit settings choose a subset.
+RAW_GN2_PARENT_PAIRS = tuple(
+    pair
+    for other in ("100", "90", "85", "77", "70")
+    for pair in (f"65x{other}", f"{other}x65")
 )
 
 
@@ -126,6 +151,92 @@ def require_d1c_parent_pair(label: str) -> str:
     return value
 
 
+def require_raw_gn2_parent_pair(label: str) -> str:
+    value = str(label).strip()
+    if value not in RAW_GN2_PARENT_PAIRS:
+        raise ValueError(
+            f"Unknown raw-GN2 parent pair {label!r}; expected "
+            + ", ".join(RAW_GN2_PARENT_PAIRS)
+        )
+    return value
+
+
+def require_wprobe_score(token: str) -> str:
+    value = str(token).strip()
+    if value not in W_PROBE_SCORE_TOKENS:
+        raise ValueError(
+            f"Unknown W-probe score {token!r}; expected "
+            + ", ".join(W_PROBE_SCORE_TOKENS)
+        )
+    return value
+
+
+def require_wprobe_score_edge(value: float | str, *, interior: bool = True) -> float:
+    """Validate one exact FastFrames W-score boundary without rounding it."""
+    try:
+        edge = Decimal(str(value))
+        step = Decimal(str(W_PROBE_SCORE_AXIS_STEP))
+    except InvalidOperation as exc:
+        raise ValueError(f"Invalid W-probe score boundary {value!r}") from exc
+    if not edge.is_finite():
+        raise ValueError(f"W-probe score boundary must be finite, got {value!r}")
+    low = Decimal(str(W_PROBE_SCORE_AXIS_LOW))
+    high = Decimal(str(W_PROBE_SCORE_AXIS_HIGH))
+    if edge < low or edge > high or (interior and edge in {low, high}):
+        domain = "(0,1)" if interior else "[0,1]"
+        raise ValueError(f"W-probe score boundary {value!r} is outside {domain}")
+    index = edge / step
+    if index != index.to_integral_value():
+        raise ValueError(
+            f"W-probe score boundary {value!r} is not an exact "
+            f"{W_PROBE_SCORE_AXIS_STEP:g} FastFrames edge"
+        )
+    return float(edge)
+
+
+def wprobe_score_label(token: str) -> str:
+    return W_PROBE_SCORE_LABELS[require_wprobe_score(token)]
+
+
+def require_zll_score_edge(value: float | str, *, interior: bool = True) -> float:
+    """Validate one exact Zll c-vs-light parent-axis boundary."""
+    try:
+        edge = Decimal(str(value))
+        step = Decimal(str(ZLL_SCORE_AXIS_STEP))
+    except InvalidOperation as exc:
+        raise ValueError(f"Invalid Zll score boundary {value!r}") from exc
+    low = Decimal("0")
+    high = Decimal("1")
+    if not edge.is_finite() or edge < low or edge > high or (interior and edge in {low, high}):
+        domain = "(0,1)" if interior else "[0,1]"
+        raise ValueError(f"Zll score boundary {value!r} is outside {domain}")
+    if edge / step != (edge / step).to_integral_value():
+        raise ValueError(
+            f"Zll score boundary {value!r} is not an exact "
+            f"{ZLL_SCORE_AXIS_STEP:g} parent-axis edge"
+        )
+    return float(edge)
+
+
+def score_category_tokens(label: str, mode: str, edges: tuple[float, ...]) -> tuple[str, ...]:
+    """Render deterministic physical child tokens for an explicit score cut."""
+    if mode not in {"binary", "multi_bin", "ordered"}:
+        raise ValueError(f"Unsupported score category mode {mode!r}")
+    edge_tokens = tuple(score_threshold_token(edge) for edge in edges)
+    suffix = "_".join(edge_tokens)
+    if mode == "binary":
+        return (f"{label}_low_{suffix}", f"{label}_high_{suffix}", f"{label}_invalid_{suffix}")
+    if mode == "multi_bin":
+        return tuple(
+            f"{label}_bin{index}_{suffix}" for index in range(len(edges) + 1)
+        ) + (f"{label}_invalid_{suffix}",)
+    if len(edges) != 1:
+        raise ValueError("ordered score categories require one edge")
+    return tuple(
+        f"{label}_{state}_{suffix}" for state in ("LL", "LH", "HL", "HH", "invalid")
+    )
+
+
 def score_threshold_token(value: float | str) -> str:
     """Return the unique child-name token for a parsed bounded score cut."""
     try:
@@ -137,6 +248,11 @@ def score_threshold_token(value: float | str) -> str:
     text = format(threshold.normalize(), "f")
     if "." in text:
         text = text.rstrip("0").rstrip(".")
+    if "." in text:
+        integer, fraction = text.split(".", 1)
+        # Keep the human-facing two-decimal convention for values such as
+        # 0.70, while retaining all significant digits for 0.625/0.025.
+        text = f"{integer}.{fraction.ljust(2, '0')}"
     return "t" + text.replace(".", "p")
 
 ZLL_DIAGNOSTIC_SELECTIONS = MappingProxyType({
@@ -314,15 +430,18 @@ SELECTIONS = {
         DerivedSelection("base", "Baseline", True, True),
         DerivedSelection("WAnti90", "Both W jets fail WP90", True, True,
                          wp_rank="WP90", w_max_lt=WMAX_WP_THRESHOLDS["90"]),
-        DerivedSelection("WAnti85", "Both W jets fail WP85", True, True,
+        # Historical anti-tag choices remain available to the diagnostic
+        # studies, but WAnti90 is the only derived selection accepted by the
+        # maintained Fit settings.
+        DerivedSelection("WAnti85", "Both W jets fail WP85", True, False,
                          wp_rank="WP85", w_max_lt=WMAX_WP_THRESHOLDS["85"]),
-        DerivedSelection("WAnti77", "Both W jets fail WP77", True, True,
+        DerivedSelection("WAnti77", "Both W jets fail WP77", True, False,
                          wp_rank="WP77", w_max_lt=WMAX_WP_THRESHOLDS["77"]),
         DerivedSelection(
             "WAntiAsym90_77",
             "At least one W jet fails WP90; both fail WP77",
             True,
-            True,
+            False,
             w_min_lt=WMAX_WP_THRESHOLDS["90"],
             w_max_lt=WMAX_WP_THRESHOLDS["77"],
         ),

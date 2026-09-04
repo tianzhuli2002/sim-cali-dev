@@ -36,6 +36,32 @@ def _run(cmd: list[str], *, dry_run: bool) -> None:
     subprocess.run(cmd, check=True)
 
 
+def _resolve_trex_wrapper(value: str | None) -> Path:
+    """Resolve the wrapper used for every TREx stage.
+
+    The default is anchored to this checkout, not to the caller's cwd.  An
+    explicitly supplied wrapper is still accepted for controlled development
+    tests, but it must be an executable file; Python never invokes a bare
+    ``trex-fitter`` binary or sets up a second ROOT environment.
+    """
+    wrapper = Path(value).expanduser() if value else FIT_DIR / "trex-fit.sh"
+    if not wrapper.is_absolute():
+        wrapper = Path.cwd() / wrapper
+    wrapper = wrapper.resolve()
+    if not wrapper.is_file():
+        raise FileNotFoundError(f"TREx wrapper does not exist: {wrapper}")
+    if not wrapper.stat().st_mode & 0o111:
+        raise PermissionError(f"TREx wrapper is not executable: {wrapper}")
+    return wrapper
+
+
+def _trex_stage_command(wrapper: Path, config: Path, stage: str) -> list[str]:
+    """Build one repository-wrapper TREx invocation."""
+    if not stage or any(char.isspace() for char in stage):
+        raise ValueError(f"Invalid TREx stage argument: {stage!r}")
+    return [str(wrapper), str(config), stage]
+
+
 def _settings_args(settings: Path):
     parser = arguments_utils.parser_arguments()
     cli = parser.parse_args(["--settings", str(settings)])
@@ -89,7 +115,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Generate an alt-MC closure config and deterministic pseudo-data.")
     parser.add_argument("--settings", required=True, help="Settings INI file")
     parser.add_argument("--pseudodata-mode", choices=["round", "asimov"], default="round")
-    parser.add_argument("--trex-wrapper", default="./trex-fit.sh")
+    parser.add_argument(
+        "--trex-wrapper",
+        default=None,
+        help="Optional executable wrapper for controlled tests; defaults to Fit/trex-fit.sh",
+    )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--run-wf", action="store_true")
     parser.add_argument("--debug", action="store_true")
@@ -112,13 +142,14 @@ def main() -> int:
     if missing_sources and not args.dry_run:
         raise FileNotFoundError("Configured source files are missing:\n  " + "\n  ".join(missing_sources))
     generated_config = resolve_generated_config(settings_args)
+    trex_wrapper = _resolve_trex_wrapper(args.trex_wrapper)
     histograms_dir = resolve_histograms_dir(settings_args, must_exist=False)
     output_dir = resolve_trex_output_dir(settings_args)
     roostats_dir = resolve_roostats_dir(settings_args)
     workspace = resolve_workspace_file(settings_args)
 
     genconfig_cmd = ["genconfig", "--settings", str(settings)]
-    trex_h_cmd = [args.trex_wrapper, str(generated_config), "h"]
+    trex_h_cmd = _trex_stage_command(trex_wrapper, generated_config, "h")
     pseudodata_cmd = [
         "trexpseudodata",
         "--histograms-dir",
@@ -128,8 +159,8 @@ def main() -> int:
         "--mode",
         args.pseudodata_mode,
     ]
-    trex_w_cmd = [args.trex_wrapper, str(generated_config), "w"]
-    trex_f_cmd = [args.trex_wrapper, str(generated_config), "f"]
+    trex_w_cmd = _trex_stage_command(trex_wrapper, generated_config, "w")
+    trex_f_cmd = _trex_stage_command(trex_wrapper, generated_config, "f")
     validation_cmd = [
         "trexpseudodata",
         "--validate-only",

@@ -24,26 +24,30 @@ def _root():
 
 
 def _stats(hist) -> dict:
-    values = [float(hist.GetBinContent(i)) for i in range(int(hist.GetNcells()))]
-    variances = [float(hist.GetBinError(i)) ** 2 for i in range(int(hist.GetNcells()))]
-    sumw = float(hist.Integral(0, int(hist.GetNbinsX()) + 1))
-    sumw2 = float(sum(variances))
+    normal_bins = int(hist.GetNbinsX())
+    normal_values = [float(hist.GetBinContent(i)) for i in range(1, normal_bins + 1)]
+    all_values = [float(hist.GetBinContent(i)) for i in range(0, normal_bins + 2)]
+    all_variances = [float(hist.GetBinError(i)) ** 2 for i in range(0, normal_bins + 2)]
+    sumw = float(hist.Integral(0, normal_bins + 1))
+    sumw2 = float(sum(all_variances))
+    empty_normal_bins = sum(value == 0.0 for value in normal_values)
     return {
         "class": str(hist.ClassName()),
         "dimension": int(hist.GetDimension()),
-        "normal_bins": int(hist.GetNbinsX()),
+        "normal_bins": normal_bins,
         "sumw": sumw,
         "sumw2": sumw2,
         "effective_entries": sumw * sumw / sumw2 if sumw2 > 0 else 0.0,
         "underflow": float(hist.GetBinContent(0)),
-        "overflow": float(hist.GetBinContent(int(hist.GetNbinsX()) + 1)),
-        "empty_bins": sum(value == 0.0 for value in values),
-        "negative_bins": sum(value < 0.0 for value in values),
+        "overflow": float(hist.GetBinContent(normal_bins + 1)),
+        "empty_normal_bins": empty_normal_bins,
+        "is_empty_template": empty_normal_bins == normal_bins,
+        "negative_bins": sum(value < 0.0 for value in normal_values),
         "nonfinite_bins": sum(
             not (math.isfinite(value) and math.isfinite(variance) and variance >= 0.0)
-            for value, variance in zip(values, variances)
+            for value, variance in zip(all_values, all_variances)
         ),
-        "edges": [float(hist.GetXaxis().GetBinLowEdge(i)) for i in range(1, int(hist.GetNbinsX()) + 2)],
+        "edges": [float(hist.GetXaxis().GetBinLowEdge(i)) for i in range(1, normal_bins + 2)],
     }
 
 
@@ -214,7 +218,7 @@ def inspect(settings: Path, output: Path, max_plots: int = 24) -> dict:
         "norm_factors": len(model.norm_factors),
         "references": len(rows),
         "missing_references": len(missing),
-        "empty_templates": sum(row["normal_bins"] == row["empty_bins"] for row in rows),
+        "empty_templates": sum(row["is_empty_template"] for row in rows),
         "negative_templates": sum(row["negative_bins"] > 0 for row in rows),
         "nonfinite_templates": sum(row["nonfinite_bins"] > 0 for row in rows),
         "very_low_neff_templates": sum(0.0 < row["effective_entries"] < 10.0 for row in rows),

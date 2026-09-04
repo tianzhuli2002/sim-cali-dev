@@ -11,9 +11,6 @@ install/
 *.patch
 
 # ROOT/ATLAS/runtime outputs
-*.root
-*.pdf
-*.png
 *.asetup*
 *.d
 *.pcm
@@ -40,6 +37,16 @@ Fit/_pcbt/
 Fit/held_*_ids.txt
 Fit/held_*_reasons.txt
 
+# Locally generated Fit comparison/result directories (never source/config).
+Fit/ClosureComparison/
+Fit/WAnti77Comp/
+Fit/WAnti90/
+Fit/WAnti90Comp/
+Fit/WAnti90Comp_Normb/
+Fit/WAnti90Comp_Normc/
+Fit/WAnti90_reference_check/
+Fit/results/
+
 # ROOT ACLiC artifacts
 Postprocess/PostprocessingCpp/*_cpp*.so
 Postprocess/PostprocessingCpp/*_cpp*.d
@@ -54,10 +61,3 @@ Postprocess/PostprocessingPython/PlotterZll/*.txt
 
 # Local reference copy, if you do not intend to track it
 simon_cali/
-*legacy*
-
-# Local legacy code
-legacy/
-
-# Local Fit regression tests (kept in working checkout only)
-Fit/tests/

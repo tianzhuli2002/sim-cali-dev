@@ -209,6 +209,7 @@ def _pt_split(context: PostprocessContext, topology: str, options: RunOptions) -
         options.only,
         resume=options.resume,
         force=options.force,
+        workers=options.workers,
     )
 
 
@@ -387,6 +388,10 @@ def _check_outputs(
             validation_reports[name] = validate_split_output(
                 source, output, topology, schemes,
                 context.split_is_data(topology, name),
+                context.split_selections(topology),
+                context.split_raw_gn2_pairs(topology),
+                context.split_score_projections(topology),
+                context.split_wprobe_score_splits(topology),
             )
             checked += 1
 
@@ -651,10 +656,12 @@ def _probe_diagnostics(
         "blep_gn2": build_diagnostics(
             nominal, alternative, output / "BlepGN2", tuple(selections),
             data=data, backgrounds=backgrounds,
+            scores=tuple(settings["scores"]),
         ),
         "blep_ranking": build_candidate_ranking(
             nominal, alternative, output / "BlepGN2" / "ranking",
             tuple(selection for selection in requested if selection in {"Base", "WAnti90"}),
+            scores=tuple(settings["scores"]),
         ),
         "wprobe_origin": build_origin(nominal, alternative, output / "WProbeOrigin"),
     }

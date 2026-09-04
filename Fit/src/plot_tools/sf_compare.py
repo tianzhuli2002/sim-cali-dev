@@ -72,6 +72,7 @@ POINT_COLUMNS = [
     "source",
     "reference_sf",
     "reference_error",
+    "show_reference_uncertainty",
     "delta",
     "delta_error",
     "relative_delta",
@@ -276,9 +277,10 @@ def _slug(value: str) -> str:
     return value.strip("-").lower() or "fit"
 
 
-def _default_output_dir(labels: list[str]) -> Path:
+def _default_output_dir(labels: list[str], output_root: str | Path | None = None) -> Path:
     comparison_name = "_vs_".join(_slug(label) for label in labels)
-    return FIT_DIR / "results" / "sf_comparisons" / comparison_name
+    root = Path(output_root).expanduser() if output_root else FIT_DIR / "results"
+    return root / "sf_comparisons" / comparison_name
 
 
 def _finite(value) -> bool:
@@ -648,6 +650,15 @@ def _plot_reference(
     xs = []
     xerr_low = []
     xerr_high = []
+    display_flags = {
+        bool(row.get("show_reference_uncertainty", True)) for row in ordered
+    }
+    if len(display_flags) != 1:
+        raise ValueError(
+            "Compared settings disagree on plotting.show_reference_uncertainty; "
+            "use consistent plotting settings for a shared reference overlay"
+        )
+    show_reference_uncertainty = display_flags.pop()
     y_errors = []
 
     for row in ordered:
@@ -686,11 +697,11 @@ def _plot_reference(
             "reference_error"
         )
 
-        if _finite(error):
+        if show_reference_uncertainty and _finite(error):
             y_errors.append(
                 abs(float(error))
             )
-        else:
+        elif show_reference_uncertainty:
             y_errors.append(0.0)
 
             warning_key = (
@@ -757,7 +768,7 @@ def _plot_reference(
             xerr_low,
             xerr_high,
         ],
-        yerr=y_errors,
+        yerr=y_errors if show_reference_uncertainty else None,
         **kwargs,
     )
 
@@ -1684,6 +1695,173 @@ def write_tables(rows: list[dict], output_dir: Path) -> None:
             )
 
 
+def write_uncertainty_products(
+    rows: list[dict],
+    output_dir: Path,
+    formats: list[str],
+    flavours: list[str],
+    wps: list[str],
+) -> None:
+    """Write SF uncertainty tables and exact-bin comparison plots.
+
+    Uncertainties are compared using the same flavour/WP/pT keys as the
+    central-value products.  No interpolation or alignment by array position
+    is performed.  Missing or non-finite uncertainties remain visible in the
+    table with an explicit status and are omitted from plots.
+    """
+    tables = output_dir / "tables"
+    tables.mkdir(parents=True, exist_ok=True)
+    fields = [
+        "fit_label", "settings_file", "flavour", "wp", "pt_low", "pt_high",
+        "pt_center", "sigma_fit", "status",
+    ]
+    uncertainty_rows = []
+    for row in sorted(
+        rows,
+        key=lambda item: (
+            str(item.get("fit_label", "")), str(item.get("flavour", "")),
+            str(item.get("wp", "")), float(item.get("pt_low", 0.0)),
+            float(item.get("pt_high", 0.0)),
+        ),
+    ):
+        sigma = row.get("sf_error")
+        uncertainty_rows.append(
+            {
+                "fit_label": row.get("fit_label", ""),
+                "settings_file": row.get("settings_file", ""),
+                "flavour": row.get("flavour", ""),
+                "wp": row.get("wp", ""),
+                "pt_low": row.get("pt_low", ""),
+                "pt_high": row.get("pt_high", ""),
+                "pt_center": row.get("pt_center", ""),
+                "sigma_fit": sigma if _finite(sigma) else math.nan,
+                "status": "ok" if _finite(sigma) else "UNAVAILABLE",
+            }
+        )
+    with (tables / "sf_compare_uncertainties.csv").open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(uncertainty_rows)
+
+    # Do not leave a ratio table from an earlier two-fit invocation when the
+    # current invocation has no compatible pair of fits (or has more than two
+    # fits).  A stale comparison would be more misleading than no table.
+    ratio_table = tables / "sf_compare_uncertainty_ratios.csv"
+    if ratio_table.exists():
+        ratio_table.unlink()
+
+    labels = _labels(rows)
+    ratio_rows_all = []
+    for flavour in flavours:
+        for wp in wps:
+            subset = _rows_for(rows, flavour=flavour, wp=wp)
+            if not subset:
+                continue
+            styles = _fit_styles(labels)
+            plotted = False
+            fig, ax = plt.subplots(figsize=(8.5, 5.5))
+            for label in labels:
+                label_rows = [
+                    row for row in subset
+                    if row["fit_label"] == label and _finite(row.get("sf_error"))
+                ]
+                if not label_rows:
+                    continue
+                label_rows.sort(key=lambda row: (float(row["pt_low"]), float(row["pt_high"])))
+                xs, xerr = _fit_x_values(label_rows, styles[label]["x_scale"])
+                ax.errorbar(
+                    xs,
+                    [abs(float(row["sf_error"])) for row in label_rows],
+                    xerr=xerr,
+                    fmt=styles[label]["marker"],
+                    color=styles[label]["colour"],
+                    markerfacecolor=styles[label]["colour"],
+                    markeredgecolor=styles[label]["colour"],
+                    alpha=styles[label]["alpha"],
+                    label=label,
+                )
+                plotted = True
+            if not plotted:
+                plt.close(fig)
+                continue
+            ax.set_xscale("log")
+            ax.set_xlabel("Jet $p_T$ [GeV]")
+            ax.set_ylabel("Fit SF uncertainty")
+            ax.set_title(_comparison_title(subset, wp))
+            ax.grid(True, alpha=0.25)
+            apply_fit_pt_xlim(ax, subset)
+            _style_legend(ax, fontsize=9)
+            _save_figure_formats(
+                fig,
+                output_dir / "uncertainty_vs_pt" / flavour / f"sigma_{flavour}_WP{wp}",
+                formats,
+            )
+
+            if len(labels) != 2:
+                continue
+            by_label_key = {
+                label: {
+                    (float(row["pt_low"]), float(row["pt_high"])): row
+                    for row in subset if row["fit_label"] == label
+                }
+                for label in labels
+            }
+            keys = sorted(set(by_label_key[labels[0]]) & set(by_label_key[labels[1]]))
+            ratio_rows = []
+            for low, high in keys:
+                first = by_label_key[labels[0]][(low, high)]
+                second = by_label_key[labels[1]][(low, high)]
+                first_sigma = float(first["sf_error"]) if _finite(first.get("sf_error")) else math.nan
+                second_sigma = float(second["sf_error"]) if _finite(second.get("sf_error")) else math.nan
+                ratio = second_sigma / first_sigma if (
+                    _finite(first_sigma) and first_sigma > 0.0 and _finite(second_sigma)
+                ) else math.nan
+                ratio_rows.append(
+                    {
+                        "flavour": flavour,
+                        "wp": wp,
+                        "pt_low": low,
+                        "pt_high": high,
+                        "reference_fit": labels[0],
+                        "comparison_fit": labels[1],
+                        "sigma_reference": first_sigma,
+                        "sigma_comparison": second_sigma,
+                        "sigma_ratio": ratio,
+                        "status": "ok" if _finite(ratio) else "UNAVAILABLE",
+                    }
+                )
+            ratio_rows_all.extend(ratio_rows)
+            valid_ratios = [row for row in ratio_rows if _finite(row["sigma_ratio"])]
+            if not valid_ratios:
+                continue
+            fig, ax = plt.subplots(figsize=(8.5, 5.5))
+            xs = [0.5 * (float(row["pt_low"]) + float(row["pt_high"])) for row in valid_ratios]
+            ax.plot(xs, [float(row["sigma_ratio"]) for row in valid_ratios], marker="o", linestyle="None", color="tab:purple")
+            ax.axhline(1.0, color="salmon", linestyle="--", linewidth=1.25)
+            ax.set_xscale("log")
+            ax.set_xlabel("Jet $p_T$ [GeV]")
+            ax.set_ylabel(f"$\\sigma$({labels[1]}) / $\\sigma$({labels[0]})")
+            ax.set_title(f"SF uncertainty ratio — {_comparison_title(subset, wp)}")
+            ax.grid(True, alpha=0.25)
+            apply_fit_pt_xlim(ax, subset)
+            _save_figure_formats(
+                fig,
+                output_dir / "uncertainty_ratio_vs_pt" / flavour / f"sigma_ratio_{flavour}_WP{wp}",
+                formats,
+            )
+
+    if ratio_rows_all:
+        with ratio_table.open("w", newline="") as handle:
+            ratio_fields = [
+                "flavour", "wp", "pt_low", "pt_high", "reference_fit",
+                "comparison_fit", "sigma_reference", "sigma_comparison",
+                "sigma_ratio", "status",
+            ]
+            writer = csv.DictWriter(handle, fieldnames=ratio_fields)
+            writer.writeheader()
+            writer.writerows(ratio_rows_all)
+
+
 def _comparison_wp_selection(
     fit_args,
     requested: str | None,
@@ -1798,6 +1976,9 @@ def _derive_antisf_rows(
                 "source": "none",
                 "reference_sf": math.nan,
                 "reference_error": math.nan,
+                "show_reference_uncertainty": bool(
+                    getattr(fit_args, "show_reference_uncertainty", True)
+                ),
                 "delta": math.nan,
                 "delta_error": math.nan,
                 "relative_delta": math.nan,
@@ -1963,11 +2144,11 @@ def build_parser() -> argparse.ArgumentParser:
             "Fit/results/sf_comparisons/ using the inferred labels."
         ),
     )
-    parser.add_argument("--comparison", choices=["auto", "truth", "cdi", "none"], default="auto")
+    parser.add_argument("--comparison", choices=["auto", "truth", "cdi", "none"], default=None, help="Override [plotting].reference")
     parser.add_argument("--reference-settings")
     parser.add_argument("--flavours")
     parser.add_argument("--wps")
-    parser.add_argument("--formats", default="pdf,png")
+    parser.add_argument("--formats", default=None, help="Override [plotting].formats")
     parser.add_argument("--no-overlay", action="store_true")
     parser.add_argument(
         "--no-combined-flavours",
@@ -2020,19 +2201,19 @@ def main() -> int:
             settings_files
         )
 
+    first_args = settings_args(
+        settings_files[0]
+    )
+
     formats = [
         fmt.lower().lstrip(".")
         for fmt in _csv_tokens(
-            args.formats
+            args.formats or ",".join(first_args.output_formats)
         )
     ]
 
     if not formats:
         formats = ["pdf", "png"]
-
-    first_args = settings_args(
-        settings_files[0]
-    )
 
     flavours = selected_flavours(
         first_args,
@@ -2049,7 +2230,7 @@ def main() -> int:
     )
 
     comparison = resolve_comparison_mode(
-        args.comparison,
+        args.comparison or "auto",
         first_args,
     )
 
@@ -2163,7 +2344,7 @@ def main() -> int:
             args.output_dir
         ).expanduser()
         if args.output_dir
-        else _default_output_dir(labels)
+        else _default_output_dir(labels, first_args.output_root)
     ).resolve()
 
     print(
@@ -2182,6 +2363,13 @@ def main() -> int:
     write_tables(
         rows,
         output_dir,
+    )
+    write_uncertainty_products(
+        rows,
+        output_dir,
+        formats,
+        flavours,
+        displayed_wps,
     )
 
     (

@@ -4,6 +4,7 @@ import json
 import multiprocessing as mp
 import os
 import shutil
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 import tempfile
 import time
@@ -45,6 +46,10 @@ def describe_split(
     available = [path for path in sources if path.is_file()]
     missing = [path for path in sources if not path.is_file()]
     schemes = split_schemes_for(topology, context)
+    selections = context.split_selections(topology)
+    raw_gn2_pairs = context.split_raw_gn2_pairs(topology)
+    wprobe_score_splits = context.split_wprobe_score_splits(topology)
+    score_projections = context.split_score_projections(topology)
 
     existing: list[Path] = []
     valid: list[Path] = []
@@ -66,7 +71,9 @@ def describe_split(
                         _validation_worker,
                         (
                             str(source), str(output), topology, schemes,
-                            context.split_is_data(topology, source.name),
+                            context.split_is_data(topology, source.name), selections,
+                            raw_gn2_pairs, score_projections,
+                            wprobe_score_splits,
                         ),
                         status_dir / "status.json",
                         f"dry-check-{source.stem}",
@@ -116,6 +123,36 @@ def describe_split(
                 "pt_flow": {"underflow": scheme.underflow, "overflow": scheme.overflow},
             }
             for scheme in schemes
+        ],
+        "derived_selections": list(selections),
+        "raw_gn2_pairs": list(raw_gn2_pairs),
+        "wprobe_score_splits": [
+            {
+                "name": split.name,
+                "score": split.score,
+                "parents": list(split.parents),
+                "mode": split.mode,
+                "edges": list(split.edges),
+                "invalid": split.invalid,
+            }
+            for split in wprobe_score_splits
+        ],
+        "score_splits": [
+            {
+                "score": projection.score,
+                "parents": list(projection.parents),
+                "thresholds": list(projection.thresholds),
+                "variants": [
+                    {
+                        "name": variant.name,
+                        "mode": variant.mode,
+                        "edges": list(variant.edges),
+                        "parents": list(variant.parents or projection.parents),
+                    }
+                    for variant in projection.resolved_variants()
+                ],
+            }
+            for projection in score_projections
         ],
         "publication": (
             "ordinary splits plus configured derived selections in one temporary "
@@ -276,6 +313,10 @@ def _generation_worker(
     context: PostprocessContext,
     topology: str,
     schemes: tuple[PtScheme, ...],
+    selections: tuple[str, ...],
+    raw_gn2_pairs: tuple[str, ...],
+    score_projections: tuple,
+    wprobe_score_splits: tuple,
     workspace: str,
     filename: str,
     status_path: str,
@@ -302,6 +343,10 @@ def _generation_worker(
             topology,
             schemes,
             context.split_is_data(topology, filename),
+            selections,
+            raw_gn2_pairs,
+            score_projections,
+            wprobe_score_splits,
         )
         _trim_allocator()
 
@@ -334,6 +379,10 @@ def _validation_worker(
     topology: str,
     schemes: tuple[PtScheme, ...],
     is_data: bool,
+    selections: tuple[str, ...] | None,
+    raw_gn2_pairs: tuple[str, ...],
+    score_projections: tuple,
+    wprobe_score_splits: tuple,
     status_path: str,
 ) -> None:
     """Validate one generated file in a fresh isolated ROOT process."""
@@ -371,7 +420,9 @@ def _validation_worker(
         from compact_projection import validate_compact_output
 
         closure = validate_compact_output(
-            Path(source), output_path, topology, schemes, is_data,
+            Path(source), output_path, topology, schemes, is_data, selections,
+            raw_gn2_pairs, score_projections,
+            wprobe_score_splits,
         )
 
         _trim_allocator()
@@ -474,6 +525,145 @@ def _run_isolated_worker(
 
 
 
+def _process_split_source(
+    context: PostprocessContext,
+    topology: str,
+    schemes: tuple[PtScheme, ...],
+    source_directory: Path,
+    output_directory: Path,
+    source: Path,
+    selections: tuple[str, ...],
+    raw_gn2_pairs: tuple[str, ...],
+    score_projections: tuple,
+    wprobe_score_splits: tuple,
+    *,
+    resume: bool,
+    force: bool,
+) -> Path:
+    final = output_directory / source.name
+    if final.exists():
+        if force:
+            print(f"Forcing regeneration of existing input file: {final}")
+        elif not resume:
+            raise FileExistsError(
+                f"Input output already exists: {final}; use --resume to "
+                "validate/skip complete outputs or --force to rebuild"
+            )
+        else:
+            rebuild_reason = None
+            if not final.is_file() or final.stat().st_size == 0:
+                rebuild_reason = "missing or empty output"
+            elif final.stat().st_mtime_ns < source.stat().st_mtime_ns:
+                rebuild_reason = "output is older than merged source"
+            else:
+                validation_directory = Path(
+                    tempfile.mkdtemp(
+                        prefix=f".{source.stem}.existing-check-",
+                        dir=output_directory,
+                    )
+                )
+                try:
+                    try:
+                        existing = _run_isolated_worker(
+                            _validation_worker,
+                            (
+                                str(source), str(final), topology, schemes,
+                                context.split_is_data(topology, source.name), selections,
+                                raw_gn2_pairs, score_projections,
+                                wprobe_score_splits,
+                            ),
+                            validation_directory / "status.json",
+                            f"existing-check-{source.stem}",
+                        )
+                    except RuntimeError as exc:
+                        rebuild_reason = str(exc)
+                    else:
+                        print(
+                            "Skipping validated complete input: "
+                            f"{final} (objects={existing['object_count']})"
+                        )
+                        return final
+                finally:
+                    shutil.rmtree(validation_directory, ignore_errors=True)
+            print(f"Rebuilding incomplete/stale input {final}: {rebuild_reason}")
+
+    workspace = Path(
+        tempfile.mkdtemp(prefix=f".{source.stem}.split-", dir=output_directory)
+    )
+    publication_temp = None
+    try:
+        source_link = workspace / "source"
+        source_link.symlink_to(source_directory, target_is_directory=True)
+        generated_directory = workspace / "output"
+        generated_directory.mkdir()
+        temporary_output = generated_directory / source.name
+
+        generation = _run_isolated_worker(
+            _generation_worker,
+            (
+                context, topology, schemes, selections, raw_gn2_pairs,
+                score_projections, wprobe_score_splits, str(workspace), source.name,
+            ),
+            workspace / "generation_status.json",
+            f"generation-{source.stem}",
+        )
+        print(f"Generation complete: {source.name}")
+        if _diagnostics_enabled():
+            print(
+                "  diagnostics: "
+                f"elapsed={generation['elapsed_seconds']:.2f}s "
+                f"peak_rss={generation['peak_rss_kb']}kB"
+            )
+        if not temporary_output.is_file() or temporary_output.stat().st_size == 0:
+            raise RuntimeError(
+                "Generation worker did not produce a non-empty temporary output: "
+                f"{temporary_output}"
+            )
+
+        validation = _run_isolated_worker(
+            _validation_worker,
+            (
+                str(source), str(temporary_output), topology, schemes,
+                context.split_is_data(topology, source.name), selections,
+                raw_gn2_pairs, score_projections,
+                wprobe_score_splits,
+            ),
+            workspace / "validation_status.json",
+            f"validation-{source.stem}",
+        )
+        print(
+            f"Validation complete: {source.name} "
+            f"({validation['object_count']} histograms)"
+        )
+        if _diagnostics_enabled():
+            print(
+                "  diagnostics: "
+                f"elapsed={validation['elapsed_seconds']:.2f}s "
+                f"peak_rss={validation['peak_rss_kb']}kB"
+            )
+        print(
+            "Compact-parent closure passed: "
+            f"file={source} topology={topology} "
+            f"checks={validation['compact_closure']['closure_checks']}"
+        )
+
+        candidate = output_directory / f".{source.name}.tmp.{os.getpid()}"
+        if candidate.exists():
+            raise RuntimeError(
+                f"Stale publication temporary file exists: {candidate}; "
+                "verify no make-inputs worker is active, then remove it"
+            )
+        publication_temp = candidate
+        os.replace(temporary_output, publication_temp)
+        os.replace(publication_temp, final)
+        print(f"Published split output atomically: {final}")
+        return final
+    finally:
+        if publication_temp is not None and publication_temp.exists():
+            publication_temp.unlink()
+        shutil.rmtree(workspace, ignore_errors=True)
+
+
 def run_split(
     context: PostprocessContext,
     topology: str,
@@ -481,10 +671,13 @@ def run_split(
     *,
     resume: bool = False,
     force: bool = False,
+    workers: int = 1,
 ) -> list[Path]:
     """Create complete validated Fit inputs with bounded ROOT memory."""
     if resume and force:
         raise ConfigError("--resume and --force are mutually exclusive")
+    if isinstance(workers, bool) or not isinstance(workers, int) or workers < 1:
+        raise ConfigError("--workers must be at least 1")
     names = context.split_files(topology)
     if only is not None:
         if only not in names:
@@ -505,130 +698,61 @@ def run_split(
 
     output_directory.mkdir(parents=True, exist_ok=True)
     schemes = split_schemes_for(topology, context)
+    selections = context.split_selections(topology)
+    raw_gn2_pairs = context.split_raw_gn2_pairs(topology)
+    score_projections = context.split_score_projections(topology)
+    wprobe_score_splits = context.split_wprobe_score_splits(topology)
     if topology == "ttbar" and len(schemes) != 1:
         raise ConfigError(
             "ttbar make-inputs requires exactly one probe-pT scheme; "
             f"configured={tuple(scheme.name for scheme in schemes)}"
         )
-    outputs: list[Path] = []
-    for source in sources:
-        final = output_directory / source.name
-        if final.exists():
-            if force:
-                print(f"Forcing regeneration of existing input file: {final}")
-            elif not resume:
-                raise FileExistsError(
-                    f"Input output already exists: {final}; use --resume to "
-                    "validate/skip complete outputs or --force to rebuild"
-                )
-            else:
-                rebuild_reason = None
-                if not final.is_file() or final.stat().st_size == 0:
-                    rebuild_reason = "missing or empty output"
-                elif final.stat().st_mtime_ns < source.stat().st_mtime_ns:
-                    rebuild_reason = "output is older than merged source"
-                else:
-                    validation_directory = Path(
-                        tempfile.mkdtemp(
-                            prefix=f".{source.stem}.existing-check-",
-                            dir=output_directory,
-                        )
-                    )
-                    try:
-                        try:
-                            existing = _run_isolated_worker(
-                                _validation_worker,
-                                (
-                                    str(source), str(final), topology, schemes,
-                                    context.split_is_data(topology, source.name),
-                                ),
-                                validation_directory / "status.json",
-                                f"existing-check-{source.stem}",
-                            )
-                        except RuntimeError as exc:
-                            rebuild_reason = str(exc)
-                        else:
-                            print(
-                                "Skipping validated complete input: "
-                                f"{final} (objects={existing['object_count']})"
-                            )
-                            outputs.append(final)
-                            continue
-                    finally:
-                        shutil.rmtree(validation_directory, ignore_errors=True)
-                print(f"Rebuilding incomplete/stale input {final}: {rebuild_reason}")
-
-        workspace = Path(
-            tempfile.mkdtemp(prefix=f".{source.stem}.split-", dir=output_directory)
-        )
-        publication_temp = None
-        try:
-            source_link = workspace / "source"
-            source_link.symlink_to(source_directory, target_is_directory=True)
-            generated_directory = workspace / "output"
-            generated_directory.mkdir()
-            temporary_output = generated_directory / source.name
-
-            generation = _run_isolated_worker(
-                _generation_worker,
-                (context, topology, schemes, str(workspace), source.name),
-                workspace / "generation_status.json",
-                f"generation-{source.stem}",
+    actual_workers = min(workers, len(sources))
+    print(
+        f"make-inputs {topology}: workers requested={workers} "
+        f"actual={actual_workers} sources={len(sources)}"
+    )
+    if actual_workers == 1:
+        return [
+            _process_split_source(
+                context, topology, schemes, source_directory, output_directory,
+                source, selections, raw_gn2_pairs, score_projections,
+                wprobe_score_splits,
+                resume=resume, force=force,
             )
-            print(f"Generation complete: {source.name}")
-            if _diagnostics_enabled():
-                print(
-                    "  diagnostics: "
-                    f"elapsed={generation['elapsed_seconds']:.2f}s "
-                    f"peak_rss={generation['peak_rss_kb']}kB"
-                )
-            if not temporary_output.is_file() or temporary_output.stat().st_size == 0:
+            for source in sources
+        ]
+
+    executor = ThreadPoolExecutor(
+        max_workers=actual_workers,
+        thread_name_prefix="simcali-split",
+    )
+    futures = {
+        executor.submit(
+            _process_split_source,
+            context, topology, schemes, source_directory, output_directory,
+            source, selections, raw_gn2_pairs, score_projections,
+            wprobe_score_splits,
+            resume=resume, force=force,
+        ): source
+        for source in sources
+    }
+    completed: dict[Path, Path] = {}
+    try:
+        for future in as_completed(futures):
+            source = futures[future]
+            try:
+                completed[source] = future.result()
+            except BaseException as exc:
+                for pending in futures:
+                    if pending is not future:
+                        pending.cancel()
                 raise RuntimeError(
-                    "Generation worker did not produce a non-empty temporary output: "
-                    f"{temporary_output}"
-                )
-
-            validation = _run_isolated_worker(
-                _validation_worker,
-                (
-                    str(source), str(temporary_output), topology, schemes,
-                    context.split_is_data(topology, source.name),
-                ),
-                workspace / "validation_status.json",
-                f"validation-{source.stem}",
-            )
-            print(
-                f"Validation complete: {source.name} "
-                f"({validation['object_count']} histograms)"
-            )
-            if _diagnostics_enabled():
-                print(
-                    "  diagnostics: "
-                    f"elapsed={validation['elapsed_seconds']:.2f}s "
-                    f"peak_rss={validation['peak_rss_kb']}kB"
-                )
-            print(
-                "Compact-parent closure passed: "
-                f"file={source} topology={topology} "
-                f"checks={validation['compact_closure']['closure_checks']}"
-            )
-
-            candidate = output_directory / f".{source.name}.tmp.{os.getpid()}"
-            if candidate.exists():
-                raise RuntimeError(
-                    f"Stale publication temporary file exists: {candidate}; "
-                    "verify no make-inputs worker is active, then remove it"
-                )
-            publication_temp = candidate
-            os.replace(temporary_output, publication_temp)
-            os.replace(publication_temp, final)
-            print(f"Published split output atomically: {final}")
-            outputs.append(final)
-        finally:
-            if publication_temp is not None and publication_temp.exists():
-                publication_temp.unlink()
-            shutil.rmtree(workspace, ignore_errors=True)
-    return outputs
+                    f"make-inputs {topology} failed for source {source}: {exc}"
+                ) from exc
+    finally:
+        executor.shutdown(wait=True, cancel_futures=True)
+    return [completed[source] for source in sources]
 
 
 def validate_split_output(
@@ -637,13 +761,19 @@ def validate_split_output(
     topology: str,
     schemes: tuple[PtScheme, ...],
     is_data: bool,
+    selections: tuple[str, ...] | None = None,
+    raw_gn2_pairs: tuple[str, ...] | None = None,
+    score_projections: tuple = (),
+    wprobe_score_splits: tuple = (),
 ) -> dict:
     """Run the same exact closure/inventory validation used before publication."""
     status_directory = Path(tempfile.mkdtemp(prefix=f".{output.stem}.check-"))
     try:
         return _run_isolated_worker(
             _validation_worker,
-            (str(source), str(output), topology, schemes, is_data),
+            (str(source), str(output), topology, schemes, is_data,
+             selections, raw_gn2_pairs, score_projections,
+             wprobe_score_splits),
             status_directory / "status.json",
             f"check-{output.stem}",
         )

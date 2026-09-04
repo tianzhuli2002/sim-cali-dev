@@ -189,6 +189,68 @@ def _fit_interval_bin_points(
     return points
 
 
+
+def _zll_truth_interval_bin_points(
+    args,
+    sample_stem,
+    flavour,
+    bin_lo,
+    bin_hi,
+):
+    """Read canonical unsplit Zll PCBT intervals for truth references."""
+    return {
+        str(wp): fit_yield_contract.zll_truth_interval_point(
+            args,
+            sample_stem,
+            flavour,
+            str(wp),
+            int(bin_lo),
+            int(bin_hi),
+        )
+        for wp in [
+            *(str(value) for value in args.working_points),
+            "100",
+        ]
+    }
+
+
+def _zll_truth_interval_pass_fail_point(
+    args,
+    sample_stem,
+    flavour,
+    wp,
+    bin_lo,
+    bin_hi,
+):
+    """Return canonical Zll interval and its physical PCBT complement."""
+    points = _zll_truth_interval_bin_points(
+        args,
+        sample_stem,
+        flavour,
+        bin_lo,
+        bin_hi,
+    )
+
+    wp = str(wp)
+    if wp not in points:
+        raise RuntimeError(
+            f"Unknown Zll truth PCBT interval {wp}; "
+            f"available={sorted(points)}"
+        )
+
+    pass_sumw, pass_sumw2 = points[wp]
+    fail_sumw = sum(
+        value for key, (value, _) in points.items()
+        if key != wp
+    )
+    fail_sumw2 = sum(
+        value for key, (_, value) in points.items()
+        if key != wp
+    )
+
+    return pass_sumw, fail_sumw, pass_sumw2, fail_sumw2
+
+
 def _fit_interval_pass_fail_point(
     args,
     sample_stem,
@@ -418,6 +480,7 @@ def get_mc_eff_pt_sim(
     reco_alg="",
     sample_names=None,
     truth_scope="global_ttbar",
+    canonical_truth=False,
 ):
     """Compute MC efficiency from the exact active Fit populations."""
     if not reco_alg:
@@ -454,20 +517,35 @@ def get_mc_eff_pt_sim(
                 scope=truth_scope,
             )
         else:
-            (
-                sample_pass,
-                sample_fail,
-                sample_var_pass,
-                sample_var_fail,
-            ) = _fit_interval_pass_fail_point(
-                args,
-                sample_stem,
-                flavour,
-                wp,
-                bin_lo,
-                bin_hi,
-                "zll",
-            )
+            if canonical_truth:
+                (
+                    sample_pass,
+                    sample_fail,
+                    sample_var_pass,
+                    sample_var_fail,
+                ) = _zll_truth_interval_pass_fail_point(
+                    args,
+                    sample_stem,
+                    flavour,
+                    wp,
+                    bin_lo,
+                    bin_hi,
+                )
+            else:
+                (
+                    sample_pass,
+                    sample_fail,
+                    sample_var_pass,
+                    sample_var_fail,
+                ) = _fit_interval_pass_fail_point(
+                    args,
+                    sample_stem,
+                    flavour,
+                    wp,
+                    bin_lo,
+                    bin_hi,
+                    "zll",
+                )
 
         pass_events += sample_pass
         fail_events += sample_fail

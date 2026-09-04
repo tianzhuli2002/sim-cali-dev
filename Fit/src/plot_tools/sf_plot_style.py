@@ -133,6 +133,31 @@ def save_figure(fig, path: str | os.PathLike, *, dpi: int = 300) -> None:
     plt.close(fig)
 
 
+def save_figure_formats(fig, stem: str | os.PathLike, formats) -> list[Path]:
+    """Save one figure in each configured format and close it once.
+
+    ``save_figure`` remains the single-format primitive used by older callers;
+    this small companion makes the settings-level ``formats`` option work for
+    the established SF plotters without reopening or redrawing a figure.
+    """
+    # Import locally so this helper remains safe for callers that only need
+    # the style constants and do not otherwise import pyplot.
+    import matplotlib.pyplot as plt
+
+    stem = Path(stem)
+    formats = tuple(str(value).strip().lstrip(".").lower() for value in formats if str(value).strip())
+    if not formats or any(value not in {"png", "pdf", "svg"} for value in formats):
+        raise ValueError(f"Unsupported plot formats: {formats}")
+    outputs = []
+    stem.parent.mkdir(parents=True, exist_ok=True)
+    for value in formats:
+        path = stem.with_suffix(f".{value}")
+        fig.savefig(path, dpi=300, bbox_inches="tight")
+        outputs.append(path)
+    plt.close(fig)
+    return outputs
+
+
 # -------------------------------------------------------------------------
 # Axis / canvas styling
 # -------------------------------------------------------------------------
@@ -391,7 +416,7 @@ def _reference_handle(
 
 def add_sf_legend(
     ax,
-    reference_label: str,
+    reference_label: str | None,
     *,
     nominal_fit: bool = False,
     external_reference: bool = False,
@@ -415,22 +440,22 @@ def add_sf_legend(
         handles = [
             _fit_handles(alpha=0.55, flavours=flavours),
             _fit_handles(alpha=1.0, flavours=flavours),
-            _reference_handle(),
         ]
         labels = [
             "Nominal fit SFs",
             "Alt fit SFs",
-            reference_label,
         ]
     else:
         handles = [
             _fit_handles(alpha=1.0, flavours=flavours),
-            _reference_handle(),
         ]
         labels = [
             "Fit SFs",
-            reference_label,
         ]
+
+    if reference_label is not None:
+        handles.append(_reference_handle())
+        labels.append(reference_label)
 
     if external_reference:
         handles.append(_reference_handle(marker="^"))

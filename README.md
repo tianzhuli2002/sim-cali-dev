@@ -1,95 +1,61 @@
-# Running the simultaneous calibration
+# Simultaneous b/c/light calibration
 
-This repository contains all the necessary code to create the simultaneous calibration histograms using FastFrames, and derive the GN2 scale factors by fitting MC to data with TRexFitter.
+This repository contains the maintained FastFrames, Postprocess, and Fit code
+for the HyPER simultaneous calibration.  FastFrames defines the selected event
+and writes compact multidimensional parents; Postprocess deterministically
+projects those parents into exact Fit inputs; Fit resolves the physical INI
+settings into a TRExFitter model.  Diagnostics read these products sideways and
+do not define the fit.
 
-This code was run using the UChicago ATLAS Facilities, so slight changes might be necessary to run it somewhere else, e.g. on lxplus.
+## Building FastFrames
 
-## Building the custom frame
+Build the custom frame in a separate build/install directory using the coherent
+ATLAS/ROOT/FastFrames environment for the campaign:
 
-This repository is a custom FastFrames class, it should be located at the same level as the FastFrames code. 
-
-```
-mkdir SimCalibFrame
-```
-
-Inside the main directory, create the build and install directories.
-
-```
-mkdir build install
-```
-
-You can now clone the repository
-
-```
-git clone ssh://git@gitlab.cern.ch:7999/dbaronmo/myanalysis-fastframes.git
+```bash
+cmake -S . -B /path/to/build \
+  -DCMAKE_PREFIX_PATH=/path/to/FastFrames/install \
+  -DCMAKE_INSTALL_PREFIX=/path/to/install
+cmake --build /path/to/build -j
+cmake --install /path/to/build
 ```
 
-Now you need to compile the code. For the cmake step, you need to tell the code where you want to install the library, so that ROOT can find it during run time and also where you installed `FastFrames`.
+Select `FastFramesConfig/TtbarSingleLeptonCalibration.yml` or
+`FastFramesConfig/ZllCalibration.yml` in the FastFrames batch configuration.
+The checked-in YAML owns physics regions, compact parents, and weights; batch
+input/output paths and native file sharding belong to the campaign config.
 
-```
-cd build
-cmake -DCMAKE_PREFIX_PATH=~/Path/to/your/fastframes/install -DCMAKE_INSTALL_PREFIX=../install ../
-```
+## Postprocess production
 
-Now, compile and install the code:
-```
-make
-make install
-```
+Set the intended output root in the operator Postprocess configuration and run
+the one maintained interface from the repository root:
 
-Finally, you need to export `LD_LIBRARY_PATH` to tell ROOT where to look for the library by running:
-```
-source setup.sh
-```
-
-## Creating the histograms
-
-To merge empty files and remove them using FastFrames, go to your FastFrames directory and run (only run this command once):
-```
-python3 python/merge_empty_grid_files.py --root_files_folder <path to the folder with ROOT files>
-```
-
-Create your metadata files using:
-```
-python3 python/produce_metadata_files.py --root_files_folder <path_to_root_files_folder> --output_path <path_to_output_folder>
-```
-
-Before creating your histograms, choose the maintained topology configuration:
-`FastFramesConfig/TtbarSingleLeptonCalibration.yml` for ttbar or
-`FastFramesConfig/ZllCalibration.yml` for Zll. Input and output paths belong in
-the FastFrames/batch configuration used for the campaign; the checked-in YAML
-defines the physics regions and compact parents.
-
-In particular, set `output_path_histograms` to `/your/histograms/path/all` and create an `all` and a `splitByPt` directories in `/your/histogram/path`:
-```
-cd /your/histogram/path
-mkdir all splitByPt
-```
-
-You can now submit your histograms jobs in `FastFrames/python` using a command similar to:
-```
-python3 batch_submit.py --config /path/to/batch_submit.yml
-```
-The details on how to write your batch submission config can be found in the [FastFrames documentation](https://atlas-project-topreconstruction.web.cern.ch/fastframesdocumentation/latest/documentation/distributed_computing/).
-
-If the jobs are held because of a lack of memory, split them using the `split_n_jobs` argument, then merge the resulting files.
-
-## Postprocessing the histograms
-
-Set `SIM_CALI_POSTPROCESS_ROOT` to the Postprocess output root, then initialise
-the ATLAS/ROOT environment. The maintained interface is explicit about the
-topology and operation:
-
-```
+```bash
 python3 Postprocess/runPostprocessing.py merge ttbar
 python3 Postprocess/runPostprocessing.py make-inputs ttbar
 python3 Postprocess/runPostprocessing.py check ttbar --stage inputs
+
+python3 Postprocess/runPostprocessing.py merge zll
+python3 Postprocess/runPostprocessing.py make-inputs zll
+python3 Postprocess/runPostprocessing.py check zll --stage inputs
 ```
 
-Use `zll` in place of `ttbar` for the Zll chain. `make-inputs` projects the
-compact FastFrames parents into exact fit-ready `splitByPt` histograms and
-performs the closure checks. See `Postprocess/README.md` for resume, atomic
-publication, and diagnostic commands.
+`all/` contains merged compact parents and `splitByPt/` contains the exact
+one-dimensional Fit histograms plus W efficiency inputs.  See
+`Postprocess/README.md` for the production options and diagnostics interface.
+
+## FastFrames diagnostics and validation
+
+Optional established diagnostics use `Postprocess/runDiagnostics.py`:
+
+```bash
+python3 Postprocess/runDiagnostics.py --list-jobs
+```
+
+The explicit small-real-subset validation suite uses
+`Postprocess/runPhysicsValidation.py`; pass exact ROOT paths and select one or
+more families with `--family` (or use `--all`).  It never changes production
+configuration.
 
 ## Fitting
 
@@ -107,15 +73,29 @@ genconfig --settings settings_ttbar_sl.ini
 The fit target is selected explicitly in each maintained settings file (`data`,
 an alternative-MC closure, or an Asimov target).
 
-The generated configuration is run with the shared ATLAS/ROOT environment:
+The generated configuration is run with the shared ATLAS/ROOT environment via
+the repository wrapper:
 
 ```bash
-trex-fitter h <generated.config>  # histogram/readiness preflight
-trex-fitter w <generated.config>  # workspace
-trex-fitter f <generated.config>  # fit
+./trex-fit.sh <generated.config> h  # histogram/readiness preflight
+./trex-fit.sh <generated.config> w  # workspace
+./trex-fit.sh <generated.config> f  # fit
 ```
 
-The repository wrapper `Fit/trex-fit.sh` accepts the same configuration and
-stage arguments. Alternative-MC and data workflows are represented by their
-corresponding maintained INI, so the generated model, inputs and constraints
-remain visible in one file.
+Paths, CDI sources, scale-factor policies, physical normalisation models,
+region splits and plotting choices are explicit in each INI. Normal operation
+does not require `SIM_CALI_POSTPROCESS_ROOT`; a temporary `--postprocess-root`
+CLI override is available for validation. Alternative-MC and data workflows
+are represented by their corresponding maintained INI, so the generated
+model, inputs and constraints remain visible in one file.
+
+## Cheap nominal regression
+
+The source-only regression runner checks Python syntax, maintained contract
+tests, the active FastFrames/Postprocess configuration alignment, selection
+approval and TREx presentation policy without submitting jobs or running a
+fit:
+
+```bash
+./tests/run_nominal_regression.sh
+```

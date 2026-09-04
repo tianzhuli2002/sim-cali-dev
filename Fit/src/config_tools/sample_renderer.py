@@ -262,7 +262,7 @@ def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, wp):
             filled_samp_pcbt["Sample"], args, wp1=wp_perm[0], wp2=wp_perm[1]
         )
         if (_replace_muon_parent_with_gn2_templates(args, filled_samp_pcbt["Sample"])
-                or region_splits.wprobe_d1c_parent_replaced(
+                or region_splits.wprobe_score_parent_replaced(
                     args, str(wp_perm[0]), str(wp_perm[1])
                 )):
             continue
@@ -335,21 +335,21 @@ def split_sample_blocks(args):
 
     colour = {"b": 41, "c": 38, "l": 50}
     emitted_data_samples = set()
-    d1c = getattr(args, "wprobe_d1c_split", None)
-    if d1c:
-        for w1_wp, w2_wp in region_splits.wprobe_d1c_pairs(args):
+    score_split = getattr(args, "wprobe_d1c_split", None)
+    if score_split:
+        for w1_wp, w2_wp in region_splits.wprobe_score_pairs(args):
             for w1_pt, w2_pt in rendering._w_probe_pt_pairs_from_args(args):
-                for category in region_splits.wprobe_d1c_categories(args):
-                    region_name = region_splits.trex_wprobe_d1c_region_name(
+                for category in region_splits.wprobe_score_categories(args):
+                    region_name = region_splits.trex_wprobe_score_region_name(
                         w1_wp, w2_wp, category, w1_pt, w2_pt
                     )
                     samples.append({
-                        "Sample": region_splits.compact_wprobe_d1c_sample_name(
+                        "Sample": region_splits.compact_wprobe_score_sample_name(
                             w1_wp, w2_wp, category, "data", w1_pt, w2_pt
                         ),
                         "Type": "DATA", "HistoFiles": rendering.fill_line("{data}", args),
                         "Title": "data",
-                        "HistoNames": region_splits.wprobe_d1c_histoname(
+                        "HistoNames": region_splits.wprobe_score_histoname(
                             args.reco_alg, w1_wp, w2_wp, category, None, w1_pt, w2_pt
                         ),
                         "Regions": region_name,
@@ -357,12 +357,12 @@ def split_sample_blocks(args):
                     for pair in region_splits.W_PROBE_PAIR_FLAVOURS:
                         dominant = "b" if "b" in pair else "c" if "c" in pair else "l"
                         samples.append({
-                            "Sample": region_splits.compact_wprobe_d1c_sample_name(
+                            "Sample": region_splits.compact_wprobe_score_sample_name(
                                 w1_wp, w2_wp, category, pair, w1_pt, w2_pt
                             ),
                             "Type": "BACKGROUND", "HistoFiles": rendering.fill_line("{MCsamples}", args),
                             "Title": f"{pair} PCBT{w1_wp}/PCBT{w2_wp} {category}",
-                            "HistoNames": region_splits.wprobe_d1c_histoname(
+                            "HistoNames": region_splits.wprobe_score_histoname(
                                 args.reco_alg, w1_wp, w2_wp, category, pair, w1_pt, w2_pt
                             ),
                             "FillColor": colour[dominant], "LineColor": colour[dominant],

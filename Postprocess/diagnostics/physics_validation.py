@@ -22,6 +22,7 @@ from diagnostics.hist_utils import (
     write_csv as _write_csv,
     write_json as _write_json,
 )
+from compact_projection import W_CHARM_VARIABLES
 
 
 PCBT_INTERVALS = (
@@ -1019,11 +1020,10 @@ def _build_raw_gn2_diagnostics(args: dict[str, Any], output: Path, report: dict[
     if not roles:
         report["raw_gn2"] = {"status": "not_requested"}
         return
-    variables = (
-        "average_SV_mass_Wjets_HyPER", "jet_W1_HyPER_pt", "jet_W2_HyPER_pt",
-        "jet_W1_HyPER_PCBT_rank", "jet_W2_HyPER_PCBT_rank",
-        "probe_W1_HyPER_GN2", "probe_W2_HyPER_GN2",
-    )
+    # The raw-GN2 parent is also the joint W-charm parent.  Reuse the
+    # production ABI so this diagnostic cannot silently read an obsolete
+    # seven-axis marginal parent.
+    variables = W_CHARM_VARIABLES
     rows = []
     for role, path in roles.items():
         handle = _open(_require_path(path, f"ttbar {role} raw-GN2 input"))
@@ -1095,18 +1095,18 @@ def _d1c_select(parent, *, pair_code: int | None = None,
     """Apply one explicit D1c selection to the current THn parent."""
     _reset(parent)
     if w1_pt is not None:
-        _axis_interval(parent, 0, *w1_pt)
+        _axis_interval(parent, 3, *w1_pt)
     if w2_pt is not None:
-        _axis_interval(parent, 1, *w2_pt)
+        _axis_interval(parent, 4, *w2_pt)
     if status is not None:
         statuses = (status,) if isinstance(status, int) else status
-        _axis_value(parent, 9, statuses[0]) if len(statuses) == 1 else _set_axis_values(parent, 9, statuses)
+        _axis_value(parent, 12, statuses[0]) if len(statuses) == 1 else _set_axis_values(parent, 12, statuses)
     if score is not None:
-        _axis_interval(parent, 8, *score, include_overflow=score[1] >= 1.0)
+        _axis_interval(parent, 11, *score, include_overflow=score[1] >= 1.0)
     if pair_code is not None:
-        _axis_value(parent, 10, pair_code)
+        _axis_value(parent, 13, pair_code)
     if flavour_code is not None:
-        _axis_value(parent, 10, flavour_code)
+        _axis_value(parent, 13, flavour_code)
 
 
 def _set_axis_values(parent, axis_index: int, values: tuple[int, ...]) -> None:
@@ -1129,6 +1129,7 @@ def _build_d1c_diagnostics(path: Path | None, output: Path, report: dict[str, An
     handle = _open(_require_path(path, "ttbar D1c input"))
     region = "MuonCalibrationD1cDiagnosticsTruth"
     variables = (
+        "d1c_njets", "d1c_wprobe_match_count", "d1c_wprobe_ambiguity",
         "d1c_w1_pt", "d1c_w2_pt", "d1c_w1_pcbt", "d1c_w2_pcbt",
         "d1c_w1_c_vs_light", "d1c_w2_c_vs_light",
         "d1c_w1_probability_status", "d1c_w2_probability_status",
@@ -1184,7 +1185,7 @@ def _build_d1c_diagnostics(path: Path | None, output: Path, report: dict[str, An
             if pair_code in (0, 1, 2, 3, 4, 5, 6, 7, 8):
                 interval = TTBAR_PT[1]
                 _d1c_select(parent, pair_code=pair_code, w1_pt=interval, w2_pt=interval, status=0)
-                hist = _detach(parent.Projection(8))
+                hist = _detach(parent.Projection(11))
                 hist.SetName(f"d1c_score_{pair}")
                 score_hists.append((pair, hist))
     finally:

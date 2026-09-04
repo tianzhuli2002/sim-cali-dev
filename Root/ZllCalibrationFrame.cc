@@ -289,40 +289,6 @@ auto PASS_ee = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
 
                                         
 
-bool hasBeamspot = false;
-
-try {
-  const auto cols = mainNode.GetColumnNames();
-  hasBeamspot =
-    std::find(cols.begin(), cols.end(), "weight_beamspot") != cols.end();
-} catch (...) {
-  // Empty sample: do NOT touch the tree any further
-  std::cout << "Empty sample, skipping beamspot logic." << std::endl;
-  mainNode = m_Calibrator->systematicDefine(
-    mainNode,
-    "weight_beamspot_NOSYS",
-    [](){ return 1.0f; },
-    {}
-  );
-  return mainNode;
-}
-
-if (!sample->isData() && hasBeamspot) {
-  mainNode = m_Calibrator->systematicDefine(
-    mainNode,
-    "weight_beamspot_NOSYS",
-    [](float w){ return w; },
-    {"weight_beamspot"}
-  );
-} else {
-  mainNode = m_Calibrator->systematicDefine(
-    mainNode,
-    "weight_beamspot_NOSYS",
-    [](){ return 1.0f; },
-    {}
-  );
-}
-
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Object multiplicity ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -727,81 +693,18 @@ if (!sample->isData() && hasBeamspot) {
   
 
 
-   auto BDiscriminant = [](const std::vector<float> pu, const std::vector<float> pb, const std::vector<float> pc, const std::vector<float> ptau) {
-    const double f_c = 0.2;
-    const double f_tau = 0.01; //Alex, June 2025: The values of f_c and f_tau recommended as per the FTAG docs for b-tagging discriminant score
-    std::vector<float> D_b;
-    for (std::size_t i = 0; i < pu.size(); ++i){
-      float D_b_jet;
-      D_b_jet = std::log( pb.at(i)/( f_c * pc.at(i) + f_tau * ptau.at(i) + (1 - f_c - f_tau) * pu.at(i)) );
-      D_b.push_back(D_b_jet);
-    }
-
-    // std::vector<float> D_b = std::log( pu_flip/( f_c * pc_flip + f_tau * ptau_flip + (1 - f_c - f_tau) * pu_flip) );
-
-    return D_b;
-  };
-
-  auto CDiscriminant = [](const std::vector<float> pu, const std::vector<float> pb, const std::vector<float> pc, const std::vector<float> ptau) {
-    const double f_b = 0.3;
-    const double f_tau = 0.05; //Alex, June 2025: The values of f_c and f_tau recommended as per the FTAG docs for b-tagging discriminant score
-    std::vector<float> D_c;
-    for (std::size_t i = 0; i < pu.size(); ++i){
-      float D_c_jet;
-      D_c_jet = std::log( pc.at(i)/( f_b * pb.at(i) + f_tau * ptau.at(i) + (1 - f_b - f_tau) * pu.at(i)) );
-      D_c.push_back(D_c_jet);
-    }
-
-    return D_c;
-  };
-
-
-  auto GN2ContinuousQuantile = [](const std::vector<float> D_b) {
-    std::vector<int> TagBin;
-    for (std::size_t i = 0; i < D_b.size(); ++i){
-      int tagbin_jet = -1;
-
-      if (D_b.at(i) <= -1.34){
-        tagbin_jet = 1;
-      }
-      if (D_b.at(i) > -1.34 && D_b.at(i) <= -0.378){
-        tagbin_jet = 2;
-      }
-      if (D_b.at(i) > -0.378 && D_b.at(i) <= 0.844){
-        tagbin_jet = 3;
-      }
-      if (D_b.at(i) > 0.844 && D_b.at(i) <= 1.892){
-        tagbin_jet = 4;
-      }
-      if (D_b.at(i) > 1.892 && D_b.at(i) <= 2.669){
-        tagbin_jet = 5;
-      }
-      if (D_b.at(i) > 2.669){
-        tagbin_jet = 6;
-      }
-      TagBin.push_back(tagbin_jet);
-    }
-    return TagBin;
-  };
-
   // Calculate b and c discriminants
   LOG(INFO) << "Adding variable: jet_GN2v01_b_discriminant_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                           "jet_GN2v01_b_discriminant_NOSYS",
-                                          BDiscriminant,
-                                          {"jet_GN2v01_pu", "jet_GN2v01_pb", "jet_GN2v01_pc", "jet_GN2v01_ptau"});
-
-  LOG(INFO) << "Adding variable: jet_GN2v01_c_discriminant_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                          "jet_GN2v01_c_discriminant_NOSYS",
-                                          CDiscriminant,
+                                          CommonVariables::GN2BDiscriminant,
                                           {"jet_GN2v01_pu", "jet_GN2v01_pb", "jet_GN2v01_pc", "jet_GN2v01_ptau"});
 
   // Calculate quantiles from discriminants
   LOG(INFO) << "Adding variable: jet_GN2v01_Continuous_quantile_int_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                           "jet_GN2v01_Continuous_quantile_int_NOSYS",
-                                          GN2ContinuousQuantile,
+                                          CommonVariables::GN2ContinuousQuantile,
                                           {"jet_GN2v01_b_discriminant_NOSYS"});
 
   LOG(INFO) << "Adding variable: jet_GN2v01_b_discriminant_sorted_NOSYS\n";             
@@ -823,19 +726,13 @@ if (!sample->isData() && hasBeamspot) {
   LOG(INFO) << "Adding variable: jet_GN2Flip_b_discriminant_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                           "jet_GN2Flip_b_discriminant_NOSYS",
-                                          BDiscriminant,
-                                          {"jet_GN2Flip_pu", "jet_GN2Flip_pb", "jet_GN2Flip_pc", "jet_GN2Flip_ptau"});
-
-  LOG(INFO) << "Adding variable: jet_GN2Flip_c_discriminant_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                          "jet_GN2Flip_c_discriminant_NOSYS",
-                                          CDiscriminant,
+                                          CommonVariables::GN2BDiscriminant,
                                           {"jet_GN2Flip_pu", "jet_GN2Flip_pb", "jet_GN2Flip_pc", "jet_GN2Flip_ptau"});
 
   // GN2 Flip continuous quantile
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                         "jet_GN2Flip_Continuous_quantile_int_NOSYS",
-                                        GN2ContinuousQuantile,
+                                        CommonVariables::GN2ContinuousQuantile,
                                         {"jet_GN2Flip_b_discriminant_NOSYS"});
 
   LOG(INFO) << "Adding variable: jet_GN2Flip_b_discriminant_sorted_NOSYS\n";
@@ -1173,34 +1070,62 @@ mainNode = m_Calibrator->systematicDefine(
                                          CommonVariables::CreatePtOrderedContainer<float>(),
                                          {"jet_GN2v01_pu", "jets_ptOrderIndex_NOSYS"});
 
-  // The Zll probe is exactly the leading baseline-JVT jet used by jet1_SVMass.
+  // The Zll calibration probe is the leading jet passing the actual probe
+  // acceptance (baseline JVT, pT >= 20 GeV and |eta| < 2.5).  Keep this as the
+  // one authoritative index; all probe observables below are extracted from
+  // this raw-jet index rather than from the generic pT-ordered aliases.
   mainNode = mainNode.Define(
       "jet_Zll_probe_index_NOSYS",
-      [](const std::vector<unsigned long>& indices) {
-        return indices.empty() ? -1 : static_cast<int>(indices.front());
+      [](std::size_t index) {
+        return index == static_cast<std::size_t>(-1) ? -1 : static_cast<int>(index);
       },
-      {"jets_ptOrderIndex_NOSYS"});
-  // Both indices are intended to name the same leading baseline-JVT jet.
-  // Keep the comparison explicit so a changed input ABI cannot silently mix
-  // the selection, SV mass, and GN2 probe definitions.
+      {"LeadingJet_index_NOSYS"});
+  // Reconstruct the accepted leading jet independently by walking the generic
+  // pT ordering and reapplying the probe acceptance. This diagnostic must not
+  // feed production; it catches future ordering or input-ABI drift.
+  mainNode = mainNode.Define(
+      "Zll_diagnostic_accepted_leading_index_NOSYS",
+      CommonVariables::acceptedLeadingIndexFromOrder,
+      {"jets_ptOrderIndex_NOSYS", "jet_pt_NOSYS", "jet_eta",
+       "jet_select_baselineJvt_NOSYS"});
   mainNode = mainNode.Define(
       "Zll_probe_index_matches_leading_NOSYS",
-      [](std::size_t leading, int probe) {
-        return (probe >= 0 && leading == static_cast<std::size_t>(probe)) ? 1 : 0;
+      [](std::size_t independent, int probe) {
+        if (probe < 0) {
+          return independent == static_cast<std::size_t>(-1) ? 1 : 0;
+        }
+        return independent == static_cast<std::size_t>(probe) ? 1 : 0;
       },
-      {"LeadingJet_index_NOSYS", "jet_Zll_probe_index_NOSYS"});
+      {"Zll_diagnostic_accepted_leading_index_NOSYS",
+       "jet_Zll_probe_index_NOSYS"});
   // This is the one maintained Zll calibration population.  The same column
   // is used by the compact parents and by all auxiliary calibration checks.
   mainNode = mainNode.Define(
+      "jet_Zll_probe_pt_NOSYS",
+      CommonVariables::variableFromIndexStoredInColumn<float, int>(-1.0f, 1000.0f),
+      {"jet_pt_NOSYS", "jet_Zll_probe_index_NOSYS"});
+  mainNode = mainNode.Define(
+      "jet_Zll_probe_eta_NOSYS",
+      CommonVariables::variableFromIndexStoredInColumn<float, int>(-10.0f, 1.0f),
+      {"jet_eta", "jet_Zll_probe_index_NOSYS"});
+  mainNode = mainNode.Define(
+      "jet_Zll_probe_abs_eta_NOSYS",
+      [](float eta) { return eta < -9.0f ? -1.0f : std::abs(eta); },
+      {"jet_Zll_probe_eta_NOSYS"});
+  mainNode = mainNode.Define(
+      "jet_Zll_probe_SV_mass_NOSYS",
+      CommonVariables::svMassFromIndexStoredInColumn(),
+      {"jet_SV1_masssvx", "jet_Zll_probe_index_NOSYS"});
+  mainNode = mainNode.Define(
       "Zll_pass_calibration_NOSYS",
-      [](bool passEE, bool passMu, double mass, std::size_t leadingIndex,
-         double leadingPt, double zPt) {
-        const bool validLeading = leadingIndex != static_cast<std::size_t>(-1);
+      [](bool passEE, bool passMu, double mass, int probeIndex,
+         float probePt, double zPt) {
+        const bool validProbe = probeIndex >= 0;
         return (passEE || passMu) && mass > 81.0 && mass < 101.0 &&
-               validLeading && leadingPt >= 20.0 && zPt > 50.0;
+               validProbe && probePt >= 20.0 && zPt > 50.0;
       },
       {"pass_ee_NOSYS", "pass_mumu_NOSYS", "ZMass_NOSYS",
-       "LeadingJet_index_NOSYS", "leading_jet_pt_NOSYS", "ZPt_NOSYS"});
+       "jet_Zll_probe_index_NOSYS", "jet_Zll_probe_pt_NOSYS", "ZPt_NOSYS"});
   mainNode = mainNode.Define(
       "Zll_selected_channel_NOSYS", selectedChannel,
       {"el_TLV_NOSYS", "el_select_loose_NOSYS", "el_charge",
@@ -1211,28 +1136,26 @@ mainNode = m_Calibrator->systematicDefine(
        "mu_TLV_NOSYS", "mu_select_loose_NOSYS", "mu_select_tight_NOSYS", "mu_charge"});
   mainNode = mainNode.Define(
       "jet_Zll_probe_pt_interval",
-      [](int index, const std::vector<float>& pt) {
-        if (index < 0 || static_cast<std::size_t>(index) >= pt.size()) return -1;
-        const float value = pt[static_cast<std::size_t>(index)] / 1000.f;
+      [](float value) {
         if (value >= 20.f && value < 50.f) return 1;
         if (value >= 50.f && value < 100.f) return 2;
         if (value >= 100.f && value < 150.f) return 3;
         if (value >= 150.f && value < 300.f) return 4;
         return -1;
       },
-      {"jet_Zll_probe_index_NOSYS", "jet_pt_NOSYS"});
+      {"jet_Zll_probe_pt_NOSYS"});
+  auto rankAtProbeIndex = [](const std::vector<int>& ranks, int index) {
+    if (index < 0 || static_cast<std::size_t>(index) >= ranks.size()) return -1;
+    return ranks[static_cast<std::size_t>(index)];
+  };
   mainNode = mainNode.Define(
       "jet_Zll_probe_GN2_pcbt_rank",
-      [](const std::vector<double>& ranks) {
-        return ranks.empty() ? -1 : static_cast<int>(ranks.front());
-      },
-      {"jet_GN2v01_Continuous_quantile_NOSYS"});
+      rankAtProbeIndex,
+      {"jet_GN2v01_Continuous_quantile_int_NOSYS", "jet_Zll_probe_index_NOSYS"});
   mainNode = mainNode.Define(
       "jet_Zll_probe_GN2Flip_pcbt_rank",
-      [](const std::vector<double>& ranks) {
-        return ranks.empty() ? -1 : static_cast<int>(ranks.front());
-      },
-      {"jet_GN2Flip_Continuous_quantile_NOSYS"});
+      rankAtProbeIndex,
+      {"jet_GN2Flip_Continuous_quantile_int_NOSYS", "jet_Zll_probe_index_NOSYS"});
 
   for (const auto* probability : {"pb", "pc", "pu", "ptau"}) {
     const std::string output = std::string("jet_Zll_probe_GN2_") + probability;
@@ -1375,12 +1298,14 @@ mainNode = m_Calibrator->systematicDefine(
                                           {"jet_TruthFlavour", "jets_ptOrderIndex_NOSYS"});
     mainNode = mainNode.Define(
         "jet_Zll_probe_fit_flavour",
-        [](int flavour) {
+        [](const std::vector<int>& flavours, int index) {
+          if (index < 0 || static_cast<std::size_t>(index) >= flavours.size()) return -1;
+          const int flavour = flavours[static_cast<std::size_t>(index)];
           if (flavour == 5) return 2;
           if (flavour == 4) return 1;
           return 0;
         },
-        {"jet1_Flavour_NOSYS"});
+        {"jet_TruthFlavour", "jet_Zll_probe_index_NOSYS"});
 
     LOG(INFO) << "Adding variable: jet2_Flavour_NOSYS\n";
     mainNode = m_Calibrator->systematicDefine(mainNode,
@@ -1480,14 +1405,6 @@ mainNode = m_Calibrator->systematicDefine(
 
   // Since datasets were produced in different runs and 2023 data has not yet good trigger SFs, etc we define this variable for this datasets.
   // Lambda funtion to return just true
-  // If the trigger match branch exists (as char) create a bool alias for consumers expecting bool
-  if (mainNode.HasColumn("globalTriggerMatch_NOSYS")){
-    LOG(INFO) << "Adding variable: globalTriggerMatch_NOSYS_bool alias\\n";
-    mainNode = m_Calibrator->systematicDefine(
-      mainNode,
-      "globalTriggerMatch_NOSYS_bool",
-      [](const char& v){ return static_cast<bool>(v); },
-      {"globalTriggerMatch_NOSYS"}); }
   // Trigger matching is an input-contract audit, not an implicit selection.
   // A value of -1 means that this branch is unavailable in the input ABI.
   if (mainNode.HasColumn("globalTriggerMatch_NOSYS")) {

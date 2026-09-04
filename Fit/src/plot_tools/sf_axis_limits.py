@@ -1,9 +1,8 @@
 """Axis-limit helpers for fitted scale-factor plots.
 
-The fitted bins define the relevant pT domain. The displayed x range includes a
-small margin so the outer horizontal error-bar caps are not clipped. Within that
-domain, the y range contains the full uncertainty envelope of every displayed
-fit and reference point.
+The fitted bins define both the relevant pT domain and the displayed SF range.
+External CDI/truth references are drawn without being allowed to compress or
+inflate the fitted result's y-axis.
 """
 
 from __future__ import annotations
@@ -113,49 +112,6 @@ def _set_y_envelope(
     ax.set_ylim(lower - padding, upper + padding)
 
 
-def _append_visible_reference_envelope(
-    lower_y: list[float],
-    upper_y: list[float],
-    *,
-    fit_low: float,
-    fit_high: float,
-    x_values,
-    y_values,
-    x_errors,
-    y_errors,
-) -> None:
-    reference_xs = [] if x_values is None else list(x_values)
-    reference_ys = [] if y_values is None else list(y_values)
-    if not reference_xs and not reference_ys:
-        return
-    if len(reference_xs) != len(reference_ys):
-        raise ValueError("Reference x/y arrays have different lengths")
-
-    x_low_errors, x_high_errors = _split_errors(
-        x_errors, len(reference_xs), name="reference x errors"
-    )
-    y_low_errors, y_high_errors = _split_errors(
-        y_errors, len(reference_ys), name="reference y errors"
-    )
-
-    for x, y, xlo, xhi, ylo, yhi in zip(
-        reference_xs,
-        reference_ys,
-        x_low_errors,
-        x_high_errors,
-        y_low_errors,
-        y_high_errors,
-    ):
-        x = _number(x)
-        y = _number(y)
-        if x is None or y is None:
-            continue
-        if x + xhi <= fit_low or x - xlo >= fit_high:
-            continue
-        lower_y.append(y - ylo)
-        upper_y.append(y + yhi)
-
-
 def apply_fit_array_limits(
     ax,
     x_values,
@@ -163,10 +119,6 @@ def apply_fit_array_limits(
     *,
     x_errors=None,
     y_errors=None,
-    reference_x_values=None,
-    reference_y_values=None,
-    reference_x_errors=None,
-    reference_y_errors=None,
     set_x: bool = True,
     include_unity: bool = True,
     x_padding_fraction: float = 0.0125,
@@ -174,7 +126,7 @@ def apply_fit_array_limits(
     minimum_y_padding: float = 0.002,
     label_fit_centers: bool = True,
 ) -> None:
-    """Apply limits from fitted arrays plus visible reference uncertainties."""
+    """Apply x and y limits from fitted points and fitted uncertainties only."""
 
     xs = _finite_values(list(x_values), name="fitted x values")
     ys = _finite_values(list(y_values), name="fitted y values")
@@ -188,17 +140,6 @@ def apply_fit_array_limits(
     fit_high = max(x + error for x, error in zip(xs, xhi))
     lower_y = [y - error for y, error in zip(ys, ylo)]
     upper_y = [y + error for y, error in zip(ys, yhi)]
-
-    _append_visible_reference_envelope(
-        lower_y,
-        upper_y,
-        fit_low=fit_low,
-        fit_high=fit_high,
-        x_values=reference_x_values,
-        y_values=reference_y_values,
-        x_errors=reference_x_errors,
-        y_errors=reference_y_errors,
-    )
 
     if set_x:
         _set_padded_xlim(ax, fit_low, fit_high, padding_fraction=x_padding_fraction)
@@ -278,7 +219,6 @@ def apply_fit_sf_ylim(
     ax,
     rows,
     *,
-    include_reference: bool = False,
     include_unity: bool = True,
     y_padding_fraction: float = 0.08,
     minimum_y_padding: float = 0.002,
@@ -289,22 +229,6 @@ def apply_fit_sf_ylim(
 
     lower_y = [row["sf"] - row["sf_error"] for row in valid]
     upper_y = [row["sf"] + row["sf_error"] for row in valid]
-
-    if include_reference:
-        fit_low = min(row["pt_low"] for row in valid)
-        fit_high = max(row["pt_high"] for row in valid)
-        for row in rows:
-            ref = _number(row.get("reference_sf"))
-            if ref is None:
-                continue
-            low = _number(row.get("pt_low"))
-            high = _number(row.get("pt_high"))
-            if low is None or high is None or high <= fit_low or low >= fit_high:
-                continue
-            error = _number(row.get("reference_error"))
-            error = 0.0 if error is None else abs(error)
-            lower_y.append(ref - error)
-            upper_y.append(ref + error)
 
     _set_y_envelope(
         ax,
@@ -317,7 +241,7 @@ def apply_fit_sf_ylim(
 
 
 def apply_fit_row_limits(ax, rows) -> None:
-    """Apply fitted-domain x limits and the complete visible y envelope."""
+    """Apply fitted-domain x limits and the fitted SF uncertainty envelope."""
 
     apply_fit_pt_xlim(ax, rows)
-    apply_fit_sf_ylim(ax, rows, include_reference=True)
+    apply_fit_sf_ylim(ax, rows)

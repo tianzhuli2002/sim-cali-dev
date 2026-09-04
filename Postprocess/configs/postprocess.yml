@@ -1,9 +1,9 @@
-output_root: /data/leet/FFTutorial/sim_cali_postprocess_30_7
+output_root: /data/leet/FFTutorial/sim_cali_postprocess_2_9
 execution:
   hadd_jobs: 4
   request_memory: 16GB
-  condor_jobs_dir: /home/leet/hadd_jobs/sim_cali_postprocess_30_7
-  condor_logs_dir: /home/leet/hadd_logs/sim_cali_postprocess_30_7
+  condor_jobs_dir: /home/leet/hadd_jobs/sim_cali_postprocess_2_9
+  condor_logs_dir: /home/leet/hadd_logs/sim_cali_postprocess_2_9
   hadd_setup: ../hadd_setup.sh
 binning:
   ttbar_probe_pt:
@@ -27,7 +27,7 @@ binning:
 jobs:
   merge:
     ttbar:
-      source_dir: /data/leet/FFTutorial/output_histograms_sim_cali_ttbarSL_6_8
+      source_dir: /data/leet/FFTutorial/output_histograms_sim_cali_ttbarSL_3_9
       output_dir: all
       outputs:
         # ============================================================
@@ -130,7 +130,7 @@ jobs:
             - diboson_2024.root
 
     zll:
-      source_dir: /data/leet/FFTutorial/output_histograms_sim_cali_Zll_2_8
+      source_dir: /data/leet/FFTutorial/output_histograms_sim_cali_Zll_2_9_repro
       output_dir: all
       outputs:
         # ============================================================
@@ -265,12 +265,67 @@ jobs:
       input_dir: all
       output_dir: splitByPt
       data_files: [data_run2.root, data_run3.root]
+      derived_selections: [base, WAnti90]
+      raw_gn2_pairs: [65x100, 100x65, 65x90, 90x65, 65x85, 85x65, 65x77, 77x65, 65x70, 70x65]
+      # Development superset: ordinary W templates and raw-GN2 children are
+      # retained, with a bounded set of joint charm-score candidates beside
+      # them.  Fit settings select one representation; Postprocess does not
+      # remove the ordinary parent.
+      wprobe_score_splits:
+        - name: d1c_max_100x90_t0p70
+          score: d1c_max
+          parents: [100x90]
+          mode: binary
+          edges: [0.70]
+        - name: d1c_max_100x100_t0p725
+          score: d1c_max
+          parents: [100x100]
+          mode: binary
+          edges: [0.725]
+        - name: d1c_max_90x100_t0p625
+          score: d1c_max
+          parents: [90x100]
+          mode: binary
+          edges: [0.625]
+        - name: exact1c_100x90_t0p70
+          score: exact1c
+          parents: [100x90]
+          mode: binary
+          edges: [0.70]
+        - name: ordered_c_vs_light_100x90_t0p70
+          score: ordered_c_vs_light
+          parents: [100x90]
+          mode: ordered
+          edges: [0.70]
       pt_schemes:
         common: ttbar_probe_pt
     zll:
       input_dir: all
       output_dir: splitByPt
       data_files: [Zll_data_run2.root, Zll_data_run3.root]
+      score_splits:
+        c_vs_light:
+          parents: [90-85, 85-77]
+          variants:
+            - name: binary_t0p84
+              parents: [90-85, 85-77]
+              mode: binary
+              edges: [0.84]
+            - name: binary_t0p88
+              parents: [90-85, 85-77]
+              mode: binary
+              edges: [0.88]
+            - name: binary_t0p92
+              parents: [90-85, 85-77]
+              mode: binary
+              edges: [0.92]
+            # Bounded development capacity for a ternary study in the
+            # established 90-85 interval.  It coexists with all binary
+            # candidates and ordinary PCBT templates.
+            - name: ternary_t0p80_t0p88
+              parents: [90-85]
+              mode: multi_bin
+              edges: [0.80, 0.88]
       pt_schemes:
         common: zll_common_pt
         native: zll_native_pt

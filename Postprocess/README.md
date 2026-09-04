@@ -1,10 +1,11 @@
 # Postprocess operator workflow
 
-Run the maintained ttbar chain from the repository root:
+Run the maintained production chain from the repository root. FastFrames
+production is upstream; these commands merge compact parents, project exact
+Fit inputs, and run the configured checks:
 
 ```bash
 python Postprocess/runPostprocessing.py merge ttbar
-python Postprocess/runPostprocessing.py b-enh-diagnostics ttbar
 python Postprocess/runPostprocessing.py make-inputs ttbar
 python Postprocess/runPostprocessing.py check ttbar --stage inputs
 ```
@@ -17,8 +18,10 @@ python Postprocess/runPostprocessing.py make-inputs zll
 python Postprocess/runPostprocessing.py check zll --stage inputs
 ```
 
-Use `--list-jobs` for the production, study, and plotting commands. Numeric job
-numbers remain temporary aliases; named commands are the maintained interface.
+Use `python Postprocess/runPostprocessing.py --list-jobs` for production
+operations. Optional legacy diagnostics are exposed separately by
+`runDiagnostics.py`; focused small-real-subset validation is exposed by
+`runPhysicsValidation.py`.
 
 ## Files and ownership
 
@@ -44,25 +47,60 @@ not a second calibration probe.
 
 ## b-enhanced selections
 
-The shared catalogue is `../selection_catalogue.py`. Maintained Fit selections
-are:
+The shared catalogue is `../selection_catalogue.py`. Only `base` and `WAnti90`
+are Fit-approved. The other rows remain available for diagnostic comparisons,
+but are not projected as maintained Fit children:
 
 | Token | Exact definition | ROOT region |
 |---|---|---|
 | `base` | no derived cut | `Electron_basic_final_HyPER_B` |
 | `WAnti90` | `w_max < -1.34` | `Electron_basic_final_HyPER_B_WAnti90` |
-| `WAnti85` | `w_max < -0.378` | `Electron_basic_final_HyPER_B_WAnti85` |
-| `WAnti77` | `w_max < 0.844` | `Electron_basic_final_HyPER_B_WAnti77` |
-| `WAntiAsym90_77` | `w_min < -1.34` and `w_max < 0.844` | `Electron_basic_final_HyPER_B_WAntiAsym90_77` |
+| `WAnti85` | `w_max < -0.378` | diagnostic-only |
+| `WAnti77` | `w_max < 0.844` | diagnostic-only |
+| `WAntiAsym90_77` | `w_min < -1.34` and `w_max < 0.844` | diagnostic-only |
 
 `BHad6` (`bHad > 6`) and `BHad6_WAntiAsym90_77` (that cut plus the
 asymmetric W-jet anti-tag) are diagnostic-only and are not projected into Fit
 inputs. Comparisons are strict: equality fails. Invalid sentinels, NaN, and
 infinity fail every derived selection.
 
+The maintained ttbar split set is configured by
+`jobs.split.ttbar.derived_selections`; the current value is `[base, WAnti90]`.
+Both families are written in one source-file pass. A selection must be
+Fit-approved and supported by the compact parent axes.
+
 The pT convention is half-open `[low, high)`. The common bins are 20-40,
 40-60, 60-140, and 140-400 GeV. Zll additionally retains its native 20-50,
 50-100, 100-150, and 150-300 GeV scheme.
+
+## Joint W-probe score candidates
+
+The ttbar compact W-probe parent stores the fitted SV mass jointly with both
+ordered W1/W2 pT and PCBT ranks, raw GN2 scores, per-W charm/light scores,
+validity, and event-level charm scores.  This is one sufficient parent: a
+single `make-inputs` pass keeps the ordinary unsplit W-probe templates and can
+also write the configured raw-GN2 and charm-score children.  Fit settings only
+route the representation they want to use.
+
+Development score variants are explicit entries in
+`jobs.split.ttbar.wprobe_score_splits`, for example:
+
+```yaml
+- name: d1c_max_100x90_t0p70
+  score: d1c_max
+  parents: [100x90]
+  mode: binary
+  edges: [0.70]
+  invalid: separate
+```
+
+`binary` writes `low`, `high`, and `invalid`; `multi_bin` writes one disjoint
+child per interval plus `invalid`; `ordered` writes `LL`, `LH`, `HL`, `HH`,
+and `invalid` using one common W1/W2 threshold.  W-probe score edges must be
+exact FastFrames boundaries on the 0.025 grid.  Zll score variants use the
+same explicit interval model on their own authoritative 0.02 score grid.
+Physical parent pairs and score tokens are validated centrally.  Invalid
+probability cases are retained as explicit children rather than discarded.
 
 ## Production controls
 
@@ -80,6 +118,8 @@ still current.
   incomplete, or invalid one.
 - `--force` atomically rebuilds an existing merge or input output.
 - `--only NAME.root` limits merge or input production.
+- `--workers N` runs up to `N` independent `make-inputs` source files in
+  parallel; it defaults to 1 and is rejected for other jobs.
 - `--dry-run` inspects configured sources and current outputs.
 - `--verbose` prints physical merge shards.
 - `--allow-missing` is development-only; production configurations should not
@@ -90,12 +130,32 @@ Merge inventories are exact. Exact-file/shard-family ambiguity, incomplete
 hard failures. Condor scripts and logs live below `/home/leet`; ROOT outputs
 remain below `/data`.
 
-## b-enhanced study
+## Diagnostics
 
 ```bash
-python Postprocess/runPostprocessing.py b-enh-diagnostics ttbar --tables-only
-python Postprocess/runPostprocessing.py b-enh-diagnostics ttbar --plots-only
-python Postprocess/runPostprocessing.py b-enh-diagnostics ttbar --named-only
+python Postprocess/runDiagnostics.py --list-jobs
+python Postprocess/runDiagnostics.py b-enh-diagnostics ttbar --tables-only
+python Postprocess/runDiagnostics.py b-enh-diagnostics ttbar --plots-only
+python Postprocess/runDiagnostics.py b-enh-diagnostics ttbar --named-only
+```
+
+The explicit small-real-subset validation families are run independently:
+
+```bash
+python Postprocess/runPhysicsValidation.py --help
+```
+
+The validator requires exact ROOT paths for the requested family; it does not
+discover or guess inputs.  For example, supply the current smoke files before
+running a controls family:
+
+```bash
+python Postprocess/runPhysicsValidation.py \
+  --output /tmp/validation \
+  --family controls \
+  --ttbar-electron-nominal /path/to/ttbar_nominal.root \
+  --ttbar-electron-alternative /path/to/ttbar_alternative.root \
+  --ttbar-electron-data /path/to/ttbar_data.root
 ```
 
 The diagnostics use `diagnostics/b_enhanced/{aggregates,tables,plots,logs}`.
@@ -127,26 +187,29 @@ unchanged.
 
 ## Zll probe GN2 diagnostics
 
-The compact Zll diagnostic parents use the leading baseline-JVT jet (the same
-probe as `jet1_SV_mass`) and retain the native pT interval and the exhaustive
-PCBT interval rank.  `pb`, `pc`, `pu`, and `ptau` are native GN2 outputs.
+The compact Zll parents use one canonical acceptance-aware probe index
+(`jet_Zll_probe_index_NOSYS`): the leading baseline-JVT jet with pT > 20 GeV
+and |eta| < 2.5. Probe pT, eta, SV mass, GN2Flip rank, auxiliary probabilities,
+and truth flavour are all read from that index. The output object remains
+named `jet1_SV_mass` for the stable Fit contract. `pb`, `pc`, `pu`, and `ptau`
+are native GN2 outputs.
 `plight = pu + ptau` is derived centrally; it is not a native GN2 output.
 
 Resolve the configured bounded inputs without opening ROOT files:
 
 ```bash
 PYTHONPATH=.:Postprocess:Fit/src \
-python3 Postprocess/runPostprocessing.py probe-diagnostics zll --dry-run
+python3 Postprocess/runDiagnostics.py probe-diagnostics zll --dry-run
 ```
 
 Run the diagnostics, or restrict the projection to selected PCBT intervals:
 
 ```bash
 PYTHONPATH=.:Postprocess:Fit/src MPLCONFIGDIR=/tmp/matplotlib \
-python3 Postprocess/runPostprocessing.py probe-diagnostics zll
+python3 Postprocess/runDiagnostics.py probe-diagnostics zll
 
 PYTHONPATH=.:Postprocess:Fit/src MPLCONFIGDIR=/tmp/matplotlib \
-python3 Postprocess/runPostprocessing.py probe-diagnostics zll \
+python3 Postprocess/runDiagnostics.py probe-diagnostics zll \
   --selection Base --selection PCBT90
 ```
 
@@ -174,20 +237,30 @@ Maintained Fit settings hard-fail if this exact composition is not present.
 
 ## Fit and end-to-end validation
 
-Fit settings use the repository Postprocess root by default and one physical
-selection token:
+Fit settings carry the Postprocess input root and one physical selection token
+directly in each INI; the normal workflow does not require an environment
+variable:
 
 ```ini
-[blep_regions]
-selection = WAnti90
-electron_100_mlb = four_bin
+[paths]
+postprocess_root = /data/leet/FFTutorial/sim_cali_postprocess_30_7
+output_root = trex-output-sim-combined
+
+[regions]
+blep_selection = WAnti90
+
+[region_split.blep_untagged_mlb]
+enabled = true
+variable = mLB
+edges = [0, 60, 100, 150]
+overflow = last
 ```
 
 Use an explicit `[paths] postprocess_root` only when intentionally validating a
 different Postprocess production.
 
-Allowed values are `base`, `WAnti90`, `WAnti85`, `WAnti77`, and
-`WAntiAsym90_77`. Obsolete tokens hard-fail.
+Fit-approved values are `base` and `WAnti90`; `WAnti85`, `WAnti77`, and
+`WAntiAsym90_77` remain diagnostic-only. Obsolete tokens hard-fail.
 
 Validate exact merged and final inventories with:
 
@@ -198,7 +271,9 @@ python Postprocess/runPostprocessing.py check ttbar --stage inputs
 
 These commands validate the merged and final compact Postprocess products.
 Fit-side TREx generation and its exact histogram-reference audit are run from
-`Fit/` using the selected maintained INI.
+`Fit/` using the selected maintained INI. The INI also declares CDI files,
+scale-factor policies, normalisation models, and plotting settings; see
+`../Fit/README.md` for the complete interface.
 
 Changing from old projected `W0Tag*` names to `WAnti*` names requires rebuilding
 `splitByPt`. Existing merged `all/` files remain usable when their required

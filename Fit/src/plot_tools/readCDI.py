@@ -140,7 +140,7 @@ def _build_cdi_record(
     pt_max_raw,
     bin_descriptor,
     bin_content,
-    show_cdi_uncertainty,
+    include_systematic_uncertainty,
     order,
 ):
     number = r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?|[-+]?nan"
@@ -173,7 +173,7 @@ def _build_cdi_record(
     sys_percentages = [float(s) for s in sys_pattern.findall(bin_content)]
     usys_percentages = [float(u) for u in usys_pattern.findall(bin_content)]
 
-    if show_cdi_uncertainty:
+    if include_systematic_uncertainty:
         stat_abs = central_value * central_percent / 100.0
         syst_abs = [
             central_value * p / 100.0
@@ -194,7 +194,7 @@ def _build_cdi_record(
     }
 
 
-def _extract_cdi_records(content, wp, show_cdi_uncertainty):
+def _extract_cdi_records(content, wp, include_systematic_uncertainty):
     records = []
     bin_pattern = re.compile(r"bin\((\d+)<pt<(\d+),([^)]+)\)\s*{([^}]*)}")
 
@@ -210,7 +210,7 @@ def _extract_cdi_records(content, wp, show_cdi_uncertainty):
             pt_max_raw,
             bin_descriptor,
             bin_content,
-            show_cdi_uncertainty,
+            include_systematic_uncertainty,
             order,
         )
 
@@ -233,7 +233,7 @@ def CDI_SFs_reader(args, flav, WP):
     records = _extract_cdi_records(
         content,
         WP,
-        getattr(args, "show_cdi_uncertainty", True),
+        True,
     )
     if not records:
         raise RuntimeError(f"No CDI records found for flavour={flav}, WP={WP} in {cdi_path}")

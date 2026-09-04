@@ -67,9 +67,18 @@ class ZllNormSettings:
 
 @dataclass(frozen=True)
 class ScoreSplitSettings:
-    threshold: float
+    threshold: float | None
     parents: tuple[str, ...]
     pt_bins: tuple[tuple[int, int], ...] = ()
+    invalid: str = "separate"
+    score: str = "d1c_max"
+    mode: str = "binary"
+    edges: tuple[float, ...] = ()
+    variant: str | None = None
+
+    @property
+    def category_edges(self) -> tuple[float, ...]:
+        return self.edges or (() if self.threshold is None else (self.threshold,))
 
 
 @dataclass
@@ -84,6 +93,7 @@ class FitSettings:
     isRun2: bool
     do_lhscan: bool
     postprocess_root: str
+    output_root: str
     input_dir: str
     split_dir: str
     config_dir: str
@@ -112,8 +122,11 @@ class FitSettings:
     plot_flavor: str
     plot_comparison: str
     plot_comparison_resolved: str
-    show_cdi_uncertainty: bool
+    show_reference_uncertainty: bool
     output_format: str
+    plot_formats: tuple[str, ...] = ()
+    correlation_profile: str = "standard"
+    correlation_annotation_threshold: float = 0.30
     fit_plot: bool = False
     generated_sample_blocks: list[dict] = field(default_factory=list, repr=False)
 
@@ -122,3 +135,16 @@ class FitSettings:
         from selection_catalogue import PCBT_WORKING_POINTS
 
         return PCBT_WORKING_POINTS
+
+    @property
+    def plot_reference(self) -> str:
+        """Configured reference policy (the public INI key is ``reference``)."""
+        return self.plot_comparison
+
+    @property
+    def plot_reference_resolved(self) -> str:
+        return self.plot_comparison_resolved
+
+    @property
+    def output_formats(self) -> tuple[str, ...]:
+        return self.plot_formats or (self.output_format,)

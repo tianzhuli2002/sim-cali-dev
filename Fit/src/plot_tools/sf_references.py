@@ -25,12 +25,13 @@ def resolve_comparison_mode(requested: str, fit_args) -> str:
         raise ValueError(f"comparison must be auto, truth, cdi, or none; got {requested!r}")
     if requested != "auto":
         return requested
-    if getattr(fit_args, "compare_truth", False) or getattr(fit_args, "fit_target", "") == "alt_mc":
+    configured = getattr(fit_args, "plot_reference_resolved", None)
+    if configured in {"truth", "cdi", "none"}:
+        print(f"INFO: plotting.reference=auto resolved to {configured}")
+        return configured
+    if getattr(fit_args, "fit_target", "") == "alt_mc":
         print("INFO: comparison=auto resolved to truth")
         return "truth"
-    if getattr(fit_args, "compare_cdi", False):
-        print("INFO: comparison=auto resolved to cdi")
-        return "cdi"
     print("INFO: comparison=auto resolved to none")
     return "none"
 
@@ -54,14 +55,14 @@ def reference_for_point(
 
     try:
         if mode == "truth":
-            value, error = truth_reference.truth_sf_ratio_pcbt_with_error(
+            point = truth_reference.truth_sf_pcbt(
                 args,
                 flavour,
                 wp,
                 low,
                 high,
             )
-            return "truth", float(value), float(error)
+            return "truth", float(point.ratio), float(point.ratio_error)
 
         if mode == "cdi":
             result = get_cdi_sf_err_for_light_bin(args, flavour, wp, low, high)
@@ -156,6 +157,9 @@ def add_reference_columns(
                 "source": ref_type,
                 "reference_sf": ref_sf,
                 "reference_error": ref_error,
+                "show_reference_uncertainty": bool(
+                    getattr(fit_args, "show_reference_uncertainty", True)
+                ),
             }
         )
         output.append(populate_reference_differences(enriched))

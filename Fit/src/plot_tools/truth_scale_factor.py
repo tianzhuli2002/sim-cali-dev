@@ -13,6 +13,7 @@ from plot_tools.sf_plot_style import (
     hide_touching_ticklabels,
     reference_errorbar_kwargs,
     resolve_output_extension,
+    save_figure_formats,
     save_figure as save_plot_figure,
     sf_errorbar_kwargs,
     make_gn2_pcbt_title,
@@ -119,7 +120,11 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
 
     filename = "scale_factor_pcbt_10090" if doAntiSFPlot else f"scale_factor_pcbt{WP}"
     outpath = f"{outdir}/{filename}{flavour_suffix}.{resolve_output_extension(args)}"
-    save_plot_figure(fig, outpath)
+    save_figure_formats(
+        fig,
+        str(outpath.rsplit(".", 1)[0]),
+        getattr(args, "output_formats", (resolve_output_extension(args),)),
+    )
 
 
 def plotting(WP, flav, axs, args, jet_pt_bins):
@@ -135,15 +140,15 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
     truth_sfs = []
     truth_errs = []
     for lo, hi in zip(jet_pt_bins[:-1], jet_pt_bins[1:]):
-        value, error = truth_reference.truth_sf_ratio_pcbt_with_error(
+        truth = truth_reference.truth_sf_pcbt(
             args,
             flav,
             str(WP),
             lo,
             hi,
         )
-        truth_sfs.append(float(value))
-        truth_errs.append(abs(float(error)))
+        truth_sfs.append(float(truth.ratio))
+        truth_errs.append(abs(float(truth.ratio_error)))
 
     ax = axs[flav_axis[flav]]
     ax.errorbar(
@@ -157,7 +162,7 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
         pts,
         truth_sfs,
         xerr=err_pts,
-        yerr=truth_errs,
+        yerr=truth_errs if args.show_reference_uncertainty else None,
         **reference_errorbar_kwargs(),
     )
 
@@ -168,10 +173,6 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
         fit_sfs,
         x_errors=err_pts,
         y_errors=fit_errs,
-        reference_x_values=pts,
-        reference_y_values=truth_sfs,
-        reference_x_errors=err_pts,
-        reference_y_errors=truth_errs,
     )
 
 
@@ -215,15 +216,15 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
         fitted.append(value)
         fitted_errors.append(error)
 
-        truth_value, truth_error = truth_reference.truth_sf_ratio_pcbt_with_error(
+        truth_point = truth_reference.truth_sf_pcbt(
             args,
             flav,
             "100",
             lo,
             hi,
         )
-        truth.append(float(truth_value))
-        truth_errors.append(abs(float(truth_error)))
+        truth.append(float(truth_point.ratio))
+        truth_errors.append(abs(float(truth_point.ratio_error)))
 
     info(
         f"Derived fitted 100-90 {flav}-jet uncertainties: "
@@ -246,7 +247,7 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
         pts,
         truth,
         xerr=err_pts,
-        yerr=truth_errors,
+        yerr=truth_errors if args.show_reference_uncertainty else None,
         **reference_errorbar_kwargs(),
     )
 
@@ -257,10 +258,6 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
         fitted,
         x_errors=err_pts,
         y_errors=fitted_errors,
-        reference_x_values=pts,
-        reference_y_values=truth,
-        reference_x_errors=err_pts,
-        reference_y_errors=truth_errors,
         minimum_y_padding=5.0e-4,
     )
 

@@ -48,7 +48,7 @@ def sf_reference_source(args, flavour: str, wp=None, bin_lo=None, bin_hi=None):
     setting = sf_setting(args, flavour)
     if setting.mode == "float":
         return None
-    if setting.mode == "reference":
+    if setting.mode == "cdi":
         return "cdi"
     if setting.mode == "truth":
         if args.fit_target != "alt_mc":

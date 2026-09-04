@@ -214,14 +214,21 @@ int gn2ProbabilityStatus(int index,
         ? 0 : 5;
 }
 
+namespace {
+
+bool validWProbeCharmScores(float w1CvsLight, int w1Status,
+                            float w2CvsLight, int w2Status) {
+    return w1Status == 0 && w2Status == 0
+        && std::isfinite(w1CvsLight) && std::isfinite(w2CvsLight)
+        && w1CvsLight >= 0.0f && w1CvsLight <= 1.0f
+        && w2CvsLight >= 0.0f && w2CvsLight <= 1.0f;
+}
+
+}
+
 float wProbeD1c(float w1CvsLight, int w1Status,
                 float w2CvsLight, int w2Status){
-    if (w1Status != 0 || w2Status != 0 ||
-        !std::isfinite(w1CvsLight) || !std::isfinite(w2CvsLight) ||
-        w1CvsLight < 0.0f || w1CvsLight > 1.0f ||
-        w2CvsLight < 0.0f || w2CvsLight > 1.0f) {
-        return -1.0f;
-    }
+    if (!validWProbeCharmScores(w1CvsLight, w1Status, w2CvsLight, w2Status)) return -1.0f;
     return std::max(w1CvsLight, w2CvsLight);
 }
 
@@ -230,6 +237,47 @@ int wProbeD1cStatus(int w1Status, int w2Status){
     if (w1Status != 0 && w2Status == 0) return 1;
     if (w1Status == 0 && w2Status != 0) return 2;
     return 3;
+}
+
+float wProbePll(float w1CvsLight, int w1Status,
+                float w2CvsLight, int w2Status){
+    if (!validWProbeCharmScores(w1CvsLight, w1Status, w2CvsLight, w2Status)) return -1.0f;
+    return (1.0f - w1CvsLight) * (1.0f - w2CvsLight);
+}
+
+float wProbePlc(float w1CvsLight, int w1Status,
+                float w2CvsLight, int w2Status){
+    if (!validWProbeCharmScores(w1CvsLight, w1Status, w2CvsLight, w2Status)) return -1.0f;
+    return (1.0f - w1CvsLight) * w2CvsLight;
+}
+
+float wProbePcl(float w1CvsLight, int w1Status,
+                float w2CvsLight, int w2Status){
+    if (!validWProbeCharmScores(w1CvsLight, w1Status, w2CvsLight, w2Status)) return -1.0f;
+    return w1CvsLight * (1.0f - w2CvsLight);
+}
+
+float wProbePcc(float w1CvsLight, int w1Status,
+                float w2CvsLight, int w2Status){
+    if (!validWProbeCharmScores(w1CvsLight, w1Status, w2CvsLight, w2Status)) return -1.0f;
+    return w1CvsLight * w2CvsLight;
+}
+
+float wProbeExact1c(float w1CvsLight, int w1Status,
+                    float w2CvsLight, int w2Status){
+    if (!validWProbeCharmScores(w1CvsLight, w1Status, w2CvsLight, w2Status)) return -1.0f;
+    return (1.0f - w1CvsLight) * w2CvsLight
+        + w1CvsLight * (1.0f - w2CvsLight);
+}
+
+float wProbeExact1cVsLl(float w1CvsLight, int w1Status,
+                        float w2CvsLight, int w2Status){
+    if (!validWProbeCharmScores(w1CvsLight, w1Status, w2CvsLight, w2Status)) return -1.0f;
+    const float pll = (1.0f - w1CvsLight) * (1.0f - w2CvsLight);
+    const float p1c = (1.0f - w1CvsLight) * w2CvsLight
+        + w1CvsLight * (1.0f - w2CvsLight);
+    const float denominator = pll + p1c;
+    return denominator > 0.0f ? p1c / denominator : -1.0f;
 }
 
 int wProbeAmbiguityReason(int w1, int w2, int down, int up, int hadB, int lepB,
@@ -754,7 +802,7 @@ std::size_t sortedPassedIndex(const std::vector<float>& pt,
 
 
   for (std::size_t i = 0; i < size; ++i) {
-    if (selection[i] && std::abs(eta[i]) < 2.5 && pt[i] > 20000) {
+    if (selection[i] && std::abs(eta[i]) < 2.5 && pt[i] >= 20000) {
       forSorting.emplace_back(pt[i], i);
     }
   }
@@ -766,10 +814,37 @@ std::size_t sortedPassedIndex(const std::vector<float>& pt,
 
 
   std::sort(forSorting.begin(), forSorting.end(),
-            [](const auto& lhs, const auto& rhs) { return lhs.first > rhs.first; });
+            [](const auto& lhs, const auto& rhs) {
+              if (lhs.first != rhs.first) return lhs.first > rhs.first;
+              // Preserve the documented HyPER/jet ordering for exact pT ties:
+              // the jet with the lower original input index is leading.
+              return lhs.second < rhs.second;
+            });
 
 
   return forSorting.front().second;
+}
+
+std::size_t acceptedLeadingIndexFromOrder(
+    const std::vector<std::size_t>& ptOrder,
+    const std::vector<float>& pt,
+    const std::vector<float>& eta,
+    const std::vector<char>& selection) {
+  if (pt.size() != eta.size() || pt.size() != selection.size()) {
+    throw std::invalid_argument(
+        "Cannot reconstruct accepted leading jet from vectors with different sizes");
+  }
+
+  for (const std::size_t index : ptOrder) {
+    if (index >= pt.size()) {
+      throw std::out_of_range(
+          "pT-ordered jet index is outside the input jet collection");
+    }
+    if (selection[index] && pt[index] >= 20000.0f && std::abs(eta[index]) < 2.5f) {
+      return index;
+    }
+  }
+  return static_cast<std::size_t>(-1);
 }
 
 

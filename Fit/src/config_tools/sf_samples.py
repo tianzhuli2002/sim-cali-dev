@@ -68,7 +68,9 @@ def pt_binned_samples_list(
     filled_sample_list = _expand_electron_wmax_categories(
         args, filled_sample_list
     )
-    return filled_sample_list
+    return ", ".join(rendering._dedupe_preserve_order(
+        token.strip() for token in filled_sample_list.split(",") if token.strip()
+    ))
 
 
 def _expand_electron_wmax_categories(args, samples_value) -> str:
@@ -132,8 +134,8 @@ def _drop_embedded_gn2_parent_tokens(args, samples_value: str) -> str:
 
 
 def _drop_embedded_d1c_parent_tokens(args, samples_value: str) -> str:
-    """Replace each attached unsplit W-probe token by all three D1c children."""
-    pairs = set(region_splits.wprobe_d1c_pairs(args))
+    """Replace each attached unsplit W-probe token by selected score children."""
+    pairs = set(region_splits.wprobe_score_pairs(args))
     if not pairs:
         return samples_value
     kept = []
@@ -157,11 +159,11 @@ def _drop_embedded_d1c_parent_tokens(args, samples_value: str) -> str:
             if matched_pts is None:
                 raise ValueError(f"Cannot resolve D1c child pT suffix for attached sample {token}")
             kept.extend(
-                region_splits.compact_wprobe_d1c_sample_name(
+                region_splits.compact_wprobe_score_sample_name(
                     match.group("w1"), match.group("w2"), category,
                     match.group("pair"), matched_pts[0], matched_pts[1]
                 )
-                for category in region_splits.wprobe_d1c_categories(args)
+                for category in region_splits.wprobe_score_categories(args)
             )
             continue
         kept.append(token)
@@ -191,7 +193,12 @@ def _drop_embedded_zll_split_parent_tokens(args, samples_value: str) -> str:
             r"^Zll_(?P<flavour>b|c|light|data)_jets_pass_pcbt(?P<wp>\d+)_(?P<lo>\d+)_(?P<hi>\d+)$",
             token,
         )
-        if match and match.group("wp") in split_wps:
+        target_pt = (int(match.group("lo")), int(match.group("hi"))) if match else None
+        if (
+            match
+            and match.group("wp") in split_wps
+            and (not score.pt_bins or target_pt in score.pt_bins)
+        ):
             continue
 
         kept.append(token)
@@ -243,13 +250,13 @@ def muon_65wp_gn2_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
 
 def wprobe_d1c_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
                                  wp=""):
-    """D1c children inherit the exact W1/W2 SF and AntiSF attachments."""
-    d1c = getattr(args, "wprobe_d1c_split", None)
-    if not d1c:
+    """Selected W-score children inherit exact W1/W2 SF/AntiSF attachments."""
+    score_split = getattr(args, "wprobe_d1c_split", None)
+    if not score_split:
         return ""
     target_pt = (int(bin_lo), int(bin_hi))
     samples = []
-    for w1_wp, w2_wp in region_splits.wprobe_d1c_pairs(args):
+    for w1_wp, w2_wp in region_splits.wprobe_score_pairs(args):
         for pair in region_splits.W_PROBE_PAIR_FLAVOURS:
             w1_flavour, w2_flavour = pair
             for w1_pt, w2_pt in rendering._w_probe_pt_pairs_from_args(args):
@@ -267,10 +274,10 @@ def wprobe_d1c_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
                 if not attaches:
                     continue
                 samples.extend(
-                    region_splits.compact_wprobe_d1c_sample_name(
+                    region_splits.compact_wprobe_score_sample_name(
                         w1_wp, w2_wp, category, pair, w1_pt, w2_pt
                     )
-                    for category in region_splits.wprobe_d1c_categories(args)
+                    for category in region_splits.wprobe_score_categories(args)
                 )
     return ", ".join(rendering._dedupe_preserve_order(samples))
 

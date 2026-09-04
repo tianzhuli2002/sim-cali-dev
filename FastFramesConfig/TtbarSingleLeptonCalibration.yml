@@ -2,10 +2,10 @@ general:
   debug_level: INFO
   input_filelist_path: "/home/leet/FF/metadata_sim_cali_10_6/filelist.txt"
   input_sumweights_path: "/home/leet/FF/metadata_sim_cali_10_6/sum_of_weights.txt"
-  output_path_histograms: /data/leet/FFTutorial/output_histograms_sim_cali_ttbarSL_6_8
+  output_path_histograms: /data/leet/FFTutorial/output_histograms_sim_cali_ttbarSL_3_9
   output_path_ntuples: /data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_29_7
   default_sumweights: NOSYS
-  default_event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot * weight_leptonSF_tight_NOSYS
+  default_event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot * weight_leptonSF_tight_NOSYS
   default_reco_tree_name: reco
   xsection_files:
   - campaigns:
@@ -2065,18 +2065,67 @@ regions:
     title: W1 probe GN2v01 b-discriminant;GN2 discriminant;Events
     definition: probe_W1_HyPER_GN2_NOSYS
     type: double
-    binning:
-      min: -15
-      max: 15
-      number_of_bins: 150
+    # Preserve the existing -15..15 / 0.2 valid grid and retain the
+    # frame's explicit -1000 invalid probe value in the joint parent.
+    binning: &ttbar_w_raw_gn2_with_invalid
+      bin_edges: [-1000.5, -999.5, -15, -14.8, -14.6, -14.4, -14.2, -14, -13.8, -13.6, -13.4, -13.2, -13, -12.8, -12.6, -12.4, -12.2, -12, -11.8, -11.6, -11.4, -11.2, -11, -10.8, -10.6, -10.4, -10.2, -10, -9.8, -9.6, -9.4, -9.2, -9, -8.8, -8.6, -8.4, -8.2, -8, -7.8, -7.6, -7.4, -7.2, -7, -6.8, -6.6, -6.4, -6.2, -6, -5.8, -5.6, -5.4, -5.2, -5, -4.8, -4.6, -4.4, -4.2, -4, -3.8, -3.6, -3.4, -3.2, -3, -2.8, -2.6, -2.4, -2.2, -2, -1.8, -1.6, -1.4, -1.2, -1, -0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4, 3.6, 3.8, 4, 4.2, 4.4, 4.6, 4.8, 5, 5.2, 5.4, 5.6, 5.8, 6, 6.2, 6.4, 6.6, 6.8, 7, 7.2, 7.4, 7.6, 7.8, 8, 8.2, 8.4, 8.6, 8.8, 9, 9.2, 9.4, 9.6, 9.8, 10, 10.2, 10.4, 10.6, 10.8, 11, 11.2, 11.4, 11.6, 11.8, 12, 12.2, 12.4, 12.6, 12.8, 13, 13.2, 13.4, 13.6, 13.8, 14, 14.2, 14.4, 14.6, 14.8, 15]
   - name: probe_W2_HyPER_GN2
     title: W2 probe GN2v01 b-discriminant;GN2 discriminant;Events
     definition: probe_W2_HyPER_GN2_NOSYS
     type: double
+    binning: *ttbar_w_raw_gn2_with_invalid
+  # The raw-GN2 fit parent is also the joint charm-score parent.  Keep the
+  # fitted SV mass and both ordered W scores in the same sparse event record;
+  # Postprocess may then project several score models without joining lost
+  # event-level information from separate diagnostic parents.
+  - name: probe_W1_HyPER_GN2_c_vs_light
+    title: W1 GN2 charm versus light probability;c/(c+light);Events
+    definition: probe_W1_HyPER_GN2_c_vs_light_NOSYS
+    type: float
+    # The maintained per-jet helper uses -1000 for an invalid probability.
+    # Keep that value in the joint parent; valid boundaries remain the exact
+    # 0.025 grid used by Postprocess/Fit.
+    binning: &ttbar_w_probe_score_with_invalid
+      bin_edges: [-1000.5, -999.5, 0, 0.025, 0.05, 0.075, 0.1, 0.125, 0.15, 0.175, 0.2, 0.225, 0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.4, 0.425, 0.45, 0.475, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625, 0.65, 0.675, 0.7, 0.725, 0.75, 0.775, 0.8, 0.825, 0.85, 0.875, 0.9, 0.925, 0.95, 0.975, 1]
+  - name: probe_W2_HyPER_GN2_c_vs_light
+    title: W2 GN2 charm versus light probability;c/(c+light);Events
+    definition: probe_W2_HyPER_GN2_c_vs_light_NOSYS
+    type: float
+    binning: *ttbar_w_probe_score_with_invalid
+  - name: probe_W1_HyPER_GN2_probability_status
+    title: W1 GN2 probability status;status code;Events
+    definition: probe_W1_HyPER_GN2_probability_status_NOSYS
+    type: int
     binning:
-      min: -15
-      max: 15
-      number_of_bins: 150
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5]
+  - name: probe_W2_HyPER_GN2_probability_status
+    title: W2 GN2 probability status;status code;Events
+    definition: probe_W2_HyPER_GN2_probability_status_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5]
+  - name: probe_W_D1c
+    title: Maximum W charm versus light score;max(W1,W2) c/(c+light);Events
+    definition: probe_W_D1c_NOSYS
+    type: float
+    binning: &ttbar_w_event_score_with_invalid
+      bin_edges: [-1.5, -0.5, 0, 0.025, 0.05, 0.075, 0.1, 0.125, 0.15, 0.175, 0.2, 0.225, 0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.4, 0.425, 0.45, 0.475, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625, 0.65, 0.675, 0.7, 0.725, 0.75, 0.775, 0.8, 0.825, 0.85, 0.875, 0.9, 0.925, 0.95, 0.975, 1]
+  - name: probe_W_exact1c
+    title: Exactly-one-charm W probability;P(lc)+P(cl);Events
+    definition: probe_W_exact1c_NOSYS
+    type: float
+    binning: *ttbar_w_event_score_with_invalid
+  - name: probe_W_exact1c_vs_ll
+    title: Exactly-one-charm versus light-light probability;P1c/(P1c+Pll);Events
+    definition: probe_W_exact1c_vs_ll_NOSYS
+    type: float
+    binning: *ttbar_w_event_score_with_invalid
+  - name: probe_W_D1c_status
+    title: Joint W charm-score status;0=both valid,1=W2 only,2=W1 only,3=neither;Events
+    definition: probe_W_D1c_status_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5]
   histograms_nd:
   - variables:
     - average_SV_mass_Wjets_HyPER
@@ -2086,6 +2135,14 @@ regions:
     - jet_W2_HyPER_PCBT_rank
     - probe_W1_HyPER_GN2
     - probe_W2_HyPER_GN2
+    - probe_W1_HyPER_GN2_c_vs_light
+    - probe_W2_HyPER_GN2_c_vs_light
+    - probe_W1_HyPER_GN2_probability_status
+    - probe_W2_HyPER_GN2_probability_status
+    - probe_W_D1c
+    - probe_W_exact1c
+    - probe_W_exact1c_vs_ll
+    - probe_W_D1c_status
 - name: MuonCalibrationRawGN2TruthParent
   selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS
     && Muon_pass_bhadtag77_HyPER_NOSYS && Common_isMC_NOSYS
@@ -2226,18 +2283,55 @@ regions:
     title: W1 probe GN2v01 b-discriminant;GN2 discriminant;Events
     definition: probe_W1_HyPER_GN2_NOSYS
     type: double
-    binning:
-      min: -15
-      max: 15
-      number_of_bins: 150
+    binning: *ttbar_w_raw_gn2_with_invalid
   - name: probe_W2_HyPER_GN2
     title: W2 probe GN2v01 b-discriminant;GN2 discriminant;Events
     definition: probe_W2_HyPER_GN2_NOSYS
     type: double
+    binning: *ttbar_w_raw_gn2_with_invalid
+  - name: probe_W1_HyPER_GN2_c_vs_light
+    title: W1 GN2 charm versus light probability;c/(c+light);Events
+    definition: probe_W1_HyPER_GN2_c_vs_light_NOSYS
+    type: float
+    binning: *ttbar_w_probe_score_with_invalid
+  - name: probe_W2_HyPER_GN2_c_vs_light
+    title: W2 GN2 charm versus light probability;c/(c+light);Events
+    definition: probe_W2_HyPER_GN2_c_vs_light_NOSYS
+    type: float
+    binning: *ttbar_w_probe_score_with_invalid
+  - name: probe_W1_HyPER_GN2_probability_status
+    title: W1 GN2 probability status;status code;Events
+    definition: probe_W1_HyPER_GN2_probability_status_NOSYS
+    type: int
     binning:
-      min: -15
-      max: 15
-      number_of_bins: 150
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5]
+  - name: probe_W2_HyPER_GN2_probability_status
+    title: W2 GN2 probability status;status code;Events
+    definition: probe_W2_HyPER_GN2_probability_status_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5]
+  - name: probe_W_D1c
+    title: Maximum W charm versus light score;max(W1,W2) c/(c+light);Events
+    definition: probe_W_D1c_NOSYS
+    type: float
+    binning: *ttbar_w_event_score_with_invalid
+  - name: probe_W_exact1c
+    title: Exactly-one-charm W probability;P(lc)+P(cl);Events
+    definition: probe_W_exact1c_NOSYS
+    type: float
+    binning: *ttbar_w_event_score_with_invalid
+  - name: probe_W_exact1c_vs_ll
+    title: Exactly-one-charm versus light-light probability;P1c/(P1c+Pll);Events
+    definition: probe_W_exact1c_vs_ll_NOSYS
+    type: float
+    binning: *ttbar_w_event_score_with_invalid
+  - name: probe_W_D1c_status
+    title: Joint W charm-score status;0=both valid,1=W2 only,2=W1 only,3=neither;Events
+    definition: probe_W_D1c_status_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5]
   - name: jet_W_HyPER_ordered_fit_flavour
     title: Ordered W1/W2 fit flavour;ll,lc,lb,cl,cc,cb,bl,bc,bb;Events
     definition: jet_W_HyPER_ordered_fit_flavour_NOSYS
@@ -2263,6 +2357,14 @@ regions:
     - jet_W2_HyPER_PCBT_rank
     - probe_W1_HyPER_GN2
     - probe_W2_HyPER_GN2
+    - probe_W1_HyPER_GN2_c_vs_light
+    - probe_W2_HyPER_GN2_c_vs_light
+    - probe_W1_HyPER_GN2_probability_status
+    - probe_W2_HyPER_GN2_probability_status
+    - probe_W_D1c
+    - probe_W_exact1c
+    - probe_W_exact1c_vs_ll
+    - probe_W_D1c_status
     - jet_W_HyPER_ordered_fit_flavour
 - name: MuonCalibrationControlDiagnostics
   # Small data-safe controls for the exact compact W-calibration population.
@@ -2518,6 +2620,24 @@ regions:
   selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS
     && Muon_pass_bhadtag77_HyPER_NOSYS
   variables:
+  - name: d1c_njets
+    title: Good jet multiplicity;N_{jets};Events
+    definition: nJets_good_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5]
+  - name: d1c_wprobe_match_count
+    title: Reconstructed W daughter match count;matched W daughters;Events
+    definition: wprobe_W_daughter_match_count_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5]
+  - name: d1c_wprobe_ambiguity
+    title: W-probe assignment ambiguity;ambiguity reason;Events
+    definition: wprobe_ambiguity_reason_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5]
   - name: d1c_w1_pt
     title: W1 probe transverse momentum;p_{T}(W1) [GeV];Events
     definition: jet_W1_HyPER_pt_NOSYS
@@ -2546,18 +2666,12 @@ regions:
     title: W1 c-vs-light score;p_{c}/(p_{c}+p_{light});Events
     definition: probe_W1_HyPER_GN2_c_vs_light_NOSYS
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 40
+    binning: *ttbar_w_probe_score_with_invalid
   - name: d1c_w2_c_vs_light
     title: W2 c-vs-light score;p_{c}/(p_{c}+p_{light});Events
     definition: probe_W2_HyPER_GN2_c_vs_light_NOSYS
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 40
+    binning: *ttbar_w_probe_score_with_invalid
   - name: d1c_w1_probability_status
     title: W1 GN2 probability validity;status code;Events
     definition: probe_W1_HyPER_GN2_probability_status_NOSYS
@@ -2584,6 +2698,9 @@ regions:
       bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5]
   histograms_nd:
   - variables:
+    - d1c_njets
+    - d1c_wprobe_match_count
+    - d1c_wprobe_ambiguity
     - d1c_w1_pt
     - d1c_w2_pt
     - d1c_w1_pcbt
@@ -2598,6 +2715,24 @@ regions:
   selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS
     && Muon_pass_bhadtag77_HyPER_NOSYS && Common_isMC_NOSYS
   variables:
+  - name: d1c_njets
+    title: Good jet multiplicity;N_{jets};Events
+    definition: nJets_good_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5]
+  - name: d1c_wprobe_match_count
+    title: Reconstructed W daughter match count;matched W daughters;Events
+    definition: wprobe_W_daughter_match_count_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5]
+  - name: d1c_wprobe_ambiguity
+    title: W-probe assignment ambiguity;ambiguity reason;Events
+    definition: wprobe_ambiguity_reason_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5]
   - name: d1c_w1_pt
     title: W1 probe transverse momentum;p_{T}(W1) [GeV];Events
     definition: jet_W1_HyPER_pt_NOSYS
@@ -2626,18 +2761,12 @@ regions:
     title: W1 c-vs-light score;p_{c}/(p_{c}+p_{light});Events
     definition: probe_W1_HyPER_GN2_c_vs_light_NOSYS
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 40
+    binning: *ttbar_w_probe_score_with_invalid
   - name: d1c_w2_c_vs_light
     title: W2 c-vs-light score;p_{c}/(p_{c}+p_{light});Events
     definition: probe_W2_HyPER_GN2_c_vs_light_NOSYS
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 40
+    binning: *ttbar_w_probe_score_with_invalid
   - name: d1c_w1_probability_status
     title: W1 GN2 probability validity;status code;Events
     definition: probe_W1_HyPER_GN2_probability_status_NOSYS
@@ -2670,6 +2799,9 @@ regions:
       bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5]
   histograms_nd:
   - variables:
+    - d1c_njets
+    - d1c_wprobe_match_count
+    - d1c_wprobe_ambiguity
     - d1c_w1_pt
     - d1c_w2_pt
     - d1c_w1_pcbt
@@ -2771,7 +2903,7 @@ samples:
   campaigns:
   - mc23d
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: ttbar_nonallhad_2022
   dsids:
   - 601229
@@ -2779,7 +2911,7 @@ samples:
   campaigns:
   - mc23a
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: ttbar_nonallhad_2024
   dsids:
   - 601229
@@ -2787,7 +2919,7 @@ samples:
   campaigns:
   - mc23e
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: ttbar_nonallhad_2018
   dsids:
   - 410470
@@ -2813,7 +2945,7 @@ samples:
   campaigns:
   - mc23d
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: ttbar_cb_validation_2022
   dsids:
   - 601412
@@ -2821,7 +2953,7 @@ samples:
   campaigns:
   - mc23a
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: ttbar_cb_validation_2024
   dsids:
   - 601412
@@ -2829,7 +2961,7 @@ samples:
   campaigns:
   - mc23e
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: ttbar_cb_validation_2018
   dsids:
   - 600642
@@ -2858,7 +2990,7 @@ samples:
   campaigns:
   - mc23d
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: ttbar_nonallhad_Herwig_2022
   dsids:
   - 601414
@@ -2866,7 +2998,7 @@ samples:
   campaigns:
   - mc23a
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: ttbar_nonallhad_Herwig_2024
   dsids:
   - 601414
@@ -2874,7 +3006,7 @@ samples:
   campaigns:
   - mc23e
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: ttbar_nonallhad_Herwig_2018
   dsids:
   - 411233
@@ -2903,7 +3035,7 @@ samples:
   campaigns:
   - mc23a
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: ttbar_nonallhad_Sherpa_2023
   dsids:
   - 700809
@@ -2911,7 +3043,7 @@ samples:
   campaigns:
   - mc23d
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: ttbar_nonallhad_Sherpa_2024
   dsids:
   - 700809
@@ -2919,7 +3051,7 @@ samples:
   campaigns:
   - mc23e
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: ttbar_nonallhad_Sherpa_2016
   dsids:
   - 700661
@@ -2952,7 +3084,7 @@ samples:
   campaigns:
   - mc23d
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: single_top_2022
   dsids:
   - 601352
@@ -2964,7 +3096,7 @@ samples:
   campaigns:
   - mc23a
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: single_top_2024
   dsids:
   - 601352
@@ -2976,7 +3108,7 @@ samples:
   campaigns:
   - mc23e
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: single_top_2018
   dsids:
   - 601352
@@ -3075,7 +3207,7 @@ samples:
   campaigns:
   - mc23a
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: W_jets_Sherpa_2023
   dsids:
   - 700777
@@ -3090,7 +3222,7 @@ samples:
   campaigns:
   - mc23d
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: W_jets_Sherpa_2024
   dsids:
   - 700777
@@ -3105,7 +3237,7 @@ samples:
   campaigns:
   - mc23e
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: Z_jets_Sherpa_2016
   dsids:
   - 700320
@@ -3174,7 +3306,7 @@ samples:
   campaigns:
   - mc23a
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: Z_jets_Sherpa_2023
   dsids:
   - 700786
@@ -3192,7 +3324,7 @@ samples:
   campaigns:
   - mc23d
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: Z_jets_Sherpa_2024
   dsids:
   - 700786
@@ -3210,7 +3342,7 @@ samples:
   campaigns:
   - mc23e
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: diboson_2016
   dsids:
   - 701055
@@ -3282,7 +3414,7 @@ samples:
   campaigns:
   - mc23a
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: diboson_2023
   dsids:
   - 701040
@@ -3303,7 +3435,7 @@ samples:
   campaigns:
   - mc23d
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: diboson_2024
   dsids:
   - 701040
@@ -3324,4 +3456,4 @@ samples:
   campaigns:
   - mc23e
   simulation_type: fullsim
-  event_weights: weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS

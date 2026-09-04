@@ -69,7 +69,7 @@ def factor_specs(settings) -> tuple[WFactorSpec, ...]:
     """Return every W-probe NF and its exact physical flavour attachments."""
     native = intervals_from_edges(settings.pair_pt_bins)
     specs = []
-    if settings.model == "lcl_shared":
+    if settings.model == "shared_ll_lc_cl":
         for leading, subleading in native_pair_cells(native):
             pt = f"{leading[0]}_{leading[1]}_{subleading[0]}_{subleading[1]}"
             specs.append(WFactorSpec(
@@ -82,7 +82,7 @@ def factor_specs(settings) -> tuple[WFactorSpec, ...]:
                     ((pair, leading, subleading),),
                 ))
         return tuple(specs)
-    if settings.model != "charm_factorised":
+    if settings.model != "factorised_one_charm":
         raise ValueError(f"Unsupported W-probe model {settings.model!r}")
     for leading, subleading in native_pair_cells(native):
         specs.append(WFactorSpec(
@@ -113,6 +113,6 @@ def factor_specs(settings) -> tuple[WFactorSpec, ...]:
 
 
 def active_factorised_pairs(settings) -> tuple[str, ...]:
-    if settings.model != "charm_factorised":
-        raise ValueError("W factor specifications require model=charm_factorised")
+    if settings.model != "factorised_one_charm":
+        raise ValueError("W factor specifications require model=factorised_one_charm")
     return FACTORISED_PAIRS

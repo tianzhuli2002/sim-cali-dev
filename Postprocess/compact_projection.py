@@ -5,6 +5,8 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from selection_catalogue import score_category_tokens, wprobe_score_label
+
 
 PCBT_RANK = {"100": 1, "90": 2, "85": 3, "77": 4, "70": 5, "65": 6}
 W_FLAVOURS = ("ll", "lc", "lb", "cl", "cc", "cb", "bl", "bc", "bb")
@@ -13,6 +15,23 @@ GN2_PAIRS = (("65", "100"), ("100", "65"), ("65", "90"), ("90", "65"))
 GN2_OUTPUT_STATE = {"GN2lt6": "GN2_lt6", "GN2ge6": "GN2_ge6"}
 MLB_BINS = ((0.0, 60.0, "0to60"), (60.0, 100.0, "60to100"),
             (100.0, 150.0, "100to150"), (150.0, None, "150toinf"))
+RAW_GN2_VARIABLES = (
+    "average_SV_mass_Wjets_HyPER", "jet_W1_HyPER_pt", "jet_W2_HyPER_pt",
+    "jet_W1_HyPER_PCBT_rank", "jet_W2_HyPER_PCBT_rank",
+    "probe_W1_HyPER_GN2", "probe_W2_HyPER_GN2",
+)
+W_CHARM_VARIABLES = RAW_GN2_VARIABLES + (
+    "probe_W1_HyPER_GN2_c_vs_light", "probe_W2_HyPER_GN2_c_vs_light",
+    "probe_W1_HyPER_GN2_probability_status",
+    "probe_W2_HyPER_GN2_probability_status",
+    "probe_W_D1c", "probe_W_exact1c", "probe_W_exact1c_vs_ll",
+    "probe_W_D1c_status",
+)
+W_CHARM_AXIS = {
+    "w1_raw": 5, "w2_raw": 6, "w1_score": 7, "w2_score": 8,
+    "w1_status": 9, "w2_status": 10, "d1c_max": 11,
+    "exact1c": 12, "exact1c_vs_ll": 13, "event_status": 14,
+}
 
 
 def _histogram_name(region: str, variables: tuple[str, ...]) -> str:
@@ -36,35 +55,76 @@ def _read_parent(root_file, region: str, variables: tuple[str, ...]):
     return parent
 
 
+def _matching_edge_bin(axis, value: float, *, upper: bool) -> int:
+    """Resolve an exact configured axis edge, allowing only FP representation noise."""
+    value = float(value)
+    nbins = int(axis.GetNbins())
+
+    probe = (
+        math.nextafter(value, -math.inf)
+        if upper
+        else value
+    )
+    candidate = int(axis.FindFixBin(probe))
+
+    # ROOT axis edges can differ from the decimal configuration value by a few
+    # floating-point ulps.  Inspect only the neighbouring bins so this remains
+    # an exact-edge lookup rather than a nearest-bin fallback.
+    for bin_number in (candidate - 1, candidate, candidate + 1):
+        if not 1 <= bin_number <= nbins:
+            continue
+        edge = (
+            float(axis.GetBinUpEdge(bin_number))
+            if upper
+            else float(axis.GetBinLowEdge(bin_number))
+        )
+        if math.isclose(edge, value, rel_tol=0.0, abs_tol=1e-9):
+            return bin_number
+
+    kind = "upper" if upper else "lower"
+    raise RuntimeError(f"Exact {kind} edge {value:g} is unavailable")
+
+
 def _range(axis, low: float, high: float | None, *, include_overflow=False):
-    first = int(axis.FindFixBin(low))
-    if first < 1 or float(axis.GetBinLowEdge(first)) != low:
-        raise RuntimeError(f"Exact lower edge {low:g} is unavailable")
+    first = _matching_edge_bin(axis, low, upper=False)
+
     if high is None:
         last = int(axis.GetNbins()) + 1
     else:
-        last = int(axis.FindFixBin(math.nextafter(high, -math.inf)))
-        if last > axis.GetNbins() or float(axis.GetBinUpEdge(last)) != high:
-            raise RuntimeError(f"Exact upper edge {high:g} is unavailable")
+        last = _matching_edge_bin(axis, high, upper=True)
         if include_overflow:
             last = int(axis.GetNbins()) + 1
+
     axis.SetRange(first, last)
 
 
-def _value(axis, value: int):
-    selected = int(axis.FindFixBin(float(value)))
-    if selected < 1 or selected > axis.GetNbins():
-        raise RuntimeError(f"Categorical value {value} is outside the parent axis")
-    if not (axis.GetBinLowEdge(selected) <= value < axis.GetBinUpEdge(selected)):
-        raise RuntimeError(f"Categorical value {value} is not exactly represented")
+def _value_bin(axis, value: int | float) -> int:
+    """Resolve one categorical value to an in-range parent-axis bin."""
+    numeric = float(value)
+    selected = int(axis.FindFixBin(numeric))
+
+    if selected < 1 or selected > int(axis.GetNbins()):
+        raise RuntimeError(
+            f"Categorical value {value} is outside the parent axis"
+        )
+
+    low = float(axis.GetBinLowEdge(selected))
+    high = float(axis.GetBinUpEdge(selected))
+    if not low <= numeric < high:
+        raise RuntimeError(
+            f"Categorical value {value} is not exactly represented"
+        )
+
+    return selected
+
+
+def _value(axis, value: int | float) -> None:
+    selected = _value_bin(axis, value)
     axis.SetRange(selected, selected)
 
 
 def _score_state(axis, state: str):
-    boundary = 6.0
-    boundary_bin = int(axis.FindFixBin(boundary))
-    if boundary_bin < 1 or float(axis.GetBinLowEdge(boundary_bin)) != boundary:
-        raise RuntimeError("Exact raw-GN2 threshold 6 is unavailable")
+    boundary_bin = _matching_edge_bin(axis, 6.0, upper=False)
     if state == "GN2lt6":
         axis.SetRange(0, boundary_bin - 1)
     elif state == "GN2ge6":
@@ -119,8 +179,117 @@ def _write(destination, region: str, name: str, parent) -> None:
     )
 
 
+
+def _ttbar_pt_cells(edges):
+    """Yield the maintained triangular W1/W2 pT cells."""
+    intervals = tuple(zip(edges, edges[1:]))
+    for w1_index, (low1, high1) in enumerate(intervals):
+        for w2_index, (low2, high2) in enumerate(intervals):
+            if w2_index > w1_index:
+                continue
+            yield low1, high1, low2, high2
+
+
+def _ttbar_w_reduced_parent(parent, low1, high1, low2, high2, is_data: bool):
+    """Reduce one W pT cell to SV mass, PCBT ranks and optional fit flavour."""
+    _reset(parent)
+    _range(parent.GetAxis(1), low1, high1)
+    _range(parent.GetAxis(2), low2, high2)
+    dimensions = (0, 3, 4) + (() if is_data else (5,))
+    reduced = _projection_nd(parent, dimensions, "ttbar W core")
+    _reset(parent)
+    axes = {"sv": 0, "rank1": 1, "rank2": 2}
+    if not is_data:
+        axes["flavour"] = 3
+    return reduced, axes
+
+
+def _ttbar_w_efficiency_reduced_parent(parent, jet: str):
+    """Reduce the source parent once for one W efficiency marginal."""
+    if jet == "W1":
+        dimensions = (1, 3, 5)
+    elif jet == "W2":
+        dimensions = (2, 4, 5)
+    else:
+        raise ValueError(jet)
+    _reset(parent)
+    reduced = _projection_nd(parent, dimensions, f"ttbar {jet} efficiency")
+    _reset(parent)
+    return reduced, {"pt": 0, "rank": 1, "pair_flavour": 2}
+
+
+def _w_auxiliary_dimensions(is_data: bool, raw_pair_tokens, score_splits):
+    """Return the minimal rich-W reduced-axis union required by configured outputs."""
+    names = ["sv", "rank1", "rank2"]
+    source_axes = {
+        "sv": 0,
+        "rank1": 3,
+        "rank2": 4,
+        "w1_raw": W_CHARM_AXIS["w1_raw"],
+        "w2_raw": W_CHARM_AXIS["w2_raw"],
+        "w1_score": W_CHARM_AXIS["w1_score"],
+        "w2_score": W_CHARM_AXIS["w2_score"],
+        "d1c_max": W_CHARM_AXIS["d1c_max"],
+        "exact1c": W_CHARM_AXIS["exact1c"],
+        "exact1c_vs_ll": W_CHARM_AXIS["exact1c_vs_ll"],
+        "event_status": W_CHARM_AXIS["event_status"],
+    }
+
+    if raw_pair_tokens:
+        names.extend(("w1_raw", "w2_raw"))
+
+    for score_spec in score_splits:
+        if score_spec.mode == "ordered":
+            required = ("w1_score", "w2_score", "event_status")
+        else:
+            if score_spec.score not in {"d1c_max", "exact1c", "exact1c_vs_ll"}:
+                raise RuntimeError(
+                    f"Unsupported scalar W score {score_spec.score!r} for reduced production"
+                )
+            required = (score_spec.score, "event_status")
+        for name in required:
+            if name not in names:
+                names.append(name)
+
+    if not is_data:
+        names.append("flavour")
+        source_axes["flavour"] = len(W_CHARM_VARIABLES)
+
+    dimensions = tuple(source_axes[name] for name in names)
+    return dimensions, {name: index for index, name in enumerate(names)}
+
+
+def _ttbar_w_auxiliary_reduced_parent(parent, low1, high1, low2, high2,
+                                        is_data: bool, raw_pair_tokens,
+                                        score_splits):
+    """Reduce one rich-W pT cell for every configured raw-GN2/score child."""
+    _reset(parent)
+    _range(parent.GetAxis(1), low1, high1)
+    _range(parent.GetAxis(2), low2, high2)
+    dimensions, axes = _w_auxiliary_dimensions(
+        is_data, raw_pair_tokens, score_splits
+    )
+    reduced = _projection_nd(parent, dimensions, "ttbar W auxiliary")
+    _reset(parent)
+    return reduced, axes
+
+
+def _ttbar_electron_reduced_parent(parent, low, high, is_data: bool):
+    """Reduce one bLep pT cell for every configured electron selection."""
+    _reset(parent)
+    _range(parent.GetAxis(1), low, high)
+    dimensions = (0, 2, 3, 4) + (() if is_data else (5,))
+    reduced = _projection_nd(parent, dimensions, "ttbar electron")
+    _reset(parent)
+    axes = {"sv": 0, "rank": 1, "selection": 2, "mlb": 3}
+    if not is_data:
+        axes["flavour"] = 4
+    return reduced, axes
+
+
+
 def _ttbar_w_efficiency_inputs(source, destination) -> int:
-    """Project the exact W1/W2 marginals used by Fit efficiency truth."""
+    """Project exact W1/W2 efficiency marginals from two reduced source views."""
     region = "MuonCalibrationTruthParent"
     variables = (
         "average_SV_mass_Wjets_HyPER", "jet_W1_HyPER_pt", "jet_W2_HyPER_pt",
@@ -130,37 +299,40 @@ def _ttbar_w_efficiency_inputs(source, destination) -> int:
     parent = _read_parent(source, region, variables)
     written = 0
     try:
-        for jet, pt_axis, rank_axis in (("W1", 1, 3), ("W2", 2, 4)):
-            for wp, rank in PCBT_RANK.items():
-                for flavour_code, flavour in enumerate(ZLL_FLAVOURS):
-                    total = None
-                    for other_code in range(3):
-                        _reset(parent)
-                        _value(parent.GetAxis(rank_axis), rank)
-                        pair_code = (
-                            3 * flavour_code + other_code
-                            if jet == "W1"
-                            else 3 * other_code + flavour_code
+        for jet in ("W1", "W2"):
+            reduced, axes = _ttbar_w_efficiency_reduced_parent(parent, jet)
+            try:
+                for wp, rank in PCBT_RANK.items():
+                    for flavour_code, flavour in enumerate(ZLL_FLAVOURS):
+                        total = None
+                        for other_code in range(3):
+                            _reset(reduced)
+                            _value(reduced.GetAxis(axes["rank"]), rank)
+                            pair_code = (
+                                3 * flavour_code + other_code
+                                if jet == "W1"
+                                else 3 * other_code + flavour_code
+                            )
+                            _value(reduced.GetAxis(axes["pair_flavour"]), pair_code)
+                            projected = reduced.Projection(axes["pt"])
+                            projected.SetDirectory(0)
+                            if total is None:
+                                total = projected
+                            else:
+                                total.Add(projected)
+                                projected.Delete()
+                        output_region = f"WProbe_{jet}_passPCBTWP{wp}_{flavour}"
+                        name = f"jet_{jet}_HyPER_pt_{output_region}"
+                        _write_histogram(
+                            destination,
+                            "pTSplits/efficiencyInputs",
+                            output_region,
+                            name,
+                            total,
                         )
-                        _value(parent.GetAxis(5), pair_code)
-                        projected = parent.Projection(pt_axis)
-                        projected.SetDirectory(0)
-                        if total is None:
-                            total = projected
-                        else:
-                            total.Add(projected)
-                            projected.Delete()
-                    output_region = f"WProbe_{jet}_passPCBTWP{wp}_{flavour}"
-                    name = f"jet_{jet}_HyPER_pt_{output_region}"
-                    _write_histogram(
-                        destination,
-                        "pTSplits/efficiencyInputs",
-                        output_region,
-                        name,
-                        total,
-                    )
-                    written += 1
-        _reset(parent)
+                        written += 1
+            finally:
+                reduced.Delete()
     finally:
         parent.Delete()
     return written
@@ -175,82 +347,330 @@ def _ttbar_w(source, destination, edges, is_data: bool) -> int:
     parent = _read_parent(source, region, variables)
     written = 0
     try:
-        for wp1, rank1 in PCBT_RANK.items():
-            for wp2, rank2 in PCBT_RANK.items():
-                if (wp1, wp2) in GN2_PAIRS:
-                    continue
-                flavours = ((None, None),) if is_data else (
-                    (None, None), *tuple(enumerate(W_FLAVOURS))
-                )
-                for flavour_code, flavour in flavours:
-                    _value(parent.GetAxis(3), rank1)
-                    _value(parent.GetAxis(4), rank2)
-                    if flavour_code is not None:
-                        _value(parent.GetAxis(5), flavour_code)
-                    suffix = "" if flavour is None else f"_{flavour}"
-                    child = f"Muon_basic_final_HyPER_B_PCBTWP{wp1}_PCBTWP{wp2}{suffix}"
-                    for w1_index, (low1, high1) in enumerate(zip(edges, edges[1:])):
-                        _range(parent.GetAxis(1), low1, high1)
-                        for w2_index, (low2, high2) in enumerate(zip(edges, edges[1:])):
-                            if w2_index > w1_index:
-                                continue
-                            _range(parent.GetAxis(2), low2, high2)
+        flavours = ((None, None),) if is_data else (
+            (None, None), *tuple(enumerate(W_FLAVOURS))
+        )
+        for low1, high1, low2, high2 in _ttbar_pt_cells(edges):
+            reduced, axes = _ttbar_w_reduced_parent(
+                parent, low1, high1, low2, high2, is_data
+            )
+            try:
+                for wp1, rank1 in PCBT_RANK.items():
+                    for wp2, rank2 in PCBT_RANK.items():
+                        for flavour_code, flavour in flavours:
+                            _reset(reduced)
+                            _value(reduced.GetAxis(axes["rank1"]), rank1)
+                            _value(reduced.GetAxis(axes["rank2"]), rank2)
+                            if flavour_code is not None:
+                                _value(reduced.GetAxis(axes["flavour"]), flavour_code)
+                            suffix = "" if flavour is None else f"_{flavour}"
+                            child = (
+                                f"Muon_basic_final_HyPER_B_PCBTWP{wp1}_PCBTWP{wp2}{suffix}"
+                            )
                             name = (
                                 f"jet_bLep_SV_mass_ptW1_{low1:g}to{high1:g}"
                                 f"_ptW2_{low2:g}to{high2:g}_{child}"
                             )
-                            _write(destination, child, name, parent)
+                            _write_histogram(
+                                destination, "pTSplits", child, name,
+                                reduced.Projection(axes["sv"]),
+                            )
                             written += 1
-                    _reset(parent)
+            finally:
+                reduced.Delete()
     finally:
         parent.Delete()
     return written
 
 
-def _ttbar_gn2(source, destination, edges, is_data: bool) -> int:
-    region = "MuonCalibrationRawGN2Parent" if is_data else "MuonCalibrationRawGN2TruthParent"
-    variables = (
-        "average_SV_mass_Wjets_HyPER", "jet_W1_HyPER_pt", "jet_W2_HyPER_pt",
-        "jet_W1_HyPER_PCBT_rank", "jet_W2_HyPER_PCBT_rank",
-        "probe_W1_HyPER_GN2", "probe_W2_HyPER_GN2",
-    ) + (() if is_data else ("jet_W_HyPER_ordered_fit_flavour",))
-    parent = _read_parent(source, region, variables)
-    written = 0
-    try:
-        for wp1, wp2 in GN2_PAIRS:
-            score_axis = 5 if wp1 == "65" else 6
-            flavours = ((None, None),) if is_data else (
-                (None, None), *tuple(enumerate(W_FLAVOURS))
+def _ttbar_gn2(source, destination, edges, is_data: bool,
+                raw_pair_tokens: tuple[str, ...] | None = None) -> int:
+    return _ttbar_w_auxiliary(
+        source, destination, edges, is_data,
+        raw_pair_tokens=raw_pair_tokens,
+        score_splits=(),
+    )["raw_gn2"]
+
+def _wprobe_score_category_selections(score_spec, category_index: int):
+    """Return exact axis selections for one disjoint W-score category.
+
+    Most categories need one selection.  ``exact1c_vs_ll`` has one additional
+    representable invalid value (the valid per-W inputs can still give a zero
+    ``P_1c + P_ll`` denominator), so its invalid category is the union of two
+    disjoint selections.  Keeping that exception here makes the invalid
+    population explicit without adding a redundant status axis.
+    """
+    from selection_catalogue import require_wprobe_score
+
+    score = require_wprobe_score(score_spec.score)
+    invalid_index = len(score_spec.edges) + 1
+    if score_spec.mode == "ordered":
+        if score != "ordered_c_vs_light":
+            raise RuntimeError(
+                "Only ordered_c_vs_light can use ordered W-score categories"
             )
-            for flavour_code, flavour in flavours:
-                for state in ("GN2lt6", "GN2ge6"):
-                    _value(parent.GetAxis(3), PCBT_RANK[wp1])
-                    _value(parent.GetAxis(4), PCBT_RANK[wp2])
-                    if flavour_code is not None:
-                        _value(parent.GetAxis(7), flavour_code)
-                    _score_state(parent.GetAxis(score_axis), state)
-                    suffix = "" if flavour is None else f"_{flavour}"
-                    child = f"Muon_basic_final_HyPER_B_PCBTWP{wp1}_PCBTWP{wp2}{suffix}"
-                    output_state = GN2_OUTPUT_STATE[state]
-                    for w1_index, (low1, high1) in enumerate(zip(edges, edges[1:])):
-                        _range(parent.GetAxis(1), low1, high1)
-                        for w2_index, (low2, high2) in enumerate(zip(edges, edges[1:])):
-                            if w2_index > w1_index:
-                                continue
-                            _range(parent.GetAxis(2), low2, high2)
+        states = (("low", "low"), ("low", "high"), ("high", "low"), ("high", "high"))
+        if category_index == len(states):
+            return (((1, 3), ()),)
+        if category_index > len(states):
+            raise RuntimeError(f"Invalid ordered W score category index {category_index}")
+        w1_state, w2_state = states[category_index]
+        selectors = []
+        for axis_name, state in (("w1_score", w1_state), ("w2_score", w2_state)):
+            selectors.append((
+                "range", axis_name,
+                0.0 if state == "low" else score_spec.edges[0],
+                score_spec.edges[0] if state == "low" else 1.0,
+            ))
+        return (((0, 0), tuple(selectors)),)
+
+    score_axis_name = {
+        "d1c_max": "d1c_max", "exact1c": "exact1c",
+        "exact1c_vs_ll": "exact1c_vs_ll",
+    }.get(score)
+    if score_axis_name is None or score_spec.mode not in {"binary", "multi_bin"}:
+        raise RuntimeError(
+            f"Score {score!r} is not a scalar event score; use binary or multi_bin "
+            "for scalar W-score categories"
+        )
+    if category_index == invalid_index:
+        selections = [((1, 3), ())]
+        if score == "exact1c_vs_ll":
+            selections.append((
+                (0, 0), (("value", score_axis_name, -1.0, None),)
+            ))
+        return tuple(selections)
+    if category_index > invalid_index:
+        raise RuntimeError(f"Invalid W score category index {category_index}")
+    boundaries = (0.0, *score_spec.edges, 1.0)
+    low, high = boundaries[category_index:category_index + 2]
+    return (((0, 0), (("range", score_axis_name, low, high),)),)
+
+
+def _apply_wprobe_score_category_selection(parent, selection, axis_map=W_CHARM_AXIS) -> None:
+    status_range, selectors = selection
+    event_status = parent.GetAxis(axis_map["event_status"])
+    event_status.SetRange(
+        _value_bin(event_status, status_range[0]),
+        _value_bin(event_status, status_range[1]),
+    )
+    for selector_type, axis_name, low, high in selectors:
+        axis = parent.GetAxis(axis_map[axis_name])
+        if selector_type == "value":
+            _value(axis, low)
+        else:
+            _range(axis, low, high)
+
+
+def _projection_nd(parent, dimensions, label: str):
+    """Project a small dense view and verify that ROOT kept the requested axes."""
+    from array import array
+
+    dimensions = tuple(int(dimension) for dimension in dimensions)
+    # ProjectionND returns another THnSparse/THnBase, not a TH1.
+    # Request weighted-error propagation explicitly with "E".
+    reduced = parent.ProjectionND(len(dimensions), array("i", dimensions), "E")
+    if not reduced or int(reduced.GetNdimensions()) != len(dimensions):
+        raise RuntimeError(
+            f"{label} reduction returned {0 if not reduced else reduced.GetNdimensions()} "
+            f"dimensions, expected {len(dimensions)}"
+        )
+    for output_axis, parent_axis in enumerate(dimensions):
+        _verify_dense_axis(
+            reduced.GetAxis(output_axis), parent.GetAxis(parent_axis),
+            f"{label} axis {output_axis} (parent {parent_axis})",
+        )
+
+    # THnBase exposes GetSumw2(), not TH1::GetSumw2N().
+    # A negative value means weighted-error storage is disabled; zero is valid
+    # for an empty projected selection.
+    if float(reduced.GetSumw2()) < 0.0:
+        raise RuntimeError(f"{label} reduction lost Sumw2 storage")
+
+    return reduced
+
+
+
+def _wprobe_score_reduced_parent(parent, score_spec, is_data: bool):
+    """Retain only SV mass, score axes, validity and (for MC) flavour."""
+    if score_spec.mode == "ordered":
+        dimensions = (0, W_CHARM_AXIS["w1_score"], W_CHARM_AXIS["w2_score"],
+                      W_CHARM_AXIS["event_status"])
+        axis_map = {"w1_score": 1, "w2_score": 2, "event_status": 3}
+    else:
+        score_axis = W_CHARM_AXIS[score_spec.score]
+        dimensions = (0, score_axis, W_CHARM_AXIS["event_status"])
+        axis_map = {score_spec.score: 1, "event_status": 2}
+    if not is_data:
+        dimensions += (len(W_CHARM_VARIABLES),)
+        axis_map["flavour"] = len(dimensions) - 1
+    return _projection_nd(parent, dimensions, "W-probe score"), axis_map
+
+def _ttbar_w_auxiliary(source, destination, edges, is_data: bool,
+                        raw_pair_tokens: tuple[str, ...] | None = None,
+                        score_splits=()) -> dict[str, int]:
+    """Publish all configured raw-GN2 and W-score children from one rich-parent pass."""
+    from selection_catalogue import (
+        require_raw_gn2_parent_pair,
+        require_wprobe_score_edge,
+    )
+
+    if raw_pair_tokens is None:
+        raw_pair_tokens = tuple("x".join(pair) for pair in GN2_PAIRS)
+    raw_pairs = tuple(
+        tuple(require_raw_gn2_parent_pair(token).split("x", 1))
+        for token in raw_pair_tokens
+    )
+    for score_spec in score_splits:
+        for edge in score_spec.edges:
+            require_wprobe_score_edge(edge)
+
+    if not raw_pairs and not score_splits:
+        return {"raw_gn2": 0, "score": 0, "source_reductions": 0}
+
+    region = "MuonCalibrationRawGN2Parent" if is_data else "MuonCalibrationRawGN2TruthParent"
+    variables = W_CHARM_VARIABLES + (() if is_data else ("jet_W_HyPER_ordered_fit_flavour",))
+    parent = _read_parent(source, region, variables)
+    raw_written = 0
+    score_written = 0
+    source_reductions = 0
+    flavours = ((None, None),) if is_data else (
+        (None, None), *tuple(enumerate(W_FLAVOURS))
+    )
+
+    try:
+        for low1, high1, low2, high2 in _ttbar_pt_cells(edges):
+            reduced, axes = _ttbar_w_auxiliary_reduced_parent(
+                parent, low1, high1, low2, high2, is_data,
+                raw_pair_tokens, score_splits,
+            )
+            source_reductions += 1
+            try:
+                for wp1, wp2 in raw_pairs:
+                    score_axis_name = "w1_raw" if wp1 == "65" else "w2_raw"
+                    for flavour_code, flavour in flavours:
+                        for state in ("GN2lt6", "GN2ge6"):
+                            _reset(reduced)
+                            _value(reduced.GetAxis(axes["rank1"]), PCBT_RANK[wp1])
+                            _value(reduced.GetAxis(axes["rank2"]), PCBT_RANK[wp2])
+                            if flavour_code is not None:
+                                _value(reduced.GetAxis(axes["flavour"]), flavour_code)
+                            _score_state(reduced.GetAxis(axes[score_axis_name]), state)
+                            suffix = "" if flavour is None else f"_{flavour}"
+                            child = (
+                                f"Muon_basic_final_HyPER_B_PCBTWP{wp1}_PCBTWP{wp2}{suffix}"
+                            )
+                            output_state = GN2_OUTPUT_STATE[state]
                             name = (
                                 f"average_SV_mass_Wjets_HyPER_ptW1_{low1:g}to{high1:g}"
                                 f"_ptW2_{low2:g}to{high2:g}_{output_state}_{child}"
                             )
-                            _write(destination, child, name, parent)
-                            written += 1
-                    _reset(parent)
+                            _write_histogram(
+                                destination, "pTSplits", child, name,
+                                reduced.Projection(axes["sv"]),
+                            )
+                            raw_written += 1
+
+                for score_spec in score_splits:
+                    label = wprobe_score_label(score_spec.score)
+                    categories = score_category_tokens(
+                        label, score_spec.mode, score_spec.edges
+                    )
+                    for pair_token in score_spec.parents:
+                        wp1, wp2 = pair_token.split("x", 1)
+                        for flavour_code, flavour in flavours:
+                            for category_index, category in enumerate(categories):
+                                projected_total = None
+                                for selection in _wprobe_score_category_selections(
+                                    score_spec, category_index
+                                ):
+                                    _reset(reduced)
+                                    _value(
+                                        reduced.GetAxis(axes["rank1"]),
+                                        PCBT_RANK[wp1],
+                                    )
+                                    _value(
+                                        reduced.GetAxis(axes["rank2"]),
+                                        PCBT_RANK[wp2],
+                                    )
+                                    if not is_data:
+                                        flavour_axis = axes["flavour"]
+                                        if flavour_code is None:
+                                            reduced.GetAxis(flavour_axis).SetRange(
+                                                _value_bin(reduced.GetAxis(flavour_axis), 0),
+                                                _value_bin(reduced.GetAxis(flavour_axis), 8),
+                                            )
+                                        else:
+                                            _value(
+                                                reduced.GetAxis(flavour_axis),
+                                                flavour_code,
+                                            )
+                                    _apply_wprobe_score_category_selection(
+                                        reduced, selection, axes
+                                    )
+                                    projected = reduced.Projection(axes["sv"])
+                                    projected.SetDirectory(0)
+                                    if projected_total is None:
+                                        projected_total = projected
+                                    else:
+                                        projected_total.Add(projected)
+                                        projected.Delete()
+                                suffix = "" if flavour is None else f"_{flavour}"
+                                child = (
+                                    f"Muon_basic_final_HyPER_B_PCBTWP{wp1}_PCBTWP{wp2}{suffix}"
+                                )
+                                name = (
+                                    f"average_SV_mass_Wjets_HyPER_ptW1_{low1:g}to{high1:g}"
+                                    f"_ptW2_{low2:g}to{high2:g}_{category}_{child}"
+                                )
+                                _write_histogram(
+                                    destination, "pTSplits", child, name,
+                                    projected_total,
+                                )
+                                score_written += 1
+            finally:
+                reduced.Delete()
     finally:
         parent.Delete()
-    return written
+
+    return {
+        "raw_gn2": raw_written,
+        "score": score_written,
+        "source_reductions": source_reductions,
+    }
 
 
-def _ttbar_electron(source, destination, edges, is_data: bool) -> int:
+
+def _ttbar_w_score(source, destination, edges, is_data: bool,
+                   score_splits=()) -> int:
+    return _ttbar_w_auxiliary(
+        source, destination, edges, is_data,
+        raw_pair_tokens=(),
+        score_splits=score_splits,
+    )["score"]
+
+_WMAX_PARENT_RANK = {"WP90": 0, "WP85": 1, "WP77": 2}
+
+
+def _set_electron_selection_range(parent, selection, axis_index: int = 3) -> None:
+    axis = parent.GetAxis(axis_index)
+    if selection.token == "base":
+        low, high = 0, 3
+    elif selection.wp_rank in _WMAX_PARENT_RANK:
+        low, high = 0, _WMAX_PARENT_RANK[selection.wp_rank]
+    else:
+        raise RuntimeError(
+            f"Selection {selection.token!r} is incompatible with the ttbar "
+            "ElectronCalibration parent: required W-jet axes are absent"
+        )
+    axis.SetRange(_value_bin(axis, low), _value_bin(axis, high))
+
+
+
+def _ttbar_electron(source, destination, edges, is_data: bool,
+                    selection_tokens: tuple[str, ...] | None = None) -> int:
+    from selection_catalogue import require_selection
+
     region = "ElectronCalibrationParent" if is_data else "ElectronCalibrationTruthParent"
     variables = (
         "jet_bLep_HyPER_SV_mass", "jet_bLep_HyPER_pt",
@@ -258,45 +678,144 @@ def _ttbar_electron(source, destination, edges, is_data: bool) -> int:
         "probe_HyPER_m_lb",
     ) + (() if is_data else ("jet_bLep_HyPER_fit_flavour",))
     parent = _read_parent(source, region, variables)
+    if selection_tokens is None:
+        selection_tokens = ("WAnti90",)
+    selections = tuple(
+        require_selection(token, fit_approved=True) for token in selection_tokens
+    )
     written = 0
+    flavours = ((None, None),) if is_data else (
+        (None, None), *tuple(enumerate(ZLL_FLAVOURS))
+    )
     try:
-        for wp, rank in PCBT_RANK.items():
-            flavours = ((None, None),) if is_data else (
-                (None, None), *tuple(enumerate(ZLL_FLAVOURS))
+        for low, high in zip(edges, edges[1:]):
+            reduced, axes = _ttbar_electron_reduced_parent(
+                parent, low, high, is_data
             )
-            for flavour_code, flavour in flavours:
-                _reset(parent)
-                _value(parent.GetAxis(3), 0)  # maintained WAnti90 selection
-                _value(parent.GetAxis(2), rank)
-                if flavour_code is not None:
-                    _value(parent.GetAxis(5), flavour_code)
-                suffix = "" if flavour is None else f"_{flavour}"
-                child = f"Electron_basic_final_HyPER_B_WAnti90_passPCBTWP{wp}{suffix}"
-                for low, high in zip(edges, edges[1:]):
-                    _range(parent.GetAxis(1), low, high)
-                    if wp == "100":
-                        for mlb_low, mlb_high, label in MLB_BINS:
-                            _range(parent.GetAxis(4), mlb_low, mlb_high)
-                            mlb_name = (
-                                f"jet_bLep_SV_mass_pt{low:g}to{high:g}_mLB_{label}_{child}"
-                            )
-                            _write(destination, child, mlb_name, parent)
-                            written += 1
-                    else:
-                        name = f"jet_bLep_SV_mass_pt{low:g}to{high:g}_{child}"
-                        _write(destination, child, name, parent)
-                        written += 1
-                    _reset(parent)
-                    _value(parent.GetAxis(3), 0)
-                    _value(parent.GetAxis(2), rank)
-                    if flavour_code is not None:
-                        _value(parent.GetAxis(5), flavour_code)
+            try:
+                for selection in selections:
+                    output_region = (
+                        "Electron_basic_final_HyPER_B"
+                        if selection.token == "base"
+                        else f"Electron_basic_final_HyPER_B_{selection.token}"
+                    )
+                    for wp, rank in PCBT_RANK.items():
+                        for flavour_code, flavour in flavours:
+                            suffix = "" if flavour is None else f"_{flavour}"
+                            child = f"{output_region}_passPCBTWP{wp}{suffix}"
+                            if wp == "100":
+                                for mlb_low, mlb_high, label in MLB_BINS:
+                                    _reset(reduced)
+                                    _set_electron_selection_range(
+                                        reduced, selection, axes["selection"]
+                                    )
+                                    _value(reduced.GetAxis(axes["rank"]), rank)
+                                    if flavour_code is not None:
+                                        _value(
+                                            reduced.GetAxis(axes["flavour"]),
+                                            flavour_code,
+                                        )
+                                    _range(
+                                        reduced.GetAxis(axes["mlb"]),
+                                        mlb_low, mlb_high,
+                                    )
+                                    mlb_name = (
+                                        f"jet_bLep_SV_mass_pt{low:g}to{high:g}"
+                                        f"_mLB_{label}_{child}"
+                                    )
+                                    _write_histogram(
+                                        destination, "pTSplits", child, mlb_name,
+                                        reduced.Projection(axes["sv"]),
+                                    )
+                                    written += 1
+                            else:
+                                _reset(reduced)
+                                _set_electron_selection_range(
+                                    reduced, selection, axes["selection"]
+                                )
+                                _value(reduced.GetAxis(axes["rank"]), rank)
+                                if flavour_code is not None:
+                                    _value(
+                                        reduced.GetAxis(axes["flavour"]),
+                                        flavour_code,
+                                    )
+                                name = (
+                                    f"jet_bLep_SV_mass_pt{low:g}to{high:g}_{child}"
+                                )
+                                _write_histogram(
+                                    destination, "pTSplits", child, name,
+                                    reduced.Projection(axes["sv"]),
+                                )
+                                written += 1
+            finally:
+                reduced.Delete()
     finally:
         parent.Delete()
     return written
 
+def _axis_edges(axis) -> tuple[float, ...]:
+    return tuple(
+        float(axis.GetBinLowEdge(index))
+        for index in range(1, axis.GetNbins() + 1)
+    ) + (float(axis.GetBinUpEdge(axis.GetNbins())),)
 
-def _zll(source, destination, schemes, is_data: bool) -> int:
+
+def _verify_dense_axis(dense_axis, parent_axis, label: str) -> None:
+    if int(dense_axis.GetNbins()) != int(parent_axis.GetNbins()):
+        raise RuntimeError(
+            f"Zll reduced {label} axis has {dense_axis.GetNbins()} bins, "
+            f"expected {parent_axis.GetNbins()}"
+        )
+    if _axis_edges(dense_axis) != _axis_edges(parent_axis):
+        raise RuntimeError(f"Zll reduced {label} axis edges differ from the parent")
+
+
+def _zll_reduced_parent(parent, low: float, high: float, is_data: bool):
+    """Reduce one pT interval to the dense axes used by all Zll children."""
+    _reset(parent)
+    _range(parent.GetAxis(1), low, high)
+    if is_data:
+        # THnBase's 2D overload is Projection(yDim, xDim), so this is
+        # explicitly X=SV mass (axis 0), Y=PCBT rank (axis 3).
+        reduced = parent.Projection(3, 0)
+        if not reduced or reduced.ClassName() != "TH2D":
+            raise RuntimeError("Zll data reduction did not return TH2D(SV mass, PCBT rank)")
+        _verify_dense_axis(reduced.GetXaxis(), parent.GetAxis(0), "X/SV mass")
+        _verify_dense_axis(reduced.GetYaxis(), parent.GetAxis(3), "Y/PCBT rank")
+        if reduced.GetSumw2N() <= 0:
+            raise RuntimeError("Zll data dense reduction lost Sumw2 storage")
+        return reduced
+
+    # The 3D overload is Projection(xDim, yDim, zDim): X=SV mass,
+    # Y=PCBT rank, Z=fit flavour.  Keep the call explicit because the 2D
+    # overload above has the historical reversed argument order.
+    reduced = parent.Projection(0, 3, 4)
+    if not reduced or reduced.ClassName() != "TH3D":
+        raise RuntimeError(
+            "Zll MC reduction did not return TH3D(SV mass, PCBT rank, flavour)"
+        )
+    _verify_dense_axis(reduced.GetXaxis(), parent.GetAxis(0), "X/SV mass")
+    _verify_dense_axis(reduced.GetYaxis(), parent.GetAxis(3), "Y/PCBT rank")
+    _verify_dense_axis(reduced.GetZaxis(), parent.GetAxis(4), "Z/fit flavour")
+    if reduced.GetSumw2N() <= 0:
+        raise RuntimeError("Zll MC dense reduction lost Sumw2 storage")
+    return reduced
+
+
+def _write_zll_reduced(destination, region: str, name: str, reduced,
+                        rank_bin: int, flavour_bin: int | None = None) -> None:
+    if reduced.GetDimension() == 2:
+        projected = reduced.ProjectionX("_px", rank_bin, rank_bin)
+    else:
+        first_flavour = 1 if flavour_bin is None else flavour_bin
+        last_flavour = reduced.GetZaxis().GetNbins() if flavour_bin is None else flavour_bin
+        projected = reduced.ProjectionX(
+            "_px", rank_bin, rank_bin, first_flavour, last_flavour,
+        )
+    _write_histogram(destination, "pTSplits", region, name, projected)
+
+
+def _zll(source, destination, schemes, is_data: bool) -> dict[str, int]:
     region = "ZllCalibrationGN2FlipParent" if is_data else "ZllCalibrationGN2FlipTruthParent"
     variables = (
         "jet1_SV_mass", "jet1_pt", "jet1_abs_eta",
@@ -304,31 +823,172 @@ def _zll(source, destination, schemes, is_data: bool) -> int:
     ) + (() if is_data else ("jet_Zll_calibration_fit_flavour",))
     parent = _read_parent(source, region, variables)
     written = 0
+    sparse_projections = 0
     try:
         for scheme in schemes:
-            for wp, rank in PCBT_RANK.items():
-                flavours = ((None, None),) if is_data else (
-                    (None, None), *tuple(enumerate(ZLL_FLAVOURS))
-                )
-                for flavour_code, flavour in flavours:
-                    _value(parent.GetAxis(3), rank)
-                    if flavour_code is not None:
-                        _value(parent.GetAxis(4), flavour_code)
-                    suffix = "" if flavour is None else f"_{flavour}"
-                    child = f"Zll_basic_final_GN2Flip_passPCBTWP{wp}{suffix}"
-                    for low, high in zip(scheme.edges, scheme.edges[1:]):
-                        _range(parent.GetAxis(1), low, high)
-                        name = f"jet1_SV_mass_pt{low:g}to{high:g}_{child}"
-                        _write(destination, child, name, parent)
-                        written += 1
-                    _reset(parent)
+            for low, high in zip(scheme.edges, scheme.edges[1:]):
+                reduced = _zll_reduced_parent(parent, low, high, is_data)
+                sparse_projections += 1
+                try:
+                    rank_bins = {
+                        wp: _value_bin(reduced.GetYaxis(), rank)
+                        for wp, rank in PCBT_RANK.items()
+                    }
+                    if is_data:
+                        flavours = ((None, None),)
+                        flavour_bins = {}
+                    else:
+                        flavour_bins = {
+                            flavour: _value_bin(reduced.GetZaxis(), code)
+                            for code, flavour in enumerate(ZLL_FLAVOURS)
+                        }
+                        flavours = (
+                            (None, None),
+                            *tuple((flavour, flavour) for flavour in ZLL_FLAVOURS),
+                        )
+                    for wp in PCBT_RANK:
+                        for flavour_code, flavour in flavours:
+                            suffix = "" if flavour is None else f"_{flavour}"
+                            child = f"Zll_basic_final_GN2Flip_passPCBTWP{wp}{suffix}"
+                            name = f"jet1_SV_mass_pt{low:g}to{high:g}_{child}"
+                            flavour_bin = None if flavour is None else flavour_bins[flavour]
+                            _write_zll_reduced(
+                                destination, child, name, reduced,
+                                rank_bins[wp], flavour_bin,
+                            )
+                            written += 1
+                finally:
+                    reduced.Delete()
+                _reset(parent)
     finally:
         parent.Delete()
+    return {"histograms": written, "sparse_projections": sparse_projections}
+
+
+def _zll_score_category_range(parent, category: str, threshold: float) -> None:
+    score_axis = parent.GetAxis(3)
+    status_axis = parent.GetAxis(4)
+    if category == "low":
+        _value(status_axis, 0)
+        _range(score_axis, 0.0, threshold)
+    elif category == "high":
+        _value(status_axis, 0)
+        _range(score_axis, threshold, 1.0)
+    elif category == "invalid":
+        status_axis.SetRange(_value_bin(status_axis, 1), _value_bin(status_axis, 5))
+    else:
+        raise ValueError(category)
+
+
+def _zll_score_variant_category_range(
+    parent, category_index: int, variant, *, score_axis_index: int = 3,
+    status_axis_index: int = 4,
+) -> None:
+    """Select one binary or multi-bin Zll score category, including invalid."""
+    status_axis = parent.GetAxis(status_axis_index)
+    invalid_index = len(variant.edges) + 1
+    if category_index == invalid_index:
+        status_axis.SetRange(_value_bin(status_axis, 1), _value_bin(status_axis, 5))
+        return
+    if category_index > invalid_index:
+        raise RuntimeError(f"Invalid Zll score category index {category_index}")
+    _value(status_axis, 0)
+    boundaries = (0.0, *variant.edges, 1.0)
+    low, high = boundaries[category_index:category_index + 2]
+    _range(parent.GetAxis(score_axis_index), low, high)
+
+
+def _zll_score_reduced_parent(parent, is_data: bool):
+    """Retain the SV mass, score, validity and optional fit flavour axes."""
+    dimensions = (0, 3, 4) + (() if is_data else (5,))
+    reduced = _projection_nd(parent, dimensions, "Zll score")
+    axes = {"score": 1, "status": 2}
+    if not is_data:
+        axes["flavour"] = 3
+    return reduced, axes
+
+
+def _zll_score_children(source, destination, score_projections, is_data: bool) -> int:
+    """Publish configured auxiliary GN2v01 score partitions beside GN2Flip inputs."""
+    from selection_catalogue import require_zll_pcbt_interval, require_zll_score_edge
+
+    if not score_projections:
+        return 0
+    native_pt = ((20, 50), (50, 100), (100, 150), (150, 300))
+    written = 0
+    for projection in score_projections:
+        if projection.score != "c_vs_light":
+            raise RuntimeError(f"Unsupported Zll production score {projection.score!r}")
+        for variant in projection.resolved_variants():
+            for edge in variant.edges:
+                require_zll_score_edge(edge)
+        region = f"Zll_basic_final_GN2Diagnostics{'Reco' if is_data else 'Truth'}"
+        variables = (
+            "jet1_SV_mass", "jet_Zll_probe_pt_interval",
+            "jet_Zll_probe_GN2_pcbt_rank", "jet_Zll_probe_GN2_c_vs_light",
+            "jet_Zll_probe_GN2_probability_status",
+        ) + (() if is_data else ("jet_Zll_probe_fit_flavour",))
+        parent = _read_parent(source, region, variables)
+        try:
+            for variant in projection.resolved_variants():
+                for parent_label in (variant.parents or projection.parents):
+                    interval = require_zll_pcbt_interval(parent_label)
+                    for pt_index, (low, high) in enumerate(native_pt, 1):
+                        flavours = ((None, None),) if is_data else (
+                            (None, None), *tuple(enumerate(ZLL_FLAVOURS))
+                        )
+                        categories = score_category_tokens("C", variant.mode, variant.edges)
+                        _reset(parent)
+                        _value(parent.GetAxis(1), pt_index)
+                        _value(parent.GetAxis(2), interval.rank)
+                        reduced, reduced_axes = _zll_score_reduced_parent(
+                            parent, is_data
+                        )
+                        try:
+                            for category_index, category_token in enumerate(categories):
+                                for flavour_code, flavour in flavours:
+                                    _reset(reduced)
+                                    if not is_data:
+                                        flavour_axis = reduced_axes["flavour"]
+                                        if flavour_code is None:
+                                            reduced.GetAxis(flavour_axis).SetRange(
+                                                _value_bin(reduced.GetAxis(flavour_axis), 0),
+                                                _value_bin(reduced.GetAxis(flavour_axis), 2),
+                                            )
+                                        else:
+                                            _value(reduced.GetAxis(flavour_axis), flavour_code)
+                                    _zll_score_variant_category_range(
+                                        reduced, category_index, variant,
+                                        score_axis_index=reduced_axes["score"],
+                                        status_axis_index=reduced_axes["status"],
+                                    )
+                                    suffix = "" if flavour is None else f"_{flavour}"
+                                    child = (
+                                        f"Zll_basic_final_GN2v01_"
+                                        f"passPCBTWP{interval.pass_wp}{suffix}"
+                                    )
+                                    name = (
+                                        f"jet1_SV_mass_pt{low}to{high}_"
+                                        f"{category_token}_{child}"
+                                    )
+                                    _write_histogram(
+                                        destination, "pTSplits", child, name,
+                                        reduced.Projection(0),
+                                    )
+                                    written += 1
+                        finally:
+                            reduced.Delete()
+        finally:
+            parent.Delete()
     return written
 
 
 def project_compact_parents(source_path: Path, output_path: Path, topology: str,
-                            schemes, is_data: bool) -> dict[str, int]:
+                            schemes, is_data: bool,
+                            selections: tuple[str, ...] | None = None,
+                            raw_gn2_pairs: tuple[str, ...] | None = None,
+                            score_projections=(),
+                            wprobe_score_splits=()) -> dict:
     """Project one explicit data or MC compact-parent contract."""
     import ROOT
 
@@ -343,17 +1003,30 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
         if topology == "ttbar":
             if len(schemes) != 1:
                 raise RuntimeError("ttbar compact projection requires one pT scheme")
+            auxiliary = _ttbar_w_auxiliary(
+                source, destination, schemes[0].edges, is_data,
+                raw_pair_tokens=raw_gn2_pairs,
+                score_splits=wprobe_score_splits,
+            )
             result = {
                 "w_core": _ttbar_w(source, destination, schemes[0].edges, is_data),
-                "w_raw_gn2": _ttbar_gn2(source, destination, schemes[0].edges, is_data),
-                "electron": _ttbar_electron(source, destination, schemes[0].edges, is_data),
+                "w_raw_gn2": auxiliary["raw_gn2"],
+                "w_score": auxiliary["score"],
+                "electron": _ttbar_electron(
+                    source, destination, schemes[0].edges, is_data, selections,
+                ),
             }
             if not is_data:
                 result["w_efficiency_inputs"] = _ttbar_w_efficiency_inputs(
                     source, destination
                 )
         elif topology == "zll":
-            result = {"zll": _zll(source, destination, schemes, is_data)}
+            result = {
+                "zll": _zll(source, destination, schemes, is_data),
+                "zll_score": _zll_score_children(
+                    source, destination, score_projections, is_data,
+                ),
+            }
         else:
             raise ValueError(f"Unknown topology {topology!r}")
         destination.Write()
@@ -427,7 +1100,144 @@ def _validate_flavours(output, inclusive_region: str, inclusive_name: str,
     _assert_equal(inclusive, _sum_snapshots(parts), f"flavour closure for {inclusive_name}")
 
 
-def _validate_ttbar(source, output, edges, is_data: bool) -> dict[str, int]:
+def _validate_wprobe_score_children(source, output, edges, is_data: bool,
+                                    score_splits=()) -> int:
+    """Check each configured W score partition against independent source projections."""
+    if not score_splits:
+        return 0
+    parent_region = (
+        "MuonCalibrationRawGN2Parent" if is_data
+        else "MuonCalibrationRawGN2TruthParent"
+    )
+    variables = W_CHARM_VARIABLES + (() if is_data else ("jet_W_HyPER_ordered_fit_flavour",))
+    parent = _read_parent(source, parent_region, variables)
+    expected_paths = set()
+    category_markers = set()
+    checks = 0
+    try:
+        for score_spec in score_splits:
+            label = wprobe_score_label(score_spec.score)
+            categories = score_category_tokens(label, score_spec.mode, score_spec.edges)
+            category_markers.update(f"_{category}_" for category in categories)
+            for pair_token in score_spec.parents:
+                wp1, wp2 = pair_token.split("x", 1)
+                for category_index, category in enumerate(categories):
+                    for flavour_code, flavour in (
+                        ((None, None),) if is_data else
+                        ((None, None), *tuple(enumerate(W_FLAVOURS)))
+                    ):
+                        for w1_index, (low1, high1) in enumerate(zip(edges, edges[1:])):
+                            for w2_index, (low2, high2) in enumerate(zip(edges, edges[1:])):
+                                # Match the ordinary W output's triangular pT convention.
+                                if w2_index > w1_index:
+                                    continue
+                                expected = []
+                                for selection in _wprobe_score_category_selections(
+                                    score_spec, category_index
+                                ):
+                                    _reset(parent)
+                                    _range(parent.GetAxis(1), low1, high1)
+                                    _range(parent.GetAxis(2), low2, high2)
+                                    _value(parent.GetAxis(3), PCBT_RANK[wp1])
+                                    _value(parent.GetAxis(4), PCBT_RANK[wp2])
+                                    if flavour_code is not None:
+                                        _value(parent.GetAxis(len(W_CHARM_VARIABLES)), flavour_code)
+                                    _apply_wprobe_score_category_selection(parent, selection)
+                                    expected.append(_projected_snapshot(parent))
+                                expected = _sum_snapshots(expected)
+                                suffix = "" if flavour is None else f"_{flavour}"
+                                child = (
+                                    f"Muon_basic_final_HyPER_B_PCBTWP{wp1}_PCBTWP{wp2}{suffix}"
+                                )
+                                name = (
+                                    f"average_SV_mass_Wjets_HyPER_ptW1_{low1:g}to{high1:g}"
+                                    f"_ptW2_{low2:g}to{high2:g}_{category}_{child}"
+                                )
+                                actual = _output_snapshot(output, child, name)
+                                _assert_equal(
+                                    expected, actual,
+                                    f"W score source projection {pair_token} "
+                                    f"pT {low1:g}-{high1:g}/{low2:g}-{high2:g} {category}",
+                                )
+                                expected_paths.add(f"pTSplits/{child}/{name}")
+                                if not is_data and flavour is None:
+                                    _validate_flavours(output, child, name, W_FLAVOURS)
+                                checks += 1
+
+                # The configured score categories are exhaustive and disjoint;
+                # check their Sumw/Sumw2 closure against the ordinary parent.
+                for w1_index, (low1, high1) in enumerate(zip(edges, edges[1:])):
+                    for w2_index, (low2, high2) in enumerate(zip(edges, edges[1:])):
+                        if w2_index > w1_index:
+                            continue
+                        for flavour_code, flavour in (
+                            ((None, None),) if is_data else
+                            ((None, None), *tuple(enumerate(W_FLAVOURS)))
+                        ):
+                            suffix = "" if flavour is None else f"_{flavour}"
+                            child = (
+                                f"Muon_basic_final_HyPER_B_PCBTWP{wp1}_PCBTWP{wp2}{suffix}"
+                            )
+                            parts = []
+                            for category in categories:
+                                name = (
+                                    f"average_SV_mass_Wjets_HyPER_ptW1_{low1:g}to{high1:g}"
+                                    f"_ptW2_{low2:g}to{high2:g}_{category}_{child}"
+                                )
+                                parts.append(_output_snapshot(output, child, name))
+                            ordinary = (
+                                f"jet_bLep_SV_mass_ptW1_{low1:g}to{high1:g}"
+                                f"_ptW2_{low2:g}to{high2:g}_{child}"
+                            )
+                            _assert_equal(
+                                _output_snapshot(output, child, ordinary),
+                                _sum_snapshots(parts),
+                                f"W score partition closure {pair_token} "
+                                f"pT {low1:g}-{high1:g}/{low2:g}-{high2:g}{suffix}",
+                            )
+    finally:
+        parent.Delete()
+
+    split = output.GetDirectory("pTSplits")
+    actual_paths = set()
+    for region_key in split.GetListOfKeys() or []:
+        region_name = str(region_key.GetName())
+        directory = split.GetDirectory(region_name)
+        if not directory:
+            continue
+        for key in directory.GetListOfKeys() or []:
+            name = str(key.GetName())
+            if any(marker in f"_{name}_" for marker in category_markers):
+                actual_paths.add(f"pTSplits/{region_name}/{name}")
+    if actual_paths != expected_paths:
+        raise RuntimeError(
+            "W-probe score child inventory mismatch: "
+            f"missing={sorted(expected_paths - actual_paths)}, "
+            f"extra={sorted(actual_paths - expected_paths)}"
+        )
+    return checks
+
+
+def _validate_ttbar(source, output, edges, is_data: bool,
+                    selection_tokens: tuple[str, ...] | None = None,
+                    raw_pair_tokens: tuple[str, ...] | None = None,
+                    wprobe_score_splits=()) -> dict[str, int]:
+    from selection_catalogue import require_raw_gn2_parent_pair, require_selection
+
+    if selection_tokens is None:
+        selection_tokens = ("WAnti90",)
+    if len(selection_tokens) != len(set(selection_tokens)):
+        raise RuntimeError(f"Duplicate ttbar derived selections: {selection_tokens}")
+    selections = tuple(
+        require_selection(token, fit_approved=True) for token in selection_tokens
+    )
+    if raw_pair_tokens is None:
+        raw_pair_tokens = tuple(f"{wp1}x{wp2}" for wp1, wp2 in GN2_PAIRS)
+    if len(raw_pair_tokens) != len(set(raw_pair_tokens)):
+        raise RuntimeError(f"Duplicate raw-GN2 parent pairs: {raw_pair_tokens}")
+    raw_pairs = tuple(
+        require_raw_gn2_parent_pair(token) for token in raw_pair_tokens
+    )
     core_region = "MuonCalibrationParent" if is_data else "MuonCalibrationTruthParent"
     core_variables = (
         "average_SV_mass_Wjets_HyPER", "jet_W1_HyPER_pt", "jet_W2_HyPER_pt",
@@ -457,23 +1267,10 @@ def _validate_ttbar(source, output, edges, is_data: bool) -> dict[str, int]:
                             f"jet_bLep_SV_mass_ptW1_{low1:g}to{high1:g}"
                             f"_ptW2_{low2:g}to{high2:g}"
                         )
-                        if (wp1, wp2) in GN2_PAIRS:
-                            state_parts = []
-                            for state in ("GN2lt6", "GN2ge6"):
-                                name = (
-                                    f"average_SV_mass_Wjets_HyPER_"
-                                    f"ptW1_{low1:g}to{high1:g}_ptW2_{low2:g}to{high2:g}_"
-                                    f"{GN2_OUTPUT_STATE[state]}_{region}"
-                                )
-                                state_parts.append(_output_snapshot(output, region, name))
-                                if not is_data:
-                                    _validate_flavours(output, region, name, W_FLAVOURS)
-                            parts.append(_sum_snapshots(state_parts))
-                        else:
-                            name = f"{stem}_{region}"
-                            parts.append(_output_snapshot(output, region, name))
-                            if not is_data:
-                                _validate_flavours(output, region, name, W_FLAVOURS)
+                        name = f"{stem}_{region}"
+                        parts.append(_output_snapshot(output, region, name))
+                        if not is_data:
+                            _validate_flavours(output, region, name, W_FLAVOURS)
                 _assert_equal(expected, _sum_snapshots(parts), "W PCBT partition closure")
                 checks += 1
                 _reset(core)
@@ -481,14 +1278,11 @@ def _validate_ttbar(source, output, edges, is_data: bool) -> dict[str, int]:
         core.Delete()
 
     raw_region = "MuonCalibrationRawGN2Parent" if is_data else "MuonCalibrationRawGN2TruthParent"
-    raw_variables = (
-        "average_SV_mass_Wjets_HyPER", "jet_W1_HyPER_pt", "jet_W2_HyPER_pt",
-        "jet_W1_HyPER_PCBT_rank", "jet_W2_HyPER_PCBT_rank",
-        "probe_W1_HyPER_GN2", "probe_W2_HyPER_GN2",
-    ) + (() if is_data else ("jet_W_HyPER_ordered_fit_flavour",))
+    raw_variables = W_CHARM_VARIABLES + (() if is_data else ("jet_W_HyPER_ordered_fit_flavour",))
     raw = _read_parent(source, raw_region, raw_variables)
     try:
-        for wp1, wp2 in GN2_PAIRS:
+        for pair in raw_pairs:
+            wp1, wp2 = pair.split("x")
             for w1_index, (low1, high1) in enumerate(zip(edges, edges[1:])):
                 for w2_index, (low2, high2) in enumerate(zip(edges, edges[1:])):
                     if w2_index > w1_index:
@@ -507,10 +1301,30 @@ def _validate_ttbar(source, output, edges, is_data: bool) -> dict[str, int]:
                         )
                         pieces.append(_output_snapshot(output, region, name))
                     _assert_equal(expected, _sum_snapshots(pieces), "raw GN2 threshold closure")
+                    ordinary_name = (
+                        f"jet_bLep_SV_mass_ptW1_{low1:g}to{high1:g}"
+                        f"_ptW2_{low2:g}to{high2:g}_{region}"
+                    )
+                    _assert_equal(
+                        _output_snapshot(output, region, ordinary_name),
+                        _sum_snapshots(pieces),
+                        "raw GN2 children to ordinary W-template closure",
+                    )
+                    if not is_data:
+                        for state in ("GN2lt6", "GN2ge6"):
+                            name = (
+                                f"average_SV_mass_Wjets_HyPER_ptW1_{low1:g}to{high1:g}"
+                                f"_ptW2_{low2:g}to{high2:g}_{GN2_OUTPUT_STATE[state]}_{region}"
+                            )
+                            _validate_flavours(output, region, name, W_FLAVOURS)
                     checks += 1
                     _reset(raw)
     finally:
         raw.Delete()
+
+    score_checks = _validate_wprobe_score_children(
+        source, output, edges, is_data, wprobe_score_splits,
+    )
 
     electron_region = "ElectronCalibrationParent" if is_data else "ElectronCalibrationTruthParent"
     electron_variables = (
@@ -520,37 +1334,71 @@ def _validate_ttbar(source, output, edges, is_data: bool) -> dict[str, int]:
     ) + (() if is_data else ("jet_bLep_HyPER_fit_flavour",))
     electron = _read_parent(source, electron_region, electron_variables)
     try:
-        for low, high in zip(edges, edges[1:]):
-            _range(electron.GetAxis(1), low, high)
-            electron.GetAxis(2).SetRange(
-                electron.GetAxis(2).FindFixBin(1), electron.GetAxis(2).FindFixBin(6)
+        output_file = output
+        split = output_file.GetDirectory("pTSplits")
+        if not split:
+            raise RuntimeError("Missing pTSplits while validating ttbar electron selections")
+        expected_regions = set()
+        for selection in selections:
+            output_region = (
+                "Electron_basic_final_HyPER_B"
+                if selection.token == "base"
+                else f"Electron_basic_final_HyPER_B_{selection.token}"
             )
-            _value(electron.GetAxis(3), 0)
-            expected = _projected_snapshot(electron)
-            rank_parts = []
-            for wp in PCBT_RANK:
-                region = f"Electron_basic_final_HyPER_B_WAnti90_passPCBTWP{wp}"
-                if wp == "100":
-                    mlb_parts = []
-                    for _, _, label in MLB_BINS:
-                        name = (
-                            f"jet_bLep_SV_mass_pt{low:g}to{high:g}_mLB_{label}_{region}"
-                        )
-                        mlb_parts.append(_output_snapshot(output, region, name))
+            flavour_suffixes = ("",) if is_data else ("", "_l", "_c", "_b")
+            expected_regions.update(
+                f"{output_region}_passPCBTWP{wp}{suffix}"
+                for wp in PCBT_RANK
+                for suffix in flavour_suffixes
+            )
+        actual_regions = {
+            str(key.GetName())
+            for key in split.GetListOfKeys() or []
+            if str(key.GetName()).startswith("Electron_basic_final_HyPER_B")
+        }
+        if actual_regions != expected_regions:
+            raise RuntimeError(
+                "ttbar electron selection inventory mismatch: "
+                f"missing={sorted(expected_regions - actual_regions)}, "
+                f"extra={sorted(actual_regions - expected_regions)}"
+            )
+        for low, high in zip(edges, edges[1:]):
+            for selection in selections:
+                _range(electron.GetAxis(1), low, high)
+                electron.GetAxis(2).SetRange(
+                    electron.GetAxis(2).FindFixBin(1), electron.GetAxis(2).FindFixBin(6)
+                )
+                _set_electron_selection_range(electron, selection)
+                expected = _projected_snapshot(electron)
+                rank_parts = []
+                output_region = (
+                    "Electron_basic_final_HyPER_B"
+                    if selection.token == "base"
+                    else f"Electron_basic_final_HyPER_B_{selection.token}"
+                )
+                for wp in PCBT_RANK:
+                    region = f"{output_region}_passPCBTWP{wp}"
+                    if wp == "100":
+                        mlb_parts = []
+                        for _, _, label in MLB_BINS:
+                            name = (
+                                f"jet_bLep_SV_mass_pt{low:g}to{high:g}_mLB_{label}_{region}"
+                            )
+                            mlb_parts.append(_output_snapshot(output, region, name))
+                            if not is_data:
+                                _validate_flavours(output, region, name, ZLL_FLAVOURS)
+                        rank_parts.append(_sum_snapshots(mlb_parts))
+                    else:
+                        name = f"jet_bLep_SV_mass_pt{low:g}to{high:g}_{region}"
+                        rank_parts.append(_output_snapshot(output, region, name))
                         if not is_data:
                             _validate_flavours(output, region, name, ZLL_FLAVOURS)
-                    rank_parts.append(_sum_snapshots(mlb_parts))
-                else:
-                    name = f"jet_bLep_SV_mass_pt{low:g}to{high:g}_{region}"
-                    rank_parts.append(_output_snapshot(output, region, name))
-                    if not is_data:
-                        _validate_flavours(output, region, name, ZLL_FLAVOURS)
-            _assert_equal(expected, _sum_snapshots(rank_parts), "electron PCBT/mLB closure")
-            checks += 1
-            _reset(electron)
+                _assert_equal(expected, _sum_snapshots(rank_parts), "electron PCBT/mLB closure")
+                checks += 1
+                _reset(electron)
     finally:
         electron.Delete()
-    return {"closure_checks": checks}
+    return {"closure_checks": checks + score_checks}
 
 
 def _validate_zll(source, output, schemes, is_data: bool) -> dict[str, int]:
@@ -583,8 +1431,123 @@ def _validate_zll(source, output, schemes, is_data: bool) -> dict[str, int]:
     return {"closure_checks": checks}
 
 
+def _validate_zll_score_children(source, output, score_projections, is_data: bool) -> int:
+    """Independently validate each configured score partition and its inventory."""
+    from selection_catalogue import require_zll_pcbt_interval
+
+    if not score_projections:
+        return 0
+    native_pt = ((20, 50), (50, 100), (100, 150), (150, 300))
+    expected_paths = set()
+    checks = 0
+    for projection in score_projections:
+        if projection.score != "c_vs_light":
+            raise RuntimeError(f"Unsupported Zll validation score {projection.score!r}")
+        region = f"Zll_basic_final_GN2Diagnostics{'Reco' if is_data else 'Truth'}"
+        variables = (
+            "jet1_SV_mass", "jet_Zll_probe_pt_interval",
+            "jet_Zll_probe_GN2_pcbt_rank", "jet_Zll_probe_GN2_c_vs_light",
+            "jet_Zll_probe_GN2_probability_status",
+        ) + (() if is_data else ("jet_Zll_probe_fit_flavour",))
+        parent = _read_parent(source, region, variables)
+        try:
+            for variant in projection.resolved_variants():
+                for parent_label in (variant.parents or projection.parents):
+                    interval = require_zll_pcbt_interval(parent_label)
+                    for pt_index, (low, high) in enumerate(native_pt, 1):
+                        categories = score_category_tokens("C", variant.mode, variant.edges)
+                        for flavour_code, flavour in (
+                            ((None, None),) if is_data else
+                            ((None, None), *tuple(enumerate(ZLL_FLAVOURS)))
+                        ):
+                            expected_parts = []
+                            output_parts = []
+                            child = f"Zll_basic_final_GN2v01_passPCBTWP{interval.pass_wp}"
+                            for category_index, category in enumerate(categories):
+                                _reset(parent)
+                                _value(parent.GetAxis(1), pt_index)
+                                _value(parent.GetAxis(2), interval.rank)
+                                if not is_data:
+                                    if flavour_code is None:
+                                        parent.GetAxis(5).SetRange(
+                                            _value_bin(parent.GetAxis(5), 0),
+                                            _value_bin(parent.GetAxis(5), 2),
+                                        )
+                                    else:
+                                        _value(parent.GetAxis(5), flavour_code)
+                                _zll_score_variant_category_range(parent, category_index, variant)
+                                expected_category = _projected_snapshot(parent)
+                                expected_parts.append(expected_category)
+                                suffix = "" if flavour is None else f"_{flavour}"
+                                output_child = f"{child}{suffix}"
+                                name = (
+                                    f"jet1_SV_mass_pt{low}to{high}_{category}_{output_child}"
+                                )
+                                output_category = _output_snapshot(output, output_child, name)
+                                output_parts.append(output_category)
+                                _assert_equal(
+                                    expected_category, output_category,
+                                    f"Zll score source projection {parent_label} "
+                                    f"pT {low}-{high} {category}",
+                                )
+                                expected_paths.add(f"pTSplits/{output_child}/{name}")
+                                if flavour is None and not is_data:
+                                    _validate_flavours(output, child, name, ZLL_FLAVOURS)
+                            _assert_equal(
+                                _sum_snapshots(expected_parts), _sum_snapshots(output_parts),
+                                f"Zll score output closure {parent_label} pT {low}-{high}",
+                            )
+                            # Compare the disjoint score categories with the
+                            # unrestricted diagnostic-parent projection as an
+                            # independent unsplit closure oracle.  The normal
+                            # GN2Flip templates are deliberately a separate
+                            # physical tagger and are not substituted here.
+                            _reset(parent)
+                            _value(parent.GetAxis(1), pt_index)
+                            _value(parent.GetAxis(2), interval.rank)
+                            if not is_data:
+                                if flavour_code is None:
+                                    parent.GetAxis(5).SetRange(
+                                        _value_bin(parent.GetAxis(5), 0),
+                                        _value_bin(parent.GetAxis(5), 2),
+                                    )
+                                else:
+                                    _value(parent.GetAxis(5), flavour_code)
+                            _assert_equal(
+                                _projected_snapshot(parent), _sum_snapshots(expected_parts),
+                                f"Zll score source/unsplit closure {parent_label} "
+                                f"pT {low}-{high}",
+                            )
+                            checks += 1
+        finally:
+            parent.Delete()
+
+    split = output.GetDirectory("pTSplits")
+    actual_paths = set()
+    for region_key in split.GetListOfKeys() or []:
+        region_name = str(region_key.GetName())
+        if not region_name.startswith("Zll_basic_final_GN2v01_"):
+            continue
+        directory = split.GetDirectory(region_name)
+        for key in directory.GetListOfKeys() or []:
+            name = str(key.GetName())
+            if "_C_" in f"_{name}_":
+                actual_paths.add(f"pTSplits/{region_name}/{name}")
+    if actual_paths != expected_paths:
+        raise RuntimeError(
+            "Zll score child inventory mismatch: "
+            f"missing={sorted(expected_paths - actual_paths)}, "
+            f"extra={sorted(actual_paths - expected_paths)}"
+        )
+    return checks
+
+
 def validate_compact_output(source_path: Path, output_path: Path, topology: str,
-                            schemes, is_data: bool) -> dict[str, int]:
+                            schemes, is_data: bool,
+                            selections: tuple[str, ...] | None = None,
+                            raw_gn2_pairs: tuple[str, ...] | None = None,
+                            score_projections=(),
+                            wprobe_score_splits=()) -> dict[str, int]:
     import ROOT
 
     source = ROOT.TFile.Open(str(source_path), "READ")
@@ -593,9 +1556,17 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
         raise RuntimeError(f"Cannot open compact projection validation files: {source_path}, {output_path}")
     try:
         if topology == "ttbar":
-            return _validate_ttbar(source, output, schemes[0].edges, is_data)
+            return _validate_ttbar(
+                source, output, schemes[0].edges, is_data, selections,
+                raw_gn2_pairs,
+                wprobe_score_splits,
+            )
         if topology == "zll":
-            return _validate_zll(source, output, schemes, is_data)
+            result = _validate_zll(source, output, schemes, is_data)
+            result["closure_checks"] += _validate_zll_score_children(
+                source, output, score_projections, is_data,
+            )
+            return result
         raise ValueError(topology)
     finally:
         output.Close()

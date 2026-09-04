@@ -1,6 +1,7 @@
 # src/plot_tools/all_in_one_scale_factor.py
 
 import os
+from pathlib import Path
 
 import numpy as np
 
@@ -19,6 +20,7 @@ from plot_tools.sf_plot_style import (
     hide_touching_ticklabels,
     reference_errorbar_kwargs,
     resolve_output_extension,
+    save_figure_formats,
     save_figure as save_plot_figure,
     sf_errorbar_kwargs,
     make_gn2_pcbt_title,
@@ -37,6 +39,14 @@ from config_tools.fit_model import (
 )
 
 REFERENCE_LABEL_CDI = "CDI"
+
+
+def _reference_label(args) -> str | None:
+    return {
+        "cdi": "CDI",
+        "truth": "Truth",
+        "none": None,
+    }.get(getattr(args, "plot_reference_resolved", "cdi"), REFERENCE_LABEL_CDI)
 
 
 def _fit_results_filename(args):
@@ -59,7 +69,9 @@ def _require_fit_results(args):
 
 
 def _plot_overlay_with_length_guard(ax, xvals, yvals, xerrs, yerrs, warn_label, **plot_kwargs):
-    lengths = [len(xvals), len(yvals), len(xerrs), len(yerrs)]
+    lengths = [len(xvals), len(yvals), len(xerrs)]
+    if yerrs is not None:
+        lengths.append(len(yerrs))
     if len(set(lengths)) != 1:
         raise ValueError(
             f"{warn_label} lengths mismatch "
@@ -101,12 +113,15 @@ def main():
         raise SystemExit("Please provide --settings SETTINGS.ini")
     args = arguments_utils.args_from_config(args, parser)
 
-    if getattr(args, "compare_truth", False):
-        info("plotting.comparison resolves to truth; using truth-reference SF plotting backend.")
+    reference = getattr(args, "plot_reference_resolved", "none")
+    if reference == "truth":
+        info("plotting.reference resolves to truth; using truth-reference SF plotting backend.")
         from plot_tools import truth_scale_factor
 
         truth_scale_factor.run_from_args(args)
         return 0
+
+    args.compare_cdi = reference == "cdi"
 
     jet_pt_bins = []
     for key in args.jet_pt:
@@ -143,7 +158,7 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
 
     first_axis = next(ax for ax in axs if ax is not None)
     first_axis.set_title(title, fontsize=12)
-    add_sf_legend(first_axis, REFERENCE_LABEL_CDI, flavours=flavours_to_plot)
+    add_sf_legend(first_axis, _reference_label(args), flavours=flavours_to_plot)
 
     for flav in flavours_to_plot:
         if doAntiSFPlot:
@@ -164,7 +179,11 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
     else:
         outpath = f"{outdir}/scale_factor_pcbt{WP}{flavour_suffix}.{resolve_output_extension(args)}"
 
-    save_plot_figure(fig, outpath)
+    save_figure_formats(
+        fig,
+        str(Path(outpath).with_suffix("")),
+        getattr(args, "output_formats", (resolve_output_extension(args),)),
+    )
 
 
 def plotting(WP, flav, axs, args, jet_pt_bins):
@@ -190,17 +209,8 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
         **sf_errorbar_kwargs(flav),
     )
 
-    reference_pts = []
-    reference_xerrs = []
-    reference_sfs = []
-    reference_yerrs = []
-
     if args.compare_cdi:
-        (
-            cdi_bins,
-            cdi_sfs,
-            cdi_errs,
-        ) = CDI_SFs_reader(
+        cdi_bins, cdi_sfs, cdi_errs = CDI_SFs_reader(
             args,
             flav,
             str(WP),
@@ -216,18 +226,13 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
             cdi_pts,
             cdi_sfs,
             cdi_err_pts,
-            cdi_errs,
+            cdi_errs if args.show_reference_uncertainty else None,
             (
                 "CDI overlay for "
                 f"{flav}-jets WP{WP}"
             ),
             **reference_errorbar_kwargs(),
         )
-
-        reference_pts = cdi_pts
-        reference_xerrs = cdi_err_pts
-        reference_sfs = cdi_sfs
-        reference_yerrs = cdi_errs
 
     format_sf_axis(
         ax,
@@ -240,18 +245,6 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
         sfs,
         x_errors=err_pts,
         y_errors=errs,
-        reference_x_values=(
-            reference_pts
-        ),
-        reference_y_values=(
-            reference_sfs
-        ),
-        reference_x_errors=(
-            reference_xerrs
-        ),
-        reference_y_errors=(
-            reference_yerrs
-        ),
     )
 
 
@@ -344,7 +337,7 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
             pts,
             reference_sfs,
             err_pts,
-            reference_errs,
+            reference_errs if args.show_reference_uncertainty else None,
             f"CDI WP100 overlay for {flav}-jets",
             **reference_errorbar_kwargs(),
         )
@@ -356,10 +349,6 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
         anti_sfs,
         x_errors=err_pts,
         y_errors=anti_errs,
-        reference_x_values=pts if reference_sfs else None,
-        reference_y_values=reference_sfs if reference_sfs else None,
-        reference_x_errors=err_pts if reference_sfs else None,
-        reference_y_errors=reference_errs if reference_sfs else None,
         minimum_y_padding=5.0e-4,
     )
 
@@ -391,7 +380,7 @@ def save_figure_PCBT(args, jet_pt_bin):
         f"{args.reco_alg}",
         fontsize=12,
     )
-    add_sf_legend(first_axis, REFERENCE_LABEL_CDI, flavours=flavours_to_plot)
+    add_sf_legend(first_axis, _reference_label(args), flavours=flavours_to_plot)
 
     for flav in flavours_to_plot:
         plotting_PCBTSF_pt(flav, axs, args, jet_pt_bin)
@@ -405,7 +394,11 @@ def save_figure_PCBT(args, jet_pt_bin):
         flavour_suffix = "_" + "_".join(flavours_to_plot)
 
     outpath = f"{outdir}/scale_factor_pcbt_{jet_pt_bin}{flavour_suffix}.{resolve_output_extension(args)}"
-    save_plot_figure(fig, outpath)
+    save_figure_formats(
+        fig,
+        str(Path(outpath).with_suffix("")),
+        getattr(args, "output_formats", (resolve_output_extension(args),)),
+    )
 
 
 def plotting_PCBTSF_pt(flav, axs, args, jet_pt_bin):

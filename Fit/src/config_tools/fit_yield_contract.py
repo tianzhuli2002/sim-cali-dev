@@ -16,6 +16,8 @@ from config_tools import region_splits
 
 _ELECTRON_CACHE: dict[tuple, dict[str, tuple[float, float]]] = {}
 
+_ZLL_TRUTH_INTERVAL_CACHE: dict[tuple, tuple[float, float]] = {}
+
 
 def _split_csv(value) -> list[str]:
     return [
@@ -356,6 +358,85 @@ def histogram_records_for_patterns(
         )
 
     return records
+
+
+
+def zll_truth_interval_point(
+    args,
+    sample_stem: str,
+    flavour: str,
+    working_point: str,
+    bin_low: int,
+    bin_high: int,
+) -> tuple[float, float]:
+    """Read one canonical unsplit Zll PCBT interval for truth references.
+
+    This contract is deliberately independent of the active Fit region
+    replacement.  Auxiliary GN2v01 score children must never redefine the
+    physical PCBT efficiency used for the alt/nominal truth SF.
+    """
+    import ROOT
+
+    sample_stem = str(sample_stem)
+    if sample_stem.endswith(".root"):
+        sample_stem = sample_stem[:-5]
+
+    flavour = str(flavour)
+    working_point = str(working_point)
+    bin_low = int(bin_low)
+    bin_high = int(bin_high)
+
+    tagger = str(getattr(args, "zll_parent_tagger", "")).strip()
+    if not tagger:
+        raise RuntimeError(
+            "Cannot resolve canonical Zll truth parent tagger"
+        )
+
+    key = (
+        str(fit_paths.split_dir_for_args(args)),
+        sample_stem,
+        tagger,
+        flavour,
+        working_point,
+        bin_low,
+        bin_high,
+    )
+    cached = _ZLL_TRUTH_INTERVAL_CACHE.get(key)
+    if cached is not None:
+        return tuple(cached)
+
+    region = (
+        f"Zll_basic_final_{tagger}_"
+        f"passPCBTWP{working_point}_{flavour}"
+    )
+    histogram_path = (
+        f"pTSplits/{region}/"
+        f"jet1_SV_mass_pt{bin_low}to{bin_high}_{region}"
+    )
+    filename = (
+        Path(fit_paths.split_dir_for_args(args))
+        / f"{sample_stem}.root"
+    )
+
+    root_file = ROOT.TFile.Open(str(filename), "READ")
+    if not root_file or root_file.IsZombie():
+        raise FileNotFoundError(
+            f"Cannot open canonical Zll truth source: {filename}"
+        )
+
+    try:
+        hist = root_file.Get(histogram_path)
+        if not hist:
+            raise RuntimeError(
+                "Missing canonical Zll truth histogram: "
+                f"file={filename}, path={histogram_path}"
+            )
+        point = _integral_observable(hist)
+    finally:
+        root_file.Close()
+
+    _ZLL_TRUTH_INTERVAL_CACHE[key] = tuple(point)
+    return tuple(point)
 
 
 def zll_interval_sample_patterns(

@@ -1,243 +1,232 @@
 # Fit configuration and TRExFitter workflow
 
-This directory generates the TRExFitter model for the simultaneous calibration.
-The maintained settings describe physical choices; generated TREx parameter names
-are an implementation detail.
+The Fit directory contains the small, physical INI interface for the
+simultaneous b/c/light calibration. FastFrames defines events and compact
+parents; Postprocess projects those parents into the exact one-dimensional
+histograms consumed here; Fit resolves the INI into a TRExFitter config.
+Generated TREx text is an implementation product, not a second settings file.
 
-## Environment
+## Environment and commands
 
-Always initialise the Fit environment from this directory:
+Initialise the supported ATLAS/ROOT/StatAnalysis environment from this
+directory:
 
 ```bash
 cd /home/leet/FF/sim_cali_test/Fit
 source setup.sh
 ```
 
-`setup.sh` initialises the ATLAS/ROOT environment and the local editable Python
-package. Do not separately activate `.venv` or reinstall the package.
-
-Generate and inspect a config with:
+Generate one model (the INI contains its Postprocess and output paths):
 
 ```bash
-genconfig --settings settings_ttbar_sl.ini
-genconfig --settings settings_zll_factorised.ini --dry-run
+genconfig --settings settings_combined.ini --dry-run
+genconfig --settings settings_combined.ini
 ```
 
-Run TRExFitter through the repository wrapper:
+Run TREx through the repository wrapper:
 
 ```bash
-./trex-fit.sh trex-output-sim-ttbar_sl/configs_pcbt/config_SIM_CAL_GN2v01_PCBT_HyPER_ttbar_sl_WAnti90.config hwf
+./trex-fit.sh <generated-config> h
+./trex-fit.sh <generated-config> w
+./trex-fit.sh <generated-config> f
 ```
 
-Plot an existing fit with the command appropriate to the diagnostic, for example:
+Useful post-fit commands are:
 
 ```bash
-plotsf --settings settings_ttbar_sl.ini
-plotnftruth --settings settings_zll_alt_factorised.ini
-plotcorrelation --settings settings_zll_alt_factorised.ini
+plotsf --settings settings_combined.ini
+plotcorr --settings settings_combined.ini
+plotdiagnostics --settings settings_combined_alt.ini
+plotnftruth --settings settings_combined_alt.ini
+plotsfcompare --settings settings_combined.ini,settings_combined_alt.ini
+plotcorrcompare --settings settings_combined.ini,settings_combined_alt.ini
 ```
 
-Repository defaults resolve the Postprocess root and normal config/output
-directories. Add `[paths]` only for a deliberate explicit override.
+`plotdiagnostics` runs the configured scale-factor and correlation suite and
+adds normalisation-factor truth closure for `target = alt_mc`.
 
-## Human settings
+`genconfigalt --fit-plot` uses the same `Fit/trex-fit.sh` entry point for every
+TREx stage (`h`, `w`, and `f`) as the manual commands above.  The wrapper owns
+the local ROOT/StatAnalysis/TREx environment and prints its executable paths
+and ROOT version, so a caller's unrelated `trex-fitter` installation is not
+used accidentally.
 
-> Settings are named after physical quantities, not the mathematical
-> parameterisation used by a selected model.
+## The settings interface
 
-Use names such as `light_pt_bins`, `charm_pt_bins`, `bottom_pt_bins`, and
-`pair_pt_bins`. Do not configure generated quantities such as `c_over_l`,
-`one_charm`, or `Norm_Zll_*`.
-
-Unknown sections, unknown keys, obsolete syntax, irrelevant topology sections,
-missing model inputs, and incompatible pT edges are errors. pT intervals use
-`[low, high)` semantics and are configured by a strictly increasing finite edge
-list, for example `[20, 40, 60, 140, 400]`.
-
-Scale-factor policies have one strict grammar:
-
-- `float`: fit the SF.
-- `truth`: fix to the alternative/nominal generator truth in an alternative-MC
-  closure fit.
-- `reference`: fix to the CDI reference in a data fit.
-- `fixed:<value>`: fix to an explicit finite value.
-- `gaussian:<percent>%`: float with that relative Gaussian constraint, for
-  example `gaussian:5%`.
-
-The reference type must match the fit target; generator truth is not accepted in
-a data fit and CDI reference fixing is not accepted in an alternative-MC closure.
-
-### Minimal ttbar single-lepton model
+Every maintained INI is self-contained. Relative paths are resolved relative
+to the INI itself; no `SIM_CALI_POSTPROCESS_ROOT` environment variable is
+needed. The essential path and plotting sections are:
 
 ```ini
-[fit]
-name = ttbar_sl_WAnti90
-target = data
-topology = ttbar_sl
-reco = HyPER
-run_period = run3
+[paths]
+postprocess_root = /data/leet/FFTutorial/sim_cali_postprocess_30_7
+output_root = trex-output-sim-combined
 
-[ttbar_samples]
-nominal = ttbar_nonallhad
-alternative = ttbar_nonallhad_Herwig
-backgrounds = W_jets_Sherpa,Z_jets_Sherpa,single_top,diboson
-data = data
+[cdi]
+base_dir = comb_CDI/CalibrationResults/analyses/2026-03-RUN3-MC23-official
+b_file = bjets/...
+c_file = cjets/...
+l_file = ljets/...
+bin_mapping = ordered
 
-[scale_factors]
-b = float
-c = float
-l = reference
-
-[blep_regions]
-selection = WAnti90
-electron_100_mlb = four_bin
-
-[blep_norms]
-bottom = float
-bottom_pt_bins = [20, 140, 400]
-charm = gaussian:5%
-charm_pt_bins = [20, 40, 60, 140, 400]
-light = float
-light_pt_bins = [20, 40, 60, 140, 400]
-
-[wprobe_regions]
-gn2_pairs = ["65x100", "100x65", "65x90", "90x65"]
-
-[wprobe_norms]
-model = lcl_shared
-pair_pt_bins = [20, 40, 60, 140, 400]
+[plotting]
+reference = auto
+formats = pdf, png
+flavours = all
+show_reference_uncertainty = true
+correlation_profile = standard
+correlation_annotation_threshold = 0.30
 ```
 
-The bLep model is canonical: bottom uses the closure-motivated
-`[20, 140, 400]` grouping, charm keeps the current 5% relative constraint, and
-the physical charm/light bins retain their established common-grid behaviour.
+`postprocess_root` supplies `all/` and `splitByPt/`; `output_root` supplies the
+generated `configs/`, TREx output and plots. `--postprocess-root` is available
+as an explicit temporary command-line override, but is not required.
 
-The two supported W-probe models are:
+CDI file paths are explicit and are resolved relative to the INI when they are
+relative. The maintained bin mapping is `ordered`; other mapping strategies
+remain available only where a focused development caller requires them.
 
-- `lcl_shared`: the established `ll/lc/cl` shared normalisation structure;
-  `lb` and `bl` retain their independent direct normalisations.
-- `charm_factorised`: `ll` is the W base and `lc/cl` are the base multiplied by
-  a one-charm factor at the granularity set by `charm_pt_bins`; `lb` and `bl`
-  retain their independent direct normalisations.
+### Scale-factor policies
 
-`charm_factorised` therefore adds only:
+The strict scale-factor grammar is:
+
+* `float` — fit the scale factor;
+* `cdi` — use the CDI reference in a data fit;
+* `truth` — use the alternative/nominal generator truth in an `alt_mc` closure;
+* `fixed:<value>` — use an explicit finite value;
+* `gaussian:<percent>%` — float with a relative Gaussian constraint.
+
+For example, `gaussian:5%` means a 5% relative width,
+`sigma_relative = 0.05`, and an internal TREx `Tau = 1 / 0.05 = 20`.
+Tau is never entered directly in the INI.
+
+### Physical normalisations
+
+Use the namespaced sections `[normalisation.blep]`,
+`[normalisation.wprobe]`, and `[normalisation.zll]`.
+
+The bLep section always contains 10 physical factors:
+
+* two bottom factors in pT `[20, 140, 400]`;
+* four charm factors in `[20, 40, 60, 140, 400]`, with the nominal 5% prior;
+* four light factors in `[20, 40, 60, 140, 400]`.
+
+The two W models are selected with `[normalisation.wprobe]`:
+
+* `shared_ll_lc_cl` has 30 factors: one shared `ll/lc/cl` factor, one `lb`
+  factor and one `bl` factor for each of the 10 ordered W1/W2 pT cells;
+* `factorised_one_charm` has 33 factors: 10 reconstructed-pair bases, three
+  one-charm ratios grouped by charm pT, and 20 direct `lb/bl` factors.
+
+The two Zll models are selected with `[normalisation.zll]`:
+
+* `independent_flavours` has four direct light, four direct charm and four
+  direct bottom factors;
+* `factorised_to_light` has four light/common-rate bases, two charm/light
+  ratios and three bottom/light ratios.
+
+These counts describe physical composition/rate factors, not every internal
+TREx NormFactor-like object. Score children inherit their parent factors and
+never receive independent composition parameters.
+
+## Regions and split features
+
+The nominal bLep selection is configured explicitly:
 
 ```ini
-[wprobe_norms]
-model = charm_factorised
-pair_pt_bins = [20, 40, 60, 140, 400]
-charm_pt_bins = [20, 40, 140, 400]
+[regions]
+blep_selection = WAnti90
 ```
 
-W1 is the higher-pT W candidate, W2 the lower-pT candidate, and equal-pT ties
-retain the first HyPER index. Ordered-pair semantics are unchanged.
+The exclusive 100–90 PCBT interval is called **untagged** in the user-facing
+interface. Its ROOT input remains the established `passPCBTWP100` interval.
 
-### Minimal Zll independent model
+The four maintained split sections are:
 
 ```ini
-[fit]
-name = zll
-target = data
-topology = zll
-reco = HyPER
-run_period = run3
+[region_split.blep_untagged_mlb]
+enabled = true
+variable = mLB
+edges = [0, 60, 100, 150]
+overflow = last
 
+[region_split.wprobe_raw_gn2]
+enabled = true
+parents = 65x100, 100x65, 65x90, 90x65
+threshold = 6
+
+[region_split.wprobe_d1c]
+enabled = false
+
+[region_split.zll_c_vs_light]
+enabled = false
+```
+
+The mLB children are `0–60`, `60–100`, `100–150`, and `150–inf`. The raw-GN2
+children are `raw_gn2 < 6` and `raw_gn2 >= 6` on the PCBT65 side. D1c and Zll
+c-vs-light children are `low`, `high`, and explicit `invalid` when enabled.
+All splits are exhaustive projection features and close in Sumw/Sumw2. D1c
+and c-vs-light thresholds are implemented capabilities, not nominal physics
+choices; the maintained settings leave both disabled until full-statistics
+diagnostics justify a threshold.
+
+The development W-probe score interface can select one already-produced score
+variant without replacing the ordinary parent globally:
+
+```ini
+[region_split.wprobe_charm]
+enabled = true
+score = d1c_max
+variant = binary_t0p70
+mode = binary
+parents = 100x90
+edges = [0.70]
+invalid = separate
+```
+
+The supported score tokens are `d1c_max`, `exact1c`, `exact1c_vs_ll`, and the
+ordered `ordered_c_vs_light` mode.  Binary and multi-bin variants consume the
+corresponding scalar score children; ordered mode consumes `LL`, `LH`, `HL`,
+`HH`, and `invalid`.  Score edges must be exact boundaries of the FastFrames
+0.025 W-probe axis.  The legacy `[region_split.wprobe_d1c]` section remains a
+binary `d1c_max` interface.  Postprocess produces a superset (ordinary,
+raw-GN2, and requested score children); Fit only routes the explicit selected
+parents, so changing this section does not require new FastFrames output.
+
+The Zll production tagger is stated once:
+
+```ini
 [zll]
 tagger = GN2Flip
-
-[zll_samples]
-nominal = Zll_Z_jets_Sherpa
-alternative = Zll_Z_jets_MadGraph
-backgrounds = Zll_VBS,Zll_W_jets_Sherpa,Zll_ttbar,Zll_ZZ,Zll_WZ,Zll_single_top
-data = Zll_data
-
-[scale_factors]
-b = reference
-c = reference
-l = float
-
-[zll_norms]
-model = independent
-light_pt_bins = [20, 50, 100, 150, 300]
-charm_pt_bins = [20, 50, 100, 150, 300]
-bottom_pt_bins = [20, 50, 100, 150, 300]
 ```
 
-`independent` generates direct light, charm, and bottom normalisations from
-those three physical bin definitions. The historical independent model has one
-direct factor per flavour in each of the four Zll pT bins.
+GN2v01 probabilities and c-vs-light are auxiliary diagnostics only.
 
-### Minimal Zll factorised model
+## Plotting policy
 
-The factorised comparison changes only the model selector:
+`reference = auto` resolves to CDI for data and truth for alternative-MC
+closure. It may be set explicitly to `cdi`, `truth`, or `none` subject to the
+fit target. `formats` accepts `pdf`, `png`, or both. Correlation plots use the
+configured `compact`, `standard`, or `full` profile and annotation threshold;
+CLI flags override those values for one invocation.
 
-```ini
-[zll_norms]
-model = factorised
-light_pt_bins = [20, 50, 100, 150, 300]
-charm_pt_bins = [20, 50, 300]
-bottom_pt_bins = [20, 50, 100, 300]
-```
+`plotsf` shows tagged SFs and the derived untagged 100–90 AntiSF. `plotsfcompare`
+also writes pointwise uncertainty tables and exact-bin uncertainty ratios.
+`plotcorrcompare` compares common physical parameter names and writes the
+largest correlation changes without aligning matrices by position. `plotnftruth`
+accepts `--plot-types default,overview,comparison,delta,pull,physical,all`;
+`default` is the concise overview/family suite. `plotcorr` is the correlation
+command name (not the historical `plotcorrelation`).
 
-Here `charm_pt_bins` and `bottom_pt_bins` still mean physical charm and bottom
-binning, but the selected factorised model deliberately uses coarser ratio
-groupings than the independent direct-flavour model. Consistent vocabulary does
-not require identical numerical edges between models. The light bins define the
-base rate; the charm and bottom bins define their factorisation granularity
-relative to light. Internal TREx names may contain `rate` or `Ratio`, but these
-are never human activation settings. No Zll process receives an independent
-process normalisation: all members of an attached flavour block inherit that
-flavour-block model.
+## Validation
 
-## Score splits
-
-FastFrames produces compact multidimensional parents and Postprocess makes
-exhaustive non-overlapping projections. Fit consumes only the projected
-children. This architecture must not be replaced by static child-region
-production.
-
-The maintained score definitions are:
-
-```text
-plight = pu + ptau
-c_vs_light = pc / (pc + pu + ptau)
-W event D1c = max(W1 c_vs_light, W2 c_vs_light)
-```
-
-Temporary exact-edge structural settings live under `settings/validation/`.
-Their `0.50` edge is a structural test only and is not a selected physics
-threshold. Invalid children remain explicit until full-statistics Sumw, Sumw2,
-and entry counts show that they are impossible.
-
-## Truth and diagnostics
-
-bLep closure uses the `electron_blep` truth domain. W-probe closure uses
-`muon_wprobe`; `global_ttbar` remains available only for genuinely global ttbar
-comparisons. Zll normalisation truth is always the full alternative/nominal
-ratio of the complete attached flavour block, including every background to
-which that factor is attached. It is not a Z+jets-only definition.
-
-Factorised diagnostics report both primitive fitted factors and reconstructed
-physical normalisations. Product uncertainties include the full fitted
-base–factor covariance.
-
-## Canonical settings
-
-The root of `Fit/` contains only the maintained production settings:
-
-- standard and alternative-MC ttbar;
-- the clean W `charm_factorised` comparison;
-- standard and alternative-MC Zll, each with `independent` and `factorised`;
-- standard and alternative-MC combined fits.
-
-Superseded one-off studies are kept outside the active settings surface under
-`settings/legacy/`. They are historical inputs, not accepted compatibility
-syntax.
-
-Validate every maintained setting and run the tests with:
+The cheap source-only regression is:
 
 ```bash
-python -m config_tools.settings_cli validate --all
-PYTHONPATH=src:.. MPLCONFIGDIR=/tmp/matplotlib \
-python -m unittest discover -s tests -p 'test_*.py' -v
+cd /home/leet/FF/sim_cali_test
+./tests/run_nominal_regression.sh
 ```
+
+It checks syntax, maintained contract tests, configuration ownership and model
+presentation policy. The real-data FastFrames/Postprocess validation and the
+sideways physics diagnostics are documented in `../Postprocess/README.md`.

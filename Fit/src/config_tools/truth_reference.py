@@ -7,6 +7,7 @@ mapping lives here so config generation and plotting do not drift apart.
 
 from __future__ import annotations
 
+from dataclasses import asdict, dataclass
 import math
 
 import config_tools.effmc_utils as effmc_utils
@@ -19,6 +20,26 @@ TRUTH_REFERENCE_LABELS = {
     "zll": "Z+jets alt/nominal",
     "combined": "combined effective alt/nominal",
 }
+
+
+@dataclass(frozen=True)
+class TruthSFPoint:
+    """Canonical alternative/nominal SF reference and its provenance."""
+
+    flavour: str
+    wp: str
+    bin_lo: int
+    bin_hi: int
+    source: str
+    eff_nom: float
+    eff_nom_error: float
+    eff_alt: float
+    eff_alt_error: float
+    ratio: float
+    ratio_error: float
+
+    def as_dict(self) -> dict:
+        return asdict(self)
 
 
 def source_regime(args) -> str:
@@ -64,15 +85,15 @@ def source_samples(args, regime: str | None = None, source_kind: str = "nominal"
     )
 
 
-def truth_sf_ratio_pcbt_with_error(
+def truth_sf_pcbt(
     args,
     flavour: str,
     wp: str,
     bin_lo: int,
     bin_hi: int,
     scope: str = "global_ttbar",
-) -> tuple[float, float]:
-    """Return alt/nominal efficiency ratio and MC statistical error."""
+) -> TruthSFPoint:
+    """Return the canonical alt/nominal PCBT truth-SF point."""
 
     regime = source_regime(args)
 
@@ -113,6 +134,7 @@ def truth_sf_ratio_pcbt_with_error(
             bin_hi,
             sample_names=dedupe_preserve_order(nominal_samples),
             truth_scope=scope,
+            canonical_truth=True,
         )
 
         (
@@ -126,6 +148,7 @@ def truth_sf_ratio_pcbt_with_error(
             bin_hi,
             sample_names=dedupe_preserve_order(alternative_samples),
             truth_scope=scope,
+            canonical_truth=True,
         )
 
         nominal_efficiency = float(
@@ -199,7 +222,19 @@ def truth_sf_ratio_pcbt_with_error(
             f" ± {ratio_error:.6f}"
         )
 
-        return ratio, ratio_error
+        return TruthSFPoint(
+            flavour=str(flavour),
+            wp=str(wp),
+            bin_lo=int(bin_lo),
+            bin_hi=int(bin_hi),
+            source=regime,
+            eff_nom=nominal_efficiency,
+            eff_nom_error=nominal_error,
+            eff_alt=alternative_efficiency,
+            eff_alt_error=alternative_error,
+            ratio=ratio,
+            ratio_error=ratio_error,
+        )
 
     except Exception as exc:
         raise RuntimeError(
@@ -211,6 +246,19 @@ def truth_sf_ratio_pcbt_with_error(
             f"alt={alternative_samples}): "
             f"{exc}"
         ) from exc
+
+
+def truth_sf_ratio_pcbt_with_error(
+    args,
+    flavour: str,
+    wp: str,
+    bin_lo: int,
+    bin_hi: int,
+    scope: str = "global_ttbar",
+) -> tuple[float, float]:
+    """Compatibility view of :func:`truth_sf_pcbt`."""
+    point = truth_sf_pcbt(args, flavour, wp, bin_lo, bin_hi, scope=scope)
+    return point.ratio, point.ratio_error
 
 
 def truth_sf_ratio_pcbt(
