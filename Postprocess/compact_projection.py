@@ -5,7 +5,11 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from selection_catalogue import score_category_tokens, wprobe_score_label
+from selection_catalogue import (
+    score_category_tokens,
+    score_fold_low_token,
+    wprobe_score_label,
+)
 
 
 PCBT_RANK = {"100": 1, "90": 2, "85": 3, "77": 4, "70": 5, "65": 6}
@@ -31,6 +35,28 @@ W_CHARM_AXIS = {
     "w1_raw": 5, "w2_raw": 6, "w1_score": 7, "w2_score": 8,
     "w1_status": 9, "w2_status": 10, "d1c_max": 11,
     "exact1c": 12, "exact1c_vs_ll": 13, "event_status": 14,
+}
+
+
+ZLL_VARIABLES = (
+    "jet1_SV_mass",
+    "jet1_pt",
+    "jet1_abs_eta",
+    "jet_Zll_probe_GN2Flip_pcbt_rank",
+    "jet_Zll_probe_GN2_c_vs_light",
+    "jet_Zll_probe_GN2_probability_status",
+)
+ZLL_TRUTH_VARIABLES = ZLL_VARIABLES + (
+    "jet_Zll_calibration_fit_flavour",
+)
+ZLL_AXIS = {
+    "sv": 0,
+    "pt": 1,
+    "eta": 2,
+    "rank": 3,
+    "score": 4,
+    "status": 5,
+    "flavour": 6,
 }
 
 
@@ -771,216 +797,274 @@ def _verify_dense_axis(dense_axis, parent_axis, label: str) -> None:
 
 
 def _zll_reduced_parent(parent, low: float, high: float, is_data: bool):
-    """Reduce one pT interval to the dense axes used by all Zll children."""
+    'Reduce one pT interval while retaining the full Fit-relevant Zll state.'
     _reset(parent)
-    _range(parent.GetAxis(1), low, high)
-    if is_data:
-        # THnBase's 2D overload is Projection(yDim, xDim), so this is
-        # explicitly X=SV mass (axis 0), Y=PCBT rank (axis 3).
-        reduced = parent.Projection(3, 0)
-        if not reduced or reduced.ClassName() != "TH2D":
-            raise RuntimeError("Zll data reduction did not return TH2D(SV mass, PCBT rank)")
-        _verify_dense_axis(reduced.GetXaxis(), parent.GetAxis(0), "X/SV mass")
-        _verify_dense_axis(reduced.GetYaxis(), parent.GetAxis(3), "Y/PCBT rank")
-        if reduced.GetSumw2N() <= 0:
-            raise RuntimeError("Zll data dense reduction lost Sumw2 storage")
-        return reduced
-
-    # The 3D overload is Projection(xDim, yDim, zDim): X=SV mass,
-    # Y=PCBT rank, Z=fit flavour.  Keep the call explicit because the 2D
-    # overload above has the historical reversed argument order.
-    reduced = parent.Projection(0, 3, 4)
-    if not reduced or reduced.ClassName() != "TH3D":
-        raise RuntimeError(
-            "Zll MC reduction did not return TH3D(SV mass, PCBT rank, flavour)"
-        )
-    _verify_dense_axis(reduced.GetXaxis(), parent.GetAxis(0), "X/SV mass")
-    _verify_dense_axis(reduced.GetYaxis(), parent.GetAxis(3), "Y/PCBT rank")
-    _verify_dense_axis(reduced.GetZaxis(), parent.GetAxis(4), "Z/fit flavour")
-    if reduced.GetSumw2N() <= 0:
-        raise RuntimeError("Zll MC dense reduction lost Sumw2 storage")
-    return reduced
+    _range(parent.GetAxis(ZLL_AXIS["pt"]), low, high)
+    dimensions = (
+        ZLL_AXIS["sv"],
+        ZLL_AXIS["rank"],
+        ZLL_AXIS["score"],
+        ZLL_AXIS["status"],
+    )
+    axes = {"sv": 0, "rank": 1, "score": 2, "status": 3}
+    if not is_data:
+        dimensions += (ZLL_AXIS["flavour"],)
+        axes["flavour"] = 4
+    reduced = _projection_nd(parent, dimensions, "Zll")
+    _reset(parent)
+    return reduced, axes
 
 
-def _write_zll_reduced(destination, region: str, name: str, reduced,
-                        rank_bin: int, flavour_bin: int | None = None) -> None:
-    if reduced.GetDimension() == 2:
-        projected = reduced.ProjectionX("_px", rank_bin, rank_bin)
+def _set_zll_flavour(axis, flavour_code: int | None) -> None:
+    'Select one physical fit flavour, or all valid fit flavours.'
+    if flavour_code is None:
+        axis.SetRange(_value_bin(axis, 0), _value_bin(axis, 2))
     else:
-        first_flavour = 1 if flavour_bin is None else flavour_bin
-        last_flavour = reduced.GetZaxis().GetNbins() if flavour_bin is None else flavour_bin
-        projected = reduced.ProjectionX(
-            "_px", rank_bin, rank_bin, first_flavour, last_flavour,
+        _value(axis, flavour_code)
+
+
+def _zll_flavours(is_data: bool):
+    return ((None, None),) if is_data else (
+        (None, None),
+        *tuple(enumerate(ZLL_FLAVOURS)),
+    )
+
+
+def _zll_score_variant_category_range(
+    parent,
+    category_index: int,
+    variant,
+    *,
+    score_axis_index: int,
+    status_axis_index: int,
+) -> None:
+    'Select one disjoint Zll score category, including explicit invalid.'
+    status_axis = parent.GetAxis(status_axis_index)
+    invalid_index = len(variant.edges) + 1
+    if category_index == invalid_index:
+        status_axis.SetRange(
+            _value_bin(status_axis, 1),
+            _value_bin(status_axis, 5),
         )
-    _write_histogram(destination, "pTSplits", region, name, projected)
+        return
+    if category_index > invalid_index:
+        raise RuntimeError(f"Invalid Zll score category index {category_index}")
+
+    _value(status_axis, 0)
+    boundaries = (0.0, *variant.edges, 1.0)
+    low, high = boundaries[category_index:category_index + 2]
+    _range(
+        parent.GetAxis(score_axis_index),
+        low,
+        high,
+        include_overflow=(category_index == len(variant.edges)),
+    )
 
 
-def _zll(source, destination, schemes, is_data: bool) -> dict[str, int]:
-    region = "ZllCalibrationGN2FlipParent" if is_data else "ZllCalibrationGN2FlipTruthParent"
-    variables = (
-        "jet1_SV_mass", "jet1_pt", "jet1_abs_eta",
-        "jet_Zll_probe_GN2Flip_pcbt_rank",
-    ) + (() if is_data else ("jet_Zll_calibration_fit_flavour",))
-    parent = _read_parent(source, region, variables)
+def _project_zll_score_category(
+    reduced,
+    axes,
+    interval_rank: int,
+    flavour_code: int | None,
+    category_index: int,
+    variant,
+    is_data: bool,
+):
+    _reset(reduced)
+    _value(reduced.GetAxis(axes["rank"]), interval_rank)
+    if not is_data:
+        _set_zll_flavour(reduced.GetAxis(axes["flavour"]), flavour_code)
+    _zll_score_variant_category_range(
+        reduced,
+        category_index,
+        variant,
+        score_axis_index=axes["score"],
+        status_axis_index=axes["status"],
+    )
+    projected = reduced.Projection(axes["sv"])
+    projected.SetDirectory(0)
+    return projected
+
+
+def _write_zll_score_children_from_reduced(
+    destination,
+    reduced,
+    axes,
+    low: float,
+    high: float,
+    score_projections,
+    is_data: bool,
+) -> int:
+    'Write GN2v01 score subdivisions of the already-selected GN2Flip parent.'
+    from selection_catalogue import (
+        require_zll_pcbt_interval,
+        require_zll_score_edge,
+    )
+
     written = 0
+    for projection in score_projections:
+        if projection.score != "c_vs_light":
+            raise RuntimeError(
+                f"Unsupported Zll production score {projection.score!r}"
+            )
+        for variant in projection.resolved_variants():
+            for edge in variant.edges:
+                require_zll_score_edge(edge)
+
+            categories = score_category_tokens("C", variant.mode, variant.edges)
+            for parent_label in (variant.parents or projection.parents):
+                interval = require_zll_pcbt_interval(parent_label)
+                for flavour_code, flavour in _zll_flavours(is_data):
+                    suffix = "" if flavour is None else f"_{flavour}"
+                    child = (
+                        f"Zll_basic_final_GN2Flip_"
+                        f"passPCBTWP{interval.pass_wp}{suffix}"
+                    )
+
+                    for category_index, category_token in enumerate(categories):
+                        projected = _project_zll_score_category(
+                            reduced,
+                            axes,
+                            interval.rank,
+                            flavour_code,
+                            category_index,
+                            variant,
+                            is_data,
+                        )
+                        name = (
+                            f"jet1_SV_mass_pt{low:g}to{high:g}_"
+                            f"{category_token}_{child}"
+                        )
+                        _write_histogram(
+                            destination,
+                            "pTSplits",
+                            child,
+                            name,
+                            projected,
+                        )
+                        written += 1
+
+                    if variant.mode == "binary":
+                        low_hist = _project_zll_score_category(
+                            reduced,
+                            axes,
+                            interval.rank,
+                            flavour_code,
+                            0,
+                            variant,
+                            is_data,
+                        )
+                        invalid_hist = _project_zll_score_category(
+                            reduced,
+                            axes,
+                            interval.rank,
+                            flavour_code,
+                            len(variant.edges) + 1,
+                            variant,
+                            is_data,
+                        )
+                        low_hist.Add(invalid_hist)
+                        invalid_hist.Delete()
+                        rest_token = score_fold_low_token("C", variant.edges)
+                        rest_name = (
+                            f"jet1_SV_mass_pt{low:g}to{high:g}_"
+                            f"{rest_token}_{child}"
+                        )
+                        _write_histogram(
+                            destination,
+                            "pTSplits",
+                            child,
+                            rest_name,
+                            low_hist,
+                        )
+                        written += 1
+
+    return written
+
+
+def _zll(
+    source,
+    destination,
+    schemes,
+    is_data: bool,
+    score_projections=(),
+) -> dict[str, int]:
+    'Project ordinary and auxiliary-score Zll templates from one parent.'
+    region = (
+        "ZllCalibrationGN2FlipParent"
+        if is_data
+        else "ZllCalibrationGN2FlipTruthParent"
+    )
+    variables = ZLL_VARIABLES if is_data else ZLL_TRUTH_VARIABLES
+    parent = _read_parent(source, region, variables)
+
+    score_scheme_name = None
+    if score_projections:
+        native = [scheme for scheme in schemes if scheme.name == "native"]
+        if len(native) != 1:
+            raise RuntimeError(
+                "Zll score production requires exactly one pt_schemes.native "
+                f"entry, got {[scheme.name for scheme in schemes]}"
+            )
+        score_scheme_name = native[0].name
+
+    ordinary_written = 0
+    score_written = 0
     sparse_projections = 0
     try:
         for scheme in schemes:
             for low, high in zip(scheme.edges, scheme.edges[1:]):
-                reduced = _zll_reduced_parent(parent, low, high, is_data)
+                reduced, axes = _zll_reduced_parent(
+                    parent, low, high, is_data
+                )
                 sparse_projections += 1
                 try:
-                    rank_bins = {
-                        wp: _value_bin(reduced.GetYaxis(), rank)
-                        for wp, rank in PCBT_RANK.items()
-                    }
-                    if is_data:
-                        flavours = ((None, None),)
-                        flavour_bins = {}
-                    else:
-                        flavour_bins = {
-                            flavour: _value_bin(reduced.GetZaxis(), code)
-                            for code, flavour in enumerate(ZLL_FLAVOURS)
-                        }
-                        flavours = (
-                            (None, None),
-                            *tuple((flavour, flavour) for flavour in ZLL_FLAVOURS),
-                        )
-                    for wp in PCBT_RANK:
-                        for flavour_code, flavour in flavours:
+                    for wp, rank in PCBT_RANK.items():
+                        for flavour_code, flavour in _zll_flavours(is_data):
+                            _reset(reduced)
+                            _value(reduced.GetAxis(axes["rank"]), rank)
+                            if not is_data:
+                                _set_zll_flavour(
+                                    reduced.GetAxis(axes["flavour"]),
+                                    flavour_code,
+                                )
                             suffix = "" if flavour is None else f"_{flavour}"
-                            child = f"Zll_basic_final_GN2Flip_passPCBTWP{wp}{suffix}"
-                            name = f"jet1_SV_mass_pt{low:g}to{high:g}_{child}"
-                            flavour_bin = None if flavour is None else flavour_bins[flavour]
-                            _write_zll_reduced(
-                                destination, child, name, reduced,
-                                rank_bins[wp], flavour_bin,
+                            child = (
+                                f"Zll_basic_final_GN2Flip_"
+                                f"passPCBTWP{wp}{suffix}"
                             )
-                            written += 1
+                            name = (
+                                f"jet1_SV_mass_pt{low:g}to{high:g}_{child}"
+                            )
+                            _write_histogram(
+                                destination,
+                                "pTSplits",
+                                child,
+                                name,
+                                reduced.Projection(axes["sv"]),
+                            )
+                            ordinary_written += 1
+
+                    if score_projections and scheme.name == score_scheme_name:
+                        score_written += _write_zll_score_children_from_reduced(
+                            destination,
+                            reduced,
+                            axes,
+                            low,
+                            high,
+                            score_projections,
+                            is_data,
+                        )
                 finally:
                     reduced.Delete()
-                _reset(parent)
     finally:
         parent.Delete()
-    return {"histograms": written, "sparse_projections": sparse_projections}
 
-
-def _zll_score_category_range(parent, category: str, threshold: float) -> None:
-    score_axis = parent.GetAxis(3)
-    status_axis = parent.GetAxis(4)
-    if category == "low":
-        _value(status_axis, 0)
-        _range(score_axis, 0.0, threshold)
-    elif category == "high":
-        _value(status_axis, 0)
-        _range(score_axis, threshold, 1.0)
-    elif category == "invalid":
-        status_axis.SetRange(_value_bin(status_axis, 1), _value_bin(status_axis, 5))
-    else:
-        raise ValueError(category)
-
-
-def _zll_score_variant_category_range(
-    parent, category_index: int, variant, *, score_axis_index: int = 3,
-    status_axis_index: int = 4,
-) -> None:
-    """Select one binary or multi-bin Zll score category, including invalid."""
-    status_axis = parent.GetAxis(status_axis_index)
-    invalid_index = len(variant.edges) + 1
-    if category_index == invalid_index:
-        status_axis.SetRange(_value_bin(status_axis, 1), _value_bin(status_axis, 5))
-        return
-    if category_index > invalid_index:
-        raise RuntimeError(f"Invalid Zll score category index {category_index}")
-    _value(status_axis, 0)
-    boundaries = (0.0, *variant.edges, 1.0)
-    low, high = boundaries[category_index:category_index + 2]
-    _range(parent.GetAxis(score_axis_index), low, high)
-
-
-def _zll_score_reduced_parent(parent, is_data: bool):
-    """Retain the SV mass, score, validity and optional fit flavour axes."""
-    dimensions = (0, 3, 4) + (() if is_data else (5,))
-    reduced = _projection_nd(parent, dimensions, "Zll score")
-    axes = {"score": 1, "status": 2}
-    if not is_data:
-        axes["flavour"] = 3
-    return reduced, axes
-
-
-def _zll_score_children(source, destination, score_projections, is_data: bool) -> int:
-    """Publish configured auxiliary GN2v01 score partitions beside GN2Flip inputs."""
-    from selection_catalogue import require_zll_pcbt_interval, require_zll_score_edge
-
-    if not score_projections:
-        return 0
-    native_pt = ((20, 50), (50, 100), (100, 150), (150, 300))
-    written = 0
-    for projection in score_projections:
-        if projection.score != "c_vs_light":
-            raise RuntimeError(f"Unsupported Zll production score {projection.score!r}")
-        for variant in projection.resolved_variants():
-            for edge in variant.edges:
-                require_zll_score_edge(edge)
-        region = f"Zll_basic_final_GN2Diagnostics{'Reco' if is_data else 'Truth'}"
-        variables = (
-            "jet1_SV_mass", "jet_Zll_probe_pt_interval",
-            "jet_Zll_probe_GN2_pcbt_rank", "jet_Zll_probe_GN2_c_vs_light",
-            "jet_Zll_probe_GN2_probability_status",
-        ) + (() if is_data else ("jet_Zll_probe_fit_flavour",))
-        parent = _read_parent(source, region, variables)
-        try:
-            for variant in projection.resolved_variants():
-                for parent_label in (variant.parents or projection.parents):
-                    interval = require_zll_pcbt_interval(parent_label)
-                    for pt_index, (low, high) in enumerate(native_pt, 1):
-                        flavours = ((None, None),) if is_data else (
-                            (None, None), *tuple(enumerate(ZLL_FLAVOURS))
-                        )
-                        categories = score_category_tokens("C", variant.mode, variant.edges)
-                        _reset(parent)
-                        _value(parent.GetAxis(1), pt_index)
-                        _value(parent.GetAxis(2), interval.rank)
-                        reduced, reduced_axes = _zll_score_reduced_parent(
-                            parent, is_data
-                        )
-                        try:
-                            for category_index, category_token in enumerate(categories):
-                                for flavour_code, flavour in flavours:
-                                    _reset(reduced)
-                                    if not is_data:
-                                        flavour_axis = reduced_axes["flavour"]
-                                        if flavour_code is None:
-                                            reduced.GetAxis(flavour_axis).SetRange(
-                                                _value_bin(reduced.GetAxis(flavour_axis), 0),
-                                                _value_bin(reduced.GetAxis(flavour_axis), 2),
-                                            )
-                                        else:
-                                            _value(reduced.GetAxis(flavour_axis), flavour_code)
-                                    _zll_score_variant_category_range(
-                                        reduced, category_index, variant,
-                                        score_axis_index=reduced_axes["score"],
-                                        status_axis_index=reduced_axes["status"],
-                                    )
-                                    suffix = "" if flavour is None else f"_{flavour}"
-                                    child = (
-                                        f"Zll_basic_final_GN2v01_"
-                                        f"passPCBTWP{interval.pass_wp}{suffix}"
-                                    )
-                                    name = (
-                                        f"jet1_SV_mass_pt{low}to{high}_"
-                                        f"{category_token}_{child}"
-                                    )
-                                    _write_histogram(
-                                        destination, "pTSplits", child, name,
-                                        reduced.Projection(0),
-                                    )
-                                    written += 1
-                        finally:
-                            reduced.Delete()
-        finally:
-            parent.Delete()
-    return written
+    return {
+        "histograms": ordinary_written,
+        "score_histograms": score_written,
+        "sparse_projections": sparse_projections,
+    }
 
 
 def project_compact_parents(source_path: Path, output_path: Path, topology: str,
@@ -1021,11 +1105,19 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                     source, destination
                 )
         elif topology == "zll":
+            zll_result = _zll(
+                source,
+                destination,
+                schemes,
+                is_data,
+                score_projections=score_projections,
+            )
             result = {
-                "zll": _zll(source, destination, schemes, is_data),
-                "zll_score": _zll_score_children(
-                    source, destination, score_projections, is_data,
-                ),
+                "zll": {
+                    "histograms": zll_result["histograms"],
+                    "sparse_projections": zll_result["sparse_projections"],
+                },
+                "zll_score": zll_result["score_histograms"],
             }
         else:
             raise ValueError(f"Unknown topology {topology!r}")
@@ -1403,9 +1495,7 @@ def _validate_ttbar(source, output, edges, is_data: bool,
 
 def _validate_zll(source, output, schemes, is_data: bool) -> dict[str, int]:
     region = "ZllCalibrationGN2FlipParent" if is_data else "ZllCalibrationGN2FlipTruthParent"
-    variables = (
-        "jet1_SV_mass", "jet1_pt", "jet1_abs_eta", "jet_Zll_probe_GN2Flip_pcbt_rank",
-    ) + (() if is_data else ("jet_Zll_calibration_fit_flavour",))
+    variables = ZLL_VARIABLES if is_data else ZLL_TRUTH_VARIABLES
     parent = _read_parent(source, region, variables)
     checks = 0
     try:
@@ -1431,114 +1521,189 @@ def _validate_zll(source, output, schemes, is_data: bool) -> dict[str, int]:
     return {"closure_checks": checks}
 
 
-def _validate_zll_score_children(source, output, score_projections, is_data: bool) -> int:
-    """Independently validate each configured score partition and its inventory."""
+def _validate_zll_score_children(
+    source,
+    output,
+    schemes,
+    score_projections,
+    is_data: bool,
+) -> int:
+    'Validate score children against the canonical GN2Flip parent.'
     from selection_catalogue import require_zll_pcbt_interval
 
     if not score_projections:
         return 0
-    native_pt = ((20, 50), (50, 100), (100, 150), (150, 300))
+
+    native = [scheme for scheme in schemes if scheme.name == "native"]
+    if len(native) != 1:
+        raise RuntimeError(
+            "Zll score validation requires exactly one pt_schemes.native entry"
+        )
+    native = native[0]
+
+    region = (
+        "ZllCalibrationGN2FlipParent"
+        if is_data
+        else "ZllCalibrationGN2FlipTruthParent"
+    )
+    variables = ZLL_VARIABLES if is_data else ZLL_TRUTH_VARIABLES
+    parent = _read_parent(source, region, variables)
+
     expected_paths = set()
     checks = 0
-    for projection in score_projections:
-        if projection.score != "c_vs_light":
-            raise RuntimeError(f"Unsupported Zll validation score {projection.score!r}")
-        region = f"Zll_basic_final_GN2Diagnostics{'Reco' if is_data else 'Truth'}"
-        variables = (
-            "jet1_SV_mass", "jet_Zll_probe_pt_interval",
-            "jet_Zll_probe_GN2_pcbt_rank", "jet_Zll_probe_GN2_c_vs_light",
-            "jet_Zll_probe_GN2_probability_status",
-        ) + (() if is_data else ("jet_Zll_probe_fit_flavour",))
-        parent = _read_parent(source, region, variables)
-        try:
+    try:
+        for projection in score_projections:
+            if projection.score != "c_vs_light":
+                raise RuntimeError(
+                    f"Unsupported Zll validation score {projection.score!r}"
+                )
+
             for variant in projection.resolved_variants():
+                categories = score_category_tokens(
+                    "C", variant.mode, variant.edges
+                )
                 for parent_label in (variant.parents or projection.parents):
                     interval = require_zll_pcbt_interval(parent_label)
-                    for pt_index, (low, high) in enumerate(native_pt, 1):
-                        categories = score_category_tokens("C", variant.mode, variant.edges)
-                        for flavour_code, flavour in (
-                            ((None, None),) if is_data else
-                            ((None, None), *tuple(enumerate(ZLL_FLAVOURS)))
-                        ):
+
+                    for low, high in zip(native.edges, native.edges[1:]):
+                        for flavour_code, flavour in _zll_flavours(is_data):
                             expected_parts = []
                             output_parts = []
-                            child = f"Zll_basic_final_GN2v01_passPCBTWP{interval.pass_wp}"
+                            suffix = "" if flavour is None else f"_{flavour}"
+                            child = (
+                                f"Zll_basic_final_GN2Flip_"
+                                f"passPCBTWP{interval.pass_wp}{suffix}"
+                            )
+
                             for category_index, category in enumerate(categories):
                                 _reset(parent)
-                                _value(parent.GetAxis(1), pt_index)
-                                _value(parent.GetAxis(2), interval.rank)
+                                _range(
+                                    parent.GetAxis(ZLL_AXIS["pt"]),
+                                    low,
+                                    high,
+                                )
+                                _value(
+                                    parent.GetAxis(ZLL_AXIS["rank"]),
+                                    interval.rank,
+                                )
                                 if not is_data:
-                                    if flavour_code is None:
-                                        parent.GetAxis(5).SetRange(
-                                            _value_bin(parent.GetAxis(5), 0),
-                                            _value_bin(parent.GetAxis(5), 2),
-                                        )
-                                    else:
-                                        _value(parent.GetAxis(5), flavour_code)
-                                _zll_score_variant_category_range(parent, category_index, variant)
+                                    _set_zll_flavour(
+                                        parent.GetAxis(ZLL_AXIS["flavour"]),
+                                        flavour_code,
+                                    )
+                                _zll_score_variant_category_range(
+                                    parent,
+                                    category_index,
+                                    variant,
+                                    score_axis_index=ZLL_AXIS["score"],
+                                    status_axis_index=ZLL_AXIS["status"],
+                                )
                                 expected_category = _projected_snapshot(parent)
                                 expected_parts.append(expected_category)
-                                suffix = "" if flavour is None else f"_{flavour}"
-                                output_child = f"{child}{suffix}"
+
                                 name = (
-                                    f"jet1_SV_mass_pt{low}to{high}_{category}_{output_child}"
+                                    f"jet1_SV_mass_pt{low:g}to{high:g}_"
+                                    f"{category}_{child}"
                                 )
-                                output_category = _output_snapshot(output, output_child, name)
+                                output_category = _output_snapshot(
+                                    output, child, name
+                                )
                                 output_parts.append(output_category)
                                 _assert_equal(
-                                    expected_category, output_category,
-                                    f"Zll score source projection {parent_label} "
-                                    f"pT {low}-{high} {category}",
+                                    expected_category,
+                                    output_category,
+                                    f"Zll GN2Flip score source projection "
+                                    f"{parent_label} pT {low:g}-{high:g} "
+                                    f"{category}{suffix}",
                                 )
-                                expected_paths.add(f"pTSplits/{output_child}/{name}")
+                                expected_paths.add(
+                                    f"pTSplits/{child}/{name}"
+                                )
+
                                 if flavour is None and not is_data:
-                                    _validate_flavours(output, child, name, ZLL_FLAVOURS)
-                            _assert_equal(
-                                _sum_snapshots(expected_parts), _sum_snapshots(output_parts),
-                                f"Zll score output closure {parent_label} pT {low}-{high}",
-                            )
-                            # Compare the disjoint score categories with the
-                            # unrestricted diagnostic-parent projection as an
-                            # independent unsplit closure oracle.  The normal
-                            # GN2Flip templates are deliberately a separate
-                            # physical tagger and are not substituted here.
-                            _reset(parent)
-                            _value(parent.GetAxis(1), pt_index)
-                            _value(parent.GetAxis(2), interval.rank)
-                            if not is_data:
-                                if flavour_code is None:
-                                    parent.GetAxis(5).SetRange(
-                                        _value_bin(parent.GetAxis(5), 0),
-                                        _value_bin(parent.GetAxis(5), 2),
+                                    _validate_flavours(
+                                        output,
+                                        child,
+                                        name,
+                                        ZLL_FLAVOURS,
                                     )
-                                else:
-                                    _value(parent.GetAxis(5), flavour_code)
+
+                            expected_sum = _sum_snapshots(expected_parts)
+                            output_sum = _sum_snapshots(output_parts)
                             _assert_equal(
-                                _projected_snapshot(parent), _sum_snapshots(expected_parts),
-                                f"Zll score source/unsplit closure {parent_label} "
-                                f"pT {low}-{high}",
+                                expected_sum,
+                                output_sum,
+                                f"Zll score output closure {parent_label} "
+                                f"pT {low:g}-{high:g}{suffix}",
                             )
+
+                            ordinary_name = (
+                                f"jet1_SV_mass_pt{low:g}to{high:g}_{child}"
+                            )
+                            ordinary = _output_snapshot(
+                                output, child, ordinary_name
+                            )
+                            _assert_equal(
+                                ordinary,
+                                output_sum,
+                                f"Zll GN2Flip parent = score partition "
+                                f"{parent_label} pT {low:g}-{high:g}{suffix}",
+                            )
+
+                            if variant.mode == "binary":
+                                rest_token = score_fold_low_token(
+                                    "C", variant.edges
+                                )
+                                rest_name = (
+                                    f"jet1_SV_mass_pt{low:g}to{high:g}_"
+                                    f"{rest_token}_{child}"
+                                )
+                                rest = _output_snapshot(
+                                    output, child, rest_name
+                                )
+                                expected_rest = _sum_snapshots(
+                                    (expected_parts[0], expected_parts[-1])
+                                )
+                                _assert_equal(
+                                    expected_rest,
+                                    rest,
+                                    f"Zll fold-low rest closure {parent_label} "
+                                    f"pT {low:g}-{high:g}{suffix}",
+                                )
+                                expected_paths.add(
+                                    f"pTSplits/{child}/{rest_name}"
+                                )
+                                if flavour is None and not is_data:
+                                    _validate_flavours(
+                                        output,
+                                        child,
+                                        rest_name,
+                                        ZLL_FLAVOURS,
+                                    )
+
                             checks += 1
-        finally:
-            parent.Delete()
+    finally:
+        parent.Delete()
 
     split = output.GetDirectory("pTSplits")
     actual_paths = set()
     for region_key in split.GetListOfKeys() or []:
         region_name = str(region_key.GetName())
-        if not region_name.startswith("Zll_basic_final_GN2v01_"):
+        if not region_name.startswith("Zll_basic_final_GN2Flip_"):
             continue
         directory = split.GetDirectory(region_name)
         for key in directory.GetListOfKeys() or []:
             name = str(key.GetName())
             if "_C_" in f"_{name}_":
                 actual_paths.add(f"pTSplits/{region_name}/{name}")
+
     if actual_paths != expected_paths:
         raise RuntimeError(
             "Zll score child inventory mismatch: "
             f"missing={sorted(expected_paths - actual_paths)}, "
             f"extra={sorted(actual_paths - expected_paths)}"
         )
+
     return checks
 
 
@@ -1564,7 +1729,11 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
         if topology == "zll":
             result = _validate_zll(source, output, schemes, is_data)
             result["closure_checks"] += _validate_zll_score_children(
-                source, output, score_projections, is_data,
+                source,
+                output,
+                schemes,
+                score_projections,
+                is_data,
             )
             return result
         raise ValueError(topology)

@@ -64,10 +64,12 @@ DIAGNOSTIC_SELECTIONS = MappingProxyType({
 })
 
 
-# The Zll probe PCBT rank is the first entry of
-# jet_GN2v01_Continuous_quantile_NOSYS. Ranks 1--6 are the exclusive physical
-# intervals below. The first interval is the positive passPCBTWP100 selection;
-# failPCBTWP90 is a broad complement and must never be substituted for it.
+# The physical Zll calibration rank is jet_Zll_probe_GN2Flip_pcbt_rank,
+# evaluated at the same canonical probe index as pT/SV mass/truth flavour.
+# GN2v01 probabilities are auxiliary observables only. Ranks 1--6 are the
+# exclusive physical intervals below. The first interval is the positive
+# passPCBTWP100 selection; failPCBTWP90 is a broad complement and must never
+# be substituted for it.
 ZLL_PCBT_VALID_RANKS = (1, 2, 3, 4, 5, 6)
 
 
@@ -236,6 +238,13 @@ def score_category_tokens(label: str, mode: str, edges: tuple[float, ...]) -> tu
         f"{label}_{state}_{suffix}" for state in ("LL", "LH", "HL", "HH", "invalid")
     )
 
+
+
+def score_fold_low_token(label: str, edges: tuple[float, ...]) -> str:
+    'Return the derived binary category token rest = low(valid) + invalid.'
+    if len(edges) != 1:
+        raise ValueError("fold_low is defined only for one-edge binary score splits")
+    return f"{label}_rest_{score_threshold_token(edges[0])}"
 
 def score_threshold_token(value: float | str) -> str:
     """Return the unique child-name token for a parsed bounded score cut."""

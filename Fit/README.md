@@ -8,12 +8,19 @@ Generated TREx text is an implementation product, not a second settings file.
 
 ## Environment and commands
 
-Initialise the supported ATLAS/ROOT/StatAnalysis environment from this
-directory:
+`setup.sh` is an optional helper for Python/config-generation environments.
+The TREx execution wrapper deliberately does **not** source it and does not run
+`setupATLAS`, `asetup`, or StatAnalysis setup. Before a real TREx run, activate
+the intended local ROOT/TREx environment yourself and verify it explicitly:
 
 ```bash
 cd /home/leet/FF/sim_cali_test/Fit
-source setup.sh
+command -v trex-fitter
+readlink -f "$(command -v trex-fitter)"
+command -v root
+command -v root-config
+root-config --version
+echo "ROOTSYS=${ROOTSYS:-<unset>}"
 ```
 
 Generate one model (the INI contains its Postprocess and output paths):
@@ -46,10 +53,9 @@ plotcorrcompare --settings settings_combined.ini,settings_combined_alt.ini
 adds normalisation-factor truth closure for `target = alt_mc`.
 
 `genconfigalt --fit-plot` uses the same `Fit/trex-fit.sh` entry point for every
-TREx stage (`h`, `w`, and `f`) as the manual commands above.  The wrapper owns
-the local ROOT/StatAnalysis/TREx environment and prints its executable paths
-and ROOT version, so a caller's unrelated `trex-fitter` installation is not
-used accidentally.
+TREx stage (`h`, `w`, and `f`) as the manual commands above. The wrapper uses
+the already-active `trex-fitter`/ROOT installation and prints its executable
+paths and ROOT version; it never silently switches to a StatAnalysis release.
 
 ## The settings interface
 

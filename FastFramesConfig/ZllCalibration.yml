@@ -2,7 +2,7 @@ general:
   debug_level: INFO
   input_filelist_path: "/home/leet/FF/metadata_sim_cali_Z_jets_2_8/filelist.txt" #"/data/leet/FFTutorial/metadata_cali_28_1/filelist_run3.txt"  #"../metadata_calibration_mc23ad/filelist_valid_mc23ad.txt" "/data/leet/FFTutorial/metadata_cali_28_1/filelist_run3.txt" #"../metadata_calibration_mc23ad/filelist_valid_mc23ad.txt" #"/data/leet/FFTutorial/Zll_run2_samples/filelist_valid.txt" #
   input_sumweights_path: "/home/leet/FF/metadata_sim_cali_Z_jets_2_8/sum_of_weights.txt" #"/data/leet/FFTutorial/metadata_calibration_mc23ad/filelist_mc23ad.txt" #"/data/leet/FFTutorial/metadata_cali_28_1/sumofweights_run3.txt" #"../metadata_calibration_mc23ad/sum_of_weights_mc23ad.txt" #"/data/leet/FFTutorial/Zll_run2_samples/sum_of_weights.txt" #"../metadata_calibration_mc23ad/sum_of_weights_mc23ad.txt"
-  output_path_histograms: "/data/leet/FFTutorial/output_histograms_sim_cali_Zll_2_9_repro" #"../output_histograms_calibration_20_1_1jet"
+  output_path_histograms: "/data/leet/FFTutorial/output_histograms_sim_cali_Zll_5_9" #"../output_histograms_calibration_20_1_1jet"
   output_path_ntuples: "/data/leet/FFTutorial/output_ntuples_calibration_Zll_2_8"
   default_sumweights: "NOSYS"
   default_event_weights: "weight_mc_NOSYS * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS
@@ -38,7 +38,7 @@ general:
   nominal_only: True
   use_region_subfolders: True
   create_tlorentz_vectors_for: ["jet", "el", "mu"]
-  number_of_cpus: 16
+  number_of_cpus: 8
   split_processing_per_unique_samples: true
   skip_empty_files: True
   #config_define_after_custom_class : True
@@ -176,12 +176,30 @@ regions:
       min: 0.5
       max: 6.5
       number_of_bins: 6
+  - name: jet_Zll_probe_GN2_c_vs_light
+    title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
+    definition: jet_Zll_probe_GN2_c_vs_light
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 50
+  - name: jet_Zll_probe_GN2_probability_status
+    title: Zll probe GN2 probability status;status code;Events
+    definition: jet_Zll_probe_GN2_probability_status
+    type: int
+    binning:
+      min: -0.5
+      max: 5.5
+      number_of_bins: 6
   histograms_nd:
   - variables:
     - jet1_SV_mass
     - jet1_pt
     - jet1_abs_eta
     - jet_Zll_probe_GN2Flip_pcbt_rank
+    - jet_Zll_probe_GN2_c_vs_light
+    - jet_Zll_probe_GN2_probability_status
 - name: ZllCalibrationGN2FlipTruthParent
   selection: Zll_pass_calibration_NOSYS && Common_isMC_NOSYS
   variables:
@@ -249,12 +267,30 @@ regions:
       min: -0.5
       max: 2.5
       number_of_bins: 3
+  - name: jet_Zll_probe_GN2_c_vs_light
+    title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
+    definition: jet_Zll_probe_GN2_c_vs_light
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 50
+  - name: jet_Zll_probe_GN2_probability_status
+    title: Zll probe GN2 probability status;status code;Events
+    definition: jet_Zll_probe_GN2_probability_status
+    type: int
+    binning:
+      min: -0.5
+      max: 5.5
+      number_of_bins: 6
   histograms_nd:
   - variables:
     - jet1_SV_mass
     - jet1_pt
     - jet1_abs_eta
     - jet_Zll_probe_GN2Flip_pcbt_rank
+    - jet_Zll_probe_GN2_c_vs_light
+    - jet_Zll_probe_GN2_probability_status
     - jet_Zll_calibration_fit_flavour
 - name: Zll_basic_final_GN2DiagnosticsReco
   selection: Zll_pass_calibration_NOSYS

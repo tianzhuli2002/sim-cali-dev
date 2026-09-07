@@ -75,8 +75,6 @@ def b_enhanced_region_filler(args, pTbin, reg_dic, wps):
     filled_reg["DataType"] = rendering.fill_line(filled_reg["DataType"], args)
 
     if "FAIL" in filled_reg["Region"]:
-        if region_splits.zll_score_parent_replaced(args, "FAILWP90", tuple(pTbin)):
-            return []
         if _replace_electron_fail_with_split_regions(args, filled_reg["Region"]):
             return []
         filled_reg["Region"] = rendering.fill_line_PCBT(filled_reg["Region"], args)

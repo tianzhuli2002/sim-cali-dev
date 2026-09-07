@@ -145,8 +145,6 @@ def b_enhanced_sample_filler(args, pTbin, samp_dic, wp):
     filled_samp["HistoNames"] = rendering.fill_pt_range(samp_dic["HistoNames"], bin_lo, bin_hi)
 
     if "fail" in filled_samp["Sample"]:
-        if region_splits.zll_score_parent_replaced(args, "FAILWP90", tuple(pTbin)):
-            return []
         if _replace_electron_fail_with_split_templates(args, filled_samp["Sample"]):
             return []
         fail_wp = rendering.get_fail_region_wp()

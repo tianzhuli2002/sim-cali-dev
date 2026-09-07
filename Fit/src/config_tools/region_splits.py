@@ -65,6 +65,7 @@ from selection_catalogue import (
     score_category_tokens as catalogue_score_category_tokens,
     wmax_partition_categories,
     wprobe_score_label,
+    score_fold_low_token,
     ZLL_PCBT_INTERVALS,
 )
 
@@ -588,7 +589,17 @@ def wprobe_score_categories(args) -> tuple[str, ...]:
 
 
 def zll_score_categories(args) -> tuple[str, ...]:
-    return score_categories("C", args.zll_score_split) if args.zll_score_split else ()
+    settings = args.zll_score_split
+    if not settings:
+        return ()
+    categories = score_categories("C", settings)
+    if settings.invalid == "separate":
+        return categories
+    if settings.invalid == "fold_low":
+        if settings.mode != "binary":
+            raise ValueError("Zll invalid=fold_low requires mode=binary")
+        return (score_fold_low_token("C", settings.category_edges), categories[1])
+    raise ValueError(f"Unsupported Zll invalid policy {settings.invalid!r}")
 
 
 def wprobe_d1c_parent_replaced(args, w1_wp: str, w2_wp: str) -> bool:
@@ -777,10 +788,15 @@ def zll_score_histoname(
     args, parent: str, category: str, flavour: str | None, pt: tuple[int, int]
 ) -> str:
     wp, fail = zll_score_parent_wp(parent)
-    # Auxiliary c-vs-light probabilities are a fixed GN2v01 observable.  The
-    # independently configured parent_tagger controls ordinary Zll regions,
-    # not these score-projection parents.
-    tagger = "GN2v01"
+    # GN2Flip defines the physical calibration interval. GN2v01
+    # c_vs_light is only the auxiliary subdivision encoded by category.
+    tagger = normalize_zll_gn2_tagger(
+        getattr(args, "zll_parent_tagger", "GN2Flip")
+    )
+    if tagger != "GN2Flip":
+        raise ValueError(
+            "Zll c_vs_light score splits require zll.tagger=GN2Flip"
+        )
     state = "pass"
     region = f"Zll_basic_final_{tagger}_{state}PCBTWP{wp}"
     if flavour:

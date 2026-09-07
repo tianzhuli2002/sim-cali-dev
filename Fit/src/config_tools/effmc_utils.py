@@ -74,6 +74,35 @@ def _resolved_mc_samples(args, *, explicit_samples=None, source_kind="nominal"):
     return list(dict.fromkeys(samples))
 
 
+def _sample_regime(args, sample_stem: str) -> str:
+    """Resolve one MC stem through the explicit Fit model, never its filename."""
+    base = samples_utils.strip_run_tag(sample_stem)
+    model = samples_utils._fit_model(args)
+
+    ttbar = set(model.ttbar_sl.nominal_samples)
+    zll = set(model.zll.nominal_samples)
+    if model.ttbar_sl.nominal_source:
+        ttbar.add(model.ttbar_sl.nominal_source)
+    if model.ttbar_sl.alternative_source:
+        ttbar.add(model.ttbar_sl.alternative_source)
+    if model.zll.nominal_source:
+        zll.add(model.zll.nominal_source)
+    if model.zll.alternative_source:
+        zll.add(model.zll.alternative_source)
+
+    matches = []
+    if base in ttbar:
+        matches.append("ttbar_sl")
+    if base in zll:
+        matches.append("zll")
+    if len(matches) != 1:
+        raise ValueError(
+            f"Cannot resolve MC sample {sample_stem!r} to exactly one enabled "
+            f"calibration regime; base={base!r}, matches={matches}"
+        )
+    return matches[0]
+
+
 def _hist_pt_yield_variance(
     hist,
     bin_lo,
@@ -500,7 +529,8 @@ def get_mc_eff_pt_sim(
     var_fail = 0.0
 
     for sample_stem in mc_list:
-        if "Zll" not in sample_stem:
+        regime = _sample_regime(args, sample_stem)
+        if regime == "ttbar_sl":
             (
                 sample_pass,
                 sample_fail,
@@ -516,7 +546,7 @@ def get_mc_eff_pt_sim(
                 reco_alg,
                 scope=truth_scope,
             )
-        else:
+        elif regime == "zll":
             if canonical_truth:
                 (
                     sample_pass,
@@ -546,6 +576,8 @@ def get_mc_eff_pt_sim(
                     bin_hi,
                     "zll",
                 )
+        else:  # pragma: no cover - _sample_regime is exhaustive
+            raise AssertionError(regime)
 
         pass_events += sample_pass
         fail_events += sample_fail
@@ -634,7 +666,8 @@ def get_mc_pass_fail_yields_pt_sim_allmc(
     fail_events = 0.0
 
     for sample_stem in mc_list:
-        if "Zll" not in sample_stem:
+        regime = _sample_regime(args, sample_stem)
+        if regime == "ttbar_sl":
             (
                 sample_pass,
                 sample_fail,
@@ -649,7 +682,7 @@ def get_mc_pass_fail_yields_pt_sim_allmc(
                 sample_stem,
                 reco_alg,
             )
-        else:
+        elif regime == "zll":
             sample_pass, sample_fail, _, _ = _fit_interval_pass_fail_point(
                 args,
                 sample_stem,
@@ -659,6 +692,8 @@ def get_mc_pass_fail_yields_pt_sim_allmc(
                 bin_hi,
                 "zll",
             )
+        else:  # pragma: no cover - _sample_regime is exhaustive
+            raise AssertionError(regime)
 
         pass_events += sample_pass
         fail_events += sample_fail

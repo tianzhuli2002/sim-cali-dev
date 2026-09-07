@@ -150,6 +150,74 @@ def histogram_fingerprint(histogram) -> str:
     return digest.hexdigest()
 
 
+def validate_existing_pseudodata(root_file, path: Path, args,
+                                 data_sample_names: tuple[str, ...]) -> dict:
+    """Validate that existing metadata describes the exact requested after-state.
+
+    Existing metadata is not a blind skip.  The current request must match the
+    stored transform policy and every transformed/preserved histogram must
+    still match its stored fingerprint.  Any disagreement is fatal and
+    requires a clean TREx ``h`` output.
+    """
+    metadata_object = root_file.Get(METADATA_KEY)
+    if not metadata_object or not hasattr(metadata_object, "GetTitle"):
+        raise RuntimeError(f"{path}: missing readable {METADATA_KEY}")
+    try:
+        metadata = json.loads(metadata_object.GetTitle())
+    except (TypeError, ValueError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"{path}: malformed {METADATA_KEY}") from exc
+    if not isinstance(metadata, dict):
+        raise RuntimeError(f"{path}: {METADATA_KEY} is not a JSON object")
+
+    requested = {
+        "mode": args.mode,
+        "data_samples": list(data_sample_names),
+        "negative_bins": args.negative_bins,
+        "flow_bins": args.flow_bins,
+    }
+    differences = {
+        key: {"stored": metadata.get(key), "requested": value}
+        for key, value in requested.items()
+        if metadata.get(key) != value
+    }
+    if differences:
+        raise RuntimeError(
+            f"{path}: pseudo-data metadata request differs from the current "
+            f"request: {differences}. Re-run TREx h in a clean output directory."
+        )
+
+    after = metadata.get("after_fingerprints")
+    preserved = metadata.get("preserved_fingerprints")
+    changed = metadata.get("changed_objects")
+    if not isinstance(after, dict) or not after:
+        raise RuntimeError(f"{path}: metadata has no after_fingerprints")
+    if not isinstance(preserved, dict):
+        raise RuntimeError(f"{path}: metadata has no preserved_fingerprints mapping")
+    if not isinstance(changed, list) or set(changed) != set(after):
+        raise RuntimeError(
+            f"{path}: metadata changed_objects and after_fingerprints disagree"
+        )
+    if metadata.get("changed_object_count") != len(after):
+        raise RuntimeError(f"{path}: metadata changed_object_count is inconsistent")
+
+    for group, fingerprints in (("after", after), ("preserved", preserved)):
+        for object_path, expected in fingerprints.items():
+            histogram = root_file.Get(object_path)
+            if not inherits(histogram, "TH1"):
+                raise RuntimeError(
+                    f"{path}: metadata {group} object is missing or not TH1: "
+                    f"{object_path}"
+                )
+            observed = histogram_fingerprint(histogram)
+            if observed != expected:
+                raise RuntimeError(
+                    f"{path}: pseudo-data {group} fingerprint mismatch for "
+                    f"{object_path}: stored={expected}, current={observed}. "
+                    "Re-run TREx h in a clean output directory."
+                )
+    return metadata
+
+
 def extract_xml_data_histograms(xml_path: Path) -> list[dict[str, str]]:
     """Return the exact ROOT references consumed by HistFactory ``<Data>`` nodes."""
     root = ET.parse(xml_path).getroot()
@@ -685,18 +753,14 @@ def process_file(path: Path, args, summary: Summary) -> None:
     previous_metadata = probe.Get(METADATA_KEY)
 
     if previous_metadata:
-        payload = (
-            previous_metadata.GetTitle()
-            if hasattr(previous_metadata, "GetTitle")
-            else ""
-        )
-        probe.Close()
-        raise RuntimeError(
-            f"Pseudo-data metadata already exists in {path}; "
-            "refusing double application. Re-run TREx h in a clean output "
-            "directory before rebuilding pseudo-data. "
-            f"Existing metadata: {payload}"
-        )
+        try:
+            validate_existing_pseudodata(
+                probe, path, args, data_sample_names
+            )
+        finally:
+            probe.Close()
+        print(f"Pseudo-data already applied and validated: skipping {path}")
+        return
 
     probe.Close()
 

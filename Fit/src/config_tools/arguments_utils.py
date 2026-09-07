@@ -17,6 +17,7 @@ from selection_catalogue import (
     require_zll_score_edge,
     require_zll_pcbt_interval,
     score_threshold_token,
+    ZLL_NATIVE_PT_INTERVALS,
 )
 
 from .fit_model import resolve_fit_model
@@ -308,14 +309,16 @@ def _parse_zll_probe_score_split(config):
             pt_bins = tuple(tuple(map(int, pair)) for pair in parsed)
         except (ValueError, SyntaxError, TypeError) as exc:
             raise ValueError("region_split.zll_c_vs_light.pt_bins must be a numeric interval list") from exc
-        native = {(20, 50), (50, 100), (100, 150), (150, 300)}
+        native = set(ZLL_NATIVE_PT_INTERVALS)
         if (
             not pt_bins
             or len(set(pt_bins)) != len(pt_bins)
             or any(pair not in native for pair in pt_bins)
         ):
             raise ValueError("region_split.zll_c_vs_light.pt_bins contains a non-native Zll interval")
-    invalid = _choice(config, section, "invalid", {"separate"}, "separate")
+    invalid = _choice(config, section, "invalid", {"separate", "fold_low"}, "separate")
+    if invalid == "fold_low" and mode != "binary":
+        raise ValueError("region_split.zll_c_vs_light.invalid=fold_low requires mode=binary")
     variant = config.get(section, "variant", fallback=None)
     threshold = edges[0]
     if variant is not None:
@@ -617,6 +620,17 @@ def _settings_from_config(config, settings_file, cli_args):
         _require_options(config, "zll", ("tagger",))
         zll_parent_tagger = _normalise_zll_tagger(config.get("zll", "tagger"))
 
+    zll_score_split = _parse_zll_probe_score_split(config)
+    if zll_score_split:
+        if not has_zll:
+            raise ValueError("region_split.zll_c_vs_light requires an enabled Zll topology")
+        if zll_parent_tagger != "GN2Flip":
+            raise ValueError(
+                "Zll c_vs_light score splits require zll.tagger=GN2Flip: "
+                "GN2Flip defines the physical PCBT parent while GN2v01 "
+                "probabilities provide only the auxiliary c_vs_light score"
+            )
+
     zll_fake_data_file = None
     if has_zll and config.has_option("zll_samples", "pseudodata_file"):
         zll_fake_data_file = config.get("zll_samples", "pseudodata_file").strip()
@@ -652,7 +666,7 @@ def _settings_from_config(config, settings_file, cli_args):
         sample_groups=sample_groups, sample_sources=sample_sources, fit_model=fit_model,
         ttbar_b_enh_sel=ttbar_selection, electron_fail90_mlb=electron_fail90_mlb,
         wprobe_gn2_pairs=wprobe_pairs, zll_parent_tagger=zll_parent_tagger,
-        zll_score_split=_parse_zll_probe_score_split(config),
+        zll_score_split=zll_score_split,
         wprobe_d1c_split=_parse_wprobe_charm_split(config),
         zll_fake_data_file=zll_fake_data_file,
         cdi_txt=cdi_base_dir,

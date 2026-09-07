@@ -1,0 +1,1755 @@
+general:
+  debug_level: INFO
+  input_filelist_path: "../metadata_cali_28_1/filelist_run2.txt" #"../metadata_calibration_mc23ad/filelist_valid_mc23ad.txt" #"/data/leet/FFTutorial/Zll_run2_samples/filelist_valid.txt" #
+  input_sumweights_path: "../metadata_cali_28_1/sumofweights_run3.txt" #"../metadata_calibration_mc23ad/sum_of_weights_mc23ad.txt" #"/data/leet/FFTutorial/Zll_run2_samples/sum_of_weights.txt" #"../metadata_calibration_mc23ad/sum_of_weights_mc23ad.txt"
+  output_path_histograms: "../output_histograms_calibration_28_1_all_repro_test" #"../output_histograms_calibration_20_1_1jet"
+  output_path_ntuples: "../output_ntuples_calibration"
+  default_sumweights: "NOSYS"
+  default_event_weights: "weight_mc_NOSYS * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS * weight_leptonSF_tight_NOSYS * globalTriggerEffSF_NOSYS"
+  #"weight_mc_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS * weight_jvt_effSF_NOSYS" 
+  #"weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot_NOSYS * weight_leptonSF_tight_NOSYS"
+  default_reco_tree_name: "reco"
+  xsection_files:
+  - files:
+    - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc16.txt
+    campaigns:
+    - mc20a
+    - mc20d
+    - mc20e
+  - files:
+    - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc23.txt
+    campaigns:
+    - mc23a
+    - mc23d
+    - mc23e
+  luminosity: # Luminosity for the campaigns
+    mc20a: 36646.74
+    mc20d: 44630.6
+    mc20e: 58791.6
+    mc23a: 29294.4
+    mc23d: 26661.0
+    mc23e: 107900.0
+  #custom_frame_name: "ZllCalibrationFrame"
+  custom_frame_name: "Calibrator"
+  custom_options:
+    class_name: "ZllCalibrationFrame"
+  automatic_systematics: False
+  nominal_only: True
+  use_region_subfolders: True
+  create_tlorentz_vectors_for: ["jet", "el", "mu"]
+  number_of_cpus: 16
+  skip_empty_files: True
+  #config_define_after_custom_class : True
+cutflows:
+  - name: CutflowZllElectronBasic
+    variables_to_track:
+      - passed_OSll
+      - passed_single_lepton_triggers
+      - passed_triggerMatch
+      - passed_Zll
+      - nJets
+    selections:
+      - selection: pass_OSll_NOSYS
+        title: "pass_OSll"
+        associated_var: passed_OSll
+      - selection: SingleLepton_pass_triggers_NOSYS
+        title: "pass_single_lepton_triggers"
+        associated_var: passed_single_lepton_triggers
+      - selection: globalTriggerMatch_NOSYS
+        title: "pass_trigger_match"
+        associated_var: passed_triggerMatch
+      - selection: Zll_pass_basic_NOSYS
+        title: "pass_Zll"
+        associated_var: passed_Zll
+      - selection: nJets_good_NOSYS >= 1
+        title: "pass_nj"
+        associated_var: nJets
+
+  - name: CutflowZll
+    variables_to_track:
+      - jet1_SV_mass
+      - jet2_SV_mass
+      - jet3_SV_mass
+      - jet4_SV_mass
+      - jet1_pt
+      - jet2_pt
+      - jet3_pt
+      - jet4_pt
+      - jet1_eta
+      - jet2_eta
+      - jet3_eta
+      - jet4_eta
+      - jet1_phi
+      - jet2_phi
+      - jet3_phi
+      - jet4_phi
+      - jet1_GN2Score
+      - jet2_GN2Score
+      - jet3_GN2Score
+      - jet4_GN2Score
+      - met_met
+      - met_phi
+      - el1_pt
+      - el1_eta
+      - el1_phi
+      #- el1_transMass
+      - el2_pt
+      - el2_eta
+      - el2_phi
+      #- el2_transMass
+    #- KLFitter_llh
+    selections:
+      - selection: Zll_pass_basic_NOSYS
+        title: "ejets"
+        associated_var: passed_Zll
+      # - selection: Electron_pass_transverseMass_NOSYS
+      #   title: "mtl"
+      #   associated_var: el1_transMass && el2_transMass
+      - selection: Zll_pass_dilepton_mass_NOSYS
+        title: "dilepton_mass"
+        associated_var: el1_pt
+      - selection: Zll_pass_Zpt_NOSYS
+        title: "Zpt"
+        associated_var: el1_pt #&& el2_pt
+      # - selection: Common_pass_klf_NOSYS
+      #   title: "klf"
+      #   associated_var: KLFitter_llh
+      # - selection: Electron_pass_bhadtag_NOSYS
+      #   title: "bhadtag"
+  
+
+regions:
+  - name: "Zll_total"
+    selection: "pass_OSll_NOSYS"
+    variables: 
+      # CUTS HISTOGRAMS
+      - name: passed_OSll
+        title: "histo title;X axis title;Y axis title"
+        definition: pass_OSll_NOSYS
+        type: bool
+        binning:
+          min: 0
+          max: 2
+          number_of_bins: 2
+      - name: passed_Zll
+        title: "histo title;X axis title;Y axis title"
+        definition: Zll_pass_basic_NOSYS
+        type: bool
+        binning:
+          min: 0
+          max: 2
+          number_of_bins: 2
+      # - name: passed_triggers_el
+      #   title: "histo title;X axis title;Y axis title"
+      #   definition: Electron_pass_triggers_NOSYS
+      #   type: bool
+      #   binning:
+      #     min: 0
+      #     max: 2
+      #     number_of_bins: 2
+      # - name: passed_triggers_mu
+      #   title: "histo title;X axis title;Y axis title"
+      #   definition: Muon_pass_triggers_NOSYS
+      #   type: bool
+      #   binning:
+      #     min: 0
+      #     max: 2
+      #     number_of_bins: 2 
+      - name: passed_single_lepton_triggers
+        title: "histo title;X axis title;Y axis title"
+        definition: SingleLepton_pass_triggers_NOSYS
+        type: bool
+        binning:
+          min: 0
+          max: 2
+          number_of_bins: 2
+      - name: passed_triggerMatch
+        title: "histo title;X axis title;Y axis title"
+        definition: globalTriggerMatch_NOSYS_bool
+        type: bool
+        binning:
+          min: 0
+          max: 2
+          number_of_bins: 2
+      - name: nJets
+        title: "Number of jets;Number of jets;Events"
+        definition: nJets_good_NOSYS
+        type: int
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+  
+  - name: "Zll_basic_final"
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+    variables: &fit_variables_Zll
+      # JET HISTOGRAMS 
+      - name: jet1_SV_mass
+        title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
+        definition: jet1_SVMass_NOSYS
+        type: float
+        binning:
+          bin_edges: &SV_mass_bins [-1000, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750, 4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000]
+      
+      - name: jet2_SV_mass
+        title: Secondary vertex mass jet2;SV mass jet2 [MeV];Events
+        definition: jet2_SVMass_NOSYS
+        type: float
+        binning:
+          bin_edges: *SV_mass_bins
+      - name: jet3_SV_mass
+        title: Secondary vertex mass jet3;SV mass jet3 [MeV];Events
+        definition: jet3_SVMass_NOSYS
+        type: float
+        binning:
+          bin_edges: *SV_mass_bins
+      - name: jet4_SV_mass
+        title: Secondary vertex mass jet4;SV mass jet4 [MeV];Events
+        definition: jet4_SVMass_NOSYS
+        type: float
+        binning:
+          bin_edges: *SV_mass_bins
+      - name: jet1_pt
+        title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
+        definition: jet1_pt_NOSYS
+        type: float
+        binning:
+          min: 20
+          max: 300
+          number_of_bins: 56
+      - name: jet2_pt
+        title: Transverse momentum jet2;p_{T} jet2 [GeV];Events
+        definition: jet2_pt_NOSYS
+        type: float
+        binning:
+          min: 20
+          max: 300
+          number_of_bins: 56
+      - name: jet3_pt
+        title: Transverse momentum jet3;p_{T} jet3 [GeV];Events
+        definition: jet3_pt_NOSYS
+        type: float
+        binning:
+          min: 20
+          max: 300
+          number_of_bins: 56
+      - name: jet4_pt
+        title: Transverse momentum jet4;p_{T} jet4 [GeV];Events
+        definition: jet4_pt_NOSYS
+        type: float
+        binning:
+          min: 20
+          max: 300
+          number_of_bins: 56
+      - name: jet1_eta
+        title: Pseudorapidity jet1;#eta jet1 ;Events
+        definition: jet1_eta_NOSYS
+        type: float
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: jet2_eta
+        title: Pseudorapidity jet2;#eta jet2 ;Events
+        definition: jet2_eta_NOSYS
+        type: float
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: jet3_eta
+        title: Pseudorapidity jet3;#eta jet3 ;Events
+        definition: jet3_eta_NOSYS
+        type: float
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: jet4_eta
+        title: Pseudorapidity jet4;#eta jet4 ;Events
+        definition: jet4_eta_NOSYS
+        type: float
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: jet1_phi
+        title: Azimuthal angle jet1;#phi jet1 ;Events
+        definition: jet1_phi_NOSYS
+        type: float
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 64
+      - name: jet2_phi
+        title: Azimuthal angle jet2;#phi jet2 ;Events
+        definition: jet2_phi_NOSYS
+        type: float
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 64
+      - name: jet3_phi
+        title: Azimuthal angle jet3;#phi jet3 ;Events
+        definition: jet3_phi_NOSYS
+        type: float
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 64
+      - name: jet4_phi
+        title: Azimuthal angle jet4;#phi jet4 ;Events
+        definition: jet4_phi_NOSYS
+        type: float
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 64
+      - name: jet1_GN2Score
+        title: GN2v01 b-tag score jet1;GN2Score jet1 ;Events
+        definition: jet1_GN2v01_Continuous_quantile_NOSYS
+        type: double
+        binning:
+          min: 0
+          max: 12
+          number_of_bins: 12 #105
+      - name: jet2_GN2Score
+        title: GN2v01 b-tag score jet2;GN2Score jet2 ;Events
+        definition: jet2_GN2v01_Continuous_quantile_NOSYS
+        type: double
+        binning:
+          min: -9
+          max: 12
+          number_of_bins: 105
+      - name: jet3_GN2Score
+        title: GN2v01 b-tag score jet3;GN2Score jet3 ;Events
+        definition: jet3_GN2v01_Continuous_quantile_NOSYS
+        type: double
+        binning:
+          min: -9
+          max: 12
+          number_of_bins: 105
+      - name: jet4_GN2Score
+        title: GN2v01 b-tag score jet4;GN2Score jet4 ;Events
+        definition: jet4_GN2v01_Continuous_quantile_NOSYS
+        type: double
+        binning:
+          min: -9
+          max: 12
+          number_of_bins: 105      
+      - name: jet1_Flavour
+        title: "Jet1 flavour;Jet1 flavour;Events"
+        definition: jet1_Flavour_NOSYS
+        type: int
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: jet2_Flavour
+        title: "Jet2 flavour;Jet2 flavour;Events"
+        definition: jet2_Flavour_NOSYS
+        type: int
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: jet3_Flavour
+        title: "Jet3 flavour;Jet3 flavour;Events"
+        definition: jet3_Flavour_NOSYS
+        type: int
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: jet4_Flavour
+        title: "Jet4 flavour;Jet4 flavour;Events"
+        definition: jet4_Flavour_NOSYS
+        type: int
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+      - name: nJets
+        title: "Number of jets;Number of jets;Events"
+        definition: nJets_good_NOSYS
+        type: int
+        binning:
+          min: 0
+          max: 10
+          number_of_bins: 10
+
+          # MET HISTOGRAMS     
+      - name: "met_met"
+        title : "Missing transverse energy;MET [GeV]; Events"
+        definition: "met_met_NOSYS"
+        type: float
+        binning:
+          min: 20000
+          max: 300000
+          number_of_bins: 56
+      - name: "met_phi"
+        title : "histo title;X axis title;Y axis title"
+        definition: "met_phi_NOSYS"
+        type: float
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 32
+      
+      # MUON HISTOGRAMS
+      - name: "mu1_pt"
+        title : "Muon transverse momentum; mu1 pT [GeV];Events"
+        definition: "mu1_pt_NOSYS"
+        type: float
+        binning:
+          min: 25
+          max: 200
+          number_of_bins: 35
+      - name: "mu1_eta"
+        title : "Muon pseudorapidity; mu1(eta);Events"
+        definition: "mu1_eta_NOSYS"
+        type: float
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: "mu1_phi"
+        title : "Muon azimutal angle; mu(phi);Events"
+        definition: "mu1_phi_NOSYS"
+        type: float
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 32
+      # - name: "mu1_transMass"
+      #   title: "Transverse mass muon; mT(#mu) [GeV]"
+      #   definition: mu1_transMass_NOSYS
+      #   type: float
+      #   binning:
+      #     min: 0
+      #     max: 150
+      #     number_of_bins: 30
+
+      - name: "mu2_pt"
+        title : "Muon transverse momentum; mu2 pT [GeV];Events"
+        definition: "mu2_pt_NOSYS"
+        type: float
+        binning:
+          min: 25
+          max: 200
+          number_of_bins: 35
+      - name: "mu2_eta"
+        title : "Muon pseudorapidity; mu2(eta);Events"
+        definition: "mu2_eta_NOSYS"
+        type: float
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: "mu2_phi"
+        title : "Muon azimutal angle; mu2(phi);Events"
+        definition: "mu2_phi_NOSYS"
+        type: float
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 32
+      # - name: "mu2_transMass"
+      #   title: "Transverse mass muon; mT(#mu) [GeV]"
+      #   definition: mu2_transMass_NOSYS
+      #   type: float
+      #   binning:
+      #     min: 0
+      #     max: 150
+      #     number_of_bins: 30
+      # # SFs
+      - name: "totalLepSF"
+        title : "Total Lep SF; Total Lep SF; Events"
+        definition: "weight_leptonSF_tight_NOSYS"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+      # - name: "recoSF"
+      #   title : "Reconstruction SF; Reco SF; Events"
+      #   definition: "el1_recoSF_NOSYS"
+      #   type: float
+      #   binning:
+      #     min: -2.0
+      #     max: 2.0
+      #     number_of_bins: 80
+      # - name: "idSF"
+      #  title : "Identification SF; ID SF; Events"
+      #  definition: "el1_idSF_NOSYS"
+      #  type: float
+      #  binning:
+      #    min: -2.0
+      #    max: 2.0
+      #    number_of_bins: 80
+      # - name: "isolSF"
+      #   title : "Isolation SF; Iso SF; Events"
+      #   definition: "el1_isolSF_NOSYS"
+      #   type: float
+      #   binning:
+      #     min: -2.0
+      #     max: 2.0
+      #     number_of_bins: 80
+      - name: "pileupSF"
+        title : "Pileup SF; Pileup SF; Events"
+        definition: "weight_pileup_NOSYS"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+      - name: "jvtSF"
+        title : "Jvt SF; Jvt SF; Events"
+        definition: "weight_jvt_effSF_NOSYS"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+      - name: "triggerSF"
+        title : "Trigger SF; Trigger SF; Events"
+        definition: "globalTriggerEffSF_NOSYS"
+        type: float
+        binning:
+          min: -2.0
+          max: 2.0
+          number_of_bins: 80
+       # ELECTRON HISTOGRAMS
+      - name: "el1_pt"
+        title : "Electron transverse momentum; e1 pT [GeV];Events"
+        definition: "el1_pt_NOSYS"
+        type: float
+        binning:
+          min: 25
+          max: 200
+          number_of_bins: 35
+      - name: "el1_eta"
+        title : "Electron pseudorapidity; e1(eta);Events"
+        definition: "el1_eta_NOSYS"
+        type: float
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: "el1_phi"
+        title : "Electron azimutal angle; e1(phi);Events"
+        definition: "el1_phi_NOSYS"
+        type: float
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 32
+      # - name: "el1_transMass"
+      #   title: "Transverse mass electron; mT(e) [GeV]"
+      #   definition: el1_transMass_NOSYS
+      #   type: float
+      #   binning:
+      #     min: 0
+      #     max: 150
+      #     number_of_bins: 30    
+
+      - name: "el2_pt"
+        title : "Electron transverse momentum; e1 pT [GeV];Events"
+        definition: "el2_pt_NOSYS"
+        type: float
+        binning:
+          min: 25
+          max: 200
+          number_of_bins: 35
+      - name: "el2_eta"
+        title : "Electron pseudorapidity; e1(eta);Events"
+        definition: "el2_eta_NOSYS"
+        type: float
+        binning:
+          min: -3
+          max: 3
+          number_of_bins: 60
+      - name: "el2_phi"
+        title : "Electron azimutal angle; e1(phi);Events"
+        definition: "el2_phi_NOSYS"
+        type: float
+        binning:
+          min: -3.2
+          max: 3.2
+          number_of_bins: 32
+      - name: "mll"
+        title : "Dilepton Invariant Mass; m_{ll} [GeV]; Events"
+        definition: "mll_NOSYS"
+        type: float
+        binning:
+          min: 0
+          max: 150
+          number_of_bins: 50
+      - name: "pTZ"
+        title : "Z boson Transverse Momentum; p_{T}^{Z} [GeV]; Events"
+        definition: "pTZ_NOSYS"
+        type: float
+        binning:
+          min: 0
+          max: 300
+          number_of_bins: 50
+
+    histograms_2d: &fit_2d_variables
+      - x: jet1_SV_mass
+        y: jet1_pt
+      - x: jet2_SV_mass
+        y: jet2_pt
+      - x: jet3_SV_mass
+        y: jet3_pt
+      - x: jet4_SV_mass
+        y: jet4_pt
+
+  - name: Zll_basic_final_passPCBTWP65
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP65_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP65
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP65_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP70
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP70_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP70
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP70_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP77
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP77_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP77
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP77_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP85
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP85_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP85
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP85_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP90
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP90_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP90
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP90_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP100
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP100_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP100
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP100_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP65_b
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP65_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP65_c
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP65_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP65_l
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP65_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP65_b
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP65_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP65_c
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP65_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP65_l
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP65_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP70_b
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP70_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP70_c
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP70_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP70_l
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP70_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP70_b
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP70_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP70_c
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP70_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP70_l
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP70_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP77_b
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP77_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP77_c
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP77_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP77_l
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP77_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP77_b
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP77_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP77_c
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP77_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP77_l
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP77_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP85_b
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP85_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP85_c
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP85_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP85_l
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP85_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP85_b
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP85_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP85_c
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP85_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP85_l
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP85_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP90_b
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP90_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP90_c
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP90_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP90_l
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP90_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP90_b
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP90_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP90_c
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP90_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP90_l
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP90_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP100_b
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP100_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP100_c
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP100_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_passPCBTWP100_l
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_jet1_pass_PCBTWP100_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP100_b
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP100_NOSYS && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP100_c
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP100_NOSYS && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_failPCBTWP100_l
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && !Zll_jet1_pass_PCBTWP100_NOSYS && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_b
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_pass_jet1_bFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_c
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_pass_jet1_cFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  - name: Zll_basic_final_l
+    selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+      && nJets_good_NOSYS >= 1  && Zll_pass_jet1_lFlavour_NOSYS
+    variables:
+      - *fit_variables_Zll
+    histograms_2d: *fit_2d_variables
+  # - name: Zll_basic_final
+  #   selection: Zll_pass_basic_NOSYS && Zll_pass_dilepton_mass_NOSYS && Zll_pass_Zpt_NOSYS
+  #     && nJets_good_NOSYS >= 1 
+  #   variables:
+  #     - *fit_variables_Zll
+  #   histograms_2d: *fit_2d_variables
+
+
+ntuples:
+  branches:
+    - jet1_pt_NOSYS
+
+samples:
+  # data
+  # - name: "data_2015"
+  #   dsids: [0]
+  #   campaigns: ["2015"]
+  #   simulation_type: "data"
+  #   exclude_variables: &mcOnlyVariables
+  #    - jet1_Flavour
+  #    - jet2_Flavour
+  #    - jet3_Flavour
+  #    - jet4_Flavour
+  #    - jet_topHad_Flavour
+  #    - jet_topLep_Flavour
+  #    - jet_W1_Flavour
+  #    - jet_W2_Flavour
+  #    - totalLepSF
+  #    - recoSF
+  #    - idSF
+  #    - ttvaSF
+  #    - isolSF
+  #    - triggerSF
+  #    - jvtSF
+  #    - pileupSF
+  #    - beamspotSF
+  #   exclude_regions: &mcOnlyRegions
+  #    - Electron_basic_final_B_[lcb]+
+  #    - Muon_basic_final_B_[lcb]+
+  #    - Electron_basic_final_B_passWP\d+_[lcbx]+
+  #    - Electron_basic_final_B_failWP\d+_[lcbx]+
+  #    - Electron_basic_final_B_passPCBTWP\d+_[lcbx]+
+  #    - Electron_basic_final_B_failPCBTWP\d+_[lcbx]+
+  #    - Muon_basic_final_B_0bTWP\d+_[lcbx]+
+  #    - Muon_basic_final_B_1bTWP\d+_[lcbx]+
+  #    - Muon_basic_final_B_2bTWP\d+_[lcbx]+
+  #    - Muon_basic_final_B_failWP\d+_[W12lcbx]+
+  #    - Muon_basic_final_B_passWP\d+_[W12lcbx]+
+  #    - Muon_basic_final_B_PCBTWP\d+_PCBTWP\d+_[lcb]+
+  #    - Muon_basic_final_B_failPCBTWP\d+_[W12lcbx]+
+  #    - Muon_basic_final_B_passPCBTWP\d+_[W12lcbx]+
+  # - name: "data_2016"
+  #   dsids: [0]
+  #   campaigns: ["2016"]
+  #   simulation_type: "data"
+  #   exclude_variables: *mcOnlyVariables
+  #   exclude_regions: *mcOnlyRegions
+  # - name: "data_2017"
+  #   dsids: [0]
+  #   campaigns: ["2017"]
+  #   simulation_type: "data"
+  #   exclude_variables: *mcOnlyVariables
+  #   exclude_regions: *mcOnlyRegions
+  # - name: "data_2018"
+  #   dsids: [0]
+  #   campaigns: ["2018"]
+  #   simulation_type: "data"
+  #   exclude_variables: *mcOnlyVariables
+  #   exclude_regions: *mcOnlyRegions
+  # - name: "data_2022"
+  #   dsids: [0]
+  #   campaigns: ["2022"]
+  #   simulation_type: "data"
+  #   exclude_variables: &mcOnlyVariables
+  #    - jet1_Flavour
+  #    - jet2_Flavour
+  #    - jet3_Flavour
+  #    - jet4_Flavour
+  #   #  - jet_topHad_Flavour
+  #   #  - jet_topLep_Flavour
+  #   #  - jet_W1_Flavour
+  #   #  - jet_W2_Flavour
+  #    - totalLepSF
+  #    - recoSF
+  #    - idSF
+  #    - ttvaSF
+  #    - isolSF
+  #    - triggerSF
+  #    - jvtSF
+  #    - pileupSF
+  #    - beamspotSF
+  #   exclude_regions: &mcOnlyRegions
+  #    #- Zll_basic_final\d+_[lcb]+
+  #    #- Zll_basic_final\d_[lcb]+
+  #   #  - Zll_basic_final_passWP\d+_[lcb]+
+  #   #  - Zll_basic_final_failWP\d+_[lcb]+
+  #    - Zll_basic_final_passPCBTWP\d+_[lcb]+
+  #    - Zll_basic_final_failPCBTWP\d+_[lcb]+
+  #    - Zll_basic_final_b
+  #    - Zll_basic_final_c
+  #    - Zll_basic_final_l
+  #   #  - Muon_basic_final_B_0bTWP\d+_[lcbx]+
+  #   #  - Muon_basic_final_B_1bTWP\d+_[lcbx]+
+  #   #  - Muon_basic_final_B_2bTWP\d+_[lcbx]+
+  #   #  - Muon_basic_final_B_failWP\d+_[W12lcbx]+
+  #   #  - Muon_basic_final_B_passWP\d+_[W12lcbx]+
+  #   #  - Muon_basic_final_B_PCBTWP\d+_PCBTWP\d+_[lcb]+
+  #   #  - Muon_basic_final_B_failPCBTWP\d+_[W12lcbx]+
+  #   #  - Muon_basic_final_B_passPCBTWP\d+_[W12lcbx]+
+  # - name: "data_2023"
+  #   dsids: [0]
+  #   campaigns: ["2023"]
+  #   simulation_type: "data"
+  #   exclude_variables: *mcOnlyVariables
+  #   exclude_regions: *mcOnlyRegions
+  #Zee/mumu + 3jets
+  # - name: Zee_3_jets_2022
+  #   dsids: [558480,558481,558482,558483,558484,558485,558486,558487,558488,558489,
+  #     558490,558491,558492,558493,558494,700788]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: &no_beamspot_weight "weight_mc_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS * weight_jvt_effSF_NOSYS" 
+  #   #"weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS"
+  # - name: Zee_3_jets_2023
+  #   dsids: [558480,558481,558482,558483,558484,558485,558486,558487,558488,558489,
+  #     558490,558491,558492,558493,558494,700788]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  # - name: Zmumu_3_jets_2022
+  #   dsids: [558495,558496,558497,558498,558499,558500,558501,558502,558503,558504,
+  #     558505,558506,558507,558509,700791]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: Zmumu_3_jets_2023
+  #   dsids: [558495,558496,558497,558498,558499,558500,558501,558502,558503,558504,
+  #     558505,558506,558507,558508,558509,700791]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+
+  # - name: "Zee_3_jets_2022"
+  #   dsids: [700788]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Zee_3_jets_2023"
+  #   dsids: [700788]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+
+  #   - name: "Zmumu_3_jets_2022"
+  #   dsids: [700791]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Zmumu_3_jets_2023"
+  #   dsids: [700791]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # ttbar
+  # - name: "ttbar_singlelep_2023" # For run3 ttbar is split into 3 samples: ttbar-> single lep + jets, ttbar_other-> all_had, ttbar_dilep-> ttbar_dilep. All should be used for ttbar.
+  #   dsids: [601229]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim" # mc is full sim
+  #   event_weights: *no_beamspot_weight #&no_beamspot_weight "weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS"
+  # - name: "ttbar_singlelep_2022" # For run3 ttbar is split into 3 samples: ttbar-> single lep + jets, ttbar_other-> all_had, ttbar_dilep-> ttbar_dilep. All should be used for ttbar.
+  #   dsids: [601229]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim" # mc is full sim
+  #   event_weights: *no_beamspot_weight
+  - name: "ttbar_nonallhad_2018"
+    dsids: [410470]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  - name: "ttbar_nonallhad_2017"
+    dsids: [410470]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "ttbar_nonallhad_2016"
+    dsids: [410470]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  # - name: "ttbar_allhad_2023"
+  #   dsids: [601237]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "ttbar_allhad_2022"
+  #   dsids: [601237]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  - name: "ttbar_allhad_2018"
+    dsids: [410471]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  - name: "ttbar_allhad_2017"
+    dsids: [410471]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "ttbar_allhad_2016"
+    dsids: [410471]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  # - name: "ttbar_dilep_2023"
+  #   dsids: [601230]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "ttbar_dilep_2022"
+  #   dsids: [601230]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  - name: "ttbar_dilep_filtered_2018"
+    dsids: [410472]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  - name: "ttbar_dilep_filtered_2017"
+    dsids: [410472]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "ttbar_dilep_filtered_2016"
+    dsids: [410472]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  # - name: "ttbar_cb_2023"
+  #   dsids: [601412,601413]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "ttbar_cb_2022"
+  #   dsids: [601412,601413]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "ttbar_cb_2018"
+  #   dsids: [600642,600643]
+  #   campaigns: ["mc20e"]
+  #   simulation_type: "fullsim"
+  # - name: "ttbar_cb_2017"
+  #   dsids: [600642,600643]
+  #   campaigns: ["mc20d"]
+  #   simulation_type: "fullsim"
+  # - name: "ttbar_cb_2016"
+  #   dsids: [600642,600643]
+  #   campaigns: ["mc20a"]
+  #   simulation_type: "fullsim"
+  # # ttbar - herwig
+  # - name: "ttbar_singlelep_herwig_2023"
+  #   dsids: [601414]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "ttbar_dilep_herwig_2023"
+  #   dsids: [601415]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "ttbar_singlelep_herwig_2022"
+  #   dsids: [601414]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "ttbar_dilep_herwig_2022"
+  #   dsids: [601415]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "ttbar_singlelep_herwig_2018"
+  #   dsids: [411233]
+  #   campaigns: ["mc20e"]
+  #   simulation_type: "fastsim"
+  # - name: "ttbar_dilep_herwig_2018"
+  #   dsids: [411234]
+  #   campaigns: ["mc20e"]
+  #   simulation_type: "fastsim"
+  # - name: "ttbar_allhad_herwig_2018"
+  #   dsids: [411316]
+  #   campaigns: ["mc20e"]
+  #   simulation_type: "fastsim"
+  # - name: "ttbar_singlelep_herwig_2017"
+  #   dsids: [411233]
+  #   campaigns: ["mc20d"]
+  #   simulation_type: "fastsim"
+  # - name: "ttbar_dilep_herwig_2017"
+  #   dsids: [411234]
+  #   campaigns: ["mc20d"]
+  #   simulation_type: "fastsim"
+  # - name: "ttbar_allhad_herwig_2017"
+  #   dsids: [411316]
+  #   campaigns: ["mc20d"]
+  #   simulation_type: "fastsim"
+  # - name: "ttbar_singlelep_herwig_2016"
+  #   dsids: [411233]
+  #   campaigns: ["mc20a"]
+  #   simulation_type: "fastsim"
+  # - name: "ttbar_dilep_herwig_2016"
+  #   dsids: [411234]
+  #   campaigns: ["mc20a"]
+  #   simulation_type: "fastsim"
+  # - name: "ttbar_allhad_herwig_2016"
+  #   dsids: [411316]
+  #   campaigns: ["mc20a"]
+  #   simulation_type: "fastsim"  
+  # # single top
+  # - name: "single_top_1_2023"
+  #   dsids: [601352,601355]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "single_top_1_2022"
+  #   dsids: [601352,601355]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  - name: "single_top_1_2018"
+    dsids: [601352,601355]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  - name: "single_top_1_2017"
+    dsids: [601352,601355]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "single_top_1_2016"
+    dsids: [601352,601355]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  # - name: "single_top_2_2023"
+  #   dsids: [601348,601349]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "single_top_2_2022"
+  #   dsids: [601348,601349]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  - name: "single_top_2_2018"
+    dsids: [410644,410645]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  - name: "single_top_2_2017"
+    dsids: [410644,410645]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "single_top_2_2016"
+    dsids: [410644,410645]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  # - name: "single_top_3_2023"
+  #   dsids: [601350,601351]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "single_top_3_2022"
+  #   dsids: [601350,601351]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  - name: "single_top_3_2018"
+    dsids: [410658,410659]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  - name: "single_top_3_2017"
+    dsids: [410658,410659]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "single_top_3_2016"
+    dsids: [410658,410659]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  # W->enu + jets
+  - name: "Wenu_1_jets_2016"
+    dsids: [700338]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "Wenu_1_jets_2017"
+    dsids: [700338]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "Wenu_1_jets_2018"
+    dsids: [700338]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  # - name: "Wenu_1_jets_2022"
+  #   dsids: [700777]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Wenu_1_jets_2023"
+  #   dsids: [700777]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Wenu_2_jets_2016"
+  #   dsids: [700339]
+  #   campaigns: ["mc20a"]
+  #   simulation_type: "fullsim"
+  # - name: "Wenu_2_jets_2017"
+  #   dsids: [700339]
+  #   campaigns: ["mc20d"]
+  #   simulation_type: "fullsim"
+  # - name: "Wenu_2_jets_2018"
+  #   dsids: [700339]
+  #   campaigns: ["mc20e"]
+  #   simulation_type: "fullsim"
+  # - name: "Wenu_2_jets_2022"
+  #   dsids: [700778]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Wenu_2_jets_2023"
+  #   dsids: [700778]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  - name: "Wenu_3_jets_2016"
+    dsids: [700340]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "Wenu_3_jets_2017"
+    dsids: [700340]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "Wenu_3_jets_2018"
+    dsids: [700340]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  # - name: "Wenu_3_jets_2022"
+  #   dsids: [700779]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Wenu_3_jets_2023"
+  #   dsids: [700779]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # W->munu + jets
+  - name: "Wmunu_1_jets_2016"
+    dsids: [700341]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "Wmunu_1_jets_2017"
+    dsids: [700341]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "Wmunu_1_jets_2018"
+    dsids: [700341]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  # - name: "Wmunu_1_jets_2022"
+  #   dsids: [700780]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Wmunu_1_jets_2023"
+  #   dsids: [700780]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  - name: "Wmunu_2_jets_2016"
+    dsids: [700342]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "Wmunu_2_jets_2017"
+    dsids: [700342]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "Wmunu_2_jets_2018"
+    dsids: [700342]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  # - name: "Wmunu_2_jets_2022"
+  #   dsids: [700781]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Wmunu_2_jets_2023"
+  #   dsids: [700781]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  - name: "Wmunu_3_jets_2016"
+    dsids: [700343]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "Wmunu_3_jets_2017"
+    dsids: [700343]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "Wmunu_3_jets_2018"
+    dsids: [700343]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  # - name: "Wmunu_3_jets_2022"
+  #   dsids: [700782]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Wmunu_3_jets_2023"
+  #   dsids: [700782]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # W->taunu + jets
+  - name: "Wtaunu_jets_2016"
+    dsids: [700344,700345,700346,700347,700348,700349]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "Wtaunu_jets_2017"
+    dsids: [700344,700345,700346,700347,700348,700349]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "Wtaunu_jets_2018"
+    dsids: [700344,700345,700346,700347,700348,700349]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  # - name: "Wtaunu_jets_2022"
+  #   dsids: [700783,700784,700785]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Wtaunu_jets_2023"
+  #   dsids: [700783,700784,700785]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # Z->ee + jets
+  - name: "Zee_1_jets_2016"
+    dsids: [700320]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "Zee_1_jets_2017"
+    dsids: [700320]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "Zee_1_jets_2018"
+    dsids: [700320]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  # - name: "Zee_1_jets_2022"
+  #   dsids: [700786]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Zee_1_jets_2023"
+  #   dsids: [700786]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Zee_2_jets_2016"
+  #   dsids: [700321]
+  #   campaigns: ["mc20a"]
+  #   simulation_type: "fullsim"
+  # - name: "Zee_2_jets_2017"
+  #   dsids: [700321]
+  #   campaigns: ["mc20d"]
+  #   simulation_type: "fullsim"
+  # - name: "Zee_2_jets_2018"
+  #   dsids: [700321]
+  #   campaigns: ["mc20e"]
+  #   simulation_type: "fullsim"
+  # - name: "Zee_2_jets_2022"
+  #   dsids: [700787]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight #&no_beamspot_weight "weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS" #*no_beamspot_weight
+  # - name: "Zee_2_jets_2023"
+  #   dsids: [700787]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  - name: "Zee_3_jets_2016"
+    dsids: [700322]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "Zee_3_jets_2017"
+    dsids: [700322]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "Zee_3_jets_2018"
+    dsids: [700322]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  # - name: "Zee_3_jets_2022"
+  #   dsids: [700788]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Zee_3_jets_2023"
+  #   dsids: [700788]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # Z->mumu + jets
+  - name: "Zmumu_1_jets_2016"
+    dsids: [700323]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "Zmumu_1_jets_2017"
+    dsids: [700323]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "Zmumu_1_jets_2018"
+    dsids: [700323]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  # - name: "Zmumu_1_jets_2022"
+  #   dsids: [700789]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Zmumu_1_jets_2023"
+  #   dsids: [700789]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  - name: "Zmumu_2_jets_2016"
+    dsids: [700324]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "Zmumu_2_jets_2017"
+    dsids: [700324]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "Zmumu_2_jets_2018"
+    dsids: [700324]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  # - name: "Zmumu_2_jets_2022"
+  #   dsids: [700790]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Zmumu_2_jets_2023"
+  #   dsids: [700790]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  - name: "Zmumu_3_jets_2016"
+    dsids: [700325]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "Zmumu_3_jets_2017"
+    dsids: [700325]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "Zmumu_3_jets_2018"
+    dsids: [700325]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  # - name: "Zmumu_3_jets_2022"
+  #   dsids: [700791]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Zmumu_3_jets_2023"
+  #   dsids: [700791]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # Z->tautau + jets
+  - name: "Ztautau_1_jets_2016"
+    dsids: [700792]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "Ztautau_1_jets_2017"
+    dsids: [700792]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "Ztautau_1_jets_2018"
+    dsids: [700792]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  # - name: "Ztautau_1_jets_2022"
+  #   dsids: [700792]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Ztautau_1_jets_2023"
+  #   dsids: [700792]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  - name: "Ztautau_2_jets_2016"
+    dsids: [700793]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "Ztautau_2_jets_2017"
+    dsids: [700793]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "Ztautau_2_jets_2018"
+    dsids: [700793]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  # - name: "Ztautau_2_jets_2022"
+  #   dsids: [700793]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Ztautau_2_jets_2023"
+  #   dsids: [700793]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  - name: "Ztautau_3_jets_2016"
+    dsids: [700794]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "Ztautau_3_jets_2017"
+    dsids: [700794]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "Ztautau_3_jets_2018"
+    dsids: [700794]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  # - name: "Ztautau_3_jets_2022"
+  #   dsids: [700794]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Ztautau_3_jets_2023"
+  #   dsids: [700794]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # Z nunu
+  # - name: "Z_nunu_2023"
+  #   dsids: [700795,700796,700797]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "Z_nunu_2022"
+  #   dsids: [700795,700796,700797]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  - name: "Z_nunu_2018"
+    dsids: [700335,700336,700337]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  - name: "Z_nunu_2017"
+    dsids: [700335,700336,700337]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "Z_nunu_2016"
+    dsids: [700335,700336,700337]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  # # Diboson all lepton
+  - name: "diboson_lep_2016"
+    dsids: [701055,701040,701060,701045]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "diboson_lep_2017"
+    dsids: [701055,701040,701060,701045]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "diboson_lep_2018"
+    dsids: [701055,701040,701060,701045]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  # - name: "diboson_lep_2022"
+  #   dsids: [701045,701050,701055,701060,701065] #701040,
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "diboson_lep_2023"
+  #   dsids: [701045,701050,701055,701060,701065] #701040,
+
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # # Diboson semi leptonic W
+  - name: "diboson_hadW_2016"
+    dsids: [701125,701115,701105]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "diboson_hadW_2017"
+    dsids: [701125,701115,701105]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "diboson_hadW_2018"
+    dsids: [701125,701115,701105]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  # - name: "diboson_hadW_2022"
+  #   dsids: [701105,701110,701125]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "diboson_hadW_2023"
+  #   dsids: [701105,701110,701125]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # # Diboson semi leptonic Z
+  - name: "diboson_hadZ_2016"
+    dsids: [701085,701090,701120]
+    campaigns: ["mc20a"]
+    simulation_type: "fullsim"
+  - name: "diboson_hadZ_2017"
+    dsids: [701085,701090,701120]
+    campaigns: ["mc20d"]
+    simulation_type: "fullsim"
+  - name: "diboson_hadZ_2018"
+    dsids: [701085,701090,701120]
+    campaigns: ["mc20e"]
+    simulation_type: "fullsim"
+  # - name: "diboson_hadZ_2022"
+  #   dsids: [701085,701090,701095,701100,701115,701120]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "diboson_hadZ_2023"
+  #   dsids: [701085,701090,701095,701100,701115,701120]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # # Diboson EWK ?
+  # - name: "diboson_EWK_2022"
+  #   dsids: [701000,701005,701010,701015,701020,701025,701030,701035]
+  #   campaigns: ["mc23a"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+  # - name: "diboson_EWK_2023"
+  #   dsids: [701000,701005,701010,701015,701020,701025,701030,701035]
+  #   campaigns: ["mc23d"]
+  #   simulation_type: "fullsim"
+  #   event_weights: *no_beamspot_weight
+
+  # # mc test
+  # - name: "mc_test"
+  #   dsids: [410658]
+  #   campaigns: ["mc20d"]
+  #   simulation_type: "fullsim"

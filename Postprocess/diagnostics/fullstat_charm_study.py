@@ -15,11 +15,15 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from compact_projection import PCBT_RANK, W_CHARM_AXIS, W_CHARM_VARIABLES
+from compact_projection import (
+    PCBT_RANK, W_CHARM_AXIS, W_CHARM_VARIABLES,
+    ZLL_AXIS, ZLL_TRUTH_VARIABLES,
+)
 from diagnostics.schemas import ZLL_GN2_SCORE_TRUTH
 from diagnostics.weighted import WeightedCount
 from selection_catalogue import (
     D1C_PARENT_PAIRS,
+    ZLL_NATIVE_PT_INTERVALS,
     ZLL_PCBT_BY_RANK,
     require_zll_score_edge,
     require_wprobe_score_edge,
@@ -842,13 +846,73 @@ def _plot_raw(output: Path, ranking: list[dict]) -> None:
     plt.close(fig)
 
 
+def _zll_native_pt_index(value: float) -> int | None:
+    for index, (low, high) in enumerate(ZLL_NATIVE_PT_INTERVALS, 1):
+        if low <= value < high:
+            return index
+    return None
+
+
 def _load_zll_score(path: Path, score: str) -> tuple[dict, tuple[float, ...]]:
+    # The fit-supported c_vs_light threshold must be ranked inside the
+    # physical GN2Flip calibration interval, not the GN2v01 PCBT interval.
+    if score == "c_vs_light":
+        region = "ZllCalibrationGN2FlipTruthParent"
+        root_file, parent, key = _open_parent(
+            path, region, ZLL_TRUTH_VARIABLES
+        )
+        score_axis = ZLL_AXIS["score"]
+        thresholds = _axis_edges(
+            parent.GetAxis(score_axis),
+            float(parent.GetAxis(score_axis).GetBinLowEdge(1)),
+            float(
+                parent.GetAxis(score_axis).GetBinUpEdge(
+                    parent.GetAxis(score_axis).GetNbins()
+                )
+            ),
+        )
+        table: dict[tuple, Weighted] = {}
+        try:
+            for _, values, sumw, sumw2 in _iter_sparse(parent, path, key):
+                pt_index = _zll_native_pt_index(values[ZLL_AXIS["pt"]])
+                rank = round(values[ZLL_AXIS["rank"]])
+                status = round(values[ZLL_AXIS["status"]])
+                flavour_code = round(values[ZLL_AXIS["flavour"]])
+                if (
+                    pt_index is None
+                    or rank not in ZLL_PCBT_BY_RANK
+                    or not 0 <= flavour_code < 3
+                ):
+                    continue
+                _add(
+                    table,
+                    (
+                        pt_index,
+                        rank,
+                        ZLL_FLAVOURS[flavour_code],
+                        status,
+                        values[score_axis],
+                    ),
+                    sumw,
+                    sumw2,
+                )
+        finally:
+            parent.Delete()
+            root_file.Close()
+        return table, thresholds
+
     schema = ZLL_GN2_SCORE_TRUTH[score]
     root_file, parent, key = _open_parent(path, schema.region, schema.axes)
     score_axis = schema.axis_index("score")
-    thresholds = _axis_edges(parent.GetAxis(score_axis),
-                             float(parent.GetAxis(score_axis).GetBinLowEdge(1)),
-                             float(parent.GetAxis(score_axis).GetBinUpEdge(parent.GetAxis(score_axis).GetNbins())))
+    thresholds = _axis_edges(
+        parent.GetAxis(score_axis),
+        float(parent.GetAxis(score_axis).GetBinLowEdge(1)),
+        float(
+            parent.GetAxis(score_axis).GetBinUpEdge(
+                parent.GetAxis(score_axis).GetNbins()
+            )
+        ),
+    )
     table: dict[tuple, Weighted] = {}
     try:
         for _, values, sumw, sumw2 in _iter_sparse(parent, path, key):
@@ -856,13 +920,28 @@ def _load_zll_score(path: Path, score: str) -> tuple[dict, tuple[float, ...]]:
             rank = round(values[schema.axis_index("pcbt")])
             status = round(values[schema.axis_index("status")])
             flavour_code = round(values[schema.axis_index("truth_flavour")])
-            if not 1 <= pt_index <= 4 or rank not in ZLL_PCBT_BY_RANK or not 0 <= flavour_code < 3:
+            if (
+                not 1 <= pt_index <= 4
+                or rank not in ZLL_PCBT_BY_RANK
+                or not 0 <= flavour_code < 3
+            ):
                 continue
-            _add(table, (pt_index, rank, ZLL_FLAVOURS[flavour_code], status, values[score_axis]), sumw, sumw2)
+            _add(
+                table,
+                (
+                    pt_index,
+                    rank,
+                    ZLL_FLAVOURS[flavour_code],
+                    status,
+                    values[score_axis],
+                ),
+                sumw,
+                sumw2,
+            )
     finally:
-        parent.Delete(); root_file.Close()
+        parent.Delete()
+        root_file.Close()
     return table, thresholds
-
 
 def _zll_categories(table: dict, rank: int, threshold: float, pt_index: int | None = None):
     result: dict[str, dict[str, Weighted]] = {}

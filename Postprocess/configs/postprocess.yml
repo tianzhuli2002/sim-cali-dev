@@ -1,9 +1,9 @@
-output_root: /data/leet/FFTutorial/sim_cali_postprocess_2_9
+output_root: /data/leet/FFTutorial/sim_cali_postprocess_5_9
 execution:
   hadd_jobs: 4
   request_memory: 16GB
-  condor_jobs_dir: /home/leet/hadd_jobs/sim_cali_postprocess_2_9
-  condor_logs_dir: /home/leet/hadd_logs/sim_cali_postprocess_2_9
+  condor_jobs_dir: /home/leet/hadd_jobs/sim_cali_postprocess_5_9
+  condor_logs_dir: /home/leet/hadd_logs/sim_cali_postprocess_5_9
   hadd_setup: ../hadd_setup.sh
 binning:
   ttbar_probe_pt:
@@ -130,7 +130,7 @@ jobs:
             - diboson_2024.root
 
     zll:
-      source_dir: /data/leet/FFTutorial/output_histograms_sim_cali_Zll_2_9_repro
+      source_dir: /data/leet/FFTutorial/output_histograms_sim_cali_Zll_5_9
       output_dir: all
       outputs:
         # ============================================================
@@ -274,7 +274,7 @@ jobs:
       wprobe_score_splits:
         - name: d1c_max_100x90_t0p70
           score: d1c_max
-          parents: [100x90]
+          parents: [100x90, 100x100, 90x100]
           mode: binary
           edges: [0.70]
         - name: d1c_max_100x100_t0p725
@@ -282,6 +282,12 @@ jobs:
           parents: [100x100]
           mode: binary
           edges: [0.725]
+        # - name: d1c_max_100x100_t0p70
+        #   score: d1c_max
+        #   parents: [100x100]
+        #   mode: binary
+        #   edges: [0.725]
+          
         - name: d1c_max_90x100_t0p625
           score: d1c_max
           parents: [90x100]

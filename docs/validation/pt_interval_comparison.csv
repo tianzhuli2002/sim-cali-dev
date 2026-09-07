@@ -1,0 +1,9 @@
+quantity,topology,region,flavour,pT bin,old value,new value,absolute difference,relative difference,reason
+template_yield,ttbar,Electron_basic_final_HyPER_B_passPCBTWP70,inclusive,"[140,400)",3140.2632459221804,3115.2515090916904,-25.01173683049001,-0.007964853539896455,legacy upper-tail integration removed
+template_yield,ttbar,Electron_basic_final_HyPER_B_passPCBTWP70,b,"[140,400)",3111.4341412776976,3088.259208898179,-23.174932379518395,-0.007448312041083957,legacy upper-tail integration removed
+template_yield,ttbar,Electron_basic_final_HyPER_B_passPCBTWP70,c,"[140,400)",23.50349323853576,22.221959918742677,-1.281533319793084,-0.05452522766666501,legacy upper-tail integration removed
+template_yield,ttbar,Electron_basic_final_HyPER_B_passPCBTWP70,l,"[140,400)",5.325611405948521,4.770340274769913,-0.5552711311786087,-0.10426429734591418,legacy upper-tail integration removed
+template_yield,zll,Zll_basic_final_GN2Flip_passPCBTWP70,inclusive,"[150,300)",1302.5925689014719,1068.3662346801739,-234.22633422129798,-0.179815500113616,legacy upper-tail integration removed
+template_yield,zll,Zll_basic_final_GN2Flip_passPCBTWP70,b,"[150,300)",1023.1131755377112,875.9869083327584,-147.1262672049528,-0.1438025339939822,legacy upper-tail integration removed
+template_yield,zll,Zll_basic_final_GN2Flip_passPCBTWP70,c,"[150,300)",89.05987844122933,70.17451118168744,-18.885367259541894,-0.21205247065326235,legacy upper-tail integration removed
+template_yield,zll,Zll_basic_final_GN2Flip_passPCBTWP70,l,"[150,300)",190.41951492253094,122.20481516572728,-68.21469975680365,-0.35823376498231124,legacy upper-tail integration removed
