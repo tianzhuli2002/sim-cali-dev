@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 import json
 import os
@@ -42,6 +43,7 @@ class RunOptions:
     plots_only: bool = False
     named_only: bool = False
     workers: int = 1
+    validation: str = "full"
     rebuild_cache: bool = False
     stage: str | None = None
     selections: tuple[str, ...] = ()
@@ -185,6 +187,7 @@ def _pt_split(context: PostprocessContext, topology: str, options: RunOptions) -
         resume=options.resume,
         force=options.force,
         inspect_existing=options.dry_run and options.resume,
+        validation=options.validation,
     )
     print(json.dumps(plan, indent=2, sort_keys=True))
     if plan["missing_inputs"]:
@@ -210,6 +213,7 @@ def _pt_split(context: PostprocessContext, topology: str, options: RunOptions) -
         resume=options.resume,
         force=options.force,
         workers=options.workers,
+        validation=options.validation,
     )
 
 
@@ -378,21 +382,59 @@ def _check_outputs(
 
         source_directory = context.merged_dir_for(topology)
         schemes = context.split_schemes(topology)
-        for name in expected:
+
+        actual_workers = min(options.workers, len(expected))
+        print(
+            f"check inputs {topology}: workers requested={options.workers} "
+            f"actual={actual_workers} sources={len(expected)}"
+        )
+
+        def validate_one(name):
             source = source_directory / name
             output = directory / name
             if not source.is_file():
                 raise FileNotFoundError(
                     f"Cannot validate {output}: merged source is missing: {source}"
                 )
-            validation_reports[name] = validate_split_output(
-                source, output, topology, schemes,
+            report = validate_split_output(
+                source,
+                output,
+                topology,
+                schemes,
                 context.split_is_data(topology, name),
                 context.split_selections(topology),
                 context.split_raw_gn2_pairs(topology),
                 context.split_score_projections(topology),
                 context.split_wprobe_score_splits(topology),
             )
+            return name, report
+
+        if actual_workers == 1:
+            validated = [
+                validate_one(name)
+                for name in expected
+            ]
+        else:
+            completed = {}
+            with ThreadPoolExecutor(
+                max_workers=actual_workers,
+                thread_name_prefix="simcali-check",
+            ) as executor:
+                futures = {
+                    executor.submit(validate_one, name): name
+                    for name in expected
+                }
+                for future in as_completed(futures):
+                    name, report = future.result()
+                    completed[name] = report
+
+            validated = [
+                (name, completed[name])
+                for name in expected
+            ]
+
+        for name, report in validated:
+            validation_reports[name] = report
             checked += 1
 
         if topology == "ttbar":

@@ -134,16 +134,30 @@ def _project_distribution(parent, axis_index: int):
 
 
 def _exact_score_cut_bin(axis, threshold: float) -> int:
-    cut_bin = int(axis.FindFixBin(float(threshold)))
-    if cut_bin < 1 or cut_bin > int(axis.GetNbins()) + 1:
-        raise ValueError(f"Score cut {threshold:g} is outside the live score axis")
-    edge = float(axis.GetBinLowEdge(cut_bin))
-    if not math.isclose(edge, float(threshold), rel_tol=0.0, abs_tol=1.0e-10):
-        raise ValueError(
-            f"Score cut {threshold:g} is not an exact live parent-axis edge "
-            f"(nearest lower edge {edge:g})"
-        )
-    return cut_bin
+    """Resolve an exact score-axis lower edge, allowing only FP representation noise."""
+    threshold = float(threshold)
+    nbins = int(axis.GetNbins())
+    candidate = int(axis.FindFixBin(threshold))
+
+    # ROOT uniform-axis edges can differ from their decimal configuration
+    # values by a few floating-point ulps. Inspect only neighbouring bins:
+    # this remains an exact-edge lookup, not a nearest-edge fallback.
+    for bin_number in (candidate - 1, candidate, candidate + 1):
+        if not 1 <= bin_number <= nbins:
+            continue
+        edge = float(axis.GetBinLowEdge(bin_number))
+        if math.isclose(edge, threshold, rel_tol=0.0, abs_tol=1.0e-9):
+            return bin_number
+
+    nearby = []
+    for bin_number in (candidate - 1, candidate, candidate + 1):
+        if 1 <= bin_number <= nbins:
+            nearby.append(float(axis.GetBinLowEdge(bin_number)))
+
+    raise ValueError(
+        f"Score cut {threshold:g} is not an exact live parent-axis edge "
+        f"(nearby lower edges: {nearby})"
+    )
 
 
 def _score_projection_summary(path: Path, score: str, selection: str) -> dict:

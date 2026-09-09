@@ -32,8 +32,8 @@ from tools.generate_synthetic_zll_parents import generate as generate_zll
 
 REPO = Path(__file__).resolve().parents[1]
 POSTPROCESS_CONFIG = REPO / "Postprocess/configs/postprocess.yml"
-ZLL_MC_REAL = Path("/data/leet/FFTutorial/sim_cali_postprocess_2_9/all/Zll_Z_jets_Sherpa_run3.root")
-ZLL_DATA_REAL = Path("/data/leet/FFTutorial/sim_cali_postprocess_2_9/all/Zll_data_run3.root")
+ZLL_MC_REAL = Path("/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_Z_jets_Sherpa_run3.root")
+ZLL_DATA_REAL = Path("/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_data_run3.root")
 
 
 def _legacy_zll_project(source_path: Path, output_path: Path, schemes, is_data: bool) -> dict:
@@ -46,6 +46,7 @@ def _legacy_zll_project(source_path: Path, output_path: Path, schemes, is_data: 
     variables = (
         "jet1_SV_mass", "jet1_pt", "jet1_abs_eta",
         "jet_Zll_probe_GN2Flip_pcbt_rank",
+        "jet_Zll_probe_GN2_c_vs_light", "jet_Zll_probe_GN2_probability_status",
     ) + (() if is_data else ("jet_Zll_calibration_fit_flavour",))
     parent = _read_parent(source, region, variables)
     written = 0
@@ -60,7 +61,9 @@ def _legacy_zll_project(source_path: Path, output_path: Path, schemes, is_data: 
                     _reset(parent)
                     _value(parent.GetAxis(3), rank)
                     if flavour_code is not None:
-                        _value(parent.GetAxis(4), flavour_code)
+                        _value(parent.GetAxis(6), flavour_code)
+                    elif not is_data:
+                        _range(parent.GetAxis(6), -0.5, 2.5)
                     suffix = "" if flavour is None else f"_{flavour}"
                     child = f"Zll_basic_final_GN2Flip_passPCBTWP{wp}{suffix}"
                     for low, high in zip(scheme.edges, scheme.edges[1:]):
@@ -190,6 +193,7 @@ class ZllProjectionTests(unittest.TestCase):
                 (
                     "jet1_SV_mass", "jet1_pt", "jet1_abs_eta",
                     "jet_Zll_probe_GN2Flip_pcbt_rank",
+                    "jet_Zll_probe_GN2_c_vs_light", "jet_Zll_probe_GN2_probability_status",
                     "jet_Zll_calibration_fit_flavour",
                 ),
             )
@@ -198,7 +202,7 @@ class ZllProjectionTests(unittest.TestCase):
                 _reset(parent)
                 _range(parent.GetAxis(1), low, high)
                 _value(parent.GetAxis(3), 1)
-                _range(parent.GetAxis(4), -0.5, 2.5)
+                _range(parent.GetAxis(6), -0.5, 2.5)
                 valid = _projected_snapshot(parent)
                 output = ROOT.TFile.Open(str(self.optimised_mc), "READ")
                 try:
@@ -212,13 +216,13 @@ class ZllProjectionTests(unittest.TestCase):
 
                 _reset(parent)
                 _range(parent.GetAxis(1), low, high)
-                _range(parent.GetAxis(4), -0.5, 2.5)
+                _range(parent.GetAxis(6), -0.5, 2.5)
                 all_ranks = _projected_snapshot(parent)
                 self.assertNotEqual(all_ranks, valid)
 
                 _reset(parent)
                 _value(parent.GetAxis(3), 1)
-                _range(parent.GetAxis(4), -0.5, 2.5)
+                _range(parent.GetAxis(6), -0.5, 2.5)
                 all_pt = _projected_snapshot(parent)
                 self.assertNotEqual(all_pt, valid)
             finally:
@@ -252,10 +256,12 @@ class TtbarSelectionTests(unittest.TestCase):
         cls.report = project_compact_parents(
             cls.source, cls.output, "ttbar", cls.context.split_schemes("ttbar"),
             False, cls.selections,
+            wprobe_score_splits=cls.context.split_wprobe_score_splits("ttbar"),
         )
         cls.validation = validate_compact_output(
             cls.source, cls.output, "ttbar", cls.context.split_schemes("ttbar"),
             False, cls.selections,
+            wprobe_score_splits=cls.context.split_wprobe_score_splits("ttbar"),
         )
 
     @classmethod
@@ -334,15 +340,47 @@ class SelectionAndWorkerContractTests(unittest.TestCase):
     def test_workers_parser_default_and_argument_contract(self):
         from runPostprocessing import build_parser
 
-        self.assertEqual(build_parser().parse_args(["make-inputs", "zll"]).workers, 1)
+        parser = build_parser()
+        defaults = parser.parse_args(["make-inputs", "zll"])
+        self.assertEqual(defaults.workers, 1)
+        self.assertEqual(defaults.validation, "full")
+        self.assertEqual(
+            parser.parse_args(
+                ["make-inputs", "zll", "--validation", "quick"]
+            ).validation,
+            "quick",
+        )
         command = [sys.executable, str(REPO / "Postprocess/runPostprocessing.py"), "make-inputs", "zll", "--workers", "0"]
         result = subprocess.run(command, text=True, capture_output=True, check=False)
         self.assertEqual(result.returncode, 2)
         self.assertIn("--workers must be at least 1", result.stderr)
-        command = [sys.executable, str(REPO / "Postprocess/runPostprocessing.py"), "check", "zll", "--workers", "2"]
-        result = subprocess.run(command, text=True, capture_output=True, check=False)
+        command = [
+            sys.executable,
+            str(REPO / "Postprocess/runPostprocessing.py"),
+            "check", "zll", "--stage", "merged", "--workers", "2",
+        ]
+        result = subprocess.run(
+            command, text=True, capture_output=True, check=False
+        )
         self.assertEqual(result.returncode, 2)
-        self.assertIn("only by make-inputs", result.stderr)
+        self.assertIn(
+            "make-inputs and check --stage inputs",
+            result.stderr,
+        )
+
+        command = [
+            sys.executable,
+            str(REPO / "Postprocess/runPostprocessing.py"),
+            "check", "zll", "--validation", "quick",
+        ]
+        result = subprocess.run(
+            command, text=True, capture_output=True, check=False
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(
+            "--validation is supported only by make-inputs",
+            result.stderr,
+        )
 
     def test_parallel_source_results_return_configured_order(self):
         with tempfile.TemporaryDirectory(prefix="simcali-worker-config-") as directory:
@@ -353,12 +391,23 @@ class SelectionAndWorkerContractTests(unittest.TestCase):
             def fake_process(context, topology, schemes, source_directory, output_directory,
                              source, selections, raw_gn2_pairs, score_projections,
                              wprobe_score_splits,
-                             *, resume, force):
+                             *, resume, force, validation):
+                self.assertEqual(validation, "quick")
                 barrier.wait(timeout=10)
                 return output_directory / source.name
 
-            with patch.object(postprocess_split, "_process_split_source", fake_process):
-                outputs = postprocess_split.run_split(context, "ttbar", force=True, workers=3)
+            with patch.object(
+                postprocess_split,
+                "_process_split_source",
+                fake_process,
+            ):
+                outputs = postprocess_split.run_split(
+                    context,
+                    "ttbar",
+                    force=True,
+                    workers=3,
+                    validation="quick",
+                )
             self.assertEqual([path.name for path in outputs], ["a.root", "b.root", "c.root"])
 
     def test_failed_root_worker_cannot_publish_output(self):

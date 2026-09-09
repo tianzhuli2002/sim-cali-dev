@@ -24,6 +24,7 @@ from .fit_model import resolve_fit_model
 from .fit_paths import resolve_fit_paths
 from .fit_settings import (
     BlepNormSettings,
+    D1cMigrationSettings,
     FitSettings,
     ParameterSetting,
     ScoreSplitSettings,
@@ -34,6 +35,7 @@ from . import region_splits
 
 
 CANONICAL_SECTIONS = {
+    "normalisation.d1c_migration",
     "fit", "paths", "ttbar_samples", "zll_samples", "scale_factors",
     "normalisation.blep", "normalisation.wprobe", "normalisation.zll",
     "regions", "region_split.blep_untagged_mlb", "region_split.wprobe_raw_gn2",
@@ -42,6 +44,7 @@ CANONICAL_SECTIONS = {
     "cdi", "plotting",
 }
 ALLOWED_KEYS = {
+    "normalisation.d1c_migration": {"enabled", "model", "parameter", "min_neff"},
     "fit": {"name", "target", "topology", "reco", "run_period", "do_lhscan"},
     "paths": {"postprocess_root", "output_root"},
     "ttbar_samples": {"nominal", "alternative", "backgrounds", "data"},
@@ -168,6 +171,24 @@ def _numeric_edges(config, section, key, *, required=True, min_count=2):
     if any(right <= left for left, right in zip(values, values[1:])):
         raise ValueError(f"{section}.{key} edges must be strictly increasing")
     return tuple(int(value) if value.is_integer() else value for value in values)
+
+
+def _parse_d1c_migration(config, split):
+    section = "normalisation.d1c_migration"
+    if not config.getboolean(section, "enabled", fallback=False):
+        return None
+    if split is None or split.score != "d1c_max" or split.mode != "binary":
+        raise ValueError(f"{section} requires enabled binary d1c_max splitting")
+    model = _choice(config, section, "model", {"global", "per_parent"}, "global")
+    parameter = _parameter_setting(config, section, "parameter", allow_cdi=False)
+    if parameter.mode not in {"float", "gaussian", "fixed"}:
+        raise ValueError(f"{section}.parameter must be float, gaussian:<percent>%, or fixed:<value>")
+    if parameter.mode == "fixed" and parameter.fixed_value <= 0:
+        raise ValueError(f"{section}.parameter fixed value must be positive")
+    min_neff = config.getfloat(section, "min_neff", fallback=25)
+    if not math.isfinite(min_neff) or min_neff <= 0:
+        raise ValueError(f"{section}.min_neff must be positive and finite")
+    return D1cMigrationSettings(model, parameter, min_neff)
 
 
 def _parameter_setting(config, section, key, *, allow_cdi: bool) -> ParameterSetting:
@@ -653,6 +674,8 @@ def _settings_from_config(config, settings_file, cli_args):
     )
     fit_model = resolve_fit_model(temp)
     fit_paths = resolve_fit_paths(temp)
+    wprobe_split = _parse_wprobe_charm_split(config)
+    migration = _parse_d1c_migration(config, wprobe_split)
     return FitSettings(
         settings_file=str(settings_file), mode=getattr(cli_args, "mode", "production"),
         dry_run=bool(getattr(cli_args, "dry_run", False)), fit_name=fit_name,
@@ -667,7 +690,8 @@ def _settings_from_config(config, settings_file, cli_args):
         ttbar_b_enh_sel=ttbar_selection, electron_fail90_mlb=electron_fail90_mlb,
         wprobe_gn2_pairs=wprobe_pairs, zll_parent_tagger=zll_parent_tagger,
         zll_score_split=zll_score_split,
-        wprobe_d1c_split=_parse_wprobe_charm_split(config),
+        wprobe_d1c_split=wprobe_split,
+        d1c_migration=migration,
         zll_fake_data_file=zll_fake_data_file,
         cdi_txt=cdi_base_dir,
         b_jets_cdi=config.get("cdi", "b_file").strip(),

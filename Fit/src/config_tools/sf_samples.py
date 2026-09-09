@@ -260,6 +260,22 @@ def wprobe_d1c_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
         for pair in region_splits.W_PROBE_PAIR_FLAVOURS:
             w1_flavour, w2_flavour = pair
             for w1_pt, w2_pt in rendering._w_probe_pt_pairs_from_args(args):
+                # If both probes use the same fail category, flavour and pT
+                # parameter, the physical weight contains the same AntiSF
+                # twice.  That population is represented by SquaredAntiSF and
+                # must not also receive the ordinary AntiSF block.
+                same_antisf_parameter_twice = (
+                    which_sf == "AntiSF"
+                    and w1_wp == rendering.get_fail_region_wp()
+                    and w2_wp == rendering.get_fail_region_wp()
+                    and w1_flavour == jet_flavour
+                    and w2_flavour == jet_flavour
+                    and target_pt == w1_pt
+                    and target_pt == w2_pt
+                )
+                if same_antisf_parameter_twice:
+                    continue
+
                 attaches = (
                     which_sf == "SF" and (
                         (str(wp) == w1_wp and jet_flavour == w1_flavour and target_pt == w1_pt)

@@ -1395,7 +1395,7 @@ def plot_sf_vs_wp(
                 )
 
             format_sf_axis(ax, flavour)
-            apply_fit_sf_ylim(ax, subset, include_reference=True)
+            apply_fit_sf_ylim(ax, subset) #, #include_reference=True)
             ax.set_xticks(xpos)
             ax.set_xticklabels(
                 [PCBT_WP_LABELS.get(int(wp), wp) for wp in wps]

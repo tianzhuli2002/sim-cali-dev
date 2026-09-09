@@ -51,6 +51,13 @@ class WProbeNormSettings:
 
 
 @dataclass(frozen=True)
+class D1cMigrationSettings:
+    model: str
+    parameter: ParameterSetting
+    min_neff: float
+
+
+@dataclass(frozen=True)
 class ZllNormSettings:
     model: str
     light_pt_bins: tuple[int | float, ...]
@@ -129,6 +136,8 @@ class FitSettings:
     correlation_annotation_threshold: float = 0.30
     fit_plot: bool = False
     generated_sample_blocks: list[dict] = field(default_factory=list, repr=False)
+    d1c_migration: D1cMigrationSettings | None = None
+    d1c_migration_audit: list[dict] = field(default_factory=list, repr=False)
 
     @property
     def working_points(self) -> tuple[str, ...]:

@@ -11,6 +11,64 @@ from config_tools.pt_intervals import select_root_axis_interval
 _TOTAL_YIELD_RATIO_CACHE = {}
 
 
+class FittedSampleYieldReader:
+    """Read exact Sample HistoFiles × HistoNames within its fitted SV frame.
+
+    Cache only for this generation/read session. Missing inputs are errors;
+    numerical pathologies are returned for the caller's explicit Neff guard.
+    """
+
+    def __init__(self, directory):
+        from pathlib import Path
+        self.directory = Path(directory)
+        self.files = {}
+        self.cache = {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        for root_file in self.files.values():
+            root_file.Close()
+
+    def __call__(self, block, edges):
+        import ROOT
+        from config_tools.pt_intervals import select_root_axis_interval
+        tokens = tuple(x.strip() for x in str(block["HistoFiles"]).split(",") if x.strip())
+        names = tuple(x.strip() for x in str(block["HistoNames"]).split(",") if x.strip())
+        if not tokens or not names or len(set(tokens)) != len(tokens) or len(set(names)) != len(names):
+            raise ValueError(f"Empty/duplicate fitted input: {block}")
+        total, variance = 0.0, 0.0
+        for token in tokens:
+            path = self.directory / (token if token.endswith(".root") else token + ".root")
+            if path not in self.files:
+                root_file = ROOT.TFile.Open(str(path), "READ")
+                if not root_file or root_file.IsZombie():
+                    raise FileNotFoundError(f"Cannot open fitted source {path}; sample={block['Sample']}")
+                self.files[path] = root_file
+            for name in names:
+                key = (path, name, tuple(edges))
+                if key not in self.cache:
+                    hist = self.files[path].Get(name)
+                    if not hist or not hist.InheritsFrom("TH1") or hist.GetDimension() != 1:
+                        raise RuntimeError(f"Required fitted TH1 missing/wrong class: {path}:{name}")
+                    if hist.GetSumw2N() <= 0:
+                        raise RuntimeError(f"Missing weighted errors: {path}:{name}")
+                    selected = select_root_axis_interval(hist.GetXaxis(), edges[0], edges[-1])
+                    # Check every requested rebin edge, not only the endpoints.
+                    for low, high in zip(edges, edges[1:]):
+                        select_root_axis_interval(hist.GetXaxis(), low, high)
+                    cells = range(selected.first_bin, selected.last_bin + 1)
+                    self.cache[key] = (
+                        sum(float(hist.GetBinContent(i)) for i in cells),
+                        sum(float(hist.GetBinError(i)) ** 2 for i in cells),
+                    )
+                value, error2 = self.cache[key]
+                total += value
+                variance += error2
+        return total, variance
+
+
 def pt_bin_indices_half_open(
     hist,
     bin_lo: int,

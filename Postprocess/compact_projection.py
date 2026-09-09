@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 
 from selection_catalogue import (
+    W_PROBE_SCORE_AXIS_HIGH,
     score_category_tokens,
     score_fold_low_token,
     wprobe_score_label,
@@ -485,7 +486,24 @@ def _apply_wprobe_score_category_selection(parent, selection, axis_map=W_CHARM_A
         if selector_type == "value":
             _value(axis, low)
         else:
-            _range(axis, low, high)
+            # ROOT stores a value exactly equal to the final axis edge in
+            # overflow.  The physical W-score domain is closed at 1.0, so the
+            # terminal score category must include that overflow cell.
+            include_overflow = (
+                high is not None
+                and math.isclose(
+                    float(high),
+                    W_PROBE_SCORE_AXIS_HIGH,
+                    rel_tol=0.0,
+                    abs_tol=1.0e-12,
+                )
+            )
+            _range(
+                axis,
+                low,
+                high,
+                include_overflow=include_overflow,
+            )
 
 
 def _projection_nd(parent, dimensions, label: str):

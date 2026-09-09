@@ -86,7 +86,9 @@ def _bin_center(edges: tuple[float, ...], index: int) -> float:
 def _fill_parent(parent, definition: dict, *, is_data: bool, full_eta: bool) -> None:
     edges = definition["edges"]
     sv_edges, pt_edges, eta_edges, rank_edges = edges[:4]
-    has_flavour = len(edges) == 5
+    has_flavour = len(edges) == 7
+    if len(edges) not in (6, 7):
+        raise RuntimeError("Expected current six/seven-axis GN2Flip parent")
     eta_indices = range(len(eta_edges) - 1) if full_eta else (0, 7, 24, 37, 49)
     eta_indices = tuple(index for index in eta_indices if index < len(eta_edges) - 1)
     if len(eta_indices) < 3:
@@ -101,12 +103,13 @@ def _fill_parent(parent, definition: dict, *, is_data: bool, full_eta: bool) -> 
                         _bin_center(pt_edges, pt_index),
                         _bin_center(eta_edges, eta_index),
                         _bin_center(rank_edges, rank_index),
+                        0.5, 0,
                     ]
-                    flavours = (None,) if not has_flavour else range(len(edges[4]) - 1)
+                    flavours = (None,) if not has_flavour else range(len(edges[6]) - 1)
                     for flavour_index in flavours:
                         coordinates = array("d", values)
                         if flavour_index is not None:
-                            coordinates.append(_bin_center(edges[4], flavour_index))
+                            coordinates.append(_bin_center(edges[6], flavour_index))
                         seed = (
                             1_000_000 * sv_index
                             + 10_000 * pt_index
@@ -123,14 +126,14 @@ def _fill_parent(parent, definition: dict, *, is_data: bool, full_eta: bool) -> 
     flow_eta = _bin_center(eta_edges, eta_indices[0])
     flow_sv = _bin_center(sv_edges, 0)
     for pt_value in (pt_edges[0] - 1.0, pt_edges[-1] + 1.0):
-        coordinates = array("d", [flow_sv, pt_value, flow_eta, _bin_center(rank_edges, 0)])
+        coordinates = array("d", [flow_sv, pt_value, flow_eta, _bin_center(rank_edges, 0), 0.5, 0])
         if has_flavour:
-            coordinates.append(_bin_center(edges[4], 0))
+            coordinates.append(_bin_center(edges[6], 0))
         _fill_cell(parent, coordinates, 900_000 + int(pt_value))
     for rank_value in (rank_edges[0] - 1.0, rank_edges[-1] + 1.0):
-        coordinates = array("d", [flow_sv, _bin_center(pt_edges, 0), flow_eta, rank_value])
+        coordinates = array("d", [flow_sv, _bin_center(pt_edges, 0), flow_eta, rank_value, 0.5, 0])
         if has_flavour:
-            coordinates.append(_bin_center(edges[4], 0))
+            coordinates.append(_bin_center(edges[6], 0))
         _fill_cell(parent, coordinates, 910_000 + int(rank_value * 10))
 
 

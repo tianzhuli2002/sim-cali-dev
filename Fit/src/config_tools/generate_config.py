@@ -220,6 +220,14 @@ def build_config(args):
     # These checks protect the fit itself.  Development inventories and
     # migration reports are deliberately kept out of normal generation.
     config_audit.audit_config_file(out_file_name)
+    if getattr(args, "d1c_migration", None) is not None:
+        import csv
+        rows = args.d1c_migration_audit
+        path = Path(out_file_name).with_suffix(".d1c_migration.csv")
+        with path.open("w", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(dict.fromkeys(key for row in rows for key in row)))
+            writer.writeheader()
+            writer.writerows(rows)
     selection = require_selection(args.ttbar_b_enh_sel, fit_approved=True)
     report = config_audit.audit_all_histogram_references(out_file_name)
     systematic_count = sum(

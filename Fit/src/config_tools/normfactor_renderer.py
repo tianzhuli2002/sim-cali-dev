@@ -112,6 +112,8 @@ def build_norm_factors(args):
             ),
         )
         rendering._append_logged_zll_norms(factors, blocks, "per-flavor pT-bin")
+    from config_tools.d1c_migration import build_factors
+    factors.extend(build_factors(args))
     return factors
 
 
@@ -225,9 +227,10 @@ def _render_squared_antisf_blocks(templates, args, wps):
             block["Samples"] = rendering.fill_line_PCBT(block["Samples"], args, wp1="100", wp2="100")
             if region_splits.wprobe_score_parent_replaced(args, "100", "100"):
                 pt = (int(bin_lo), int(bin_hi))
+                pair = f"{jet_flavour}{jet_flavour}"
                 block["Samples"] = ", ".join(
                     region_splits.compact_wprobe_score_sample_name(
-                        "100", "100", category, "ll", pt, pt
+                        "100", "100", category, pair, pt, pt
                     )
                     for category in region_splits.wprobe_score_categories(args)
                 )
