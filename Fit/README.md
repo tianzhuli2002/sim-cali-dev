@@ -59,6 +59,42 @@ paths and ROOT version; it never silently switches to a StatAnalysis release.
 
 ## The settings interface
 
+The primary data settings are:
+
+```text
+settings_ttbar_sl.ini
+settings_zll.ini
+settings_combined.ini
+```
+
+Available alternative-MC closure settings in the repository root are:
+
+```text
+settings_ttbar_sl_alt_base.ini
+settings_ttbar_sl_alt_charm_factorised.ini
+settings_ttbar_sl_alt_WAnti90_NFb2bin_charm_factorised.ini
+settings_zll_alt.ini
+settings_zll_alt_cvslight.ini
+settings_zll_alt_factorised.ini
+settings_zll_alt_factorised_cvslight_90.ini
+settings_zll_alt_factorised_cvslight_908577.ini
+settings_combined_alt.ini
+```
+
+These closure files are available choices; factorised and score-split variants
+are selected explicitly for a study and are not silently promoted to primary
+defaults. The full-statistics matrix settings are in
+`Fit/settings/fullstat_run3/` (`T0.ini`–`T7_PARENT_G20.ini` and `Z0.ini`–`Z5.ini`).
+Additional root study variants include `settings_ttbar_sl_alt_charm_factorised.ini`,
+`settings_ttbar_sl_alt_WAnti90_NFb2bin_charm_factorised.ini`,
+`settings_zll_factorised.ini`, `settings_zll_alt_factorised.ini`,
+`settings_zll_alt_factorised_cvslight_90.ini`, and
+`settings_zll_alt_factorised_cvslight_908577.ini`. The full-statistics study
+outputs live under `Postprocess/diagnostics_output/fullstat_run3/`.
+
+Legacy settings remain under `Fit/settings/legacy/` and are not part of the
+primary interface.
+
 Every maintained INI is self-contained. Relative paths are resolved relative
 to the INI itself; no `SIM_CALI_POSTPROCESS_ROOT` environment variable is
 needed. The essential path and plotting sections are:
@@ -124,12 +160,45 @@ The two W models are selected with `[normalisation.wprobe]`:
 * `factorised_one_charm` has 33 factors: 10 reconstructed-pair bases, three
   one-charm ratios grouped by charm pT, and 20 direct `lb/bl` factors.
 
+Each physical family has an optional `ParameterSetting`; omitted keys retain
+the historical all-floating model. For example:
+
+```ini
+[normalisation.wprobe]
+model = factorised_one_charm
+pair = float
+one_charm = gaussian:20%
+lb = float
+bl = float
+pt_bins = [20, 40, 60, 140, 400]
+charm_pt_bins = [20, 40, 140, 400]
+```
+
 The two Zll models are selected with `[normalisation.zll]`:
 
 * `independent_flavours` has four direct light, four direct charm and four
   direct bottom factors;
 * `factorised_to_light` has four light/common-rate bases, two charm/light
   ratios and three bottom/light ratios.
+
+Independent and factorised policies name the actual primitive parameters:
+
+```ini
+[normalisation.zll]
+model = independent_flavours
+light = float
+charm = gaussian:5%
+bottom = gaussian:10%
+
+[normalisation.zll]
+model = factorised_to_light
+rate = float
+c_over_l = gaussian:10%
+b_over_l = gaussian:20%
+```
+
+The pT-bin keys remain `light_pt_bins`, `charm_pt_bins`, and
+`bottom_pt_bins` for both models.
 
 These counts describe physical composition/rate factors, not every internal
 TREx NormFactor-like object. Score children inherit their parent factors and
@@ -161,7 +230,7 @@ enabled = true
 parents = 65x100, 100x65, 65x90, 90x65
 threshold = 6
 
-[region_split.wprobe_d1c]
+[region_split.wprobe_charm]
 enabled = false
 
 [region_split.zll_c_vs_light]
@@ -176,7 +245,7 @@ and c-vs-light thresholds are implemented capabilities, not nominal physics
 choices; the maintained settings leave both disabled until full-statistics
 diagnostics justify a threshold.
 
-The development W-probe score interface can select one already-produced score
+The W-probe score interface can select one already-produced score
 variant without replacing the ordinary parent globally:
 
 ```ini

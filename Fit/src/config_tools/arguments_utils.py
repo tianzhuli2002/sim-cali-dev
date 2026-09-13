@@ -54,8 +54,13 @@ ALLOWED_KEYS = {
         "bottom", "bottom_pt_bins", "charm", "charm_pt_bins",
         "light", "light_pt_bins",
     },
-    "normalisation.wprobe": {"model", "pt_bins", "charm_pt_bins"},
-    "normalisation.zll": {"model", "light_pt_bins", "charm_pt_bins", "bottom_pt_bins"},
+    "normalisation.wprobe": {
+        "model", "pt_bins", "charm_pt_bins", "lcl", "pair", "one_charm", "lb", "bl",
+    },
+    "normalisation.zll": {
+        "model", "light_pt_bins", "charm_pt_bins", "bottom_pt_bins",
+        "light", "charm", "bottom", "rate", "c_over_l", "b_over_l",
+    },
     "regions": {"blep_selection"},
     "region_split.blep_untagged_mlb": {"enabled", "variable", "edges", "overflow"},
     "region_split.wprobe_raw_gn2": {"enabled", "parents", "threshold"},
@@ -219,6 +224,19 @@ def _parameter_setting(config, section, key, *, allow_cdi: bool) -> ParameterSet
     raise ValueError(f"{section}.{key} must be {allowed}")
 
 
+def _normalisation_policy(config, section, key, *, target) -> ParameterSetting:
+    """Parse one optional NF policy, retaining the historical float default."""
+    setting = (
+        _parameter_setting(config, section, key, allow_cdi=False)
+        if config.has_option(section, key)
+        else ParameterSetting("float")
+    )
+    _validate_setting_target(
+        setting, target=target, context=f"{section}.{key}", scale_factor=False
+    )
+    return setting
+
+
 def _finite_number(raw, context):
     try:
         value = float(str(raw).strip())
@@ -347,7 +365,7 @@ def _parse_zll_probe_score_split(config):
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", variant):
             raise ValueError(f"{section}.variant must be a safe physical token")
     return ScoreSplitSettings(
-        threshold, parents, pt_bins, invalid,
+        parents, pt_bins, invalid,
         score="c_vs_light", mode=mode, edges=edges, variant=variant,
     )
 
@@ -367,7 +385,7 @@ def _parse_wprobe_d1c_split(config):
     score_threshold_token(threshold)
     invalid = _choice(config, section, "invalid", {"separate"}, "separate")
     return ScoreSplitSettings(
-        threshold, pairs, (), invalid,
+        pairs, (), invalid,
         score="d1c_max", mode="binary", edges=(threshold,), variant=None,
     )
 
@@ -428,7 +446,7 @@ def _parse_wprobe_charm_split(config):
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", variant):
             raise ValueError(f"{section}.variant must be a safe physical token")
     return ScoreSplitSettings(
-        edges[0], pairs, (), invalid,
+        pairs, (), invalid,
         score=score, mode=mode, edges=edges, variant=variant,
     )
 
@@ -594,7 +612,31 @@ def _settings_from_config(config, settings_file, cli_args):
             if charm_edges is None:
                 raise ValueError("model=factorised_one_charm requires normalisation.wprobe.charm_pt_bins")
             charm_edges = _validate_edges_on_grid("normalisation.wprobe", "charm_pt_bins", charm_edges, native_edges)
-        wprobe_norms = WProbeNormSettings(w_model, tuple(native_edges), charm_edges)
+        policy_keys = (
+            ("lcl", "lb", "bl")
+            if w_model == "shared_ll_lc_cl"
+            else ("pair", "one_charm", "lb", "bl")
+        )
+        irrelevant = (
+            {"pair", "one_charm"} if w_model == "shared_ll_lc_cl" else {"lcl"}
+        )
+        supplied_irrelevant = sorted(
+            key for key in irrelevant if config.has_option("normalisation.wprobe", key)
+        )
+        if supplied_irrelevant:
+            raise ValueError(
+                f"normalisation.wprobe keys are irrelevant for model={w_model}: "
+                + ", ".join(supplied_irrelevant)
+            )
+        policies = {
+            key: _normalisation_policy(
+                config, "normalisation.wprobe", key, target=target
+            )
+            for key in policy_keys
+        }
+        wprobe_norms = WProbeNormSettings(
+            w_model, tuple(native_edges), charm_edges, policies
+        )
 
         _require_options(config, "regions", ("blep_selection",))
         ttbar_selection = region_splits.normalize_ttbar_b_enh_sel(config.get("regions", "blep_selection"))
@@ -635,8 +677,30 @@ def _settings_from_config(config, settings_file, cli_args):
             physical[name] = _validate_edges_on_grid(
                 "normalisation.zll", f"{name}_pt_bins", values, native_edges
             )
+        policy_keys = (
+            ("light", "charm", "bottom")
+            if model == "independent_flavours"
+            else ("rate", "c_over_l", "b_over_l")
+        )
+        irrelevant = (
+            {"rate", "c_over_l", "b_over_l"}
+            if model == "independent_flavours"
+            else {"light", "charm", "bottom"}
+        )
+        supplied_irrelevant = sorted(
+            key for key in irrelevant if config.has_option("normalisation.zll", key)
+        )
+        if supplied_irrelevant:
+            raise ValueError(
+                f"normalisation.zll keys are irrelevant for model={model}: "
+                + ", ".join(supplied_irrelevant)
+            )
+        policies = {
+            key: _normalisation_policy(config, "normalisation.zll", key, target=target)
+            for key in policy_keys
+        }
         zll_norms = ZllNormSettings(
-            model, physical["light"], physical["charm"], physical["bottom"]
+            model, physical["light"], physical["charm"], physical["bottom"], policies
         )
         _require_options(config, "zll", ("tagger",))
         zll_parent_tagger = _normalise_zll_tagger(config.get("zll", "tagger"))
@@ -690,7 +754,7 @@ def _settings_from_config(config, settings_file, cli_args):
         ttbar_b_enh_sel=ttbar_selection, electron_fail90_mlb=electron_fail90_mlb,
         wprobe_gn2_pairs=wprobe_pairs, zll_parent_tagger=zll_parent_tagger,
         zll_score_split=zll_score_split,
-        wprobe_d1c_split=wprobe_split,
+        wprobe_score_split=wprobe_split,
         d1c_migration=migration,
         zll_fake_data_file=zll_fake_data_file,
         cdi_txt=cdi_base_dir,

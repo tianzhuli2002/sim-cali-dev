@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 
+from .fit_settings import ParameterSetting
+
 
 @dataclass(frozen=True)
 class ZllFactorSpec:
@@ -12,6 +14,7 @@ class ZllFactorSpec:
     family: str
     interval: tuple[int, int]
     attachments: tuple[tuple[str, tuple[int, int]], ...]
+    setting: ParameterSetting
 
 
 def intervals(edges):
@@ -36,6 +39,7 @@ def factor_specs(settings):
                     f"Norm_Zll_{flavour}_{interval[0]}_{interval[1]}",
                     f"Norm_Zll_{flavour}", interval,
                     tuple((flavour, child) for child in fine_children(native, interval)),
+                    settings.setting({"l": "light", "c": "charm", "b": "bottom"}[flavour]),
                 ))
         return tuple(specs)
     if settings.model != "factorised_to_light":
@@ -45,6 +49,7 @@ def factor_specs(settings):
         specs.append(ZllFactorSpec(
             f"Norm_Zll_rate_{interval[0]}_{interval[1]}", "Norm_Zll_rate", interval,
             tuple((flavour, child) for flavour in ("l", "c", "b") for child in children),
+            settings.setting("rate"),
         ))
     for key, family, flavour in (
         (settings.charm_pt_bins, "Ratio_Zll_c_over_l", "c"),
@@ -54,6 +59,7 @@ def factor_specs(settings):
             specs.append(ZllFactorSpec(
                 f"{family}_{interval[0]}_{interval[1]}", family, interval,
                 tuple((flavour, child) for child in fine_children(native, interval)),
+                settings.setting("c_over_l" if flavour == "c" else "b_over_l"),
             ))
     return tuple(specs)
 

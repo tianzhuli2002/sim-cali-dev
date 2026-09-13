@@ -27,6 +27,7 @@ from compact_projection import (
 )
 from diagnostics.schemas import ZLL_GN2_SCORE_TRUTH
 from diagnostics.weighted import WeightedCount
+from diagnostics.score_study_core import split_migration_percent, w_flavour_group
 from selection_catalogue import (
     D1C_PARENT_PAIRS,
     ZLL_NATIVE_PT_INTERVALS,
@@ -190,20 +191,25 @@ def _is_light(flavour: str) -> bool:
 
 
 def _is_charm(flavour: str) -> bool:
-    return flavour == "charm" or "c" in flavour
+    return flavour in {"charm", "lc", "cl"}
 
 
 def _is_bottom(flavour: str) -> bool:
     return flavour == "bottom" or "b" in flavour
 
 
-def _ranking_score(info: dict[str, float], contrast: float, stability: float,
-                   worst_neff: float) -> float:
-    neff_weight = math.sqrt(min(1.0, max(0.0, worst_neff) / 100.0))
-    stability_weight = 1.0 / (1.0 + 10.0 * abs(stability))
+def _expected_information_proxy(info: dict[str, float]) -> float:
+    """Unprofiled two-yield Fisher determinant; diagnostic only."""
+    return info["fisher_normalised_determinant"]
+
+
+def _pareto_order(row: dict) -> tuple[float, float, float]:
+    migration = row.get("generator_split_change_percent", math.nan)
+    stability = -abs(migration) if math.isfinite(migration) else -math.inf
     return (
-        info["fisher_normalised_determinant"]
-        * abs(contrast) * neff_weight * stability_weight
+        abs(row["charm_fraction_contrast"]),
+        min(row["low_neff"], row["high_neff"]),
+        stability,
     )
 
 
@@ -277,10 +283,12 @@ def _split_metrics(categories: dict[str, dict[str, Weighted]]) -> dict[str, floa
     light_valid = light_high + light_low
     high_total = sum(item.sumw for item in high.values())
     low_total = sum(item.sumw for item in low.values())
+    high_conditioned = charm_high + light_high
+    low_conditioned = charm_low + light_low
     high_charm = charm_high
     low_charm = charm_low
-    high_charm_fraction = high_charm / high_total if high_total else 0.0
-    low_charm_fraction = low_charm / low_total if low_total else 0.0
+    high_charm_fraction = high_charm / high_conditioned if high_conditioned else 0.0
+    low_charm_fraction = low_charm / low_conditioned if low_conditioned else 0.0
     return {
         "low_sumw": low_total,
         "low_sumw2": sum(item.sumw2 for item in low.values()),
@@ -301,6 +309,10 @@ def _split_metrics(categories: dict[str, dict[str, Weighted]]) -> dict[str, floa
         "light_rejection": 1.0 - light_high / light_valid if light_valid else 0.0,
         "bottom_contamination": (
             sum(item.sumw for flavour, item in high.items() if _is_bottom(flavour)) / high_total
+            if high_total else 0.0
+        ),
+        "cc_contamination": (
+            sum(item.sumw for flavour, item in high.items() if flavour == "cc") / high_total
             if high_total else 0.0
         ),
     }
@@ -364,16 +376,19 @@ def build_d1c(nominal: Path, alternative: Path, output: Path) -> dict:
             if not math.isfinite(worst_purity):
                 worst_purity = 0.0
             info = _information(nominal_categories)
-            generator_delta = alt_metrics["charm_efficiency"] - metrics["charm_efficiency"]
+            generator_delta = split_migration_percent(
+                metrics["high_sumw"], metrics["low_sumw"],
+                alt_metrics["high_sumw"], alt_metrics["low_sumw"],
+            )
             scan_rows.append({
                 "parent_pair": pair, "threshold": threshold, **metrics, **info,
                 "alternative_charm_efficiency": alt_metrics["charm_efficiency"],
-                "nominal_alternative_charm_efficiency_delta": generator_delta,
+                "generator_split_change_percent": generator_delta,
                 "worst_pt_neff": worst_neff,
                 "worst_pt_charm_purity": worst_purity,
                 "worst_pt_nominal_alternative_difference": worst_generator,
                 "fit_axis_compatible": int(_exact_wprobe_edge(threshold)),
-                "ranking_score": _ranking_score(info, metrics["charm_fraction_contrast"], generator_delta, worst_neff),
+                "expected_information_proxy": _expected_information_proxy(info),
             })
             for representation in ("max", "w1", "w2", "2d"):
                 categories = _d1c_categories(nominal_pairs[pair], pair, threshold, representation)
@@ -383,12 +398,12 @@ def build_d1c(nominal: Path, alternative: Path, output: Path) -> dict:
                     "representation": representation, **representation_info,
                 })
 
-    ranking = sorted(scan_rows, key=lambda row: row["ranking_score"], reverse=True)
+    ranking = sorted(scan_rows, key=_pareto_order, reverse=True)
     pair_ranking = []
     for pair in D1C_PARENT_PAIRS:
         best = next(row for row in ranking if row["parent_pair"] == pair and row["fit_axis_compatible"])
         pair_ranking.append(best)
-    pair_ranking.sort(key=lambda row: row["ranking_score"], reverse=True)
+    pair_ranking.sort(key=_pareto_order, reverse=True)
     ordered_best = []
     for pair in D1C_PARENT_PAIRS:
         for representation in ("max", "w1", "w2", "2d"):
@@ -439,6 +454,7 @@ def build_d1c(nominal: Path, alternative: Path, output: Path) -> dict:
 
 
 def _load_wprobe_scores(path: Path) -> tuple[dict, tuple[float, ...]]:
+    print(f"loading W rich parent once: {path}", flush=True)
     """Load only compact score summaries, retaining ordered W information."""
     region = "MuonCalibrationRawGN2TruthParent"
     root_file, parent, key = _open_parent(path, region, RAW_VARIABLES)
@@ -532,60 +548,116 @@ def _plot_wprobe_score_scans(
         compatible = [row for row in rows if row["fit_axis_compatible"]]
         if not compatible:
             continue
-        best = max(compatible, key=lambda row: row["ranking_score"])
+        best = max(compatible, key=_pareto_order)
         subset = [
             row for row in compatible
             if row["parent_pair"] == best["parent_pair"]
         ]
-        fig, axes = plt.subplots(2, 2, figsize=(10, 7))
-        for axis, field in zip(
-            axes.flat,
-            ("charm_purity", "charm_efficiency", "light_rejection", "worst_pt_neff"),
-        ):
-            axis.plot(
-                [row["threshold"] for row in subset],
-                [row[field] for row in subset],
-                marker=".",
-            )
-            axis.axvline(float(best["threshold"]), color="black", linestyle="--")
-            axis.set(xlabel="exact score threshold", ylabel=field.replace("_", " "))
+        fig, axes = plt.subplots(3, 1, figsize=(7.8, 8.2), sharex=True)
+        thresholds = [row["threshold"] for row in subset]
+        axes[0].plot(thresholds, [row["low_charm_purity"] for row in subset], label="1c low")
+        axes[0].plot(thresholds, [row["charm_purity"] for row in subset], label="1c high")
+        axes[0].plot(thresholds, [row["charm_fraction_contrast"] for row in subset], label="high − low")
+        axes[0].set_ylabel(r"$1c/(1c+ll)$")
+        axes[0].legend(frameon=False, ncol=3, fontsize=8)
+        axes[1].plot(thresholds, [row["low_neff"] for row in subset], label="low")
+        axes[1].plot(thresholds, [row["high_neff"] for row in subset], label="high")
+        axes[1].set_yscale("log")
+        axes[1].set_ylabel(r"$N_{\mathrm{eff}}$")
+        axes[1].legend(frameon=False, ncol=2, fontsize=8)
+        axes[2].axhline(0.0, color="#777777", linewidth=0.8)
+        axes[2].plot(thresholds, [row["generator_split_change_percent"] for row in subset])
+        axes[2].set(xlabel="exact score threshold", ylabel="split migration [%]")
+        for axis in axes:
+            axis.axvline(float(best["threshold"]), color="black", linestyle="--", linewidth=0.9)
             axis.grid(alpha=0.2)
         fig.suptitle(f"{score} threshold scan: {best['parent_pair']}")
         fig.tight_layout()
         fig.savefig(directory / f"{score}_threshold_metrics.png", dpi=150)
         plt.close(fig)
 
-        score_index = WPROBE_EVENT_TABLE_FIELDS[score]
-        fig, axis = plt.subplots(figsize=(8, 5))
-        for flavour in W_FLAVOURS:
-            values, weights = [], []
-            for key, weighted in table.items():
-                if (
-                    key[0] == best["parent_pair"]
-                    and key[3] == flavour
-                    and key[4] == 0
-                    and key[8] == 0
-                    and key[9] == 0
-                    and key[score_index] >= 0
-                ):
-                    values.append(key[score_index])
-                    weights.append(weighted.sumw)
-            if values:
-                axis.hist(
-                    values, bins=np.linspace(0.0, 1.0, 41), weights=weights,
-                    histtype="step", density=True, label=flavour,
-                )
-        axis.set(
-            xlabel=score, ylabel="normalised weighted density",
-            title=f"{best['parent_pair']}: {score} by ordered flavour",
-        )
-        axis.legend(ncol=3, fontsize=8)
-        fig.tight_layout()
-        fig.savefig(distributions / f"{score}_by_flavour.png", dpi=150)
-        plt.close(fig)
+
+def _fraction_limits(values: np.ndarray) -> tuple[float, float]:
+    finite = values[np.isfinite(values)]
+    if not len(finite):
+        return 0.0, 1.0
+    low, high = float(np.min(finite)), float(np.max(finite))
+    span = max(0.12, high - low)
+    return max(0.0, low - 0.20 * span), min(1.0, high + 0.20 * span)
 
 
-def build_wprobe_scores(nominal: Path, alternative: Path, output: Path) -> dict:
+def _plot_stacked_score(path: Path, edges: np.ndarray, components, *,
+                        numerator: str, competitor: str, xlabel: str,
+                        subtitle: str, cuts: tuple[float, ...], log_y: bool) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig, (axis, fraction_axis) = plt.subplots(
+        2, 1, figsize=(7.8, 6.8), sharex=True,
+        gridspec_kw={"height_ratios": (3.5, 1.05), "hspace": 0.05},
+    )
+    widths = np.diff(edges)
+    centres = 0.5 * (edges[:-1] + edges[1:])
+    bottom = np.zeros_like(centres)
+    total = np.zeros_like(centres)
+    variance = np.zeros_like(centres)
+    values_by_name = {}
+    colours = {"ll": "#9ecae1", "1c": "#fdae6b", "cc": "#fdd0a2",
+               "b-containing": "#a1d99b", "light": "#9ecae1", "charm": "#fdae6b",
+               "bottom": "#a1d99b", "Other MC/background": "#d9d9d9"}
+    for name, values, variances in components:
+        axis.bar(edges[:-1], values, width=widths, bottom=bottom, align="edge",
+                 color=colours[name], edgecolor="white", linewidth=0.3, label=name)
+        bottom += values
+        total += values
+        variance += variances
+        values_by_name[name] = values
+    error = np.sqrt(np.maximum(variance, 0.0))
+    axis.stairs(total, edges, color="black", linewidth=1.15, label="Prediction")
+    axis.fill_between(edges, np.r_[np.maximum(total - error, 0.0), max(total[-1] - error[-1], 0.0)],
+                      np.r_[total + error, total[-1] + error[-1]], step="post",
+                      color="black", alpha=0.18, linewidth=0, label="MC stat.")
+    for cut in cuts:
+        axis.axvline(cut, color="#555555", linestyle="--", linewidth=0.9)
+        fraction_axis.axvline(cut, color="#555555", linestyle="--", linewidth=0.9)
+    if log_y:
+        positive = total[total > 0]
+        if len(positive):
+            axis.set_yscale("log")
+            axis.set_ylim(max(float(np.min(positive)) * 0.5, 1e-4), float(np.max(total)) * 5.0)
+    axis.set_ylabel("Events")
+    axis.set_title(subtitle, fontsize=10)
+    axis.legend(frameon=False, fontsize=8, ncol=2, loc="upper right")
+    axis.grid(axis="y", alpha=0.16)
+    fraction = np.divide(values_by_name[numerator], values_by_name[numerator] + values_by_name[competitor],
+                         out=np.full_like(total, np.nan),
+                         where=(values_by_name[numerator] + values_by_name[competitor]) > 0)
+    fraction_axis.stairs(fraction, edges, color=colours[numerator], linewidth=1.5)
+    fraction_axis.set(ylim=_fraction_limits(fraction), ylabel=f"{numerator}/\n({numerator}+{competitor})", xlabel=xlabel)
+    fraction_axis.grid(axis="y", alpha=0.16)
+    fig.tight_layout()
+    fig.savefig(path, dpi=170)
+    plt.close(fig)
+
+
+def _wprobe_components(table: dict, pair: str, score: str):
+    edges = np.arange(0.0, 1.0001, 0.025)
+    grouped = {name: (np.zeros(len(edges) - 1), np.zeros(len(edges) - 1))
+               for name in ("ll", "1c", "cc", "b-containing")}
+    score_index = WPROBE_EVENT_TABLE_FIELDS[score]
+    for key, weighted in table.items():
+        if key[0] != pair or key[4] != 0 or key[8] != 0 or key[9] != 0:
+            continue
+        value = key[score_index]
+        if not 0.0 <= value <= 1.0:
+            continue
+        index = min(len(edges) - 2, int(np.searchsorted(edges, value, side="right") - 1))
+        group = w_flavour_group(key[3])
+        if group in grouped:
+            grouped[group][0][index] += weighted.sumw
+            grouped[group][1][index] += weighted.sumw2
+    return edges, [(name, *grouped[name]) for name in grouped]
+
+def build_wprobe_scores(nominal: Path, alternative: Path, output: Path,
+                        parent_pairs: tuple[str, ...] = ("100x90", "100x100", "90x100")) -> dict:
     """Scan stored max-D1c and exactly-one-charm scores without new projections."""
     nominal_table, thresholds = _load_wprobe_scores(nominal)
     alternative_table, alternative_thresholds = _load_wprobe_scores(alternative)
@@ -597,7 +669,7 @@ def build_wprobe_scores(nominal: Path, alternative: Path, output: Path) -> dict:
     rankings: dict[str, list[dict]] = {}
     for score in WPROBE_EVENT_TABLE_FIELDS:
         rows = []
-        for pair in D1C_PARENT_PAIRS:
+        for pair in parent_pairs:
             for threshold in thresholds:
                 nominal_categories = _wprobe_score_categories(
                     nominal_table, pair, score, threshold
@@ -635,9 +707,9 @@ def build_wprobe_scores(nominal: Path, alternative: Path, output: Path) -> dict:
                         )
                 if not math.isfinite(worst_neff):
                     worst_neff = 0.0
-                generator_delta = (
-                    alt_metrics["charm_efficiency"]
-                    - metrics["charm_efficiency"]
+                generator_delta = split_migration_percent(
+                    metrics["high_sumw"], metrics["low_sumw"],
+                    alt_metrics["high_sumw"], alt_metrics["low_sumw"],
                 )
                 info = _information(nominal_categories)
                 rows.append({
@@ -647,18 +719,15 @@ def build_wprobe_scores(nominal: Path, alternative: Path, output: Path) -> dict:
                     **metrics,
                     **info,
                     "alternative_charm_efficiency": alt_metrics["charm_efficiency"],
-                    "nominal_alternative_charm_efficiency_delta": generator_delta,
+                    "generator_split_change_percent": generator_delta,
                     "worst_pt_neff": worst_neff,
                     "worst_pt_nominal_alternative_difference": worst_delta,
                     "fit_axis_compatible": int(_exact_wprobe_edge(threshold)),
-                    "ranking_score": _ranking_score(
-                        info, metrics["charm_fraction_contrast"],
-                        generator_delta, worst_neff,
-                    ),
+                    "expected_information_proxy": _expected_information_proxy(info),
                 })
         scans[score] = rows
         rankings[score] = sorted(
-            rows, key=lambda row: row["ranking_score"], reverse=True
+            rows, key=_pareto_order, reverse=True
         )
         _write_csv(output / f"ttbar_{score}_threshold_scan.csv", rows)
         _write_csv(output / f"ttbar_{score}_candidate_ranking.csv", rankings[score])
@@ -685,6 +754,22 @@ def build_wprobe_scores(nominal: Path, alternative: Path, output: Path) -> dict:
         })
     _write_csv(output / "ttbar_ordered_flavour_generator_ratios.csv", ordered_rows)
     _plot_wprobe_score_scans(output, scans, nominal_table)
+
+    for score, rows in scans.items():
+        for pair in parent_pairs:
+            compatible = [row for row in rows if row["parent_pair"] == pair and row["fit_axis_compatible"]]
+            if not compatible:
+                continue
+            selected = max(compatible, key=_pareto_order)
+            edges, components = _wprobe_components(nominal_table, pair, score)
+            for log_y in (False, True):
+                suffix = "log" if log_y else "linear"
+                _plot_stacked_score(
+                    output / "ttbar" / "shapes" / f"{score}_{pair}_{suffix}.png",
+                    edges, components, numerator="1c", competitor="ll", xlabel=score,
+                    subtitle=rf"$t\bar{{t}}$ W probe, {pair}, {score}",
+                    cuts=(float(selected["threshold"]),), log_y=log_y,
+                )
 
     best = {
         score: next(
@@ -822,16 +907,19 @@ def build_raw(nominal: Path, alternative: Path, output: Path) -> dict:
                 worst_delta = max(worst_delta, abs(other["charm_efficiency"] - this["charm_efficiency"]))
         if not math.isfinite(worst_neff):
             worst_neff = 0.0
-        generator_delta = alt_metrics["charm_efficiency"] - metrics["charm_efficiency"]
+        generator_delta = split_migration_percent(
+            metrics["high_sumw"], metrics["low_sumw"],
+            alt_metrics["high_sumw"], alt_metrics["low_sumw"],
+        )
         ranking.append({
             "parent_pair": pair, **metrics, **info,
             "alternative_charm_efficiency": alt_metrics["charm_efficiency"],
-            "nominal_alternative_charm_efficiency_delta": generator_delta,
+            "generator_split_change_percent": generator_delta,
             "worst_pt_neff": worst_neff,
             "worst_pt_nominal_alternative_difference": worst_delta,
-            "ranking_score": _ranking_score(info, metrics["charm_fraction_contrast"], generator_delta, worst_neff),
+            "expected_information_proxy": _expected_information_proxy(info),
         })
-    ranking.sort(key=lambda row: row["ranking_score"], reverse=True)
+    ranking.sort(key=_pareto_order, reverse=True)
     _write_csv(output / "ttbar_raw_gn2_yields.csv", rows)
     _write_csv(output / "ttbar_raw_gn2_ranking.csv", ranking)
     _plot_raw(output, ranking)
@@ -860,6 +948,7 @@ def _zll_native_pt_index(value: float) -> int | None:
 
 
 def _load_zll_score(path: Path, score: str) -> tuple[dict, tuple[float, ...]]:
+    print(f"loading Zll parent once for {score}: {path}", flush=True)
     # The fit-supported c_vs_light threshold must be ranked inside the
     # physical GN2Flip calibration interval, not the GN2v01 PCBT interval.
     if score == "c_vs_light":
@@ -962,8 +1051,12 @@ def _zll_categories(table: dict, rank: int, threshold: float, pt_index: int | No
 
 def build_zll(nominal: Path, alternative: Path, output: Path) -> dict:
     scan = []
+    pt_rows = []
     score_tables = {}
-    for score in ZLL_GN2_SCORE_TRUTH:
+    # c_vs_light is the maintained physics candidate. Other monotonic/display
+    # scores remain available to the lower-level diagnostics but are not
+    # rescanned by the maintained score-study command.
+    for score in ("c_vs_light",):
         nominal_table, thresholds = _load_zll_score(nominal, score)
         alternative_table, alt_thresholds = _load_zll_score(alternative, score)
         if thresholds != alt_thresholds:
@@ -981,64 +1074,98 @@ def build_zll(nominal: Path, alternative: Path, output: Path) -> dict:
                 for pt_index in range(1, 5):
                     this = _split_metrics(_zll_categories(nominal_table, rank, threshold, pt_index))
                     other = _split_metrics(_zll_categories(alternative_table, rank, threshold, pt_index))
+                    pt_low, pt_high = ZLL_NATIVE_PT_INTERVALS[pt_index - 1]
+                    pt_rows.append({
+                        "parent": interval.label, "score": score,
+                        "threshold": threshold, "pt_low": pt_low, "pt_high": pt_high,
+                        **this,
+                        "generator_split_change_percent": split_migration_percent(
+                            this["high_sumw"], this["low_sumw"],
+                            other["high_sumw"], other["low_sumw"],
+                        ),
+                    })
                     if this["low_sumw"] or this["high_sumw"]:
                         worst_neff = min(worst_neff, this["low_neff"], this["high_neff"])
                         worst_delta = max(worst_delta, abs(other["charm_efficiency"] - this["charm_efficiency"]))
                 if not math.isfinite(worst_neff):
                     worst_neff = 0.0
-                generator_delta = alt_metrics["charm_efficiency"] - metrics["charm_efficiency"]
+                generator_delta = split_migration_percent(
+                    metrics["high_sumw"], metrics["low_sumw"],
+                    alt_metrics["high_sumw"], alt_metrics["low_sumw"],
+                )
                 scan.append({
                     "score": score, "pcbt_interval": interval.label,
                     "pcbt_fit_token": interval.fit_token, "threshold": threshold,
                     **metrics, **info,
                     "alternative_charm_efficiency": alt_metrics["charm_efficiency"],
-                    "nominal_alternative_charm_efficiency_delta": generator_delta,
+                    "generator_split_change_percent": generator_delta,
                     "worst_pt_neff": worst_neff,
                     "worst_pt_nominal_alternative_difference": worst_delta,
                     "fit_supported": int(
                         score == "c_vs_light"
                         and _is_exact_zll_score_edge(threshold)
                     ),
-                    "ranking_score": _ranking_score(info, metrics["charm_fraction_contrast"], generator_delta, worst_neff),
+                    "expected_information_proxy": _expected_information_proxy(info),
                 })
-    ranking = sorted(scan, key=lambda row: row["ranking_score"], reverse=True)
+    ranking = sorted(scan, key=_pareto_order, reverse=True)
     _write_csv(output / "zll_score_threshold_scan.csv", scan)
     _write_csv(output / "zll_candidate_ranking.csv", ranking)
-    _plot_zll(output, score_tables, ranking)
+    _write_csv(output / "zll_pt_stability.csv", pt_rows)
+    for interval in ZLL_PCBT_BY_RANK.values():
+        _plot_zll(output, score_tables, ranking, interval.label)
     return {"ranking": ranking, "best_fit_supported": next(row for row in ranking if row["fit_supported"])}
 
 
-def _plot_zll(output: Path, tables: dict, ranking: list[dict]) -> None:
+def _plot_zll(output: Path, tables: dict, ranking: list[dict], parent: str) -> None:
     directory = output / "zll" / "candidate_ranking"
     distributions = output / "zll" / "score_distributions"
     directory.mkdir(parents=True, exist_ok=True)
     distributions.mkdir(parents=True, exist_ok=True)
-    best = next(row for row in ranking if row["fit_supported"])
+    best = max(
+        (row for row in ranking if row["fit_supported"] and row["pcbt_interval"] == parent),
+        key=_pareto_order,
+    )
     score, interval, threshold = best["score"], best["pcbt_interval"], float(best["threshold"])
     rank = next(rank for rank, item in ZLL_PCBT_BY_RANK.items() if item.label == interval)
     table = tables[score]
-    values_by_flavour = {flavour: ([], []) for flavour in ZLL_FLAVOURS}
+    edges = np.arange(0.0, 1.0001, 0.02)
+    grouped = {name: (np.zeros(len(edges) - 1), np.zeros(len(edges) - 1))
+               for name in ("light", "charm", "bottom")}
     for key, weighted in table.items():
         _, key_rank, flavour, status, value = key
-        if key_rank == rank and status == 0:
-            values_by_flavour[flavour][0].append(value)
-            values_by_flavour[flavour][1].append(weighted.sumw)
-    fig, axis = plt.subplots(figsize=(8, 5))
-    for flavour, (values, weights) in values_by_flavour.items():
-        axis.hist(values, bins=50, weights=weights, histtype="step", density=True, label=flavour)
-    axis.axvline(threshold, color="black", linestyle="--")
-    axis.set(xlabel=score, ylabel="normalised weighted density", title=f"Zll {interval}")
-    axis.legend(); fig.tight_layout()
-    fig.savefig(distributions / "best_score_by_flavour.png", dpi=150)
-    plt.close(fig)
+        if key_rank != rank or status != 0 or not 0.0 <= value <= 1.0:
+            continue
+        index = min(len(edges) - 2, int(np.searchsorted(edges, value, side="right") - 1))
+        grouped[flavour][0][index] += weighted.sumw
+        grouped[flavour][1][index] += weighted.sumw2
+    components = [(name, *grouped[name]) for name in grouped]
+    for log_y in (False, True):
+        _plot_stacked_score(
+            distributions / f"{score}_{interval}_{'log' if log_y else 'linear'}.png",
+            edges, components, numerator="charm", competitor="light", xlabel=score,
+            subtitle=rf"$Z\rightarrow\ell\ell$, GN2Flip PCBT {interval}",
+            cuts=(threshold,), log_y=log_y,
+        )
 
     subset = [row for row in ranking if row["score"] == score and row["pcbt_interval"] == interval]
     subset.sort(key=lambda row: row["threshold"])
-    fig, axes = plt.subplots(2, 2, figsize=(10, 7))
-    for axis, field in zip(axes.flat, ("charm_purity", "charm_efficiency", "light_rejection", "worst_pt_neff")):
-        axis.plot([row["threshold"] for row in subset], [row[field] for row in subset])
-        axis.axvline(threshold, color="black", linestyle="--")
-        axis.set(xlabel="exact score threshold", ylabel=field.replace("_", " "))
+    fig, axes = plt.subplots(3, 1, figsize=(7.8, 8.2), sharex=True)
+    thresholds = [row["threshold"] for row in subset]
+    axes[0].plot(thresholds, [row["low_charm_purity"] for row in subset], label="c low")
+    axes[0].plot(thresholds, [row["charm_purity"] for row in subset], label="c high")
+    axes[0].plot(thresholds, [row["charm_fraction_contrast"] for row in subset], label="high − low")
+    axes[0].set_ylabel(r"$c/(c+\ell)$")
+    axes[0].legend(frameon=False, ncol=3, fontsize=8)
+    axes[1].plot(thresholds, [row["low_neff"] for row in subset], label="low")
+    axes[1].plot(thresholds, [row["high_neff"] for row in subset], label="high")
+    axes[1].set_yscale("log")
+    axes[1].set_ylabel(r"$N_{\mathrm{eff}}$")
+    axes[1].legend(frameon=False, ncol=2, fontsize=8)
+    axes[2].axhline(0.0, color="#777777", linewidth=0.8)
+    axes[2].plot(thresholds, [row["generator_split_change_percent"] for row in subset])
+    axes[2].set(xlabel="exact score threshold", ylabel="split migration [%]")
+    for axis in axes:
+        axis.axvline(threshold, color="black", linestyle="--", linewidth=0.9)
         axis.grid(alpha=0.2)
     fig.suptitle(f"Zll candidate scan: {score}, {interval}")
     fig.tight_layout(); fig.savefig(directory / "best_candidate_scan.png", dpi=150); plt.close(fig)

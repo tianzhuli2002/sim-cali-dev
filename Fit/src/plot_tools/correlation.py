@@ -922,6 +922,61 @@ def _write_pairs(matrix, rows: Sequence[str], columns: Sequence[str], path: Path
         writer.writerows(payload)
 
 
+def _all_norms(parameters: Sequence[str]) -> list[str]:
+    return sorted(
+        [name for name in parameters if parse_parameter(name).kind in set(REGION_NORM_KIND.values())],
+        key=lambda name: (
+            {"Norm_bLep": 0, "Norm_W": 1, "Norm_Zll": 2}[parse_parameter(name).kind],
+            parameter_sort_key(name),
+        ),
+    )
+
+
+def _plot_compact(matrix, parameters, outdir, formats, threshold,
+                  max_annotations, max_params) -> list[dict]:
+    """Render one SF-versus-all-physical-normalisations plot per flavour."""
+    norms = _all_norms(parameters)
+    if not norms:
+        return []
+    index = []
+    for flavour in FLAVOUR_ORDER:
+        sf = select(parameters, kind="SF", flavour=flavour)
+        if not sf:
+            continue
+        stem = outdir / "sf_vs_all_normalisations" / f"{flavour}_jet"
+        index.append(plot_matrix(
+            matrix, sf, norms, stem,
+            f"{flavour_display(flavour, jet=True)} SF correlations with all normalisations",
+            formats, annotate_threshold=threshold,
+            max_annotations=max_annotations, max_params=max_params,
+            xlabel="bLep  |  W probe  |  Zll normalisation",
+            ylabel=f"{flavour_display(flavour, jet=True)} scale factor",
+        ))
+    return index
+
+
+def _write_strongest_sf_pairs(matrix, parameters, path: Path) -> None:
+    """Write each unique correlation involving an SF, strongest first."""
+    rows = []
+    for first_index, first in enumerate(parameters):
+        for second in parameters[first_index + 1:]:
+            if "SF" not in {parse_parameter(first).kind, parse_parameter(second).kind}:
+                continue
+            value = float(matrix.loc[first, second])
+            rows.append({
+                "abs_corr": abs(value), "corr": value,
+                "first_parameter": first, "second_parameter": second,
+            })
+    rows.sort(key=lambda row: row["abs_corr"], reverse=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=(
+            "abs_corr", "corr", "first_parameter", "second_parameter",
+        ))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
 def _region_norms(parameters: Sequence[str], region: str) -> list[str]:
     return select(parameters, kind=REGION_NORM_KIND[region])
 
@@ -937,6 +992,8 @@ def _plot_standard(
     max_params,
     *,
     include_internal: bool = True,
+    include_norm_internal: bool = True,
+    include_region_cross: bool = True,
 ) -> list[dict]:
     index = []
     if include_internal:
@@ -969,7 +1026,7 @@ def _plot_standard(
             print(f"Skipping {region}: no {REGION_NORM_KIND[region]} parameters in matrix")
             continue
         region_dir = outdir / region
-        for flavour in FLAVOUR_ORDER:
+        for flavour in FLAVOUR_ORDER if include_region_cross else ():
             sf = select(parameters, kind="SF", flavour=flavour)
             if not sf:
                 continue
@@ -997,7 +1054,7 @@ def _plot_standard(
                 index.append(plot_matrix(**common))
             _write_pairs(matrix, sf, norms, stem.with_suffix(".csv"), threshold)
 
-        if include_internal:
+        if include_norm_internal:
             stem = region_dir / "norm_internal"
             index.append(
                 plot_matrix(
@@ -1075,7 +1132,7 @@ def main(argv=None) -> int:
     parser.add_argument(
         "--max-annotations",
         type=int,
-        default=180,
+        default=40,
         help="Maximum numeric cell annotations per output figure; use 0 to disable",
     )
     parser.add_argument("--max-params", type=int, default=160)
@@ -1113,6 +1170,11 @@ def main(argv=None) -> int:
         print(f"  {region:20s}: {len(select(parameters, kind=kind))}")
     index = []
     if profile in {"compact", "standard", "full"}:
+        index.extend(_plot_compact(
+            matrix, parameters, outdir, formats, annotate_threshold,
+            namespace.max_annotations, namespace.max_params,
+        ))
+    if profile in {"standard", "full"}:
         index.extend(
             _plot_standard(
                 matrix,
@@ -1122,7 +1184,9 @@ def main(argv=None) -> int:
                 annotate_threshold,
                 namespace.max_annotations,
                 namespace.max_params,
-                include_internal=profile != "compact",
+                include_internal=True,
+                include_norm_internal=profile == "full",
+                include_region_cross=profile == "full",
             )
         )
     if profile == "full":
@@ -1138,6 +1202,9 @@ def main(argv=None) -> int:
             )
         )
     _write_index(index, outdir / "correlation_plot_index.csv")
+    _write_strongest_sf_pairs(
+        matrix, parameters, outdir / "strongest_correlations.csv"
+    )
     print(f"Correlation output: {outdir}")
     print("Standard ordering: light, c, b; pT ascending; PCBT 100-90 to 65-0.")
     print("Region cross matrices always place SFs on the y-axis and region NormFactors on the x-axis.")

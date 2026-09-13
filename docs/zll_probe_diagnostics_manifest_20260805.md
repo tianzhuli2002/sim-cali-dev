@@ -8,7 +8,7 @@ changes.
 
 - `selection_catalogue.py`: exhaustive Zll PCBT rank selections and native pT intervals.
 - `Postprocess/diagnostics/schemas.py`: compact Zll reconstructed/truth schema inventory and role capabilities.
-- `Postprocess/diagnostics/blep_scores.py`: explicit `pc`, `c_vs_u`, `c_vs_light`, and `log_c_over_light` registry.
+- `Postprocess/diagnostics/gn2_scores.py`: explicit GN2 score registry and exact weighted partitions, including `pc`, `c_vs_u`, `c_vs_light`, and `log_c_over_light`.
 - `Fit/src/config_tools/zll_model.py`: immutable Zll flavour products, factor attachments, and pooled truth formula.
 
 ## FastFrames
@@ -23,7 +23,7 @@ changes.
 - `Postprocess/diagnostics/zll_probe_diagnostics.py`: strict ROOT projection, closure, tables, templates, and plots.
 - `Postprocess/postprocess_jobs.py`, `Postprocess/runPostprocessing.py`, `Postprocess/postprocess_context.py`: integrated job routing and selection CLI.
 - `Postprocess/configs/postprocess.yml`: bounded four-role diagnostic inputs and candidate grids.
-- `Postprocess/tests/test_blep_scores.py`, `Postprocess/tests/test_diagnostic_schemas.py`: score, schema, role, and selection contracts.
+- `tests/test_zll_score_parent_contract.py`, `tests/test_zll_gn2_split_consistency.py`: score-parent, schema, role, and selection contracts.
 - `Postprocess/README.md`: operator commands and the native-versus-derived probability definition.
 
 ## Fit

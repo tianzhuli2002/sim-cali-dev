@@ -133,20 +133,29 @@ def normfactor_block(
     return block
 
 
-def _normalisation_state(args, setting: ParameterSetting, name: str):
+def normalisation_block(args, *, name: str, samples: str, setting: ParameterSetting) -> dict:
+    """Render one topology-independent ParameterSetting into TREx state."""
     if setting.mode == "float":
-        return 1.0, True, None
-    if setting.mode == "gaussian":
-        return 1.0, True, setting.tau
-    if setting.mode == "fixed":
-        return setting.fixed_value, False, None
-    if setting.mode == "truth":
-        point = normfactor_policy.ttbar_norm_truth_point(args, name)
+        nominal, floating, tau = 1.0, True, None
+    elif setting.mode == "gaussian":
+        nominal, floating, tau = 1.0, True, setting.tau
+    elif setting.mode == "fixed":
+        nominal, floating, tau = setting.fixed_value, False, None
+    elif setting.mode == "truth":
+        point = (
+            normfactor_policy.zll_norm_truth_point(args, name)
+            if name.startswith(("Norm_Zll_", "Ratio_Zll_"))
+            else normfactor_policy.ttbar_norm_truth_point(args, name)
+        )
         value = float(point["ratio"])
         if not math.isfinite(value):
             raise RuntimeError(f"Non-finite truth normalisation for {name}: {value}")
-        return value, False, None
-    raise ValueError(f"Unsupported normalisation mode {setting.mode!r} for {name}")
+        nominal, floating, tau = value, False, None
+    else:
+        raise ValueError(f"Unsupported normalisation mode {setting.mode!r} for {name}")
+    return normfactor_block(
+        name, samples, floating, nominal=nominal, tau=tau
+    )
 
 
 def _native_edges(args):
@@ -162,15 +171,14 @@ def build_blep_norm_factors(args):
     factors = []
     split = region_splits.active_electron_fail_split(args)
     for spec in blep_model.factor_specs(args.blep_norms, _native_edges(args)):
-        nominal, floating, tau = _normalisation_state(args, spec.setting, spec.name)
-        factors.append(normfactor_block(
-            spec.name,
-            samples_for_blep_normfactor_children(
+        factors.append(normalisation_block(
+            args, name=spec.name,
+            samples=samples_for_blep_normfactor_children(
                 spec.flavour, spec.children, categories=(),
                 include_fail=not region_splits.electron_fail_parent_replaced(args),
                 include_split=bool(split),
             ),
-            floating, nominal=nominal, tau=tau,
+            setting=spec.setting,
         ))
     return factors
 
@@ -192,7 +200,10 @@ def build_w_probe_norm_factors(args):
     if args.wprobe_norms is None:
         raise RuntimeError("ttbar fit has no W-probe normalisation model")
     return [
-        normfactor_block(spec.name, _wprobe_samples(args, spec.attachments), True)
+        normalisation_block(
+            args, name=spec.name, samples=_wprobe_samples(args, spec.attachments),
+            setting=spec.setting,
+        )
         for spec in wprobe_model.factor_specs(args.wprobe_norms)
     ]
 
@@ -212,5 +223,7 @@ def build_zll_ptbin_norm_factors(args, total_yield_ratio=None):
             samples_for_zll_normfactor(flavour, *child)
             for flavour, child in spec.attachments
         ))
-        factors.append(normfactor_block(spec.name, samples, True))
+        factors.append(normalisation_block(
+            args, name=spec.name, samples=samples, setting=spec.setting
+        ))
     return factors

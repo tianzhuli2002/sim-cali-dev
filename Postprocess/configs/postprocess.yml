@@ -30,308 +30,280 @@ jobs:
       source_dir: /data/leet/FFTutorial/output_histograms_sim_cali_ttbarSL_3_9
       output_dir: all
       outputs:
-        # ============================================================
-        # Run 2: data 2015-2018, MC 2016-2018
-        # ============================================================
-
         data_run2.root:
           inputs:
-            - data_2015.root
-            - data_2016.root
-            - data_2017.root
-            - data_2018.root
-
+          - data_2015.root
+          - data_2016.root
+          - data_2017.root
+          - data_2018.root
         ttbar_nonallhad_run2.root:
           inputs:
-            - ttbar_nonallhad_2016.root
-            - ttbar_nonallhad_2017.root
-            - ttbar_nonallhad_2018.root
-
+          - ttbar_nonallhad_2016.root
+          - ttbar_nonallhad_2017.root
+          - ttbar_nonallhad_2018.root
         ttbar_nonallhad_Herwig_run2.root:
           inputs:
-            - ttbar_nonallhad_Herwig_2016.root
-            - ttbar_nonallhad_Herwig_2017.root
-            - ttbar_nonallhad_Herwig_2018.root
-
+          - ttbar_nonallhad_Herwig_2016.root
+          - ttbar_nonallhad_Herwig_2017.root
+          - ttbar_nonallhad_Herwig_2018.root
         W_jets_Sherpa_run2.root:
           inputs:
-            - W_jets_Sherpa_2016.root
-            - W_jets_Sherpa_2017.root
-            - W_jets_Sherpa_2018.root
-
+          - W_jets_Sherpa_2016.root
+          - W_jets_Sherpa_2017.root
+          - W_jets_Sherpa_2018.root
         Z_jets_Sherpa_run2.root:
           inputs:
-            - Z_jets_Sherpa_2016.root
-            - Z_jets_Sherpa_2017.root
-            - Z_jets_Sherpa_2018.root
-
+          - Z_jets_Sherpa_2016.root
+          - Z_jets_Sherpa_2017.root
+          - Z_jets_Sherpa_2018.root
         single_top_run2.root:
           inputs:
-            - single_top_2016.root
-            - single_top_2017.root
-            - single_top_2018.root
-
+          - single_top_2016.root
+          - single_top_2017.root
+          - single_top_2018.root
         diboson_run2.root:
           inputs:
-            - diboson_2016.root
-            - diboson_2017.root
-            - diboson_2018.root
-
-        # ============================================================
-        # Run 3: data and MC 2022-2024
-        # ============================================================
-
+          - diboson_2016.root
+          - diboson_2017.root
+          - diboson_2018.root
         data_run3.root:
           inputs:
-            - data_2022.root
-            - data_2023.root
-            - data_2024.root
-
+          - data_2022.root
+          - data_2023.root
+          - data_2024.root
         ttbar_nonallhad_run3.root:
           inputs:
-            - ttbar_nonallhad_2022.root
-            - ttbar_nonallhad_2023.root
-            - ttbar_nonallhad_2024.root
-
+          - ttbar_nonallhad_2022.root
+          - ttbar_nonallhad_2023.root
+          - ttbar_nonallhad_2024.root
         ttbar_nonallhad_Herwig_run3.root:
           inputs:
-            - ttbar_nonallhad_Herwig_2022.root
-            - ttbar_nonallhad_Herwig_2023.root
-            - ttbar_nonallhad_Herwig_2024.root
-
+          - ttbar_nonallhad_Herwig_2022.root
+          - ttbar_nonallhad_Herwig_2023.root
+          - ttbar_nonallhad_Herwig_2024.root
         ttbar_nonallhad_Sherpa_run3.root:
           inputs:
-            - ttbar_nonallhad_Sherpa_2022.root
-            - ttbar_nonallhad_Sherpa_2023.root
-            - ttbar_nonallhad_Sherpa_2024.root
-
+          - ttbar_nonallhad_Sherpa_2022.root
+          - ttbar_nonallhad_Sherpa_2023.root
+          - ttbar_nonallhad_Sherpa_2024.root
         W_jets_Sherpa_run3.root:
           inputs:
-            - W_jets_Sherpa_2022.root
-            - W_jets_Sherpa_2023.root
-            - W_jets_Sherpa_2024.root
-
+          - W_jets_Sherpa_2022.root
+          - W_jets_Sherpa_2023.root
+          - W_jets_Sherpa_2024.root
         Z_jets_Sherpa_run3.root:
           inputs:
-            - Z_jets_Sherpa_2022.root
-            - Z_jets_Sherpa_2023.root
-            - Z_jets_Sherpa_2024.root
-
+          - Z_jets_Sherpa_2022.root
+          - Z_jets_Sherpa_2023.root
+          - Z_jets_Sherpa_2024.root
         single_top_run3.root:
           inputs:
-            - single_top_2022.root
-            - single_top_2023.root
-            - single_top_2024.root
-
+          - single_top_2022.root
+          - single_top_2023.root
+          - single_top_2024.root
         diboson_run3.root:
           inputs:
-            - diboson_2022.root
-            - diboson_2023.root
-            - diboson_2024.root
-
+          - diboson_2022.root
+          - diboson_2023.root
+          - diboson_2024.root
     zll:
       source_dir: /data/leet/FFTutorial/output_histograms_sim_cali_Zll_5_9
       output_dir: all
       outputs:
-        # ============================================================
-        # Run 2: data 2015-2018, MC 2016-2018
-        # ============================================================
-
         Zll_data_run2.root:
           inputs:
-            - Zll_data_2015.root
-            - Zll_data_2016.root
-            - Zll_data_2017.root
-            - Zll_data_2018.root
-
+          - Zll_data_2015.root
+          - Zll_data_2016.root
+          - Zll_data_2017.root
+          - Zll_data_2018.root
         Zll_Z_jets_Sherpa_run2.root:
           inputs:
-            - Zll_Z_jets_Sherpa_2016.root
-            - Zll_Z_jets_Sherpa_2017.root
-            - Zll_Z_jets_Sherpa_2018.root
-
+          - Zll_Z_jets_Sherpa_2016.root
+          - Zll_Z_jets_Sherpa_2017.root
+          - Zll_Z_jets_Sherpa_2018.root
         Zll_Z_jets_MadGraph_run2.root:
           inputs:
-            - Zll_Z_jets_MadGraph_2016.root
-            - Zll_Z_jets_MadGraph_2017.root
-            - Zll_Z_jets_MadGraph_2018.root
-
+          - Zll_Z_jets_MadGraph_2016.root
+          - Zll_Z_jets_MadGraph_2017.root
+          - Zll_Z_jets_MadGraph_2018.root
         Zll_VBS_run2.root:
           inputs:
-            - Zll_VBS_2016.root
-            - Zll_VBS_2017.root
-            - Zll_VBS_2018.root
-
+          - Zll_VBS_2016.root
+          - Zll_VBS_2017.root
+          - Zll_VBS_2018.root
         Zll_W_jets_Sherpa_run2.root:
           inputs:
-            - Zll_W_jets_Sherpa_2016.root
-            - Zll_W_jets_Sherpa_2017.root
-            - Zll_W_jets_Sherpa_2018.root
-
+          - Zll_W_jets_Sherpa_2016.root
+          - Zll_W_jets_Sherpa_2017.root
+          - Zll_W_jets_Sherpa_2018.root
         Zll_ttbar_run2.root:
           inputs:
-            - Zll_ttbar_2016.root
-            - Zll_ttbar_2017.root
-            - Zll_ttbar_2018.root
-
+          - Zll_ttbar_2016.root
+          - Zll_ttbar_2017.root
+          - Zll_ttbar_2018.root
         Zll_single_top_run2.root:
           inputs:
-            - Zll_single_top_2016.root
-            - Zll_single_top_2017.root
-            - Zll_single_top_2018.root
-
-        # Zll_WW_run2.root:
-        #   inputs:
-        #     - Zll_WW_2016.root
-        #     - Zll_WW_2017.root
-        #     - Zll_WW_2018.root
-
+          - Zll_single_top_2016.root
+          - Zll_single_top_2017.root
+          - Zll_single_top_2018.root
         Zll_WZ_run2.root:
           inputs:
-            - Zll_WZ_2016.root
-            - Zll_WZ_2017.root
-            - Zll_WZ_2018.root
-
+          - Zll_WZ_2016.root
+          - Zll_WZ_2017.root
+          - Zll_WZ_2018.root
         Zll_ZZ_run2.root:
           inputs:
-            - Zll_ZZ_2016.root
-            - Zll_ZZ_2017.root
-            - Zll_ZZ_2018.root
-
-        # ============================================================
-        # Run 3: data and MC 2022-2024
-        # ============================================================
-
+          - Zll_ZZ_2016.root
+          - Zll_ZZ_2017.root
+          - Zll_ZZ_2018.root
         Zll_data_run3.root:
           inputs:
-            - Zll_data_2022.root
-            - Zll_data_2023.root
-            - Zll_data_2024.root
-
+          - Zll_data_2022.root
+          - Zll_data_2023.root
+          - Zll_data_2024.root
         Zll_Z_jets_Sherpa_run3.root:
           inputs:
-            - Zll_Z_jets_Sherpa_2022.root
-            - Zll_Z_jets_Sherpa_2023.root
-            - Zll_Z_jets_Sherpa_2024.root
-
+          - Zll_Z_jets_Sherpa_2022.root
+          - Zll_Z_jets_Sherpa_2023.root
+          - Zll_Z_jets_Sherpa_2024.root
         Zll_Z_jets_MadGraph_run3.root:
           inputs:
-            - Zll_Z_jets_MadGraph_2022.root
-            - Zll_Z_jets_MadGraph_2023.root
-            - Zll_Z_jets_MadGraph_2024.root
-
+          - Zll_Z_jets_MadGraph_2022.root
+          - Zll_Z_jets_MadGraph_2023.root
+          - Zll_Z_jets_MadGraph_2024.root
         Zll_VBS_run3.root:
           inputs:
-            - Zll_VBS_2022.root
-            - Zll_VBS_2023.root
-            - Zll_VBS_2024.root
-
+          - Zll_VBS_2022.root
+          - Zll_VBS_2023.root
+          - Zll_VBS_2024.root
         Zll_W_jets_Sherpa_run3.root:
           inputs:
-            - Zll_W_jets_Sherpa_2022.root
-            - Zll_W_jets_Sherpa_2023.root
-            - Zll_W_jets_Sherpa_2024.root
-
+          - Zll_W_jets_Sherpa_2022.root
+          - Zll_W_jets_Sherpa_2023.root
+          - Zll_W_jets_Sherpa_2024.root
         Zll_ttbar_run3.root:
           inputs:
-            - Zll_ttbar_2022.root
-            - Zll_ttbar_2023.root
-            - Zll_ttbar_2024.root
-
+          - Zll_ttbar_2022.root
+          - Zll_ttbar_2023.root
+          - Zll_ttbar_2024.root
         Zll_single_top_run3.root:
           inputs:
-            - Zll_single_top_2022.root
-            - Zll_single_top_2023.root
-            - Zll_single_top_2024.root
-
-        # Zll_WW_run3.root:
-        #   inputs:
-        #     - Zll_WW_2022.root
-        #     - Zll_WW_2023.root
-        #     - Zll_WW_2024.root
-
+          - Zll_single_top_2022.root
+          - Zll_single_top_2023.root
+          - Zll_single_top_2024.root
         Zll_WZ_run3.root:
           inputs:
-            - Zll_WZ_2022.root
-            - Zll_WZ_2023.root
-            - Zll_WZ_2024.root
+          - Zll_WZ_2022.root
+          - Zll_WZ_2023.root
+          - Zll_WZ_2024.root
         Zll_ZZ_run3.root:
           inputs:
-            - Zll_ZZ_2022.root
-            - Zll_ZZ_2023.root
-            - Zll_ZZ_2024.root
+          - Zll_ZZ_2022.root
+          - Zll_ZZ_2023.root
+          - Zll_ZZ_2024.root
   split:
     ttbar:
       input_dir: all
       output_dir: splitByPt
-      data_files: [data_run2.root, data_run3.root]
-      derived_selections: [base, WAnti90]
-      raw_gn2_pairs: [65x100, 100x65, 65x90, 90x65, 65x85, 85x65, 65x77, 77x65, 65x70, 70x65]
-      # Development superset: ordinary W templates and raw-GN2 children are
-      # retained, with a bounded set of joint charm-score candidates beside
-      # them.  Fit settings select one representation; Postprocess does not
-      # remove the ordinary parent.
+      data_files:
+      - data_run2.root
+      - data_run3.root
+      derived_selections:
+      - base
+      - WAnti90
+      raw_gn2_pairs:
+      - 65x100
+      - 100x65
+      - 65x90
+      - 90x65
+      - 65x85
+      - 85x65
+      - 65x77
+      - 77x65
+      - 65x70
+      - 70x65
       wprobe_score_splits:
-        - name: d1c_max_100x90_t0p70
-          score: d1c_max
-          parents: [100x90, 100x100, 90x100]
-          mode: binary
-          edges: [0.70]
-        - name: d1c_max_100x100_t0p725
-          score: d1c_max
-          parents: [100x100]
-          mode: binary
-          edges: [0.725]
-        # - name: d1c_max_100x100_t0p70
-        #   score: d1c_max
-        #   parents: [100x100]
-        #   mode: binary
-        #   edges: [0.725]
-          
-        - name: d1c_max_90x100_t0p625
-          score: d1c_max
-          parents: [90x100]
-          mode: binary
-          edges: [0.625]
-        - name: exact1c_100x90_t0p70
-          score: exact1c
-          parents: [100x90]
-          mode: binary
-          edges: [0.70]
-        - name: ordered_c_vs_light_100x90_t0p70
-          score: ordered_c_vs_light
-          parents: [100x90]
-          mode: ordered
-          edges: [0.70]
+      - name: d1c_max_100x90_t0p70
+        score: d1c_max
+        parents:
+        - 100x90
+        - 100x100
+        - 90x100
+        mode: binary
+        edges:
+        - 0.7
+      - name: d1c_max_100x100_t0p725
+        score: d1c_max
+        parents:
+        - 100x100
+        mode: binary
+        edges:
+        - 0.725
+      - name: d1c_max_90x100_t0p625
+        score: d1c_max
+        parents:
+        - 90x100
+        mode: binary
+        edges:
+        - 0.625
+      - name: exact1c_100x90_t0p70
+        score: exact1c
+        parents:
+        - 100x90
+        mode: binary
+        edges:
+        - 0.7
+      - name: ordered_c_vs_light_100x90_t0p70
+        score: ordered_c_vs_light
+        parents:
+        - 100x90
+        mode: ordered
+        edges:
+        - 0.7
       pt_schemes:
         common: ttbar_probe_pt
     zll:
       input_dir: all
       output_dir: splitByPt
-      data_files: [Zll_data_run2.root, Zll_data_run3.root]
+      data_files:
+      - Zll_data_run2.root
+      - Zll_data_run3.root
       score_splits:
         c_vs_light:
-          parents: [90-85, 85-77]
+          parents:
+          - 90-85
+          - 85-77
+          - 77-70
           variants:
-            - name: binary_t0p84
-              parents: [90-85, 85-77]
-              mode: binary
-              edges: [0.84]
-            - name: binary_t0p88
-              parents: [90-85, 85-77]
-              mode: binary
-              edges: [0.88]
-            - name: binary_t0p92
-              parents: [90-85, 85-77]
-              mode: binary
-              edges: [0.92]
-            # Bounded development capacity for a ternary study in the
-            # established 90-85 interval.  It coexists with all binary
-            # candidates and ordinary PCBT templates.
-            - name: ternary_t0p80_t0p88
-              parents: [90-85]
-              mode: multi_bin
-              edges: [0.80, 0.88]
+          - name: binary_t0p84
+            parents:
+            - 90-85
+            - 85-77
+            mode: binary
+            edges:
+            - 0.84
+          - name: binary_t0p88
+            parents:
+            - 90-85
+            - 85-77
+            - 77-70
+            mode: binary
+            edges:
+            - 0.88
+          - name: binary_t0p92
+            parents:
+            - 90-85
+            - 85-77
+            mode: binary
+            edges:
+            - 0.92
+          - name: ternary_t0p80_t0p88
+            parents:
+            - 90-85
+            mode: multi_bin
+            edges:
+            - 0.8
+            - 0.88
       pt_schemes:
         common: zll_common_pt
         native: zll_native_pt
@@ -395,10 +367,19 @@ jobs:
       - diboson_run2.root
       pt_binning: ttbar_probe_pt
       scans:
-        bhad_range: [-2.0, 8.0]
-        min_w_range: [-2.0, 1.0]
-        max_w_range: [-2.0, 2.5]
-        mult3: [0.25, 0.5, 0.75]
+        bhad_range:
+        - -2.0
+        - 8.0
+        min_w_range:
+        - -2.0
+        - 1.0
+        max_w_range:
+        - -2.0
+        - 2.5
+        mult3:
+        - 0.25
+        - 0.5
+        - 0.75
       output_dir: diagnostics/b_enhanced
       formats:
       - png
@@ -424,12 +405,17 @@ jobs:
       - c_vs_light
       output_dir: diagnostics/probe
     zll:
-      input_dir: /data/leet/FFTutorial/sim_cali_zll_gn2_diagnostics_smoke/fastframes
-      nominal: nominal/Zll_Z_jets_Sherpa_2022_ZllbasicfinalGN2DiagnosticsRecoZllbasicfinalGN2DiagnosticsTruth.root
-      alternative: alternative/Zll_Z_jets_MadGraph_2022_ZllbasicfinalGN2DiagnosticsRecoZllbasicfinalGN2DiagnosticsTruth.root
-      data: data/Zll_data_2022_ZllbasicfinalGN2DiagnosticsReco.root
+      input_dir: all
+      nominal: Zll_Z_jets_Sherpa_run3.root
+      alternative: Zll_Z_jets_MadGraph_run3.root
+      data: Zll_data_run3.root
       backgrounds:
-      - background/Zll_VBS_2022_ZllbasicfinalGN2DiagnosticsReco.root
+      - Zll_VBS_run3.root
+      - Zll_W_jets_Sherpa_run3.root
+      - Zll_ttbar_run3.root
+      - Zll_single_top_run3.root
+      - Zll_WZ_run3.root
+      - Zll_ZZ_run3.root
       diagnostic_selections:
       - Base
       - 100-90
@@ -441,8 +427,23 @@ jobs:
       - c_vs_light
       - log_c_over_light
       thresholds:
-        pc: [0.2, 0.4, 0.6, 0.8]
-        c_vs_u: [0.2, 0.4, 0.6, 0.8]
-        c_vs_light: [0.2, 0.4, 0.6, 0.8]
-        log_c_over_light: [-2.0, 0.0, 2.0]
+        pc:
+        - 0.2
+        - 0.4
+        - 0.6
+        - 0.8
+        c_vs_u:
+        - 0.2
+        - 0.4
+        - 0.6
+        - 0.8
+        c_vs_light:
+        - 0.2
+        - 0.4
+        - 0.6
+        - 0.8
+        log_c_over_light:
+        - -2.0
+        - 0.0
+        - 2.0
       output_dir: diagnostics/zll_probe

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .fit_settings import ParameterSetting
+
 
 @dataclass(frozen=True)
 class WFactorSpec:
@@ -11,6 +13,7 @@ class WFactorSpec:
     family: str
     attachments: tuple[tuple[str, tuple[int, int], tuple[int, int]], ...]
     merged_interval: tuple[int, int] | None = None
+    setting: ParameterSetting | None = None
 
 
 FACTORISED_PAIRS = ("ll", "lc", "cl")
@@ -75,11 +78,13 @@ def factor_specs(settings) -> tuple[WFactorSpec, ...]:
             specs.append(WFactorSpec(
                 f"Norm_W_lcl_{pt}", "Norm_W_lcl",
                 tuple((pair, leading, subleading) for pair in FACTORISED_PAIRS),
+                setting=settings.setting("lcl"),
             ))
             for pair in DIRECT_BOTTOM_PAIRS:
                 specs.append(WFactorSpec(
                     f"Norm_W_{pair}_{pt}", f"Norm_W_{pair}",
                     ((pair, leading, subleading),),
+                    setting=settings.setting(pair),
                 ))
         return tuple(specs)
     if settings.model != "factorised_one_charm":
@@ -89,6 +94,7 @@ def factor_specs(settings) -> tuple[WFactorSpec, ...]:
             pair_factor_name(leading, subleading),
             "Norm_W_recoPair",
             tuple((pair, leading, subleading) for pair in FACTORISED_PAIRS),
+            setting=settings.setting("pair"),
         ))
 
     for interval in intervals_from_edges(settings.charm_pt_bins):
@@ -100,7 +106,8 @@ def factor_specs(settings) -> tuple[WFactorSpec, ...]:
             if (subleading if pair == "lc" else leading) in charm_children
         )
         specs.append(WFactorSpec(
-            charm_factor_name(interval), "Ratio_W_1c", attachments, interval
+            charm_factor_name(interval), "Ratio_W_1c", attachments, interval,
+            settings.setting("one_charm"),
         ))
     for leading, subleading in native_pair_cells(native):
         pt = f"{leading[0]}_{leading[1]}_{subleading[0]}_{subleading[1]}"
@@ -108,6 +115,7 @@ def factor_specs(settings) -> tuple[WFactorSpec, ...]:
             specs.append(WFactorSpec(
                 f"Norm_W_{pair}_{pt}", f"Norm_W_{pair}",
                 ((pair, leading, subleading),),
+                setting=settings.setting(pair),
             ))
     return tuple(specs)
 

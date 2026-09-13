@@ -48,6 +48,10 @@ class WProbeNormSettings:
     model: str
     pair_pt_bins: tuple[int | float, ...]
     charm_pt_bins: tuple[int | float, ...] | None = None
+    policies: dict[str, ParameterSetting] = field(default_factory=dict)
+
+    def setting(self, family: str) -> ParameterSetting:
+        return self.policies.get(family, ParameterSetting("float"))
 
 
 @dataclass(frozen=True)
@@ -63,6 +67,7 @@ class ZllNormSettings:
     light_pt_bins: tuple[int | float, ...]
     charm_pt_bins: tuple[int | float, ...]
     bottom_pt_bins: tuple[int | float, ...]
+    policies: dict[str, ParameterSetting] = field(default_factory=dict)
 
     def pt_bins(self, flavour: str) -> tuple[int | float, ...]:
         return {
@@ -71,10 +76,12 @@ class ZllNormSettings:
             "b": self.bottom_pt_bins,
         }[flavour]
 
+    def setting(self, family: str) -> ParameterSetting:
+        return self.policies.get(family, ParameterSetting("float"))
+
 
 @dataclass(frozen=True)
 class ScoreSplitSettings:
-    threshold: float | None
     parents: tuple[str, ...]
     pt_bins: tuple[tuple[int, int], ...] = ()
     invalid: str = "separate"
@@ -85,7 +92,12 @@ class ScoreSplitSettings:
 
     @property
     def category_edges(self) -> tuple[float, ...]:
-        return self.edges or (() if self.threshold is None else (self.threshold,))
+        return self.edges
+
+    @property
+    def threshold(self) -> float | None:
+        """Compatibility view for one-edge binary/ordered splits."""
+        return self.edges[0] if len(self.edges) == 1 else None
 
 
 @dataclass
@@ -119,7 +131,7 @@ class FitSettings:
     wprobe_gn2_pairs: tuple[str, ...]
     zll_parent_tagger: str
     zll_score_split: ScoreSplitSettings | None
-    wprobe_d1c_split: ScoreSplitSettings | None
+    wprobe_score_split: ScoreSplitSettings | None
     zll_fake_data_file: str | None
     cdi_txt: str
     b_jets_cdi: str
@@ -157,3 +169,8 @@ class FitSettings:
     @property
     def output_formats(self) -> tuple[str, ...]:
         return self.plot_formats or (self.output_format,)
+
+    @property
+    def wprobe_d1c_split(self) -> ScoreSplitSettings | None:
+        """Temporary compatibility alias; score_split is the source of truth."""
+        return self.wprobe_score_split

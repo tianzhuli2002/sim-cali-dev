@@ -8,6 +8,7 @@ import re
 import config_tools.samples_utils as samples_utils
 from config_tools import fit_yield_contract
 from config_tools import wprobe_model
+from config_tools import zll_model
 
 
 def dedupe_preserve_order(items):
@@ -179,6 +180,61 @@ def ttbar_norm_truth_point(args, norm_name: str) -> dict:
         "alternative_samples": alternative_samples,
         "nominal_samples": nominal_samples,
     }
+
+
+def zll_norm_truth_points(args) -> dict[str, dict]:
+    """Return closure truths for the configured primitive Zll parameters."""
+    cached = getattr(args, "_zll_norm_truth_points", None)
+    if cached is not None:
+        return cached
+    if args.fit_target != "alt_mc":
+        raise ValueError("Zll normalisation truth requires target=alt_mc")
+    nominal = samples_utils.resolve_yield_source_samples(
+        args, "zll", source_kind="nominal", with_run_tag=True
+    )[0]
+    alternative = samples_utils.resolve_yield_source_samples(
+        args, "zll", source_kind="alt", with_run_tag=True
+    )[0]
+    points = {}
+    variances = {}
+    for source, sample in (("nominal", nominal), ("alternative", alternative)):
+        for flavour in ("l", "c", "b"):
+            for child in zll_model.intervals(args.zll_norms.light_pt_bins):
+                total = variance = 0.0
+                for wp in ("100", "90", "85", "77", "70", "65"):
+                    value, error = fit_yield_contract.zll_truth_interval_point(
+                        args, sample, flavour, wp, *child
+                    )
+                    total += value
+                    variance += error * error
+                if not math.isfinite(total) or not math.isfinite(variance) or variance < 0:
+                    raise RuntimeError(
+                        f"Invalid Zll truth yield: source={source}, flavour={flavour}, "
+                        f"pt={child}, sumw={total}, sumw2={variance}"
+                    )
+                points[(source, flavour, child)] = total
+                variances[(source, flavour, child)] = variance
+    if args.zll_norms.model == "factorised_to_light":
+        values = zll_model.truth_values_from_points(args.zll_norms, points)
+    else:
+        values = {}
+        for spec in zll_model.factor_specs(args.zll_norms):
+            num = sum(points[("alternative", flavour, child)] for flavour, child in spec.attachments)
+            den = sum(points[("nominal", flavour, child)] for flavour, child in spec.attachments)
+            values[spec.name] = safe_sparse_ratio(num, den, f"{spec.name} truth")
+    result = {
+        name: {"ratio": value, "truth_definition": "Zll closure alt/nominal"}
+        for name, value in values.items()
+    }
+    args._zll_norm_truth_points = result
+    return result
+
+
+def zll_norm_truth_point(args, norm_name: str) -> dict:
+    try:
+        return zll_norm_truth_points(args)[norm_name]
+    except KeyError as exc:
+        raise KeyError(f"Unknown Zll normalisation parameter: {norm_name}") from exc
 
 
 def _sum_wprobe_attachments(args, source_kind: str, attachments) -> dict:
