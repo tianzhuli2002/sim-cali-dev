@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO=${REPO:-/home/leet/FF/sim_cali_test}
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+REPO=${REPO:-$(cd "$SCRIPT_DIR/.." && pwd)}
 POSTPROCESS_CONFIG=${POSTPROCESS_CONFIG:-$REPO/Postprocess/configs/postprocess.yml}
 
 TTBAR_BASELINE_SETTINGS=${TTBAR_BASELINE_SETTINGS:-$REPO/Fit/settings/fullstat_run3/T0.ini}
