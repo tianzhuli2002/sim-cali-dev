@@ -59,9 +59,10 @@ configuration.
 
 ## Fitting
 
-The maintained settings are the nine `Fit/settings_*.ini` files. From `Fit/`,
-initialise the environment and read `Fit/README.md` for the complete model and
-alternative-MC/data workflows:
+Current production and study settings, together with separately retained
+historical settings, are listed in `Fit/README.md`; there is no fixed count of
+current settings. From `Fit/`, initialise the environment and read that guide
+for the complete model and alternative-MC/data workflows:
 
 ```bash
 source setup.sh
@@ -99,3 +100,6 @@ fit:
 ```bash
 ./tests/run_nominal_regression.sh
 ```
+
+For a practical map from physics questions to the owning files and functions,
+see [`docs/REPO_MAP.md`](docs/REPO_MAP.md).

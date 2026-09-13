@@ -630,9 +630,9 @@ def _b_enhanced_diagnostics(
         _require_file(path, f"{role} b-enhanced study input")
     for path in backgrounds:
         _require_file(path, "background b-enhanced study input")
-    from diagnostics.b_enhanced_fast import run_fast
+    from diagnostics.b_enhanced import run
 
-    report = run_fast(
+    report = run(
         sources=sources,
         pt_edges=pt_edges,
         scans=scans,
@@ -710,6 +710,96 @@ def _probe_diagnostics(
     print(json.dumps(reports, indent=2, sort_keys=True))
 
 
+def _probe_score_plots(
+    context: PostprocessContext, topology: str, options: RunOptions
+) -> None:
+    """Render the small human-facing score/cut diagnostic suite."""
+    settings = context.job_settings("probe_diagnostics", topology)
+    input_dir = context.resolve_output_path(settings["input_dir"])
+    nominal = input_dir / settings["nominal"]
+    alternative = input_dir / settings["alternative"]
+    data = input_dir / settings["data"]
+    backgrounds = tuple(input_dir / value for value in settings["backgrounds"])
+    output = context.resolve_output_path(settings["output_dir"]) / "SimpleScorePlots"
+
+    plan = {
+        "nominal": str(nominal),
+        "alternative": str(alternative),
+        "data": str(data),
+        "backgrounds": [str(path) for path in backgrounds],
+        "output": str(output),
+    }
+    print(json.dumps(plan, indent=2, sort_keys=True))
+    if options.dry_run or options.compile_only:
+        return
+
+    for role, path in (
+        ("nominal", nominal), ("alternative", alternative), ("data", data),
+        *(("background", path) for path in backgrounds),
+    ):
+        _require_file(path, f"{role} probe-score input")
+
+    from diagnostics.simple_probe_score_plots import build_ttbar, build_zll
+
+    if topology == "ttbar":
+        report = build_ttbar(
+            nominal=nominal, alternative=alternative, data=data,
+            backgrounds=backgrounds, output=output,
+            d1c_splits=context.split_wprobe_score_splits("ttbar"),
+        )
+    else:
+        report = build_zll(
+            nominal=nominal, alternative=alternative, data=data,
+            backgrounds=backgrounds, output=output,
+            score_projections=context.split_score_projections("zll"),
+        )
+    print(json.dumps(report, indent=2, sort_keys=True))
+
+
+def _score_study(
+    context: PostprocessContext, topology: str, options: RunOptions
+) -> None:
+    """Run the maintained read-only charm/light score study."""
+    settings = context.job_settings("probe_diagnostics", topology)
+    input_dir = context.resolve_output_path(settings["input_dir"])
+    nominal = input_dir / settings["nominal"]
+    alternative = input_dir / settings["alternative"]
+    output = context.output_root / "ScoreStudy" / topology
+    plan = {
+        "nominal": str(nominal), "alternative": str(alternative),
+        "output": str(output), "read_only_inputs": True,
+    }
+    print(json.dumps(plan, indent=2, sort_keys=True))
+    if options.dry_run or options.compile_only:
+        return
+    _require_file(nominal, "nominal score-study input")
+    _require_file(alternative, "alternative score-study input")
+    from diagnostics.fullstat_charm_study import build_wprobe_scores, build_raw, build_zll
+
+    output.mkdir(parents=True, exist_ok=True)
+    if topology == "ttbar":
+        report = {
+            "scalar_scores": build_wprobe_scores(nominal, alternative, output),
+            "raw_gn2_baseline": build_raw(nominal, alternative, output),
+        }
+    else:
+        report = {"c_vs_light": build_zll(nominal, alternative, output)}
+    summary = context.output_root / "ScoreStudy" / "score_summary.json"
+    existing = json.loads(summary.read_text()) if summary.is_file() else {}
+    existing[topology] = report
+    summary.write_text(json.dumps(existing, indent=2) + "\n")
+    if topology == "ttbar":
+        concise = {
+            "scalar_scores": report["scalar_scores"].get("best", {}),
+            "raw_gn2_pairs": len(report["raw_gn2_baseline"].get("ranking", ())),
+        }
+    else:
+        concise = {
+            "best_fit_supported": report["c_vs_light"].get("best_fit_supported")
+        }
+    print(json.dumps(concise, indent=2, sort_keys=True))
+
+
 PRODUCTION_JOBS = {spec.name: spec for spec in (
     JobSpec("merge", "merge", "Read configured FastFrames shards; write all/ ROOT files; modifies ROOT; no truth required.", frozenset({"ttbar", "zll"}), _merge),
     JobSpec("make-inputs", "split", "Read all/; atomically write splitByPt/ ROOT files; modifies ROOT; no truth required.", frozenset({"ttbar", "zll"}), _pt_split),
@@ -724,6 +814,8 @@ DIAGNOSTIC_JOBS = {spec.name: spec for spec in (
     JobSpec("flavour-yields", "flavour_yields", "Read all/; write Zll flavour-yield plots; no ROOT modification; truth required.", frozenset({"zll"}), _flavour_yields),
     JobSpec("b-enh-diagnostics", "b_enhanced_diagnostics", "Produce b-enhanced selection, flavour-composition, generator-modelling and continuous W anti-tag score diagnostics.", frozenset({"ttbar"}), _b_enhanced_diagnostics),
     JobSpec("probe-diagnostics", "probe_diagnostics", "Project compact GN2 diagnostic parents and exact selection/score partitions.", frozenset({"ttbar", "zll"}), _probe_diagnostics),
+    JobSpec("probe-score-plots", "probe_diagnostics", "Render compact TREx-like probe score composition and threshold-selection plots.", frozenset({"ttbar", "zll"}), _probe_score_plots),
+    JobSpec("score-study", "probe_diagnostics", "Read compact parents once per sample and write charm/light score-study plots and tables; never modifies ROOT inputs.", frozenset({"ttbar", "zll"}), _score_study),
 )}
 TOPOLOGIES = {"ttbar", "zll"}
 

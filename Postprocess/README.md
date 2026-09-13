@@ -19,9 +19,38 @@ python Postprocess/runPostprocessing.py check zll --stage inputs
 ```
 
 Use `python Postprocess/runPostprocessing.py --list-jobs` for production
-operations. Optional legacy diagnostics are exposed separately by
-`runDiagnostics.py`; focused small-real-subset validation is exposed by
+operations. The maintained diagnostics are exposed through `runDiagnostics.py`;
+historical implementations are retained under `Postprocess/legacy/` for
+reproduction. Focused small-real-subset validation is exposed by
 `runPhysicsValidation.py`.
+
+## Repository roles
+
+**PRODUCTION**
+
+`merge`, `make-inputs`, and `check` are the production Postprocess jobs. They
+write or validate the merged `all/` and final `splitByPt/` products consumed by
+Fit.
+
+**MAINTAINED DIAGNOSTICS**
+
+The current optional diagnostics are `flavour-fractions`, `sv-mass`,
+`per-flavour-plots`, `alt-nom`, `flavour-yields`, `b-enh-diagnostics`, and
+`probe-diagnostics`. The maintained b-enhanced implementation is
+`diagnostics/b_enhanced.py` with renderer `diagnostics/render_b_enhanced.py`.
+
+**ACTIVE STUDIES**
+
+`probe-score-plots` and `score-study`, together with their score-study modules
+under `diagnostics/`, are current development/study jobs. They are read-only
+diagnostic products and are not production Fit inputs.
+
+**LEGACY**
+
+Historical Postprocess implementations retained for reproduction live under
+`Postprocess/legacy/`; historical Fit settings live under
+`Fit/settings/legacy/`. They are not selected by the maintained diagnostic
+registry.
 
 ## Files and ownership
 
@@ -158,7 +187,10 @@ python Postprocess/runPhysicsValidation.py \
   --ttbar-electron-data /path/to/ttbar_data.root
 ```
 
-The diagnostics use `diagnostics/b_enhanced/{aggregates,tables,plots,logs}`.
+The maintained b-enhanced diagnostic uses
+`diagnostics/b_enhanced/{aggregates,tables,plots,logs}`. Its implementation is
+`diagnostics/b_enhanced.py` and its renderer is
+`diagnostics/render_b_enhanced.py`.
 The default command builds the compact compiled sparse aggregates and full
 continuous scans. `--named-only` retains only the named operating points and
 essential plots. `--plots-only` reads validated tables/NPZ products and never
@@ -178,12 +210,14 @@ systematics into selected regions. `check --stage inputs` reports
 current nominal-only projection is a hard failure. These files must not be used
 for a full-systematic production fit.
 
-## Zll GN2 split
+## Zll raw-GN2 split
 
-The maintained Zll GN2 split is exactly 3.5. Region and histogram tokens are
-`GN2lt3p5`/`GN2ge3p5` (and the corresponding `GN2Flip` forms); the old `lt6`/`ge6`
-labels are not used for this Zll split. The unrelated ttbar W-probe split at 6 is
-unchanged.
+The historical Zll boundary is raw GN2v01 = 3.5. The current Run-3 compact
+`ZllCalibrationGN2Flip{Truth}Parent` does not store a raw GN2v01 or GN2Flip
+axis, so this split cannot be projected from current production and is not
+exposed in the Fit parser. GN2Flip remains the physical PCBT parent and the
+stored auxiliary GN2v01 quantity is `c_vs_light`; these are never substituted
+for one another. The ttbar W-probe raw-GN2 split at 6 is unchanged.
 
 ## Zll probe GN2 diagnostics
 
@@ -218,8 +252,33 @@ Thresholds must be exact boundaries of the corresponding score parent; the
 diagnostic job reports and ranks all configured candidates and never edits Fit
 settings.  Outputs are written below the configured
 `probe_diagnostics.zll.output_dir`.  Add a future diagnostic score once in
-`diagnostics/blep_scores.py`, then add the matching compact parent schema in
+`diagnostics/gn2_scores.py`, then add the matching compact parent schema in
 `diagnostics/schemas.py` and FastFrames axis definition.
+
+The common GN2 score registry and exact weighted score partitions are defined
+in `diagnostics/gn2_scores.py`. It provides `pc`, `cvsb`, `log_c_over_b`,
+`c_vs_light`, and comparison-only `c_vs_u` and `log_c_over_light`; `plight`
+is explicitly `pu + ptau`. W-pair score formulas are defined in
+`Root/Variables.cc` and wired through the FastFrames configuration;
+`diagnostics/score_study_core.py` groups the score-study products. These are
+diagnostic observables and do not change the Fit selection or calibration
+definition.
+
+Run the maintained read-only charm/light scan with:
+
+```bash
+cd Postprocess
+python3 runDiagnostics.py score-study ttbar
+python3 runDiagnostics.py score-study zll
+```
+
+Each required THnSparse parent is iterated once per nominal or alternative
+sample and accumulated into a compact Sumw/Sumw2 table. All score scans then
+reuse that table. For W, the target is exactly `lc + cl`; `cc` and
+`lb + bl + cb + bc + bb` are separate contaminations. For Zll, the target and
+competitor are charm and light. The reported split migration is
+`100*((H/L)_alternative/(H/L)_nominal - 1)`, which is invariant under an
+overall alternative-sample rescaling.
 
 ## ttbar background composition
 

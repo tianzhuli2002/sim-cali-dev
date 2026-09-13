@@ -26,7 +26,7 @@ def run(
 ) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     if plots_only:
-        from diagnostics.render_b_enhanced import render_core_plots
+        from legacy.render_b_enhanced import render_core_plots
 
         return render_core_plots(output, formats)
 
@@ -60,7 +60,7 @@ def run(
         equivalence["reused"] = False
     plots = None
     if not tables_only:
-        from diagnostics.render_b_enhanced import render_core_plots
+        from legacy.render_b_enhanced import render_core_plots
 
         plots = render_core_plots(output, formats)
     return {

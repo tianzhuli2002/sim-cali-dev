@@ -1,4 +1,4 @@
-"""Fast b-enhanced diagnostics built from compiled sparse aggregates.
+"""Maintained b-enhanced diagnostics built from compiled sparse aggregates.
 
 The production path in this module never materialises a sparse cell in
 Python.  ``BEnhancedSparseAggregator`` writes compact fixed-shape arrays; this
@@ -977,7 +977,7 @@ def _validate_tables(table_dir: Path, expected: tuple[str, ...]) -> dict[str, in
     return counts
 
 
-def run_fast(
+def run(
     *, sources: dict[str, Path], pt_edges: tuple[float, ...], scans: dict,
     output: Path, named_only: bool = False, tables_only: bool = False,
     plots_only: bool = False, workers: int = 1, rebuild_cache: bool = False,
@@ -990,7 +990,7 @@ def run_fast(
     for directory in (aggregate_dir, logs_dir):
         directory.mkdir(parents=True, exist_ok=True)
     if plots_only:
-        from diagnostics.render_b_enhanced_fast import render_plots
+        from diagnostics.render_b_enhanced import render_plots
         plot_stage = output / f".plots.tmp-{os.getpid()}"
         if plot_stage.exists():
             shutil.rmtree(plot_stage)
@@ -1150,7 +1150,7 @@ def run_fast(
     plot_report = None
     if not tables_only:
         print("Rendering plots")
-        from diagnostics.render_b_enhanced_fast import render_plots
+        from diagnostics.render_b_enhanced import render_plots
         plot_stage = output / f".plots.tmp-{os.getpid()}"
         if plot_stage.exists():
             shutil.rmtree(plot_stage)
