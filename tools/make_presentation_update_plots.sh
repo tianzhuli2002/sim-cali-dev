@@ -4,6 +4,11 @@ set -euo pipefail
 REPO=${REPO:-/home/leet/FF/sim_cali_test}
 POSTPROCESS_CONFIG=${POSTPROCESS_CONFIG:-$REPO/Postprocess/configs/postprocess.yml}
 
+TTBAR_BASELINE_SETTINGS=${TTBAR_BASELINE_SETTINGS:-$REPO/Fit/settings/fullstat_run3/T0.ini}
+TTBAR_CURRENT_SETTINGS=${TTBAR_CURRENT_SETTINGS:-$REPO/Fit/settings/fullstat_run3/T5.ini}
+ZLL_BASELINE_SETTINGS=${ZLL_BASELINE_SETTINGS:-$REPO/Fit/settings/fullstat_run3/Z0.ini}
+ZLL_CURRENT_SETTINGS=${ZLL_CURRENT_SETTINGS:-$REPO/Fit/settings/fullstat_run3/Z4.ini}
+
 cd "$REPO"
 
 if [[ ! -f "$POSTPROCESS_CONFIG" ]]; then
@@ -16,7 +21,6 @@ OUTPUT_ROOT=$(
 from pathlib import Path
 import sys
 import yaml
-
 path = Path(sys.argv[1]).resolve()
 payload = yaml.safe_load(path.read_text())
 print(Path(payload["output_root"]).expanduser().resolve())
@@ -49,7 +53,7 @@ python3 Postprocess/runDiagnostics.py \
   probe-score-plots zll
 
 echo
-echo "=== 4/4 presentation-facing copies/summary ==="
+echo "=== 4/4 slide-ready summary products ==="
 python3 Postprocess/diagnostics/presentation_update_plots.py \
   --postprocess-config "$POSTPROCESS_CONFIG" \
   --output-dir "$PRESENTATION_DIR"
@@ -63,62 +67,84 @@ Core presentation plots:
 
 EOF
 
-# Fit closure is deliberately opt-in because the scientifically meaningful
-# baseline/current settings depend on the presentation question. Set both:
-#
-#   BASELINE_SETTINGS=Fit/... CURRENT_SETTINGS=Fit/... \
-#     tools/make_presentation_update_plots.sh
-#
-# Existing fit results are reused by default. Set RUN_FITS=1 only when you
-# intentionally want to rerun the alt-MC closure fits.
-
-if [[ -n "${BASELINE_SETTINGS:-}" || -n "${CURRENT_SETTINGS:-}" ]]; then
-  if [[ -z "${BASELINE_SETTINGS:-}" || -z "${CURRENT_SETTINGS:-}" ]]; then
-    echo "ERROR: set both BASELINE_SETTINGS and CURRENT_SETTINGS, or neither." >&2
-    exit 2
-  fi
-
-  BASELINE_ABS=$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve())' "$BASELINE_SETTINGS")
-  CURRENT_ABS=$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve())' "$CURRENT_SETTINGS")
-
-  if [[ ! -f "$BASELINE_ABS" || ! -f "$CURRENT_ABS" ]]; then
-    echo "ERROR: baseline/current Fit settings file is missing." >&2
-    echo "  baseline: $BASELINE_ABS" >&2
-    echo "  current:  $CURRENT_ABS" >&2
-    exit 2
-  fi
-
-  echo
-  echo "=== Optional Fit closure presentation products ==="
-  cd "$REPO/Fit"
-  # shellcheck disable=SC1091
-  source setup.sh
-
-  if [[ "${RUN_FITS:-0}" == "1" ]]; then
-    echo "Rerunning closure fits because RUN_FITS=1"
-    genconfigalt --settings "$BASELINE_ABS" --fit-plot
-    genconfigalt --settings "$CURRENT_ABS" --fit-plot
-  else
-    echo "Reusing existing Fit/TREx results (RUN_FITS != 1)."
-  fi
-
-  mkdir -p "$PRESENTATION_DIR/04_sf_closure" "$PRESENTATION_DIR/05_nf_truth"
-
-  plotsfcompare \
-    --settings "$BASELINE_ABS,$CURRENT_ABS" \
-    --labels "Baseline,Current" \
-    --comparison truth \
-    --formats png \
-    --output-dir "$PRESENTATION_DIR/04_sf_closure"
-
-  plotnftruth \
-    --settings "$CURRENT_ABS" \
-    --formats png \
-    --plot-types overview,comparison \
-    --output-dir "$PRESENTATION_DIR/05_nf_truth"
-
-  echo
-  echo "Fit presentation products:"
-  echo "  $PRESENTATION_DIR/04_sf_closure"
-  echo "  $PRESENTATION_DIR/05_nf_truth"
+if [[ "${SKIP_FIT_PLOTS:-0}" == "1" ]]; then
+  echo "Skipping Fit closure/NF plots because SKIP_FIT_PLOTS=1"
+  exit 0
 fi
+
+for settings in \
+  "$TTBAR_BASELINE_SETTINGS" "$TTBAR_CURRENT_SETTINGS" \
+  "$ZLL_BASELINE_SETTINGS" "$ZLL_CURRENT_SETTINGS"
+do
+  if [[ ! -f "$settings" ]]; then
+    echo "ERROR: missing Fit settings: $settings" >&2
+    exit 2
+  fi
+done
+
+echo
+echo "=== Fit closure presentation products ==="
+cd "$REPO/Fit"
+# shellcheck disable=SC1091
+source setup.sh
+
+if [[ "${RUN_FITS:-0}" == "1" ]]; then
+  echo "Rerunning T0/T5/Z0/Z4 closure fits because RUN_FITS=1"
+  genconfigalt --settings "$TTBAR_BASELINE_SETTINGS" --fit-plot
+  genconfigalt --settings "$TTBAR_CURRENT_SETTINGS" --fit-plot
+  genconfigalt --settings "$ZLL_BASELINE_SETTINGS" --fit-plot
+  genconfigalt --settings "$ZLL_CURRENT_SETTINGS" --fit-plot
+else
+  echo "Reusing existing Fit/TREx results (RUN_FITS != 1)."
+fi
+
+mkdir -p \
+  "$PRESENTATION_DIR/04_ttbar_sf_closure" \
+  "$PRESENTATION_DIR/05_zll_sf_closure" \
+  "$PRESENTATION_DIR/06_ttbar_nf_truth" \
+  "$PRESENTATION_DIR/07_zll_nf_truth"
+
+plotsfcompare \
+  --settings "$TTBAR_BASELINE_SETTINGS,$TTBAR_CURRENT_SETTINGS" \
+  --labels "T0 baseline,T5 score-split" \
+  --comparison truth \
+  --flavours b,c \
+  --formats png \
+  --output-dir "$PRESENTATION_DIR/04_ttbar_sf_closure"
+
+plotsfcompare \
+  --settings "$ZLL_BASELINE_SETTINGS,$ZLL_CURRENT_SETTINGS" \
+  --labels "Z0 baseline,Z4 c-vs-light split" \
+  --comparison truth \
+  --flavours l \
+  --formats png \
+  --output-dir "$PRESENTATION_DIR/05_zll_sf_closure"
+
+plotnftruth \
+  --settings "$TTBAR_CURRENT_SETTINGS" \
+  --formats png \
+  --plot-types overview,comparison \
+  --output-dir "$PRESENTATION_DIR/06_ttbar_nf_truth"
+
+plotnftruth \
+  --settings "$ZLL_CURRENT_SETTINGS" \
+  --formats png \
+  --plot-types overview,comparison \
+  --output-dir "$PRESENTATION_DIR/07_zll_nf_truth"
+
+cat <<EOF
+
+Fit presentation products:
+  $PRESENTATION_DIR/04_ttbar_sf_closure
+  $PRESENTATION_DIR/05_zll_sf_closure
+  $PRESENTATION_DIR/06_ttbar_nf_truth
+  $PRESENTATION_DIR/07_zll_nf_truth
+
+Default comparisons:
+  ttbar: T0 -> T5
+  Zll:   Z0 -> Z4
+
+Override with TTBAR_BASELINE_SETTINGS, TTBAR_CURRENT_SETTINGS,
+ZLL_BASELINE_SETTINGS, ZLL_CURRENT_SETTINGS if you want another comparison.
+Use RUN_FITS=1 only when you intentionally want to rerun the closure fits.
+EOF
