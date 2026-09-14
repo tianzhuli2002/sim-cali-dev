@@ -20,7 +20,21 @@ from config_tools.region_splits import zll_score_region_name  # noqa: E402
 from plot_tools.correlation_compare import compare_matrices  # noqa: E402
 
 
-MAINTAINED = tuple(sorted((ROOT / "Fit").glob("settings_*.ini")))
+EXPECTED_MAINTAINED = (
+    "settings_combined.ini",
+    "settings_combined_alt.ini",
+    "settings_ttbar_sl.ini",
+    "settings_ttbar_sl_alt_WAnti90_NFb2bin_charm_factorised.ini",
+    "settings_ttbar_sl_alt_base.ini",
+    "settings_ttbar_sl_alt_charm_factorised.ini",
+    "settings_zll.ini",
+    "settings_zll_alt.ini",
+    "settings_zll_alt_cvslight.ini",
+    "settings_zll_alt_factorised.ini",
+    "settings_zll_alt_factorised_cvslight_90.ini",
+    "settings_zll_factorised.ini",
+)
+MAINTAINED = tuple(ROOT / "Fit" / name for name in EXPECTED_MAINTAINED)
 
 
 def parse(path: Path):
@@ -31,7 +45,11 @@ def parse(path: Path):
 
 class FitInterfaceTests(unittest.TestCase):
     def test_all_maintained_settings_are_self_contained(self):
-        self.assertEqual(len(MAINTAINED), 9)
+        self.assertEqual(
+            tuple(path.name for path in MAINTAINED),
+            EXPECTED_MAINTAINED,
+        )
+        self.assertTrue(all(path.is_file() for path in MAINTAINED))
         for path in MAINTAINED:
             with self.subTest(settings=path.name):
                 args = parse(path)
@@ -58,7 +76,7 @@ class FitInterfaceTests(unittest.TestCase):
     def test_public_policies_and_models_are_strict(self):
         parsed = {path.name: parse(path) for path in MAINTAINED}
         self.assertEqual(parsed["settings_ttbar_sl.ini"].scale_factor_settings["l"].mode, "cdi")
-        self.assertEqual(parsed["settings_ttbar_sl_alt.ini"].scale_factor_settings["l"].mode, "truth")
+        self.assertEqual(parsed["settings_ttbar_sl_alt_base.ini"].scale_factor_settings["l"].mode, "truth")
         self.assertEqual(parsed["settings_ttbar_sl.ini"].blep_norms.charm.tau, 20.0)
         self.assertEqual(parsed["settings_ttbar_sl.ini"].wprobe_norms.model, "shared_ll_lc_cl")
         self.assertEqual(parsed["settings_ttbar_sl_alt_charm_factorised.ini"].wprobe_norms.model, "factorised_one_charm")

@@ -22,7 +22,7 @@ from diagnostics.hist_utils import (
     write_csv as _write_csv,
     write_json as _write_json,
 )
-from compact_projection import W_CHARM_VARIABLES
+from ttbar_projection import W_CHARM_VARIABLES
 
 
 PCBT_INTERVALS = (

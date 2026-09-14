@@ -26,10 +26,11 @@ TREx
 | job registries and dispatch | `Postprocess/postprocess_jobs.py` |
 | merge job implementation | `Postprocess/postprocess_production.py:_merge`, `Postprocess/merge_planner.py` |
 | make-inputs job implementation | `Postprocess/postprocess_production.py:_pt_split`, `Postprocess/postprocess_split.py` |
-| check job implementation | `Postprocess/postprocess_jobs.py:_check_outputs` |
-| generic projection mechanics | `Postprocess/compact_projection.py:project_compact_parents` |
-| ttbar/W projection | `Postprocess/compact_projection.py:_ttbar_electron`, `_ttbar_w_auxiliary`, `_ttbar_w_efficiency_inputs`, `_ttbar_w` |
-| Zll projection | `Postprocess/compact_projection.py:_zll`, `_project_zll_score_category` |
+| check validation | `Postprocess/postprocess_validation.py:_check_outputs`, `_ttbar_variation_directories` |
+| compact projection facade | `Postprocess/compact_projection.py:project_compact_parents` |
+| generic projection mechanics | `Postprocess/projection_core.py` |
+| ttbar/W projection | `Postprocess/ttbar_projection.py` |
+| Zll projection | `Postprocess/zll_projection.py` |
 | pT splitting | `Postprocess/postprocess_split.py`, `Postprocess/postprocess_context.py` (`PtScheme`) |
 | W normalisation model | `Fit/src/config_tools/wprobe_model.py` |
 | Zll normalisation model | `Fit/src/config_tools/zll_model.py` |

@@ -15,7 +15,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from compact_projection import PCBT_RANK, W_CHARM_AXIS, W_CHARM_VARIABLES
+from ttbar_projection import PCBT_RANK, W_CHARM_AXIS, W_CHARM_VARIABLES
 from diagnostics.schemas import (
     BLEP_GN2_SCORE_RECO,
     BLEP_GN2_SCORE_TRUTH,

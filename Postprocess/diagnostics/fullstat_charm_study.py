@@ -21,10 +21,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from compact_projection import (
-    PCBT_RANK, W_CHARM_AXIS, W_CHARM_VARIABLES,
-    ZLL_AXIS, ZLL_TRUTH_VARIABLES,
-)
+from ttbar_projection import PCBT_RANK, W_CHARM_AXIS, W_CHARM_VARIABLES
+from zll_projection import ZLL_AXIS, ZLL_TRUTH_VARIABLES
 from diagnostics.schemas import ZLL_GN2_SCORE_TRUTH
 from diagnostics.weighted import WeightedCount
 from diagnostics.score_study_core import split_migration_percent, w_flavour_group

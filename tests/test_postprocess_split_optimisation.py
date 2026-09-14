@@ -11,6 +11,10 @@ from unittest.mock import patch
 import yaml
 
 from compact_projection import (
+    project_compact_parents,
+    validate_compact_output,
+)
+from projection_core import (
     _range,
     _assert_equal,
     _read_parent,
@@ -19,8 +23,6 @@ from compact_projection import (
     _snapshot,
     _value,
     _write_histogram,
-    project_compact_parents,
-    validate_compact_output,
 )
 from compare_root_histograms import compare_histograms, _histogram_paths
 from postprocess_context import ConfigError, load_context

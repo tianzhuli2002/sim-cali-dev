@@ -114,7 +114,8 @@ class MigrationTests(unittest.TestCase):
     def test_terminal_score_and_binwise_weighted_closure(self):
         import ROOT
         from array import array
-        from compact_projection import _wprobe_score_category_selections, _apply_wprobe_score_category_selection, _reset, _snapshot
+        from projection_core import _reset, _snapshot
+        from ttbar_projection import _wprobe_score_category_selections, _apply_wprobe_score_category_selection
         parent = ROOT.THnSparseD("edge", "", 3, array("i", [2,80,4]), array("d", [0,-1,-.5]), array("d", [2,1,3.5]))
         parent.Sumw2()
         for sv, score, status, weight in ((.5,.2,0,2), (1.5,.9,0,3), (.5,1,0,5), (1.5,-1,1,7), (.5,.9,0,-.5)):

@@ -117,6 +117,7 @@ class PostprocessJobRegistryTests(unittest.TestCase):
 
         self.assertEqual(PRODUCTION_JOBS["merge"].handler.__module__, "postprocess_production")
         self.assertEqual(PRODUCTION_JOBS["make-inputs"].handler.__module__, "postprocess_production")
+        self.assertEqual(PRODUCTION_JOBS["check"].handler.__module__, "postprocess_validation")
         for name in DIAGNOSTIC_JOBS:
             self.assertEqual(
                 DIAGNOSTIC_JOBS[name].handler.__module__,

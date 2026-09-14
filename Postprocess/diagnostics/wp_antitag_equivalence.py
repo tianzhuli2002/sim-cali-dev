@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from b_enh_selections import built_selections
+from b_enh_selections import all_selections
 from diagnostics.b_enh_metrics import (
     TRUTH_AXES,
     TRUTH_REGION,
@@ -81,7 +81,7 @@ def validate_rank_raw_equivalence(
 
     selections = {
         selection.wp_rank: selection
-        for selection in built_selections().values()
+        for selection in all_selections().values()
         if selection.wp_rank is not None
     }
     if set(selections) != {"WP90", "WP85", "WP77"}:
@@ -210,7 +210,7 @@ def validate_rank_raw_equivalence_from_aggregate(
     selection_index = {"WP90": 1, "WP85": 2, "WP77": 3}
     selection_by_wp = {
         selection.wp_rank: selection
-        for selection in built_selections().values()
+        for selection in all_selections().values()
         if selection.wp_rank is not None
     }
     if set(selection_by_wp) != set(selection_index):
@@ -327,7 +327,7 @@ def validate_equivalence_table(
     expected_roles = {"nominal", "alternative"}
     fixed = {
         selection.token: selection
-        for selection in built_selections().values()
+        for selection in all_selections().values()
         if selection.wp_rank is not None
     }
     expected_selections = set(fixed)

@@ -30,7 +30,7 @@ ACTIVE_SETTINGS = tuple(
     ROOT / "Fit" / name
     for name in (
         "settings_combined.ini", "settings_combined_alt.ini",
-        "settings_ttbar_sl.ini", "settings_ttbar_sl_alt.ini",
+        "settings_ttbar_sl.ini", "settings_ttbar_sl_alt_base.ini",
         "settings_ttbar_sl_alt_charm_factorised.ini",
         "settings_zll.ini", "settings_zll_alt.ini",
         "settings_zll_factorised.ini", "settings_zll_alt_factorised.ini",

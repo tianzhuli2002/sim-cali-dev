@@ -68,8 +68,14 @@ FastFrames owns event cleaning, object definitions, HyPER assignment, valid
 `bLep`, `bHad`, `W1`, and `W2` objects, the fixed `bHad` PCBT 65-0 requirement,
 base regions, systematics, and sparse parents. Postprocess owns exact shard
 merging, pT/secondary splitting, derived W-jet anti-tag projections, closure
-checks, diagnostics, and atomic publication. Fit consumes only a selection token
-and exact paths in `splitByPt`; it does not interpret score thresholds.
+checks, diagnostics, and atomic publication. The job registry and dispatch
+facade are in `postprocess_jobs.py`; production orchestration is in
+`postprocess_production.py`; read-only merged/split validation is in
+`postprocess_validation.py`. The compact projection facade remains in
+`compact_projection.py`, with topology-independent mechanics in
+`projection_core.py` and ttbar/W and Zll implementations in
+`ttbar_projection.py` and `zll_projection.py`. Fit consumes only a selection
+token and exact paths in `splitByPt`; it does not interpret score thresholds.
 
 The calibrated probe is `bLep`. `bHad` remains the fixed tight selector and is
 not a second calibration probe.

@@ -45,7 +45,7 @@ class ZllFullstatSettingsContractTests(unittest.TestCase):
             self.assertEqual(config.getboolean("region_split.zll_c_vs_light", "enabled"), enabled)
             if parents is not None:
                 self.assertEqual(config.get("region_split.zll_c_vs_light", "parents"), parents)
-        self.assertEqual(_read("Z2").get("fit", "name"), "fullstat_run3_Z2_retry")
+        self.assertEqual(_read("Z2").get("fit", "name"), "fullstat_run3_Z2")
         self.assertAlmostEqual(_read("Z3").getfloat("region_split.zll_c_vs_light", "threshold"), 0.88)
         self.assertEqual(_read("Z5").get("region_split.zll_c_vs_light", "mode"), "multi_bin")
         self.assertEqual(_read("Z5").get("region_split.zll_c_vs_light", "edges"), "[0.80, 0.88]")

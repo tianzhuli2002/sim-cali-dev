@@ -3,12 +3,20 @@ from __future__ import annotations
 import unittest
 
 from b_enh_projection import _selection_region
-from b_enh_selections import built_selections
+from b_enh_selections import all_selections, built_selections
 from config_tools.region_splits import apply_ttbar_b_enh_selection
 from selection_catalogue import BASE_ROOT_REGION, FIT_APPROVED_TOKENS, require_selection
 
 
 class PostprocessFitSelectionContractTests(unittest.TestCase):
+    def test_rank_raw_diagnostic_catalogue_contains_fixed_wps(self):
+        fixed = {
+            selection.wp_rank
+            for selection in all_selections().values()
+            if selection.wp_rank is not None
+        }
+        self.assertEqual(fixed, {"WP90", "WP85", "WP77"})
+
     def test_canonical_token_has_one_postprocess_and_fit_region(self):
         built = built_selections()
         # Only the compact production parent is projected for Fit.  The
