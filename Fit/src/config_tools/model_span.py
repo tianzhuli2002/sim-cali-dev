@@ -67,9 +67,13 @@ def assess_model_span(
     in_span_norm = float(np.linalg.norm(model_delta * weights))
     residual_norm = float(np.linalg.norm(residual * weights))
     residual_fraction = residual_norm / delta_norm if delta_norm > 0.0 else 0.0
+    # ``lstsq`` can return a tiny non-zero last singular value for an exactly
+    # dependent response column.  Treat a rank-deficient matrix as singular
+    # rather than reporting a misleading, finite condition number.
+    full_rank = min(weighted_response.shape)
     condition_number = (
         float(singular_values[0] / singular_values[-1])
-        if singular_values.size and singular_values[-1] > 0.0
+        if singular_values.size and singular_values[-1] > 0.0 and rank == full_rank
         else math.inf
     )
     if parameter_names is None:

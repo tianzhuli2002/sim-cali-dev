@@ -94,6 +94,11 @@ W_FAMILY_DISPLAY = {
     "lcl": "light/c",
     "Norm_W_recoPair": "pair base",
     "Ratio_W_1c": "1c/light",
+    "ll": "ll",
+    "lc": "lc",
+    "cl": "cl",
+    "Ratio_W_lc": "lc one-charm/light",
+    "Ratio_W_cl": "cl one-charm/light",
     "D1cMig": "D1c migration",
 }
 ZLL_FAMILY_DISPLAY = {
@@ -102,7 +107,8 @@ ZLL_FAMILY_DISPLAY = {
     "Ratio_Zll_b_over_l": "b/light",
 }
 W_FAMILY_ORDER = (
-    "lcl", "lb", "bl", "Norm_W_recoPair", "Ratio_W_1c", "D1cMig",
+    "lcl", "ll", "lc", "cl", "Norm_W_recoPair", "Ratio_W_1c",
+    "Ratio_W_lc", "Ratio_W_cl", "lb", "bl", "D1cMig",
 )
 ZLL_FAMILY_ORDER = (
     "l", "c", "b", "Norm_Zll_rate",

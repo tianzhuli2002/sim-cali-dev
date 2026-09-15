@@ -1,4 +1,11 @@
-"""The two explicit HyPER W-probe normalisation models."""
+"""The explicit HyPER W-probe normalisation models.
+
+The model token is deliberately part of the physics configuration.  The
+``shared_ll_lc_cl`` and ``factorised_one_charm`` models remain the maintained
+reference choices; the role-separated and independent models are study
+endpoints used to test whether the reconstructed W-composition discrepancy is
+missing from (or degenerate with) that reference model.
+"""
 
 from __future__ import annotations
 
@@ -68,6 +75,25 @@ def charm_factor_name(interval):
     return f"Ratio_W_1c_c{interval[0]}_{interval[1]}"
 
 
+def role_charm_factor_name(role: str, interval) -> str:
+    """Name one role-specific one-charm ratio.
+
+    ``role`` is the reconstructed ordered pair (``lc`` or ``cl``), not a
+    truth flavour.  Keeping it in the name makes the additional model
+    direction explicit in generated configs and diagnostic plots.
+    """
+    if role not in ("lc", "cl"):
+        raise ValueError(f"Unsupported one-charm role {role!r}")
+    return f"Ratio_W_{role}_c{interval[0]}_{interval[1]}"
+
+
+def independent_pair_factor_name(pair, leading, subleading):
+    return (
+        f"Norm_W_{pair}_{leading[0]}_{leading[1]}_"
+        f"{subleading[0]}_{subleading[1]}"
+    )
+
+
 def factor_specs(settings) -> tuple[WFactorSpec, ...]:
     """Return every W-probe NF and its exact physical flavour attachments."""
     native = intervals_from_edges(settings.pair_pt_bins)
@@ -87,40 +113,76 @@ def factor_specs(settings) -> tuple[WFactorSpec, ...]:
                     setting=settings.setting(pair),
                 ))
         return tuple(specs)
-    if settings.model != "factorised_one_charm":
-        raise ValueError(f"Unsupported W-probe model {settings.model!r}")
-    for leading, subleading in native_pair_cells(native):
-        specs.append(WFactorSpec(
-            pair_factor_name(leading, subleading),
-            "Norm_W_recoPair",
-            tuple((pair, leading, subleading) for pair in FACTORISED_PAIRS),
-            setting=settings.setting("pair"),
-        ))
-
-    for interval in intervals_from_edges(settings.charm_pt_bins):
-        charm_children = set(fine_bins_in_interval(native, interval))
-        attachments = tuple(
-            (pair, leading, subleading)
-            for pair in ("lc", "cl")
-            for leading, subleading in native_pair_cells(native)
-            if (subleading if pair == "lc" else leading) in charm_children
-        )
-        specs.append(WFactorSpec(
-            charm_factor_name(interval), "Ratio_W_1c", attachments, interval,
-            settings.setting("one_charm"),
-        ))
-    for leading, subleading in native_pair_cells(native):
-        pt = f"{leading[0]}_{leading[1]}_{subleading[0]}_{subleading[1]}"
-        for pair in DIRECT_BOTTOM_PAIRS:
+    if settings.model in {"factorised_one_charm", "role_separated_one_charm"}:
+        for leading, subleading in native_pair_cells(native):
             specs.append(WFactorSpec(
-                f"Norm_W_{pair}_{pt}", f"Norm_W_{pair}",
-                ((pair, leading, subleading),),
-                setting=settings.setting(pair),
+                pair_factor_name(leading, subleading),
+                "Norm_W_recoPair",
+                tuple((pair, leading, subleading) for pair in FACTORISED_PAIRS),
+                setting=settings.setting("pair"),
             ))
-    return tuple(specs)
+
+        if settings.charm_pt_bins is None:
+            raise ValueError(
+                f"W model {settings.model!r} requires charm_pt_bins"
+            )
+        roles = ("lc", "cl") if settings.model == "role_separated_one_charm" else ("lcl",)
+        for role in roles:
+            for interval in intervals_from_edges(settings.charm_pt_bins):
+                charm_children = set(fine_bins_in_interval(native, interval))
+                pair_roles = (role,) if role in ("lc", "cl") else ("lc", "cl")
+                attachments = tuple(
+                    (pair, leading, subleading)
+                    for pair in pair_roles
+                    for leading, subleading in native_pair_cells(native)
+                    if (subleading if pair == "lc" else leading) in charm_children
+                )
+                if role == "lcl":
+                    name, family, policy = charm_factor_name(interval), "Ratio_W_1c", "one_charm"
+                else:
+                    name, family, policy = role_charm_factor_name(role, interval), f"Ratio_W_{role}", role
+                specs.append(WFactorSpec(
+                    name, family, attachments, interval, settings.setting(policy),
+                ))
+        for leading, subleading in native_pair_cells(native):
+            pt = f"{leading[0]}_{leading[1]}_{subleading[0]}_{subleading[1]}"
+            for pair in DIRECT_BOTTOM_PAIRS:
+                specs.append(WFactorSpec(
+                    f"Norm_W_{pair}_{pt}", f"Norm_W_{pair}",
+                    ((pair, leading, subleading),),
+                    setting=settings.setting(pair),
+                ))
+        return tuple(specs)
+
+    if settings.model == "independent_ll_lc_cl":
+        # The three light/charm reconstructed compositions get independent
+        # factors in each ordered W1/W2 pT cell.  Bottom-containing pairs keep
+        # the existing direct-pair factors; cc/bc/cb/bb remain outside this
+        # economical endpoint exactly as in the shared model.
+        for leading, subleading in native_pair_cells(native):
+            for pair in FACTORISED_PAIRS:
+                specs.append(WFactorSpec(
+                    independent_pair_factor_name(pair, leading, subleading),
+                    f"Norm_W_{pair}",
+                    ((pair, leading, subleading),),
+                    setting=settings.setting(pair),
+                ))
+            pt = f"{leading[0]}_{leading[1]}_{subleading[0]}_{subleading[1]}"
+            for pair in DIRECT_BOTTOM_PAIRS:
+                specs.append(WFactorSpec(
+                    f"Norm_W_{pair}_{pt}", f"Norm_W_{pair}",
+                    ((pair, leading, subleading),),
+                    setting=settings.setting(pair),
+                ))
+        return tuple(specs)
+
+    raise ValueError(f"Unsupported W-probe model {settings.model!r}")
 
 
 def active_factorised_pairs(settings) -> tuple[str, ...]:
-    if settings.model != "factorised_one_charm":
-        raise ValueError("W factor specifications require model=factorised_one_charm")
+    if settings.model not in {"factorised_one_charm", "role_separated_one_charm"}:
+        raise ValueError(
+            "W factor specifications require model=factorised_one_charm or "
+            "role_separated_one_charm"
+        )
     return FACTORISED_PAIRS

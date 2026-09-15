@@ -57,6 +57,11 @@ from ttbar_projection import (
     _wprobe_score_reduced_parent,
 )
 from zll_projection import (
+    DIRECT_COMMON_ZLL_AXIS,
+    DIRECT_COMMON_ZLL_RECO_PARENT,
+    DIRECT_COMMON_ZLL_TRUTH_PARENT,
+    DIRECT_COMMON_ZLL_TRUTH_VARIABLES,
+    DIRECT_COMMON_ZLL_VARIABLES,
     DIRECT_ZLL_AXIS,
     DIRECT_ZLL_TRUTH_VARIABLES,
     DIRECT_ZLL_VARIABLES,
@@ -64,7 +69,9 @@ from zll_projection import (
     ZLL_TRUTH_VARIABLES,
     ZLL_VARIABLES,
     _direct_zll,
+    _direct_zll_common,
     _direct_zll_reduced_parent,
+    _direct_zll_common_reduced_parent,
     _project_zll_score_category,
     _set_zll_flavour,
     _write_zll_score_children_from_reduced,
@@ -127,6 +134,12 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                 is_data,
                 score_projections=score_projections,
             )
+            direct_common_result = _direct_zll_common(
+                source,
+                destination,
+                schemes,
+                is_data,
+            )
             result = {
                 "zll": {
                     "histograms": zll_result["histograms"],
@@ -138,6 +151,11 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                     "sparse_projections": direct_result["sparse_projections"],
                 },
                 "zll_direct_score": direct_result["score_histograms"],
+                "zll_direct_common": {
+                    "histograms": direct_common_result["histograms"],
+                    "sparse_projections": direct_common_result["sparse_projections"],
+                },
+                "zll_direct_common_score": direct_common_result["score_histograms"],
             }
         else:
             raise ValueError(f"Unknown topology {topology!r}")
@@ -518,6 +536,55 @@ def _validate_direct_zll(source, output, schemes, is_data: bool) -> dict[str, in
         parent.Delete()
     return {"closure_checks": checks}
 
+
+def _validate_direct_zll_common(source, output, schemes, is_data: bool) -> dict[str, int]:
+    """Validate direct nominal-GN2 partitioning on the common pT parent."""
+    common = [scheme for scheme in schemes if scheme.name == "common"]
+    if not common:
+        return {"closure_checks": 0}
+    if len(common) != 1:
+        raise RuntimeError(
+            "Direct common-pT validation requires exactly one pt_schemes.common entry"
+        )
+    common = common[0]
+    region = (
+        DIRECT_COMMON_ZLL_RECO_PARENT
+        if is_data
+        else DIRECT_COMMON_ZLL_TRUTH_PARENT
+    )
+    variables = (
+        DIRECT_COMMON_ZLL_VARIABLES
+        if is_data
+        else DIRECT_COMMON_ZLL_TRUTH_VARIABLES
+    )
+    parent = _read_parent(source, region, variables)
+    checks = 0
+    try:
+        for low, high in zip(common.edges, common.edges[1:]):
+            _reset(parent)
+            _range(parent.GetAxis(DIRECT_COMMON_ZLL_AXIS["pt"]), low, high)
+            parent.GetAxis(DIRECT_COMMON_ZLL_AXIS["rank"]).SetRange(
+                parent.GetAxis(DIRECT_COMMON_ZLL_AXIS["rank"]).FindFixBin(1),
+                parent.GetAxis(DIRECT_COMMON_ZLL_AXIS["rank"]).FindFixBin(6),
+            )
+            expected = _projected_snapshot(parent)
+            parts = []
+            for wp in PCBT_RANK:
+                child = f"Zll_basic_final_GN2v01_passPCBTWP{wp}"
+                name = f"jet1_SV_mass_pt{low:g}to{high:g}_{child}"
+                parts.append(_output_snapshot(output, child, name))
+                if not is_data:
+                    _validate_flavours(output, child, name, ZLL_FLAVOURS)
+            _assert_equal(
+                expected,
+                _sum_snapshots(parts),
+                "Zll direct common-pT nominal-GN2 PCBT partition closure",
+            )
+            checks += 1
+    finally:
+        parent.Delete()
+    return {"closure_checks": checks}
+
 def _validate_zll_score_children(
     source,
     output,
@@ -872,6 +939,9 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
         if topology == "zll":
             result = _validate_zll(source, output, schemes, is_data)
             result["closure_checks"] += _validate_direct_zll(
+                source, output, schemes, is_data
+            )["closure_checks"]
+            result["closure_checks"] += _validate_direct_zll_common(
                 source, output, schemes, is_data
             )["closure_checks"]
             result["closure_checks"] += _validate_zll_score_children(

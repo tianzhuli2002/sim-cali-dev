@@ -53,6 +53,26 @@ class ZllScoreParentContractTests(unittest.TestCase):
         self.assertIn("jet_Zll_calibration_fit_flavour", axes)
         self.assertNotIn("jet_Zll_probe_GN2_c_vs_light", axes)
 
+    def test_direct_common_parent_is_continuous_nominal_gn2_and_data_capable(self):
+        text = (REPO / "FastFramesConfig" / "ZllCalibration.yml").read_text()
+        for region, truth in (
+            ("ZllCalibrationGN2NominalPtReco", False),
+            ("ZllCalibrationGN2NominalPtTruth", True),
+        ):
+            start = text.index(f"- name: {region}")
+            next_region = text.find("\n- name:", start + 1)
+            block = text[start:] if next_region < 0 else text[start:next_region]
+            self.assertIn("definition: jet_Zll_probe_pt_NOSYS", block)
+            self.assertIn("jet_Zll_probe_GN2_pcbt_rank", block)
+            self.assertIn("jet_Zll_probe_GN2_c_vs_light", block)
+            self.assertIn("jet_Zll_probe_GN2_probability_status", block)
+            self.assertIn("jet1_pt", block.split("histograms_nd:", 1)[1])
+            if truth:
+                self.assertIn("Common_isMC_NOSYS", block)
+                self.assertIn("jet_Zll_probe_fit_flavour", block)
+            else:
+                self.assertNotIn("Common_isMC_NOSYS", block)
+
     def test_fit_score_histoname_uses_gn2flip_physical_parent(self):
         args = _parse(ZLL_FACTORISED_SPLIT)
         name = region_splits.zll_score_histoname(

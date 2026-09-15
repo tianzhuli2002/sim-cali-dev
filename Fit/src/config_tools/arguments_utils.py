@@ -55,7 +55,8 @@ ALLOWED_KEYS = {
         "light", "light_pt_bins",
     },
     "normalisation.wprobe": {
-        "model", "pt_bins", "charm_pt_bins", "lcl", "pair", "one_charm", "lb", "bl",
+        "model", "pt_bins", "charm_pt_bins", "lcl", "ll", "lc", "cl",
+        "pair", "one_charm", "lb", "bl",
     },
     "normalisation.zll": {
         "model", "light_pt_bins", "charm_pt_bins", "bottom_pt_bins",
@@ -603,23 +604,39 @@ def _settings_from_config(config, settings_file, cli_args):
 
         _require_options(config, "normalisation.wprobe", ("model", "pt_bins"))
         w_model = config.get("normalisation.wprobe", "model").strip().lower()
-        if w_model not in {"shared_ll_lc_cl", "factorised_one_charm"}:
-            raise ValueError("normalisation.wprobe.model must be shared_ll_lc_cl or factorised_one_charm")
+        allowed_w_models = {
+            "shared_ll_lc_cl", "factorised_one_charm",
+            "role_separated_one_charm", "independent_ll_lc_cl",
+        }
+        if w_model not in allowed_w_models:
+            raise ValueError(
+                "normalisation.wprobe.model must be one of "
+                + ", ".join(sorted(allowed_w_models))
+            )
         charm_edges = _numeric_edges(config, "normalisation.wprobe", "charm_pt_bins", required=False)
-        if w_model == "shared_ll_lc_cl" and charm_edges is not None:
-            raise ValueError("normalisation.wprobe.charm_pt_bins is irrelevant for model=shared_ll_lc_cl")
-        if w_model == "factorised_one_charm":
+        if w_model in {"shared_ll_lc_cl", "independent_ll_lc_cl"} and charm_edges is not None:
+            raise ValueError(
+                "normalisation.wprobe.charm_pt_bins is irrelevant for "
+                f"model={w_model}"
+            )
+        if w_model in {"factorised_one_charm", "role_separated_one_charm"}:
             if charm_edges is None:
-                raise ValueError("model=factorised_one_charm requires normalisation.wprobe.charm_pt_bins")
+                raise ValueError(
+                    f"model={w_model} requires normalisation.wprobe.charm_pt_bins"
+                )
             charm_edges = _validate_edges_on_grid("normalisation.wprobe", "charm_pt_bins", charm_edges, native_edges)
-        policy_keys = (
-            ("lcl", "lb", "bl")
-            if w_model == "shared_ll_lc_cl"
-            else ("pair", "one_charm", "lb", "bl")
-        )
-        irrelevant = (
-            {"pair", "one_charm"} if w_model == "shared_ll_lc_cl" else {"lcl"}
-        )
+        if w_model == "shared_ll_lc_cl":
+            policy_keys = ("lcl", "lb", "bl")
+            irrelevant = {"pair", "one_charm", "ll", "lc", "cl"}
+        elif w_model == "factorised_one_charm":
+            policy_keys = ("pair", "one_charm", "lb", "bl")
+            irrelevant = {"lcl", "ll", "lc", "cl"}
+        elif w_model == "role_separated_one_charm":
+            policy_keys = ("pair", "lc", "cl", "lb", "bl")
+            irrelevant = {"lcl", "one_charm", "ll"}
+        else:
+            policy_keys = ("ll", "lc", "cl", "lb", "bl")
+            irrelevant = {"lcl", "pair", "one_charm"}
         supplied_irrelevant = sorted(
             key for key in irrelevant if config.has_option("normalisation.wprobe", key)
         )

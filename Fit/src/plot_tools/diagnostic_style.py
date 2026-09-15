@@ -31,8 +31,16 @@ WP_COLOUR = {
     70: "#dc8a2f",
     65: "#8b6bb8",
 }
-NORM_W_ORDER = ("bl", "lb", "lcl")
-NORM_W_COLOUR = {"bl": "#0072B2", "lb": "#D55E00", "lcl": "#009E73"}
+NORM_W_ORDER = (
+    "lcl", "ll", "lc", "cl", "Norm_W_recoPair",
+    "Ratio_W_1c", "Ratio_W_lc", "Ratio_W_cl", "lb", "bl",
+)
+NORM_W_COLOUR = {
+    "bl": "#0072B2", "lb": "#D55E00", "lcl": "#009E73",
+    "ll": "#2F5597", "lc": "#3C8D5A", "cl": "#8E5EA2",
+    "Norm_W_recoPair": "#4C78A8", "Ratio_W_1c": "#F58518",
+    "Ratio_W_lc": "#54A24B", "Ratio_W_cl": "#B279A2",
+}
 FAMILY_LABEL = {
     "l": "light",
     "c": "charm",
@@ -40,6 +48,13 @@ FAMILY_LABEL = {
     "bl": "bl",
     "lb": "lb",
     "lcl": "lcl",
+    "ll": "ll",
+    "lc": "lc",
+    "cl": "cl",
+    "Norm_W_recoPair": "pair base",
+    "Ratio_W_1c": "1c/light",
+    "Ratio_W_lc": "lc one-charm/light",
+    "Ratio_W_cl": "cl one-charm/light",
 }
 FAMILY_COLOUR = {**FLAV_COLOUR, **NORM_W_COLOUR}
 FAMILY_MARKER = {
@@ -49,6 +64,13 @@ FAMILY_MARKER = {
     "bl": "o",
     "lb": "s",
     "lcl": "^",
+    "ll": "o",
+    "lc": "s",
+    "cl": "^",
+    "Norm_W_recoPair": "D",
+    "Ratio_W_1c": "P",
+    "Ratio_W_lc": "X",
+    "Ratio_W_cl": "v",
 }
 
 

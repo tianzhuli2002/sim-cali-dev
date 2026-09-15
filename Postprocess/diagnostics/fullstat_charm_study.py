@@ -51,6 +51,23 @@ D1C_VARIABLES = (
     "d1c_score", "d1c_status", "d1c_fit_flavour",
 )
 RAW_VARIABLES = W_CHARM_VARIABLES + ("jet_W_HyPER_ordered_fit_flavour",)
+# The raw-GN2 score is a signed discriminator.  Keep the axis and threshold
+# handling in this module so the presentation plot and the existing split
+# tables use exactly the same physical coordinate.
+RAW_GN2_THRESHOLD = 6.0
+RAW_PRESENTATION_GROUPS = {
+    "light": frozenset({"ll"}),
+    "charm": frozenset({"lc", "cl", "cc"}),
+    "bottom": frozenset({"lb", "bl", "bc", "cb", "bb"}),
+}
+
+
+def raw_gn2_score_axis(pair: str) -> int:
+    """Return the raw-GN2 axis carrying the PCBT65-side response."""
+    first, second = str(pair).split("x", 1) if "x" in str(pair) else ("", "")
+    if "65" not in {first, second} or first == second:
+        raise ValueError(f"Raw-GN2 presentation requires one PCBT65 side, got {pair!r}")
+    return 5 if first == "65" else 6
 # These are separate on purpose: the compact-parent axis positions are not
 # the same as the columns in the small diagnostic table below.  Keeping both
 # mappings named prevents a score diagnostic from accidentally reading a raw
@@ -854,12 +871,327 @@ def _load_raw(path: Path) -> dict:
             if not 0 <= flavour_code < len(W_FLAVOURS):
                 continue
             score = values[5] if pair.startswith("65x") else values[6]
-            state = "high" if score >= 6.0 else "low"
+            state = "high" if score >= RAW_GN2_THRESHOLD else "low"
             _add(table, (pair, pt1, pt2, W_FLAVOURS[flavour_code], state), sumw, sumw2)
     finally:
         parent.Delete()
         root_file.Close()
     return table
+
+
+def _set_axis_value(axis, value: float, *, label: str) -> None:
+    """Select one exact value on a ROOT axis without widening a category."""
+    bin_number = int(axis.FindFixBin(float(value)))
+    if bin_number < 1 or bin_number > int(axis.GetNbins()):
+        raise RuntimeError(
+            f"Value {value:g} for {label} is not represented on axis "
+            f"[{axis.GetXmin():g}, {axis.GetXmax():g}]"
+        )
+    centre = float(axis.GetBinCenter(bin_number))
+    if abs(centre - float(value)) > 1.0e-6:
+        raise RuntimeError(
+            f"Value {value:g} for {label} maps to unexpected bin centre {centre:g}"
+        )
+    axis.SetRange(bin_number, bin_number)
+
+
+def _raw_score_projection(path: Path, pair: str, *, flavour_code: int | None):
+    """Project one raw-GN2 W-probe score directly from the common parent.
+
+    This uses a C++ THnSparse projection after selecting the two PCBT ranks
+    and valid-score status.  It avoids iterating millions of sparse cells in
+    Python while retaining the event-level common-parent semantics.
+    """
+    import ROOT
+
+    is_truth = flavour_code is not None
+    variables = RAW_VARIABLES if is_truth else W_CHARM_VARIABLES
+    region = "MuonCalibrationRawGN2TruthParent" if is_truth else "MuonCalibrationRawGN2Parent"
+    root_file, parent, key = _open_parent(path, region, variables)
+    try:
+        for axis_index in range(int(parent.GetNdimensions())):
+            parent.GetAxis(axis_index).SetRange(0, 0)
+        first, second = pair.split("x", 1)
+        _set_axis_value(parent.GetAxis(3), PCBT_RANK[first], label="W1 PCBT rank")
+        _set_axis_value(parent.GetAxis(4), PCBT_RANK[second], label="W2 PCBT rank")
+        # The two per-jet probability statuses and the event-level score
+        # status use zero as their valid category.  The helper checks the
+        # exact bin rather than relying on a positional convention.
+        _set_axis_value(parent.GetAxis(9), 0, label="W1 probability status")
+        _set_axis_value(parent.GetAxis(10), 0, label="W2 probability status")
+        _set_axis_value(parent.GetAxis(14), 0, label="event score status")
+        if is_truth:
+            _set_axis_value(parent.GetAxis(len(W_CHARM_VARIABLES)), flavour_code,
+                            label="truth W flavour")
+        score_axis = raw_gn2_score_axis(pair)
+        histogram = parent.Projection(score_axis)
+        if not histogram:
+            raise RuntimeError(f"Projection failed for {path}:{key}, pair={pair}")
+        histogram.SetDirectory(0)
+        edges = np.asarray(
+            [float(histogram.GetBinLowEdge(index)) for index in range(1, histogram.GetNbinsX() + 1)]
+            + [float(histogram.GetXaxis().GetBinUpEdge(histogram.GetNbinsX()))],
+            dtype=float,
+        )
+        values = np.asarray(
+            [float(histogram.GetBinContent(index)) for index in range(1, histogram.GetNbinsX() + 1)],
+            dtype=float,
+        )
+        variances = np.asarray(
+            [float(histogram.GetBinError(index)) ** 2 for index in range(1, histogram.GetNbinsX() + 1)],
+            dtype=float,
+        )
+        # Keep under/overflow explicit in the CSV/plot closure.  The raw
+        # score range is [-15,15]; values at the physical upper endpoint are
+        # folded into the last regular bin, matching _score_arrays.
+        values[0] += float(histogram.GetBinContent(0))
+        variances[0] += float(histogram.GetBinError(0)) ** 2
+        values[-1] += float(histogram.GetBinContent(histogram.GetNbinsX() + 1))
+        variances[-1] += float(histogram.GetBinError(histogram.GetNbinsX() + 1)) ** 2
+        return edges, values, variances
+    finally:
+        parent.Delete()
+        root_file.Close()
+
+
+def _combine_raw_arrays(items):
+    items = list(items)
+    if not items:
+        raise RuntimeError("No raw-GN2 score projections were available")
+    edges = items[0][0]
+    values = np.zeros(len(edges) - 1, dtype=float)
+    variances = np.zeros_like(values)
+    for item_edges, item_values, item_variances in items:
+        if len(item_edges) != len(edges) or not np.allclose(item_edges, edges, rtol=0.0, atol=1.0e-9):
+            raise RuntimeError("Raw-GN2 score projections have incompatible axes")
+        values += item_values
+        variances += item_variances
+    return edges, values, variances
+
+
+def _raw_neff(sumw: float, sumw2: float) -> float:
+    return sumw * sumw / sumw2 if sumw2 > 0.0 else 0.0
+
+
+def _plot_raw_presentation(path: Path, edges, data, components, alternative,
+                           *, pair: str, threshold: float) -> None:
+    """Write the requested presentation-quality raw-GN2 data/MC figure."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    import matplotlib.pyplot as plt
+
+    widths = np.diff(edges)
+    centres = 0.5 * (edges[:-1] + edges[1:])
+    figure, (upper, lower) = plt.subplots(
+        2, 1, figsize=(8.4, 6.8), sharex=True,
+        gridspec_kw={"height_ratios": (3.3, 1.0), "hspace": 0.05},
+    )
+    bottom = np.zeros_like(centres)
+    total = np.zeros_like(centres)
+    variance = np.zeros_like(centres)
+    for label, colour, series in components:
+        _, values, variances = series
+        upper.bar(edges[:-1], values, width=widths, bottom=bottom, align="edge",
+                  color=colour, edgecolor="white", linewidth=0.2, label=label)
+        bottom += values
+        total += values
+        variance += variances
+    error = np.sqrt(np.maximum(variance, 0.0))
+    upper.stairs(total, edges, color="black", linewidth=1.5, label="total MC")
+    upper.fill_between(
+        edges, np.r_[np.maximum(total - error, 0.0), max(total[-1] - error[-1], 0.0)],
+        np.r_[total + error, total[-1] + error[-1]], step="post",
+        color="#4C566A", alpha=0.17, linewidth=0.0, label="MC stat.",
+    )
+    _, data_values, data_variances = data
+    data_error = np.sqrt(np.maximum(data_variances, 0.0))
+    upper.errorbar(centres, data_values, yerr=data_error, fmt="o", ms=3.2,
+                   color="black", label="Data", zorder=6)
+    _, alternative_values, _ = alternative
+    upper.stairs(alternative_values, edges, color="#C44E52", linewidth=1.1,
+                 linestyle="--", label="alternative ttbar")
+    upper.axvline(threshold, color="#B2182B", linestyle="--", linewidth=1.25)
+    upper.text(threshold, 0.97, f"split = {threshold:g}", transform=upper.get_xaxis_transform(),
+               ha="right", va="top", fontsize=9, color="#8C1D2C")
+    upper.set_ylabel("Weighted events")
+    upper.set_title(rf"$t\bar{{t}}$ W-probe {pair}: raw GN2v01 score of WP65-side")
+    upper.grid(axis="y", alpha=0.18)
+    upper.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), frameon=False, fontsize=8.5)
+    ratio = np.divide(data_values, total, out=np.full_like(data_values, np.nan), where=total != 0.0)
+    ratio_error = np.divide(data_error, np.abs(total), out=np.zeros_like(data_error), where=total != 0.0)
+    lower.errorbar(centres, ratio, yerr=ratio_error, fmt="o", ms=2.8, color="black")
+    lower.axhline(1.0, color="black", linewidth=0.9)
+    lower.axvline(threshold, color="#B2182B", linestyle="--", linewidth=1.25)
+    lower.set_xlabel("Raw GN2v01 discriminant (WP65-side jet)")
+    lower.set_ylabel("Data / MC")
+    lower.set_ylim(0.0, 2.0)
+    lower.grid(axis="y", alpha=0.18)
+    occupied = np.flatnonzero((np.abs(total) > 0.0) | (np.abs(data_values) > 0.0))
+    if occupied.size:
+        left = min(float(edges[occupied[0]]), float(threshold))
+        right = max(float(edges[occupied[-1] + 1]), float(threshold))
+        margin = max(0.25, 0.06 * (right - left))
+        upper.set_xlim(left - margin, right + margin)
+    figure.subplots_adjust(left=0.12, right=0.78, top=0.94, bottom=0.11)
+    figure.savefig(path, dpi=190)
+    plt.close(figure)
+
+
+def _plot_raw_composition(path: Path, summary_rows, *, pair: str, threshold: float) -> None:
+    """Write two compact composition bars (below/above the raw-GN2 cut)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    import matplotlib.pyplot as plt
+
+    states = ("low", "high")
+    groups = ("light", "charm", "bottom", "other")
+    colours = {"light": "#9ecae1", "charm": "#fdae6b", "bottom": "#74c476", "other": "#bdbdbd"}
+    values = {state: {group: 0.0 for group in groups} for state in states}
+    for row in summary_rows:
+        if row["sample"] != "nominal" or row["pair"] != pair:
+            continue
+        values[row["state"]][row["group"]] += float(row["sumw"])
+    figure, axis = plt.subplots(figsize=(6.8, 4.8))
+    bottom = np.zeros(2)
+    x = np.arange(2)
+    for group in groups:
+        fractions = np.asarray([
+            values[state][group] / sum(values[state].values()) if sum(values[state].values()) else 0.0
+            for state in states
+        ])
+        bars = axis.bar(x, fractions * 100.0, bottom=bottom, width=0.62,
+                        color=colours[group], edgecolor="white", linewidth=0.5,
+                        label=group)
+        for index, bar in enumerate(bars):
+            if fractions[index] >= 0.04:
+                axis.text(bar.get_x() + bar.get_width() / 2.0,
+                          bottom[index] + fractions[index] * 50.0,
+                          f"{fractions[index] * 100.0:.1f}%", ha="center", va="center", fontsize=8)
+        bottom += fractions * 100.0
+    b_fraction = [
+        values[state]["bottom"] / sum(values[state].values()) if sum(values[state].values()) else 0.0
+        for state in states
+    ]
+    axis.set_xticks(x, [f"raw GN2 < {threshold:g}", f"raw GN2 ≥ {threshold:g}"])
+    axis.set_ylim(0.0, 100.0)
+    axis.set_ylabel("Nominal ttbar composition [%]")
+    axis.set_title(rf"{pair}: WP65-side raw-GN2 composition", pad=26)
+    axis.text(0, 102.0, f"b = {100*b_fraction[0]:.1f}%", ha="center", va="bottom", fontsize=9)
+    axis.text(1, 102.0, f"b = {100*b_fraction[1]:.1f}%", ha="center", va="bottom", fontsize=9)
+    axis.legend(frameon=False, ncol=4, loc="upper center", bbox_to_anchor=(0.5, -0.13), fontsize=8.5)
+    axis.grid(axis="y", alpha=0.16)
+    figure.subplots_adjust(left=0.12, right=0.98, top=0.78, bottom=0.25)
+    figure.savefig(path, dpi=190)
+    plt.close(figure)
+
+
+def build_raw_presentation(nominal: Path, alternative: Path, data: Path,
+                           backgrounds: tuple[Path, ...], output: Path,
+                           pairs: tuple[str, ...] = ("65x100", "100x65"),
+                           threshold: float = RAW_GN2_THRESHOLD) -> dict:
+    """Build WP65-side raw-GN2 data/MC and composition figures.
+
+    The nominal ttbar stack is truth-grouped only for MC.  Data and all
+    non-ttbar backgrounds are never truth-classified and enter as reco-level
+    projections.  Every projection is made from the same W parent and the
+    two orientation mappings are explicit in ``RAW_GN2_W_PAIRS`` in the
+    source validation module.
+    """
+    output.mkdir(parents=True, exist_ok=True)
+    colours = {"light": "#9ecae1", "charm": "#fdae6b", "bottom": "#74c476",
+               "Other background": "#bdbdbd", "other": "#bdbdbd"}
+    rows = []
+    report = {"threshold": float(threshold), "pairs": {}, "status": "complete"}
+    for pair in pairs:
+        nominal_groups = {}
+        alternative_groups = {}
+        for group, flavour_pairs in RAW_PRESENTATION_GROUPS.items():
+            codes = [index for index, flavour in enumerate(W_FLAVOURS) if flavour in flavour_pairs]
+            nominal_groups[group] = _combine_raw_arrays(
+                _raw_score_projection(nominal, pair, flavour_code=code) for code in codes
+            )
+            alternative_groups[group] = _combine_raw_arrays(
+                _raw_score_projection(alternative, pair, flavour_code=code) for code in codes
+            )
+        other_nominal = _combine_raw_arrays(
+            _raw_score_projection(nominal, pair, flavour_code=code)
+            for code, flavour in enumerate(W_FLAVOURS)
+            if flavour not in set().union(*RAW_PRESENTATION_GROUPS.values())
+        ) if any(flavour not in set().union(*RAW_PRESENTATION_GROUPS.values()) for flavour in W_FLAVOURS) else None
+        # ``other`` is reserved for invalid/unrecognised status categories.
+        # Valid W flavour pairs exhaust the nine truth categories, so retain a
+        # zero component rather than inventing a truth assignment.
+        if other_nominal is None:
+            edges = next(iter(nominal_groups.values()))[0]
+            other_nominal = (edges, np.zeros(len(edges) - 1), np.zeros(len(edges) - 1))
+        nominal_total = _combine_raw_arrays(nominal_groups.values())
+        alternative_total = _combine_raw_arrays(alternative_groups.values())
+        background_items = []
+        for background in backgrounds:
+            background_items.append(_raw_score_projection(background, pair, flavour_code=None))
+        background_total = _combine_raw_arrays(background_items) if background_items else None
+        data_projection = _raw_score_projection(data, pair, flavour_code=None)
+        components = [(group, colours[group], nominal_groups[group]) for group in ("light", "charm", "bottom")]
+        if background_total is not None:
+            components.append(("Other background", colours["Other background"], background_total))
+        _plot_raw_presentation(
+            output / "plots" / f"raw_gn2_{pair}.png", nominal_total[0], data_projection,
+            components, alternative_total, pair=pair, threshold=threshold,
+        )
+        pair_rows = []
+        for sample, groups in (("nominal", nominal_groups), ("alternative", alternative_groups)):
+            for group, series in groups.items():
+                edges, values, variances = series
+                centres = 0.5 * (edges[:-1] + edges[1:])
+                for state, mask in (("low", centres < threshold), ("high", centres >= threshold)):
+                    sumw, sumw2 = float(np.sum(values[mask])), float(np.sum(variances[mask]))
+                    pair_rows.append({"sample": sample, "pair": pair, "group": group, "state": state,
+                                      "sumw": sumw, "sumw2": sumw2, "neff": _raw_neff(sumw, sumw2)})
+        if background_total is not None:
+            edges, values, variances = background_total
+            centres = 0.5 * (edges[:-1] + edges[1:])
+            for state, mask in (("low", centres < threshold), ("high", centres >= threshold)):
+                sumw, sumw2 = float(np.sum(values[mask])), float(np.sum(variances[mask]))
+                pair_rows.append({"sample": "background", "pair": pair, "group": "other", "state": state,
+                                  "sumw": sumw, "sumw2": sumw2, "neff": _raw_neff(sumw, sumw2)})
+        data_edges, data_values, data_variances = data_projection
+        centres = 0.5 * (data_edges[:-1] + data_edges[1:])
+        for state, mask in (("low", centres < threshold), ("high", centres >= threshold)):
+            sumw, sumw2 = float(np.sum(data_values[mask])), float(np.sum(data_variances[mask]))
+            pair_rows.append({"sample": "data", "pair": pair, "group": "data", "state": state,
+                              "sumw": sumw, "sumw2": sumw2, "neff": _raw_neff(sumw, sumw2)})
+        # Add fractions and a compact data/MC comparison to each row while
+        # retaining raw Sumw/Sumw2 for reproducibility.
+        for row in pair_rows:
+            denominator = sum(item["sumw"] for item in pair_rows
+                              if item["sample"] == row["sample"] and item["state"] == row["state"]
+                              and item["group"] not in {"data"})
+            row["fraction"] = row["sumw"] / denominator if denominator else math.nan
+        rows.extend(pair_rows)
+        _plot_raw_composition(output / "plots" / f"raw_gn2_{pair}_composition.png",
+                              pair_rows, pair=pair, threshold=threshold)
+        low_mc = sum(item["sumw"] for item in pair_rows if item["sample"] == "nominal" and item["state"] == "low")
+        high_mc = sum(item["sumw"] for item in pair_rows if item["sample"] == "nominal" and item["state"] == "high")
+        low_data = next(item["sumw"] for item in pair_rows if item["sample"] == "data" and item["state"] == "low")
+        high_data = next(item["sumw"] for item in pair_rows if item["sample"] == "data" and item["state"] == "high")
+        alternative_low = sum(item["sumw"] for item in pair_rows
+                              if item["sample"] == "alternative" and item["state"] == "low")
+        alternative_high = sum(item["sumw"] for item in pair_rows
+                               if item["sample"] == "alternative" and item["state"] == "high")
+        report["pairs"][pair] = {
+            "orientation": "W1 raw GN2" if pair.startswith("65x") else "W2 raw GN2",
+            "low_mc": low_mc, "high_mc": high_mc, "low_data": low_data, "high_data": high_data,
+            "low_data_over_mc": low_data / low_mc if low_mc else math.nan,
+            "high_data_over_mc": high_data / high_mc if high_mc else math.nan,
+            "low_alternative_mc": alternative_low,
+            "high_alternative_mc": alternative_high,
+            "high_fraction_nominal": high_mc / (low_mc + high_mc) if low_mc + high_mc else math.nan,
+            "high_fraction_alternative": alternative_high / (alternative_low + alternative_high)
+            if alternative_low + alternative_high else math.nan,
+            "b_fraction_low": next(item["fraction"] for item in pair_rows if item["sample"] == "nominal" and item["group"] == "bottom" and item["state"] == "low"),
+            "b_fraction_high": next(item["fraction"] for item in pair_rows if item["sample"] == "nominal" and item["group"] == "bottom" and item["state"] == "high"),
+        }
+    _write_csv(output / "summary.csv", rows)
+    (output / "summary.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    return report
 
 
 def build_raw(nominal: Path, alternative: Path, output: Path) -> dict:
@@ -1173,6 +1505,10 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ttbar-nominal", type=Path)
     parser.add_argument("--ttbar-alternative", type=Path)
+    parser.add_argument("--ttbar-data", type=Path,
+                        help="Reco-level data ROOT file for raw-GN2 presentation plots")
+    parser.add_argument("--ttbar-background", action="append", type=Path, default=[],
+                        help="Reco-level non-ttbar background ROOT file (repeatable)")
     parser.add_argument("--zll-nominal", type=Path)
     parser.add_argument("--zll-alternative", type=Path)
     parser.add_argument("--settings", type=Path, help="Fit INI defining exact split robustness sample composition")
@@ -1181,15 +1517,17 @@ def main(argv=None) -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
         "--section", action="append",
-        choices=("raw_gn2", "d1c", "w_scores", "zll", "split_robustness"),
+        choices=("raw_gn2", "raw_gn2_presentation", "d1c", "w_scores", "zll", "split_robustness"),
         help="Run only selected sections; repeat for several (default: all).",
     )
     args = parser.parse_args(argv)
     args.output.mkdir(parents=True, exist_ok=True)
     sections = tuple(args.section or ("raw_gn2", "d1c", "w_scores", "zll"))
     report = {}
-    if set(sections) & {"raw_gn2", "d1c", "w_scores"} and (args.ttbar_nominal is None or args.ttbar_alternative is None):
+    if set(sections) & {"raw_gn2", "raw_gn2_presentation", "d1c", "w_scores"} and (args.ttbar_nominal is None or args.ttbar_alternative is None):
         parser.error("selected ttbar sections require --ttbar-nominal and --ttbar-alternative")
+    if "raw_gn2_presentation" in sections and args.ttbar_data is None:
+        parser.error("raw_gn2_presentation requires --ttbar-data")
     if "zll" in sections and (args.zll_nominal is None or args.zll_alternative is None):
         parser.error("zll requires --zll-nominal and --zll-alternative")
     if "split_robustness" in sections:
@@ -1200,6 +1538,14 @@ def main(argv=None) -> int:
     if "raw_gn2" in sections:
         report["raw_gn2"] = build_raw(
             args.ttbar_nominal, args.ttbar_alternative, args.output,
+        )
+    if "raw_gn2_presentation" in sections:
+        report["raw_gn2_presentation"] = build_raw_presentation(
+            args.ttbar_nominal,
+            args.ttbar_alternative,
+            args.ttbar_data,
+            tuple(args.ttbar_background),
+            args.output / "raw_gn2_wprobe",
         )
     if "d1c" in sections:
         report["d1c"] = build_d1c(

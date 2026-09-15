@@ -70,6 +70,31 @@ DIRECT_ZLL_AXIS = {
     "flavour": 5,
 }
 
+# The native direct diagnostics parent stores a categorical native-pT index.
+# Common-grid projections require the additive continuous-pT parent below.
+# It has the same physical nominal-GN2 rank and auxiliary score, but does not
+# depend on the GN2Flip coordinate.  MC adds the fit-flavour axis.
+DIRECT_COMMON_ZLL_RECO_PARENT = "ZllCalibrationGN2NominalPtReco"
+DIRECT_COMMON_ZLL_TRUTH_PARENT = "ZllCalibrationGN2NominalPtTruth"
+DIRECT_COMMON_ZLL_VARIABLES = (
+    "jet1_SV_mass",
+    "jet1_pt",
+    "jet_Zll_probe_GN2_pcbt_rank",
+    "jet_Zll_probe_GN2_c_vs_light",
+    "jet_Zll_probe_GN2_probability_status",
+)
+DIRECT_COMMON_ZLL_TRUTH_VARIABLES = DIRECT_COMMON_ZLL_VARIABLES + (
+    "jet_Zll_probe_fit_flavour",
+)
+DIRECT_COMMON_ZLL_AXIS = {
+    "sv": 0,
+    "pt": 1,
+    "rank": 2,
+    "score": 3,
+    "status": 4,
+    "flavour": 5,
+}
+
 def _zll_reduced_parent(parent, low: float, high: float, is_data: bool):
     'Reduce one pT interval while retaining the full Fit-relevant Zll state.'
     _reset(parent)
@@ -110,6 +135,25 @@ def _direct_zll_reduced_parent(parent, interval_index: int, is_data: bool):
         dimensions += (DIRECT_ZLL_AXIS["flavour"],)
         axes["flavour"] = 4
     reduced = _projection_nd(parent, dimensions, "Zll direct GN2v01")
+    _reset(parent)
+    return reduced, axes
+
+
+def _direct_zll_common_reduced_parent(parent, low: float, high: float, is_data: bool):
+    """Reduce the continuous-pT direct nominal-GN2 parent for one bin."""
+    _reset(parent)
+    _range(parent.GetAxis(DIRECT_COMMON_ZLL_AXIS["pt"]), low, high)
+    dimensions = (
+        DIRECT_COMMON_ZLL_AXIS["sv"],
+        DIRECT_COMMON_ZLL_AXIS["rank"],
+        DIRECT_COMMON_ZLL_AXIS["score"],
+        DIRECT_COMMON_ZLL_AXIS["status"],
+    )
+    axes = {"sv": 0, "rank": 1, "score": 2, "status": 3}
+    if not is_data:
+        dimensions += (DIRECT_COMMON_ZLL_AXIS["flavour"],)
+        axes["flavour"] = 4
+    reduced = _projection_nd(parent, dimensions, "Zll direct GN2v01 common-pT")
     _reset(parent)
     return reduced, axes
 
@@ -448,5 +492,82 @@ def _direct_zll(
     return {
         "histograms": ordinary_written,
         "score_histograms": score_written,
+        "sparse_projections": sparse_projections,
+    }
+
+
+def _direct_zll_common(
+    source,
+    destination,
+    schemes,
+    is_data: bool,
+) -> dict[str, int]:
+    """Project direct nominal-GN2 templates on the configured common pT grid.
+
+    The common parent is deliberately separate from the native categorical
+    diagnostics parent.  This prevents an invalid algebraic split of native
+    mSV histograms (for example 20--50 into 20--40 and 40--50).  Auxiliary
+    score children are not emitted here yet; the first combined direct model
+    is the unsplit direct baseline and score production remains native-only
+    until a separately justified common-grid score model is requested.
+    """
+    common = [scheme for scheme in schemes if scheme.name == "common"]
+    if not common:
+        return {"histograms": 0, "score_histograms": 0, "sparse_projections": 0}
+    if len(common) != 1:
+        raise RuntimeError(
+            "Direct common-pT projection requires exactly one pt_schemes.common entry"
+        )
+    common = common[0]
+    region = (
+        DIRECT_COMMON_ZLL_RECO_PARENT
+        if is_data
+        else DIRECT_COMMON_ZLL_TRUTH_PARENT
+    )
+    variables = (
+        DIRECT_COMMON_ZLL_VARIABLES
+        if is_data
+        else DIRECT_COMMON_ZLL_TRUTH_VARIABLES
+    )
+    parent = _read_parent(source, region, variables)
+    ordinary_written = 0
+    sparse_projections = 0
+    try:
+        for low, high in zip(common.edges, common.edges[1:]):
+            reduced, axes = _direct_zll_common_reduced_parent(
+                parent, low, high, is_data
+            )
+            sparse_projections += 1
+            try:
+                for wp, rank in PCBT_RANK.items():
+                    for flavour_code, flavour in _zll_flavours(is_data):
+                        _reset(reduced)
+                        _value(reduced.GetAxis(axes["rank"]), rank)
+                        if not is_data:
+                            _set_zll_flavour(
+                                reduced.GetAxis(axes["flavour"]), flavour_code
+                            )
+                        suffix = "" if flavour is None else f"_{flavour}"
+                        child = (
+                            f"Zll_basic_final_GN2v01_"
+                            f"passPCBTWP{wp}{suffix}"
+                        )
+                        name = f"jet1_SV_mass_pt{low:g}to{high:g}_{child}"
+                        _write_histogram(
+                            destination,
+                            "pTSplits",
+                            child,
+                            name,
+                            reduced.Projection(axes["sv"]),
+                        )
+                        ordinary_written += 1
+            finally:
+                reduced.Delete()
+    finally:
+        parent.Delete()
+
+    return {
+        "histograms": ordinary_written,
+        "score_histograms": 0,
         "sparse_projections": sparse_projections,
     }

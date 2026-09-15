@@ -22,9 +22,10 @@ class NormFactorDescription:
 
 
 _BLEP = re.compile(r"^Norm_bLep_([bcl])_(\d+)_(\d+)(?:_(.+))?$")
-_W_DIRECT = re.compile(r"^Norm_W_(lcl|lb|bl)_(\d+)_(\d+)_(\d+)_(\d+)$")
+_W_DIRECT = re.compile(r"^Norm_W_([bcl]{2}|lcl)_(\d+)_(\d+)_(\d+)_(\d+)$")
 _W_BASE = re.compile(r"^Norm_W_recoPair_lead(\d+)_(\d+)_sub(\d+)_(\d+)$")
 _W_CHARM = re.compile(r"^Ratio_W_1c_c(\d+)_(\d+)$")
+_W_ROLE_CHARM = re.compile(r"^Ratio_W_(lc|cl)_c(\d+)_(\d+)$")
 _ZLL_DIRECT = re.compile(r"^Norm_Zll_([bcl])_(\d+)_(\d+)(?:_(.+))?$")
 _ZLL_RATE = re.compile(r"^Norm_Zll_rate_(\d+)_(\d+)$")
 _ZLL_RATIO = re.compile(r"^(Ratio_Zll_(c|b)_over_l)_(\d+)_(\d+)$")
@@ -77,6 +78,14 @@ def describe_normfactor(name: str) -> NormFactorDescription:
         low, high = match.groups()
         return NormFactorDescription(
             name, "muon_wprobe", "Ratio_W_1c", "charm",
+            "relative_flavour", int(low), int(high),
+        )
+
+    match = _W_ROLE_CHARM.fullmatch(name)
+    if match:
+        role, low, high = match.groups()
+        return NormFactorDescription(
+            name, "muon_wprobe", f"Ratio_W_{role}", role,
             "relative_flavour", int(low), int(high),
         )
 

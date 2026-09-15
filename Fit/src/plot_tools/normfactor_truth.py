@@ -65,7 +65,8 @@ class NormFactorDiagnosticInventory:
 FAMILY_ORDER = {
     "ttbar_b_enhanced": ("b", "c", "l"),
     "ttbar_lc_enhanced": (
-        "lcl", "lb", "bl", "Norm_W_recoPair", "Ratio_W_1c",
+        "lcl", "ll", "lc", "cl", "lb", "bl", "Norm_W_recoPair",
+        "Ratio_W_1c", "Ratio_W_lc", "Ratio_W_cl",
         "mu_ll", "mu_lc", "mu_cl",
     ),
     "zll": (
@@ -78,6 +79,11 @@ FAMILY_ORDER = {
 EXTRA_FAMILY_LABEL = {
     "Norm_W_recoPair": "reconstructed-pair base",
     "Ratio_W_1c": "one-charm / light",
+    "ll": "ll normalisation",
+    "lc": "lc normalisation",
+    "cl": "cl normalisation",
+    "Ratio_W_lc": "lc one-charm / light",
+    "Ratio_W_cl": "cl one-charm / light",
     "Norm_Zll_rate": "light-anchored common base (R)",
     "Ratio_Zll_c_over_l": "charm / light",
     "Ratio_Zll_b_over_l": "bottom / light",
@@ -96,6 +102,11 @@ EXTRA_FAMILY_LABEL = {
 EXTRA_FAMILY_MARKER = {
     "Norm_W_recoPair": "o",
     "Ratio_W_1c": "s",
+    "ll": "o",
+    "lc": "s",
+    "cl": "^",
+    "Ratio_W_lc": "X",
+    "Ratio_W_cl": "v",
     "Norm_Zll_rate": "o",
     "Ratio_Zll_c_over_l": "s",
     "Ratio_Zll_b_over_l": "^",
@@ -122,6 +133,11 @@ def _family_colour(family: str) -> str:
     extra = {
         "Norm_W_recoPair": "C0",
         "Ratio_W_1c": "C1",
+        "ll": "#4C78A8",
+        "lc": "#59A14F",
+        "cl": "#B07AA1",
+        "Ratio_W_lc": "#54A24B",
+        "Ratio_W_cl": "#B279A2",
         "Norm_Zll_rate": "C0",
         "Ratio_Zll_c_over_l": "C1",
         "Ratio_Zll_b_over_l": "C2",
@@ -453,7 +469,14 @@ def _reconstructed_zll_rows(args, primitive_rows, correlation_matrix):
 
 def _reconstructed_wprobe_rows(args, primitive_rows, correlation_matrix):
     settings = args.wprobe_norms
-    if not settings or settings.model != "factorised_one_charm":
+    # The reconstructed physical W composition rows are derived only for the
+    # models which have a shared pair base.  ``role_separated_one_charm`` has
+    # the same base attachments as the economical factorised model, but its
+    # lc and cl children use distinct ratio parameters.  The independent
+    # ll/lc/cl endpoint has no shared base and therefore has no derived rows.
+    if not settings or settings.model not in {
+        "factorised_one_charm", "role_separated_one_charm",
+    }:
         return []
     primitive, covariance = _primitive_covariance(primitive_rows, correlation_matrix)
     base_by_attachment = {}
@@ -833,7 +856,17 @@ def _scatter(rows, output, formats, region, summary=False):
     )
     ax.grid(alpha=0.28, linewidth=0.8)
     ax.tick_params(axis="both", labelsize=PLOT_TICK_SIZE)
-    ax.legend(fontsize=PLOT_LEGEND_SIZE, title="Family")
+    # Keep the legend outside the populated fit-vs-truth plane.  A dense
+    # combined fit can contain many families; ``loc='best'`` then places a
+    # large opaque box directly on top of the points and hides the comparison.
+    ax.legend(
+        fontsize=PLOT_LEGEND_SIZE,
+        title="Family",
+        loc="upper left",
+        bbox_to_anchor=(1.01, 1.0),
+        frameon=False,
+    )
+    fig.subplots_adjust(right=0.76)
     _save(
         fig,
         output / "plots" / (
@@ -939,7 +972,12 @@ def _family_plots(rows, output, formats, region, family, plot_types=None):
     top.set_ylabel("Normalisation factor", fontsize=PLOT_AXIS_LABEL_SIZE)
     top.grid(alpha=0.28, linewidth=0.8)
     top.tick_params(axis="both", labelsize=PLOT_TICK_SIZE)
-    top.legend(fontsize=PLOT_LEGEND_SIZE)
+    top.legend(
+        fontsize=PLOT_LEGEND_SIZE,
+        loc="upper left",
+        bbox_to_anchor=(1.01, 1.0),
+        frameon=False,
+    )
 
     ratio.axhline(
         1.0,
@@ -1120,11 +1158,26 @@ def _overview(rows, output, formats, region):
         }
         for family in families
     }
-    keys = sorted({
-        key
-        for payload in grouped.values()
-        for key in payload
-    })
+    # ``axis_2_*`` are absent for one-dimensional factors (SFs, bLep and
+    # role-ratio NFs) but are integer-valued for W-pair factors.  Sorting the
+    # raw tuple therefore attempts to compare ``None`` with ``int`` as soon
+    # as a model contains both families (notably the role-separated and
+    # independent W models).  Keep the semantic category key unchanged for
+    # dictionary lookups and use an explicit physics ordering for the canvas.
+    keys = sorted(
+        {
+            key
+            for payload in grouped.values()
+            for key in payload
+        },
+        key=lambda key: (
+            key[0],
+            key[1],
+            -1 if key[2] is None else key[2],
+            -1 if key[3] is None else key[3],
+            key[4],
+        ),
+    )
     representative = [
         next(
             payload[key]
@@ -1247,13 +1300,13 @@ def _overview(rows, output, formats, region):
     handles, labels = top.get_legend_handles_labels()
     handles.append(Line2D([], [], marker="o", markerfacecolor="white", markeredgecolor="0.25", color="0.25", linestyle="None", label="truth"))
     labels.append("truth (open marker)")
-    top.legend(handles, labels,
-        loc="best",
-        ncol=min(3, len(families)),
-        frameon=True,
-        facecolor="white",
-        framealpha=1.0,
-        edgecolor="black",
+    top.legend(
+        handles,
+        labels,
+        loc="upper left",
+        bbox_to_anchor=(1.01, 1.0),
+        ncol=1,
+        frameon=False,
         fontsize=PLOT_LEGEND_SIZE,
     )
 
@@ -1291,7 +1344,9 @@ def _overview(rows, output, formats, region):
         fontsize=9 if dense else PLOT_TICK_SIZE,
     )
 
-    fig.subplots_adjust(bottom=0.19)
+    # The family legend is intentionally outside the data area.  This keeps
+    # the overview readable when all Zll/W-probe families are present.
+    fig.subplots_adjust(bottom=0.19, right=0.77)
     _save(
         fig,
         output / "plots" / region / "overview",
