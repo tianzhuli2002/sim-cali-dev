@@ -47,6 +47,13 @@ ZLL_100_GN2_STATES = ("GN2_ltm3", "GN2_m3tom1p34")
 ZLL_100_GN2FLIP_STATES = ("GN2Flip_ltm3", "GN2Flip_m3tom1p34")
 ZLL_FLAVOURS = ("b", "c", "l")
 ZLL_GN2_TAGGERS = ("GN2v01", "GN2Flip")
+# The physical PCBT parent and the auxiliary discriminant are deliberately
+# distinct concepts.  Both maintained response coordinates carry the nominal
+# GN2 c_vs_light score, but their PCBT ranks are not interchangeable.
+ZLL_AUXILIARY_SCORE_CAPABILITIES = {
+    "GN2v01": frozenset(("c_vs_light",)),
+    "GN2Flip": frozenset(("c_vs_light",)),
+}
 ELECTRON_MLB_STATES = ("mLB_0_60", "mLB_60_100", "mLB_100_150", "mLB_150_inf")
 ELECTRON_MLB_TWO_BIN_STATES = ("mLB_low", "mLB_high")
 ELECTRON_100_GN2_STATES = ("GN2_ltm3", "GN2_m3tom1p34")
@@ -701,6 +708,24 @@ def normalize_zll_gn2_tagger(tagger: str | None) -> str:
     return value
 
 
+def require_zll_auxiliary_score(tagger: str | None, score: str) -> str:
+    """Validate one auxiliary score against an explicit physical response.
+
+    This is a capability contract, not an implication that GN2v01 and
+    GN2Flip PCBT bins have the same physical coordinate.  A caller selects the
+    PCBT parent through ``tagger`` and may then ask for an independently
+    stored nominal-GN2 score only when that parent supports it.
+    """
+    response = normalize_zll_gn2_tagger(tagger)
+    if score not in ZLL_AUXILIARY_SCORE_CAPABILITIES[response]:
+        raise ValueError(
+            f"Zll response {response} has no supported auxiliary score "
+            f"{score!r}; supported scores: "
+            + ", ".join(sorted(ZLL_AUXILIARY_SCORE_CAPABILITIES[response]))
+        )
+    return response
+
+
 def zll_gn2_specs(enabled: bool, tagger: str | None = "GN2v01") -> list[str]:
     if not enabled:
         return []
@@ -788,15 +813,11 @@ def zll_score_histoname(
     args, parent: str, category: str, flavour: str | None, pt: tuple[int, int]
 ) -> str:
     wp, fail = zll_score_parent_wp(parent)
-    # GN2Flip defines the physical calibration interval. GN2v01
-    # c_vs_light is only the auxiliary subdivision encoded by category.
-    tagger = normalize_zll_gn2_tagger(
-        getattr(args, "zll_parent_tagger", "GN2Flip")
+    # The configured tagger names the physical PCBT response; category is the
+    # independent nominal-GN2 c_vs_light subdivision.
+    tagger = require_zll_auxiliary_score(
+        getattr(args, "zll_parent_tagger", "GN2Flip"), "c_vs_light"
     )
-    if tagger != "GN2Flip":
-        raise ValueError(
-            "Zll c_vs_light score splits require zll.tagger=GN2Flip"
-        )
     state = "pass"
     region = f"Zll_basic_final_{tagger}_{state}PCBTWP{wp}"
     if flavour:

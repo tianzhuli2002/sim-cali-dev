@@ -57,9 +57,14 @@ from ttbar_projection import (
     _wprobe_score_reduced_parent,
 )
 from zll_projection import (
+    DIRECT_ZLL_AXIS,
+    DIRECT_ZLL_TRUTH_VARIABLES,
+    DIRECT_ZLL_VARIABLES,
     ZLL_AXIS,
     ZLL_TRUTH_VARIABLES,
     ZLL_VARIABLES,
+    _direct_zll,
+    _direct_zll_reduced_parent,
     _project_zll_score_category,
     _set_zll_flavour,
     _write_zll_score_children_from_reduced,
@@ -115,12 +120,24 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                 is_data,
                 score_projections=score_projections,
             )
+            direct_result = _direct_zll(
+                source,
+                destination,
+                schemes,
+                is_data,
+                score_projections=score_projections,
+            )
             result = {
                 "zll": {
                     "histograms": zll_result["histograms"],
                     "sparse_projections": zll_result["sparse_projections"],
                 },
                 "zll_score": zll_result["score_histograms"],
+                "zll_direct": {
+                    "histograms": direct_result["histograms"],
+                    "sparse_projections": direct_result["sparse_projections"],
+                },
+                "zll_direct_score": direct_result["score_histograms"],
             }
         else:
             raise ValueError(f"Unknown topology {topology!r}")
@@ -456,6 +473,51 @@ def _validate_zll(source, output, schemes, is_data: bool) -> dict[str, int]:
         parent.Delete()
     return {"closure_checks": checks}
 
+
+def _validate_direct_zll(source, output, schemes, is_data: bool) -> dict[str, int]:
+    """Validate direct nominal-GN2 PCBT partitioning from its own parent."""
+    native = [scheme for scheme in schemes if scheme.name == "native"]
+    if len(native) != 1:
+        raise RuntimeError(
+            "Direct Zll validation requires exactly one pt_schemes.native entry"
+        )
+    native = native[0]
+    region = (
+        "Zll_basic_final_GN2DiagnosticsReco"
+        if is_data
+        else "Zll_basic_final_GN2DiagnosticsTruth"
+    )
+    variables = DIRECT_ZLL_VARIABLES if is_data else DIRECT_ZLL_TRUTH_VARIABLES
+    parent = _read_parent(source, region, variables)
+    checks = 0
+    try:
+        for interval_index, (low, high) in enumerate(
+            zip(native.edges, native.edges[1:]), start=1
+        ):
+            _reset(parent)
+            _value(parent.GetAxis(DIRECT_ZLL_AXIS["pt"]), interval_index)
+            parent.GetAxis(DIRECT_ZLL_AXIS["rank"]).SetRange(
+                parent.GetAxis(DIRECT_ZLL_AXIS["rank"]).FindFixBin(1),
+                parent.GetAxis(DIRECT_ZLL_AXIS["rank"]).FindFixBin(6),
+            )
+            expected = _projected_snapshot(parent)
+            parts = []
+            for wp in PCBT_RANK:
+                child = f"Zll_basic_final_GN2v01_passPCBTWP{wp}"
+                name = f"jet1_SV_mass_pt{low:g}to{high:g}_{child}"
+                parts.append(_output_snapshot(output, child, name))
+                if not is_data:
+                    _validate_flavours(output, child, name, ZLL_FLAVOURS)
+            _assert_equal(
+                expected,
+                _sum_snapshots(parts),
+                "Zll direct nominal-GN2 PCBT partition closure",
+            )
+            checks += 1
+    finally:
+        parent.Delete()
+    return {"closure_checks": checks}
+
 def _validate_zll_score_children(
     source,
     output,
@@ -641,6 +703,153 @@ def _validate_zll_score_children(
 
     return checks
 
+
+def _validate_direct_zll_score_children(
+    source,
+    output,
+    schemes,
+    score_projections,
+    is_data: bool,
+) -> int:
+    """Validate direct score children without reinterpreting their PCBT rank."""
+    from selection_catalogue import require_zll_pcbt_interval
+
+    if not score_projections:
+        return 0
+    native = [scheme for scheme in schemes if scheme.name == "native"]
+    if len(native) != 1:
+        raise RuntimeError(
+            "Direct Zll score validation requires exactly one pt_schemes.native entry"
+        )
+    native = native[0]
+    region = (
+        "Zll_basic_final_GN2DiagnosticsReco"
+        if is_data
+        else "Zll_basic_final_GN2DiagnosticsTruth"
+    )
+    variables = DIRECT_ZLL_VARIABLES if is_data else DIRECT_ZLL_TRUTH_VARIABLES
+    parent = _read_parent(source, region, variables)
+    expected_paths = set()
+    checks = 0
+    try:
+        for projection in score_projections:
+            if projection.score != "c_vs_light":
+                raise RuntimeError(
+                    f"Unsupported direct Zll validation score {projection.score!r}"
+                )
+            for variant in projection.resolved_variants():
+                categories = score_category_tokens("C", variant.mode, variant.edges)
+                for parent_label in (variant.parents or projection.parents):
+                    interval = require_zll_pcbt_interval(parent_label)
+                    for interval_index, (low, high) in enumerate(
+                        zip(native.edges, native.edges[1:]), start=1
+                    ):
+                        for flavour_code, flavour in _zll_flavours(is_data):
+                            expected_parts = []
+                            output_parts = []
+                            suffix = "" if flavour is None else f"_{flavour}"
+                            child = (
+                                "Zll_basic_final_GN2v01_"
+                                f"passPCBTWP{interval.pass_wp}{suffix}"
+                            )
+                            for category_index, category in enumerate(categories):
+                                _reset(parent)
+                                _value(
+                                    parent.GetAxis(DIRECT_ZLL_AXIS["pt"]),
+                                    interval_index,
+                                )
+                                _value(
+                                    parent.GetAxis(DIRECT_ZLL_AXIS["rank"]),
+                                    interval.rank,
+                                )
+                                if not is_data:
+                                    _set_zll_flavour(
+                                        parent.GetAxis(DIRECT_ZLL_AXIS["flavour"]),
+                                        flavour_code,
+                                    )
+                                _zll_score_variant_category_range(
+                                    parent,
+                                    category_index,
+                                    variant,
+                                    score_axis_index=DIRECT_ZLL_AXIS["score"],
+                                    status_axis_index=DIRECT_ZLL_AXIS["status"],
+                                )
+                                expected_category = _projected_snapshot(parent)
+                                expected_parts.append(expected_category)
+                                name = (
+                                    f"jet1_SV_mass_pt{low:g}to{high:g}_"
+                                    f"{category}_{child}"
+                                )
+                                output_category = _output_snapshot(output, child, name)
+                                output_parts.append(output_category)
+                                _assert_equal(
+                                    expected_category,
+                                    output_category,
+                                    "Zll direct score source projection "
+                                    f"{parent_label} pT {low:g}-{high:g} "
+                                    f"{category}{suffix}",
+                                )
+                                expected_paths.add(f"pTSplits/{child}/{name}")
+                                if flavour is None and not is_data:
+                                    _validate_flavours(output, child, name, ZLL_FLAVOURS)
+
+                            expected_sum = _sum_snapshots(expected_parts)
+                            output_sum = _sum_snapshots(output_parts)
+                            _assert_equal(
+                                expected_sum,
+                                output_sum,
+                                "Zll direct score output closure "
+                                f"{parent_label} pT {low:g}-{high:g}{suffix}",
+                            )
+                            ordinary_name = (
+                                f"jet1_SV_mass_pt{low:g}to{high:g}_{child}"
+                            )
+                            _assert_equal(
+                                _output_snapshot(output, child, ordinary_name),
+                                output_sum,
+                                "Zll direct parent = score partition "
+                                f"{parent_label} pT {low:g}-{high:g}{suffix}",
+                            )
+                            if variant.mode == "binary":
+                                rest_token = score_fold_low_token("C", variant.edges)
+                                rest_name = (
+                                    f"jet1_SV_mass_pt{low:g}to{high:g}_"
+                                    f"{rest_token}_{child}"
+                                )
+                                _assert_equal(
+                                    _sum_snapshots(
+                                        (expected_parts[0], expected_parts[-1])
+                                    ),
+                                    _output_snapshot(output, child, rest_name),
+                                    "Zll direct fold-low rest closure "
+                                    f"{parent_label} pT {low:g}-{high:g}{suffix}",
+                                )
+                                expected_paths.add(f"pTSplits/{child}/{rest_name}")
+                                if flavour is None and not is_data:
+                                    _validate_flavours(output, child, rest_name, ZLL_FLAVOURS)
+                            checks += 1
+    finally:
+        parent.Delete()
+
+    split = output.GetDirectory("pTSplits")
+    actual_paths = set()
+    for region_key in split.GetListOfKeys() or []:
+        region_name = str(region_key.GetName())
+        if not region_name.startswith("Zll_basic_final_GN2v01_"):
+            continue
+        directory = split.GetDirectory(region_name)
+        for key in directory.GetListOfKeys() or []:
+            name = str(key.GetName())
+            if "_C_" in f"_{name}_":
+                actual_paths.add(f"pTSplits/{region_name}/{name}")
+    if actual_paths != expected_paths:
+        raise RuntimeError(
+            "Zll direct score child inventory mismatch: "
+            f"missing={sorted(expected_paths - actual_paths)}, "
+            f"extra={sorted(actual_paths - expected_paths)}"
+        )
+    return checks
+
 def validate_compact_output(source_path: Path, output_path: Path, topology: str,
                             schemes, is_data: bool,
                             selections: tuple[str, ...] | None = None,
@@ -662,7 +871,17 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
             )
         if topology == "zll":
             result = _validate_zll(source, output, schemes, is_data)
+            result["closure_checks"] += _validate_direct_zll(
+                source, output, schemes, is_data
+            )["closure_checks"]
             result["closure_checks"] += _validate_zll_score_children(
+                source,
+                output,
+                schemes,
+                score_projections,
+                is_data,
+            )
+            result["closure_checks"] += _validate_direct_zll_score_children(
                 source,
                 output,
                 schemes,

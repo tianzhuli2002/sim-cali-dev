@@ -30,6 +30,7 @@ import postprocess_split
 from tools.compare_zll_parent_abi import compare as compare_zll_abi
 from tools.generate_synthetic_ttbar_parents import generate as generate_ttbar
 from tools.generate_synthetic_zll_parents import generate as generate_zll
+from zll_projection import _direct_zll
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -73,6 +74,8 @@ def _legacy_zll_project(source_path: Path, output_path: Path, schemes, is_data: 
                         name = f"jet1_SV_mass_pt{low:g}to{high:g}_{child}"
                         _write_histogram(destination, "pTSplits", child, name, parent.Projection(0))
                         written += 1
+        direct = _direct_zll(source, destination, schemes, is_data)
+        written += direct["histograms"]
     finally:
         parent.Delete()
         destination.Close()
@@ -115,8 +118,8 @@ class ZllProjectionTests(unittest.TestCase):
 
     def test_reference_and_optimised_outputs_match_in_sumw_and_sumw2(self):
         for reference, optimised, expected in (
-            (self.reference_mc, self.optimised_mc, 192),
-            (self.reference_data, self.optimised_data, 48),
+            (self.reference_mc, self.optimised_mc, 288),
+            (self.reference_data, self.optimised_data, 72),
         ):
             report = compare_histograms(reference, optimised)
             self.assertEqual(report["histograms"], expected)
@@ -127,19 +130,59 @@ class ZllProjectionTests(unittest.TestCase):
     def test_dense_reduction_count_and_independent_closure(self):
         self.assertEqual(self.mc_report["zll"]["histograms"], 192)
         self.assertEqual(self.mc_report["zll"]["sparse_projections"], 8)
+        self.assertEqual(self.mc_report["zll_direct"]["histograms"], 96)
+        self.assertEqual(self.mc_report["zll_direct"]["sparse_projections"], 4)
         self.assertEqual(self.data_report["zll"]["histograms"], 48)
         self.assertEqual(self.data_report["zll"]["sparse_projections"], 8)
+        self.assertEqual(self.data_report["zll_direct"]["histograms"], 24)
+        self.assertEqual(self.data_report["zll_direct"]["sparse_projections"], 4)
         self.assertEqual(
             validate_compact_output(
                 self.mc, self.optimised_mc, "zll", self.context.split_schemes("zll"), False,
             )["closure_checks"],
-            8,
+            12,
         )
+
+    def test_direct_score_children_close_and_include_score_one(self):
+        """Nominal-PCBT parents retain score==1 in their final score child."""
+        import ROOT
+
+        output = Path(self.tmp.name) / "direct_score_mc.root"
+        report = project_compact_parents(
+            self.mc,
+            output,
+            "zll",
+            self.context.split_schemes("zll"),
+            False,
+            score_projections=self.context.split_score_projections("zll"),
+        )
+        self.assertGreater(report["zll_direct_score"], 0)
+        closure = validate_compact_output(
+            self.mc,
+            output,
+            "zll",
+            self.context.split_schemes("zll"),
+            False,
+            score_projections=self.context.split_score_projections("zll"),
+        )
+        self.assertGreater(closure["closure_checks"], 12)
+        root_file = ROOT.TFile.Open(str(output), "READ")
+        try:
+            path = (
+                "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90/"
+                "jet1_SV_mass_pt20to50_C_high_t0p88_"
+                "Zll_basic_final_GN2v01_passPCBTWP90"
+            )
+            histogram = root_file.Get(path)
+            self.assertTrue(histogram, path)
+            self.assertNotEqual(histogram.Integral(0, histogram.GetNbinsX() + 1), 0.0)
+        finally:
+            root_file.Close()
         self.assertEqual(
             validate_compact_output(
                 self.data, self.optimised_data, "zll", self.context.split_schemes("zll"), True,
             )["closure_checks"],
-            8,
+            12,
         )
 
     def test_all_ranks_flavours_pt_schemes_signed_weights_and_sumw2(self):
@@ -148,7 +191,7 @@ class ZllProjectionTests(unittest.TestCase):
         root_file = ROOT.TFile.Open(str(self.optimised_mc), "READ")
         try:
             paths = _histogram_paths(root_file)
-            self.assertEqual(len(paths), 192)
+            self.assertEqual(len(paths), 288)
             self.assertTrue(all(
                 any(f"passPCBTWP{wp}" in path for path in paths)
                 for wp in ("100", "90", "85", "77", "70", "65")

@@ -11,7 +11,11 @@ from projection_core import (
     _value_bin,
     _write_histogram,
 )
-from selection_catalogue import score_category_tokens, score_fold_low_token
+from selection_catalogue import (
+    ZLL_NATIVE_PT_INTERVALS,
+    score_category_tokens,
+    score_fold_low_token,
+)
 
 
 PCBT_RANK = {"100": 1, "90": 2, "85": 3, "77": 4, "70": 5, "65": 6}
@@ -41,6 +45,31 @@ ZLL_AXIS = {
     "flavour": 6,
 }
 
+# Direct GN2v01 templates deliberately use the existing nominal-rank compact
+# diagnostic parent.  It is a separate sufficient parent: its rank selects the
+# physical GN2v01 PCBT interval and its c_vs_light axis is only an auxiliary
+# composition split.  Never substitute the GN2Flip rank for this coordinate.
+DIRECT_ZLL_VARIABLES = (
+    "jet1_SV_mass",
+    "jet_Zll_probe_pt_interval",
+    "jet_Zll_probe_GN2_pcbt_rank",
+    "jet_Zll_probe_GN2_c_vs_light",
+    "jet_Zll_probe_GN2_probability_status",
+)
+
+DIRECT_ZLL_TRUTH_VARIABLES = DIRECT_ZLL_VARIABLES + (
+    "jet_Zll_probe_fit_flavour",
+)
+
+DIRECT_ZLL_AXIS = {
+    "sv": 0,
+    "pt": 1,
+    "rank": 2,
+    "score": 3,
+    "status": 4,
+    "flavour": 5,
+}
+
 def _zll_reduced_parent(parent, low: float, high: float, is_data: bool):
     'Reduce one pT interval while retaining the full Fit-relevant Zll state.'
     _reset(parent)
@@ -56,6 +85,31 @@ def _zll_reduced_parent(parent, low: float, high: float, is_data: bool):
         dimensions += (ZLL_AXIS["flavour"],)
         axes["flavour"] = 4
     reduced = _projection_nd(parent, dimensions, "Zll")
+    _reset(parent)
+    return reduced, axes
+
+
+def _direct_zll_reduced_parent(parent, interval_index: int, is_data: bool):
+    """Reduce one native pT interval of the nominal-GN2 direct parent.
+
+    The direct compact parent records native Zll pT as a categorical axis,
+    rather than the continuous pT axis used by the Flip parent.  The category
+    is the physical [low, high) native interval, so no interpolation or
+    overlap-based reassignment is permitted here.
+    """
+    _reset(parent)
+    _value(parent.GetAxis(DIRECT_ZLL_AXIS["pt"]), interval_index)
+    dimensions = (
+        DIRECT_ZLL_AXIS["sv"],
+        DIRECT_ZLL_AXIS["rank"],
+        DIRECT_ZLL_AXIS["score"],
+        DIRECT_ZLL_AXIS["status"],
+    )
+    axes = {"sv": 0, "rank": 1, "score": 2, "status": 3}
+    if not is_data:
+        dimensions += (DIRECT_ZLL_AXIS["flavour"],)
+        axes["flavour"] = 4
+    reduced = _projection_nd(parent, dimensions, "Zll direct GN2v01")
     _reset(parent)
     return reduced, axes
 
@@ -134,8 +188,10 @@ def _write_zll_score_children_from_reduced(
     high: float,
     score_projections,
     is_data: bool,
+    *,
+    physical_tagger: str,
 ) -> int:
-    'Write GN2v01 score subdivisions of the already-selected GN2Flip parent.'
+    """Write nominal-GN2 score subdivisions of one explicit PCBT parent."""
     from selection_catalogue import (
         require_zll_pcbt_interval,
         require_zll_score_edge,
@@ -157,7 +213,7 @@ def _write_zll_score_children_from_reduced(
                 for flavour_code, flavour in _zll_flavours(is_data):
                     suffix = "" if flavour is None else f"_{flavour}"
                     child = (
-                        f"Zll_basic_final_GN2Flip_"
+                        f"Zll_basic_final_{physical_tagger}_"
                         f"passPCBTWP{interval.pass_wp}{suffix}"
                     )
 
@@ -293,6 +349,7 @@ def _zll(
                             high,
                             score_projections,
                             is_data,
+                            physical_tagger="GN2Flip",
                         )
                 finally:
                     reduced.Delete()
@@ -305,3 +362,91 @@ def _zll(
         "sparse_projections": sparse_projections,
     }
 
+
+def _direct_zll(
+    source,
+    destination,
+    schemes,
+    is_data: bool,
+    score_projections=(),
+) -> dict[str, int]:
+    """Project direct nominal-GN2v01 Zll templates from their own parent.
+
+    This path is intentionally separate from the GN2Flip projection.  The
+    physical region selection is the nominal GN2 rank stored in
+    ``Zll_basic_final_GN2Diagnostics*``; GN2Flip is not consulted.
+    """
+    native = [scheme for scheme in schemes if scheme.name == "native"]
+    if len(native) != 1:
+        raise RuntimeError(
+            "Direct Zll projection requires exactly one pt_schemes.native entry"
+        )
+    native = native[0]
+    native_intervals = tuple(zip(native.edges, native.edges[1:]))
+    if native_intervals != tuple(ZLL_NATIVE_PT_INTERVALS):
+        raise RuntimeError(
+            "Direct Zll projection requires the authoritative native pT intervals "
+            f"{tuple(ZLL_NATIVE_PT_INTERVALS)}, got {native_intervals}"
+        )
+
+    region = (
+        "Zll_basic_final_GN2DiagnosticsReco"
+        if is_data
+        else "Zll_basic_final_GN2DiagnosticsTruth"
+    )
+    variables = DIRECT_ZLL_VARIABLES if is_data else DIRECT_ZLL_TRUTH_VARIABLES
+    parent = _read_parent(source, region, variables)
+    ordinary_written = 0
+    score_written = 0
+    sparse_projections = 0
+    try:
+        for interval_index, (low, high) in enumerate(native_intervals, start=1):
+            reduced, axes = _direct_zll_reduced_parent(
+                parent, interval_index, is_data
+            )
+            sparse_projections += 1
+            try:
+                for wp, rank in PCBT_RANK.items():
+                    for flavour_code, flavour in _zll_flavours(is_data):
+                        _reset(reduced)
+                        _value(reduced.GetAxis(axes["rank"]), rank)
+                        if not is_data:
+                            _set_zll_flavour(
+                                reduced.GetAxis(axes["flavour"]), flavour_code
+                            )
+                        suffix = "" if flavour is None else f"_{flavour}"
+                        child = (
+                            f"Zll_basic_final_GN2v01_"
+                            f"passPCBTWP{wp}{suffix}"
+                        )
+                        name = f"jet1_SV_mass_pt{low:g}to{high:g}_{child}"
+                        _write_histogram(
+                            destination,
+                            "pTSplits",
+                            child,
+                            name,
+                            reduced.Projection(axes["sv"]),
+                        )
+                        ordinary_written += 1
+
+                if score_projections:
+                    score_written += _write_zll_score_children_from_reduced(
+                        destination,
+                        reduced,
+                        axes,
+                        low,
+                        high,
+                        score_projections,
+                        is_data,
+                        physical_tagger="GN2v01",
+                    )
+            finally:
+                reduced.Delete()
+    finally:
+        parent.Delete()
+
+    return {
+        "histograms": ordinary_written,
+        "score_histograms": score_written,
+        "sparse_projections": sparse_projections,
+    }

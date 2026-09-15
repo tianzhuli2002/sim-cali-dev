@@ -709,12 +709,9 @@ def _settings_from_config(config, settings_file, cli_args):
     if zll_score_split:
         if not has_zll:
             raise ValueError("region_split.zll_c_vs_light requires an enabled Zll topology")
-        if zll_parent_tagger != "GN2Flip":
-            raise ValueError(
-                "Zll c_vs_light score splits require zll.tagger=GN2Flip: "
-                "GN2Flip defines the physical PCBT parent while GN2v01 "
-                "probabilities provide only the auxiliary c_vs_light score"
-            )
+        region_splits.require_zll_auxiliary_score(
+            zll_parent_tagger, zll_score_split.score
+        )
 
     zll_fake_data_file = None
     if has_zll and config.has_option("zll_samples", "pseudodata_file"):

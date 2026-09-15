@@ -357,14 +357,14 @@ jobs:
         output: plots/alt_nom/zll/default.png
   b_enhanced_diagnostics:
     ttbar:
-      nominal: ttbar_nonallhad_run2.root
-      alternative: ttbar_nonallhad_Sherpa_run2.root
-      data: data_run2.root
+      nominal: ttbar_nonallhad_run3.root
+      alternative: ttbar_nonallhad_Sherpa_run3.root
+      data: data_run3.root
       backgrounds:
-      - W_jets_Sherpa_run2.root
-      - Z_jets_Sherpa_run2.root
-      - single_top_run2.root
-      - diboson_run2.root
+      - W_jets_Sherpa_run3.root
+      - Z_jets_Sherpa_run3.root
+      - single_top_run3.root
+      - diboson_run3.root
       pt_binning: ttbar_probe_pt
       scans:
         bhad_range:
@@ -387,14 +387,14 @@ jobs:
   probe_diagnostics:
     ttbar:
       input_dir: all
-      nominal: ttbar_nonallhad_run2.root
-      alternative: ttbar_nonallhad_Herwig_run2.root
-      data: data_run2.root
+      nominal: ttbar_nonallhad_run3.root
+      alternative: ttbar_nonallhad_Herwig_run3.root
+      data: data_run3.root
       backgrounds:
-      - W_jets_Sherpa_run2.root
-      - Z_jets_Sherpa_run2.root
-      - single_top_run2.root
-      - diboson_run2.root
+      - W_jets_Sherpa_run3.root
+      - Z_jets_Sherpa_run3.root
+      - single_top_run3.root
+      - diboson_run3.root
       diagnostic_selections:
       - Base
       - WAnti90

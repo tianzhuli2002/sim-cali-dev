@@ -17,6 +17,18 @@ PARENT_REGIONS = (
     "ZllCalibrationGN2FlipParent",
     "ZllCalibrationGN2FlipTruthParent",
 )
+DIRECT_PARENT_REGIONS = (
+    "Zll_basic_final_GN2DiagnosticsReco",
+    "Zll_basic_final_GN2DiagnosticsTruth",
+)
+
+DIRECT_PARENT_VARIABLES = (
+    "jet1_SV_mass",
+    "jet_Zll_probe_pt_interval",
+    "jet_Zll_probe_GN2_pcbt_rank",
+    "jet_Zll_probe_GN2_c_vs_light",
+    "jet_Zll_probe_GN2_probability_status",
+)
 
 
 def _edges(binning: dict) -> tuple[float, ...]:
@@ -34,16 +46,28 @@ def parent_schema(config_path: Path = DEFAULT_CONFIG) -> dict[str, dict]:
     data = yaml.safe_load(config_path.read_text())
     regions = {region["name"]: region for region in data["regions"]}
     result = {}
-    for name in PARENT_REGIONS:
+    for name in PARENT_REGIONS + DIRECT_PARENT_REGIONS:
         region = regions.get(name)
         if region is None:
             raise RuntimeError(f"Missing authoritative Zll region {name} in {config_path}")
         histograms = region.get("histograms_nd", [])
-        if len(histograms) != 1:
-            raise RuntimeError(f"Expected one compact histogram in {config_path}:{name}")
-        variables = tuple(histograms[0]["variables"])
+        requested = (
+            DIRECT_PARENT_VARIABLES
+            if name.startswith("Zll_basic_final_GN2Diagnostics")
+            else None
+        )
+        matches = [
+            histogram for histogram in histograms
+            if requested is None or tuple(histogram["variables"]) == requested
+            or tuple(histogram["variables"]) == requested + ("jet_Zll_probe_fit_flavour",)
+        ]
+        if len(matches) != 1:
+            raise RuntimeError(
+                f"Expected one required compact histogram in {config_path}:{name}"
+            )
+        variables = tuple(matches[0]["variables"])
         definitions = {variable["name"]: variable for variable in region["variables"]}
-        if set(variables) != set(definitions):
+        if not set(variables).issubset(definitions):
             raise RuntimeError(f"Parent variable mismatch in {config_path}:{name}")
         result[name] = {
             "variables": variables,
@@ -137,12 +161,52 @@ def _fill_parent(parent, definition: dict, *, is_data: bool, full_eta: bool) -> 
         _fill_cell(parent, coordinates, 910_000 + int(rank_value * 10))
 
 
+def _fill_direct_parent(parent, definition: dict, *, is_data: bool) -> None:
+    """Fill the nominal-rank direct parent, including score==1 and invalid."""
+    edges = definition["edges"]
+    sv_edges, pt_edges, rank_edges, score_edges, status_edges = edges[:5]
+    has_flavour = len(edges) == 6
+    if len(edges) not in (5, 6):
+        raise RuntimeError("Expected five/six-axis direct GN2 parent")
+    score_values = (0.5, 1.0)
+    status_values = (0, 1)
+    flavours = (None,) if not has_flavour else range(len(edges[5]) - 1)
+    for sv_index in range(len(sv_edges) - 1):
+        for pt_index in range(len(pt_edges) - 1):
+            for rank_index in range(len(rank_edges) - 1):
+                for score_value in score_values:
+                    for status_value in status_values:
+                        for flavour_index in flavours:
+                            coordinates = array("d", [
+                                _bin_center(sv_edges, sv_index),
+                                _bin_center(pt_edges, pt_index),
+                                _bin_center(rank_edges, rank_index),
+                                score_value,
+                                status_value,
+                            ])
+                            if flavour_index is not None:
+                                coordinates.append(_bin_center(edges[5], flavour_index))
+                            seed = (
+                                1_000_000 * sv_index + 10_000 * pt_index
+                                + 100 * rank_index + 10 * int(score_value * 10)
+                                + status_value + (0 if flavour_index is None else flavour_index)
+                            )
+                            _fill_cell(parent, coordinates, seed)
+
+
 def generate(output: Path, *, config_path: Path = DEFAULT_CONFIG, is_data: bool = False,
              full_eta: bool = False) -> dict:
     import ROOT
 
     schema = parent_schema(config_path)
-    requested = ("ZllCalibrationGN2FlipParent",) if is_data else PARENT_REGIONS
+    requested = (
+        (
+            "ZllCalibrationGN2FlipParent",
+            "Zll_basic_final_GN2DiagnosticsReco",
+        )
+        if is_data
+        else PARENT_REGIONS + DIRECT_PARENT_REGIONS
+    )
     output.parent.mkdir(parents=True, exist_ok=True)
     root_file = ROOT.TFile.Open(str(output), "RECREATE")
     if not root_file or root_file.IsZombie():
@@ -153,7 +217,10 @@ def generate(output: Path, *, config_path: Path = DEFAULT_CONFIG, is_data: bool 
             directory = nosys.mkdir(region)
             definition = schema[region]
             parent = _make_parent(ROOT, region, definition)
-            _fill_parent(parent, definition, is_data=is_data, full_eta=full_eta)
+            if region.startswith("Zll_basic_final_GN2Diagnostics"):
+                _fill_direct_parent(parent, definition, is_data=is_data)
+            else:
+                _fill_parent(parent, definition, is_data=is_data, full_eta=full_eta)
             directory.cd()
             if parent.Write(definition["histogram"]) <= 0:
                 raise RuntimeError(f"Failed to write synthetic parent {region}")

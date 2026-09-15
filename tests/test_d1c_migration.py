@@ -20,7 +20,7 @@ from config_tools.yield_io import FittedSampleYieldReader
 
 def settings():
     parser = arguments_utils.parser_arguments()
-    cli = parser.parse_args(["--settings", str(REPO / "Fit/settings/fullstat_run3/T6.ini")])
+    cli = parser.parse_args(["--settings", str(REPO / "Fit/settings/fullstat_run3/ttbar_base_plus_raw_gn2_factorised_one_charm_d1c_all_parents.ini")])
     return arguments_utils.args_from_config(cli, parser)
 
 

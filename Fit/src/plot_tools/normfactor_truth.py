@@ -12,6 +12,7 @@ import csv
 import math
 import shutil
 from collections import defaultdict
+from dataclasses import dataclass
 from pathlib import Path
 
 from plot_tools.sf_plot_style import (
@@ -45,13 +46,21 @@ from config_tools import (
 )
 from plot_tools.sf_result_lookup import _read_constant_normfactor, read_fit_result_parameter
 
-SUPPORTED_PREFIXES = (
-    "Norm_W_",
-    "Ratio_W_",
-    "Norm_bLep_",
-    "Norm_Zll_",
-    "Ratio_Zll_",
-)
+@dataclass(frozen=True)
+class NormFactorDiagnosticInventory:
+    """Explicit accounting of every generated NormFactor block.
+
+    This command has a deliberately narrower numerical scope than the fit:
+    it compares native flavour/rate factors to an alternative-MC truth.  The
+    migration parameter and deterministic expression helpers have no such
+    independent truth point, but must be visible in the accounting rather
+    than silently disappearing when the generated model gains a parameter.
+    """
+
+    all_parameters: tuple[str, ...]
+    plotted: tuple[str, ...]
+    deliberately_excluded: tuple[tuple[str, str], ...]
+    unknown: tuple[str, ...]
 
 FAMILY_ORDER = {
     "ttbar_b_enhanced": ("b", "c", "l"),
@@ -504,29 +513,60 @@ def _blocks(text):
             current[key] = value.strip()
 
 
-def generated_normfactor_parameters(config_file: Path) -> list[str]:
-    names = [
-        block["NormFactor"]
-        for block in _blocks(config_file.read_text())
+def generated_normfactor_inventory(config_file: Path) -> NormFactorDiagnosticInventory:
+    """Classify every rendered NormFactor for the maintained diagnostics.
+
+    ``describe_normfactor`` remains the sole parser for physics-owned names.
+    An expression is deterministic in the rendered TREx model and therefore
+    deliberately excluded from a primitive fitted-NF truth comparison.  The
+    D1c migration nuisance is explicitly accounted for in the correlation
+    diagnostic, where its fit correlations are meaningful; an alternative-MC
+    truth ratio is not defined for it.
+    """
+    blocks = [
+        block for block in _blocks(config_file.read_text())
         if block["_kind"] == "NormFactor"
     ]
-    supported = []
-    for name in names:
-        try:
-            parse_normfactor_name(name)
-        except ValueError:
-            # Expression helpers and unrelated process parameters are not part
-            # of this region-owned flavour-normalisation diagnostic.  A name
-            # with one of our explicit prefixes must never be dropped silently.
-            if name.startswith(SUPPORTED_PREFIXES):
-                raise
+    names = tuple(block["NormFactor"] for block in blocks)
+    plotted: list[str] = []
+    deliberately_excluded: list[tuple[str, str]] = []
+    unknown: list[str] = []
+    for block, name in zip(blocks, names):
+        if block.get("Expression"):
+            deliberately_excluded.append((name, "deterministic_expression"))
             continue
-        supported.append(name)
-    if not supported:
+        try:
+            description = normfactor_semantics.describe_normfactor(name)
+        except ValueError:
+            unknown.append(name)
+            continue
+        if description.parameter_kind == "scale_factor":
+            deliberately_excluded.append((name, "scale_factor_plot"))
+        elif description.parameter_kind == "migration":
+            deliberately_excluded.append((name, "migration_correlation_only"))
+        else:
+            plotted.append(name)
+    return NormFactorDiagnosticInventory(
+        all_parameters=names,
+        plotted=tuple(plotted),
+        deliberately_excluded=tuple(deliberately_excluded),
+        unknown=tuple(unknown),
+    )
+
+
+def generated_normfactor_parameters(config_file: Path) -> list[str]:
+    inventory = generated_normfactor_inventory(config_file)
+    if inventory.unknown:
+        raise RuntimeError(
+            "Unmatched generated NormFactor block(s) in "
+            f"{config_file}: {', '.join(inventory.unknown)}. Add explicit "
+            "physics semantics or mark a deterministic expression."
+        )
+    if not inventory.plotted:
         raise RuntimeError(f"No supported region normalisation parameters in {config_file}")
-    if len(supported) != len(set(supported)):
+    if len(inventory.plotted) != len(set(inventory.plotted)):
         raise RuntimeError(f"Duplicate supported NormFactor blocks in {config_file}")
-    return supported
+    return list(inventory.plotted)
 
 
 def generated_norm_w_parameters(config_file: Path) -> list[str]:

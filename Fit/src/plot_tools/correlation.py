@@ -18,7 +18,6 @@ from __future__ import annotations
 import argparse
 import csv
 import math
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Sequence
@@ -84,9 +83,6 @@ REGION_NORM_KIND = {
     "zll": "Norm_Zll",
 }
 
-_SF = re.compile(r"^(SF[bcl]|SF_[bcl])(?:_)?(?:pcbt|PCBTWP|WP)?(\d+)_(\d+)_(\d+)$", re.I)
-
-
 CORRELATION_LAYOUT_V3 = True
 
 # Physics-facing labels. Correlation sign and magnitude are the only colour
@@ -98,6 +94,7 @@ W_FAMILY_DISPLAY = {
     "lcl": "light/c",
     "Norm_W_recoPair": "pair base",
     "Ratio_W_1c": "1c/light",
+    "D1cMig": "D1c migration",
 }
 ZLL_FAMILY_DISPLAY = {
     "Norm_Zll_rate": "rate",
@@ -105,7 +102,7 @@ ZLL_FAMILY_DISPLAY = {
     "Ratio_Zll_b_over_l": "b/light",
 }
 W_FAMILY_ORDER = (
-    "lcl", "lb", "bl", "Norm_W_recoPair", "Ratio_W_1c",
+    "lcl", "lb", "bl", "Norm_W_recoPair", "Ratio_W_1c", "D1cMig",
 )
 ZLL_FAMILY_ORDER = (
     "l", "c", "b", "Norm_Zll_rate",
@@ -122,48 +119,52 @@ def flavour_display(flavour: str, *, jet: bool = False) -> str:
 
 
 def parse_parameter(name: str) -> ParameterMeta:
-    match = _SF.fullmatch(name)
-    if match:
-        token, wp, low, high = match.groups()
-        flavour = token.replace("SF_", "SF")[-1].lower()
-        return ParameterMeta(name, "SF", flavour, int(wp), int(low), int(high))
-
-    if name.startswith(("Norm_bLep_", "Norm_W_", "Ratio_W_", "Norm_Zll_", "Ratio_Zll_")):
+    try:
         description = describe_normfactor(name)
-        kind = {
-            "electron_blep": "Norm_bLep",
-            "muon_wprobe": "Norm_W",
-            "zll": "Norm_Zll",
-        }[description.topology]
-        family = description.family
-        flavour = ""
-        if description.topology == "electron_blep":
-            flavour = description.category
-            family = description.category
-        elif description.topology == "zll":
-            flavour = (
-                "l" if description.family == "Norm_Zll_rate"
-                else description.category
-            )
-            family = (
-                description.category
-                if description.parameter_kind == "direct_flavour"
-                else description.family
-            )
-        elif description.parameter_kind == "direct_pair":
-            family = description.category
-        if description.second_pt_low is not None:
-            return ParameterMeta(
-                name, kind, flavour=flavour, family=family,
-                w1_low=description.pt_low, w1_high=description.pt_high,
-                w2_low=description.second_pt_low, w2_high=description.second_pt_high,
-            )
+    except ValueError:
+        return ParameterMeta(name, "Other")
+
+    if description.parameter_kind == "scale_factor":
         return ParameterMeta(
-            name, kind, flavour=flavour, family=family,
-            pt_low=description.pt_low, pt_high=description.pt_high,
+            name, "SF", description.category, description.pcbt_wp,
+            description.pt_low, description.pt_high,
         )
 
-    return ParameterMeta(name, "Other")
+    kind = {
+        "electron_blep": "Norm_bLep",
+        "muon_wprobe": "Norm_W",
+        "zll": "Norm_Zll",
+    }[description.topology]
+    family = description.family
+    flavour = ""
+    if description.topology == "electron_blep":
+        flavour = description.category
+        family = description.category
+    elif description.topology == "zll":
+        flavour = (
+            "l" if description.family == "Norm_Zll_rate"
+            else description.category
+        )
+        family = (
+            description.category
+            if description.parameter_kind == "direct_flavour"
+            else description.family
+        )
+    elif description.parameter_kind == "direct_pair":
+        family = description.category
+    elif description.parameter_kind == "migration":
+        family = description.family
+        return ParameterMeta(name, kind, family=family)
+    if description.second_pt_low is not None:
+        return ParameterMeta(
+            name, kind, flavour=flavour, family=family,
+            w1_low=description.pt_low, w1_high=description.pt_high,
+            w2_low=description.second_pt_low, w2_high=description.second_pt_high,
+        )
+    return ParameterMeta(
+        name, kind, flavour=flavour, family=family,
+        pt_low=description.pt_low, pt_high=description.pt_high,
+    )
 
 
 def load_correlation_matrix(directory: str | Path, filename: str = "CorrelationMatrix.yaml"):
@@ -229,7 +230,9 @@ def parameter_sort_key(name: str):
             )
         return (
             2, _norm_w_rank(meta.family), 1,
-            meta.pt_low, meta.pt_high, -1, -1, name,
+            meta.pt_low if meta.pt_low is not None else -1,
+            meta.pt_high if meta.pt_high is not None else -1,
+            -1, -1, name,
         )
     return (99, name)
 
@@ -258,6 +261,8 @@ def compact_label(name: str) -> str:
         return f"$N_{{Z\\ell\\ell}}$ {label}\n{meta.pt_low}-{meta.pt_high}"
     if meta.kind == "Norm_W":
         family = W_FAMILY_DISPLAY.get(meta.family, meta.family)
+        if meta.family == "D1cMig":
+            return family
         if meta.w1_low is not None:
             return (
                 f"$N_W$ {family}\n"
@@ -274,10 +279,22 @@ def axis_tick_label(name: str) -> str:
     if meta.kind == "SF":
         return wp_label(meta.wp)
     if meta.kind == "Norm_bLep":
-        return FLAVOUR_DISPLAY.get(meta.flavour, meta.flavour)
+        return (
+            FLAVOUR_DISPLAY.get(meta.flavour, meta.flavour)
+            + "\n"
+            + f"{meta.pt_low}\N{EN DASH}{meta.pt_high}"
+        )
     if meta.kind == "Norm_Zll":
-        return ZLL_FAMILY_DISPLAY.get(meta.family, FLAVOUR_DISPLAY.get(meta.flavour, meta.family))
+        return (
+            ZLL_FAMILY_DISPLAY.get(
+                meta.family, FLAVOUR_DISPLAY.get(meta.flavour, meta.family)
+            )
+            + "\n"
+            + f"{meta.pt_low}\N{EN DASH}{meta.pt_high}"
+        )
     if meta.kind == "Norm_W":
+        if meta.family == "D1cMig":
+            return W_FAMILY_DISPLAY[meta.family]
         return W_FAMILY_DISPLAY.get(meta.family, meta.family)
     return name
 
@@ -289,6 +306,8 @@ def axis_block_key(name: str):
     if meta.kind in {"Norm_bLep", "Norm_Zll"}:
         return (meta.pt_low, meta.pt_high)
     if meta.kind == "Norm_W":
+        if meta.family == "D1cMig":
+            return (meta.family,)
         if meta.w1_low is not None:
             return (meta.family, meta.w1_low, meta.w1_high)
         return (meta.family, meta.pt_low, meta.pt_high)
@@ -300,6 +319,8 @@ def axis_block_label(name: str) -> str:
     if meta.kind in {"SF", "Norm_bLep", "Norm_Zll"}:
         return format_pt_range(meta.pt_low, meta.pt_high, unit=True, math_text=True)
     if meta.kind == "Norm_W":
+        if meta.family == "D1cMig":
+            return W_FAMILY_DISPLAY[meta.family]
         if meta.w1_low is not None:
             return (
                 W_FAMILY_DISPLAY.get(meta.family, meta.family)
@@ -471,6 +492,11 @@ def _draw_block_lines(
             )
 
     for start, stop, label in lower_runs:
+        # A one-column pT header repeats information now carried by the
+        # two-line physics tick label and, for many flavour blocks, overlaps
+        # its neighbours.  Retain only headers that actually group columns.
+        if stop - start == 1:
+            continue
         ax.text(
             0.5 * (start + stop - 1),
             1.025,
@@ -708,7 +734,10 @@ def plot_matrix(
         length=3,
     )
 
-    rotation = 0 if len(columns) <= 15 else 30
+    # Two-line flavour/pT labels remain clear horizontally only for a small
+    # number of columns.  Rotate earlier rather than letting adjacent labels
+    # collide in the common all-normalisation view.
+    rotation = 0 if len(columns) <= 8 else 30
     horizontal = "center" if rotation == 0 else "right"
 
     ax.set_xticks(
@@ -797,7 +826,7 @@ def plot_matrix(
     )
 
     top = 0.835 if hierarchical else 0.865
-    bottom = 0.15 if rotation == 0 else 0.20
+    bottom = 0.15 if rotation == 0 else 0.26
     fig.subplots_adjust(
         left=0.075,
         right=0.945,

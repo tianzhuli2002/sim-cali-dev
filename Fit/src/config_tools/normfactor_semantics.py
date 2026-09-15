@@ -18,6 +18,7 @@ class NormFactorDescription:
     second_pt_low: int | None = None
     second_pt_high: int | None = None
     subcategory: str = ""
+    pcbt_wp: int | None = None
 
 
 _BLEP = re.compile(r"^Norm_bLep_([bcl])_(\d+)_(\d+)(?:_(.+))?$")
@@ -27,10 +28,24 @@ _W_CHARM = re.compile(r"^Ratio_W_1c_c(\d+)_(\d+)$")
 _ZLL_DIRECT = re.compile(r"^Norm_Zll_([bcl])_(\d+)_(\d+)(?:_(.+))?$")
 _ZLL_RATE = re.compile(r"^Norm_Zll_rate_(\d+)_(\d+)$")
 _ZLL_RATIO = re.compile(r"^(Ratio_Zll_(c|b)_over_l)_(\d+)_(\d+)$")
+_D1C_GLOBAL = re.compile(r"^D1cMig$")
+_D1C_PARENT = re.compile(r"^D1cMig_PCBT(\d+)_PCBT(\d+)$")
+_SCALE_FACTOR = re.compile(
+    r"^SF_?([bcl])(?:_)?(?:pcbt|PCBTWP|WP)?(\d+)_(\d+)_(\d+)$", re.I
+)
 
 
 def describe_normfactor(name: str) -> NormFactorDescription:
     """Return strict physics metadata for one supported generated NF name."""
+    match = _SCALE_FACTOR.fullmatch(name)
+    if match:
+        flavour, wp, low, high = match.groups()
+        flavour = flavour.lower()
+        return NormFactorDescription(
+            name, "global", f"SF_{flavour}", flavour,
+            "scale_factor", int(low), int(high), pcbt_wp=int(wp),
+        )
+
     match = _BLEP.fullmatch(name)
     if match:
         flavour, low, high, subcategory = match.groups()
@@ -87,6 +102,21 @@ def describe_normfactor(name: str) -> NormFactorDescription:
         return NormFactorDescription(
             name, "zll", family, flavour,
             "relative_flavour", int(low), int(high),
+        )
+
+    if _D1C_GLOBAL.fullmatch(name):
+        return NormFactorDescription(
+            name, "muon_wprobe", "D1cMig", "global",
+            "migration", 0, 0,
+        )
+
+    match = _D1C_PARENT.fullmatch(name)
+    if match:
+        first, second = match.groups()
+        return NormFactorDescription(
+            name, "muon_wprobe", "D1cMig", "PCBT",
+            "migration", 0, 0,
+            subcategory=f"PCBT {first}\N{MULTIPLICATION SIGN}{second}",
         )
 
     raise ValueError(

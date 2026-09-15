@@ -15,7 +15,11 @@ for path in (REPO, REPO / "Fit" / "src"):
 from config_tools import arguments_utils, region_splits  # noqa: E402
 
 
-Z3 = REPO / "Fit" / "settings" / "fullstat_run3" / "Z3.ini"
+ZLL_FACTORISED_SPLIT = (
+    REPO / "Fit" / "settings" / "fullstat_run3"
+    / "zll_base_factorised_norms_plus_c_vs_light_90to85.ini"
+)
+DIRECT_SPLIT = REPO / "Fit" / "settings_zll_alt_cvslight_direct.ini"
 
 
 def _parse(path: Path):
@@ -37,8 +41,20 @@ class ZllScoreParentContractTests(unittest.TestCase):
         truth = text[text.index("- name: ZllCalibrationGN2FlipTruthParent"):]
         self.assertIn("jet_Zll_calibration_fit_flavour", truth.split("\n- name:", 1)[0])
 
+    def test_fastframes_transfer_parent_keeps_both_physical_coordinates(self):
+        text = (REPO / "FastFramesConfig" / "ZllCalibration.yml").read_text()
+        start = text.index("- name: ZllCalibrationGN2FlipNominalTruthParent")
+        next_region = text.find("\n- name:", start + 1)
+        block = text[start:] if next_region < 0 else text[start:next_region]
+        axes = block.split("histograms_nd:", 1)[1]
+        self.assertIn("jet_Zll_probe_GN2Flip_pcbt_rank", axes)
+        self.assertIn("jet_Zll_probe_GN2_pcbt_rank", axes)
+        self.assertIn("jet_Zll_probe_GN2_probability_status", axes)
+        self.assertIn("jet_Zll_calibration_fit_flavour", axes)
+        self.assertNotIn("jet_Zll_probe_GN2_c_vs_light", axes)
+
     def test_fit_score_histoname_uses_gn2flip_physical_parent(self):
-        args = _parse(Z3)
+        args = _parse(ZLL_FACTORISED_SPLIT)
         name = region_splits.zll_score_histoname(
             args, "90-85", "C_high_t0p88", "l", (20, 50)
         )
@@ -47,20 +63,46 @@ class ZllScoreParentContractTests(unittest.TestCase):
 
     def test_fold_low_is_binary_and_has_two_fit_categories(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "Z3_fold.ini"
-            path.write_text(Z3.read_text().replace("invalid = separate", "invalid = fold_low"))
+            path = Path(directory) / "zll_fold.ini"
+            path.write_text(ZLL_FACTORISED_SPLIT.read_text().replace("invalid = separate", "invalid = fold_low"))
             args = _parse(path)
             self.assertEqual(
                 region_splits.zll_score_categories(args),
                 ("C_rest_t0p88", "C_high_t0p88"),
             )
 
-    def test_score_split_rejects_gn2v01_as_physical_tagger(self):
+    def test_direct_score_histoname_uses_nominal_gn2_physical_parent(self):
+        args = _parse(DIRECT_SPLIT)
+        name = region_splits.zll_score_histoname(
+            args, "90-85", "C_high_t0p88", "l", (20, 50)
+        )
+        self.assertIn("Zll_basic_final_GN2v01_passPCBTWP90_l", name)
+        self.assertNotIn("GN2Flip", name)
+
+    def test_direct_and_flip_score_modes_are_semantically_supported(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "Z3_bad.ini"
-            path.write_text(Z3.read_text().replace("tagger = GN2Flip", "tagger = GN2v01"))
-            with self.assertRaisesRegex(ValueError, "GN2Flip"):
+            direct_no_score = Path(directory) / "zll_direct_no_score.ini"
+            direct_no_score.write_text(
+                DIRECT_SPLIT.read_text().replace("enabled = true", "enabled = false")
+            )
+            self.assertEqual(_parse(direct_no_score).zll_parent_tagger, "GN2v01")
+        self.assertEqual(_parse(DIRECT_SPLIT).zll_parent_tagger, "GN2v01")
+        self.assertEqual(_parse(ZLL_FACTORISED_SPLIT).zll_parent_tagger, "GN2Flip")
+
+    def test_unknown_physical_response_hard_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "zll_bad.ini"
+            path.write_text(
+                ZLL_FACTORISED_SPLIT.read_text().replace(
+                    "tagger = GN2Flip", "tagger = unsupported"
+                )
+            )
+            with self.assertRaisesRegex(ValueError, "Unsupported zll.tagger"):
                 _parse(path)
+
+    def test_unsupported_auxiliary_score_hard_fails(self):
+        with self.assertRaisesRegex(ValueError, "no supported auxiliary score"):
+            region_splits.require_zll_auxiliary_score("GN2v01", "not_a_score")
 
     def test_ttbar_renderers_do_not_consult_zll_score_replacement(self):
         region_text = (REPO / "Fit" / "src" / "config_tools" / "region_renderer.py").read_text()

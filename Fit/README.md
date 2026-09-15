@@ -83,8 +83,9 @@ settings_combined_alt.ini
 
 These closure files are available choices; factorised and score-split variants
 are selected explicitly for a study and are not silently promoted to primary
-defaults. The full-statistics matrix settings are in
-`Fit/settings/fullstat_run3/` (`T0.ini`–`T7_PARENT_G20.ini` and `Z0.ini`–`Z5.ini`).
+defaults. The full-statistics matrix settings are in `Fit/settings/fullstat_run3/`
+and use descriptive filenames; `Fit/settings/fullstat_run3/README.md` summarises
+the change represented by each file relative to its baseline.
 Additional root study variants include `settings_ttbar_sl_alt_charm_factorised.ini`,
 `settings_ttbar_sl_alt_WAnti90_NFb2bin_charm_factorised.ini`,
 `settings_zll_factorised.ini`, `settings_zll_alt_factorised.ini`,
