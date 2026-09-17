@@ -26,7 +26,21 @@ from projection_core import (
     _write_histogram,
 )
 from compare_root_histograms import compare_histograms, _histogram_paths
-from postprocess_context import ConfigError, load_context
+from postprocess_context import (
+    BlepScoreSplit,
+    ConfigError,
+    ScoreProjection,
+    ScoreVariant,
+    ZllRawGn2Split,
+    load_context,
+)
+from selection_catalogue import (
+    blep_score_category_tokens,
+    blep_score_histoname,
+    blep_score_root_region,
+    score_family_token,
+)
+from ttbar_projection import MLB_BINS
 import postprocess_split
 from tools.compare_zll_parent_abi import compare as compare_zll_abi
 from tools.generate_synthetic_ttbar_parents import generate as generate_ttbar
@@ -126,7 +140,11 @@ class ZllProjectionTests(unittest.TestCase):
         ):
             report = compare_histograms(reference, optimised)
             self.assertEqual(report["histograms"], expected)
-            self.assertLessEqual(report["max_content_delta"], 3.0e-13)
+            # The shared/raw parent projection uses a different, but exactly
+            # equivalent, accumulation order from the legacy reference.  Keep
+            # this tolerance at the observed floating-point level rather than
+            # weakening the Sumw2 and error checks below.
+            self.assertLessEqual(report["max_content_delta"], 5.0e-13)
             self.assertLessEqual(report["max_error_delta"], 3.0e-13)
             self.assertLessEqual(report["max_sumw2_delta"], 5.0e-13)
 
@@ -192,6 +210,65 @@ class ZllProjectionTests(unittest.TestCase):
             16,
         )
 
+    def test_shared_parent_acceptance_matrix_for_both_taggers_and_auxiliaries(self):
+        """All maintained Zll coordinates project and close on both pT grids."""
+        import ROOT
+
+        score = ScoreProjection(
+            score="c_vs_light",
+            parents=("all",),
+            variants=(ScoreVariant(
+                "binary_t0p88", "binary", (0.88,), ()),
+            ),
+            pt_schemes=("native", "common"),
+        )
+        raw = ZllRawGn2Split(
+            name="pcbt65_raw_gn2", parents=("65-0",), threshold=3.5,
+            pt_schemes=("native", "common"), invalid="separate",
+        )
+        output_mc = Path(self.tmp.name) / "shared_superset_mc.root"
+        output_data = Path(self.tmp.name) / "shared_superset_data.root"
+        for source, output, is_data in (
+            (self.mc, output_mc, False), (self.data, output_data, True),
+        ):
+            report = project_compact_parents(
+                source, output, "zll", self.context.split_schemes("zll"), is_data,
+                score_projections=(score,), raw_zll_splits=(raw,),
+            )
+            self.assertGreater(report["zll_score"], 0)
+            self.assertGreater(report["zll_direct_score"], 0)
+            self.assertGreater(report["zll_raw_gn2"], 0)
+            self.assertGreater(report["zll_direct_raw_gn2"], 0)
+            closure = validate_compact_output(
+                source, output, "zll", self.context.split_schemes("zll"), is_data,
+                score_projections=(score,), raw_zll_splits=(raw,),
+            )
+            self.assertGreater(closure["closure_checks"], 0)
+            root_file = ROOT.TFile.Open(str(output), "READ")
+            try:
+                for tagger in ("GN2Flip", "GN2v01"):
+                    for pt in ("20to50", "50to100", "100to150", "150to300",
+                               "20to40", "40to60", "60to140", "140to400"):
+                        for wp in ("100", "90", "85", "77", "70", "65"):
+                            parent = (
+                                f"Zll_basic_final_{tagger}_passPCBTWP{wp}"
+                            )
+                            name = f"jet1_SV_mass_pt{pt}_{parent}"
+                            self.assertTrue(root_file.Get(f"pTSplits/{parent}/{name}"), name)
+                    score_parent = f"Zll_basic_final_{tagger}_passPCBTWP100"
+                    score_name = (
+                        f"jet1_SV_mass_pt20to40_C_high_t0p88_{score_parent}"
+                    )
+                    self.assertTrue(root_file.Get(f"pTSplits/{score_parent}/{score_name}"))
+                    raw_parent = f"Zll_basic_final_{tagger}_passPCBTWP65_pcbt65_raw_gn2"
+                    raw_name = (
+                        f"jet1_SV_mass_pt20to40_GN2ge3p5_pcbt65_raw_gn2_"
+                        f"{raw_parent}"
+                    )
+                    self.assertTrue(root_file.Get(f"pTSplits/{raw_parent}/{raw_name}"))
+            finally:
+                root_file.Close()
+
     def test_direct_common_pt_grid_has_exact_edges_and_closure(self):
         """Common direct bins are projected from continuous pT, not native mSV sums."""
         import ROOT
@@ -202,9 +279,10 @@ class ZllProjectionTests(unittest.TestCase):
         try:
             parent = _read_parent(
                 source,
-                "ZllCalibrationGN2NominalPtTruth",
+                "ZllCalibrationTaggerTruth",
                 (
                     "jet1_SV_mass", "jet1_pt",
+                    "jet_Zll_probe_GN2Flip_pcbt_rank",
                     "jet_Zll_probe_GN2_pcbt_rank",
                     "jet_Zll_probe_GN2_c_vs_light",
                     "jet_Zll_probe_GN2_probability_status",
@@ -216,11 +294,11 @@ class ZllProjectionTests(unittest.TestCase):
                     _reset(parent)
                     _range(parent.GetAxis(1), low, high)
                     self.assertLess(parent.GetAxis(1).GetFirst(), parent.GetAxis(1).GetLast())
-                    parent.GetAxis(2).SetRange(
-                        parent.GetAxis(2).FindFixBin(1),
-                        parent.GetAxis(2).FindFixBin(6),
+                    parent.GetAxis(3).SetRange(
+                        parent.GetAxis(3).FindFixBin(1),
+                        parent.GetAxis(3).FindFixBin(6),
                     )
-                    _range(parent.GetAxis(5), -0.5, 2.5)
+                    _range(parent.GetAxis(6), -0.5, 2.5)
                     expected = _projected_snapshot(parent)
                     parts = []
                     for wp in ("100", "90", "85", "77", "70", "65"):
@@ -347,7 +425,10 @@ class TtbarSelectionTests(unittest.TestCase):
         root = Path(cls.tmp.name)
         cls.source = root / "synthetic_ttbar_mc.root"
         cls.output = root / "synthetic_ttbar_split.root"
+        cls.data = root / "synthetic_ttbar_data.root"
+        cls.data_output = root / "synthetic_ttbar_data_split.root"
         generate_ttbar(cls.source)
+        generate_ttbar(cls.data, is_data=True)
         cls.context = load_context(
             POSTPROCESS_CONFIG, required_job="split", required_topology="ttbar",
         )
@@ -355,12 +436,30 @@ class TtbarSelectionTests(unittest.TestCase):
         cls.report = project_compact_parents(
             cls.source, cls.output, "ttbar", cls.context.split_schemes("ttbar"),
             False, cls.selections,
+            raw_gn2_pairs=cls.context.split_raw_gn2_pairs("ttbar"),
             wprobe_score_splits=cls.context.split_wprobe_score_splits("ttbar"),
+            blep_score_splits=cls.context.split_blep_score_splits("ttbar"),
         )
         cls.validation = validate_compact_output(
             cls.source, cls.output, "ttbar", cls.context.split_schemes("ttbar"),
             False, cls.selections,
+            raw_gn2_pairs=cls.context.split_raw_gn2_pairs("ttbar"),
             wprobe_score_splits=cls.context.split_wprobe_score_splits("ttbar"),
+            blep_score_splits=cls.context.split_blep_score_splits("ttbar"),
+        )
+        cls.data_report = project_compact_parents(
+            cls.data, cls.data_output, "ttbar", cls.context.split_schemes("ttbar"),
+            True, cls.selections,
+            raw_gn2_pairs=cls.context.split_raw_gn2_pairs("ttbar"),
+            wprobe_score_splits=cls.context.split_wprobe_score_splits("ttbar"),
+            blep_score_splits=cls.context.split_blep_score_splits("ttbar"),
+        )
+        cls.data_validation = validate_compact_output(
+            cls.data, cls.data_output, "ttbar", cls.context.split_schemes("ttbar"),
+            True, cls.selections,
+            raw_gn2_pairs=cls.context.split_raw_gn2_pairs("ttbar"),
+            wprobe_score_splits=cls.context.split_wprobe_score_splits("ttbar"),
+            blep_score_splits=cls.context.split_blep_score_splits("ttbar"),
         )
 
     @classmethod
@@ -387,13 +486,212 @@ class TtbarSelectionTests(unittest.TestCase):
             for wp in ("100", "90", "85", "77", "70", "65")
             for flavour in ("", "_l", "_c", "_b")
         }
+        for split in self.context.split_blep_score_splits("ttbar"):
+            for category in blep_score_category_tokens(
+                split.score, split.mode, split.edges
+            ):
+                expected.update(
+                    blep_score_root_region(
+                        split.selection,
+                        parent,
+                        category,
+                        flavour.lstrip("_") or None,
+                    )
+                    for parent in split.parents
+                    for flavour in ("", "_l", "_c", "_b")
+                )
         self.assertEqual(regions, expected)
         self.assertFalse(any("WAnti85" in region for region in regions))
         self.assertFalse(any("WAnti77" in region for region in regions))
 
     def test_each_configured_selection_passes_independent_parent_closure(self):
         self.assertEqual(self.report["electron"], 288)
-        self.assertEqual(self.validation["closure_checks"], 58)
+        self.assertEqual(self.report["electron_score"], 432)
+        # The maintained ttbar configuration also validates the configured
+        # scalar/ordered W-score partitions.  The synthetic rich parent now
+        # deliberately populates those score cells, so the closure count
+        # includes the full score inventory in addition to the historical
+        # 58 core/raw/electron checks.
+        self.assertEqual(self.validation["closure_checks"], 4670)
+
+    def test_blep_score_closes_inside_each_pcbt100_mlb_child(self):
+        import ROOT
+
+        split = self.context.split_blep_score_splits("ttbar")[0]
+        categories = blep_score_category_tokens(
+            split.score, split.mode, split.edges
+        )
+        root_file = ROOT.TFile.Open(str(self.output), "READ")
+        try:
+            for low, high in zip((20, 40, 60, 140), (40, 60, 140, 400)):
+                ordinary_region = (
+                    "Electron_basic_final_HyPER_B_WAnti90_passPCBTWP100"
+                )
+                for _, _, mlb_label in MLB_BINS:
+                    ordinary_name = (
+                        f"jet_bLep_SV_mass_pt{low}to{high}_mLB_{mlb_label}_"
+                        f"{ordinary_region}"
+                    )
+                    ordinary = root_file.Get(
+                        f"pTSplits/{ordinary_region}/{ordinary_name}"
+                    )
+                    self.assertTrue(ordinary, ordinary_name)
+                    parts = []
+                    for category in categories:
+                        region = blep_score_root_region(
+                            split.selection, "100", category
+                        )
+                        name = blep_score_histoname(
+                            "HyPER", split.selection, "100", category,
+                            None, (low, high), mlb_label,
+                        ).rsplit("/", 1)[-1]
+                        histogram = root_file.Get(f"pTSplits/{region}/{name}")
+                        self.assertTrue(histogram, name)
+                        parts.append(_snapshot(histogram))
+                    _assert_equal(
+                        _snapshot(ordinary),
+                        _sum_snapshots(parts),
+                        f"PCBT100 mLB closure {low}-{high} {mlb_label}",
+                    )
+                    for flavour in ("l", "c", "b"):
+                        ordinary_flavour = root_file.Get(
+                            f"pTSplits/{ordinary_region}_{flavour}/"
+                            f"{ordinary_name}_{flavour}"
+                        )
+                        self.assertTrue(ordinary_flavour)
+                        flavour_parts = []
+                        for category in categories:
+                            region = blep_score_root_region(
+                                split.selection, "100", category, flavour
+                            )
+                            name = blep_score_histoname(
+                                "HyPER", split.selection, "100", category,
+                                flavour, (low, high), mlb_label,
+                            ).rsplit("/", 1)[-1]
+                            flavour_parts.append(
+                                _snapshot(root_file.Get(f"pTSplits/{region}/{name}"))
+                            )
+                        _assert_equal(
+                            _snapshot(ordinary_flavour),
+                            _sum_snapshots(flavour_parts),
+                            f"PCBT100 mLB flavour closure {low}-{high} "
+                            f"{mlb_label} {flavour}",
+                        )
+        finally:
+            root_file.Close()
+
+    def test_blep_score_endpoint_and_invalid_categories_are_published(self):
+        import ROOT
+
+        split = self.context.split_blep_score_splits("ttbar")[0]
+        categories = blep_score_category_tokens(
+            split.score, split.mode, split.edges
+        )
+        root_file = ROOT.TFile.Open(str(self.output), "READ")
+        try:
+            integrals = {}
+            for category in categories:
+                region = blep_score_root_region(split.selection, "100", category)
+                name = blep_score_histoname(
+                    "HyPER", split.selection, "100", category, None,
+                    (20, 40), "0to60",
+                ).rsplit("/", 1)[-1]
+                histogram = root_file.Get(f"pTSplits/{region}/{name}")
+                self.assertTrue(histogram, name)
+                integrals[category] = float(
+                    histogram.Integral(0, histogram.GetNbinsX() + 1)
+                )
+            self.assertNotEqual(integrals["CvsB_high_t0p50"], 0.0)
+            self.assertNotEqual(integrals["CvsB_invalid_t0p50"], 0.0)
+            self.assertEqual(self.data_report["electron_score"], 108)
+            self.assertGreater(self.data_validation["closure_checks"], 0)
+        finally:
+            root_file.Close()
+
+    def test_blep_valid_score_underflow_is_explicitly_invalid(self):
+        """Malformed valid-status score values still close into ``invalid``."""
+        import ROOT
+        from array import array
+        from config_tools.fit_settings import ScoreSplitSettings
+        from projection_core import _reset
+        from ttbar_projection import (
+            _apply_blep_score_category_selection,
+            _blep_score_category_selections,
+        )
+
+        parent = ROOT.THnSparseD(
+            "blep_underflow_contract", "", 3,
+            array("i", [2, 40, 6]),
+            array("d", [0.0, 0.0, -0.5]),
+            array("d", [2.0, 1.0, 5.5]),
+        )
+        parent.Sumw2()
+        parent.Fill(array("d", [0.5, -1.0, 0.0]), 2.0)
+        parent.Fill(array("d", [0.5, -1.0, 1.0]), 3.0)
+        parent.Fill(array("d", [0.5, 0.25, 0.0]), 5.0)
+        parent.Fill(array("d", [0.5, 0.75, 0.0]), 7.0)
+
+        split = ScoreSplitSettings(
+            ("100",), score="cvsb", mode="binary", edges=(0.50,),
+            invalid="separate",
+        )
+        totals = []
+        for category_index in range(3):
+            total = [0.0, 0.0]
+            for piece_index, selection in enumerate(
+                _blep_score_category_selections(split, category_index)
+            ):
+                _reset(parent)
+                _apply_blep_score_category_selection(
+                    parent, selection, {"score": 1, "status": 2}
+                )
+                histogram = parent.Projection(0)
+                histogram.SetName(
+                    f"blep_underflow_contract_{category_index}_{piece_index}"
+                )
+                total[0] += sum(
+                    histogram.GetBinContent(index)
+                    for index in range(histogram.GetNbinsX() + 2)
+                )
+                total[1] += sum(
+                    histogram.GetBinError(index) ** 2
+                    for index in range(histogram.GetNbinsX() + 2)
+                )
+                histogram.Delete()
+            totals.append(tuple(total))
+
+        self.assertEqual(totals, [(5.0, 25.0), (7.0, 49.0), (5.0, 13.0)])
+
+    def test_blep_score_can_replace_an_unsplit_non100_parent(self):
+        """A configured tighter PCBT parent gets score children without mLB bins."""
+        split = BlepScoreSplit(
+            name="cvsb_pcbt90_t0p50", score="cvsb", selection="WAnti90",
+            parents=("90",), mode="binary", edges=(0.50,), invalid="separate",
+        )
+        output = Path(self.tmp.name) / "synthetic_ttbar_pcbt90_score.root"
+        report = project_compact_parents(
+            self.source, output, "ttbar", self.context.split_schemes("ttbar"),
+            False, ("WAnti90",), raw_gn2_pairs=(), wprobe_score_splits=(),
+            blep_score_splits=(split,),
+        )
+        validation = validate_compact_output(
+            self.source, output, "ttbar", self.context.split_schemes("ttbar"),
+            False, ("WAnti90",), raw_gn2_pairs=(), wprobe_score_splits=(),
+            blep_score_splits=(split,),
+        )
+        self.assertEqual(report["electron_score"], 48)
+        self.assertGreater(validation["closure_checks"], 0)
+        import ROOT
+        root_file = ROOT.TFile.Open(str(output), "READ")
+        try:
+            for category in blep_score_category_tokens("cvsb", "binary", (0.50,)):
+                region = blep_score_root_region("WAnti90", "90", category)
+                self.assertTrue(root_file.GetDirectory(f"pTSplits/{region}"))
+                keys = root_file.GetDirectory(f"pTSplits/{region}").GetListOfKeys()
+                self.assertTrue(keys)
+                self.assertFalse(any("_mLB_" in str(key.GetName()) for key in keys))
+        finally:
+            root_file.Close()
 
 
 class SelectionAndWorkerContractTests(unittest.TestCase):
@@ -425,6 +723,16 @@ class SelectionAndWorkerContractTests(unittest.TestCase):
     def test_active_selection_inventory_is_exact_and_declarative(self):
         context = load_context(POSTPROCESS_CONFIG, required_job="split", required_topology="ttbar")
         self.assertEqual(context.split_selections("ttbar"), ("base", "WAnti90"))
+        for split in context.split_wprobe_score_splits("ttbar"):
+            self.assertEqual(
+                split.name,
+                score_family_token(split.score, split.parents, split.mode, split.edges),
+            )
+        for split in context.split_blep_score_splits("ttbar"):
+            self.assertEqual(
+                split.name,
+                score_family_token(split.score, split.parents, split.mode, split.edges),
+            )
 
     def test_invalid_duplicate_and_diagnostic_selection_fail(self):
         with tempfile.TemporaryDirectory(prefix="simcali-selection-config-") as directory:
@@ -435,6 +743,80 @@ class SelectionAndWorkerContractTests(unittest.TestCase):
             with tempfile.TemporaryDirectory(prefix="simcali-selection-config-") as directory:
                 with self.assertRaises(ConfigError):
                     load_context(self._config(Path(directory), selections=[token]), required_job="split", required_topology="ttbar")
+
+    def test_blep_score_split_config_is_strict_and_exact(self):
+        valid = {
+            "name": "cvsb_pcbt100_t0p50",
+            "score": "cvsb",
+            "selection": "WAnti90",
+            "parents": ["100"],
+            "mode": "binary",
+            "edges": [0.50],
+            "invalid": "separate",
+        }
+        with tempfile.TemporaryDirectory(prefix="simcali-blep-config-") as directory:
+            root = Path(directory)
+            path = self._config(root)
+            data = yaml.safe_load(path.read_text())
+            data["jobs"]["split"]["ttbar"]["blep_score_splits"] = [valid]
+            path.write_text(yaml.safe_dump(data, sort_keys=False))
+            context = load_context(
+                path, required_job="split", required_topology="ttbar"
+            )
+            split = context.split_blep_score_splits("ttbar")
+            self.assertEqual(split[0].parents, ("100",))
+            self.assertEqual(split[0].edges, (0.50,))
+
+            # The maintained form has no arbitrary alias; the internal audit
+            # token is derived from the physical score family.
+            clean = dict(valid)
+            clean.pop("name")
+            data["jobs"]["split"]["ttbar"]["blep_score_splits"] = [clean]
+            path.write_text(yaml.safe_dump(data, sort_keys=False))
+            clean_split = load_context(
+                path, required_job="split", required_topology="ttbar"
+            ).split_blep_score_splits("ttbar")[0]
+            self.assertEqual(
+                clean_split.name,
+                score_family_token("cvsb", ("100",), "binary", (0.50,)),
+            )
+
+            alternative_threshold = dict(clean)
+            alternative_threshold["edges"] = [0.525]
+            data["jobs"]["split"]["ttbar"]["blep_score_splits"] = [
+                clean, alternative_threshold,
+            ]
+            path.write_text(yaml.safe_dump(data, sort_keys=False))
+            self.assertEqual(
+                len(load_context(
+                    path, required_job="split", required_topology="ttbar"
+                ).split_blep_score_splits("ttbar")),
+                2,
+            )
+
+            duplicate_physical_candidate = dict(clean)
+            duplicate_physical_candidate["name"] = "second_alias"
+            data["jobs"]["split"]["ttbar"]["blep_score_splits"] = [
+                clean, duplicate_physical_candidate,
+            ]
+            path.write_text(yaml.safe_dump(data, sort_keys=False))
+            with self.assertRaises(ConfigError):
+                load_context(path, required_job="split", required_topology="ttbar")
+
+            for key, value in (
+                ("score", "c_vs_light"),
+                ("parents", ["80"]),
+                ("edges", [0.5125]),
+            ):
+                with self.subTest(key=key):
+                    bad = dict(valid)
+                    bad[key] = value
+                    data["jobs"]["split"]["ttbar"]["blep_score_splits"] = [bad]
+                    path.write_text(yaml.safe_dump(data, sort_keys=False))
+                    with self.assertRaises(ConfigError):
+                        load_context(
+                            path, required_job="split", required_topology="ttbar"
+                        )
 
     def test_workers_parser_default_and_argument_contract(self):
         from runPostprocessing import build_parser

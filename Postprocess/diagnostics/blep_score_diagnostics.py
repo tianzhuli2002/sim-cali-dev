@@ -202,7 +202,9 @@ def _score_projection_summary(path: Path, score: str, selection: str) -> dict:
             categories = {}
             for category, first, last in (
                 ("low", 1, cut_bin - 1),
-                ("high", cut_bin, int(score_axis.GetNbins())),
+                # ROOT places a value exactly at the closed physical endpoint
+                # in overflow.  Keep it in the final valid category.
+                ("high", cut_bin, int(score_axis.GetNbins()) + 1),
             ):
                 _reset_axes(parent)
                 _set_rank_range(parent, schema, selected)
@@ -226,6 +228,20 @@ def _score_projection_summary(path: Path, score: str, selection: str) -> dict:
                 item = _histogram_weight(histogram)
                 invalid.add(item.sumw, item.sumw2)
                 histogram.Delete()
+
+            # A valid probability status does not by itself make a score
+            # usable.  Explicitly retain valid-status values below the
+            # physical score range in the invalid bookkeeping category.  The
+            # projection path uses the same policy; do not form invalid as a
+            # complement, since that would hide underflow/overflow mistakes.
+            _reset_axes(parent)
+            _set_rank_range(parent, schema, selected)
+            _set_status_range(parent, schema, 0)
+            score_axis.SetRange(-1, 0)
+            histogram = _project_distribution(parent, score_axis_index)
+            item = _histogram_weight(histogram)
+            invalid.add(item.sumw, item.sumw2)
+            histogram.Delete()
             categories["invalid"] = invalid
             result["categories"][threshold] = categories
 
@@ -350,10 +366,7 @@ def project_sv_mass(path: Path, score: str, threshold: float, output: Path,
     last_rank = int(rank_axis.FindFixBin(max(selected.ranks)))
     rank_axis.SetRange(first_rank, last_rank)
     valid_status_bin = int(status_axis.FindFixBin(0.0))
-    cut_bin = int(score_axis.FindFixBin(threshold))
-    if float(score_axis.GetBinLowEdge(cut_bin)) != threshold:
-        source.Close()
-        raise ValueError(f"Cut {threshold} is not an exact {score} axis boundary in {key}")
+    cut_bin = _exact_score_cut_bin(score_axis, threshold)
     output.parent.mkdir(parents=True, exist_ok=True)
     destination = ROOT.TFile.Open(str(output), "RECREATE")
     if not destination or destination.IsZombie():
@@ -364,7 +377,8 @@ def project_sv_mass(path: Path, score: str, threshold: float, output: Path,
         status_axis.SetRange(valid_status_bin, valid_status_bin)
         for label, first, last in (
             ("low", 1, cut_bin - 1),
-            ("high", cut_bin, score_axis.GetNbins()),
+            # Include the physical score=1 overflow cell in the final child.
+            ("high", cut_bin, score_axis.GetNbins() + 1),
         ):
             score_axis.SetRange(first, last)
             histogram = parent.Projection(0)
@@ -377,7 +391,7 @@ def project_sv_mass(path: Path, score: str, threshold: float, output: Path,
                 variance += float(histogram.GetBinError(index)) ** 2
             projections[label] = {"sumw": total, "sumw2": variance}
             histogram.Delete()
-        score_axis.SetRange(1, score_axis.GetNbins())
+        score_axis.SetRange(1, score_axis.GetNbins() + 1)
         parent_projection = parent.Projection(0)
         total = variance = 0.0
         for index in range(parent_projection.GetNbinsX() + 2):

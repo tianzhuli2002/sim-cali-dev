@@ -61,7 +61,9 @@ def describe_split(
     selections = context.split_selections(topology)
     raw_gn2_pairs = context.split_raw_gn2_pairs(topology)
     wprobe_score_splits = context.split_wprobe_score_splits(topology)
+    blep_score_splits = context.split_blep_score_splits(topology)
     score_projections = context.split_score_projections(topology)
+    raw_zll_splits = context.split_zll_raw_gn2_splits(topology)
 
     existing: list[Path] = []
     valid: list[Path] = []
@@ -99,10 +101,11 @@ def describe_split(
                                 str(source), str(output), topology, schemes,
                                 context.split_is_data(topology, source.name),
                                 selections, raw_gn2_pairs, score_projections,
-                                wprobe_score_splits,
+                                wprobe_score_splits, raw_zll_splits,
                             ),
                             status_dir / "status.json",
                             f"dry-check-{source.stem}",
+                            trailing_arguments=(blep_score_splits,),
                         )
                 except RuntimeError as exc:
                     invalid[str(output)] = str(exc)
@@ -167,6 +170,18 @@ def describe_split(
             }
             for split in wprobe_score_splits
         ],
+        "blep_score_splits": [
+            {
+                "name": split.name,
+                "score": split.score,
+                "selection": split.selection,
+                "parents": list(split.parents),
+                "mode": split.mode,
+                "edges": list(split.edges),
+                "invalid": split.invalid,
+            }
+            for split in blep_score_splits
+        ],
         "score_splits": [
             {
                 "score": projection.score,
@@ -183,6 +198,16 @@ def describe_split(
                 ],
             }
             for projection in score_projections
+        ],
+        "raw_gn2_splits": [
+            {
+                "name": split.name,
+                "parents": list(split.parents),
+                "threshold": split.threshold,
+                "pt_schemes": list(split.pt_schemes),
+                "invalid": split.invalid,
+            }
+            for split in raw_zll_splits
         ],
         "publication": (
             "ordinary splits plus configured derived selections in one temporary "
@@ -347,10 +372,12 @@ def _generation_worker(
     raw_gn2_pairs: tuple[str, ...],
     score_projections: tuple,
     wprobe_score_splits: tuple,
+    raw_zll_splits: tuple,
     validation_mode: str,
     workspace: str,
     filename: str,
     status_path: str,
+    blep_score_splits: tuple = (),
 ) -> None:
     """Generate one complete temporary split file in an isolated process."""
     started = time.monotonic()
@@ -381,6 +408,8 @@ def _generation_worker(
             raw_gn2_pairs,
             score_projections,
             wprobe_score_splits,
+            raw_zll_splits,
+            blep_score_splits=blep_score_splits,
         )
 
         # Quick validation deliberately happens in this same isolated ROOT
@@ -479,7 +508,9 @@ def _validation_worker(
     raw_gn2_pairs: tuple[str, ...],
     score_projections: tuple,
     wprobe_score_splits: tuple,
+    raw_zll_splits: tuple,
     status_path: str,
+    blep_score_splits: tuple = (),
 ) -> None:
     """Validate one generated file in a fresh isolated ROOT process."""
     started = time.monotonic()
@@ -518,7 +549,8 @@ def _validation_worker(
         closure = validate_compact_output(
             Path(source), output_path, topology, schemes, is_data, selections,
             raw_gn2_pairs, score_projections,
-            wprobe_score_splits,
+            wprobe_score_splits, raw_zll_splits,
+            blep_score_splits,
         )
 
         _trim_allocator()
@@ -553,6 +585,8 @@ def _run_isolated_worker(
     arguments: tuple,
     status_path: Path,
     label: str,
+    *,
+    trailing_arguments: tuple = (),
 ) -> dict:
     """Run a ROOT-heavy stage with a fresh process address space."""
     status_path.unlink(missing_ok=True)
@@ -566,7 +600,7 @@ def _run_isolated_worker(
     context = mp.get_context("spawn")
     process = context.Process(
         target=target,
-        args=(*arguments, str(status_path)),
+        args=(*arguments, str(status_path), *trailing_arguments),
         name=f"simcali-{label}",
     )
 
@@ -632,10 +666,12 @@ def _process_split_source(
     raw_gn2_pairs: tuple[str, ...],
     score_projections: tuple,
     wprobe_score_splits: tuple,
+    raw_zll_splits: tuple = (),
     *,
     resume: bool,
     force: bool,
     validation: str,
+    blep_score_splits: tuple = (),
 ) -> Path:
     validation = _validation_mode(validation)
     final = output_directory / source.name
@@ -685,10 +721,11 @@ def _process_split_source(
                                     ),
                                     selections, raw_gn2_pairs,
                                     score_projections,
-                                    wprobe_score_splits,
+                                    wprobe_score_splits, raw_zll_splits,
                                 ),
                                 validation_directory / "status.json",
                                 f"existing-full-{source.stem}",
+                                trailing_arguments=(blep_score_splits,),
                             )
                     except RuntimeError as exc:
                         rebuild_reason = str(exc)
@@ -725,11 +762,12 @@ def _process_split_source(
             _generation_worker,
             (
                 context, topology, schemes, selections, raw_gn2_pairs,
-                score_projections, wprobe_score_splits, validation,
+                score_projections, wprobe_score_splits, raw_zll_splits, validation,
                 str(workspace), source.name,
             ),
             workspace / "generation_status.json",
             f"generation-{source.stem}",
+            trailing_arguments=(blep_score_splits,),
         )
         print(f"Generation complete: {source.name}")
         if _diagnostics_enabled():
@@ -751,10 +789,11 @@ def _process_split_source(
                     str(source), str(temporary_output), topology, schemes,
                     context.split_is_data(topology, source.name),
                     selections, raw_gn2_pairs, score_projections,
-                    wprobe_score_splits,
+                    wprobe_score_splits, raw_zll_splits,
                 ),
                 workspace / "validation_status.json",
                 f"validation-{source.stem}",
+                trailing_arguments=(blep_score_splits,),
             )
             print(
                 f"Full validation complete: {source.name} "
@@ -845,6 +884,8 @@ def run_split(
     raw_gn2_pairs = context.split_raw_gn2_pairs(topology)
     score_projections = context.split_score_projections(topology)
     wprobe_score_splits = context.split_wprobe_score_splits(topology)
+    blep_score_splits = context.split_blep_score_splits(topology)
+    raw_zll_splits = context.split_zll_raw_gn2_splits(topology)
     if topology == "ttbar" and len(schemes) != 1:
         raise ConfigError(
             "ttbar make-inputs requires exactly one probe-pT scheme; "
@@ -858,13 +899,32 @@ def run_split(
     )
     run_started = time.monotonic()
 
+    # Keep the historical worker-call ABI for ttbar.  A few downstream
+    # diagnostics replace this private worker with a lightweight test double;
+    # raw Zll splits are only meaningful for zll and therefore need not be
+    # passed when the tuple is empty.
+    process_prefix = (
+        context, topology, schemes, source_directory, output_directory,
+    )
+
+    def process_args(source: Path) -> tuple:
+        args = process_prefix + (
+            source, selections, raw_gn2_pairs, score_projections,
+            wprobe_score_splits,
+        )
+        return args + ((raw_zll_splits,) if raw_zll_splits else ())
+    process_kwargs = {
+        "resume": resume,
+        "force": force,
+        "validation": validation,
+    }
+    if blep_score_splits:
+        process_kwargs["blep_score_splits"] = blep_score_splits
+
     if actual_workers == 1:
         results = [
             _process_split_source(
-                context, topology, schemes, source_directory,
-                output_directory, source, selections, raw_gn2_pairs,
-                score_projections, wprobe_score_splits,
-                resume=resume, force=force, validation=validation,
+                *process_args(source), **process_kwargs,
             )
             for source in sources
         ]
@@ -876,10 +936,7 @@ def run_split(
         futures = {
             executor.submit(
                 _process_split_source,
-                context, topology, schemes, source_directory,
-                output_directory, source, selections, raw_gn2_pairs,
-                score_projections, wprobe_score_splits,
-                resume=resume, force=force, validation=validation,
+                *process_args(source), **process_kwargs,
             ): source
             for source in sources
         }
@@ -933,6 +990,8 @@ def validate_split_output(
     raw_gn2_pairs: tuple[str, ...] | None = None,
     score_projections: tuple = (),
     wprobe_score_splits: tuple = (),
+    raw_zll_splits: tuple = (),
+    blep_score_splits: tuple = (),
 ) -> dict:
     """Run the same exact closure/inventory validation used before publication."""
     status_directory = Path(tempfile.mkdtemp(prefix=f".{output.stem}.check-"))
@@ -940,10 +999,11 @@ def validate_split_output(
         return _run_isolated_worker(
             _validation_worker,
             (str(source), str(output), topology, schemes, is_data,
-             selections, raw_gn2_pairs, score_projections,
-             wprobe_score_splits),
+            selections, raw_gn2_pairs, score_projections,
+             wprobe_score_splits, raw_zll_splits),
             status_directory / "status.json",
             f"check-{output.stem}",
+            trailing_arguments=(blep_score_splits,),
         )
     finally:
         shutil.rmtree(status_directory, ignore_errors=True)

@@ -20,7 +20,7 @@ from postprocess_jobs import (
     resolve_diagnostic_job,
     resolve_topology,
 )
-from selection_catalogue import ZLL_PCBT_BY_LABEL
+from selection_catalogue import ZLL_PCBT_BY_LABEL, ZLL_PHYSICAL_TAGGERS
 
 
 DEFAULT_CONFIG = BASE_DIR / "configs" / "postprocess.yml"
@@ -41,6 +41,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--named-only", action="store_true")
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--rebuild-cache", action="store_true")
+    parser.add_argument(
+        "--zll-tagger", dest="physical_tagger", choices=ZLL_PHYSICAL_TAGGERS,
+        help="Physical Zll response coordinate for Zll diagnostics (default: config value).",
+    )
     parser.add_argument(
         "--selection",
         action="append",
@@ -92,6 +96,8 @@ def main(argv: list[str] | None = None) -> int:
             raise ConfigError("--workers must be a positive integer")
         if args.selection and job.name != "probe-diagnostics":
             raise ConfigError("--selection is supported by probe-diagnostics")
+        if args.physical_tagger and topology != "zll":
+            raise ConfigError("--zll-tagger is supported only for zll diagnostics")
 
         context = load_context(
             args.config,
@@ -113,6 +119,7 @@ def main(argv: list[str] | None = None) -> int:
                 workers=args.workers,
                 rebuild_cache=args.rebuild_cache,
                 selections=tuple(args.selection) if args.selection else (),
+                physical_tagger=args.physical_tagger,
             ),
         )
         return 0

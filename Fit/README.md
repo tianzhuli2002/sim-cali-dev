@@ -238,6 +238,51 @@ enabled = false
 enabled = false
 ```
 
+Zll has one physical response-coordinate switch:
+
+```ini
+[zll]
+tagger = GN2Flip       ; or GN2v01 for direct nominal-GN2 calibration
+```
+
+`GN2Flip` selects the GN2Flip PCBT rank and `GN2v01` selects the nominal
+GN2v01 PCBT rank.  Both use the same six exclusive intervals (`100-90`,
+`90-85`, `85-77`, `77-70`, `70-65`, `65-0`) and the same global SF semantics;
+the physical rank, not an auxiliary child, determines the SF coordinate.
+Standalone Zll settings use the native pT grid (`20-50`, `50-100`,
+`100-150`, `150-300` GeV).  Combined settings use the common grid
+(`20-40`, `40-60`, `60-140`, `140-400` GeV).  Score/raw split pT restrictions
+must be exact members of the active grid; mixed or non-grid intervals fail
+validation.
+
+The Zll auxiliary split sections are independent replacement choices:
+
+```ini
+[region_split.zll_c_vs_light]
+enabled = true
+parents = 90-85,85-77
+pt_bins = [(20, 40), (40, 60), (60, 140), (140, 400)]
+threshold = 0.88
+invalid = separate
+
+[region_split.zll_65wp_raw_gn2]
+enabled = true
+parents = 65-0
+pt_bins = [(20, 40), (40, 60), (60, 140), (140, 400)]
+threshold = 3.5
+invalid = separate
+```
+
+The c-vs-light score is always the nominal-GN2v01
+`p_c/(p_c+p_u+p_tau)` score, including inside a GN2Flip physical parent.
+The PCBT65 split uses the canonical continuous nominal-GN2v01 signed raw
+b-discriminant (`jet_Zll_probe_GN2_b_discriminant`); larger values are more
+b-like and 3.5 must be an exact stored axis edge.  Children are named
+`GN2lt3p5`, `GN2ge3p5` and (when required) `GN2invalid3p5`.  Fit keeps the
+unsplit parent in the ROOT superset but routes either the parent or its
+explicit children, never both.  Enabling overlapping replacement splits for
+one physical parent is rejected with a configuration error.
+
 The mLB children are `0–60`, `60–100`, `100–150`, and `150–inf`. The raw-GN2
 children are `raw_gn2 < 6` and `raw_gn2 >= 6` on the PCBT65 side. D1c and Zll
 c-vs-light children are `low`, `high`, and explicit `invalid` when enabled.

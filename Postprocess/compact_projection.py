@@ -25,7 +25,11 @@ from projection_core import (
     _write_histogram,
 )
 from selection_catalogue import (
+    blep_score_category_tokens,
+    blep_score_histoname,
+    blep_score_root_region,
     score_category_tokens,
+    score_child_token,
     score_fold_low_token,
     wprobe_score_label,
 )
@@ -41,9 +45,13 @@ from ttbar_projection import (
     ZLL_FLAVOURS,
     _WMAX_PARENT_RANK,
     _apply_wprobe_score_category_selection,
+    _apply_blep_score_category_selection,
+    _blep_score_category_selections,
     _set_electron_selection_range,
     _ttbar_electron,
     _ttbar_electron_reduced_parent,
+    _ttbar_blep_score_reduced_parent,
+    _ttbar_blep_score,
     _ttbar_gn2,
     _ttbar_pt_cells,
     _ttbar_w,
@@ -55,6 +63,8 @@ from ttbar_projection import (
     _ttbar_w_score,
     _wprobe_score_category_selections,
     _wprobe_score_reduced_parent,
+    BLEP_GN2_SCORE_RECO,
+    BLEP_GN2_SCORE_TRUTH,
 )
 from zll_projection import (
     DIRECT_COMMON_ZLL_AXIS,
@@ -68,6 +78,14 @@ from zll_projection import (
     ZLL_AXIS,
     ZLL_TRUTH_VARIABLES,
     ZLL_VARIABLES,
+    SHARED_ZLL_AXIS,
+    SHARED_ZLL_RECO_PARENT,
+    SHARED_ZLL_TRUTH_PARENT,
+    SHARED_ZLL_VARIABLES,
+    SHARED_ZLL_TRUTH_VARIABLES,
+    _project_zll_raw_category,
+    _zll_raw_gn2_category_token,
+    _shared_zll_raw_reduced_parent,
     _direct_zll,
     _direct_zll_common,
     _direct_zll_reduced_parent,
@@ -79,6 +97,10 @@ from zll_projection import (
     _zll_flavours,
     _zll_reduced_parent,
     _zll_score_variant_category_range,
+    RAW_ZLL_RECO_PARENT,
+    RAW_ZLL_TRUTH_PARENT,
+    RAW_ZLL_VARIABLES,
+    RAW_ZLL_TRUTH_VARIABLES,
 )
 
 
@@ -87,7 +109,9 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                             selections: tuple[str, ...] | None = None,
                             raw_gn2_pairs: tuple[str, ...] | None = None,
                             score_projections=(),
-                            wprobe_score_splits=()) -> dict:
+                            wprobe_score_splits=(),
+                            raw_zll_splits=(),
+                            blep_score_splits=()) -> dict:
     """Project one explicit data or MC compact-parent contract."""
     import ROOT
 
@@ -115,6 +139,14 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                     source, destination, schemes[0].edges, is_data, selections,
                 ),
             }
+            if blep_score_splits:
+                result["electron_score"] = _ttbar_blep_score(
+                    source,
+                    destination,
+                    schemes[0].edges,
+                    is_data,
+                    blep_score_splits,
+                )
             if not is_data:
                 result["w_efficiency_inputs"] = _ttbar_w_efficiency_inputs(
                     source, destination
@@ -126,6 +158,7 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                 schemes,
                 is_data,
                 score_projections=score_projections,
+                raw_gn2_splits=raw_zll_splits,
             )
             direct_result = _direct_zll(
                 source,
@@ -133,12 +166,15 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                 schemes,
                 is_data,
                 score_projections=score_projections,
+                raw_gn2_splits=raw_zll_splits,
             )
             direct_common_result = _direct_zll_common(
                 source,
                 destination,
                 schemes,
                 is_data,
+                score_projections=score_projections,
+                raw_gn2_splits=raw_zll_splits,
             )
             result = {
                 "zll": {
@@ -146,16 +182,19 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                     "sparse_projections": zll_result["sparse_projections"],
                 },
                 "zll_score": zll_result["score_histograms"],
+                "zll_raw_gn2": zll_result["raw_gn2_histograms"],
                 "zll_direct": {
                     "histograms": direct_result["histograms"],
                     "sparse_projections": direct_result["sparse_projections"],
                 },
                 "zll_direct_score": direct_result["score_histograms"],
+                "zll_direct_raw_gn2": direct_result["raw_gn2_histograms"],
                 "zll_direct_common": {
                     "histograms": direct_common_result["histograms"],
                     "sparse_projections": direct_common_result["sparse_projections"],
                 },
                 "zll_direct_common_score": direct_common_result["score_histograms"],
+                "zll_direct_common_raw_gn2": direct_common_result["raw_gn2_histograms"],
             }
         else:
             raise ValueError(f"Unknown topology {topology!r}")
@@ -187,6 +226,10 @@ def _validate_wprobe_score_children(source, output, edges, is_data: bool,
             for pair_token in score_spec.parents:
                 wp1, wp2 = pair_token.split("x", 1)
                 for category_index, category in enumerate(categories):
+                    score_child_token(
+                        score_spec.score, pair_token,
+                        score_spec.mode, score_spec.edges, category,
+                    )
                     for flavour_code, flavour in (
                         ((None, None),) if is_data else
                         ((None, None), *tuple(enumerate(W_FLAVOURS)))
@@ -282,10 +325,152 @@ def _validate_wprobe_score_children(source, output, edges, is_data: bool,
         )
     return checks
 
+
+def _validate_blep_score_children(source, output, edges, is_data: bool,
+                                  score_splits=()) -> int:
+    """Validate bLep score children against the independent joint parent."""
+    if not score_splits:
+        return 0
+    from selection_catalogue import require_blep_parent, require_blep_score, require_selection
+
+    expected_paths = set()
+    category_markers = set()
+    checks = 0
+    flavours = ((None, None),) if is_data else (
+        (None, None), *tuple(enumerate(ZLL_FLAVOURS))
+    )
+
+    for score_spec in score_splits:
+        score = require_blep_score(score_spec.score)
+        schema = (BLEP_GN2_SCORE_RECO if is_data else BLEP_GN2_SCORE_TRUTH)[score]
+        parent = _read_parent(source, schema.region, schema.axes)
+        selection = require_selection(score_spec.selection, fit_approved=True)
+        categories = blep_score_category_tokens(
+            score, score_spec.mode, score_spec.edges
+        )
+        category_markers.update(f"_{category}_" for category in categories)
+        try:
+            for low, high in zip(edges, edges[1:]):
+                reduced, axes = _ttbar_blep_score_reduced_parent(
+                    parent, low, high, is_data, score
+                )
+                try:
+                    for wp in score_spec.parents:
+                        rank = PCBT_RANK[require_blep_parent(wp)]
+                        mlb_bins = MLB_BINS if str(wp) == "100" else ((None, None, None),)
+                        for _mlb_low, _mlb_high, mlb_label in mlb_bins:
+                            for flavour_code, flavour in flavours:
+                                parts = []
+                                for category_index, category in enumerate(categories):
+                                    score_child_token(
+                                        score, wp, score_spec.mode,
+                                        score_spec.edges, category,
+                                    )
+                                    expected_pieces = []
+                                    for category_selection in _blep_score_category_selections(
+                                        score_spec, category_index
+                                    ):
+                                        _reset(reduced)
+                                        _value(reduced.GetAxis(axes["pcbt"]), rank)
+                                        _set_electron_selection_range(
+                                            reduced, selection, axes["selection"]
+                                        )
+                                        if mlb_label is not None:
+                                            mlb_bin = next(
+                                                item for item in MLB_BINS
+                                                if item[2] == mlb_label
+                                            )
+                                            _range(
+                                                reduced.GetAxis(axes["mlb"]),
+                                                mlb_bin[0], mlb_bin[1],
+                                            )
+                                        if flavour_code is not None:
+                                            _value(
+                                                reduced.GetAxis(axes["flavour"]),
+                                                flavour_code,
+                                            )
+                                        elif not is_data:
+                                            flavour_axis = reduced.GetAxis(axes["flavour"])
+                                            flavour_axis.SetRange(
+                                                _value_bin(flavour_axis, 0),
+                                                _value_bin(flavour_axis, 2),
+                                            )
+                                        _apply_blep_score_category_selection(
+                                            reduced, category_selection, axes
+                                        )
+                                        expected_pieces.append(_projected_snapshot(reduced))
+                                    expected = _sum_snapshots(expected_pieces)
+                                    region = blep_score_root_region(
+                                        selection.token, wp, category, flavour
+                                    )
+                                    name = blep_score_histoname(
+                                        "HyPER", selection.token, wp, category,
+                                        flavour, (low, high), mlb_label,
+                                    ).rsplit("/", 1)[-1]
+                                    actual = _output_snapshot(output, region, name)
+                                    _assert_equal(
+                                        expected,
+                                        actual,
+                                        f"bLep {score} source projection "
+                                        f"selection={selection.token} PCBT{wp} "
+                                        f"pT={low:g}-{high:g} category={category}",
+                                    )
+                                    expected_paths.add(f"pTSplits/{region}/{name}")
+                                    parts.append(actual)
+                                    if not is_data and flavour is None:
+                                        _validate_flavours(output, region, name, ZLL_FLAVOURS)
+                                    checks += 1
+
+                                ordinary_region = (
+                                    "Electron_basic_final_HyPER_B"
+                                    if selection.token == "base"
+                                    else f"Electron_basic_final_HyPER_B_{selection.token}"
+                                )
+                                suffix = "" if flavour is None else f"_{flavour}"
+                                ordinary_region += f"_passPCBTWP{wp}{suffix}"
+                                ordinary_name = (
+                                    f"jet_bLep_SV_mass_pt{low:g}to{high:g}"
+                                )
+                                if mlb_label is not None:
+                                    ordinary_name += f"_mLB_{mlb_label}"
+                                ordinary_name += f"_{ordinary_region}"
+                                _assert_equal(
+                                    _output_snapshot(output, ordinary_region, ordinary_name),
+                                    _sum_snapshots(parts),
+                                    f"bLep {score} child closure selection={selection.token} "
+                                    f"PCBT{wp} pT={low:g}-{high:g}"
+                                    f"{'' if mlb_label is None else f' mLB={mlb_label}'}"
+                                    f"{suffix}",
+                                )
+                finally:
+                    reduced.Delete()
+        finally:
+            parent.Delete()
+
+    split = output.GetDirectory("pTSplits")
+    actual_paths = set()
+    for region_key in split.GetListOfKeys() or []:
+        region_name = str(region_key.GetName())
+        directory = split.GetDirectory(region_name)
+        if not directory:
+            continue
+        for key in directory.GetListOfKeys() or []:
+            name = str(key.GetName())
+            if any(marker in f"_{region_name}_{name}_" for marker in category_markers):
+                actual_paths.add(f"pTSplits/{region_name}/{name}")
+    if actual_paths != expected_paths:
+        raise RuntimeError(
+            "bLep score child inventory mismatch: "
+            f"missing={sorted(expected_paths - actual_paths)}, "
+            f"extra={sorted(actual_paths - expected_paths)}"
+        )
+    return checks
+
 def _validate_ttbar(source, output, edges, is_data: bool,
                     selection_tokens: tuple[str, ...] | None = None,
                     raw_pair_tokens: tuple[str, ...] | None = None,
-                    wprobe_score_splits=()) -> dict[str, int]:
+                    wprobe_score_splits=(),
+                    blep_score_splits=()) -> dict[str, int]:
     from selection_catalogue import require_raw_gn2_parent_pair, require_selection
 
     if selection_tokens is None:
@@ -415,6 +600,23 @@ def _validate_ttbar(source, output, edges, is_data: bool,
                 for wp in PCBT_RANK
                 for suffix in flavour_suffixes
             )
+            for score_spec in blep_score_splits:
+                if score_spec.selection != selection.token:
+                    continue
+                categories = blep_score_category_tokens(
+                    score_spec.score, score_spec.mode, score_spec.edges
+                )
+                for wp in score_spec.parents:
+                    for category in categories:
+                        expected_regions.update(
+                            blep_score_root_region(
+                                selection.token,
+                                wp,
+                                category,
+                                suffix.lstrip("_") or None,
+                            )
+                            for suffix in flavour_suffixes
+                        )
         actual_regions = {
             str(key.GetName())
             for key in split.GetListOfKeys() or []
@@ -462,19 +664,23 @@ def _validate_ttbar(source, output, edges, is_data: bool,
                 _reset(electron)
     finally:
         electron.Delete()
-    return {"closure_checks": checks + score_checks}
+    blep_checks = _validate_blep_score_children(
+        source, output, edges, is_data, blep_score_splits,
+    )
+    return {"closure_checks": checks + score_checks + blep_checks}
 
 def _validate_zll(source, output, schemes, is_data: bool) -> dict[str, int]:
-    region = "ZllCalibrationGN2FlipParent" if is_data else "ZllCalibrationGN2FlipTruthParent"
-    variables = ZLL_VARIABLES if is_data else ZLL_TRUTH_VARIABLES
+    region = SHARED_ZLL_RECO_PARENT if is_data else SHARED_ZLL_TRUTH_PARENT
+    variables = SHARED_ZLL_VARIABLES if is_data else SHARED_ZLL_TRUTH_VARIABLES
     parent = _read_parent(source, region, variables)
     checks = 0
     try:
         for scheme in schemes:
             for low, high in zip(scheme.edges, scheme.edges[1:]):
-                _range(parent.GetAxis(1), low, high)
-                parent.GetAxis(3).SetRange(
-                    parent.GetAxis(3).FindFixBin(1), parent.GetAxis(3).FindFixBin(6)
+                _range(parent.GetAxis(SHARED_ZLL_AXIS["pt"]), low, high)
+                parent.GetAxis(SHARED_ZLL_AXIS["flip_rank"]).SetRange(
+                    parent.GetAxis(SHARED_ZLL_AXIS["flip_rank"]).FindFixBin(1),
+                    parent.GetAxis(SHARED_ZLL_AXIS["flip_rank"]).FindFixBin(6),
                 )
                 expected = _projected_snapshot(parent)
                 parts = []
@@ -495,17 +701,15 @@ def _validate_zll(source, output, schemes, is_data: bool) -> dict[str, int]:
 def _validate_direct_zll(source, output, schemes, is_data: bool) -> dict[str, int]:
     """Validate direct nominal-GN2 PCBT partitioning from its own parent."""
     native = [scheme for scheme in schemes if scheme.name == "native"]
+    if not native:
+        return {"closure_checks": 0}
     if len(native) != 1:
         raise RuntimeError(
             "Direct Zll validation requires exactly one pt_schemes.native entry"
         )
     native = native[0]
-    region = (
-        "Zll_basic_final_GN2DiagnosticsReco"
-        if is_data
-        else "Zll_basic_final_GN2DiagnosticsTruth"
-    )
-    variables = DIRECT_ZLL_VARIABLES if is_data else DIRECT_ZLL_TRUTH_VARIABLES
+    region = SHARED_ZLL_RECO_PARENT if is_data else SHARED_ZLL_TRUTH_PARENT
+    variables = SHARED_ZLL_VARIABLES if is_data else SHARED_ZLL_TRUTH_VARIABLES
     parent = _read_parent(source, region, variables)
     checks = 0
     try:
@@ -513,10 +717,10 @@ def _validate_direct_zll(source, output, schemes, is_data: bool) -> dict[str, in
             zip(native.edges, native.edges[1:]), start=1
         ):
             _reset(parent)
-            _value(parent.GetAxis(DIRECT_ZLL_AXIS["pt"]), interval_index)
-            parent.GetAxis(DIRECT_ZLL_AXIS["rank"]).SetRange(
-                parent.GetAxis(DIRECT_ZLL_AXIS["rank"]).FindFixBin(1),
-                parent.GetAxis(DIRECT_ZLL_AXIS["rank"]).FindFixBin(6),
+            _range(parent.GetAxis(SHARED_ZLL_AXIS["pt"]), low, high)
+            parent.GetAxis(SHARED_ZLL_AXIS["nominal_rank"]).SetRange(
+                parent.GetAxis(SHARED_ZLL_AXIS["nominal_rank"]).FindFixBin(1),
+                parent.GetAxis(SHARED_ZLL_AXIS["nominal_rank"]).FindFixBin(6),
             )
             expected = _projected_snapshot(parent)
             parts = []
@@ -547,25 +751,17 @@ def _validate_direct_zll_common(source, output, schemes, is_data: bool) -> dict[
             "Direct common-pT validation requires exactly one pt_schemes.common entry"
         )
     common = common[0]
-    region = (
-        DIRECT_COMMON_ZLL_RECO_PARENT
-        if is_data
-        else DIRECT_COMMON_ZLL_TRUTH_PARENT
-    )
-    variables = (
-        DIRECT_COMMON_ZLL_VARIABLES
-        if is_data
-        else DIRECT_COMMON_ZLL_TRUTH_VARIABLES
-    )
+    region = SHARED_ZLL_RECO_PARENT if is_data else SHARED_ZLL_TRUTH_PARENT
+    variables = SHARED_ZLL_VARIABLES if is_data else SHARED_ZLL_TRUTH_VARIABLES
     parent = _read_parent(source, region, variables)
     checks = 0
     try:
         for low, high in zip(common.edges, common.edges[1:]):
             _reset(parent)
-            _range(parent.GetAxis(DIRECT_COMMON_ZLL_AXIS["pt"]), low, high)
-            parent.GetAxis(DIRECT_COMMON_ZLL_AXIS["rank"]).SetRange(
-                parent.GetAxis(DIRECT_COMMON_ZLL_AXIS["rank"]).FindFixBin(1),
-                parent.GetAxis(DIRECT_COMMON_ZLL_AXIS["rank"]).FindFixBin(6),
+            _range(parent.GetAxis(SHARED_ZLL_AXIS["pt"]), low, high)
+            parent.GetAxis(SHARED_ZLL_AXIS["nominal_rank"]).SetRange(
+                parent.GetAxis(SHARED_ZLL_AXIS["nominal_rank"]).FindFixBin(1),
+                parent.GetAxis(SHARED_ZLL_AXIS["nominal_rank"]).FindFixBin(6),
             )
             expected = _projected_snapshot(parent)
             parts = []
@@ -585,167 +781,135 @@ def _validate_direct_zll_common(source, output, schemes, is_data: bool) -> dict[
         parent.Delete()
     return {"closure_checks": checks}
 
-def _validate_zll_score_children(
+def _validate_zll_score_children_for_tagger(
     source,
     output,
     schemes,
     score_projections,
     is_data: bool,
+    physical_tagger: str,
 ) -> int:
-    'Validate score children against the canonical GN2Flip parent.'
-    from selection_catalogue import require_zll_pcbt_interval
+    """Validate configured c-vs-light children on every requested pT grid.
+
+    The source is the shared continuous-pT parent.  Only the selected physical
+    rank axis changes between GN2Flip and GN2v01; score categories are always
+    the nominal GN2 c-vs-light/status partition.
+    """
+    from selection_catalogue import require_zll_pcbt_interval, zll_pcbt_interval_labels
 
     if not score_projections:
         return 0
-
-    native = [scheme for scheme in schemes if scheme.name == "native"]
-    if len(native) != 1:
-        raise RuntimeError(
-            "Zll score validation requires exactly one pt_schemes.native entry"
-        )
-    native = native[0]
-
-    region = (
-        "ZllCalibrationGN2FlipParent"
-        if is_data
-        else "ZllCalibrationGN2FlipTruthParent"
-    )
-    variables = ZLL_VARIABLES if is_data else ZLL_TRUTH_VARIABLES
+    try:
+        rank_axis = SHARED_ZLL_AXIS[
+            "flip_rank" if physical_tagger == "GN2Flip" else "nominal_rank"
+        ]
+    except KeyError as exc:
+        raise RuntimeError(f"Unsupported Zll physical tagger {physical_tagger!r}") from exc
+    region = SHARED_ZLL_RECO_PARENT if is_data else SHARED_ZLL_TRUTH_PARENT
+    variables = SHARED_ZLL_VARIABLES if is_data else SHARED_ZLL_TRUTH_VARIABLES
     parent = _read_parent(source, region, variables)
-
     expected_paths = set()
     checks = 0
     try:
         for projection in score_projections:
             if projection.score != "c_vs_light":
                 raise RuntimeError(
-                    f"Unsupported Zll validation score {projection.score!r}"
+                    f"Unsupported {physical_tagger} Zll validation score "
+                    f"{projection.score!r}"
                 )
-
+            requested_schemes = tuple(
+                getattr(projection, "pt_schemes", ("native",))
+            )
             for variant in projection.resolved_variants():
-                categories = score_category_tokens(
-                    "C", variant.mode, variant.edges
+                categories = score_category_tokens("C", variant.mode, variant.edges)
+                parent_labels = zll_pcbt_interval_labels(
+                    variant.parents or projection.parents
                 )
-                for parent_label in (variant.parents or projection.parents):
+                for parent_label in parent_labels:
                     interval = require_zll_pcbt_interval(parent_label)
-
-                    for low, high in zip(native.edges, native.edges[1:]):
-                        for flavour_code, flavour in _zll_flavours(is_data):
-                            expected_parts = []
-                            output_parts = []
-                            suffix = "" if flavour is None else f"_{flavour}"
-                            child = (
-                                f"Zll_basic_final_GN2Flip_"
-                                f"passPCBTWP{interval.pass_wp}{suffix}"
-                            )
-
-                            for category_index, category in enumerate(categories):
-                                _reset(parent)
-                                _range(
-                                    parent.GetAxis(ZLL_AXIS["pt"]),
-                                    low,
-                                    high,
+                    for scheme in schemes:
+                        if scheme.name not in requested_schemes:
+                            continue
+                        for low, high in zip(scheme.edges, scheme.edges[1:]):
+                            for flavour_code, flavour in _zll_flavours(is_data):
+                                expected_parts = []
+                                output_parts = []
+                                suffix = "" if flavour is None else f"_{flavour}"
+                                child = (
+                                    f"Zll_basic_final_{physical_tagger}_"
+                                    f"passPCBTWP{interval.pass_wp}{suffix}"
                                 )
-                                _value(
-                                    parent.GetAxis(ZLL_AXIS["rank"]),
-                                    interval.rank,
-                                )
-                                if not is_data:
-                                    _set_zll_flavour(
-                                        parent.GetAxis(ZLL_AXIS["flavour"]),
-                                        flavour_code,
+                                for category_index, category in enumerate(categories):
+                                    _reset(parent)
+                                    _range(parent.GetAxis(SHARED_ZLL_AXIS["pt"]), low, high)
+                                    _value(parent.GetAxis(rank_axis), interval.rank)
+                                    if not is_data:
+                                        _set_zll_flavour(
+                                            parent.GetAxis(SHARED_ZLL_AXIS["flavour"]),
+                                            flavour_code,
+                                        )
+                                    _zll_score_variant_category_range(
+                                        parent,
+                                        category_index,
+                                        variant,
+                                        score_axis_index=SHARED_ZLL_AXIS["score"],
+                                        status_axis_index=SHARED_ZLL_AXIS["status"],
                                     )
-                                _zll_score_variant_category_range(
-                                    parent,
-                                    category_index,
-                                    variant,
-                                    score_axis_index=ZLL_AXIS["score"],
-                                    status_axis_index=ZLL_AXIS["status"],
-                                )
-                                expected_category = _projected_snapshot(parent)
-                                expected_parts.append(expected_category)
+                                    expected_category = _projected_snapshot(parent)
+                                    expected_parts.append(expected_category)
+                                    name = (
+                                        f"jet1_SV_mass_pt{low:g}to{high:g}_"
+                                        f"{category}_{child}"
+                                    )
+                                    output_category = _output_snapshot(output, child, name)
+                                    output_parts.append(output_category)
+                                    _assert_equal(
+                                        expected_category,
+                                        output_category,
+                                        f"Zll {physical_tagger} score source projection "
+                                        f"{parent_label} {scheme.name} pT {low:g}-{high:g} "
+                                        f"{category}{suffix}",
+                                    )
+                                    expected_paths.add(f"pTSplits/{child}/{name}")
+                                    if flavour is None and not is_data:
+                                        _validate_flavours(output, child, name, ZLL_FLAVOURS)
 
-                                name = (
-                                    f"jet1_SV_mass_pt{low:g}to{high:g}_"
-                                    f"{category}_{child}"
-                                )
-                                output_category = _output_snapshot(
-                                    output, child, name
-                                )
-                                output_parts.append(output_category)
+                                output_sum = _sum_snapshots(output_parts)
                                 _assert_equal(
-                                    expected_category,
-                                    output_category,
-                                    f"Zll GN2Flip score source projection "
-                                    f"{parent_label} pT {low:g}-{high:g} "
-                                    f"{category}{suffix}",
+                                    _sum_snapshots(expected_parts),
+                                    output_sum,
+                                    f"Zll {physical_tagger} score output closure "
+                                    f"{parent_label} {scheme.name} pT {low:g}-{high:g}{suffix}",
                                 )
-                                expected_paths.add(
-                                    f"pTSplits/{child}/{name}"
-                                )
-
-                                if flavour is None and not is_data:
-                                    _validate_flavours(
-                                        output,
-                                        child,
-                                        name,
-                                        ZLL_FLAVOURS,
-                                    )
-
-                            expected_sum = _sum_snapshots(expected_parts)
-                            output_sum = _sum_snapshots(output_parts)
-                            _assert_equal(
-                                expected_sum,
-                                output_sum,
-                                f"Zll score output closure {parent_label} "
-                                f"pT {low:g}-{high:g}{suffix}",
-                            )
-
-                            ordinary_name = (
-                                f"jet1_SV_mass_pt{low:g}to{high:g}_{child}"
-                            )
-                            ordinary = _output_snapshot(
-                                output, child, ordinary_name
-                            )
-                            _assert_equal(
-                                ordinary,
-                                output_sum,
-                                f"Zll GN2Flip parent = score partition "
-                                f"{parent_label} pT {low:g}-{high:g}{suffix}",
-                            )
-
-                            if variant.mode == "binary":
-                                rest_token = score_fold_low_token(
-                                    "C", variant.edges
-                                )
-                                rest_name = (
-                                    f"jet1_SV_mass_pt{low:g}to{high:g}_"
-                                    f"{rest_token}_{child}"
-                                )
-                                rest = _output_snapshot(
-                                    output, child, rest_name
-                                )
-                                expected_rest = _sum_snapshots(
-                                    (expected_parts[0], expected_parts[-1])
+                                ordinary_name = (
+                                    f"jet1_SV_mass_pt{low:g}to{high:g}_{child}"
                                 )
                                 _assert_equal(
-                                    expected_rest,
-                                    rest,
-                                    f"Zll fold-low rest closure {parent_label} "
-                                    f"pT {low:g}-{high:g}{suffix}",
+                                    _output_snapshot(output, child, ordinary_name),
+                                    output_sum,
+                                    f"Zll {physical_tagger} parent = score partition "
+                                    f"{parent_label} {scheme.name} pT {low:g}-{high:g}{suffix}",
                                 )
-                                expected_paths.add(
-                                    f"pTSplits/{child}/{rest_name}"
-                                )
-                                if flavour is None and not is_data:
-                                    _validate_flavours(
-                                        output,
-                                        child,
-                                        rest_name,
-                                        ZLL_FLAVOURS,
+                                if variant.mode == "binary":
+                                    rest_token = score_fold_low_token("C", variant.edges)
+                                    rest_name = (
+                                        f"jet1_SV_mass_pt{low:g}to{high:g}_"
+                                        f"{rest_token}_{child}"
                                     )
-
-                            checks += 1
+                                    _assert_equal(
+                                        _sum_snapshots(
+                                            (expected_parts[0], expected_parts[-1])
+                                        ),
+                                        _output_snapshot(output, child, rest_name),
+                                        f"Zll {physical_tagger} fold-low rest closure "
+                                        f"{parent_label} {scheme.name} pT {low:g}-{high:g}{suffix}",
+                                    )
+                                    expected_paths.add(f"pTSplits/{child}/{rest_name}")
+                                    if flavour is None and not is_data:
+                                        _validate_flavours(
+                                            output, child, rest_name, ZLL_FLAVOURS
+                                        )
+                                checks += 1
     finally:
         parent.Delete()
 
@@ -753,22 +917,32 @@ def _validate_zll_score_children(
     actual_paths = set()
     for region_key in split.GetListOfKeys() or []:
         region_name = str(region_key.GetName())
-        if not region_name.startswith("Zll_basic_final_GN2Flip_"):
+        if not region_name.startswith(f"Zll_basic_final_{physical_tagger}_"):
             continue
         directory = split.GetDirectory(region_name)
         for key in directory.GetListOfKeys() or []:
             name = str(key.GetName())
             if "_C_" in f"_{name}_":
                 actual_paths.add(f"pTSplits/{region_name}/{name}")
-
     if actual_paths != expected_paths:
         raise RuntimeError(
-            "Zll score child inventory mismatch: "
+            f"Zll {physical_tagger} score child inventory mismatch: "
             f"missing={sorted(expected_paths - actual_paths)}, "
             f"extra={sorted(actual_paths - expected_paths)}"
         )
-
     return checks
+
+
+def _validate_zll_score_children(
+    source,
+    output,
+    schemes,
+    score_projections,
+    is_data: bool,
+) -> int:
+    return _validate_zll_score_children_for_tagger(
+        source, output, schemes, score_projections, is_data, "GN2Flip"
+    )
 
 
 def _validate_direct_zll_score_children(
@@ -778,143 +952,94 @@ def _validate_direct_zll_score_children(
     score_projections,
     is_data: bool,
 ) -> int:
-    """Validate direct score children without reinterpreting their PCBT rank."""
+    return _validate_zll_score_children_for_tagger(
+        source, output, schemes, score_projections, is_data, "GN2v01"
+    )
+
+
+def _validate_zll_raw_gn2_children(
+    source,
+    output,
+    schemes,
+    raw_zll_splits,
+    is_data: bool,
+) -> int:
+    """Validate optional raw nominal-GN2 children for both physical taggers."""
+    if not raw_zll_splits:
+        return 0
     from selection_catalogue import require_zll_pcbt_interval
 
-    if not score_projections:
-        return 0
-    native = [scheme for scheme in schemes if scheme.name == "native"]
-    if len(native) != 1:
-        raise RuntimeError(
-            "Direct Zll score validation requires exactly one pt_schemes.native entry"
-        )
-    native = native[0]
-    region = (
-        "Zll_basic_final_GN2DiagnosticsReco"
-        if is_data
-        else "Zll_basic_final_GN2DiagnosticsTruth"
+    parent = _read_parent(
+        source,
+        RAW_ZLL_RECO_PARENT if is_data else RAW_ZLL_TRUTH_PARENT,
+        RAW_ZLL_VARIABLES if is_data else RAW_ZLL_TRUTH_VARIABLES,
     )
-    variables = DIRECT_ZLL_VARIABLES if is_data else DIRECT_ZLL_TRUTH_VARIABLES
-    parent = _read_parent(source, region, variables)
-    expected_paths = set()
     checks = 0
+    schemes_by_name = {scheme.name: scheme for scheme in schemes}
     try:
-        for projection in score_projections:
-            if projection.score != "c_vs_light":
-                raise RuntimeError(
-                    f"Unsupported direct Zll validation score {projection.score!r}"
-                )
-            for variant in projection.resolved_variants():
-                categories = score_category_tokens("C", variant.mode, variant.edges)
-                for parent_label in (variant.parents or projection.parents):
-                    interval = require_zll_pcbt_interval(parent_label)
-                    for interval_index, (low, high) in enumerate(
-                        zip(native.edges, native.edges[1:]), start=1
-                    ):
-                        for flavour_code, flavour in _zll_flavours(is_data):
-                            expected_parts = []
-                            output_parts = []
-                            suffix = "" if flavour is None else f"_{flavour}"
-                            child = (
-                                "Zll_basic_final_GN2v01_"
-                                f"passPCBTWP{interval.pass_wp}{suffix}"
+        for physical_tagger, rank_axis_name in (("GN2Flip", "flip_rank"), ("GN2v01", "nominal_rank")):
+            for scheme in schemes:
+                for low, high in zip(scheme.edges, scheme.edges[1:]):
+                    for split in raw_zll_splits:
+                        if scheme.name not in getattr(split, "pt_schemes", ("native", "common")):
+                            continue
+                        parents = tuple(getattr(split, "parents", ("65-0",)))
+                        categories = ("low", "high", "invalid") if getattr(split, "invalid", "separate") == "separate" else ("low", "high")
+                        for parent_label in parents:
+                            interval = require_zll_pcbt_interval(parent_label)
+                            reduced, axes = _shared_zll_raw_reduced_parent(
+                                parent, low, high, is_data, physical_tagger
                             )
-                            for category_index, category in enumerate(categories):
-                                _reset(parent)
-                                _value(
-                                    parent.GetAxis(DIRECT_ZLL_AXIS["pt"]),
-                                    interval_index,
-                                )
-                                _value(
-                                    parent.GetAxis(DIRECT_ZLL_AXIS["rank"]),
-                                    interval.rank,
-                                )
-                                if not is_data:
-                                    _set_zll_flavour(
-                                        parent.GetAxis(DIRECT_ZLL_AXIS["flavour"]),
-                                        flavour_code,
+                            try:
+                                for flavour_code, flavour in _zll_flavours(is_data):
+                                    suffix = "" if flavour is None else f"_{flavour}"
+                                    child = (
+                                        f"Zll_basic_final_{physical_tagger}_passPCBTWP"
+                                        f"{interval.pass_wp}_{split.name}{suffix}"
                                     )
-                                _zll_score_variant_category_range(
-                                    parent,
-                                    category_index,
-                                    variant,
-                                    score_axis_index=DIRECT_ZLL_AXIS["score"],
-                                    status_axis_index=DIRECT_ZLL_AXIS["status"],
-                                )
-                                expected_category = _projected_snapshot(parent)
-                                expected_parts.append(expected_category)
-                                name = (
-                                    f"jet1_SV_mass_pt{low:g}to{high:g}_"
-                                    f"{category}_{child}"
-                                )
-                                output_category = _output_snapshot(output, child, name)
-                                output_parts.append(output_category)
-                                _assert_equal(
-                                    expected_category,
-                                    output_category,
-                                    "Zll direct score source projection "
-                                    f"{parent_label} pT {low:g}-{high:g} "
-                                    f"{category}{suffix}",
-                                )
-                                expected_paths.add(f"pTSplits/{child}/{name}")
-                                if flavour is None and not is_data:
-                                    _validate_flavours(output, child, name, ZLL_FLAVOURS)
-
-                            expected_sum = _sum_snapshots(expected_parts)
-                            output_sum = _sum_snapshots(output_parts)
-                            _assert_equal(
-                                expected_sum,
-                                output_sum,
-                                "Zll direct score output closure "
-                                f"{parent_label} pT {low:g}-{high:g}{suffix}",
-                            )
-                            ordinary_name = (
-                                f"jet1_SV_mass_pt{low:g}to{high:g}_{child}"
-                            )
-                            _assert_equal(
-                                _output_snapshot(output, child, ordinary_name),
-                                output_sum,
-                                "Zll direct parent = score partition "
-                                f"{parent_label} pT {low:g}-{high:g}{suffix}",
-                            )
-                            if variant.mode == "binary":
-                                rest_token = score_fold_low_token("C", variant.edges)
-                                rest_name = (
-                                    f"jet1_SV_mass_pt{low:g}to{high:g}_"
-                                    f"{rest_token}_{child}"
-                                )
-                                _assert_equal(
-                                    _sum_snapshots(
-                                        (expected_parts[0], expected_parts[-1])
-                                    ),
-                                    _output_snapshot(output, child, rest_name),
-                                    "Zll direct fold-low rest closure "
-                                    f"{parent_label} pT {low:g}-{high:g}{suffix}",
-                                )
-                                expected_paths.add(f"pTSplits/{child}/{rest_name}")
-                                if flavour is None and not is_data:
-                                    _validate_flavours(output, child, rest_name, ZLL_FLAVOURS)
-                            checks += 1
+                                    pieces = []
+                                    for category in categories:
+                                        expected = _project_zll_raw_category(
+                                            reduced, axes, interval.rank, flavour_code,
+                                            category, split.threshold, is_data,
+                                        )
+                                        name = (
+                                            f"jet1_SV_mass_pt{low:g}to{high:g}_"
+                                            f"{_zll_raw_gn2_category_token(category, split.threshold)}_"
+                                            f"{split.name}_{child}"
+                                        )
+                                        actual = _output_snapshot(output, child, name)
+                                        expected_snapshot = _snapshot(expected)
+                                        _assert_equal(
+                                            expected_snapshot, actual,
+                                            f"Zll {physical_tagger} raw-GN2 source projection "
+                                            f"{parent_label} {scheme.name} {category}{suffix}",
+                                        )
+                                        pieces.append(actual)
+                                        if flavour is None and not is_data:
+                                            _validate_flavours(output, child, name, ZLL_FLAVOURS)
+                                        expected.Delete()
+                                    ordinary = (
+                                        f"jet1_SV_mass_pt{low:g}to{high:g}_"
+                                        f"Zll_basic_final_{physical_tagger}_passPCBTWP{interval.pass_wp}"
+                                        f"{suffix}"
+                                    )
+                                    _assert_equal(
+                                        _output_snapshot(
+                                            output,
+                                            f"Zll_basic_final_{physical_tagger}_passPCBTWP"
+                                            f"{interval.pass_wp}{suffix}",
+                                            ordinary,
+                                        ),
+                                        _sum_snapshots(pieces),
+                                        f"Zll {physical_tagger} raw-GN2 parent closure "
+                                        f"{parent_label} {scheme.name}{suffix}",
+                                    )
+                                    checks += 1
+                            finally:
+                                reduced.Delete()
     finally:
         parent.Delete()
-
-    split = output.GetDirectory("pTSplits")
-    actual_paths = set()
-    for region_key in split.GetListOfKeys() or []:
-        region_name = str(region_key.GetName())
-        if not region_name.startswith("Zll_basic_final_GN2v01_"):
-            continue
-        directory = split.GetDirectory(region_name)
-        for key in directory.GetListOfKeys() or []:
-            name = str(key.GetName())
-            if "_C_" in f"_{name}_":
-                actual_paths.add(f"pTSplits/{region_name}/{name}")
-    if actual_paths != expected_paths:
-        raise RuntimeError(
-            "Zll direct score child inventory mismatch: "
-            f"missing={sorted(expected_paths - actual_paths)}, "
-            f"extra={sorted(actual_paths - expected_paths)}"
-        )
     return checks
 
 def validate_compact_output(source_path: Path, output_path: Path, topology: str,
@@ -922,7 +1047,9 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
                             selections: tuple[str, ...] | None = None,
                             raw_gn2_pairs: tuple[str, ...] | None = None,
                             score_projections=(),
-                            wprobe_score_splits=()) -> dict[str, int]:
+                            wprobe_score_splits=(),
+                            raw_zll_splits=(),
+                            blep_score_splits=()) -> dict[str, int]:
     import ROOT
 
     source = ROOT.TFile.Open(str(source_path), "READ")
@@ -935,6 +1062,7 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
                 source, output, schemes[0].edges, is_data, selections,
                 raw_gn2_pairs,
                 wprobe_score_splits,
+                blep_score_splits,
             )
         if topology == "zll":
             result = _validate_zll(source, output, schemes, is_data)
@@ -957,6 +1085,9 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
                 schemes,
                 score_projections,
                 is_data,
+            )
+            result["closure_checks"] += _validate_zll_raw_gn2_children(
+                source, output, schemes, raw_zll_splits, is_data
             )
             return result
         raise ValueError(topology)

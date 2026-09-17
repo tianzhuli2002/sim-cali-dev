@@ -173,6 +173,9 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
         fit_sfs,
         x_errors=err_pts,
         y_errors=fit_errs,
+        reference_values=truth_sfs,
+        reference_errors=truth_errs,
+        include_reference_errors=args.show_reference_uncertainty,
     )
 
 
@@ -259,6 +262,9 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
         x_errors=err_pts,
         y_errors=fitted_errors,
         minimum_y_padding=5.0e-4,
+        reference_values=truth,
+        reference_errors=truth_errors,
+        include_reference_errors=args.show_reference_uncertainty,
     )
 
 

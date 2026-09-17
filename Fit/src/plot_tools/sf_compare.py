@@ -1020,7 +1020,10 @@ def plot_fit_panels(
                     5.6,
                 ),
                 sharex=True,
-                sharey=True,
+                # Each fit panel has its own visible fitted/reference
+                # envelope.  Sharing y would let an extreme uncertainty in a
+                # different fit hide the resolution of this panel.
+                sharey=False,
                 squeeze=False,
             )
 
@@ -1061,11 +1064,9 @@ def plot_fit_panels(
                     flavour,
                 )
 
-                # All panels use the envelope from all
-                # compared fits for a fair comparison.
                 apply_fit_row_limits(
                     ax,
-                    subset,
+                    label_rows,
                 )
 
                 ax.set_xlabel(
@@ -1343,6 +1344,8 @@ def plot_sf_vs_wp(
     output_dir: Path,
     formats: list[str],
     flavours: list[str],
+    *,
+    include_reference_errors: bool = True,
 ) -> None:
     outdir = output_dir / "sf_vs_wp"
     pt_bins = sorted({(row["pt_low"], row["pt_high"]) for row in rows})
@@ -1395,7 +1398,10 @@ def plot_sf_vs_wp(
                 )
 
             format_sf_axis(ax, flavour)
-            apply_fit_sf_ylim(ax, subset) #, #include_reference=True)
+            apply_fit_sf_ylim(
+                ax, subset,
+                include_reference_errors=include_reference_errors,
+            )
             ax.set_xticks(xpos)
             ax.set_xticklabels(
                 [PCBT_WP_LABELS.get(int(wp), wp) for wp in wps]

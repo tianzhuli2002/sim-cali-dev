@@ -128,6 +128,7 @@ class FitSettings:
     fit_model: FitModel
     ttbar_b_enh_sel: str
     electron_fail90_mlb: str
+    blep_score_split: ScoreSplitSettings | None
     wprobe_gn2_pairs: tuple[str, ...]
     zll_parent_tagger: str
     zll_score_split: ScoreSplitSettings | None
@@ -149,6 +150,7 @@ class FitSettings:
     fit_plot: bool = False
     generated_sample_blocks: list[dict] = field(default_factory=list, repr=False)
     d1c_migration: D1cMigrationSettings | None = None
+    zll_raw_gn2_split: ScoreSplitSettings | None = None
     d1c_migration_audit: list[dict] = field(default_factory=list, repr=False)
 
     @property

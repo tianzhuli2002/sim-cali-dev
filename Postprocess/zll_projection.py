@@ -12,15 +12,83 @@ from projection_core import (
     _write_histogram,
 )
 from selection_catalogue import (
+    ZLL_PCBT_INTERVALS,
     ZLL_NATIVE_PT_INTERVALS,
+    ZLL_PHYSICAL_TAGGERS as CANONICAL_ZLL_PHYSICAL_TAGGERS,
+    ZLL_PHYSICAL_RANK_AXES,
+    require_zll_physical_tagger,
+    zll_pcbt_interval_labels,
     score_category_tokens,
     score_fold_low_token,
 )
 
 
-PCBT_RANK = {"100": 1, "90": 2, "85": 3, "77": 4, "70": 5, "65": 6}
+PCBT_RANK = {str(item.pass_wp): item.rank for item in ZLL_PCBT_INTERVALS}
 
 ZLL_FLAVOURS = ("l", "c", "b")
+
+# One continuous-pT parent is the maintained source for both physical
+# response coordinates.  The rank selected below is the only difference
+# between the GN2Flip and direct nominal-GN2 projections.
+SHARED_ZLL_RECO_PARENT = "ZllCalibrationTaggerReco"
+SHARED_ZLL_TRUTH_PARENT = "ZllCalibrationTaggerTruth"
+SHARED_ZLL_VARIABLES = (
+    "jet1_SV_mass",
+    "jet1_pt",
+    "jet_Zll_probe_GN2Flip_pcbt_rank",
+    "jet_Zll_probe_GN2_pcbt_rank",
+    "jet_Zll_probe_GN2_c_vs_light",
+    "jet_Zll_probe_GN2_probability_status",
+)
+SHARED_ZLL_TRUTH_VARIABLES = SHARED_ZLL_VARIABLES + (
+    "jet_Zll_probe_fit_flavour",
+)
+SHARED_ZLL_AXIS = {
+    "sv": 0,
+    "pt": 1,
+    "flip_rank": 2,
+    "nominal_rank": 3,
+    "score": 4,
+    "status": 5,
+    "flavour": 6,
+}
+
+# Dedicated raw-GN2 parent.  Keep this separate from the c-vs-light parent:
+# the fit never needs the full raw_b x c_vs_light Cartesian product.
+RAW_ZLL_RECO_PARENT = "ZllCalibrationTaggerRawReco"
+RAW_ZLL_TRUTH_PARENT = "ZllCalibrationTaggerRawTruth"
+
+RAW_ZLL_VARIABLES = (
+    "jet1_SV_mass",
+    "jet1_pt",
+    "jet_Zll_probe_GN2Flip_pcbt_rank",
+    "jet_Zll_probe_GN2_pcbt_rank",
+    "jet_Zll_probe_GN2_b_discriminant",
+    "jet_Zll_probe_GN2_probability_status",
+)
+
+RAW_ZLL_TRUTH_VARIABLES = RAW_ZLL_VARIABLES + (
+    "jet_Zll_probe_fit_flavour",
+)
+
+RAW_ZLL_AXIS = {
+    "sv": 0,
+    "pt": 1,
+    "flip_rank": 2,
+    "nominal_rank": 3,
+    "raw_b": 4,
+    "status": 5,
+    "flavour": 6,
+}
+
+ZLL_PHYSICAL_TAGGERS = {
+    tagger: {
+        "rank_axis": "flip_rank" if tagger == "GN2Flip" else "nominal_rank",
+        "rank_variable": ZLL_PHYSICAL_RANK_AXES[tagger],
+        "output_token": tagger,
+    }
+    for tagger in CANONICAL_ZLL_PHYSICAL_TAGGERS
+}
 
 ZLL_VARIABLES = (
     "jet1_SV_mass",
@@ -110,6 +178,73 @@ def _zll_reduced_parent(parent, low: float, high: float, is_data: bool):
         dimensions += (ZLL_AXIS["flavour"],)
         axes["flavour"] = 4
     reduced = _projection_nd(parent, dimensions, "Zll")
+    _reset(parent)
+    return reduced, axes
+
+
+def _shared_zll_reduced_parent(
+    parent,
+    low: float,
+    high: float,
+    is_data: bool,
+    physical_tagger: str,
+):
+    """Reduce the shared continuous-pT Zll source for one pT interval.
+
+    The shared parent deliberately retains both physical rank coordinates.  A
+    projection chooses exactly one of them according to ``physical_tagger``;
+    the other rank remains available for diagnostics but can never affect the
+    fit-region selection accidentally.
+    """
+    try:
+        mapping = ZLL_PHYSICAL_TAGGERS[require_zll_physical_tagger(physical_tagger)]
+    except (KeyError, ValueError) as exc:
+        raise ValueError(
+            f"Unsupported Zll physical tagger {physical_tagger!r}; "
+            f"expected {tuple(ZLL_PHYSICAL_TAGGERS)}"
+        ) from exc
+    _reset(parent)
+    _range(parent.GetAxis(SHARED_ZLL_AXIS["pt"]), low, high)
+    dimensions = (
+        SHARED_ZLL_AXIS["sv"],
+        SHARED_ZLL_AXIS[mapping["rank_axis"]],
+        SHARED_ZLL_AXIS["score"],
+        SHARED_ZLL_AXIS["status"],
+    )
+    axes = {"sv": 0, "rank": 1, "score": 2, "status": 3}
+    if not is_data:
+        dimensions += (SHARED_ZLL_AXIS["flavour"],)
+        axes["flavour"] = 4
+    reduced = _projection_nd(parent, dimensions, f"Zll {physical_tagger}")
+    _reset(parent)
+    return reduced, axes
+
+
+def _shared_zll_raw_reduced_parent(
+    parent,
+    low: float,
+    high: float,
+    is_data: bool,
+    physical_tagger: str,
+):
+    """Reduce the dedicated raw-GN2 source for one physical rank."""
+    try:
+        mapping = ZLL_PHYSICAL_TAGGERS[require_zll_physical_tagger(physical_tagger)]
+    except (KeyError, ValueError) as exc:
+        raise ValueError(f"Unsupported Zll physical tagger {physical_tagger!r}") from exc
+    _reset(parent)
+    _range(parent.GetAxis(RAW_ZLL_AXIS["pt"]), low, high)
+    dimensions = (
+        RAW_ZLL_AXIS["sv"],
+        RAW_ZLL_AXIS[mapping["rank_axis"]],
+        RAW_ZLL_AXIS["raw_b"],
+        RAW_ZLL_AXIS["status"],
+    )
+    axes = {"sv": 0, "rank": 1, "raw_b": 2, "status": 3}
+    if not is_data:
+        dimensions += (RAW_ZLL_AXIS["flavour"],)
+        axes["flavour"] = 4
+    reduced = _projection_nd(parent, dimensions, f"Zll {physical_tagger} raw GN2")
     _reset(parent)
     return reduced, axes
 
@@ -224,6 +359,109 @@ def _project_zll_score_category(
     projected.SetDirectory(0)
     return projected
 
+
+def _zll_raw_gn2_category_range(reduced, axes, category: str, threshold: float) -> None:
+    """Select one exhaustive raw-GN2 category with explicit status handling."""
+    status = reduced.GetAxis(axes["status"])
+    raw = reduced.GetAxis(axes["raw_b"])
+    if category == "invalid":
+        status.SetRange(_value_bin(status, 1), _value_bin(status, 5))
+        return
+    _value(status, 0)
+    if category == "low":
+        # Include valid underflow in the lower category.  The upper edge is
+        # exact and exclusive, as for all maintained pT/rank projections.
+        first = 0
+        last = _matching_raw_edge_bin(raw, threshold, upper=True)
+        raw.SetRange(first, last)
+        return
+    if category == "high":
+        first = _matching_raw_edge_bin(raw, threshold, upper=False)
+        raw.SetRange(first, int(raw.GetNbins()) + 1)
+        return
+    raise ValueError(f"Unknown raw-GN2 category {category!r}")
+
+
+def _zll_raw_gn2_category_token(category: str, threshold: float) -> str:
+    """Return the stable Fit/Postprocess token for an internal raw category."""
+    token = f"{abs(float(threshold)):g}".replace(".", "p")
+    try:
+        return {
+            "low": f"GN2lt{token}",
+            "high": f"GN2ge{token}",
+            "invalid": f"GN2invalid{token}",
+        }[category]
+    except KeyError as exc:
+        raise ValueError(f"Unknown raw-GN2 category {category!r}") from exc
+
+
+def _matching_raw_edge_bin(axis, value: float, *, upper: bool) -> int:
+    """Resolve a raw-b edge without importing projection-core internals."""
+    probe = float(value)
+    if upper:
+        probe = probe
+    selected = int(axis.FindFixBin(probe))
+    for candidate in (selected - 1, selected, selected + 1):
+        if not 1 <= candidate <= int(axis.GetNbins()):
+            continue
+        edge = float(axis.GetBinUpEdge(candidate) if upper else axis.GetBinLowEdge(candidate))
+        if abs(edge - float(value)) <= 1.0e-9:
+            return candidate
+    raise RuntimeError(f"Exact raw-GN2 edge {value:g} is unavailable")
+
+
+def _project_zll_raw_category(reduced, axes, interval_rank, flavour_code, category, threshold, is_data):
+    _reset(reduced)
+    _value(reduced.GetAxis(axes["rank"]), interval_rank)
+    if not is_data:
+        _set_zll_flavour(reduced.GetAxis(axes["flavour"]), flavour_code)
+    _zll_raw_gn2_category_range(reduced, axes, category, threshold)
+    projected = reduced.Projection(axes["sv"])
+    projected.SetDirectory(0)
+    return projected
+
+
+def _write_zll_raw_children_from_reduced(
+    destination,
+    reduced,
+    axes,
+    low: float,
+    high: float,
+    raw_splits,
+    is_data: bool,
+    *,
+    physical_tagger: str,
+    scheme_name: str,
+) -> int:
+    """Write optional raw nominal-GN2 children while retaining the parent."""
+    written = 0
+    for split in raw_splits:
+        if scheme_name not in getattr(split, "pt_schemes", ("native", "common")):
+            continue
+        categories = ("low", "high", "invalid") if split.invalid == "separate" else ("low", "high")
+        parent_labels = zll_pcbt_interval_labels(split.parents)
+        for parent_label in parent_labels:
+            interval = next(item for item in ZLL_PCBT_INTERVALS if item.label == parent_label)
+            for flavour_code, flavour in _zll_flavours(is_data):
+                suffix = "" if flavour is None else f"_{flavour}"
+                child = (
+                    f"Zll_basic_final_{physical_tagger}_passPCBTWP{interval.pass_wp}"
+                    f"_{split.name}{suffix}"
+                )
+                for category in categories:
+                    projected = _project_zll_raw_category(
+                        reduced, axes, interval.rank, flavour_code,
+                        category, split.threshold, is_data,
+                    )
+                    name = (
+                        f"jet1_SV_mass_pt{low:g}to{high:g}_"
+                        f"{_zll_raw_gn2_category_token(category, split.threshold)}_"
+                        f"{split.name}_{child}"
+                    )
+                    _write_histogram(destination, "pTSplits", child, name, projected)
+                    written += 1
+    return written
+
 def _write_zll_score_children_from_reduced(
     destination,
     reduced,
@@ -234,15 +472,15 @@ def _write_zll_score_children_from_reduced(
     is_data: bool,
     *,
     physical_tagger: str,
+    scheme_name: str,
 ) -> int:
     """Write nominal-GN2 score subdivisions of one explicit PCBT parent."""
-    from selection_catalogue import (
-        require_zll_pcbt_interval,
-        require_zll_score_edge,
-    )
+    from selection_catalogue import require_zll_score_edge
 
     written = 0
     for projection in score_projections:
+        if scheme_name not in getattr(projection, "pt_schemes", ("native",)):
+            continue
         if projection.score != "c_vs_light":
             raise RuntimeError(
                 f"Unsupported Zll production score {projection.score!r}"
@@ -252,8 +490,13 @@ def _write_zll_score_children_from_reduced(
                 require_zll_score_edge(edge)
 
             categories = score_category_tokens("C", variant.mode, variant.edges)
-            for parent_label in (variant.parents or projection.parents):
-                interval = require_zll_pcbt_interval(parent_label)
+            parent_labels = zll_pcbt_interval_labels(
+                variant.parents or projection.parents
+            )
+            for parent_label in parent_labels:
+                interval = next(
+                    item for item in ZLL_PCBT_INTERVALS if item.label == parent_label
+                )
                 for flavour_code, flavour in _zll_flavours(is_data):
                     suffix = "" if flavour is None else f"_{flavour}"
                     child = (
@@ -327,34 +570,27 @@ def _zll(
     schemes,
     is_data: bool,
     score_projections=(),
+    raw_gn2_splits=(),
 ) -> dict[str, int]:
-    'Project ordinary and auxiliary-score Zll templates from one parent.'
-    region = (
-        "ZllCalibrationGN2FlipParent"
-        if is_data
-        else "ZllCalibrationGN2FlipTruthParent"
-    )
-    variables = ZLL_VARIABLES if is_data else ZLL_TRUTH_VARIABLES
+    'Project ordinary and auxiliary-score Zll templates from the shared parent.'
+    region = SHARED_ZLL_RECO_PARENT if is_data else SHARED_ZLL_TRUTH_PARENT
+    variables = SHARED_ZLL_VARIABLES if is_data else SHARED_ZLL_TRUTH_VARIABLES
     parent = _read_parent(source, region, variables)
-
-    score_scheme_name = None
-    if score_projections:
-        native = [scheme for scheme in schemes if scheme.name == "native"]
-        if len(native) != 1:
-            raise RuntimeError(
-                "Zll score production requires exactly one pt_schemes.native "
-                f"entry, got {[scheme.name for scheme in schemes]}"
-            )
-        score_scheme_name = native[0].name
+    raw_parent = None
+    if raw_gn2_splits:
+        raw_region = RAW_ZLL_RECO_PARENT if is_data else RAW_ZLL_TRUTH_PARENT
+        raw_variables = RAW_ZLL_VARIABLES if is_data else RAW_ZLL_TRUTH_VARIABLES
+        raw_parent = _read_parent(source, raw_region, raw_variables)
 
     ordinary_written = 0
     score_written = 0
+    raw_written = 0
     sparse_projections = 0
     try:
         for scheme in schemes:
             for low, high in zip(scheme.edges, scheme.edges[1:]):
-                reduced, axes = _zll_reduced_parent(
-                    parent, low, high, is_data
+                reduced, axes = _shared_zll_reduced_parent(
+                    parent, low, high, is_data, "GN2Flip"
                 )
                 sparse_projections += 1
                 try:
@@ -384,7 +620,7 @@ def _zll(
                             )
                             ordinary_written += 1
 
-                    if score_projections and scheme.name == score_scheme_name:
+                    if score_projections:
                         score_written += _write_zll_score_children_from_reduced(
                             destination,
                             reduced,
@@ -394,15 +630,31 @@ def _zll(
                             score_projections,
                             is_data,
                             physical_tagger="GN2Flip",
+                            scheme_name=scheme.name,
                         )
+                    if raw_gn2_splits:
+                        raw_reduced, raw_axes = _shared_zll_raw_reduced_parent(
+                            raw_parent, low, high, is_data, "GN2Flip"
+                        )
+                        try:
+                            raw_written += _write_zll_raw_children_from_reduced(
+                                destination, raw_reduced, raw_axes, low, high,
+                                raw_gn2_splits, is_data,
+                                physical_tagger="GN2Flip", scheme_name=scheme.name,
+                            )
+                        finally:
+                            raw_reduced.Delete()
                 finally:
                     reduced.Delete()
     finally:
+        if raw_parent:
+            raw_parent.Delete()
         parent.Delete()
 
     return {
         "histograms": ordinary_written,
         "score_histograms": score_written,
+        "raw_gn2_histograms": raw_written,
         "sparse_projections": sparse_projections,
     }
 
@@ -413,14 +665,15 @@ def _direct_zll(
     schemes,
     is_data: bool,
     score_projections=(),
+    raw_gn2_splits=(),
 ) -> dict[str, int]:
-    """Project direct nominal-GN2v01 Zll templates from their own parent.
-
-    This path is intentionally separate from the GN2Flip projection.  The
-    physical region selection is the nominal GN2 rank stored in
-    ``Zll_basic_final_GN2Diagnostics*``; GN2Flip is not consulted.
-    """
+    """Project direct nominal-GN2v01 Zll templates from the shared parent."""
     native = [scheme for scheme in schemes if scheme.name == "native"]
+    if not native:
+        return {
+            "histograms": 0, "score_histograms": 0,
+            "raw_gn2_histograms": 0, "sparse_projections": 0,
+        }
     if len(native) != 1:
         raise RuntimeError(
             "Direct Zll projection requires exactly one pt_schemes.native entry"
@@ -433,20 +686,26 @@ def _direct_zll(
             f"{tuple(ZLL_NATIVE_PT_INTERVALS)}, got {native_intervals}"
         )
 
-    region = (
-        "Zll_basic_final_GN2DiagnosticsReco"
-        if is_data
-        else "Zll_basic_final_GN2DiagnosticsTruth"
+    parent = _read_parent(
+        source,
+        SHARED_ZLL_RECO_PARENT if is_data else SHARED_ZLL_TRUTH_PARENT,
+        SHARED_ZLL_VARIABLES if is_data else SHARED_ZLL_TRUTH_VARIABLES,
     )
-    variables = DIRECT_ZLL_VARIABLES if is_data else DIRECT_ZLL_TRUTH_VARIABLES
-    parent = _read_parent(source, region, variables)
+    raw_parent = None
+    if raw_gn2_splits:
+        raw_parent = _read_parent(
+            source,
+            RAW_ZLL_RECO_PARENT if is_data else RAW_ZLL_TRUTH_PARENT,
+            RAW_ZLL_VARIABLES if is_data else RAW_ZLL_TRUTH_VARIABLES,
+        )
     ordinary_written = 0
     score_written = 0
+    raw_written = 0
     sparse_projections = 0
     try:
         for interval_index, (low, high) in enumerate(native_intervals, start=1):
-            reduced, axes = _direct_zll_reduced_parent(
-                parent, interval_index, is_data
+            reduced, axes = _shared_zll_reduced_parent(
+                parent, low, high, is_data, "GN2v01"
             )
             sparse_projections += 1
             try:
@@ -483,15 +742,31 @@ def _direct_zll(
                         score_projections,
                         is_data,
                         physical_tagger="GN2v01",
+                        scheme_name="native",
                     )
+                if raw_gn2_splits:
+                    raw_reduced, raw_axes = _shared_zll_raw_reduced_parent(
+                        raw_parent, low, high, is_data, "GN2v01"
+                    )
+                    try:
+                        raw_written += _write_zll_raw_children_from_reduced(
+                            destination, raw_reduced, raw_axes, low, high,
+                            raw_gn2_splits, is_data,
+                            physical_tagger="GN2v01", scheme_name="native",
+                        )
+                    finally:
+                        raw_reduced.Delete()
             finally:
                 reduced.Delete()
     finally:
+        if raw_parent:
+            raw_parent.Delete()
         parent.Delete()
 
     return {
         "histograms": ordinary_written,
         "score_histograms": score_written,
+        "raw_gn2_histograms": raw_written,
         "sparse_projections": sparse_projections,
     }
 
@@ -501,41 +776,45 @@ def _direct_zll_common(
     destination,
     schemes,
     is_data: bool,
+    score_projections=(),
+    raw_gn2_splits=(),
 ) -> dict[str, int]:
     """Project direct nominal-GN2 templates on the configured common pT grid.
 
-    The common parent is deliberately separate from the native categorical
-    diagnostics parent.  This prevents an invalid algebraic split of native
-    mSV histograms (for example 20--50 into 20--40 and 40--50).  Auxiliary
-    score children are not emitted here yet; the first combined direct model
-    is the unsplit direct baseline and score production remains native-only
-    until a separately justified common-grid score model is requested.
+    The common grid is projected from the same continuous-pT shared parent as
+    the native grid; native mSV histograms are never algebraically re-split.
     """
     common = [scheme for scheme in schemes if scheme.name == "common"]
     if not common:
-        return {"histograms": 0, "score_histograms": 0, "sparse_projections": 0}
+        return {
+            "histograms": 0, "score_histograms": 0,
+            "raw_gn2_histograms": 0, "sparse_projections": 0,
+        }
     if len(common) != 1:
         raise RuntimeError(
             "Direct common-pT projection requires exactly one pt_schemes.common entry"
         )
     common = common[0]
-    region = (
-        DIRECT_COMMON_ZLL_RECO_PARENT
-        if is_data
-        else DIRECT_COMMON_ZLL_TRUTH_PARENT
+    parent = _read_parent(
+        source,
+        SHARED_ZLL_RECO_PARENT if is_data else SHARED_ZLL_TRUTH_PARENT,
+        SHARED_ZLL_VARIABLES if is_data else SHARED_ZLL_TRUTH_VARIABLES,
     )
-    variables = (
-        DIRECT_COMMON_ZLL_VARIABLES
-        if is_data
-        else DIRECT_COMMON_ZLL_TRUTH_VARIABLES
-    )
-    parent = _read_parent(source, region, variables)
+    raw_parent = None
+    if raw_gn2_splits:
+        raw_parent = _read_parent(
+            source,
+            RAW_ZLL_RECO_PARENT if is_data else RAW_ZLL_TRUTH_PARENT,
+            RAW_ZLL_VARIABLES if is_data else RAW_ZLL_TRUTH_VARIABLES,
+        )
     ordinary_written = 0
+    score_written = 0
+    raw_written = 0
     sparse_projections = 0
     try:
         for low, high in zip(common.edges, common.edges[1:]):
-            reduced, axes = _direct_zll_common_reduced_parent(
-                parent, low, high, is_data
+            reduced, axes = _shared_zll_reduced_parent(
+                parent, low, high, is_data, "GN2v01"
             )
             sparse_projections += 1
             try:
@@ -561,13 +840,40 @@ def _direct_zll_common(
                             reduced.Projection(axes["sv"]),
                         )
                         ordinary_written += 1
+                if score_projections:
+                    score_written += _write_zll_score_children_from_reduced(
+                        destination,
+                        reduced,
+                        axes,
+                        low,
+                        high,
+                        score_projections,
+                        is_data,
+                        physical_tagger="GN2v01",
+                        scheme_name="common",
+                    )
+                if raw_gn2_splits:
+                    raw_reduced, raw_axes = _shared_zll_raw_reduced_parent(
+                        raw_parent, low, high, is_data, "GN2v01"
+                    )
+                    try:
+                        raw_written += _write_zll_raw_children_from_reduced(
+                            destination, raw_reduced, raw_axes, low, high,
+                            raw_gn2_splits, is_data,
+                            physical_tagger="GN2v01", scheme_name="common",
+                        )
+                    finally:
+                        raw_reduced.Delete()
             finally:
                 reduced.Delete()
     finally:
+        if raw_parent:
+            raw_parent.Delete()
         parent.Delete()
 
     return {
         "histograms": ordinary_written,
-        "score_histograms": 0,
+        "score_histograms": score_written,
+        "raw_gn2_histograms": raw_written,
         "sparse_projections": sparse_projections,
     }

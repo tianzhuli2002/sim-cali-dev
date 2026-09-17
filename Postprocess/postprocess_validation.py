@@ -152,6 +152,8 @@ def _check_outputs(
                 context.split_raw_gn2_pairs(topology),
                 context.split_score_projections(topology),
                 context.split_wprobe_score_splits(topology),
+                context.split_zll_raw_gn2_splits(topology),
+                context.split_blep_score_splits(topology),
             )
             return name, report
 

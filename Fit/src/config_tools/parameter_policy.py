@@ -12,6 +12,7 @@ from .histonames import (
     check_flavour,
     dedupe_preserve_order,
     samples_for_blep_normfactor_children,
+    samples_for_blep_score_normfactor_children,
     samples_for_w_probe_normfactor,
     samples_for_zll_normfactor,
 )
@@ -170,14 +171,43 @@ def build_blep_norm_factors(args):
         raise RuntimeError("ttbar fit has no bLep normalisation settings")
     factors = []
     split = region_splits.active_electron_fail_split(args)
+    score = region_splits.blep_score_split(args)
+    score_categories = region_splits.blep_score_categories(args) if score else ()
+    score_mlb_suffixes = (
+        tuple(split_bin.key for split_bin in split.bins)
+        if score and split and region_splits.blep_score_parent_replaced(args, "100")
+        else ()
+    )
     for spec in blep_model.factor_specs(args.blep_norms, _native_edges(args)):
+        # ``spec.children`` is already the exact fine-pT attachment set used
+        # by the existing bLep builder; score children must be added to that
+        # same physical factor, not given a category-specific factor.
+        samples = samples_for_blep_normfactor_children(
+            spec.flavour, spec.children, categories=(),
+            include_fail=not region_splits.electron_parent_replaced(args, "100"),
+            include_split=bool(split) and not (
+                score and region_splits.blep_score_parent_replaced(args, "100")
+            ),
+        )
+        if score:
+            score_samples = samples_for_blep_score_normfactor_children(
+                spec.flavour,
+                spec.children,
+                tuple(parent for parent in score.parents
+                      if region_splits.blep_score_parent_replaced(args, parent)),
+                score_categories,
+                score_mlb_suffixes,
+            )
+            if score_samples:
+                samples = ", ".join(
+                    dedupe_preserve_order(
+                        [item.strip() for item in samples.split(",") if item.strip()]
+                        + [item.strip() for item in score_samples.split(",") if item.strip()]
+                    )
+                )
         factors.append(normalisation_block(
             args, name=spec.name,
-            samples=samples_for_blep_normfactor_children(
-                spec.flavour, spec.children, categories=(),
-                include_fail=not region_splits.electron_fail_parent_replaced(args),
-                include_split=bool(split),
-            ),
+            samples=samples,
             setting=spec.setting,
         ))
     return factors

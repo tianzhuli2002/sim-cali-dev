@@ -16,9 +16,11 @@ from diagnostics.gn2_scores import SCORE_REGISTRY
 from diagnostics.schemas import (
     ZLL_GN2_MONITOR_RECO, ZLL_GN2_RAW_RECO, ZLL_GN2_RAW_TRUTH,
     ZLL_GN2_SCORE_RECO, ZLL_GN2_SCORE_TRUTH,
+    ZLL_PHYSICAL_TAGGERS, ZLL_PT_AXIS, ZLL_SHARED_RECO, ZLL_SHARED_TRUTH,
 )
 from selection_catalogue import (
-    ZLL_NATIVE_PT_INTERVALS, ZLL_PCBT_BY_LABEL, zll_diagnostic_selection,
+    ZLL_NATIVE_PT_INTERVALS, ZLL_PCBT_BY_LABEL,
+    zll_diagnostic_selection,
 )
 
 
@@ -76,7 +78,15 @@ def _project(parent, schema, axis_role, *, selection, pt_index, status=None,
              score_interval=None, flavour=None):
     _reset(parent)
     _set_values(parent, schema, "pcbt", zll_diagnostic_selection(selection).ranks)
-    _set_values(parent, schema, "pt", (pt_index,))
+    pt_axis = schema.axes[schema.axis_index("pt")]
+    if pt_axis == ZLL_PT_AXIS:
+        _set_values(parent, schema, "pt", (pt_index,))
+    else:
+        try:
+            low, high = ZLL_NATIVE_PT_INTERVALS[pt_index - 1]
+        except (IndexError, TypeError) as exc:
+            raise ValueError(f"Unknown native Zll pT index {pt_index!r}") from exc
+        _set_half_open(parent, schema, "pt", low, high)
     if status == "valid":
         _set_values(parent, schema, "status", (0,))
     elif status == "invalid":
@@ -188,8 +198,139 @@ def _plot_ratio(path, numerator, denominator, *, xlabel, title):
     axis.grid(alpha=0.2); fig.tight_layout(); fig.savefig(path, dpi=140); plt.close(fig)
 
 
+def _shared_parent_available(handle, *, physical_tagger: str, truth: bool) -> bool:
+    schema = (ZLL_SHARED_TRUTH if truth else ZLL_SHARED_RECO)[physical_tagger]
+    return bool(handle.Get(schema.root_key()))
+
+
+def _build_shared(
+    *, nominal: Path, alternative: Path, data: Path, backgrounds,
+    output: Path, selections, scores, thresholds, physical_tagger: str,
+):
+    """Run the compact score/closure diagnostic on the shared Zll parent.
+
+    The historical raw/monitor parents are not required for this path.  The
+    shared source intentionally contains only the quantities needed to define
+    the physical rank, c-vs-light auxiliary score, status and raw b diagnostic.
+    """
+    truth_schema = ZLL_SHARED_TRUTH[physical_tagger]
+    reco_schema = ZLL_SHARED_RECO[physical_tagger]
+    paths = {"zll_nominal": nominal, "zll_alternative": alternative, "zll_data": data}
+    paths.update({f"zll_background_{index}": path for index, path in enumerate(backgrounds)})
+    handles = {role: _open(path) for role, path in paths.items()}
+    output.mkdir(parents=True, exist_ok=True)
+    closure_rows, composition_rows = [], []
+    truth_parents = {}
+    reco_parents = {}
+    try:
+        truth_parents = {
+            role: _parent(handles[role], truth_schema)
+            for role in ("zll_nominal", "zll_alternative")
+        }
+        reco_parents = {
+            role: _parent(handles[role], reco_schema)
+            for role in handles
+            if _shared_parent_available(handles[role], physical_tagger=physical_tagger, truth=False)
+        }
+        for selection in selections:
+            for pt_index, interval in enumerate(ZLL_NATIVE_PT_INTERVALS, 1):
+                pt_label = f"{interval[0]}_{interval[1]}"
+                for score in scores:
+                    if score != "c_vs_light":
+                        continue
+                    for role, parent in (("zll_nominal", truth_parents["zll_nominal"]),
+                                         ("zll_alternative", truth_parents["zll_alternative"]),
+                                         ("zll_data", reco_parents.get("zll_data"))):
+                        if parent is None:
+                            continue
+                        # Only the two Z+jets generator roles use the truth
+                        # parent.  Backgrounds are reco-only inputs even when
+                        # their role name starts with ``zll_``.
+                        schema = truth_schema if role in {"zll_nominal", "zll_alternative"} else reco_schema
+                        parent_hist = _project(parent, schema, "sv_mass", selection=selection, pt_index=pt_index)
+                        parent_stats = _stats(parent_hist)
+                        for threshold in thresholds[score]:
+                            low_hist = _project(
+                                parent, schema, "sv_mass", selection=selection,
+                                pt_index=pt_index, status="valid",
+                                score_interval=(0.0, threshold),
+                            )
+                            high_hist = _project(
+                                parent, schema, "sv_mass", selection=selection,
+                                pt_index=pt_index, status="valid",
+                                score_interval=(threshold, 1.0),
+                            )
+                            invalid_hist = _project(
+                                parent, schema, "sv_mass", selection=selection,
+                                pt_index=pt_index, status="invalid",
+                            )
+                            low, high, invalid = _stats(low_hist), _stats(high_hist), _stats(invalid_hist)
+                            closure_rows.append({
+                                "physical_tagger": physical_tagger,
+                                "selection": selection, "pt": pt_label,
+                                "score": score, "threshold": threshold, "sample_role": role,
+                                "parent_sumw": parent_stats[0],
+                                "partition_sumw": low[0] + high[0] + invalid[0],
+                                "sumw_delta": low[0] + high[0] + invalid[0] - parent_stats[0],
+                                "parent_sumw2": parent_stats[1],
+                                "partition_sumw2": low[1] + high[1] + invalid[1],
+                                "sumw2_delta": low[1] + high[1] + invalid[1] - parent_stats[1],
+                            })
+                            for histogram in (parent_hist, low_hist, high_hist, invalid_hist):
+                                histogram.Delete()
+                    if score == "c_vs_light":
+                        for role in ("zll_nominal", "zll_alternative"):
+                            parent = truth_parents[role]
+                            for flavour, label in TRUTH_LABELS.items():
+                                total = _stats(_project(parent, truth_schema, "sv_mass", selection=selection,
+                                                         pt_index=pt_index, status="valid", flavour=flavour))[0]
+                                composition_rows.append({
+                                    "physical_tagger": physical_tagger,
+                                    "sample_role": role, "selection": selection,
+                                    "pt": pt_label, "flavour": label, "sumw": total,
+                                })
+        _write_csv(output / "zll_shared_score_closure.csv", closure_rows)
+        _write_csv(output / "zll_shared_score_composition.csv", composition_rows)
+    finally:
+        for parent in (*truth_parents.values(), *reco_parents.values()):
+            if parent:
+                parent.Delete()
+        for handle in handles.values():
+            handle.Close()
+    report = {
+        "output": str(output), "physical_tagger": physical_tagger,
+        "parent": truth_schema.root_key(), "closure_rows": len(closure_rows),
+        "composition_rows": len(composition_rows), "mode": "shared_parent",
+    }
+    (output / "zll_shared_diagnostic_report.json").write_text(json.dumps(report, indent=2) + "\n")
+    return report
+
+
 def build(*, nominal: Path, alternative: Path, data: Path, backgrounds,
-          output: Path, selections, scores, thresholds):
+          output: Path, selections, scores, thresholds,
+          physical_tagger: str = "GN2Flip"):
+    if physical_tagger not in ZLL_PHYSICAL_TAGGERS:
+        raise ValueError(
+            f"Unsupported Zll physical tagger {physical_tagger!r}; "
+            f"expected {ZLL_PHYSICAL_TAGGERS}"
+        )
+    # Prefer the common source contract whenever it is present.  This keeps
+    # direct GN2v01 diagnostics honest while preserving the old GN2Flip route
+    # for production files made before the shared parent was introduced.
+    probe = _open(nominal)
+    shared = _shared_parent_available(probe, physical_tagger=physical_tagger, truth=True)
+    probe.Close()
+    if shared:
+        return _build_shared(
+            nominal=nominal, alternative=alternative, data=data,
+            backgrounds=backgrounds, output=output, selections=selections,
+            scores=scores, thresholds=thresholds, physical_tagger=physical_tagger,
+        )
+    if physical_tagger == "GN2v01":
+        raise RuntimeError(
+            "Direct Zll diagnostics require the shared nominal+Flip parent; "
+            f"missing {ZLL_SHARED_TRUTH[physical_tagger].root_key()} in {nominal}"
+        )
     paths = {"zll_nominal": nominal, "zll_alternative": alternative, "zll_data": data}
     paths.update({f"zll_background_{index}": path for index, path in enumerate(backgrounds)})
     handles = {role: _open(path) for role, path in paths.items()}

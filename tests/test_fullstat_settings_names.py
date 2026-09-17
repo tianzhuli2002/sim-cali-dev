@@ -13,6 +13,7 @@ EXPECTED = {
     "ttbar_base_plus_raw_gn2.ini",
     "ttbar_base_plus_raw_gn2_extended.ini",
     "ttbar_base_plus_raw_gn2_factorised_one_charm.ini",
+    "ttbar_base_plus_raw_gn2_factorised_one_charm_cvsb_pcbt100.ini",
     "ttbar_base_plus_raw_gn2_d1c_max_100x90.ini",
     "ttbar_base_plus_raw_gn2_exact1c_100x90.ini",
     "ttbar_base_plus_raw_gn2_ordered_c_vs_light_100x90.ini",

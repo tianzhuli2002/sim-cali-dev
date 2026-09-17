@@ -216,14 +216,67 @@ systematics into selected regions. `check --stage inputs` reports
 current nominal-only projection is a hard failure. These files must not be used
 for a full-systematic production fit.
 
-## Zll raw-GN2 split
+## Zll physical taggers and auxiliary splits
 
-The historical Zll boundary is raw GN2v01 = 3.5. The current Run-3 compact
-`ZllCalibrationGN2Flip{Truth}Parent` does not store a raw GN2v01 or GN2Flip
-axis, so this split cannot be projected from current production and is not
-exposed in the Fit parser. GN2Flip remains the physical PCBT parent and the
-stored auxiliary GN2v01 quantity is `c_vs_light`; these are never substituted
-for one another. The ttbar W-probe raw-GN2 split at 6 is unchanged.
+One additive FastFrames contract, `ZllCalibrationTaggerReco` and its MC-only
+`ZllCalibrationTaggerTruth` counterpart, stores the selected probe jet's
+continuous pT, SV mass, both physical PCBT ranks, nominal-GN2v01
+c-vs-light and probability status.  The raw GN2 b-discriminant is stored
+separately in ZllCalibrationTaggerRawReco/Truth so the two auxiliary
+coordinates are never multiplied into one oversized sparse parent.
+The truth parent adds `jet_Zll_probe_fit_flavour`; truth axes are never added
+to data.  The historical GN2Flip parents remain available as regression
+oracles.
+
+`make-inputs zll` projects this same continuous parent for the Cartesian
+product of physical tagger and pT scheme:
+
+```text
+GN2Flip/native   GN2Flip/common
+GN2v01/native    GN2v01/common
+```
+
+The physical tagger selects the rank axis (`GN2Flip` selects
+`jet_Zll_probe_GN2Flip_pcbt_rank`; `GN2v01` selects
+`jet_Zll_probe_GN2_pcbt_rank`).  The six exclusive intervals are
+`100-90`, `90-85`, `85-77`, `77-70`, `70-65` and `65-0`; the latter is the
+canonical PCBT65 interval.  Native pT is `20-50, 50-100, 100-150, 150-300`
+GeV and common pT is `20-40, 40-60, 60-140, 140-400` GeV.  Boundaries are
+projected directly from the continuous axis using the maintained half-open
+`[low, high)` convention.
+
+The optional c-vs-light children always use the nominal-GN2v01 probabilities,
+even inside a GN2Flip physical parent.  The split can target any canonical
+PCBT interval (or `all`) and either active pT grid.  The optional
+`pcbt65_raw_gn2` split is a separate auxiliary: it uses the canonical signed
+`jet_Zll_probe_GN2_b_discriminant`, with higher values more b-like, and the
+reference threshold is 3.5 (an exact 0.1-axis edge).  Its children are
+`GN2lt3p5`, `GN2ge3p5` and, when needed, `GN2invalid3p5`.  Invalid/status
+entries are never silently folded into the low child.  Parent and children
+are both emitted; Fit replaces a parent with its explicitly enabled children
+and rejects overlapping replacement splits rather than double counting.
+
+The corresponding split configuration is declarative:
+
+```yaml
+jobs:
+  split:
+    zll:
+      score_splits:
+        c_vs_light:
+          parents: [90-85, 85-77]
+          pt_schemes: [native, common]
+          variants:
+          - {name: binary_t0p88, mode: binary, edges: [0.88]}
+      raw_gn2_splits:
+      - {name: pcbt65_raw_gn2, parents: [65-0], threshold: 3.5,
+         pt_schemes: [native, common], invalid: separate}
+```
+
+Every configured score/raw partition is checked in mSV contents, Sumw,
+Sumw2 and flow bins.  A c-vs-light score of exactly 1 is included in the
+final category.  These are projection auxiliaries only: no nominal-GN2 SF is
+ever selected by a GN2Flip child, and no migration matrix is inverted.
 
 ## Zll probe GN2 diagnostics
 
@@ -234,6 +287,12 @@ and truth flavour are all read from that index. The output object remains
 named `jet1_SV_mass` for the stable Fit contract. `pb`, `pc`, `pu`, and `ptau`
 are native GN2 outputs.
 `plight = pu + ptau` is derived centrally; it is not a native GN2 output.
+
+Diagnostics take the physical tagger explicitly.  Their output labels state
+the physical rank (`GN2Flip` or `GN2v01`) and identify the auxiliary as
+`GN2v01 c_vs_light` or `GN2v01 raw b-discriminant`; the two coordinates are
+never conflated.  The rank-migration diagnostic reads both coordinates from
+the shared truth parent and is diagnostic only.
 
 Resolve the configured bounded inputs without opening ROOT files:
 

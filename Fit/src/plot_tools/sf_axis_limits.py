@@ -1,8 +1,7 @@
 """Axis-limit helpers for fitted scale-factor plots.
 
-The fitted bins define both the relevant pT domain and the displayed SF range.
-External CDI/truth references are drawn without being allowed to compress or
-inflate the fitted result's y-axis.
+Each panel is scaled from every visible fitted/reference envelope.  Reference
+errors are included only when the corresponding error bars are actually drawn.
 """
 
 from __future__ import annotations
@@ -125,8 +124,11 @@ def apply_fit_array_limits(
     y_padding_fraction: float = 0.08,
     minimum_y_padding: float = 0.002,
     label_fit_centers: bool = True,
+    reference_values=None,
+    reference_errors=None,
+    include_reference_errors: bool = True,
 ) -> None:
-    """Apply x and y limits from fitted points and fitted uncertainties only."""
+    """Apply limits from fitted points and all visible reference quantities."""
 
     xs = _finite_values(list(x_values), name="fitted x values")
     ys = _finite_values(list(y_values), name="fitted y values")
@@ -140,6 +142,20 @@ def apply_fit_array_limits(
     fit_high = max(x + error for x, error in zip(xs, xhi))
     lower_y = [y - error for y, error in zip(ys, ylo)]
     upper_y = [y + error for y, error in zip(ys, yhi)]
+
+    if reference_values is not None:
+        refs = _finite_values(list(reference_values), name="reference values")
+        if len(refs) != len(ys):
+            raise ValueError(
+                "Reference values must have the same length as fitted y values"
+            )
+        rlo, rhi = _split_errors(
+            reference_errors if include_reference_errors else None,
+            len(refs),
+            name="reference errors",
+        )
+        lower_y.extend(ref - error for ref, error in zip(refs, rlo))
+        upper_y.extend(ref + error for ref, error in zip(refs, rhi))
 
     if set_x:
         _set_padded_xlim(ax, fit_low, fit_high, padding_fraction=x_padding_fraction)
@@ -222,6 +238,7 @@ def apply_fit_sf_ylim(
     include_unity: bool = True,
     y_padding_fraction: float = 0.08,
     minimum_y_padding: float = 0.002,
+    include_reference_errors: bool = True,
 ) -> None:
     valid = _fit_rows(rows)
     if not valid:
@@ -229,6 +246,45 @@ def apply_fit_sf_ylim(
 
     lower_y = [row["sf"] - row["sf_error"] for row in valid]
     upper_y = [row["sf"] + row["sf_error"] for row in valid]
+
+    references = []
+    reference_errors = []
+    for row in valid:
+        reference = _number(row.get("reference_sf"))
+        if reference is None:
+            continue
+        references.append(reference)
+        error = _number(row.get("reference_error"))
+        reference_errors.append(0.0 if error is None else abs(error))
+    if references:
+        if len(references) != len(valid):
+            # A comparison table may contain rows without references.  Those
+            # rows still contribute fitted envelopes; only finite references
+            # are added below.
+            for row in valid:
+                reference = _number(row.get("reference_sf"))
+                if reference is not None:
+                    lower_y.append(
+                        reference - (
+                            abs(_number(row.get("reference_error")) or 0.0)
+                            if include_reference_errors else 0.0
+                        )
+                    )
+                    upper_y.append(
+                        reference + (
+                            abs(_number(row.get("reference_error")) or 0.0)
+                            if include_reference_errors else 0.0
+                        )
+                    )
+        else:
+            lower_y.extend(
+                reference - (error if include_reference_errors else 0.0)
+                for reference, error in zip(references, reference_errors)
+            )
+            upper_y.extend(
+                reference + (error if include_reference_errors else 0.0)
+                for reference, error in zip(references, reference_errors)
+            )
 
     _set_y_envelope(
         ax,
@@ -240,8 +296,36 @@ def apply_fit_sf_ylim(
     )
 
 
-def apply_fit_row_limits(ax, rows) -> None:
-    """Apply fitted-domain x limits and the fitted SF uncertainty envelope."""
+def apply_fit_row_limits(
+    ax,
+    rows,
+    *,
+    include_reference_errors: bool | None = None,
+) -> None:
+    """Apply limits from the visible fitted/reference envelopes.
+
+    ``rows`` is normally one panel's data.  Reference error bars are included
+    only when the same rows are configured to display them; a hidden
+    reference uncertainty still contributes its central marker, never a
+    silently invisible envelope.
+    """
 
     apply_fit_pt_xlim(ax, rows)
-    apply_fit_sf_ylim(ax, rows)
+    if include_reference_errors is None:
+        reference_rows = [
+            row for row in rows if _number(row.get("reference_sf")) is not None
+        ]
+        flags = {
+            bool(row.get("show_reference_uncertainty", True))
+            for row in reference_rows
+        }
+        if len(flags) > 1:
+            raise ValueError(
+                "Rows in one SF panel disagree on show_reference_uncertainty"
+            )
+        include_reference_errors = bool(flags) and flags.pop()
+    apply_fit_sf_ylim(
+        ax,
+        rows,
+        include_reference_errors=include_reference_errors,
+    )

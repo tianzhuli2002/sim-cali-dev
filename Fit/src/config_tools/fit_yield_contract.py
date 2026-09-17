@@ -149,7 +149,7 @@ def _derived_normfactor_patterns(
         high = int(split_match.group(3))
         suffix = split_match.group(4)
 
-        return [
+        return _split_csv(
             histonames.samples_for_blep_mlb_normfactor_children(
                 flavour,
                 norm_pt_bins.fine_children(
@@ -157,8 +157,13 @@ def _derived_normfactor_patterns(
                 ),
                 suffix,
                 categories=region_splits.active_ttbar_b_enh_partition(args),
+                score_categories=(
+                    region_splits.blep_score_categories(args)
+                    if region_splits.blep_score_parent_replaced(args, "100")
+                    else ()
+                ),
             )
-        ]
+        )
 
     blep_match = re.fullmatch(
         r"Norm_bLep_([bcl])_(\d+)_(\d+)",
@@ -176,21 +181,48 @@ def _derived_normfactor_patterns(
 
         include_split = bool(
             region_splits.active_electron_fail_split(args)
-        ) and flavour not in mlb_flavours
+        ) and flavour not in mlb_flavours and not (
+            region_splits.blep_score_split(args)
+            and region_splits.blep_score_parent_replaced(args, "100")
+        )
 
         children = norm_pt_bins.fine_children(
             args, f"Norm_bLep_{flavour}", (low, high)
         )
-        patterns = (
+        patterns = _split_csv(
             histonames.samples_for_blep_normfactor_children(
                 flavour, children,
                 categories=region_splits.active_ttbar_b_enh_partition(args),
-                include_fail=not region_splits.electron_fail_parent_replaced(args),
+                include_fail=not region_splits.electron_parent_replaced(args, "100"),
                 include_split=include_split,
             )
         )
+        score = region_splits.blep_score_split(args)
+        if score:
+            score_parents = tuple(
+                parent for parent in score.parents
+                if region_splits.blep_score_parent_replaced(args, parent)
+            )
+            if score_parents:
+                patterns.append(
+                    histonames.samples_for_blep_score_normfactor_children(
+                        flavour,
+                        children,
+                        score_parents,
+                        region_splits.blep_score_categories(args),
+                        tuple(
+                            split_bin.key
+                            for split_bin in region_splits.active_electron_fail_split(args).bins
+                        )
+                        if (
+                            region_splits.active_electron_fail_split(args)
+                            and region_splits.blep_score_parent_replaced(args, "100")
+                        )
+                        else (),
+                    )
+                )
 
-        return _split_csv(patterns)
+        return patterns
 
     w_match = re.fullmatch(
         r"Norm_W_([bcl]{2}|lcl)_"
@@ -454,6 +486,13 @@ def zll_interval_sample_patterns(
     state = "fail" if working_point == "100" else f"pass_pcbt{working_point}"
     base = f"Zll_{sample_flavour}_jets_{state}_{pt[0]}_{pt[1]}"
 
+    raw = getattr(args, "zll_raw_gn2_split", None)
+    if raw and region_splits.zll_raw_gn2_parent_replaced(args, working_point, pt):
+        return [
+            region_splits.zll_raw_gn2_sample_name(args, flavour, category, pt)
+            for category in region_splits.zll_raw_gn2_categories(args)
+        ]
+
     settings = getattr(args, "zll_score_split", None)
     replaced = []
     if settings:
@@ -508,7 +547,22 @@ def electron_pcbt_histogram_records(
 
     categories = region_splits.active_ttbar_b_enh_partition(args)
     suffixes = [""] if not categories else [f"_{category.token}" for category in categories]
-    if working_point == "100":
+    score = region_splits.blep_score_split(args)
+    if score and region_splits.blep_score_parent_replaced(args, working_point):
+        patterns = []
+        for category in region_splits.blep_score_categories(args):
+            for mlb_bin in region_splits.blep_score_mlb_bins(args, working_point):
+                mlb_suffix = None if mlb_bin is None else mlb_bin.key
+                patterns.append(
+                    histonames.blep_score_sample_name(
+                        flavour,
+                        working_point,
+                        category,
+                        (int(bin_low), int(bin_high)),
+                        mlb_suffix,
+                    )
+                )
+    elif working_point == "100":
         patterns = [
             pattern for suffix in suffixes for pattern in (
                 f"{flavour_name}_jets_fail_{bin_low}_{bin_high}{suffix}",
@@ -720,6 +774,7 @@ def electron_pcbt_bin_points(
             str(wp)
             for wp in args.working_points
         ),
+        repr(getattr(args, "blep_score_split", None)),
     )
 
     if key in _ELECTRON_CACHE:

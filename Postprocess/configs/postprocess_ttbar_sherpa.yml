@@ -30,20 +30,25 @@ jobs:
       derived_selections: [base, WAnti90]
       raw_gn2_pairs: [65x100, 100x65, 65x90, 90x65, 65x85, 85x65, 65x77, 77x65, 65x70, 70x65]
       wprobe_score_splits:
-        - name: d1c_max_100x90_t0p70
-          score: d1c_max
-          parents: [100x90]
+        - score: d1c_max
+          parents: [100x90, 90x100, 100x100]
           mode: binary
           edges: [0.70]
-        - name: exact1c_100x90_t0p70
-          score: exact1c
-          parents: [100x90]
+          invalid: separate
+        - score: exact1c
+          parents: [100x90, 90x100, 100x100]
           mode: binary
           edges: [0.70]
-        - name: ordered_c_vs_light_100x90_t0p70
-          score: ordered_c_vs_light
-          parents: [100x90]
+          invalid: separate
+        - score: exact1c_vs_ll
+          parents: [100x90, 90x100, 100x100]
+          mode: binary
+          edges: [0.75]
+          invalid: separate
+        - score: ordered_c_vs_light
+          parents: [100x90, 90x100, 100x100]
           mode: ordered
           edges: [0.70]
+          invalid: separate
       pt_schemes:
         common: ttbar_probe_pt

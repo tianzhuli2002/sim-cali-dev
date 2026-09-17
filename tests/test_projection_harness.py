@@ -214,6 +214,7 @@ class TtbarProjectionContractTests(unittest.TestCase):
             context.split_selections("ttbar"),
             raw_gn2_pairs=context.split_raw_gn2_pairs("ttbar"),
             wprobe_score_splits=context.split_wprobe_score_splits("ttbar"),
+            blep_score_splits=context.split_blep_score_splits("ttbar"),
         )
 
     @classmethod
@@ -227,16 +228,17 @@ class TtbarProjectionContractTests(unittest.TestCase):
             self.report,
             {
                 "w_core": 3600,
-                "w_raw_gn2": 2000,
-                "w_score": 2300,
+                "w_raw_gn2": 400,
+                "w_score": 2600,
                 "electron": 288,
+                "electron_score": 192,
                 "w_efficiency_inputs": 36,
             },
         )
         root_file = ROOT.TFile.Open(str(self.output), "READ")
         try:
             paths = _histogram_paths(root_file)
-            self.assertEqual(len(paths), 8224)
+            self.assertEqual(len(paths), 7116)
             representative_paths = (
                 "pTSplits/Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP100/"
                 "jet_bLep_SV_mass_ptW1_20to40_ptW2_20to40_"
@@ -244,6 +246,10 @@ class TtbarProjectionContractTests(unittest.TestCase):
                 "pTSplits/Electron_basic_final_HyPER_B_WAnti90_passPCBTWP100_l/"
                 "jet_bLep_SV_mass_pt20to40_mLB_0to60_"
                 "Electron_basic_final_HyPER_B_WAnti90_passPCBTWP100_l",
+                "pTSplits/Electron_basic_final_HyPER_B_WAnti90_passPCBTWP100_"
+                "CvsB_low_t0p50_b/jet_bLep_SV_mass_pt20to40_mLB_0to60_"
+                "CvsB_low_t0p50_Electron_basic_final_HyPER_B_WAnti90_"
+                "passPCBTWP100_CvsB_low_t0p50_b",
                 "pTSplits/Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100/"
                 "average_SV_mass_Wjets_HyPER_ptW1_20to40_ptW2_20to40_"
                 "GN2_lt6_Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100",
@@ -259,7 +265,7 @@ class TtbarProjectionContractTests(unittest.TestCase):
                 self.assertEqual(histogram.ClassName(), "TH1D", path)
                 self.assertEqual(histogram.GetDimension(), 1, path)
                 self.assertGreater(histogram.GetSumw2N(), 0, path)
-            for path in (representative_paths[0], representative_paths[1], representative_paths[4]):
+            for path in (representative_paths[0], representative_paths[1], representative_paths[2], representative_paths[5]):
                 histogram = root_file.Get(path)
                 self.assertTrue(
                     any(histogram.GetBinContent(cell) != 0.0

@@ -15,10 +15,19 @@ from projection_core import (
     _write_histogram,
 )
 from selection_catalogue import (
+    BLEP_SCORE_AXIS_HIGH,
+    blep_score_category_tokens,
+    blep_score_histoname,
+    blep_score_root_region,
+    require_blep_parent,
+    require_blep_score,
+    require_blep_score_edge,
     W_PROBE_SCORE_AXIS_HIGH,
     score_category_tokens,
+    score_child_token,
     wprobe_score_label,
 )
+from diagnostics.schemas import BLEP_GN2_SCORE_RECO, BLEP_GN2_SCORE_TRUTH
 
 
 PCBT_RANK = {"100": 1, "90": 2, "85": 3, "77": 4, "70": 5, "65": 6}
@@ -153,6 +162,32 @@ def _ttbar_electron_reduced_parent(parent, low, high, is_data: bool):
     axes = {"sv": 0, "rank": 1, "selection": 2, "mlb": 3}
     if not is_data:
         axes["flavour"] = 4
+    return reduced, axes
+
+
+def _ttbar_blep_score_reduced_parent(parent, low, high, is_data: bool, score: str):
+    """Reduce the joint bLep score parent without separating its inputs."""
+    schema = (BLEP_GN2_SCORE_RECO if is_data else BLEP_GN2_SCORE_TRUTH)[score]
+    score_axis = schema.axis_index("score")
+    status_axis = schema.axis_index("status")
+    dimensions = (
+        schema.axis_index("sv_mass"),
+        schema.axis_index("pcbt"),
+        schema.axis_index("mlb"),
+        schema.axis_index("w_rank"),
+        score_axis,
+        status_axis,
+    ) + (() if is_data else (schema.axis_index("truth_flavour"),))
+    _reset(parent)
+    _range(parent.GetAxis(schema.axis_index("pt")), low, high)
+    reduced = _projection_nd(parent, dimensions, "ttbar bLep score")
+    _reset(parent)
+    axes = {
+        "sv": 0, "pcbt": 1, "mlb": 2, "selection": 3,
+        "score": 4, "status": 5,
+    }
+    if not is_data:
+        axes["flavour"] = 6
     return reduced, axes
 
 def _ttbar_w_efficiency_inputs(source, destination) -> int:
@@ -342,6 +377,42 @@ def _apply_wprobe_score_category_selection(parent, selection, axis_map=W_CHARM_A
                 include_overflow=include_overflow,
             )
 
+
+def _blep_score_category_selections(score_spec, category_index: int):
+    """Return exact status/score selections for one bLep score category."""
+    score = require_blep_score(score_spec.score)
+    invalid_index = len(score_spec.edges) + 1
+    if category_index == invalid_index:
+        # FastFrames normally marks invalid probabilities on the status axis.
+        # Keep a valid-status score underflow explicit as well: it is a
+        # malformed/sentinel score and must not disappear between children.
+        return (
+            ((1, 5), ()),
+            ((0, 0), (("underflow", "score", None, None),)),
+        )
+    if category_index > invalid_index:
+        raise RuntimeError(f"Invalid bLep score category index {category_index}")
+    boundaries = (0.0, *score_spec.edges, BLEP_SCORE_AXIS_HIGH)
+    low, high = boundaries[category_index:category_index + 2]
+    return (((0, 0), (("range", "score", low, high),)),)
+
+
+def _apply_blep_score_category_selection(parent, selection, axis_map) -> None:
+    status_range, selectors = selection
+    status = parent.GetAxis(axis_map["status"])
+    status.SetRange(_value_bin(status, status_range[0]), _value_bin(status, status_range[1]))
+    for selector_type, axis_name, low, high in selectors:
+        axis = parent.GetAxis(axis_map[axis_name])
+        if selector_type == "underflow":
+            axis.SetRange(-1, 0)
+            continue
+        if selector_type != "range":
+            raise RuntimeError(f"Unsupported bLep score selector {selector_type!r}")
+        include_overflow = math.isclose(
+            float(high), BLEP_SCORE_AXIS_HIGH, rel_tol=0.0, abs_tol=1.0e-12
+        )
+        _range(axis, low, high, include_overflow=include_overflow)
+
 def _wprobe_score_reduced_parent(parent, score_spec, is_data: bool):
     """Retain only SV mass, score axes, validity and (for MC) flavour."""
     if score_spec.mode == "ordered":
@@ -431,6 +502,10 @@ def _ttbar_w_auxiliary(source, destination, edges, is_data: bool,
                         wp1, wp2 = pair_token.split("x", 1)
                         for flavour_code, flavour in flavours:
                             for category_index, category in enumerate(categories):
+                                score_child_token(
+                                    score_spec.score, pair_token,
+                                    score_spec.mode, score_spec.edges, category,
+                                )
                                 projected_total = None
                                 for selection in _wprobe_score_category_selections(
                                     score_spec, category_index
@@ -599,3 +674,113 @@ def _ttbar_electron(source, destination, edges, is_data: bool,
         parent.Delete()
     return written
 
+
+def _ttbar_blep_score(
+    source,
+    destination,
+    edges,
+    is_data: bool,
+    score_splits=(),
+) -> int:
+    """Publish additive bLep score children from the joint GN2 parent."""
+    if not score_splits:
+        return 0
+    from selection_catalogue import require_selection
+
+    written = 0
+    flavours = ((None, None),) if is_data else (
+        (None, None), *tuple(enumerate(ZLL_FLAVOURS))
+    )
+    for score_spec in score_splits:
+        score = require_blep_score(score_spec.score)
+        for edge in score_spec.edges:
+            require_blep_score_edge(edge)
+        schema = (BLEP_GN2_SCORE_RECO if is_data else BLEP_GN2_SCORE_TRUTH)[score]
+        variables = schema.axes
+        parent = _read_parent(source, schema.region, variables)
+        selection = require_selection(score_spec.selection, fit_approved=True)
+        try:
+            for low, high in zip(edges, edges[1:]):
+                reduced, axes = _ttbar_blep_score_reduced_parent(
+                    parent, low, high, is_data, score
+                )
+                try:
+                    categories = blep_score_category_tokens(
+                        score, score_spec.mode, score_spec.edges
+                    )
+                    for wp in score_spec.parents:
+                        parent_rank = PCBT_RANK[require_blep_parent(wp)]
+                        mlb_bins = MLB_BINS if str(wp) == "100" else ((None, None, None),)
+                        for mlb_low, mlb_high, mlb_label in mlb_bins:
+                            for flavour_code, flavour in flavours:
+                                for category_index, category in enumerate(categories):
+                                    score_child_token(
+                                        score, wp, score_spec.mode,
+                                        score_spec.edges, category,
+                                    )
+                                    projected_total = None
+                                    for category_selection in _blep_score_category_selections(
+                                        score_spec, category_index
+                                    ):
+                                        _reset(reduced)
+                                        _value(reduced.GetAxis(axes["pcbt"]), parent_rank)
+                                        _set_electron_selection_range(
+                                            reduced,
+                                            selection,
+                                            axes["selection"],
+                                        )
+                                        if mlb_low is not None:
+                                            _range(
+                                                reduced.GetAxis(axes["mlb"]),
+                                                mlb_low,
+                                                mlb_high,
+                                            )
+                                        if flavour_code is not None:
+                                            _value(
+                                                reduced.GetAxis(axes["flavour"]),
+                                                flavour_code,
+                                            )
+                                        elif not is_data:
+                                            flavour_axis = reduced.GetAxis(axes["flavour"])
+                                            flavour_axis.SetRange(
+                                                _value_bin(flavour_axis, 0),
+                                                _value_bin(flavour_axis, 2),
+                                            )
+                                        _apply_blep_score_category_selection(
+                                            reduced, category_selection, axes
+                                        )
+                                        projected = reduced.Projection(axes["sv"])
+                                        projected.SetDirectory(0)
+                                        if projected_total is None:
+                                            projected_total = projected
+                                        else:
+                                            projected_total.Add(projected)
+                                            projected.Delete()
+                                    region = blep_score_root_region(
+                                        selection.token,
+                                        wp,
+                                        category,
+                                        flavour,
+                                    )
+                                    name = blep_score_histoname(
+                                        "HyPER",
+                                        selection.token,
+                                        wp,
+                                        category,
+                                        flavour,
+                                        (low, high),
+                                        mlb_label,
+                                    ).rsplit("/", 1)[-1]
+                                    _write_histogram(
+                                        destination,
+                                        "pTSplits",
+                                        region,
+                                        name,
+                                        projected_total,
+                                    )
+                                    written += 1
+                finally:
+                    reduced.Delete()
+        finally:
+            parent.Delete()
+    return written

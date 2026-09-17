@@ -15,17 +15,21 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from ttbar_projection import PCBT_RANK, W_CHARM_AXIS, W_CHARM_VARIABLES
+from ttbar_projection import MLB_BINS, PCBT_RANK, W_CHARM_AXIS, W_CHARM_VARIABLES
 from diagnostics.schemas import (
     BLEP_GN2_SCORE_RECO,
     BLEP_GN2_SCORE_TRUTH,
     ZLL_GN2_SCORE_RECO,
     ZLL_GN2_SCORE_TRUTH,
+    ZLL_PHYSICAL_TAGGERS,
+    ZLL_SHARED_RECO,
+    ZLL_SHARED_TRUTH,
 )
 from selection_catalogue import diagnostic_selection, zll_diagnostic_selection
+from diagnostics.plot_style import save_figure, style_axis
 
-BLEP_SCORE = "c_vs_light"
-BLEP_REFERENCE_CUT = 0.60
+BLEP_SCORE = "cvsb"
+BLEP_REFERENCE_CUT = 0.50
 D1C_REFERENCE_CUT = 0.70
 ZLL_REFERENCE_CUT = 0.88
 
@@ -224,19 +228,6 @@ def _atlas_label(axis, subtitle: str, *, simulation: bool = False) -> None:
 def _step_band(axis, edges, low, high, **kwargs):
     axis.fill_between(edges, np.r_[low, low[-1]], np.r_[high, high[-1]],
                       step="post", **kwargs)
-
-
-def _ratio_limits(data_ratio, alt_ratio, data_error) -> tuple[float, float]:
-    values = [1.0]
-    for array in (data_ratio, alt_ratio):
-        values.extend(array[np.isfinite(array)].tolist())
-    finite = np.isfinite(data_ratio) & np.isfinite(data_error)
-    values.extend((data_ratio[finite] - data_error[finite]).tolist())
-    values.extend((data_ratio[finite] + data_error[finite]).tolist())
-    lo = min(min(values) - 0.08, 0.78)
-    hi = max(max(values) + 0.08, 1.22)
-    return max(0.0, lo), min(2.0, hi)
-
 
 
 def _plot_score(
@@ -441,20 +432,15 @@ def _plot_score(
         minimum_span = 0.20
         if high - low < minimum_span:
             centre = 0.5 * (high + low)
-            low = max(
-                0.0,
-                centre - 0.5 * minimum_span,
-            )
-            high = min(
-                1.0,
-                centre + 0.5 * minimum_span,
-            )
-
-            if high - low < minimum_span:
-                if low <= 0.0:
-                    high = min(1.0, minimum_span)
-                else:
-                    low = max(0.0, 1.0 - minimum_span)
+            half_span = 0.5 * minimum_span
+            low = centre - half_span
+            high = centre + half_span
+            if low < 0.0:
+                low = 0.0
+                high = minimum_span
+            elif high > 1.0:
+                low = 1.0 - minimum_span
+                high = 1.0
 
         fraction_axis.set_ylim(low, high)
     else:
@@ -463,6 +449,8 @@ def _plot_score(
     fraction_axis.set_ylabel(fraction_ylabel)
     fraction_axis.set_xlabel(xlabel)
     fraction_axis.grid(axis="y", alpha=0.18)
+    style_axis(axis)
+    style_axis(fraction_axis)
 
     _atlas_label(axis, subtitle)
 
@@ -623,11 +611,7 @@ def _scan_metrics(
                 (alt_high / alt_low)
                 / (nom_high / nom_low)
             )
-            log_mu = (
-                abs(math.log(mu_alt))
-                if mu_alt > 0
-                else math.nan
-            )
+            log_mu = math.log(mu_alt) if mu_alt > 0 else math.nan
         else:
             mu_alt = math.nan
             log_mu = math.nan
@@ -651,8 +635,8 @@ def _plot_scan(path: Path, rows, *, subtitle: str, xlabel: str,
     efficiency = np.array([row[1] for row in rows], dtype=float)
     purity = np.array([row[2] for row in rows], dtype=float)
     log_mu = np.array([row[4] for row in rows], dtype=float)
-    # Convert the log-odds response into an intuitive percent change.
-    # For example, |ln(mu)| = 0.10 corresponds to a 10.5% odds shift.
+    # Convert the signed log-odds response into an intuitive percent change.
+    # The sign distinguishes an upward from a downward generator migration.
     migration_percent = 100.0 * (np.exp(log_mu) - 1.0)
     fig, (axis, migration_axis) = plt.subplots(
         2, 1, figsize=(7.4, 6.4), sharex=True,
@@ -672,9 +656,11 @@ def _plot_scan(path: Path, rows, *, subtitle: str, xlabel: str,
         linewidth=1.4, color=ALT_COLOUR,
     )
     migration_axis.axhline(0.0, color="black", linewidth=0.8)
-    migration_axis.set_ylabel("Alt. split change [%]")
+    migration_axis.set_ylabel("Alt./nom. H/L odds [%]")
     migration_axis.set_xlabel(xlabel)
     migration_axis.grid(alpha=0.16)
+    style_axis(axis)
+    style_axis(migration_axis)
     cuts = _candidate_cuts(candidate_cuts, reference_cut)
     for cut in cuts:
         chosen = math.isclose(cut, reference_cut, rel_tol=0.0, abs_tol=1e-9)
@@ -700,13 +686,186 @@ def _plot_scan(path: Path, rows, *, subtitle: str, xlabel: str,
     return {"path": str(path), "rows": len(rows)}
 
 
-def _schema_projection(handle, schema, *, selection, flavour=None):
+def _effective_entries(values, variances) -> float:
+    sumw = float(np.sum(values))
+    sumw2 = float(np.sum(variances))
+    return sumw * sumw / sumw2 if sumw2 > 0.0 else 0.0
+
+
+def _blep_information_metrics(components, *, threshold: float) -> dict[str, float]:
+    """Return the count-level b/c information carried by valid score children."""
+    values_by_category = {category: {} for category in ("low", "high")}
+    for label, _colour, (_edges, values, variances) in components:
+        values_by_category["low"][label] = (
+            _integral(values, _edges, threshold, high=False),
+            _integral(variances, _edges, threshold, high=False),
+        )
+        values_by_category["high"][label] = (
+            _integral(values, _edges, threshold, high=True),
+            _integral(variances, _edges, threshold, high=True),
+        )
+
+    matrix = np.zeros((2, 2), dtype=float)
+    for category in values_by_category.values():
+        variance = sum(item[1] for item in category.values())
+        bottom = category.get("bottom", (0.0, 0.0))[0]
+        charm = category.get("charm", (0.0, 0.0))[0]
+        if variance > 0.0:
+            vector = np.array((bottom, charm), dtype=float)
+            matrix += np.outer(vector, vector) / variance
+
+    eigenvalues = np.linalg.eigvalsh(matrix)
+    largest = float(eigenvalues[-1])
+    smallest = max(0.0, float(eigenvalues[0]))
+    determinant = float(np.linalg.det(matrix))
+    condition = largest / smallest if smallest > 0.0 else math.inf
+    correlation = (
+        float(matrix[0, 1]) / math.sqrt(float(matrix[0, 0] * matrix[1, 1]))
+        if matrix[0, 0] > 0.0 and matrix[1, 1] > 0.0 else 0.0
+    )
+    return {
+        "information_determinant": determinant,
+        "information_smallest_eigenvalue": smallest,
+        "information_condition_number": condition,
+        "information_correlation_proxy": correlation,
+        # The unsplit one-count matrix has zero orthogonal b/c information.
+        # Normalising the split eigenvalue to the dominant eigenvalue is a
+        # finite, interpretable gain measure for this diagnostic comparison.
+        "relative_information_gain_vs_unsplit": (
+            smallest / largest if largest > 0.0 else 0.0
+        ),
+    }
+
+
+def _blep_split_metrics(components, alternative_components, *, threshold: float) -> dict[str, float]:
+    nominal = {label: series for label, _colour, series in components}
+    alternative = {label: series for label, _colour, series in alternative_components}
+
+    def split(series):
+        edges, values, variances = series
+        return {
+            "low": (_integral(values, edges, threshold, high=False),
+                    _integral(variances, edges, threshold, high=False)),
+            "high": (_integral(values, edges, threshold, high=True),
+                     _integral(variances, edges, threshold, high=True)),
+        }
+
+    nominal_split = {label: split(series) for label, series in nominal.items()}
+    alternative_split = {label: split(series) for label, series in alternative.items()}
+
+    def total(category, source):
+        return (
+            sum(values[category][0] for values in source.values()),
+            sum(values[category][1] for values in source.values()),
+        )
+
+    nominal_low = total("low", nominal_split)
+    nominal_high = total("high", nominal_split)
+    alternative_low = total("low", alternative_split)
+    alternative_high = total("high", alternative_split)
+    charm = nominal_split.get("charm", {"low": (0.0, 0.0), "high": (0.0, 0.0)})
+    bottom = nominal_split.get("bottom", {"low": (0.0, 0.0), "high": (0.0, 0.0)})
+    charm_total = charm["low"][0] + charm["high"][0]
+    relevant_high = charm["high"][0] + bottom["high"][0]
+    relevant_low = charm["low"][0] + bottom["low"][0]
+    odds_migration = math.nan
+    if min(nominal_low[0], nominal_high[0], alternative_low[0], alternative_high[0]) > 0.0:
+        odds_migration = 100.0 * (
+            (alternative_high[0] / alternative_low[0])
+            / (nominal_high[0] / nominal_low[0])
+            - 1.0
+        )
+    metrics = {
+        "threshold": float(threshold),
+        "low_sumw": nominal_low[0], "low_sumw2": nominal_low[1],
+        "low_neff": _effective_entries(
+            np.array([nominal_low[0]]), np.array([nominal_low[1]])
+        ),
+        "high_sumw": nominal_high[0], "high_sumw2": nominal_high[1],
+        "high_neff": _effective_entries(
+            np.array([nominal_high[0]]), np.array([nominal_high[1]])
+        ),
+        "charm_efficiency": charm["high"][0] / charm_total if charm_total else 0.0,
+        "charm_fraction_low": (
+            charm["low"][0] / relevant_low if relevant_low else 0.0
+        ),
+        "charm_fraction_high": (
+            charm["high"][0] / relevant_high if relevant_high else 0.0
+        ),
+        "generator_high_low_odds_change_percent": odds_migration,
+    }
+    metrics.update(_blep_information_metrics(components, threshold=threshold))
+    return metrics
+
+
+def _plot_metric_table(path: Path, rows, *, title: str, columns) -> dict:
+    """Write a small aligned summary table for presentation diagnostics."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    headers = [label for label, _key, _formatter in columns]
+    cell_rows = []
+    for row in rows:
+        cell_rows.append([
+            formatter(row.get(key)) for _label, key, formatter in columns
+        ])
+    fig, axis = plt.subplots(figsize=(11.0, max(2.8, 0.48 * len(rows) + 1.3)))
+    axis.axis("off")
+    axis.set_title(title, loc="left", fontsize=12, pad=10)
+    table = axis.table(
+        cellText=cell_rows,
+        colLabels=headers,
+        cellLoc="center",
+        colLoc="center",
+        loc="center",
+    )
+    table.auto_set_font_size(False)
+    table.set_fontsize(8.7)
+    table.scale(1.0, 1.55)
+    for cell in table.get_celld().values():
+        cell.set_edgecolor("#d0d4d9")
+        cell.set_linewidth(0.5)
+    for column in range(len(headers)):
+        table[(0, column)].set_facecolor("#e8edf2")
+        table[(0, column)].set_text_props(weight="bold")
+    save_figure(fig, path.parent, path.stem)
+    return {"path": str(path), "rows": len(rows)}
+
+
+def _zll_score_schema(handle, physical_tagger: str, *, truth: bool):
+    """Resolve the selected physical Zll schema without guessing inputs.
+
+    New shared-parent files are preferred.  The GN2Flip compatibility schema
+    remains available for already-produced historical diagnostic files; a
+    direct GN2v01 diagnostic fails loudly when its joint parent is absent.
+    """
+    if physical_tagger not in ZLL_PHYSICAL_TAGGERS:
+        raise ValueError(
+            f"Unsupported Zll physical tagger {physical_tagger!r}; "
+            f"expected {ZLL_PHYSICAL_TAGGERS}"
+        )
+    shared = (ZLL_SHARED_TRUTH if truth else ZLL_SHARED_RECO)[physical_tagger]
+    if handle.Get(shared.root_key()):
+        return shared
+    if physical_tagger == "GN2Flip":
+        return (ZLL_GN2_SCORE_TRUTH if truth else ZLL_GN2_SCORE_RECO)["c_vs_light"]
+    raise RuntimeError(
+        f"{handle.GetName()} has no data-capable shared parent for "
+        f"direct Zll diagnostics ({shared.root_key()})"
+    )
+
+
+def _schema_projection(
+    handle, schema, *, selection, flavour=None, pcbt=None, mlb_value=None
+):
     parent = _parent_from_schema(handle, schema)
     selections = []
     if schema.w_rank_axis is not None:
         selections.append((schema.axis_index("w_rank"), diagnostic_selection(selection).ranks))
     else:
         selections.append((schema.axis_index("pcbt"), zll_diagnostic_selection(selection).ranks))
+    if pcbt is not None:
+        selections.append((schema.axis_index("pcbt"), (pcbt,)))
+    if mlb_value is not None:
+        selections.append((schema.axis_index("mlb"), (mlb_value,)))
     selections.append((schema.axis_index("status"), (0,)))
     if flavour is not None:
         selections.append((schema.axis_index("truth_flavour"), (flavour,)))
@@ -742,20 +901,210 @@ def _wprobe_projection(
     ]
 
     if truth and flavour_codes is not None:
-        selections.append(
-            (
-                len(W_CHARM_VARIABLES),
-                tuple(flavour_codes),
+        # The ordered-fit flavour codes are not contiguous (for example the
+        # one-charm group is {1, 3}).  THnSparse SetRange selects a contiguous
+        # interval, so project each exact code and add the results instead of
+        # accidentally including the intervening flavour categories.
+        projections = []
+        for flavour_code in flavour_codes:
+            histogram = _project(
+                parent,
+                W_CHARM_AXIS[score],
+                selections + [
+                    (len(W_CHARM_VARIABLES), (flavour_code,)),
+                ],
             )
-        )
+            try:
+                projections.append(_score_arrays(histogram))
+            finally:
+                histogram.Delete()
+        return _sum_series(projections)
 
-    histogram = _project(
-        parent,
-        W_CHARM_AXIS[score],
-        selections,
+    histogram = _project(parent, W_CHARM_AXIS[score], selections)
+    try:
+        return _score_arrays(histogram)
+    finally:
+        histogram.Delete()
+
+
+def _ordered_score_cut_bin(axis, threshold: float) -> int:
+    """Resolve a W CvsLight threshold on the stored score axis exactly."""
+    for index in range(1, int(axis.GetNbins()) + 1):
+        if math.isclose(
+            float(axis.GetBinLowEdge(index)), float(threshold),
+            rel_tol=0.0, abs_tol=1.0e-9,
+        ):
+            return index
+    raise RuntimeError(
+        f"W ordered threshold {threshold:g} is not an exact source-axis edge"
     )
 
-    return _score_arrays(histogram)
+
+def _wprobe_ordered_projection(
+    handle,
+    pair: str,
+    *,
+    truth: bool,
+    threshold: float,
+    flavour_codes=None,
+):
+    """Project LL/LH/HL/HH/invalid categories from the joint W parent."""
+    parent = _wprobe_parent(handle, truth=truth)
+    wp1, wp2 = pair.split("x", 1)
+    categories = ("LL", "LH", "HL", "HH", "invalid")
+    result = {}
+    try:
+        for category in categories:
+            _reset(parent)
+            _set_values(parent, 3, (PCBT_RANK[wp1],))
+            _set_values(parent, 4, (PCBT_RANK[wp2],))
+            status_axis = parent.GetAxis(W_CHARM_AXIS["event_status"])
+            if category == "invalid":
+                # The source stores event-status values 0..3.  Status 0 is
+                # valid; every non-zero status is an explicit invalid class.
+                _set_values(
+                    parent,
+                    W_CHARM_AXIS["event_status"],
+                    tuple(range(1, int(status_axis.GetNbins()))),
+                )
+            else:
+                _set_values(parent, W_CHARM_AXIS["event_status"], (0,))
+                cut1 = _ordered_score_cut_bin(
+                    parent.GetAxis(W_CHARM_AXIS["w1_score"]), threshold
+                )
+                cut2 = _ordered_score_cut_bin(
+                    parent.GetAxis(W_CHARM_AXIS["w2_score"]), threshold
+                )
+                high1 = category in {"HL", "HH"}
+                high2 = category in {"LH", "HH"}
+                axis1 = parent.GetAxis(W_CHARM_AXIS["w1_score"])
+                axis2 = parent.GetAxis(W_CHARM_AXIS["w2_score"])
+                axis1.SetRange(cut1 if high1 else 1,
+                               axis1.GetNbins() + 1 if high1 else cut1 - 1)
+                axis2.SetRange(cut2 if high2 else 1,
+                               axis2.GetNbins() + 1 if high2 else cut2 - 1)
+            codes = (
+                tuple(flavour_codes)
+                if truth and flavour_codes is not None
+                else (None,)
+            )
+            sumw = 0.0
+            sumw2 = 0.0
+            for flavour_code in codes:
+                if flavour_code is not None:
+                    _set_values(
+                        parent,
+                        len(W_CHARM_VARIABLES),
+                        (flavour_code,),
+                    )
+                histogram = parent.Projection(0)
+                histogram.SetDirectory(0)
+                sumw += float(sum(
+                    histogram.GetBinContent(index)
+                    for index in range(histogram.GetNbinsX() + 2)
+                ))
+                sumw2 += float(sum(
+                    histogram.GetBinError(index) ** 2
+                    for index in range(histogram.GetNbinsX() + 2)
+                ))
+                histogram.Delete()
+            result[category] = (sumw, sumw2)
+        return result
+    finally:
+        _reset(parent)
+        parent.Delete()
+
+
+def _plot_ordered_categories(
+    path: Path,
+    components,
+    data,
+    alternative,
+    *,
+    subtitle: str,
+    threshold: float,
+):
+    """Render the ordered W categories and a scale-independent migration panel."""
+    categories = ("LL", "LH", "HL", "HH", "invalid")
+    x = np.arange(len(categories), dtype=float)
+    fig, (axis, migration_axis) = plt.subplots(
+        2, 1, figsize=(7.8, 6.2), sharex=True,
+        gridspec_kw={"height_ratios": (3.0, 1.15), "hspace": 0.06},
+    )
+    bottom = np.zeros(len(categories), dtype=float)
+    prediction_variance = np.zeros(len(categories), dtype=float)
+    for label, colour, values in components:
+        sumw = np.array([values[category][0] for category in categories], dtype=float)
+        sumw2 = np.array([values[category][1] for category in categories], dtype=float)
+        axis.bar(x, sumw, bottom=bottom, width=0.68, label=label,
+                 color=colour, edgecolor="white", linewidth=0.45)
+        bottom += sumw
+        prediction_variance += sumw2
+    axis.errorbar(
+        x, bottom, yerr=np.sqrt(np.maximum(prediction_variance, 0.0)),
+        fmt="none", ecolor="#555555", elinewidth=1.0, capsize=2.0,
+        label="MC stat.", zorder=5,
+    )
+    data_values = np.array([data[category][0] for category in categories], dtype=float)
+    data_errors = np.sqrt(np.maximum(
+        np.array([data[category][1] for category in categories], dtype=float), 0.0
+    ))
+    axis.errorbar(x, data_values, yerr=data_errors, fmt="o", color="black",
+                  markersize=4.0, label="Data", zorder=10)
+    axis.set_ylabel("Events")
+    axis.set_ylim(bottom=0.0)
+    axis.set_xticks(x, categories)
+    axis.tick_params(axis="x", labelbottom=False)
+    axis.legend(frameon=False, fontsize=8.5, ncol=3, loc="upper right")
+    _atlas_label(axis, f"{subtitle}; common CvsLight cut = {threshold:g}")
+    style_axis(axis)
+
+    # The migration panel is a signal-model comparison.  Keep the stacked
+    # background contribution in the upper presentation panel, but do not let
+    # it dilute the nominal signal category fractions below.
+    nominal_signal_by_category = np.zeros(len(categories), dtype=float)
+    for label, _colour, values in components:
+        if label == "Other MC":
+            continue
+        nominal_signal_by_category += np.array(
+            [values[category][0] for category in categories], dtype=float
+        )
+    nominal_total = float(np.sum(nominal_signal_by_category))
+    alternative_total = float(sum(alternative[category][0] for category in categories))
+    migration = np.array([
+        100.0 * (
+            (alternative[category][0] / alternative_total)
+            / (nominal_signal_by_category[index] / nominal_total) - 1.0
+        )
+        if (
+            alternative_total
+            and nominal_total
+            and nominal_signal_by_category[index]
+        ) else math.nan
+        for index, category in enumerate(categories)
+    ])
+    migration_axis.axhline(0.0, color="black", linewidth=0.8)
+    migration_axis.plot(x, migration, marker="o", color=ALT_COLOUR, linewidth=1.4)
+    migration_axis.set_ylabel("Alt./nom. category [%]")
+    migration_axis.set_xlabel("Ordered W1/W2 CvsLight category")
+    migration_axis.set_xticks(x, categories)
+    style_axis(migration_axis)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout()
+    fig.savefig(path, dpi=180)
+    plt.close(fig)
+    return {"path": str(path), "threshold": threshold, "categories": list(categories)}
+
+
+def _sum_ordered_values(items):
+    categories = ("LL", "LH", "HL", "HH", "invalid")
+    totals = {category: [0.0, 0.0] for category in categories}
+    for values in items:
+        for category in categories:
+            totals[category][0] += float(values[category][0])
+            totals[category][1] += float(values[category][1])
+    return {category: tuple(values) for category, values in totals.items()}
+
 
 def _safe_background_projections(background_handles, projector):
     projected, missing = [], []
@@ -775,7 +1124,17 @@ def _components_with_backgrounds(signal_components, background_series):
 
 
 def build_ttbar(*, nominal: Path, alternative: Path, data: Path, backgrounds,
-                output: Path, d1c_splits):
+                output: Path, wprobe_score_splits=(), d1c_splits=None):
+    """Render the compact ttbar score suite.
+
+    ``d1c_splits`` remains as a backwards-compatible call-site alias; the
+    renderer itself treats all scalar/ordered W scores through the generic
+    score interface.
+    """
+    if d1c_splits is not None:
+        if wprobe_score_splits:
+            raise ValueError("Provide only wprobe_score_splits or its d1c_splits alias")
+        wprobe_score_splits = d1c_splits
     output.mkdir(parents=True, exist_ok=True)
     handles = {"nominal": _open(nominal), "alternative": _open(alternative), "data": _open(data)}
     background_handles = [(path, _open(path)) for path in backgrounds]
@@ -785,49 +1144,60 @@ def build_ttbar(*, nominal: Path, alternative: Path, data: Path, backgrounds,
         reco_schema = BLEP_GN2_SCORE_RECO[BLEP_SCORE]
         signal_components = [
             (label, COLOURS[label], _schema_projection(handles["nominal"], truth_schema,
-                                                       selection="WAnti90", flavour=flavour))
+                                                       selection="WAnti90", flavour=flavour,
+                                                       pcbt=PCBT_RANK["100"]))
             for label, flavour in BLEP_GROUPS
         ]
         background_items, missing = _safe_background_projections(
             background_handles,
-            lambda handle: _schema_projection(handle, reco_schema, selection="WAnti90"),
+            lambda handle: _schema_projection(
+                handle, reco_schema, selection="WAnti90", pcbt=PCBT_RANK["100"]
+            ),
         )
         report["missing_backgrounds"].extend(missing)
         background_series = _sum_series(background_items)
         components = _components_with_backgrounds(signal_components, background_series)
         nominal_signal = _sum_series([item[2] for item in signal_components])
-        data_series = _schema_projection(handles["data"], reco_schema, selection="WAnti90")
-        alternative_signal = _schema_projection(handles["alternative"], reco_schema,
-                                                selection="WAnti90")
-        alternative_prediction = _sum_series(
-            [alternative_signal] + ([background_series] if background_series is not None else [])
+        data_series = _schema_projection(
+            handles["data"], reco_schema, selection="WAnti90", pcbt=PCBT_RANK["100"]
         )
-        candidate_cuts = (0.2, 0.4, 0.6, 0.8)
+        alternative_components = [
+            (label, COLOURS[label], _schema_projection(
+                handles["alternative"], truth_schema,
+                selection="WAnti90", flavour=flavour,
+                pcbt=PCBT_RANK["100"],
+            ))
+            for label, flavour in BLEP_GROUPS
+        ]
+        alternative_signal = _sum_series(
+            [item[2] for item in alternative_components]
+        )
+        candidate_cuts = (BLEP_REFERENCE_CUT,)
 
         charm = next(
             item[2]
             for item in signal_components
             if item[0] == "charm"
         )
-        light = next(
+        bottom = next(
             item[2]
             for item in signal_components
-            if item[0] == "light"
+            if item[0] == "bottom"
         )
 
-        charm_light = charm[1] + light[1]
+        charm_bottom = charm[1] + bottom[1]
 
         report["blep"]["distribution"] = _plot_score(
-            output / "blep" / "blep_c_vs_light_WAnti90.png",
+            output / "blep" / "blep_cvsb_PCBT100_WAnti90.png",
             components,
             data=data_series,
             subtitle=r"$t\bar{t}$ bLep, WAnti90",
-            xlabel=r"GN2v01 $p_c/(p_c+p_{\mathrm{light}})$",
+            xlabel=r"GN2v01 $C_{c/b}=p_c/(p_b+p_c)$, PCBT100",
             reference_cut=BLEP_REFERENCE_CUT,
             candidate_cuts=candidate_cuts,
             fraction_numerator="charm",
-            fraction_competitor="light",
-            fraction_ylabel=r"$c/(c+\ell)$",
+            fraction_competitor="bottom",
+            fraction_ylabel=r"$c/(c+b)$",
         )
 
         prediction = _sum_series(
@@ -837,7 +1207,7 @@ def build_ttbar(*, nominal: Path, alternative: Path, data: Path, backgrounds,
         report["blep"]["scan"] = _plot_scan(
             output
             / "blep"
-            / "blep_c_vs_light_WAnti90_scan.png",
+            / "blep_cvsb_PCBT100_WAnti90_scan.png",
             _scan_metrics(
                 prediction[0],
                 charm[1],
@@ -845,7 +1215,7 @@ def build_ttbar(*, nominal: Path, alternative: Path, data: Path, backgrounds,
                 nominal_signal[1],
                 alternative_signal[1],
                 minimum=0.20,
-                selected_denominator=charm_light,
+                selected_denominator=charm_bottom,
             ),
             subtitle=(
                 r"$t\bar{t}$ bLep, "
@@ -853,11 +1223,99 @@ def build_ttbar(*, nominal: Path, alternative: Path, data: Path, backgrounds,
             ),
             xlabel=(
                 r"GN2v01 "
-                r"$p_c/(p_c+p_{\mathrm{light}})$ cut"
+                r"$C_{c/b}$ cut"
             ),
             reference_cut=BLEP_REFERENCE_CUT,
             candidate_cuts=candidate_cuts,
             target_label="charm",
+        )
+
+        # Keep the first presentation suite intentionally small.  The
+        # threshold scan owns the exact source-axis candidates; this table
+        # compares the same selected threshold across the physical PCBT
+        # intervals without selecting a fit model automatically.
+        summary_rows = []
+        for wp, rank in PCBT_RANK.items():
+            nominal_by_flavour = [
+                (label, COLOURS[label], _schema_projection(
+                    handles["nominal"], truth_schema,
+                    selection="WAnti90", flavour=flavour, pcbt=rank,
+                ))
+                for label, flavour in BLEP_GROUPS
+            ]
+            alternative_by_flavour = [
+                (label, COLOURS[label], _schema_projection(
+                    handles["alternative"], truth_schema,
+                    selection="WAnti90", flavour=flavour, pcbt=rank,
+                ))
+                for label, flavour in BLEP_GROUPS
+            ]
+            metrics = _blep_split_metrics(
+                nominal_by_flavour, alternative_by_flavour,
+                threshold=BLEP_REFERENCE_CUT,
+            )
+            metrics["pcbt_interval"] = {
+                "1": "100–90", "2": "90–85", "3": "85–77",
+                "4": "77–70", "5": "70–65", "6": "65–0",
+            }[str(rank)]
+            metrics["pcbt"] = wp
+            summary_rows.append(metrics)
+
+        number = lambda value: "—" if value is None or not math.isfinite(float(value)) else f"{float(value):.3g}"
+        percent = lambda value: "—" if value is None or not math.isfinite(float(value)) else f"{100.0 * float(value):.1f}%"
+        report["blep"]["pcbt_summary"] = _plot_metric_table(
+            output / "blep" / "blep_cvsb_pcbt_summary.png",
+            summary_rows,
+            title="bLep CvsB split summary at CvsB = 0.50 (WAnti90)",
+            columns=(
+                ("PCBT interval", "pcbt_interval", str),
+                ("c/(c+b) high", "charm_fraction_high", percent),
+                ("low Neff", "low_neff", number),
+                ("high Neff", "high_neff", number),
+                ("H/L migration", "generator_high_low_odds_change_percent",
+                 lambda value: "—" if value is None or not math.isfinite(float(value)) else f"{float(value):.1f}%"),
+                ("relative bc info", "relative_information_gain_vs_unsplit", percent),
+            ),
+        )
+
+        mlb_rows = []
+        for mlb_index, (_mlb_low, _mlb_high, mlb_label) in enumerate(MLB_BINS):
+            mlb_value = (30.0, 80.0, 125.0, 325.0)[mlb_index]
+            nominal_by_flavour = [
+                (label, COLOURS[label], _schema_projection(
+                    handles["nominal"], truth_schema,
+                    selection="WAnti90", flavour=flavour,
+                    pcbt=PCBT_RANK["100"], mlb_value=mlb_value,
+                ))
+                for label, flavour in BLEP_GROUPS
+            ]
+            alternative_by_flavour = [
+                (label, COLOURS[label], _schema_projection(
+                    handles["alternative"], truth_schema,
+                    selection="WAnti90", flavour=flavour,
+                    pcbt=PCBT_RANK["100"], mlb_value=mlb_value,
+                ))
+                for label, flavour in BLEP_GROUPS
+            ]
+            metrics = _blep_split_metrics(
+                nominal_by_flavour, alternative_by_flavour,
+                threshold=BLEP_REFERENCE_CUT,
+            )
+            metrics["mlb"] = mlb_label
+            mlb_rows.append(metrics)
+        report["blep"]["pcbt100_mlb"] = _plot_metric_table(
+            output / "blep" / "blep_cvsb_PCBT100_WAnti90_mlb.png",
+            mlb_rows,
+            title="PCBT100 bLep CvsB summary by mLB child",
+            columns=(
+                ("mLB child", "mlb", str),
+                ("c/(c+b) high", "charm_fraction_high", percent),
+                ("low Neff", "low_neff", number),
+                ("high Neff", "high_neff", number),
+                ("H/L migration", "generator_high_low_odds_change_percent",
+                 lambda value: "—" if value is None or not math.isfinite(float(value)) else f"{float(value):.1f}%"),
+                ("relative bc info", "relative_information_gain_vs_unsplit", percent),
+            ),
         )
 
         configured_cuts: dict[
@@ -866,7 +1324,7 @@ def build_ttbar(*, nominal: Path, alternative: Path, data: Path, backgrounds,
 
         active_parents: set[str] = set()
 
-        for split in d1c_splits:
+        for split in wprobe_score_splits:
             active_parents.update(split.parents)
 
             if (
@@ -876,6 +1334,9 @@ def build_ttbar(*, nominal: Path, alternative: Path, data: Path, backgrounds,
                     "exact1c",
                     "exact1c_vs_ll",
                 }
+            ) or (
+                split.mode == "ordered"
+                and split.score == "ordered_c_vs_light"
             ):
                 by_parent = configured_cuts.setdefault(
                     split.score,
@@ -898,9 +1359,13 @@ def build_ttbar(*, nominal: Path, alternative: Path, data: Path, backgrounds,
             "d1c_max": tuple(sorted(
                 configured_cuts.get("d1c_max", {})
             )),
-            "exact1c": ("100x90",),
-            "exact1c_vs_ll": ("100x90",),
         }
+        # Only render scalar scores that are present in the supplied study
+        # configuration.  This keeps the renderer useful for lean production
+        # configurations as well as the development superset.
+        for score in ("exact1c", "exact1c_vs_ll"):
+            if score in configured_cuts:
+                score_parents[score] = ("100x90",)
 
         scalar_scores = tuple(score_parents)
 
@@ -1105,6 +1570,79 @@ def build_ttbar(*, nominal: Path, alternative: Path, data: Path, backgrounds,
                     )
                 )
 
+        # Ordered categories are intentionally a single compact diagnostic.
+        # Preserve LH and HL as separate x-axis bins so a migration pattern
+        # cannot be mistaken for an HH-only tail.
+        ordered_report = report["wprobe"].setdefault(
+            "ordered_c_vs_light", {}
+        )
+        for pair in sorted(configured_cuts.get("ordered_c_vs_light", {})):
+            candidates = tuple(sorted(configured_cuts["ordered_c_vs_light"][pair]))
+            threshold = (
+                0.70
+                if any(math.isclose(value, 0.70, abs_tol=1e-9) for value in candidates)
+                else candidates[len(candidates) // 2]
+            )
+            print(
+                f"[probe-score-plots] W probe: score=ordered_c_vs_light, "
+                f"parent={pair}",
+                flush=True,
+            )
+            truth_components = []
+            alternative_components = []
+            for label, flavour_codes in D1C_GROUPS:
+                truth_components.append(
+                    (
+                        label,
+                        COLOURS[label],
+                        _wprobe_ordered_projection(
+                            handles["nominal"], pair, truth=True,
+                            threshold=threshold,
+                            flavour_codes=flavour_codes,
+                        ),
+                    )
+                )
+                alternative_components.append(
+                    _wprobe_ordered_projection(
+                        handles["alternative"], pair, truth=True,
+                        threshold=threshold,
+                        flavour_codes=flavour_codes,
+                    )
+                )
+
+            background_items, missing = _safe_background_projections(
+                background_handles,
+                lambda handle, p=pair, t=threshold:
+                    _wprobe_ordered_projection(
+                        handle, p, truth=False, threshold=t
+                    ),
+            )
+            report["missing_backgrounds"].extend(missing)
+            if background_items:
+                truth_components.append(
+                    (
+                        "Other MC",
+                        COLOURS["Other MC"],
+                        _sum_ordered_values(background_items),
+                    )
+                )
+
+            data_values = _wprobe_ordered_projection(
+                handles["data"], pair, truth=False, threshold=threshold
+            )
+            ordered_report[pair] = {
+                "distribution": _plot_ordered_categories(
+                    output / "wprobe" / f"ordered_c_vs_light_{pair}.png",
+                    truth_components,
+                    data_values,
+                    _sum_ordered_values(alternative_components),
+                    subtitle=(
+                        rf"$t\bar{{t}}$ W probe, ordered CvsLight, PCBT {pair}"
+                    ),
+                    threshold=threshold,
+                )
+            }
+
     finally:
         for handle in handles.values():
             handle.Close()
@@ -1176,41 +1714,59 @@ def _plot_ternary(path: Path, components, *, thresholds, subtitle: str,
 
 
 def build_zll(*, nominal: Path, alternative: Path, data: Path, backgrounds,
-              output: Path, score_projections):
+              output: Path, score_projections, physical_tagger: str = "GN2Flip"):
     output.mkdir(parents=True, exist_ok=True)
     handles = {"nominal": _open(nominal), "alternative": _open(alternative), "data": _open(data)}
     background_handles = [(path, _open(path)) for path in backgrounds]
     candidates_by_parent, ternary_by_parent = _zll_thresholds(score_projections)
-    report = {"output": str(output), "parents": {}, "missing_backgrounds": []}
-    truth_schema = ZLL_GN2_SCORE_TRUTH["c_vs_light"]
-    reco_schema = ZLL_GN2_SCORE_RECO["c_vs_light"]
+    if physical_tagger not in ZLL_PHYSICAL_TAGGERS:
+        raise ValueError(
+            f"Unsupported Zll physical tagger {physical_tagger!r}; "
+            f"expected {ZLL_PHYSICAL_TAGGERS}"
+        )
+    report = {
+        "output": str(output), "parents": {}, "missing_backgrounds": [],
+        "physical_tagger": physical_tagger,
+        "auxiliary_score": "GN2v01 c_vs_light",
+    }
+    truth_schemas = {
+        role: _zll_score_schema(handles[role], physical_tagger, truth=True)
+        for role in ("nominal", "alternative")
+    }
+    reco_schemas = {
+        "data": _zll_score_schema(handles["data"], physical_tagger, truth=False),
+        **{
+            role: _zll_score_schema(handles[role], physical_tagger, truth=False)
+            for role in ("nominal", "alternative")
+        },
+    }
     try:
         for parent_label in sorted(candidates_by_parent):
             truth_components, alternative_truth = [], []
             for label, flavour in ZLL_GROUPS:
                 truth_components.append((
                     label, COLOURS[label],
-                    _schema_projection(handles["nominal"], truth_schema,
+                    _schema_projection(handles["nominal"], truth_schemas["nominal"],
                                        selection=parent_label, flavour=flavour),
                 ))
                 alternative_truth.append(
-                    _schema_projection(handles["alternative"], truth_schema,
+                    _schema_projection(handles["alternative"], truth_schemas["alternative"],
                                        selection=parent_label, flavour=flavour)
                 )
             background_items, missing = _safe_background_projections(
                 background_handles,
                 lambda handle, selection=parent_label: _schema_projection(
-                    handle, reco_schema, selection=selection),
+                    handle, _zll_score_schema(handle, physical_tagger, truth=False),
+                    selection=selection),
             )
             report["missing_backgrounds"].extend(missing)
             background_series = _sum_series(background_items)
             components = _components_with_backgrounds(truth_components, background_series)
-            data_series = _schema_projection(handles["data"], reco_schema, selection=parent_label)
+            data_series = _schema_projection(
+                handles["data"], reco_schemas["data"], selection=parent_label
+            )
             nominal_signal = _sum_series([item[2] for item in truth_components])
             alternative_signal = _sum_series(alternative_truth)
-            alternative_prediction = _sum_series(
-                [alternative_signal] + ([background_series] if background_series is not None else [])
-            )
             candidates = tuple(sorted(candidates_by_parent[parent_label]))
             reference = ZLL_REFERENCE_CUT if any(
                 math.isclose(value, ZLL_REFERENCE_CUT, abs_tol=1e-9) for value in candidates
@@ -1233,12 +1789,12 @@ def build_zll(*, nominal: Path, alternative: Path, data: Path, backgrounds,
             report["parents"][parent_label]["distribution"] = _plot_score(
                 output
                 / "zll"
-                / f"c_vs_light_GN2Flip{safe_parent}.png",
+                / f"c_vs_light_{physical_tagger}{safe_parent}.png",
                 components,
                 data=data_series,
                 subtitle=(
                     rf"$Z\rightarrow\ell\ell$, "
-                    rf"GN2Flip PCBT {parent_label}"
+                    rf"{physical_tagger} PCBT {parent_label}"
                 ),
                 xlabel=(
                     r"GN2v01 "
@@ -1258,7 +1814,7 @@ def build_zll(*, nominal: Path, alternative: Path, data: Path, backgrounds,
             report["parents"][parent_label]["scan"] = _plot_scan(
                 output
                 / "zll"
-                / f"c_vs_light_GN2Flip{safe_parent}_scan.png",
+                / f"c_vs_light_{physical_tagger}{safe_parent}_scan.png",
                 _scan_metrics(
                     prediction[0],
                     charm[1],
@@ -1270,7 +1826,7 @@ def build_zll(*, nominal: Path, alternative: Path, data: Path, backgrounds,
                 ),
                 subtitle=(
                     rf"$Z\rightarrow\ell\ell$, "
-                    rf"GN2Flip PCBT {parent_label}"
+                    rf"{physical_tagger} PCBT {parent_label}"
                 ),
                 xlabel=r"GN2v01 $c$-vs-light cut",
                 reference_cut=reference,
@@ -1280,9 +1836,9 @@ def build_zll(*, nominal: Path, alternative: Path, data: Path, backgrounds,
 
             if parent_label in ternary_by_parent:
                 report["parents"][parent_label]["ternary"] = _plot_ternary(
-                    output / "zll" / f"c_vs_light_GN2Flip{safe_parent}_ternary.png",
+                    output / "zll" / f"c_vs_light_{physical_tagger}{safe_parent}_ternary.png",
                     components, thresholds=ternary_by_parent[parent_label],
-                    subtitle=rf"$Z\rightarrow\ell\ell$, GN2Flip PCBT {parent_label}",
+                    subtitle=rf"$Z\rightarrow\ell\ell$, {physical_tagger} PCBT {parent_label}",
                     target_label="charm",
                 )
     finally:

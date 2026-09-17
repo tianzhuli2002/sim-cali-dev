@@ -38,6 +38,10 @@ class _RecordingAxis:
 def _parse_with_plotting(source: Path, *, reference: str, uncertainty: bool):
     config = configparser.ConfigParser(interpolation=None)
     config.read(source)
+    # Some compact historical settings intentionally omit plotting options;
+    # the plotting parser supplies defaults for those files.
+    if "plotting" not in config:
+        config["plotting"] = {}
     config["plotting"]["reference"] = reference
     config["plotting"]["show_reference_uncertainty"] = str(uncertainty).lower()
     with tempfile.TemporaryDirectory() as directory:
@@ -50,7 +54,7 @@ def _parse_with_plotting(source: Path, *, reference: str, uncertainty: bool):
 
 
 class ScaleFactorPlotInterfaceTests(unittest.TestCase):
-    def test_reference_uncertainties_do_not_change_fitted_axis_limits(self):
+    def test_visible_reference_uncertainties_expand_axis_limits(self):
         import matplotlib.pyplot as plt
 
         def cdi_limits(show):
@@ -94,12 +98,12 @@ class ScaleFactorPlotInterfaceTests(unittest.TestCase):
             plt.close(fig)
             return limits
 
-        self.assertEqual(cdi_limits(True), cdi_limits(False))
-        self.assertEqual(truth_limits(True), truth_limits(False))
-        self.assertLess(cdi_limits(True)[1], 1.2)
-        self.assertLess(truth_limits(True)[1], 1.2)
+        self.assertGreater(cdi_limits(True)[1], 5.0)
+        self.assertGreater(truth_limits(True)[1], 5.0)
+        self.assertLess(cdi_limits(False)[1], 1.2)
+        self.assertLess(truth_limits(False)[1], 1.2)
 
-    def test_comparison_axis_limits_ignore_reference_envelope(self):
+    def test_comparison_axis_limits_include_reference_envelope(self):
         import matplotlib.pyplot as plt
 
         row = {
@@ -116,7 +120,22 @@ class ScaleFactorPlotInterfaceTests(unittest.TestCase):
         }
         fig, ax = plt.subplots()
         apply_fit_row_limits(ax, [row])
-        self.assertLess(ax.get_ylim()[1], 1.2)
+        self.assertGreater(ax.get_ylim()[1], 5.0)
+        plt.close(fig)
+
+    def test_fixed_fit_keeps_truth_marker_and_envelope_visible(self):
+        import matplotlib.pyplot as plt
+
+        fig, ax = plt.subplots()
+        rows = [{
+            "fit_label": "fixed", "flavour": "l", "wp": 90,
+            "pt_low": 20.0, "pt_high": 40.0, "pt_center": 30.0,
+            "sf": 1.0, "sf_error": 0.0,
+            "reference_sf": 1.8, "reference_error": 0.25,
+        }]
+        apply_fit_row_limits(ax, rows)
+        self.assertLess(ax.get_ylim()[0], 1.55)
+        self.assertGreater(ax.get_ylim()[1], 2.05)
         plt.close(fig)
 
     def test_plotsf_saves_every_configured_format(self):
@@ -150,6 +169,11 @@ class ScaleFactorPlotInterfaceTests(unittest.TestCase):
     def test_reference_uncertainty_setting_parses_for_each_backend(self):
         data = ROOT / "Fit" / "settings_zll.ini"
         alt = ROOT / "Fit" / "settings_zll_alt.ini"
+        if not alt.is_file():
+            # The descriptive direct-Zll replacement is the maintained
+            # current alt-MC fixture; the old shorthand file is absent in
+            # this live checkout by design.
+            alt = ROOT / "Fit" / "settings_zll_alt_cvslight_direct.ini"
         for source, reference in ((data, "cdi"), (alt, "truth")):
             for uncertainty in (True, False):
                 with self.subTest(reference=reference, uncertainty=uncertainty):

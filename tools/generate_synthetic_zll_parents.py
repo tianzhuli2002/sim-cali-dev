@@ -17,6 +17,14 @@ PARENT_REGIONS = (
     "ZllCalibrationGN2FlipParent",
     "ZllCalibrationGN2FlipTruthParent",
 )
+SHARED_PARENT_REGIONS = (
+    "ZllCalibrationTaggerReco",
+    "ZllCalibrationTaggerTruth",
+)
+RAW_PARENT_REGIONS = (
+    "ZllCalibrationTaggerRawReco",
+    "ZllCalibrationTaggerRawTruth",
+)
 DIRECT_PARENT_REGIONS = (
     "Zll_basic_final_GN2DiagnosticsReco",
     "Zll_basic_final_GN2DiagnosticsTruth",
@@ -42,6 +50,24 @@ DIRECT_COMMON_PARENT_VARIABLES = (
     "jet_Zll_probe_GN2_probability_status",
 )
 
+SHARED_PARENT_VARIABLES = (
+    "jet1_SV_mass",
+    "jet1_pt",
+    "jet_Zll_probe_GN2Flip_pcbt_rank",
+    "jet_Zll_probe_GN2_pcbt_rank",
+    "jet_Zll_probe_GN2_c_vs_light",
+    "jet_Zll_probe_GN2_probability_status",
+)
+
+RAW_PARENT_VARIABLES = (
+    "jet1_SV_mass",
+    "jet1_pt",
+    "jet_Zll_probe_GN2Flip_pcbt_rank",
+    "jet_Zll_probe_GN2_pcbt_rank",
+    "jet_Zll_probe_GN2_b_discriminant",
+    "jet_Zll_probe_GN2_probability_status",
+)
+
 
 def _edges(binning: dict) -> tuple[float, ...]:
     if "bin_edges" in binning:
@@ -58,7 +84,10 @@ def parent_schema(config_path: Path = DEFAULT_CONFIG) -> dict[str, dict]:
     data = yaml.safe_load(config_path.read_text())
     regions = {region["name"]: region for region in data["regions"]}
     result = {}
-    for name in PARENT_REGIONS + DIRECT_PARENT_REGIONS + DIRECT_COMMON_PARENT_REGIONS:
+    for name in (
+        PARENT_REGIONS + SHARED_PARENT_REGIONS + RAW_PARENT_REGIONS
+        + DIRECT_PARENT_REGIONS + DIRECT_COMMON_PARENT_REGIONS
+    ):
         region = regions.get(name)
         if region is None:
             raise RuntimeError(f"Missing authoritative Zll region {name} in {config_path}")
@@ -67,6 +96,14 @@ def parent_schema(config_path: Path = DEFAULT_CONFIG) -> dict[str, dict]:
             requested = DIRECT_PARENT_VARIABLES
         elif name.startswith("ZllCalibrationGN2NominalPt"):
             requested = DIRECT_COMMON_PARENT_VARIABLES
+        elif name == "ZllCalibrationTaggerReco":
+            requested = SHARED_PARENT_VARIABLES
+        elif name == "ZllCalibrationTaggerTruth":
+            requested = SHARED_PARENT_VARIABLES + ("jet_Zll_probe_fit_flavour",)
+        elif name == "ZllCalibrationTaggerRawReco":
+            requested = RAW_PARENT_VARIABLES
+        elif name == "ZllCalibrationTaggerRawTruth":
+            requested = RAW_PARENT_VARIABLES + ("jet_Zll_probe_fit_flavour",)
         else:
             requested = None
         matches = [
@@ -242,6 +279,111 @@ def _fill_direct_common_parent(parent, definition: dict, *, is_data: bool) -> No
                             _fill_cell(parent, coordinates, seed)
 
 
+def _fill_shared_parent(parent, definition: dict, *, is_data: bool) -> None:
+    """Fill the current six/seven-axis shared Zll parent.
+
+    The raw-b coordinate is intentionally not part of this parent.  Keeping
+    it in a separate synthetic parent mirrors the FastFrames ABI and prevents
+    a test fixture from accidentally validating a projection that the
+    production input cannot perform.
+    """
+    edges = definition["edges"]
+    if len(edges) not in (6, 7):
+        raise RuntimeError("Expected six/seven-axis shared Zll parent")
+    sv_edges, pt_edges = edges[:2]
+    flip_edges, nominal_edges, score_edges, status_edges = edges[2:6]
+    has_flavour = len(edges) == 7
+    # The legacy parent fixture populates these five eta representatives.  A
+    # shared parent has no eta axis, so reproduce the marginal by filling the
+    # same cell once per representative with the legacy seed.  This preserves
+    # both Sumw and Sumw2 for the ordinary GN2Flip regression oracle.
+    eta_indices = (0, 7, 24, 37, 49)
+
+    for sv_index in range(len(sv_edges) - 1):
+        for pt_index in range(len(pt_edges) - 1):
+            for rank_index in range(len(flip_edges) - 1):
+                for eta_index in eta_indices:
+                    nominal_index = (rank_index + sv_index + eta_index) % (len(nominal_edges) - 1)
+                    score_value = 1.0 if (sv_index + pt_index + rank_index) % 7 == 0 else 0.5
+                    status_value = 1 if (sv_index + pt_index + eta_index + rank_index) % 13 == 0 else 0
+                    values = [
+                        _bin_center(sv_edges, sv_index),
+                        _bin_center(pt_edges, pt_index),
+                        _bin_center(flip_edges, rank_index),
+                        _bin_center(nominal_edges, nominal_index),
+                        score_value,
+                        status_value,
+                    ]
+                    flavours = (None,) if not has_flavour else range(len(edges[6]) - 1)
+                    for flavour_index in flavours:
+                        coordinates = array("d", values)
+                        if flavour_index is not None:
+                            coordinates.append(_bin_center(edges[6], flavour_index))
+                        seed = (
+                            1_000_000 * sv_index + 10_000 * pt_index
+                            + 100 * eta_index + 10 * rank_index
+                            + (0 if flavour_index is None else flavour_index)
+                        )
+                        _fill_cell(parent, coordinates, seed)
+
+    # Keep explicit pT/rank flow cells.  Downstream projection excludes these
+    # cells and therefore tests under/overflow handling independently.
+    flow_sv = _bin_center(sv_edges, 0)
+    for pt_value in (pt_edges[0] - 1.0, pt_edges[-1] + 1.0):
+        coordinates = array("d", [
+            flow_sv, pt_value, _bin_center(flip_edges, 0),
+            _bin_center(nominal_edges, 0), 0.5, 0,
+        ])
+        if has_flavour:
+            coordinates.append(_bin_center(edges[6], 0))
+        _fill_cell(parent, coordinates, 900_000 + int(pt_value))
+    for rank_value in (flip_edges[0] - 1.0, flip_edges[-1] + 1.0):
+        coordinates = array("d", [
+            flow_sv, _bin_center(pt_edges, 0), rank_value,
+            _bin_center(nominal_edges, 0), 0.5, 0,
+        ])
+        if has_flavour:
+            coordinates.append(_bin_center(edges[6], 0))
+        _fill_cell(parent, coordinates, 910_000 + int(rank_value * 10))
+
+
+def _fill_raw_parent(parent, definition: dict, *, is_data: bool) -> None:
+    """Fill the current six/seven-axis raw-GN2 Zll parent."""
+    edges = definition["edges"]
+    if len(edges) not in (6, 7):
+        raise RuntimeError("Expected six/seven-axis raw Zll parent")
+    sv_edges, pt_edges = edges[:2]
+    flip_edges, nominal_edges, raw_edges, status_edges = edges[2:6]
+    has_flavour = len(edges) == 7
+    eta_indices = (0, 7, 24, 37, 49)
+    for sv_index in range(len(sv_edges) - 1):
+        for pt_index in range(len(pt_edges) - 1):
+            for rank_index in range(len(flip_edges) - 1):
+                for eta_index in eta_indices:
+                    nominal_index = (rank_index + sv_index + eta_index) % (len(nominal_edges) - 1)
+                    raw_value = 3.6 if rank_index == len(flip_edges) - 2 else 0.0
+                    status_value = 1 if (sv_index + pt_index + eta_index + rank_index) % 13 == 0 else 0
+                    values = [
+                        _bin_center(sv_edges, sv_index),
+                        _bin_center(pt_edges, pt_index),
+                        _bin_center(flip_edges, rank_index),
+                        _bin_center(nominal_edges, nominal_index),
+                        raw_value,
+                        status_value,
+                    ]
+                    flavours = (None,) if not has_flavour else range(len(edges[6]) - 1)
+                    for flavour_index in flavours:
+                        coordinates = array("d", values)
+                        if flavour_index is not None:
+                            coordinates.append(_bin_center(edges[6], flavour_index))
+                        seed = (
+                            1_000_000 * sv_index + 10_000 * pt_index
+                            + 100 * eta_index + 10 * rank_index
+                            + (0 if flavour_index is None else flavour_index)
+                        )
+                        _fill_cell(parent, coordinates, seed)
+
+
 def generate(output: Path, *, config_path: Path = DEFAULT_CONFIG, is_data: bool = False,
              full_eta: bool = False) -> dict:
     import ROOT
@@ -250,11 +392,16 @@ def generate(output: Path, *, config_path: Path = DEFAULT_CONFIG, is_data: bool 
     requested = (
         (
             "ZllCalibrationGN2FlipParent",
+            "ZllCalibrationTaggerReco",
+            "ZllCalibrationTaggerRawReco",
             "Zll_basic_final_GN2DiagnosticsReco",
             "ZllCalibrationGN2NominalPtReco",
         )
         if is_data
-        else PARENT_REGIONS + DIRECT_PARENT_REGIONS + DIRECT_COMMON_PARENT_REGIONS
+        else (
+            PARENT_REGIONS + SHARED_PARENT_REGIONS + RAW_PARENT_REGIONS
+            + DIRECT_PARENT_REGIONS + DIRECT_COMMON_PARENT_REGIONS
+        )
     )
     output.parent.mkdir(parents=True, exist_ok=True)
     root_file = ROOT.TFile.Open(str(output), "RECREATE")
@@ -266,7 +413,11 @@ def generate(output: Path, *, config_path: Path = DEFAULT_CONFIG, is_data: bool 
             directory = nosys.mkdir(region)
             definition = schema[region]
             parent = _make_parent(ROOT, region, definition)
-            if region.startswith("Zll_basic_final_GN2Diagnostics"):
+            if region.startswith("ZllCalibrationTaggerRaw"):
+                _fill_raw_parent(parent, definition, is_data=is_data)
+            elif region.startswith("ZllCalibrationTagger"):
+                _fill_shared_parent(parent, definition, is_data=is_data)
+            elif region.startswith("Zll_basic_final_GN2Diagnostics"):
                 _fill_direct_parent(parent, definition, is_data=is_data)
             elif region.startswith("ZllCalibrationGN2NominalPt"):
                 _fill_direct_common_parent(parent, definition, is_data=is_data)

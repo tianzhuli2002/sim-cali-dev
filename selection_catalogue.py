@@ -64,10 +64,11 @@ DIAGNOSTIC_SELECTIONS = MappingProxyType({
 })
 
 
-# The physical Zll calibration rank is jet_Zll_probe_GN2Flip_pcbt_rank,
-# evaluated at the same canonical probe index as pT/SV mass/truth flavour.
-# GN2v01 probabilities are auxiliary observables only. Ranks 1--6 are the
-# exclusive physical intervals below. The first interval is the positive
+# The physical Zll calibration rank is selected by the physical tagger:
+# jet_Zll_probe_GN2Flip_pcbt_rank for GN2Flip or
+# jet_Zll_probe_GN2_pcbt_rank for direct nominal GN2. Both are evaluated at
+# the same canonical probe index as pT/SV mass/truth flavour. Ranks 1--6 are
+# the exclusive physical intervals below. The first interval is the positive
 # passPCBTWP100 selection; failPCBTWP90 is a broad complement and must never
 # be substituted for it.
 ZLL_PCBT_VALID_RANKS = (1, 2, 3, 4, 5, 6)
@@ -98,8 +99,34 @@ ZLL_PCBT_BY_RANK = MappingProxyType({item.rank: item for item in ZLL_PCBT_INTERV
 ZLL_PCBT_RANK_LABELS = MappingProxyType({
     rank: item.label for rank, item in ZLL_PCBT_BY_RANK.items()
 })
+# Physical Zll response coordinates.  Auxiliary GN2v01 probability variables
+# are shared by both choices; only this selected rank axis defines a physical
+# calibration interval.
+ZLL_PHYSICAL_TAGGERS = ("GN2Flip", "GN2v01")
+ZLL_PHYSICAL_RANK_AXES = MappingProxyType({
+    "GN2Flip": "jet_Zll_probe_GN2Flip_pcbt_rank",
+    "GN2v01": "jet_Zll_probe_GN2_pcbt_rank",
+})
+
+
+def require_zll_physical_tagger(value: str) -> str:
+    token = str(value).strip()
+    if token not in ZLL_PHYSICAL_TAGGERS:
+        raise ValueError(
+            f"Unknown Zll physical tagger {value!r}; expected "
+            + ", ".join(ZLL_PHYSICAL_TAGGERS)
+        )
+    return token
+
+
 ZLL_NATIVE_PT_INTERVALS = ((20, 50), (50, 100), (100, 150), (150, 300))
 ZLL_SCORE_AXIS_STEP = 0.02
+# The signed nominal-GN2v01 b discriminant is stored on the shared Zll parent
+# with this explicit regular axis.  The 3.5 development boundary is therefore
+# an exact stored edge, rather than a split of already-projected templates.
+ZLL_RAW_GN2_AXIS_LOW = -30.0
+ZLL_RAW_GN2_AXIS_HIGH = 30.0
+ZLL_RAW_GN2_AXIS_STEP = 0.1
 
 # FastFrames stores W charm scores on this exact [0, 1] grid.  Fit and
 # Postprocess import the same rule instead of rounding thresholds locally.
@@ -115,6 +142,17 @@ W_PROBE_SCORE_LABELS = MappingProxyType({
     "exact1c_vs_ll": "Exact1cVsLl",
     "ordered_c_vs_light": "OrderedCvsLight",
 })
+
+# The electron bLep score parent is a joint FastFrames diagnostic parent.  Its
+# CvsB axis is deliberately kept separate from the W-probe score catalogue so
+# a W threshold can never be reused accidentally for a different physical
+# response coordinate.
+BLEP_SCORE_AXIS_LOW = 0.0
+BLEP_SCORE_AXIS_HIGH = 1.0
+BLEP_SCORE_AXIS_STEP = 0.025
+BLEP_SCORE_TOKENS = ("cvsb",)
+BLEP_SCORE_LABELS = MappingProxyType({"cvsb": "CvsB"})
+BLEP_SCORE_PCBT_PARENTS = ("100", *PCBT_WORKING_POINTS)
 
 # D1c is defined only in these ordered initial W-jet PCBT domains.  The order
 # is physical (W1,W2); 100x90 and 90x100 are deliberately distinct.
@@ -141,6 +179,38 @@ def require_zll_pcbt_interval(label: str) -> PcbtInterval:
             f"Unknown Zll PCBT interval {label!r}; expected "
             + ", ".join(ZLL_PCBT_BY_LABEL)
         ) from exc
+
+
+def zll_pcbt_interval_labels(labels) -> tuple[str, ...]:
+    """Resolve explicit Zll PCBT labels, accepting the single ``all`` token."""
+    values = tuple(str(label).strip() for label in labels)
+    if values == ("all",):
+        return tuple(item.label for item in ZLL_PCBT_INTERVALS)
+    if "all" in values:
+        raise ValueError("Zll PCBT interval token 'all' cannot be combined with explicit labels")
+    for value in values:
+        require_zll_pcbt_interval(value)
+    return values
+
+
+def require_zll_raw_gn2_edge(value: float | str, *, interior: bool = True) -> float:
+    """Validate one exact edge of the stored nominal-GN2 raw b axis."""
+    try:
+        edge = Decimal(str(value))
+        low = Decimal(str(ZLL_RAW_GN2_AXIS_LOW))
+        high = Decimal(str(ZLL_RAW_GN2_AXIS_HIGH))
+        step = Decimal(str(ZLL_RAW_GN2_AXIS_STEP))
+    except InvalidOperation as exc:
+        raise ValueError(f"Invalid Zll raw-GN2 boundary {value!r}") from exc
+    if not edge.is_finite() or edge < low or edge > high or (interior and edge in {low, high}):
+        domain = f"({low},{high})" if interior else f"[{low},{high}]"
+        raise ValueError(f"Zll raw-GN2 boundary {value!r} is outside {domain}")
+    if (edge - low) / step != ((edge - low) / step).to_integral_value():
+        raise ValueError(
+            f"Zll raw-GN2 boundary {value!r} is not an exact "
+            f"{ZLL_RAW_GN2_AXIS_STEP:g} stored-parent edge"
+        )
+    return float(edge)
 
 
 def require_d1c_parent_pair(label: str) -> str:
@@ -196,8 +266,55 @@ def require_wprobe_score_edge(value: float | str, *, interior: bool = True) -> f
     return float(edge)
 
 
+def require_blep_score(token: str) -> str:
+    value = str(token).strip()
+    if value not in BLEP_SCORE_TOKENS:
+        raise ValueError(
+            f"Unknown bLep score {token!r}; expected "
+            + ", ".join(BLEP_SCORE_TOKENS)
+        )
+    return value
+
+
+def require_blep_parent(value: str | int) -> str:
+    token = str(value).strip()
+    if token not in BLEP_SCORE_PCBT_PARENTS:
+        raise ValueError(
+            f"Unknown bLep PCBT parent {value!r}; expected "
+            + ", ".join(BLEP_SCORE_PCBT_PARENTS)
+        )
+    return token
+
+
+def require_blep_score_edge(value: float | str, *, interior: bool = True) -> float:
+    """Validate one exact edge of the joint bLep CvsB source axis."""
+    try:
+        edge = Decimal(str(value))
+        step = Decimal(str(BLEP_SCORE_AXIS_STEP))
+    except InvalidOperation as exc:
+        raise ValueError(f"Invalid bLep score boundary {value!r}") from exc
+    low = Decimal(str(BLEP_SCORE_AXIS_LOW))
+    high = Decimal(str(BLEP_SCORE_AXIS_HIGH))
+    if not edge.is_finite() or edge < low or edge > high or (
+        interior and edge in {low, high}
+    ):
+        domain = "(0,1)" if interior else "[0,1]"
+        raise ValueError(f"bLep score boundary {value!r} is outside {domain}")
+    index = (edge - low) / step
+    if index != index.to_integral_value():
+        raise ValueError(
+            f"bLep score boundary {value!r} is not an exact "
+            f"{BLEP_SCORE_AXIS_STEP:g} FastFrames edge"
+        )
+    return float(edge)
+
+
 def wprobe_score_label(token: str) -> str:
     return W_PROBE_SCORE_LABELS[require_wprobe_score(token)]
+
+
+def blep_score_label(token: str) -> str:
+    return BLEP_SCORE_LABELS[require_blep_score(token)]
 
 
 def require_zll_score_edge(value: float | str, *, interior: bool = True) -> float:
@@ -237,6 +354,135 @@ def score_category_tokens(label: str, mode: str, edges: tuple[float, ...]) -> tu
     return tuple(
         f"{label}_{state}_{suffix}" for state in ("LL", "LH", "HL", "HH", "invalid")
     )
+
+
+def score_family_token(
+    score: str,
+    parents: tuple[str, ...] | list[str],
+    mode: str,
+    edges: tuple[float, ...] | list[float],
+) -> str:
+    """Return a deterministic diagnostic identity for one score family.
+
+    This is an audit/display token only.  ROOT paths remain keyed by the
+    physical parent region and the canonical category token below; an
+    arbitrary configuration alias can never change either one.
+    """
+    token = str(score).strip()
+    if token in W_PROBE_SCORE_TOKENS:
+        require_wprobe_score(token)
+        label = wprobe_score_label(token)
+    elif token in BLEP_SCORE_TOKENS:
+        require_blep_score(token)
+        label = blep_score_label(token)
+    elif token == "c_vs_light":
+        label = "C"
+    else:
+        raise ValueError(f"Unsupported score family {score!r}")
+    parent_tokens = tuple(str(parent).strip() for parent in parents)
+    if not parent_tokens or any(not parent for parent in parent_tokens):
+        raise ValueError("A score family requires at least one physical parent")
+    if len(parent_tokens) != len(set(parent_tokens)):
+        raise ValueError(f"Duplicate physical parent in score family: {parent_tokens}")
+    for parent in parent_tokens:
+        if token in W_PROBE_SCORE_TOKENS:
+            require_d1c_parent_pair(parent)
+        elif token in BLEP_SCORE_TOKENS:
+            require_blep_parent(parent)
+        elif token == "c_vs_light":
+            require_zll_pcbt_interval(parent)
+    if mode not in {"binary", "multi_bin", "ordered"}:
+        raise ValueError(f"Unsupported score family mode {mode!r}")
+    edge_tokens = tuple(score_threshold_token(edge) for edge in edges)
+    if not edge_tokens:
+        raise ValueError("A score family requires at least one edge")
+    return "_".join((token, *sorted(parent_tokens), mode, *edge_tokens))
+
+
+def score_child_token(
+    score: str,
+    parent: str,
+    mode: str,
+    edges: tuple[float, ...] | list[float],
+    category: str,
+) -> str:
+    """Resolve one physical score child through the single naming catalogue.
+
+    The returned category is intentionally unchanged for existing ROOT/Fit
+    compatibility.  ``parent`` is part of the surrounding physical region
+    identity, while score/mode/edge/category are resolved here exactly once.
+    """
+    token = str(score).strip()
+    if token in W_PROBE_SCORE_TOKENS:
+        label = wprobe_score_label(token)
+        require_d1c_parent_pair(parent)
+    elif token in BLEP_SCORE_TOKENS:
+        label = blep_score_label(token)
+        require_blep_parent(parent)
+    elif token == "c_vs_light":
+        label = "C"
+        require_zll_pcbt_interval(parent)
+    else:
+        raise ValueError(f"Unsupported score {score!r}")
+    categories = score_category_tokens(label, mode, tuple(float(edge) for edge in edges))
+    if category not in categories:
+        raise ValueError(
+            f"Category {category!r} is not valid for {token}/{parent}/"
+            f"{mode}/{tuple(edges)}"
+        )
+    return category
+
+
+def blep_score_category_tokens(
+    score: str, mode: str, edges: tuple[float, ...]
+) -> tuple[str, ...]:
+    """Return deterministic child tokens for one bLep score projection."""
+    return score_category_tokens(blep_score_label(score), mode, edges)
+
+
+def blep_score_root_region(
+    selection: str,
+    working_point: str | int,
+    category: str,
+    flavour: str | None = None,
+    *,
+    reco_alg: str = "HyPER",
+) -> str:
+    """Name the exact FastFrames region for one bLep score child."""
+    require_selection(selection, fit_approved=True)
+    parent = require_blep_parent(working_point)
+    if not category or any(character in category for character in "/\\{}[]()"):
+        raise ValueError(f"Unsupported bLep score category {category!r}")
+    region = f"Electron_basic_final_{reco_alg}_B"
+    if selection != "base":
+        region += f"_{selection}"
+    region += f"_passPCBTWP{parent}_{category}"
+    if flavour:
+        if flavour not in {"l", "c", "b"}:
+            raise ValueError(f"Unsupported bLep truth flavour {flavour!r}")
+        region += f"_{flavour}"
+    return region
+
+
+def blep_score_histoname(
+    reco_alg: str,
+    selection: str,
+    working_point: str | int,
+    category: str,
+    flavour: str | None,
+    pt: tuple[int, int] | tuple[float, float],
+    mlb_label: str | None = None,
+    *,
+    variable: str = "jet_bLep_SV_mass",
+) -> str:
+    """Build the canonical pTSplits path for one bLep score child."""
+    region = blep_score_root_region(
+        selection, working_point, category, flavour, reco_alg=reco_alg
+    )
+    prefix = f"{variable}_pt{pt[0]:g}to{pt[1]:g}"
+    if mlb_label is not None:
+        prefix += f"_mLB_{mlb_label}"
+    return f"pTSplits/{region}/{prefix}_{category}_{region}"
 
 
 

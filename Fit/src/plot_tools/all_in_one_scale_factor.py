@@ -245,6 +245,9 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
         sfs,
         x_errors=err_pts,
         y_errors=errs,
+        reference_values=(cdi_sfs if args.compare_cdi else None),
+        reference_errors=(cdi_errs if args.compare_cdi else None),
+        include_reference_errors=(args.show_reference_uncertainty if args.compare_cdi else False),
     )
 
 
@@ -350,6 +353,9 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
         x_errors=err_pts,
         y_errors=anti_errs,
         minimum_y_padding=5.0e-4,
+        reference_values=(reference_sfs if args.compare_cdi else None),
+        reference_errors=(reference_errs if args.compare_cdi else None),
+        include_reference_errors=(args.show_reference_uncertainty if args.compare_cdi else False),
     )
 
 

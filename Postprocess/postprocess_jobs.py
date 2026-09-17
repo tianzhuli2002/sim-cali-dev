@@ -50,6 +50,7 @@ class RunOptions:
     rebuild_cache: bool = False
     stage: str | None = None
     selections: tuple[str, ...] = ()
+    physical_tagger: str | None = None
 
 
 PRODUCTION_JOBS = {spec.name: spec for spec in (

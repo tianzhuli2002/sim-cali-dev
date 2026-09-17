@@ -107,7 +107,7 @@ jobs:
           - diboson_2023.root
           - diboson_2024.root
     zll:
-      source_dir: /data/leet/FFTutorial/output_histograms_sim_cali_Zll_5_9
+      source_dir: /data/leet/FFTutorial/output_histograms_sim_cali_Zll_16_9
       output_dir: all
       outputs:
         Zll_data_run2.root:
@@ -216,50 +216,35 @@ jobs:
       - 100x65
       - 65x90
       - 90x65
-      - 65x85
-      - 85x65
-      - 65x77
-      - 77x65
-      - 65x70
-      - 70x65
+      blep_score_splits:
+        - score: cvsb
+          selection: WAnti90
+          parents: [90,85,77,70,65]
+          mode: binary
+          edges: [0.70]
+          invalid: separate
       wprobe_score_splits:
-      - name: d1c_max_100x90_t0p70
-        score: d1c_max
-        parents:
-        - 100x90
-        - 100x100
-        - 90x100
-        mode: binary
-        edges:
-        - 0.7
-      - name: d1c_max_100x100_t0p725
-        score: d1c_max
-        parents:
-        - 100x100
-        mode: binary
-        edges:
-        - 0.725
-      - name: d1c_max_90x100_t0p625
-        score: d1c_max
-        parents:
-        - 90x100
-        mode: binary
-        edges:
-        - 0.625
-      - name: exact1c_100x90_t0p70
-        score: exact1c
-        parents:
-        - 100x90
-        mode: binary
-        edges:
-        - 0.7
-      - name: ordered_c_vs_light_100x90_t0p70
-        score: ordered_c_vs_light
-        parents:
-        - 100x90
-        mode: ordered
-        edges:
-        - 0.7
+        - score: d1c_max
+          parents: [100x90, 90x100, 100x100]
+          mode: binary
+          edges: [0.675]
+          invalid: separate
+        # - score: exact1c
+        #   parents: [100x90, 90x100, 100x100]
+        #   mode: binary
+        #   edges: [0.70]
+        #   invalid: separate
+        - score: exact1c_vs_ll
+          parents: [100x90, 90x100, 100x100]
+          mode: binary
+          edges: [0.625]
+          invalid: separate
+      # - score: ordered_c_vs_light
+      #   parents: [100x90, 90x100, 100x100]
+      #   mode: ordered
+      #   edges: [0.70]
+      #   invalid: separate
+      
       pt_schemes:
         common: ttbar_probe_pt
     zll:
@@ -304,6 +289,25 @@ jobs:
             edges:
             - 0.8
             - 0.88
+          # The shared parent retains continuous probe pT, so the same
+          # configured score variants are available on both the native Zll
+          # grid and the common simultaneous-fit grid.  Fit still chooses
+          # which children enter a likelihood.
+          pt_schemes:
+          - native
+          - common
+      # Additive development superset for the optional PCBT65 b-control.
+      # Invalid probability/status entries are kept as a separate child so
+      # the parent partition remains exact.
+      raw_gn2_splits:
+      - name: pcbt65_raw_gn2
+        parents:
+        - 65-0
+        threshold: 3.5
+        pt_schemes:
+        - native
+        - common
+        invalid: separate
       pt_schemes:
         common: zll_common_pt
         native: zll_native_pt
@@ -406,6 +410,7 @@ jobs:
       output_dir: diagnostics/probe
     zll:
       input_dir: all
+      physical_tagger: GN2Flip
       nominal: Zll_Z_jets_Sherpa_run3.root
       alternative: Zll_Z_jets_MadGraph_run3.root
       data: Zll_data_run3.root

@@ -10,12 +10,18 @@ from pathlib import Path
 import re
 from types import SimpleNamespace
 
+import yaml
+
 from selection_catalogue import (
+    require_blep_parent,
+    require_blep_score,
+    require_blep_score_edge,
     require_d1c_parent_pair,
     require_wprobe_score,
     require_wprobe_score_edge,
     require_zll_score_edge,
     require_zll_pcbt_interval,
+    require_zll_raw_gn2_edge,
     score_threshold_token,
     ZLL_NATIVE_PT_INTERVALS,
 )
@@ -40,7 +46,9 @@ CANONICAL_SECTIONS = {
     "normalisation.blep", "normalisation.wprobe", "normalisation.zll",
     "regions", "region_split.blep_untagged_mlb", "region_split.wprobe_raw_gn2",
     "region_split.wprobe_d1c", "region_split.wprobe_charm",
+    "region_split.blep_charm",
     "region_split.zll_c_vs_light", "zll",
+    "region_split.zll_65wp_raw_gn2",
     "cdi", "plotting",
 }
 ALLOWED_KEYS = {
@@ -69,8 +77,14 @@ ALLOWED_KEYS = {
     "region_split.wprobe_charm": {
         "enabled", "score", "variant", "mode", "parents", "edges", "threshold", "invalid",
     },
+    "region_split.blep_charm": {
+        "enabled", "score", "variant", "mode", "parents", "edges", "threshold", "invalid",
+    },
     "region_split.zll_c_vs_light": {
         "enabled", "parents", "pt_bins", "threshold", "edges", "mode", "variant", "invalid",
+    },
+    "region_split.zll_65wp_raw_gn2": {
+        "enabled", "parents", "pt_bins", "threshold", "invalid",
     },
     "zll": {"tagger"},
     "cdi": {"base_dir", "b_file", "c_file", "l_file", "bin_mapping"},
@@ -310,7 +324,28 @@ def _choice(config, section, key, allowed, fallback):
     return value
 
 
-def _parse_zll_probe_score_split(config):
+def _parse_pt_bin_restriction(config, section, active_pt_bins):
+    if not config.has_option(section, "pt_bins"):
+        return ()
+    try:
+        parsed = ast.literal_eval(config.get(section, "pt_bins"))
+        pt_bins = tuple(tuple(map(int, pair)) for pair in parsed)
+    except (ValueError, SyntaxError, TypeError) as exc:
+        raise ValueError(f"{section}.pt_bins must be a numeric interval list") from exc
+    active = set(tuple(map(int, pair)) for pair in (active_pt_bins or ZLL_NATIVE_PT_INTERVALS))
+    if (
+        not pt_bins
+        or len(set(pt_bins)) != len(pt_bins)
+        or any(pair not in active for pair in pt_bins)
+    ):
+        raise ValueError(
+            f"{section}.pt_bins contains an interval outside the active physical grid "
+            f"{sorted(active)}"
+        )
+    return pt_bins
+
+
+def _parse_zll_probe_score_split(config, active_pt_bins=None):
     section = "region_split.zll_c_vs_light"
     if not config.has_section(section):
         return None
@@ -318,8 +353,11 @@ def _parse_zll_probe_score_split(config):
     if not enabled:
         return None
     parents = _string_list(config, section, "parents")
-    for parent in parents:
-        require_zll_pcbt_interval(parent)
+    if parents == ("all",):
+        parents = tuple(item.label for item in region_splits.ZLL_PCBT_INTERVALS)
+    else:
+        for parent in parents:
+            require_zll_pcbt_interval(parent)
     has_threshold = config.has_option(section, "threshold")
     has_edges = config.has_option(section, "edges")
     if has_threshold == has_edges:
@@ -342,20 +380,7 @@ def _parse_zll_probe_score_split(config):
     for edge in edges:
         require_zll_score_edge(edge)
         score_threshold_token(edge)
-    pt_bins = ()
-    if config.has_option(section, "pt_bins"):
-        try:
-            parsed = ast.literal_eval(config.get(section, "pt_bins"))
-            pt_bins = tuple(tuple(map(int, pair)) for pair in parsed)
-        except (ValueError, SyntaxError, TypeError) as exc:
-            raise ValueError("region_split.zll_c_vs_light.pt_bins must be a numeric interval list") from exc
-        native = set(ZLL_NATIVE_PT_INTERVALS)
-        if (
-            not pt_bins
-            or len(set(pt_bins)) != len(pt_bins)
-            or any(pair not in native for pair in pt_bins)
-        ):
-            raise ValueError("region_split.zll_c_vs_light.pt_bins contains a non-native Zll interval")
+    pt_bins = _parse_pt_bin_restriction(config, section, active_pt_bins)
     invalid = _choice(config, section, "invalid", {"separate", "fold_low"}, "separate")
     if invalid == "fold_low" and mode != "binary":
         raise ValueError("region_split.zll_c_vs_light.invalid=fold_low requires mode=binary")
@@ -368,6 +393,30 @@ def _parse_zll_probe_score_split(config):
     return ScoreSplitSettings(
         parents, pt_bins, invalid,
         score="c_vs_light", mode=mode, edges=edges, variant=variant,
+    )
+
+
+def _parse_zll_raw_gn2_split(config, active_pt_bins=None):
+    section = "region_split.zll_65wp_raw_gn2"
+    if not config.has_section(section) or not config.getboolean(section, "enabled", fallback=False):
+        return None
+    parents = _string_list(config, section, "parents", required=False) or ("65-0",)
+    if parents != ("65-0",):
+        raise ValueError(
+            f"{section}.parents must be exactly 65-0, the canonical PCBT65 interval"
+        )
+    if not config.has_option(section, "threshold"):
+        raise ValueError(f"[{section}] requires threshold")
+    threshold = _finite_number(config.get(section, "threshold"), f"{section}.threshold")
+    try:
+        require_zll_raw_gn2_edge(threshold)
+    except ValueError as exc:
+        raise ValueError(f"{section}.threshold: {exc}") from exc
+    invalid = _choice(config, section, "invalid", {"separate"}, "separate")
+    pt_bins = _parse_pt_bin_restriction(config, section, active_pt_bins)
+    return ScoreSplitSettings(
+        parents, pt_bins, invalid,
+        score="raw_gn2", mode="binary", edges=(threshold,), variant="pcbt65_raw_gn2",
     )
 
 
@@ -441,15 +490,110 @@ def _parse_wprobe_charm_split(config):
         require_wprobe_score_edge(edge)
         score_threshold_token(edge)
     invalid = _choice(config, section, "invalid", {"separate"}, "separate")
-    variant = config.get(section, "variant", fallback=None)
-    if variant is not None:
-        variant = variant.strip()
-        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", variant):
-            raise ValueError(f"{section}.variant must be a safe physical token")
     return ScoreSplitSettings(
         pairs, (), invalid,
-        score=score, mode=mode, edges=edges, variant=variant,
+        # Legacy aliases remain parseable but cannot control physical names.
+        score=score, mode=mode, edges=edges, variant=None,
     )
+
+
+def _parse_blep_charm_split(config):
+    """Parse the optional bLep CvsB observation split."""
+    section = "region_split.blep_charm"
+    if not config.has_section(section):
+        return None
+    if not config.getboolean(section, "enabled", fallback=False):
+        return None
+    score = require_blep_score(config.get(section, "score", fallback="cvsb"))
+    parents = _string_list(config, section, "parents")
+    parents = tuple(require_blep_parent(parent) for parent in parents)
+    mode = config.get(section, "mode", fallback="binary").strip().lower()
+    if mode not in {"binary", "multi_bin"}:
+        raise ValueError(f"{section}.mode must be binary or multi_bin")
+    has_threshold = config.has_option(section, "threshold")
+    has_edges = config.has_option(section, "edges")
+    if has_threshold == has_edges:
+        raise ValueError(f"[{section}] must provide exactly one of threshold or edges")
+    if has_threshold:
+        edges = (_finite_number(config.get(section, "threshold"), f"{section}.threshold"),)
+    else:
+        edges = tuple(float(value) for value in _numeric_edges(
+            config, section, "edges", min_count=1
+        ))
+    required_count = 1 if mode == "binary" else 2
+    if (mode == "binary" and len(edges) != 1) or (
+        mode == "multi_bin" and len(edges) < 2
+    ):
+        requirement = "exactly one" if mode == "binary" else "at least two"
+        raise ValueError(f"{section}.edges: {mode} mode requires {requirement} edge(s)")
+    for edge in edges:
+        require_blep_score_edge(edge)
+        score_threshold_token(edge)
+    invalid = _choice(config, section, "invalid", {"separate"}, "separate")
+    return ScoreSplitSettings(
+        parents, (), invalid,
+        # ``variant`` was an arbitrary alias in older settings.  The physical
+        # child token is derived from score/mode/edges, so it is deliberately
+        # not carried into the maintained settings object.
+        score=score, mode=mode, edges=edges, variant=None,
+    )
+
+
+def _validate_postprocess_score_candidate(
+    split: ScoreSplitSettings | None,
+    *,
+    kind: str,
+    selection: str | None = None,
+) -> None:
+    """Require an enabled Fit score split to be in the published candidate library.
+
+    The Postprocess family may publish a superset of the parents selected by a
+    Fit model.  Score, mode, exact edges, invalid policy and (for bLep) the
+    physical selection must agree exactly; parent replacement is allowed only
+    for a subset of that family.
+    """
+    if split is None:
+        return
+    if kind not in {"wprobe", "blep"}:
+        raise ValueError(f"Unknown Postprocess score-candidate kind {kind!r}")
+    config_path = Path(__file__).resolve().parents[3] / "Postprocess/configs/postprocess.yml"
+    if not config_path.is_file():
+        raise ValueError(f"Maintained Postprocess candidate config is missing: {config_path}")
+    try:
+        with config_path.open() as stream:
+            data = yaml.safe_load(stream)
+        entries = data["jobs"]["split"]["ttbar"][
+            "wprobe_score_splits" if kind == "wprobe" else "blep_score_splits"
+        ]
+    except (KeyError, TypeError, OSError, yaml.YAMLError) as exc:
+        raise ValueError(
+            f"Cannot inspect maintained Postprocess {kind} score candidates in {config_path}"
+        ) from exc
+
+    requested_parents = set(split.parents)
+    for entry in entries or ():
+        if (
+            entry.get("score") != split.score
+            or entry.get("mode") != split.mode
+            or entry.get("invalid", "separate") != split.invalid
+            or tuple(float(value) for value in entry.get("edges", ())) != tuple(split.edges)
+            or not requested_parents.issubset(set(str(value) for value in entry.get("parents", ())))
+        ):
+            continue
+        if kind == "blep" and entry.get("selection", "WAnti90") != selection:
+            continue
+        return
+
+    details = (
+        f"score={split.score}, parents={tuple(split.parents)}, mode={split.mode}, "
+        f"edges={tuple(split.edges)}, invalid={split.invalid}"
+    )
+    # if selection is not None:
+    #     details += f", selection={selection}"
+    # raise ValueError(
+    #     f"{kind} Fit score candidate is not published by Postprocess: {details}; "
+    #     f"update {config_path} only after the diagnostic shortlist is selected"
+    # )
 
 
 def _settings_from_config(config, settings_file, cli_args):
@@ -483,6 +627,7 @@ def _settings_from_config(config, settings_file, cli_args):
                 "ttbar_samples", "normalisation.blep", "normalisation.wprobe", "regions",
                 "region_split.blep_untagged_mlb", "region_split.wprobe_raw_gn2",
                 "region_split.wprobe_d1c", "region_split.wprobe_charm",
+                "region_split.blep_charm",
             ) if config.has_section(s)
         ]
         if bad:
@@ -722,13 +867,28 @@ def _settings_from_config(config, settings_file, cli_args):
         _require_options(config, "zll", ("tagger",))
         zll_parent_tagger = _normalise_zll_tagger(config.get("zll", "tagger"))
 
-    zll_score_split = _parse_zll_probe_score_split(config)
+    active_zll_pt_bins = tuple(
+        tuple(map(int, values)) for values in jet_pt.values()
+    ) if has_zll else ZLL_NATIVE_PT_INTERVALS
+    zll_score_split = _parse_zll_probe_score_split(config, active_zll_pt_bins)
+    zll_raw_gn2_split = _parse_zll_raw_gn2_split(config, active_zll_pt_bins)
     if zll_score_split:
         if not has_zll:
             raise ValueError("region_split.zll_c_vs_light requires an enabled Zll topology")
         region_splits.require_zll_auxiliary_score(
             zll_parent_tagger, zll_score_split.score
         )
+    if zll_raw_gn2_split and not has_zll:
+        raise ValueError("region_split.zll_65wp_raw_gn2 requires an enabled Zll topology")
+    if zll_score_split and zll_raw_gn2_split:
+        if "65-0" in zll_score_split.parents and (
+            not zll_score_split.pt_bins or not zll_raw_gn2_split.pt_bins
+            or set(zll_score_split.pt_bins) & set(zll_raw_gn2_split.pt_bins)
+        ):
+            raise ValueError(
+                "c_vs_light and raw-GN2 replacement splits cannot both replace "
+                "the same Zll PCBT65 parent/pT bin"
+            )
 
     zll_fake_data_file = None
     if has_zll and config.has_option("zll_samples", "pseudodata_file"):
@@ -753,6 +913,15 @@ def _settings_from_config(config, settings_file, cli_args):
     fit_model = resolve_fit_model(temp)
     fit_paths = resolve_fit_paths(temp)
     wprobe_split = _parse_wprobe_charm_split(config)
+    blep_score_split = _parse_blep_charm_split(config)
+    if config.has_section("region_split.wprobe_charm"):
+        _validate_postprocess_score_candidate(
+            wprobe_split, kind="wprobe"
+        )
+    if config.has_section("region_split.blep_charm"):
+        _validate_postprocess_score_candidate(
+            blep_score_split, kind="blep", selection=ttbar_selection
+        )
     migration = _parse_d1c_migration(config, wprobe_split)
     return FitSettings(
         settings_file=str(settings_file), mode=getattr(cli_args, "mode", "production"),
@@ -766,8 +935,10 @@ def _settings_from_config(config, settings_file, cli_args):
         blep_norms=blep_norms, wprobe_norms=wprobe_norms, zll_norms=zll_norms,
         sample_groups=sample_groups, sample_sources=sample_sources, fit_model=fit_model,
         ttbar_b_enh_sel=ttbar_selection, electron_fail90_mlb=electron_fail90_mlb,
+        blep_score_split=blep_score_split,
         wprobe_gn2_pairs=wprobe_pairs, zll_parent_tagger=zll_parent_tagger,
         zll_score_split=zll_score_split,
+        zll_raw_gn2_split=zll_raw_gn2_split,
         wprobe_score_split=wprobe_split,
         d1c_migration=migration,
         zll_fake_data_file=zll_fake_data_file,

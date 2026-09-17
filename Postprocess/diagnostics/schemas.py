@@ -6,6 +6,11 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Mapping
 
+from selection_catalogue import (
+    ZLL_PHYSICAL_TAGGERS,
+    ZLL_PHYSICAL_RANK_AXES,
+)
+
 
 SCHEMA_VERSION = 1
 W_RANK_AXIS = "max_W_HyPER_GN2_WP_rank"
@@ -303,6 +308,72 @@ ZLL_GN2_SCORE_TRUTH = MappingProxyType({
     key: _zll_score_schema(key, True) for key in ZLL_SCORE_VARIABLES
 })
 
+# ---------------------------------------------------------------------------
+# Shared continuous-pT Zll parent
+# ---------------------------------------------------------------------------
+#
+# The ordinary Zll diagnostic parents above are retained as compatibility
+# schemas for already-produced files.  New production uses one parent for the
+# selected probe jet and keeps both physical rank coordinates in that parent.
+# A diagnostic selects ``pcbt`` through the explicit physical-tagger mapping;
+# the c-vs-light and raw-b axes are always nominal-GN2v01 auxiliaries.
+ZLL_SHARED_RECO_VARIABLES = (
+    "jet1_SV_mass", "jet1_pt", "jet1_abs_eta",
+    "jet_Zll_probe_GN2Flip_pcbt_rank",
+    "jet_Zll_probe_GN2_pcbt_rank",
+    "jet_Zll_probe_GN2_b_discriminant",
+    "jet_Zll_probe_GN2_c_vs_light",
+    "jet_Zll_probe_GN2_probability_status",
+)
+ZLL_SHARED_TRUTH_VARIABLES = ZLL_SHARED_RECO_VARIABLES + (
+    "jet_Zll_probe_fit_flavour",
+)
+ZLL_SHARED_RANK_AXES = ZLL_PHYSICAL_RANK_AXES
+
+
+def _zll_shared_schema(physical_tagger: str, truth: bool) -> DiagnosticSchema:
+    try:
+        rank_axis = ZLL_SHARED_RANK_AXES[physical_tagger]
+    except KeyError as exc:
+        raise ValueError(
+            f"Unknown Zll physical tagger {physical_tagger!r}; "
+            f"expected {ZLL_PHYSICAL_TAGGERS}"
+        ) from exc
+    region = "ZllCalibrationTaggerTruth" if truth else "ZllCalibrationTaggerReco"
+    axes = ZLL_SHARED_TRUTH_VARIABLES if truth else ZLL_SHARED_RECO_VARIABLES
+    roles = {
+        "sv_mass": "jet1_SV_mass",
+        "pt": "jet1_pt",
+        "abs_eta": "jet1_abs_eta",
+        "pcbt": rank_axis,
+        "flip_pcbt": "jet_Zll_probe_GN2Flip_pcbt_rank",
+        "nominal_pcbt": "jet_Zll_probe_GN2_pcbt_rank",
+        "raw_b": "jet_Zll_probe_GN2_b_discriminant",
+        "score": "jet_Zll_probe_GN2_c_vs_light",
+        "status": "jet_Zll_probe_GN2_probability_status",
+    }
+    if truth:
+        roles["truth_flavour"] = "jet_Zll_probe_fit_flavour"
+    return DiagnosticSchema(
+        f"ZLL_SHARED_{'TRUTH' if truth else 'RECO'}:{physical_tagger}",
+        region, axes, MappingProxyType(roles), truth,
+        ("zll_nominal", "zll_alternative") if truth else
+        ("zll_data", "zll_nominal", "zll_alternative", "zll_background"),
+        f"Zll {physical_tagger} physical probe ({'truth' if truth else 'reconstructed'})",
+        score_axis="jet_Zll_probe_GN2_c_vs_light",
+        probability_status_axis="jet_Zll_probe_GN2_probability_status",
+        truth_flavour_axis="jet_Zll_probe_fit_flavour" if truth else None,
+        w_rank_axis=None,
+    )
+
+
+ZLL_SHARED_RECO = MappingProxyType({
+    tagger: _zll_shared_schema(tagger, False) for tagger in ZLL_PHYSICAL_TAGGERS
+})
+ZLL_SHARED_TRUTH = MappingProxyType({
+    tagger: _zll_shared_schema(tagger, True) for tagger in ZLL_PHYSICAL_TAGGERS
+})
+
 
 def all_schemas() -> tuple[DiagnosticSchema, ...]:
     return (
@@ -311,6 +382,7 @@ def all_schemas() -> tuple[DiagnosticSchema, ...]:
         WPROBE_ORIGIN,
         ZLL_GN2_RAW_RECO, ZLL_GN2_RAW_TRUTH, ZLL_GN2_MONITOR_RECO,
         *ZLL_GN2_SCORE_RECO.values(), *ZLL_GN2_SCORE_TRUTH.values(),
+        *ZLL_SHARED_RECO.values(), *ZLL_SHARED_TRUTH.values(),
     )
 
 

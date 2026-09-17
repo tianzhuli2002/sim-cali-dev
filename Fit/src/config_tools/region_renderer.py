@@ -86,6 +86,8 @@ def b_enhanced_region_filler(args, pTbin, reg_dic, wps):
 
     reg_list = []
     for wp in wps:
+        if region_splits.blep_score_parent_replaced(args, str(wp)):
+            continue
         filled_reg_pcbt = filled_reg.copy()
         filled_reg_pcbt["Region"] = rendering.fill_line_PCBT(
             filled_reg_pcbt["Region"], args, wp
@@ -132,6 +134,8 @@ def zll_enhanced_region_filler(args, pTbin, reg_dic, wps):
     for wp in wps:
         wp = str(wp)
         if region_splits.zll_score_parent_replaced(args, f"PCBT{wp}", tuple(pTbin)):
+            continue
+        if region_splits.zll_raw_gn2_parent_replaced(args, wp, tuple(pTbin)):
             continue
         if region_splits.parent_zll_region_replaced_by_split(wp, args):
             continue
@@ -209,8 +213,23 @@ def split_region_blocks(args):
                             "Binning": "-1000,0,3000,6000",
                             "DataType": data_type,
                         })
+        raw = region_splits.zll_raw_gn2_split(args)
+        if raw:
+            pts = raw.pt_bins or tuple(tuple(v) for v in args.jet_pt.values())
+            for pt in pts:
+                for category in region_splits.zll_raw_gn2_categories(args):
+                    regions.append({
+                        "Region": region_splits.zll_raw_gn2_trex_region_name(category, pt),
+                        "Type": "SIGNAL",
+                        "Label": f"Zll PCBT65 raw GN2 {category}, [{pt[0]}-{pt[1]}] GeV",
+                        "VariableTitle": "SV Mass [a.u.]",
+                        "Binning": "-1000,0,3000,6000",
+                        "DataType": data_type,
+                    })
     if args.fit_model.ttbar_sl.enabled:
-        score_split = args.wprobe_d1c_split
+        score_split = getattr(
+            args, "wprobe_score_split", getattr(args, "wprobe_d1c_split", None)
+        )
         if score_split:
             for w1_wp, w2_wp in region_splits.wprobe_score_pairs(args):
                 for w1_pt, w2_pt in rendering._w_probe_pt_pairs_from_args(args):
@@ -229,24 +248,50 @@ def split_region_blocks(args):
                             "Binning": cl_enhanced_sv_mass_binning(w1_wp, w2_wp),
                             "DataType": data_type,
                         })
+        blep_score = region_splits.blep_score_split(args)
         for bin_lo, bin_hi in (tuple(v) for v in args.jet_pt.values()):
             scheme = region_splits.active_electron_fail_split(args)
-            split_bins = scheme.bins if scheme else ()
-            for split_bin in split_bins:
-                suffix = region_splits.electron_fail_split_region_suffix(split_bin)
-                region_name = region_splits.apply_ttbar_b_enh_selection(
-                    f"B_ENHANCED_SPLIT_PCBT100_{suffix}_{bin_lo}_{bin_hi}",
-                    args.ttbar_b_enh_sel,
-                )
-                record = {
-                        "Region": region_name,
-                        "Type": "SIGNAL",
-                        "Label": f"b-enh. PCBT100 {suffix}, [{bin_lo}-{bin_hi}] GeV",
-                        "VariableTitle": "SV Mass [a.u.]",
-                        "Binning": "-1000,0,2000,6000",
-                        "DataType": data_type,
-                }
-                regions.extend(_partition_b_enhanced_regions(args, record))
+            if not (
+                blep_score and region_splits.blep_score_parent_replaced(args, "100")
+            ):
+                split_bins = scheme.bins if scheme else ()
+                for split_bin in split_bins:
+                    suffix = region_splits.electron_fail_split_region_suffix(split_bin)
+                    region_name = region_splits.apply_ttbar_b_enh_selection(
+                        f"B_ENHANCED_SPLIT_PCBT100_{suffix}_{bin_lo}_{bin_hi}",
+                        args.ttbar_b_enh_sel,
+                    )
+                    record = {
+                            "Region": region_name,
+                            "Type": "SIGNAL",
+                            "Label": f"b-enh. PCBT100 {suffix}, [{bin_lo}-{bin_hi}] GeV",
+                            "VariableTitle": "SV Mass [a.u.]",
+                            "Binning": "-1000,0,2000,6000",
+                            "DataType": data_type,
+                    }
+                    regions.extend(_partition_b_enhanced_regions(args, record))
+
+            if not blep_score:
+                continue
+            for wp in blep_score.parents:
+                for category in region_splits.blep_score_categories(args):
+                    for mlb_bin in region_splits.blep_score_mlb_bins(args, wp):
+                        mlb_suffix = None if mlb_bin is None else mlb_bin.key
+                        region_name = region_splits.blep_score_trex_region_name(
+                            args, wp, category, (bin_lo, bin_hi), mlb_suffix
+                        )
+                        mlb_label = "" if mlb_bin is None else f" {mlb_bin.label}"
+                        regions.append({
+                            "Region": region_name,
+                            "Type": "SIGNAL",
+                            "Label": (
+                                f"b-enh. PCBT{wp} CvsB {category}{mlb_label}, "
+                                f"[{bin_lo}-{bin_hi}] GeV"
+                            ),
+                            "VariableTitle": "SV Mass [a.u.]",
+                            "Binning": "-1000,0,2000,6000",
+                            "DataType": data_type,
+                        })
 
     seen_muon_regions = set()
     if args.fit_model.ttbar_sl.enabled:
@@ -278,7 +323,10 @@ def split_region_blocks(args):
 
 
 def _replace_electron_fail_with_split_regions(args, region_name: str) -> bool:
-    if not region_splits.electron_fail_parent_replaced(args):
+    if not (
+        region_splits.electron_fail_parent_replaced(args)
+        or region_splits.blep_score_parent_replaced(args, "100")
+    ):
         return False
     return bool(region_name.startswith("B_ENHANCED_FAIL"))
 

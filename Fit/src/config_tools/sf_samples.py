@@ -7,6 +7,7 @@ import re
 
 from config_tools import region_splits
 from config_tools import line_filler as rendering
+from config_tools import histonames
 
 
 def pt_binned_samples_list(
@@ -36,6 +37,15 @@ def pt_binned_samples_list(
         else:
             if "pass" in samp:
                 samp = samp.replace("pass", f"pass_pcbt{wp}")
+                score_samples = _electron_score_sf_samples(
+                    args, samp, jet_flavour, bin_lo, bin_hi, wp
+                )
+                if score_samples:
+                    filled_sample_list = rendering._merge_samples_value(
+                        filled_sample_list,
+                        ", ".join(score_samples),
+                    )
+                    continue
             if which_sf == "AntiSF":
                 split_samples = _electron_split_antisf_samples(args, samp, bin_lo, bin_hi)
                 if split_samples:
@@ -52,7 +62,7 @@ def pt_binned_samples_list(
     )
     if split_samples:
         filled_sample_list = rendering._merge_samples_value(filled_sample_list, split_samples)
-    d1c_samples = wprobe_d1c_parameter_samples(
+    d1c_samples = wprobe_score_parameter_samples(
         args, which_sf, jet_flavour, bin_lo, bin_hi, wp
     )
     if d1c_samples:
@@ -63,7 +73,7 @@ def pt_binned_samples_list(
     if zll_split_samples:
         filled_sample_list = rendering._merge_samples_value(filled_sample_list, zll_split_samples)
     filled_sample_list = _drop_embedded_gn2_parent_tokens(args, filled_sample_list)
-    filled_sample_list = _drop_embedded_d1c_parent_tokens(args, filled_sample_list)
+    filled_sample_list = _drop_embedded_wprobe_score_parent_tokens(args, filled_sample_list)
     filled_sample_list = _drop_embedded_zll_split_parent_tokens(args, filled_sample_list)
     filled_sample_list = _expand_electron_wmax_categories(
         args, filled_sample_list
@@ -95,6 +105,19 @@ def _electron_split_antisf_samples(args, sample_name: str, bin_lo, bin_hi) -> li
         return []
     if sample_name not in {"b_jets_fail", "c_jets_fail", "light_jets_fail"}:
         return []
+    score = region_splits.blep_score_split(args)
+    if score and region_splits.blep_score_parent_replaced(args, "100"):
+        return [
+            histonames.blep_score_sample_name(
+                sample_name.partition("_jets_")[0],
+                "100",
+                category,
+                (int(bin_lo), int(bin_hi)),
+                None if mlb_bin is None else mlb_bin.key,
+            )
+            for category in region_splits.blep_score_categories(args)
+            for mlb_bin in region_splits.blep_score_mlb_bins(args, "100")
+        ]
     scheme = region_splits.active_electron_fail_split(args)
     if not scheme:
         return []
@@ -133,7 +156,7 @@ def _drop_embedded_gn2_parent_tokens(args, samples_value: str) -> str:
     return ", ".join(rendering._dedupe_preserve_order(kept))
 
 
-def _drop_embedded_d1c_parent_tokens(args, samples_value: str) -> str:
+def _drop_embedded_wprobe_score_parent_tokens(args, samples_value: str) -> str:
     """Replace each attached unsplit W-probe token by selected score children."""
     pairs = set(region_splits.wprobe_score_pairs(args))
     if not pairs:
@@ -170,18 +193,38 @@ def _drop_embedded_d1c_parent_tokens(args, samples_value: str) -> str:
     return ", ".join(rendering._dedupe_preserve_order(kept))
 
 
-def _drop_embedded_zll_split_parent_tokens(args, samples_value: str) -> str:
-    """Remove unsplit Zll parent tokens replaced by Zll split templates."""
-    split_wps = set()
+def _drop_embedded_d1c_parent_tokens(args, samples_value: str) -> str:
+    """Backward-compatible alias for the generic W-probe score cleanup."""
+    return _drop_embedded_wprobe_score_parent_tokens(args, samples_value)
 
-    score = args.zll_score_split
+
+def _drop_embedded_zll_split_parent_tokens(args, samples_value: str) -> str:
+    """Remove unsplit Zll parent tokens replaced by auxiliary child templates.
+
+    Both c-vs-light and the optional PCBT65 raw-GN2 split are replacement
+    partitions.  Leaving the ordinary parent in the same sample list would
+    double count that physical interval.
+    """
+    split_wps = set()
+    split_pt_bins = {}
+
+    score = getattr(args, "zll_score_split", None)
     if score:
         split_wps.update(
             region_splits.zll_score_parent_wp(parent)[0]
             for parent in score.parents
         )
+        split_pt_bins.update(
+            {wp: score.pt_bins}
+            for wp in split_wps
+        )
 
-    if not split_wps and not score:
+    raw = region_splits.zll_raw_gn2_split(args)
+    if raw:
+        split_wps.add("65")
+        split_pt_bins["65"] = raw.pt_bins
+
+    if not split_wps:
         return samples_value
 
     kept = []
@@ -197,7 +240,10 @@ def _drop_embedded_zll_split_parent_tokens(args, samples_value: str) -> str:
         if (
             match
             and match.group("wp") in split_wps
-            and (not score.pt_bins or target_pt in score.pt_bins)
+            and (
+                not split_pt_bins.get(match.group("wp"), ())
+                or target_pt in split_pt_bins[match.group("wp")]
+            )
         ):
             continue
 
@@ -248,10 +294,12 @@ def muon_65wp_gn2_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
     return ", ".join(rendering._dedupe_preserve_order(samples))
 
 
-def wprobe_d1c_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
-                                 wp=""):
+def wprobe_score_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
+                                   wp=""):
     """Selected W-score children inherit exact W1/W2 SF/AntiSF attachments."""
-    score_split = getattr(args, "wprobe_d1c_split", None)
+    score_split = getattr(
+        args, "wprobe_score_split", getattr(args, "wprobe_d1c_split", None)
+    )
     if not score_split:
         return ""
     target_pt = (int(bin_lo), int(bin_hi))
@@ -298,6 +346,32 @@ def wprobe_d1c_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
     return ", ".join(rendering._dedupe_preserve_order(samples))
 
 
+def wprobe_d1c_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
+                                  wp=""):
+    """Backward-compatible alias for W-probe score attachments."""
+    return wprobe_score_parameter_samples(
+        args, which_sf, jet_flavour, bin_lo, bin_hi, wp
+    )
+
+
+def _electron_score_sf_samples(args, sample_name, jet_flavour, bin_lo, bin_hi, wp):
+    """Return score children replacing one tagged bLep SF sample."""
+    if not re.fullmatch(
+        rf"{re.escape({'b': 'b', 'c': 'c', 'l': 'light'}.get(str(jet_flavour), ''))}"
+        rf"_jets_pass_pcbt{re.escape(str(wp))}",
+        sample_name,
+    ):
+        return []
+    if not region_splits.blep_score_parent_replaced(args, str(wp)):
+        return []
+    return [
+        histonames.blep_score_sample_name(
+            jet_flavour, wp, category, (int(bin_lo), int(bin_hi))
+        )
+        for category in region_splits.blep_score_categories(args)
+    ]
+
+
 def zll_split_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi, wp=""):
     """Zll split samples inherit the existing pT/WP-binned SF blocks."""
     if which_sf != "SF":
@@ -305,6 +379,14 @@ def zll_split_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi, wp=
 
     target_pt = (int(bin_lo), int(bin_hi))
     samples = []
+    raw = region_splits.zll_raw_gn2_split(args)
+    if raw and str(wp) == "65" and (
+        not raw.pt_bins or target_pt in raw.pt_bins
+    ):
+        samples.extend(
+            region_splits.zll_raw_gn2_sample_name(args, jet_flavour, category, target_pt)
+            for category in region_splits.zll_raw_gn2_categories(args)
+        )
     score = args.zll_score_split
     if score and (not score.pt_bins or target_pt in score.pt_bins):
         for parent in score.parents:

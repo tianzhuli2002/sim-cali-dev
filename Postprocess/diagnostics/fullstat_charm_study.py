@@ -22,7 +22,16 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from ttbar_projection import PCBT_RANK, W_CHARM_AXIS, W_CHARM_VARIABLES
-from zll_projection import ZLL_AXIS, ZLL_TRUTH_VARIABLES
+from zll_projection import (
+    SHARED_ZLL_AXIS,
+    SHARED_ZLL_RECO_PARENT,
+    SHARED_ZLL_TRUTH_PARENT,
+    SHARED_ZLL_VARIABLES,
+    SHARED_ZLL_TRUTH_VARIABLES,
+    ZLL_AXIS,
+    ZLL_PHYSICAL_TAGGERS,
+    ZLL_TRUTH_VARIABLES,
+)
 from diagnostics.schemas import ZLL_GN2_SCORE_TRUTH
 from diagnostics.weighted import WeightedCount
 from diagnostics.score_study_core import split_migration_percent, w_flavour_group
@@ -209,6 +218,14 @@ def _is_charm(flavour: str) -> bool:
     return flavour in {"charm", "lc", "cl"}
 
 
+def _is_one_charm(flavour: str) -> bool:
+    return flavour in {"lc", "cl"}
+
+
+def _is_cc(flavour: str) -> bool:
+    return flavour == "cc"
+
+
 def _is_bottom(flavour: str) -> bool:
     return flavour == "bottom" or "b" in flavour
 
@@ -287,49 +304,100 @@ def _d1c_categories(table: dict, pair: str, threshold: float, representation: st
 
 
 def _split_metrics(categories: dict[str, dict[str, Weighted]]) -> dict[str, float]:
-    high = categories.get("high", {})
-    low = categories.get("low", {})
-    invalid = categories.get("invalid", {})
-    charm_high = sum(item.sumw for flavour, item in high.items() if _is_charm(flavour))
-    charm_low = sum(item.sumw for flavour, item in low.items() if _is_charm(flavour))
-    light_high = sum(item.sumw for flavour, item in high.items() if _is_light(flavour))
-    light_low = sum(item.sumw for flavour, item in low.items() if _is_light(flavour))
-    charm_valid = charm_high + charm_low
-    light_valid = light_high + light_low
-    high_total = sum(item.sumw for item in high.values())
-    low_total = sum(item.sumw for item in low.values())
-    high_conditioned = charm_high + light_high
-    low_conditioned = charm_low + light_low
-    high_charm = charm_high
-    low_charm = charm_low
-    high_charm_fraction = high_charm / high_conditioned if high_conditioned else 0.0
-    low_charm_fraction = low_charm / low_conditioned if low_conditioned else 0.0
+    grouped = {}
+    for category in ("low", "high", "invalid"):
+        flavours = categories.get(category, {})
+        grouped[category] = {
+            "total": Weighted(
+                sum(item.sumw for item in flavours.values()),
+                sum(item.sumw2 for item in flavours.values()),
+            ),
+            "ll": Weighted(),
+            "one_charm": Weighted(),
+            "cc": Weighted(),
+            "bottom": Weighted(),
+        }
+        for flavour, item in flavours.items():
+            if _is_light(flavour):
+                grouped[category]["ll"].add(item.sumw, item.sumw2)
+            if _is_one_charm(flavour):
+                grouped[category]["one_charm"].add(item.sumw, item.sumw2)
+            if _is_cc(flavour):
+                grouped[category]["cc"].add(item.sumw, item.sumw2)
+            if _is_bottom(flavour):
+                grouped[category]["bottom"].add(item.sumw, item.sumw2)
+
+    def fraction(category: str, group: str) -> float:
+        denominator = grouped[category]["total"].sumw
+        return (
+            grouped[category][group].sumw / denominator
+            if denominator > 0.0 else math.nan
+        )
+
+    low = grouped["low"]
+    high = grouped["high"]
+    invalid = grouped["invalid"]
+    valid_one_charm = low["one_charm"].sumw + high["one_charm"].sumw
+    valid_ll = low["ll"].sumw + high["ll"].sumw
+    conditioned_low = low["one_charm"].sumw + low["ll"].sumw
+    conditioned_high = high["one_charm"].sumw + high["ll"].sumw
+    low_fraction = (
+        low["one_charm"].sumw / conditioned_low if conditioned_low > 0.0 else math.nan
+    )
+    high_fraction = (
+        high["one_charm"].sumw / conditioned_high if conditioned_high > 0.0 else math.nan
+    )
+
+    def odds(numerator: float, denominator: float) -> float:
+        return numerator / denominator if numerator > 0.0 and denominator > 0.0 else math.nan
+
+    low_odds = odds(low["one_charm"].sumw, low["ll"].sumw)
+    high_odds = odds(high["one_charm"].sumw, high["ll"].sumw)
     return {
-        "low_sumw": low_total,
-        "low_sumw2": sum(item.sumw2 for item in low.values()),
-        "low_neff": Weighted(low_total, sum(item.sumw2 for item in low.values())).neff,
-        "high_sumw": high_total,
-        "high_sumw2": sum(item.sumw2 for item in high.values()),
-        "high_neff": Weighted(high_total, sum(item.sumw2 for item in high.values())).neff,
-        "invalid_sumw": sum(item.sumw for item in invalid.values()),
-        "invalid_sumw2": sum(item.sumw2 for item in invalid.values()),
-        "invalid_neff": Weighted(
-            sum(item.sumw for item in invalid.values()),
-            sum(item.sumw2 for item in invalid.values()),
-        ).neff,
-        "charm_efficiency": high_charm / charm_valid if charm_valid else 0.0,
-        "charm_purity": high_charm_fraction,
-        "low_charm_purity": low_charm_fraction,
-        "charm_fraction_contrast": high_charm_fraction - low_charm_fraction,
-        "light_rejection": 1.0 - light_high / light_valid if light_valid else 0.0,
-        "bottom_contamination": (
-            sum(item.sumw for flavour, item in high.items() if _is_bottom(flavour)) / high_total
-            if high_total else 0.0
+        "low_sumw": low["total"].sumw,
+        "low_sumw2": low["total"].sumw2,
+        "low_neff": low["total"].neff,
+        "high_sumw": high["total"].sumw,
+        "high_sumw2": high["total"].sumw2,
+        "high_neff": high["total"].neff,
+        "invalid_sumw": invalid["total"].sumw,
+        "invalid_sumw2": invalid["total"].sumw2,
+        "invalid_neff": invalid["total"].neff,
+        "low_ll_fraction": fraction("low", "ll"),
+        "high_ll_fraction": fraction("high", "ll"),
+        "invalid_ll_fraction": fraction("invalid", "ll"),
+        "low_one_charm_fraction": fraction("low", "one_charm"),
+        "high_one_charm_fraction": fraction("high", "one_charm"),
+        "invalid_one_charm_fraction": fraction("invalid", "one_charm"),
+        "low_cc_fraction": fraction("low", "cc"),
+        "high_cc_fraction": fraction("high", "cc"),
+        "invalid_cc_fraction": fraction("invalid", "cc"),
+        "low_bottom_fraction": fraction("low", "bottom"),
+        "high_bottom_fraction": fraction("high", "bottom"),
+        "invalid_bottom_fraction": fraction("invalid", "bottom"),
+        "charm_efficiency": (
+            high["one_charm"].sumw / valid_one_charm
+            if valid_one_charm > 0.0 else math.nan
         ),
-        "cc_contamination": (
-            sum(item.sumw for flavour, item in high.items() if flavour == "cc") / high_total
-            if high_total else 0.0
+        # Historical names are retained for existing plots; these are the
+        # exact 1c/(1c+ll) quantities used by the factorised W model.
+        "charm_purity": high_fraction,
+        "low_charm_purity": low_fraction,
+        "charm_fraction_low": low_fraction,
+        "charm_fraction_high": high_fraction,
+        "charm_fraction_contrast": high_fraction - low_fraction,
+        "one_charm_vs_ll_odds_low": low_odds,
+        "one_charm_vs_ll_odds_high": high_odds,
+        "one_charm_vs_ll_odds_ratio": (
+            high_odds / low_odds
+            if math.isfinite(low_odds) and math.isfinite(high_odds) and low_odds > 0.0
+            else math.nan
         ),
+        "light_rejection": (
+            1.0 - high["ll"].sumw / valid_ll if valid_ll > 0.0 else math.nan
+        ),
+        "bottom_contamination": high["bottom"].sumw / high["total"].sumw if high["total"].sumw > 0.0 else math.nan,
+        "cc_contamination": high["cc"].sumw / high["total"].sumw if high["total"].sumw > 0.0 else math.nan,
     }
 
 
@@ -468,13 +536,15 @@ def build_d1c(nominal: Path, alternative: Path, output: Path) -> dict:
     }
 
 
-def _load_wprobe_scores(path: Path) -> tuple[dict, tuple[float, ...]]:
+def _load_wprobe_scores(path: Path) -> tuple[dict, dict[str, tuple[float, ...]]]:
     print(f"loading W rich parent once: {path}", flush=True)
     """Load only compact score summaries, retaining ordered W information."""
     region = "MuonCalibrationRawGN2TruthParent"
     root_file, parent, key = _open_parent(path, region, RAW_VARIABLES)
-    d1c_axis = WPROBE_EVENT_PARENT_FIELDS["d1c_max"]
-    thresholds = _axis_edges(parent.GetAxis(d1c_axis), 0.0, 1.0)
+    score_edges = {
+        score: _axis_edges(parent.GetAxis(axis), 0.0, 1.0)
+        for score, axis in WPROBE_EVENT_PARENT_FIELDS.items()
+    }
     reverse_rank = {rank: wp for wp, rank in PCBT_RANK.items()}
     table: dict[tuple, Weighted] = {}
     try:
@@ -513,7 +583,7 @@ def _load_wprobe_scores(path: Path) -> tuple[dict, tuple[float, ...]]:
     finally:
         parent.Delete()
         root_file.Close()
-    return table, thresholds
+    return table, score_edges
 
 
 def _wprobe_score_categories(
@@ -540,6 +610,24 @@ def _wprobe_score_categories(
             weighted.sumw, weighted.sumw2
         )
     return result
+
+
+def _wprobe_all_categories(table: dict, pair: str) -> dict[str, dict[str, Weighted]]:
+    """Aggregate one physical W parent without inventing a score partition."""
+    result: dict[str, dict[str, Weighted]] = {"all": {}}
+    for key, weighted in table.items():
+        if key[0] != pair:
+            continue
+        result["all"].setdefault(key[3], Weighted()).add(
+            weighted.sumw, weighted.sumw2
+        )
+    return result
+
+
+def _relative_change(alternative: float, nominal: float) -> float:
+    if not math.isfinite(alternative) or not math.isfinite(nominal) or nominal == 0.0:
+        return math.nan
+    return 100.0 * (alternative / nominal - 1.0)
 
 
 def _aggregate_ordered_flavours(table: dict) -> dict[tuple, Weighted]:
@@ -674,15 +762,23 @@ def _wprobe_components(table: dict, pair: str, score: str):
 def build_wprobe_scores(nominal: Path, alternative: Path, output: Path,
                         parent_pairs: tuple[str, ...] = ("100x90", "100x100", "90x100")) -> dict:
     """Scan stored max-D1c and exactly-one-charm scores without new projections."""
-    nominal_table, thresholds = _load_wprobe_scores(nominal)
-    alternative_table, alternative_thresholds = _load_wprobe_scores(alternative)
-    if thresholds != alternative_thresholds:
+    nominal_table, nominal_score_edges = _load_wprobe_scores(nominal)
+    alternative_table, alternative_score_edges = _load_wprobe_scores(alternative)
+    if nominal_score_edges != alternative_score_edges:
         raise RuntimeError("Nominal and alternative W-probe score axes differ")
 
     cells = sorted({(key[1], key[2]) for key in nominal_table})
     scans: dict[str, list[dict]] = {}
     rankings: dict[str, list[dict]] = {}
     for score in WPROBE_EVENT_TABLE_FIELDS:
+        thresholds = tuple(
+            edge for edge in nominal_score_edges[score]
+            if 0.20 <= edge <= 0.80
+        )
+        if not thresholds:
+            raise RuntimeError(
+                f"W-probe score {score} has no exact diagnostic edges in [0.20,0.80]"
+            )
         rows = []
         for pair in parent_pairs:
             for threshold in thresholds:
@@ -695,6 +791,8 @@ def build_wprobe_scores(nominal: Path, alternative: Path, output: Path,
                 metrics = _split_metrics(nominal_categories)
                 alt_metrics = _split_metrics(alternative_categories)
                 worst_neff = math.inf
+                worst_contrast = math.inf
+                worst_migration = 0.0
                 worst_delta = 0.0
                 for cell in cells:
                     cell_metrics = _split_metrics(
@@ -713,6 +811,11 @@ def build_wprobe_scores(nominal: Path, alternative: Path, output: Path,
                             cell_metrics["low_neff"],
                             cell_metrics["high_neff"],
                         )
+                        if math.isfinite(cell_metrics["charm_fraction_contrast"]):
+                            worst_contrast = min(
+                                worst_contrast,
+                                abs(cell_metrics["charm_fraction_contrast"]),
+                            )
                         worst_delta = max(
                             worst_delta,
                             abs(
@@ -720,13 +823,28 @@ def build_wprobe_scores(nominal: Path, alternative: Path, output: Path,
                                 - cell_metrics["charm_efficiency"]
                             ),
                         )
+                        cell_migration = split_migration_percent(
+                            cell_metrics["high_sumw"], cell_metrics["low_sumw"],
+                            alt_cell["high_sumw"], alt_cell["low_sumw"],
+                        )
+                        if math.isfinite(cell_migration):
+                            worst_migration = max(worst_migration, abs(cell_migration))
                 if not math.isfinite(worst_neff):
                     worst_neff = 0.0
+                if not math.isfinite(worst_contrast):
+                    worst_contrast = 0.0
                 generator_delta = split_migration_percent(
                     metrics["high_sumw"], metrics["low_sumw"],
                     alt_metrics["high_sumw"], alt_metrics["low_sumw"],
                 )
                 info = _information(nominal_categories)
+                unsplit_info = _information(_wprobe_all_categories(nominal_table, pair))
+                information_gain = (
+                    info["fisher_normalised_determinant"]
+                    / unsplit_info["fisher_normalised_determinant"]
+                    if unsplit_info["fisher_normalised_determinant"] > 0.0
+                    else math.nan
+                )
                 rows.append({
                     "score": score,
                     "parent_pair": pair,
@@ -735,10 +853,23 @@ def build_wprobe_scores(nominal: Path, alternative: Path, output: Path,
                     **info,
                     "alternative_charm_efficiency": alt_metrics["charm_efficiency"],
                     "generator_split_change_percent": generator_delta,
+                    "generator_low_migration_percent": _relative_change(
+                        alt_metrics["low_sumw"], metrics["low_sumw"]
+                    ),
+                    "generator_high_migration_percent": _relative_change(
+                        alt_metrics["high_sumw"], metrics["high_sumw"]
+                    ),
                     "worst_pt_neff": worst_neff,
+                    "worst_pt_child_neff": worst_neff,
+                    "worst_pt_composition_contrast": worst_contrast,
+                    "worst_pt_generator_migration_abs": worst_migration,
                     "worst_pt_nominal_alternative_difference": worst_delta,
                     "fit_axis_compatible": int(_exact_wprobe_edge(threshold)),
                     "expected_information_proxy": _expected_information_proxy(info),
+                    "information_gain_vs_unsplit": information_gain,
+                    "factorised_one_charm_information": info[
+                        "fisher_normalised_determinant"
+                    ],
                 })
         scans[score] = rows
         rankings[score] = sorted(
@@ -1277,16 +1408,43 @@ def _zll_native_pt_index(value: float) -> int | None:
     return None
 
 
-def _load_zll_score(path: Path, score: str) -> tuple[dict, tuple[float, ...]]:
+def _load_zll_score(path: Path, score: str, physical_tagger: str = "GN2Flip") -> tuple[dict, tuple[float, ...]]:
     print(f"loading Zll parent once for {score}: {path}", flush=True)
-    # The fit-supported c_vs_light threshold must be ranked inside the
-    # physical GN2Flip calibration interval, not the GN2v01 PCBT interval.
-    if score == "c_vs_light":
-        region = "ZllCalibrationGN2FlipTruthParent"
-        root_file, parent, key = _open_parent(
-            path, region, ZLL_TRUTH_VARIABLES
+    if physical_tagger not in ZLL_PHYSICAL_TAGGERS:
+        raise ValueError(
+            f"Unsupported Zll physical tagger {physical_tagger!r}; "
+            f"expected {tuple(ZLL_PHYSICAL_TAGGERS)}"
         )
-        score_axis = ZLL_AXIS["score"]
+    # New products retain the continuous-pT shared parent.  Prefer it for both
+    # physical response definitions; the old GN2Flip parent is an explicit
+    # compatibility path for already-produced score-study files.
+    if score == "c_vs_light":
+        region = SHARED_ZLL_TRUTH_PARENT
+        variables = SHARED_ZLL_TRUTH_VARIABLES
+        rank_axis = SHARED_ZLL_AXIS[
+            "flip_rank" if physical_tagger == "GN2Flip" else "nominal_rank"
+        ]
+        try:
+            root_file, parent, key = _open_parent(path, region, variables)
+        except RuntimeError:
+            if physical_tagger != "GN2Flip":
+                raise
+            # Historical products predate the shared parent and only define
+            # the Flip physical coordinate.  Keep this fallback explicit so a
+            # direct diagnostic can never silently read the wrong rank.
+            region = "ZllCalibrationGN2FlipTruthParent"
+            variables = ZLL_TRUTH_VARIABLES
+            rank_axis = ZLL_AXIS["rank"]
+            root_file, parent, key = _open_parent(path, region, variables)
+            score_axis = ZLL_AXIS["score"]
+            pt_axis = ZLL_AXIS["pt"]
+            status_axis = ZLL_AXIS["status"]
+            flavour_axis = ZLL_AXIS["flavour"]
+        else:
+            score_axis = SHARED_ZLL_AXIS["score"]
+            pt_axis = SHARED_ZLL_AXIS["pt"]
+            status_axis = SHARED_ZLL_AXIS["status"]
+            flavour_axis = SHARED_ZLL_AXIS["flavour"]
         thresholds = _axis_edges(
             parent.GetAxis(score_axis),
             float(parent.GetAxis(score_axis).GetBinLowEdge(1)),
@@ -1299,10 +1457,10 @@ def _load_zll_score(path: Path, score: str) -> tuple[dict, tuple[float, ...]]:
         table: dict[tuple, Weighted] = {}
         try:
             for _, values, sumw, sumw2 in _iter_sparse(parent, path, key):
-                pt_index = _zll_native_pt_index(values[ZLL_AXIS["pt"]])
-                rank = round(values[ZLL_AXIS["rank"]])
-                status = round(values[ZLL_AXIS["status"]])
-                flavour_code = round(values[ZLL_AXIS["flavour"]])
+                pt_index = _zll_native_pt_index(values[pt_axis])
+                rank = round(values[rank_axis])
+                status = round(values[status_axis])
+                flavour_code = round(values[flavour_axis])
                 if (
                     pt_index is None
                     or rank not in ZLL_PCBT_BY_RANK
@@ -1379,7 +1537,17 @@ def _zll_categories(table: dict, rank: int, threshold: float, pt_index: int | No
     return result
 
 
-def build_zll(nominal: Path, alternative: Path, output: Path) -> dict:
+def build_zll(
+    nominal: Path,
+    alternative: Path,
+    output: Path,
+    physical_tagger: str = "GN2Flip",
+) -> dict:
+    if physical_tagger not in ZLL_PHYSICAL_TAGGERS:
+        raise ValueError(
+            f"Unsupported Zll physical tagger {physical_tagger!r}; "
+            f"expected {tuple(ZLL_PHYSICAL_TAGGERS)}"
+        )
     scan = []
     pt_rows = []
     score_tables = {}
@@ -1387,8 +1555,12 @@ def build_zll(nominal: Path, alternative: Path, output: Path) -> dict:
     # scores remain available to the lower-level diagnostics but are not
     # rescanned by the maintained score-study command.
     for score in ("c_vs_light",):
-        nominal_table, thresholds = _load_zll_score(nominal, score)
-        alternative_table, alt_thresholds = _load_zll_score(alternative, score)
+        nominal_table, thresholds = _load_zll_score(
+            nominal, score, physical_tagger
+        )
+        alternative_table, alt_thresholds = _load_zll_score(
+            alternative, score, physical_tagger
+        )
         if thresholds != alt_thresholds:
             raise RuntimeError(f"Nominal and alternative Zll {score} axes differ")
         score_tables[score] = nominal_table
@@ -1442,13 +1614,20 @@ def build_zll(nominal: Path, alternative: Path, output: Path) -> dict:
     _write_csv(output / "zll_candidate_ranking.csv", ranking)
     _write_csv(output / "zll_pt_stability.csv", pt_rows)
     for interval in ZLL_PCBT_BY_RANK.values():
-        _plot_zll(output, score_tables, ranking, interval.label)
+        _plot_zll(output, score_tables, ranking, interval.label, physical_tagger)
     return {"ranking": ranking, "best_fit_supported": next(row for row in ranking if row["fit_supported"])}
 
 
-def _plot_zll(output: Path, tables: dict, ranking: list[dict], parent: str) -> None:
-    directory = output / "zll" / "candidate_ranking"
-    distributions = output / "zll" / "score_distributions"
+def _plot_zll(
+    output: Path,
+    tables: dict,
+    ranking: list[dict],
+    parent: str,
+    physical_tagger: str = "GN2Flip",
+) -> None:
+    tagger_dir = output / "zll" / physical_tagger
+    directory = tagger_dir / "candidate_ranking"
+    distributions = tagger_dir / "score_distributions"
     directory.mkdir(parents=True, exist_ok=True)
     distributions.mkdir(parents=True, exist_ok=True)
     best = max(
@@ -1473,7 +1652,7 @@ def _plot_zll(output: Path, tables: dict, ranking: list[dict], parent: str) -> N
         _plot_stacked_score(
             distributions / f"{score}_{interval}_{'log' if log_y else 'linear'}.png",
             edges, components, numerator="charm", competitor="light", xlabel=score,
-            subtitle=rf"$Z\rightarrow\ell\ell$, GN2Flip PCBT {interval}",
+            subtitle=rf"$Z\rightarrow\ell\ell$, {physical_tagger} PCBT {interval}",
             cuts=(threshold,), log_y=log_y,
         )
 
@@ -1497,8 +1676,414 @@ def _plot_zll(output: Path, tables: dict, ranking: list[dict], parent: str) -> N
     for axis in axes:
         axis.axvline(threshold, color="black", linestyle="--", linewidth=0.9)
         axis.grid(alpha=0.2)
-    fig.suptitle(f"Zll candidate scan: {score}, {interval}")
+    fig.suptitle(f"Zll candidate scan: {score}, {physical_tagger} {interval}")
     fig.tight_layout(); fig.savefig(directory / "best_candidate_scan.png", dpi=150); plt.close(fig)
+
+
+# ---------------------------------------------------------------------------
+# Shared-parent Zll diagnostics
+# ---------------------------------------------------------------------------
+ZLL_COMMON_PT_INTERVALS = PT_INTERVALS
+ZLL_MIGRATION_LABELS = tuple(item.label for item in ZLL_PCBT_BY_RANK.values())
+
+
+def _zll_shared_rows(path: Path, *, truth: bool = True):
+    """Yield shared-parent cells with explicit ownership of the ROOT handle."""
+    region = SHARED_ZLL_TRUTH_PARENT if truth else SHARED_ZLL_RECO_PARENT
+    variables = SHARED_ZLL_TRUTH_VARIABLES if truth else SHARED_ZLL_VARIABLES
+    return _open_parent(path, region, variables)
+
+
+def _normalised_matrix(matrix: np.ndarray, *, axis: int) -> np.ndarray:
+    denominator = np.sum(matrix, axis=axis, keepdims=True)
+    return np.divide(
+        matrix,
+        denominator,
+        out=np.zeros_like(matrix, dtype=float),
+        where=np.abs(denominator) > 0.0,
+    )
+
+
+def _plot_zll_rank_matrix(path: Path, matrix: np.ndarray, *, title: str, percent: bool = False) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    values = matrix * 100.0 if percent else matrix
+    figure, axis = plt.subplots(figsize=(7.2, 6.1))
+    image = axis.imshow(values, origin="lower", interpolation="nearest", cmap="viridis")
+    figure.colorbar(image, ax=axis, label="Percent" if percent else "Sumw")
+    axis.set(
+        xlabel="Nominal GN2v01 PCBT",
+        ylabel="GN2Flip PCBT",
+        title=title,
+        xticks=np.arange(len(ZLL_MIGRATION_LABELS)),
+        yticks=np.arange(len(ZLL_MIGRATION_LABELS)),
+        xticklabels=ZLL_MIGRATION_LABELS,
+        yticklabels=ZLL_MIGRATION_LABELS,
+    )
+    plt.setp(axis.get_xticklabels(), rotation=35, ha="right")
+    finite = np.isfinite(values)
+    scale = float(np.nanmax(np.abs(values[finite]))) if np.any(finite) else 0.0
+    for row in range(values.shape[0]):
+        for column in range(values.shape[1]):
+            value = values[row, column]
+            if not np.isfinite(value) or (percent and abs(value) < 0.05):
+                continue
+            colour = "white" if scale and abs(value) > 0.45 * scale else "black"
+            text = f"{value:.1f}%" if percent else f"{value:.3g}"
+            axis.text(column, row, text, ha="center", va="center", fontsize=7, color=colour)
+    figure.tight_layout()
+    figure.savefig(path, dpi=170)
+    plt.close(figure)
+
+
+def build_zll_rank_migration(
+    nominal: Path,
+    output: Path,
+    *,
+    physical_tagger: str | None = None,
+) -> dict:
+    """Build a diagnostic GN2Flip-vs-nominal rank migration matrix.
+
+    The matrix is read from the joint truth parent and is never used to
+    attach or transfer a scale factor.  ``physical_tagger`` is accepted only
+    to label a selected view; the underlying diagnostic always contains both
+    rank coordinates.
+    """
+    if physical_tagger is not None and physical_tagger not in ZLL_PHYSICAL_TAGGERS:
+        raise ValueError(f"Unsupported Zll physical tagger {physical_tagger!r}")
+    output = Path(output)
+    table: dict[tuple[str, int, int], Weighted] = {}
+    root_file, parent, key = _zll_shared_rows(Path(nominal), truth=True)
+    try:
+        for _, values, sumw, sumw2 in _iter_sparse(parent, Path(nominal), key):
+            pt = values[SHARED_ZLL_AXIS["pt"]]
+            if not 20.0 <= pt < 400.0:
+                continue
+            flip = round(values[SHARED_ZLL_AXIS["flip_rank"]])
+            nominal_rank = round(values[SHARED_ZLL_AXIS["nominal_rank"]])
+            flavour_code = round(values[SHARED_ZLL_AXIS["flavour"]])
+            if flip not in ZLL_PCBT_BY_RANK or nominal_rank not in ZLL_PCBT_BY_RANK:
+                continue
+            if not 0 <= flavour_code < len(ZLL_FLAVOURS):
+                continue
+            flavour = ZLL_FLAVOURS[flavour_code]
+            _add(table, ("inclusive", flip, nominal_rank), sumw, sumw2)
+            _add(table, (flavour, flip, nominal_rank), sumw, sumw2)
+    finally:
+        parent.Delete()
+        root_file.Close()
+
+    labels = {"inclusive": "inclusive", "l": "light", "c": "charm", "b": "bottom"}
+    rows = []
+    matrices = {}
+    for flavour_code, flavour_label in labels.items():
+        matrix = np.zeros((len(ZLL_MIGRATION_LABELS), len(ZLL_MIGRATION_LABELS)), dtype=float)
+        variance = np.zeros_like(matrix)
+        for flip in ZLL_PCBT_BY_RANK:
+            for nominal_rank in ZLL_PCBT_BY_RANK:
+                weighted = table.get((flavour_code, flip, nominal_rank), Weighted())
+                matrix[flip - 1, nominal_rank - 1] = weighted.sumw
+                variance[flip - 1, nominal_rank - 1] = weighted.sumw2
+                rows.append({
+                    "flavour": flavour_label,
+                    "flip_rank": flip,
+                    "flip_interval": ZLL_PCBT_BY_RANK[flip].label,
+                    "nominal_rank": nominal_rank,
+                    "nominal_interval": ZLL_PCBT_BY_RANK[nominal_rank].label,
+                    "sumw": weighted.sumw,
+                    "sumw2": weighted.sumw2,
+                    "neff": weighted.neff,
+                })
+        matrices[flavour_code] = matrix
+        _plot_zll_rank_matrix(
+            output / "zll_rank_migration" / f"raw_{flavour_code}.png",
+            matrix,
+            title=f"Zll rank migration: {flavour_label}",
+        )
+        _plot_zll_rank_matrix(
+            output / "zll_rank_migration" / f"row_normalised_{flavour_code}.png",
+            _normalised_matrix(matrix, axis=1),
+            title=f"Zll rank migration: {flavour_label}, P(nominal | Flip)",
+            percent=True,
+        )
+        _plot_zll_rank_matrix(
+            output / "zll_rank_migration" / f"column_normalised_{flavour_code}.png",
+            _normalised_matrix(matrix, axis=0),
+            title=f"Zll rank migration: {flavour_label}, P(Flip | nominal)",
+            percent=True,
+        )
+    _write_csv(output / "zll_rank_migration.csv", rows)
+    report = {
+        "input": str(nominal),
+        "output": str(output),
+        "physical_tagger_label": physical_tagger,
+        "pt_range": [20.0, 400.0],
+        "flavours": list(labels.values()),
+        "matrix_plots": len(labels) * 3,
+    }
+    (output / "zll_rank_migration.json").write_text(json.dumps(report, indent=2) + "\n")
+    return report
+
+
+def _zll_pt_label(value: float, scheme: str) -> str | None:
+    intervals = ZLL_NATIVE_PT_INTERVALS if scheme == "native" else ZLL_COMMON_PT_INTERVALS
+    for low, high in intervals:
+        if low <= value < high:
+            return f"{low}_{high}"
+    return None
+
+
+def _raw_state(raw: float, status: int, threshold: float) -> str:
+    if status != 0 or not math.isfinite(raw):
+        return "invalid"
+    # The compact parent stores a finite valid discriminant with explicit
+    # underflow/overflow bins.  Those flow cells are still ordered by the
+    # physical threshold (and the projection layer assigns them to low/high),
+    # so only the tagger validity/status can make a score invalid here.
+    return "high" if raw >= threshold else "low"
+
+
+def _plot_zll_raw65_distribution(
+    path: Path,
+    nominal: dict,
+    alternative: dict,
+    data: dict | None,
+    *,
+    physical_tagger: str,
+    threshold: float,
+    backgrounds: dict | None = None,
+) -> None:
+    edges = np.linspace(-30.0, 30.0, 601)
+    centres = 0.5 * (edges[:-1] + edges[1:])
+    figure, (axis, ratio_axis) = plt.subplots(
+        2, 1, figsize=(7.6, 6.6), sharex=True,
+        gridspec_kw={"height_ratios": (3.4, 1.0), "hspace": 0.05},
+    )
+    colours = {"light": "#9ecae1", "charm": "#fdae6b", "bottom": "#74c476"}
+    stack = np.zeros_like(centres)
+    total_nominal = np.zeros_like(centres)
+    total_alternative = np.zeros_like(centres)
+    variance = np.zeros_like(centres)
+    for flavour, colour in colours.items():
+        values = np.zeros_like(centres)
+        variances = np.zeros_like(centres)
+        for (sample, tagger, scheme, pt_label, row_flavour, state, bin_index), item in nominal.items():
+            if sample != "nominal" or tagger != physical_tagger or scheme != "native" or row_flavour != flavour:
+                continue
+            values[bin_index] += item.sumw
+            variances[bin_index] += item.sumw2
+        axis.bar(edges[:-1], values, width=np.diff(edges), bottom=stack, align="edge",
+                 color=colour, edgecolor="none", label=flavour)
+        stack += values
+        total_nominal += values
+        variance += variances
+
+    # Non-Z+jets inputs are intentionally kept reco-only.  They are displayed
+    # as one restrained component so the distribution remains readable while
+    # the MC-statistical band still covers the complete prediction.
+    background_values = np.zeros_like(centres)
+    background_variance = np.zeros_like(centres)
+    for (sample, tagger, scheme, pt_label, row_flavour, state, bin_index), item in (
+        (backgrounds or {}).items()
+    ):
+        if (
+            not str(sample).startswith("background_")
+            or tagger != physical_tagger
+            or scheme != "native"
+            or row_flavour != "inclusive"
+        ):
+            continue
+        background_values[bin_index] += item.sumw
+        background_variance[bin_index] += item.sumw2
+    if np.any(background_values) or np.any(background_variance):
+        axis.bar(
+            edges[:-1],
+            background_values,
+            width=np.diff(edges),
+            bottom=stack,
+            align="edge",
+            color="#bdbdbd",
+            edgecolor="none",
+            label="Other background",
+        )
+        stack += background_values
+        total_nominal += background_values
+        variance += background_variance
+    for source, target in ((alternative, total_alternative),):
+        for (sample, tagger, scheme, pt_label, row_flavour, state, bin_index), item in source.items():
+            if (
+                sample == "alternative"
+                and tagger == physical_tagger
+                and scheme == "native"
+                and row_flavour == "inclusive"
+            ):
+                target[bin_index] += item.sumw
+    if data is not None:
+        data_values = np.zeros_like(centres)
+        data_variance = np.zeros_like(centres)
+        for (sample, tagger, scheme, pt_label, row_flavour, state, bin_index), item in data.items():
+            if (
+                sample == "data"
+                and tagger == physical_tagger
+                and scheme == "native"
+                and row_flavour == "inclusive"
+            ):
+                data_values[bin_index] += item.sumw
+                data_variance[bin_index] += item.sumw2
+        data_error = np.sqrt(np.maximum(data_variance, 0.0))
+        axis.errorbar(centres, data_values, yerr=data_error, fmt="o", ms=2.4,
+                      color="black", label="Data", zorder=10)
+    axis.stairs(total_nominal, edges, color="black", linewidth=1.1, label="Nominal total")
+    error = np.sqrt(np.maximum(variance, 0.0))
+    axis.fill_between(edges, np.r_[np.maximum(total_nominal - error, 0.0), 0.0],
+                      np.r_[total_nominal + error, total_nominal[-1] + error[-1]],
+                      step="post", color="black", alpha=0.15, linewidth=0, label="MC stat.")
+    axis.step(edges[:-1], total_alternative, where="post", color="#7a5195",
+              linewidth=1.2, label="MadGraph alternative")
+    axis.axvline(threshold, color="#b2182b", linestyle="--", linewidth=1.2)
+    axis.set_ylabel("Events")
+    axis.set_title(f"Zll {physical_tagger} PCBT65: nominal-GN2v01 raw b-discriminant")
+    axis.legend(frameon=False, fontsize=8, ncol=2, loc="upper left")
+    axis.grid(axis="y", alpha=0.16)
+    ratio = np.divide(total_alternative, total_nominal, out=np.full_like(total_nominal, np.nan), where=total_nominal != 0)
+    ratio_axis.step(edges[:-1], ratio, where="post", color="#7a5195", linewidth=1.1)
+    ratio_axis.axhline(1.0, color="black", linewidth=0.8)
+    ratio_axis.axvline(threshold, color="#b2182b", linestyle="--", linewidth=1.0)
+    ratio_axis.set(xlabel="GN2v01 raw b-discriminant", ylabel="Alt / nominal", ylim=(0.5, 1.5))
+    ratio_axis.grid(axis="y", alpha=0.16)
+    figure.tight_layout()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(path, dpi=170)
+    plt.close(figure)
+
+
+def _plot_zll_raw65_composition(path: Path, rows, *, physical_tagger: str, threshold: float) -> None:
+    labels = ("light", "charm", "bottom")
+    states = ("low", "high", "invalid")
+    values = np.zeros((len(states), len(labels)), dtype=float)
+    for row in rows:
+        if row["sample"] != "nominal" or row["tagger"] != physical_tagger or row["scheme"] != "native":
+            continue
+        if row["flavour"] in labels and row["state"] in states:
+            values[states.index(row["state"]), labels.index(row["flavour"])] += row["sumw"]
+    totals = np.sum(values, axis=1)
+    fractions = np.divide(values, totals[:, None], out=np.zeros_like(values), where=totals[:, None] != 0) * 100.0
+    figure, axis = plt.subplots(figsize=(6.8, 4.8))
+    bottom = np.zeros(len(states))
+    colours = {"light": "#9ecae1", "charm": "#fdae6b", "bottom": "#74c476"}
+    for index, label in enumerate(labels):
+        axis.bar(states, fractions[:, index], bottom=bottom, color=colours[label], label=label)
+        bottom += fractions[:, index]
+    for index, total in enumerate(totals):
+        b_fraction = fractions[index, labels.index("bottom")]
+        axis.text(index, 102.0, f"b = {b_fraction:.1f}%", ha="center", va="bottom", fontsize=8.5)
+    axis.set(ylim=(0.0, 110.0), ylabel="Composition [%]",
+             title=f"Zll {physical_tagger} PCBT65 raw-GN2 composition (cut {threshold:g})")
+    axis.legend(frameon=False, ncol=3, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.10))
+    axis.grid(axis="y", alpha=0.16)
+    figure.subplots_adjust(left=0.12, right=0.98, top=0.86, bottom=0.25)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(path, dpi=170)
+    plt.close(figure)
+
+
+def build_zll_raw65_diagnostics(
+    nominal: Path,
+    alternative: Path,
+    output: Path,
+    *,
+    data: Path | None = None,
+    backgrounds: tuple[Path, ...] = (),
+    physical_taggers: tuple[str, ...] = ("GN2Flip", "GN2v01"),
+    threshold: float = 3.5,
+) -> dict:
+    """Summarise the optional raw-GN2 split of the physical PCBT65 interval."""
+    for tagger in physical_taggers:
+        if tagger not in ZLL_PHYSICAL_TAGGERS:
+            raise ValueError(f"Unsupported Zll physical tagger {tagger!r}")
+    from selection_catalogue import require_zll_raw_gn2_edge
+    threshold = require_zll_raw_gn2_edge(threshold)
+    all_tables: dict[tuple, Weighted] = {}
+    source_specs = [("nominal", Path(nominal), True), ("alternative", Path(alternative), True)]
+    if data is not None:
+        source_specs.append(("data", Path(data), False))
+    source_specs.extend(
+        (f"background_{index}", Path(path), False)
+        for index, path in enumerate(backgrounds)
+    )
+    for sample, path, truth in source_specs:
+        root_file, parent, key = _zll_shared_rows(path, truth=truth)
+        try:
+            for _, values, sumw, sumw2 in _iter_sparse(parent, path, key):
+                raw = values[SHARED_ZLL_AXIS["raw_b"]]
+                status = round(values[SHARED_ZLL_AXIS["status"]])
+                pt = values[SHARED_ZLL_AXIS["pt"]]
+                if not 20.0 <= pt < 400.0:
+                    continue
+                flip = round(values[SHARED_ZLL_AXIS["flip_rank"]])
+                nominal_rank = round(values[SHARED_ZLL_AXIS["nominal_rank"]])
+                if flip not in ZLL_PCBT_BY_RANK or nominal_rank not in ZLL_PCBT_BY_RANK:
+                    continue
+                flavour_codes = (round(values[SHARED_ZLL_AXIS["flavour"]]),) if truth else (None,)
+                for tagger in physical_taggers:
+                    rank = flip if tagger == "GN2Flip" else nominal_rank
+                    if rank != 6:
+                        continue
+                    state = _raw_state(raw, status, threshold)
+                    for scheme in ("native", "common"):
+                        pt_label = _zll_pt_label(pt, scheme)
+                        if pt_label is None:
+                            continue
+                        for flavour_code in flavour_codes:
+                            flavour = ZLL_FLAVOURS[flavour_code] if flavour_code in range(3) else "inclusive"
+                            # Retain a compact raw-bin table for distribution
+                            # plots; the state table below is derived from it.
+                            raw_bin = min(599, max(0, int(math.floor((raw + 30.0) / 0.1)))) if math.isfinite(raw) else 0
+                            _add(all_tables, (sample, tagger, scheme, pt_label, flavour, state, raw_bin), sumw, sumw2)
+                            if truth:
+                                _add(all_tables, (sample, tagger, scheme, pt_label, "inclusive", state, raw_bin), sumw, sumw2)
+        finally:
+            parent.Delete()
+            root_file.Close()
+
+    rows = []
+    state_totals: dict[tuple, Weighted] = {}
+    for key, weighted in all_tables.items():
+        sample, tagger, scheme, pt_label, flavour, state, _ = key
+        _add(state_totals, (sample, tagger, scheme, pt_label, flavour, state), weighted.sumw, weighted.sumw2)
+    for key, weighted in sorted(state_totals.items()):
+        sample, tagger, scheme, pt_label, flavour, state = key
+        denominator = sum(
+            item.sumw for (s, t, sc, pt, f, st), item in state_totals.items()
+            if (s, t, sc, pt, f) == (sample, tagger, scheme, pt_label, flavour)
+        )
+        rows.append({
+            "sample": sample, "tagger": tagger, "scheme": scheme,
+            "pt": pt_label, "flavour": {"l": "light", "c": "charm", "b": "bottom"}.get(flavour, flavour),
+            "state": state, "threshold": threshold,
+            "sumw": weighted.sumw, "sumw2": weighted.sumw2, "neff": weighted.neff,
+            "fraction": weighted.sumw / denominator if denominator else math.nan,
+        })
+    output = Path(output)
+    _write_csv(output / "zll_raw65_summary.csv", rows)
+    for tagger in physical_taggers:
+        _plot_zll_raw65_distribution(
+            output / "zll_raw65" / f"raw_gn2_pcbt65_{tagger}.png",
+            all_tables, all_tables, all_tables if data is not None else None,
+            physical_tagger=tagger, threshold=threshold,
+            backgrounds=all_tables if backgrounds else None,
+        )
+        _plot_zll_raw65_composition(
+            output / "zll_raw65" / f"raw_gn2_pcbt65_{tagger}_composition.png",
+            rows, physical_tagger=tagger, threshold=threshold,
+        )
+    report = {
+        "output": str(output), "threshold": threshold,
+        "physical_taggers": list(physical_taggers), "rows": len(rows),
+        "data_included": data is not None,
+        "backgrounds_included": [str(path) for path in backgrounds],
+    }
+    (output / "zll_raw65_summary.json").write_text(json.dumps(report, indent=2) + "\n")
+    return report
 
 
 def main(argv=None) -> int:
@@ -1511,13 +2096,24 @@ def main(argv=None) -> int:
                         help="Reco-level non-ttbar background ROOT file (repeatable)")
     parser.add_argument("--zll-nominal", type=Path)
     parser.add_argument("--zll-alternative", type=Path)
+    parser.add_argument("--zll-data", type=Path,
+                        help="Optional data-capable shared-parent input for Zll raw65 diagnostics")
+    parser.add_argument(
+        "--zll-background", action="append", type=Path, default=[],
+        help="Reco-level non-Z+jets Zll background file for raw65 plots (repeatable)",
+    )
+    parser.add_argument(
+        "--zll-tagger", choices=(*ZLL_PHYSICAL_TAGGERS, "all"), default="GN2Flip",
+        help="Physical Zll tagger for score plots (raw65 defaults to both).",
+    )
     parser.add_argument("--settings", type=Path, help="Fit INI defining exact split robustness sample composition")
     parser.add_argument("--postprocess-config", type=Path, default=Path(__file__).resolve().parents[1]/"configs/postprocess.yml")
     parser.add_argument("--min-neff", type=float, default=25)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
         "--section", action="append",
-        choices=("raw_gn2", "raw_gn2_presentation", "d1c", "w_scores", "zll", "split_robustness"),
+        choices=("raw_gn2", "raw_gn2_presentation", "d1c", "w_scores", "zll",
+                 "zll_raw65", "zll_rank_migration", "split_robustness"),
         help="Run only selected sections; repeat for several (default: all).",
     )
     args = parser.parse_args(argv)
@@ -1528,8 +2124,10 @@ def main(argv=None) -> int:
         parser.error("selected ttbar sections require --ttbar-nominal and --ttbar-alternative")
     if "raw_gn2_presentation" in sections and args.ttbar_data is None:
         parser.error("raw_gn2_presentation requires --ttbar-data")
-    if "zll" in sections and (args.zll_nominal is None or args.zll_alternative is None):
-        parser.error("zll requires --zll-nominal and --zll-alternative")
+    if set(sections) & {"zll", "zll_raw65", "zll_rank_migration"} and (
+        args.zll_nominal is None or args.zll_alternative is None
+    ):
+        parser.error("selected Zll sections require --zll-nominal and --zll-alternative")
     if "split_robustness" in sections:
         if args.settings is None:
             parser.error("split_robustness requires --settings")
@@ -1558,6 +2156,19 @@ def main(argv=None) -> int:
     if "zll" in sections:
         report["zll"] = build_zll(
             args.zll_nominal, args.zll_alternative, args.output,
+            args.zll_tagger if args.zll_tagger != "all" else "GN2Flip",
+        )
+    if "zll_rank_migration" in sections:
+        report["zll_rank_migration"] = build_zll_rank_migration(
+            args.zll_nominal, args.output,
+            physical_tagger=None if args.zll_tagger == "all" else args.zll_tagger,
+        )
+    if "zll_raw65" in sections:
+        report["zll_raw65"] = build_zll_raw65_diagnostics(
+            args.zll_nominal, args.zll_alternative, args.output,
+            data=args.zll_data,
+            backgrounds=tuple(args.zll_background),
+            physical_taggers=tuple(ZLL_PHYSICAL_TAGGERS),
         )
     summary_path = args.output / "diagnostic_summary.json"
     existing = json.loads(summary_path.read_text()) if summary_path.is_file() else {}

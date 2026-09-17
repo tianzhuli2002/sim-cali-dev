@@ -1175,6 +1175,19 @@ mainNode = m_Calibrator->systematicDefine(
       "jet_Zll_probe_GN2_probability_status", CommonVariables::gn2ProbabilityStatus,
       {"jet_Zll_probe_index_NOSYS", "jet_GN2v01_pb", "jet_GN2v01_pc",
        "jet_GN2v01_pu", "jet_GN2v01_ptau"});
+  // Keep the canonical continuous GN2v01 b-discriminant on the same selected
+  // probe jet as the ranks and c-vs-light score.  The value is deliberately
+  // not taken from jet1_*: the Zll probe is selected by the accepted-probe
+  // index, which can differ from the generic pT ordering in future selections.
+  mainNode = mainNode.Define(
+      "jet_Zll_probe_GN2_b_discriminant",
+      [](const std::vector<float>& discriminants, int index) {
+        if (index < 0 || static_cast<std::size_t>(index) >= discriminants.size()) {
+          return -999.0f;
+        }
+        return discriminants[static_cast<std::size_t>(index)];
+      },
+      {"jet_GN2v01_b_discriminant_NOSYS", "jet_Zll_probe_index_NOSYS"});
   mainNode = mainNode.Define(
       "jet_Zll_probe_GN2_c_vs_u", CommonVariables::gn2CVsU,
       {"jet_Zll_probe_GN2_pc", "jet_Zll_probe_GN2_pu"});

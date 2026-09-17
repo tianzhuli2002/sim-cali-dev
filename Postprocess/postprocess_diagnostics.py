@@ -310,6 +310,7 @@ def _probe_diagnostics(
     alternative = input_dir / settings["alternative"]
     data = input_dir / settings["data"]
     backgrounds = tuple(input_dir / value for value in settings["backgrounds"])
+    physical_tagger = options.physical_tagger or settings.get("physical_tagger", "GN2Flip")
     requested = options.selections or tuple(settings["diagnostic_selections"])
     selections = list(requested)
     if "WAnti90" in selections and "WAnti90Complement" not in selections:
@@ -319,6 +320,7 @@ def _probe_diagnostics(
         "nominal": str(nominal), "alternative": str(alternative),
         "data": str(data), "backgrounds": [str(path) for path in backgrounds],
         "selections": selections, "scores": settings["scores"],
+        "physical_tagger": physical_tagger,
         "output": str(output),
     }
     print(json.dumps(plan, indent=2, sort_keys=True))
@@ -340,6 +342,7 @@ def _probe_diagnostics(
             backgrounds=backgrounds, output=output,
             selections=tuple(selections), scores=tuple(settings["scores"]),
             thresholds=thresholds,
+            physical_tagger=physical_tagger,
         )
         print(json.dumps(report, indent=2, sort_keys=True))
         return
@@ -375,6 +378,7 @@ def _probe_score_plots(
     alternative = input_dir / settings["alternative"]
     data = input_dir / settings["data"]
     backgrounds = tuple(input_dir / value for value in settings["backgrounds"])
+    physical_tagger = options.physical_tagger or settings.get("physical_tagger", "GN2Flip")
     output = context.resolve_output_path(settings["output_dir"]) / "SimpleScorePlots"
 
     plan = {
@@ -382,6 +386,7 @@ def _probe_score_plots(
         "alternative": str(alternative),
         "data": str(data),
         "backgrounds": [str(path) for path in backgrounds],
+        "physical_tagger": physical_tagger,
         "output": str(output),
     }
     print(json.dumps(plan, indent=2, sort_keys=True))
@@ -400,13 +405,25 @@ def _probe_score_plots(
         report = build_ttbar(
             nominal=nominal, alternative=alternative, data=data,
             backgrounds=backgrounds, output=output,
-            d1c_splits=context.split_wprobe_score_splits("ttbar"),
+            wprobe_score_splits=context.split_wprobe_score_splits("ttbar"),
+        )
+        # The compact presentation W-probe raw-GN2 figures are maintained by
+        # the full-stat study implementation.  Include them in the standard
+        # human-facing command rather than maintaining a second plotter.
+        from diagnostics.fullstat_charm_study import build_raw_presentation
+        report["wprobe_raw_gn2_presentation"] = build_raw_presentation(
+            nominal=nominal,
+            alternative=alternative,
+            data=data,
+            backgrounds=backgrounds,
+            output=output / "wprobe",
         )
     else:
         report = build_zll(
             nominal=nominal, alternative=alternative, data=data,
             backgrounds=backgrounds, output=output,
             score_projections=context.split_score_projections("zll"),
+            physical_tagger=physical_tagger,
         )
     print(json.dumps(report, indent=2, sort_keys=True))
 
@@ -419,33 +436,48 @@ def _score_study(
     input_dir = context.resolve_output_path(settings["input_dir"])
     nominal = input_dir / settings["nominal"]
     alternative = input_dir / settings["alternative"]
-    output = context.output_root / "ScoreStudy" / topology
+    output = (
+        context.output_root / "diagnostics" / "score_selection"
+        if topology == "ttbar"
+        else context.output_root / "ScoreStudy" / topology
+    )
+    physical_tagger = options.physical_tagger or settings.get("physical_tagger", "GN2Flip")
     plan = {
         "nominal": str(nominal), "alternative": str(alternative),
         "output": str(output), "read_only_inputs": True,
+        "physical_tagger": physical_tagger,
     }
     print(json.dumps(plan, indent=2, sort_keys=True))
     if options.dry_run or options.compile_only:
         return
     _require_file(nominal, "nominal score-study input")
     _require_file(alternative, "alternative score-study input")
-    from diagnostics.fullstat_charm_study import build_wprobe_scores, build_raw, build_zll
+    from diagnostics.fullstat_charm_study import build_raw, build_zll
+    from diagnostics.score_selection import build_score_selection
 
     output.mkdir(parents=True, exist_ok=True)
     if topology == "ttbar":
         report = {
-            "scalar_scores": build_wprobe_scores(nominal, alternative, output),
-            "raw_gn2_baseline": build_raw(nominal, alternative, output),
+            "score_selection": build_score_selection(nominal, alternative, output),
+            # Preserve the existing raw-GN2 control diagnostics in their
+            # established ScoreStudy tree; the candidate decision layer above
+            # is the maintained Phase-A output.
+            "raw_gn2_baseline": build_raw(
+                nominal, alternative,
+                context.output_root / "ScoreStudy" / topology,
+            ),
         }
     else:
-        report = {"c_vs_light": build_zll(nominal, alternative, output)}
+        report = {"c_vs_light": build_zll(
+            nominal, alternative, output, physical_tagger=physical_tagger,
+        )}
     summary = context.output_root / "ScoreStudy" / "score_summary.json"
     existing = json.loads(summary.read_text()) if summary.is_file() else {}
     existing[topology] = report
     summary.write_text(json.dumps(existing, indent=2) + "\n")
     if topology == "ttbar":
         concise = {
-            "scalar_scores": report["scalar_scores"].get("best", {}),
+            "score_selection": report["score_selection"].get("wprobe", {}).get("shortlist_single_parent", ()),
             "raw_gn2_pairs": len(report["raw_gn2_baseline"].get("ranking", ())),
         }
     else:

@@ -11,6 +11,7 @@ configs and TREx outputs remain traceable and reusable.
 - `ttbar_base_plus_raw_gn2.ini` — baseline + raw-GN2 split for 65x100 and 100x65.
 - `ttbar_base_plus_raw_gn2_extended.ini` — previous + raw-GN2 split extended to 65x90 and 90x65.
 - `ttbar_base_plus_raw_gn2_factorised_one_charm.ini` — raw-GN2 + factorised one-charm W normalisation.
+- `ttbar_base_plus_raw_gn2_factorised_one_charm_cvsb_pcbt100.ini` — factorised one-charm W normalisation + additive bLep CvsB split in PCBT100, with the existing mLB subdivision retained.
 - `ttbar_base_plus_raw_gn2_d1c_max_100x90.ini` — raw-GN2 + D1c-max split in 100x90 with shared W normalisation.
 - `ttbar_base_plus_raw_gn2_exact1c_100x90.ini` — raw-GN2 + exact-1c split in 100x90 with shared W normalisation.
 - `ttbar_base_plus_raw_gn2_ordered_c_vs_light_100x90.ini` — raw-GN2 + ordered c-vs-light split in 100x90 with shared W normalisation.
