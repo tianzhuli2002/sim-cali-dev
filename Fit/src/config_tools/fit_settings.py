@@ -149,7 +149,6 @@ class FitSettings:
     correlation_profile: str = "standard"
     correlation_annotation_threshold: float = 0.30
     fit_plot: bool = False
-    postprocess_config: str = ""
     generated_sample_blocks: list[dict] = field(default_factory=list, repr=False)
     d1c_migration: D1cMigrationSettings | None = None
     zll_raw_gn2_split: ScoreSplitSettings | None = None
