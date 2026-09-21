@@ -195,6 +195,15 @@ def _render_squared_sf_blocks(templates, args, wps):
                 normfactor_name = f"{block['NormFactor']}_pcbt{wp_param}_{bin_lo}_{bin_hi}"
                 block["Samples"] = f"{block['Samples'][0]}_{bin_lo}{bin_hi}_{bin_lo}{bin_hi}"
                 block["Samples"] = rendering.fill_line_PCBT(block["Samples"], args, wp1=wp, wp2=wp)
+                if region_splits.wprobe_score_parent_replaced(args, str(wp), str(wp)):
+                    pt = (int(bin_lo), int(bin_hi))
+                    pair = f"{jet_flavour}{jet_flavour}"
+                    block["Samples"] = ", ".join(
+                        region_splits.compact_wprobe_score_sample_name(
+                            str(wp), str(wp), category, pair, pt, pt
+                        )
+                        for category in region_splits.wprobe_score_categories(args)
+                    )
                 if normfactor_name in created_blocks_by_name:
                     existing_block = created_blocks_by_name[normfactor_name]
                     existing_block["Samples"] = rendering._merge_samples_value(
