@@ -311,6 +311,14 @@ def wprobe_score_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
         for pair in region_splits.W_PROBE_PAIR_FLAVOURS:
             w1_flavour, w2_flavour = pair
             for w1_pt, w2_pt in rendering._w_probe_pt_pairs_from_args(args):
+                # Identical jet parameters are represented by a single squared
+                # factor, rather than an additional ordinary SF attachment.
+                same_sf_parameter_twice = (
+                    which_sf == "SF"
+                    and str(wp) == w1_wp == w2_wp
+                    and w1_flavour == jet_flavour == w2_flavour
+                    and target_pt == w1_pt == w2_pt
+                )
                 # If both probes use the same fail category, flavour and pT
                 # parameter, the physical weight contains the same AntiSF
                 # twice.  That population is represented by SquaredAntiSF and
@@ -324,7 +332,7 @@ def wprobe_score_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
                     and target_pt == w1_pt
                     and target_pt == w2_pt
                 )
-                if same_antisf_parameter_twice:
+                if same_sf_parameter_twice or same_antisf_parameter_twice:
                     continue
 
                 attaches = (
@@ -456,14 +464,14 @@ def two_dimension_flavour_sf(args, samp, jet_pt, jet_flavour, bin_lo, bin_hi, wp
                 continue
             pt_perms = f"{bin_lo}{bin_hi}_{value[0]}{value[1]}"
             perm_samples = attach_wps_pcbt_perms(
-                args, perm_samples, samp, pt_perms, wp, "first", same_flav_pcbt=True
+                args, perm_samples, samp, pt_perms, wp, "first", same_flav_pcbt=bin_lo == value[0]
             )
         for value in jet_pt.values():
             if value[0] < bin_lo:
                 continue
             pt_perms = f"{value[0]}{value[1]}_{bin_lo}{bin_hi}"
             perm_samples = attach_wps_pcbt_perms(
-                args, perm_samples, samp, pt_perms, wp, "second", same_flav_pcbt=True
+                args, perm_samples, samp, pt_perms, wp, "second", same_flav_pcbt=bin_lo == value[0]
             )
 
     if len(flav_couple) == 3 and len(flav_match) == 1:
@@ -543,12 +551,18 @@ def two_dimension_flavour_antisf(args, samp, jet_pt, jet_flavour, bin_lo, bin_hi
                     if bin_lo < value[0]:
                         continue
                     pt_perms = f"{bin_lo}{bin_hi}_{value[0]}{value[1]}"
-                    perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "first")
+                    perm_samples = attach_wps_pcbt_perms(
+                        args, perm_samples, samp, pt_perms, wp, "first",
+                        same_flav_pcbt=bin_lo == value[0],
+                    )
             if x_position != match + 1 and match == 2:
                 for value in jet_pt.values():
                     if value[0] < bin_lo:
                         continue
                     pt_perms = f"{value[0]}{value[1]}_{bin_lo}{bin_hi}"
-                    perm_samples = attach_wps_pcbt_perms(args, perm_samples, samp, pt_perms, wp, "second")
+                    perm_samples = attach_wps_pcbt_perms(
+                        args, perm_samples, samp, pt_perms, wp, "second",
+                        same_flav_pcbt=bin_lo == value[0],
+                    )
 
     return perm_samples
