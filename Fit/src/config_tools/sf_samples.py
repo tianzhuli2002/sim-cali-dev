@@ -214,10 +214,7 @@ def _drop_embedded_zll_split_parent_tokens(args, samples_value: str) -> str:
             region_splits.zll_score_parent_wp(parent)[0]
             for parent in score.parents
         )
-        split_pt_bins.update(
-            {wp: score.pt_bins}
-            for wp in split_wps
-        )
+        split_pt_bins.update({wp: score.pt_bins for wp in split_wps})
 
     raw = region_splits.zll_raw_gn2_split(args)
     if raw:
@@ -233,16 +230,22 @@ def _drop_embedded_zll_split_parent_tokens(args, samples_value: str) -> str:
             continue
 
         match = re.match(
-            r"^Zll_(?P<flavour>b|c|light|data)_jets_pass_pcbt(?P<wp>\d+)_(?P<lo>\d+)_(?P<hi>\d+)$",
+            r"^Zll_(?P<flavour>b|c|light|data)_jets_"
+            r"(?:(?P<fail>fail)|pass_pcbt(?P<wp>\d+))_"
+            r"(?P<lo>\d+)_(?P<hi>\d+)$",
             token,
         )
         target_pt = (int(match.group("lo")), int(match.group("hi"))) if match else None
+        matched_wp = (
+            "100" if match and match.group("fail")
+            else match.group("wp") if match else None
+        )
         if (
             match
-            and match.group("wp") in split_wps
+            and matched_wp in split_wps
             and (
-                not split_pt_bins.get(match.group("wp"), ())
-                or target_pt in split_pt_bins[match.group("wp")]
+                not split_pt_bins.get(matched_wp, ())
+                or target_pt in split_pt_bins[matched_wp]
             )
         ):
             continue
@@ -374,13 +377,10 @@ def _electron_score_sf_samples(args, sample_name, jet_flavour, bin_lo, bin_hi, w
 
 def zll_split_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi, wp=""):
     """Zll split samples inherit the existing pT/WP-binned SF blocks."""
-    if which_sf != "SF":
-        return ""
-
     target_pt = (int(bin_lo), int(bin_hi))
     samples = []
     raw = region_splits.zll_raw_gn2_split(args)
-    if raw and str(wp) == "65" and (
+    if which_sf == "SF" and raw and str(wp) == "65" and (
         not raw.pt_bins or target_pt in raw.pt_bins
     ):
         samples.extend(
@@ -393,7 +393,14 @@ def zll_split_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi, wp=
             split_wp, fail = region_splits.zll_score_parent_wp(parent)
             attaches = (
                 (not fail and which_sf == "SF" and str(wp) == split_wp)
-                or (fail and which_sf == "AntiSF" and str(wp) == split_wp)
+                # AntiSF blocks are rendered without a tagged-WP argument;
+                # the ordinary FAILWP90 sample is the unique 100-90 parent.
+                # Accept the explicit 100 token as well for direct callers.
+                or (
+                    fail
+                    and which_sf == "AntiSF"
+                    and str(wp) in {"", "100", "FAILWP90"}
+                )
             )
             if attaches:
                 samples.extend(

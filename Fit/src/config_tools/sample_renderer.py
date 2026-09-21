@@ -202,6 +202,10 @@ def zll_enhanced_sample_filler(args, pTbin, samp_dic, wp):
     filled_samp["HistoNames"] = rendering.fill_pt_range(samp_dic["HistoNames"], bin_lo, bin_hi)
 
     if "fail" in filled_samp["Sample"]:
+        if region_splits.zll_score_parent_replaced(
+            args, "FAILWP90", tuple(pTbin)
+        ):
+            return []
         fail_wp = rendering.get_fail_region_wp()
         filled_samp["Regions"] = rendering.fill_line_PCBT(filled_samp["Regions"], args)
         histo_name = rendering.fill_line(filled_samp["HistoNames"], args, fail_wp)
@@ -354,7 +358,7 @@ def split_sample_blocks(args):
                             args, wp, category, (bin_lo, bin_hi), mlb_suffix
                         )
                         for flavour, (sample_flavour, title, color) in flavour_meta.items():
-                            samples.append({
+                            samples.extend(_partition_b_enhanced_samples(args, {
                                 "Sample": histonames.blep_score_sample_name(
                                     flavour, wp, category, (bin_lo, bin_hi), mlb_suffix
                                 ),
@@ -371,8 +375,8 @@ def split_sample_blocks(args):
                                 "FillColor": color,
                                 "LineColor": color,
                                 "Regions": region_name,
-                            })
-                        samples.append({
+                            }))
+                        samples.extend(_partition_b_enhanced_samples(args, {
                             "Sample": histonames.blep_score_sample_name(
                                 "data", wp, category, (bin_lo, bin_hi), mlb_suffix
                             ),
@@ -384,7 +388,7 @@ def split_sample_blocks(args):
                                 (bin_lo, bin_hi), mlb_suffix,
                             ),
                             "Regions": region_name,
-                        })
+                        }))
 
     colour = {"b": 41, "c": 38, "l": 50}
     emitted_data_samples = set()

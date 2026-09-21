@@ -14,6 +14,7 @@ from config_tools.parameter_policy import (
     pcbt_wp_for_sf_param as _pcbt_wp_for_sf_param,
     sf_parameter_update as _sf_parameter_update,
     sf_reference_source as _sf_reference_source,
+    zll_light_65_policy as _zll_light_65_policy,
 )
 
 # CDI value cache to avoid repeated file reads
@@ -128,6 +129,14 @@ def _truth_sf_source_samples(args, regime: str, source_kind: str) -> list[str]:
 
 
 def _truth_sf_ratio_pcbt(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> float:
+    if (
+        str(flavour) == "l"
+        and str(wp) == "65"
+        and _zll_light_65_policy(args) == "truth"
+    ):
+        return truth_reference.truth_sf_union_ratio_pcbt(
+            args, flavour, ("70", "65"), bin_lo, bin_hi
+        )
     return truth_reference.truth_sf_ratio_pcbt(args, flavour, wp, bin_lo, bin_hi)
 
 def _per_flavor_total_yield_ratio(args, flavour: str, bin_lo: int, bin_hi: int) -> float:

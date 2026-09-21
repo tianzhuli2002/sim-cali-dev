@@ -21,6 +21,7 @@ from plot_tools.sf_plot_style import (
 
 import config_tools.arguments_utils as arguments_utils
 from config_tools.antisf_policy import antisf_coefficients, evaluate_antisf
+from config_tools.parameter_policy import sf_parameter_wp
 import config_tools.truth_reference as truth_reference
 from plot_tools.sf_points import selected_flavours
 
@@ -37,7 +38,7 @@ def _flavours_to_plot(args):
 
 
 def _effective_pcbt_wp_for_sf_lookup(args, flavour, wp):
-    return str(wp)
+    return sf_parameter_wp(args, flavour, wp)
 
 
 def _require_fit_results(args):

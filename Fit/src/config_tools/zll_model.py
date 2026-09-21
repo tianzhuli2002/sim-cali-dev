@@ -42,6 +42,36 @@ def factor_specs(settings):
                     settings.setting({"l": "light", "c": "charm", "b": "bottom"}[flavour]),
                 ))
         return tuple(specs)
+    if settings.model == "factorised_heavy_to_bottom":
+        # L is an independent light base.  H is a bottom-anchored
+        # heavy-flavour base attached to both heavy flavours, while the
+        # residual c/b ratio is attached only to c.  The two heavy families
+        # therefore share physical children without introducing a c x b
+        # Cartesian template partition.
+        for interval in intervals(settings.light_pt_bins):
+            specs.append(ZllFactorSpec(
+                f"Norm_Zll_l_{interval[0]}_{interval[1]}",
+                "Norm_Zll_l", interval,
+                tuple(("l", child) for child in fine_children(native, interval)),
+                settings.setting("light"),
+            ))
+        for interval in intervals(settings.bottom_pt_bins):
+            children = fine_children(native, interval)
+            specs.append(ZllFactorSpec(
+                f"Norm_Zll_heavy_base_{interval[0]}_{interval[1]}",
+                "Norm_Zll_heavy_base", interval,
+                tuple((flavour, child) for flavour in ("c", "b") for child in children),
+                settings.setting("heavy_base"),
+            ))
+        for interval in intervals(settings.charm_pt_bins):
+            children = fine_children(native, interval)
+            specs.append(ZllFactorSpec(
+                f"Ratio_Zll_c_over_b_{interval[0]}_{interval[1]}",
+                "Ratio_Zll_c_over_b", interval,
+                tuple(("c", child) for child in children),
+                settings.setting("c_over_b"),
+            ))
+        return tuple(specs)
     if settings.model != "factorised_to_light":
         raise ValueError(f"Unsupported Zll normalisation model {settings.model!r}")
     for interval in intervals(settings.light_pt_bins):
@@ -79,6 +109,50 @@ def truth_values_from_points(settings, points):
     alternative heavy-flavour yield by nominal yields after their rate truth.
     """
     values = {}
+    if settings.model == "independent_flavours":
+        for spec in factor_specs(settings):
+            flavour, child = spec.attachments[0]
+            nominal = sum(points[("nominal", flavour, item)] for _, item in spec.attachments)
+            alternative = sum(points[("alternative", flavour, item)] for _, item in spec.attachments)
+            if not math.isfinite(nominal) or nominal <= 0 or not math.isfinite(alternative):
+                raise ZeroDivisionError(f"Invalid denominator for {spec.name}: {nominal}")
+            values[spec.name] = alternative / nominal
+        return values
+    if settings.model == "factorised_heavy_to_bottom":
+        heavy_by_child = {}
+        for spec in factor_specs(settings):
+            if spec.family != "Norm_Zll_l":
+                continue
+            children = tuple(child for flavour, child in spec.attachments)
+            nominal = sum(points[("nominal", "l", child)] for child in children)
+            alternative = sum(points[("alternative", "l", child)] for child in children)
+            if not math.isfinite(nominal) or nominal <= 0 or not math.isfinite(alternative):
+                raise ZeroDivisionError(f"Invalid denominator for {spec.name}: {nominal}")
+            values[spec.name] = alternative / nominal
+        for spec in factor_specs(settings):
+            if spec.family != "Norm_Zll_heavy_base":
+                continue
+            children = tuple(child for flavour, child in spec.attachments if flavour == "b")
+            nominal = sum(points[("nominal", "b", child)] for child in children)
+            alternative = sum(points[("alternative", "b", child)] for child in children)
+            if not math.isfinite(nominal) or nominal <= 0 or not math.isfinite(alternative):
+                raise ZeroDivisionError(f"Invalid denominator for {spec.name}: {nominal}")
+            values[spec.name] = alternative / nominal
+            for child in children:
+                heavy_by_child[child] = values[spec.name]
+        for spec in factor_specs(settings):
+            if spec.family != "Ratio_Zll_c_over_b":
+                continue
+            children = tuple(child for _, child in spec.attachments)
+            numerator = sum(points[("alternative", "c", child)] for child in children)
+            denominator = sum(
+                points[("nominal", "c", child)] * heavy_by_child[child]
+                for child in children
+            )
+            if not math.isfinite(denominator) or denominator <= 0 or not math.isfinite(numerator):
+                raise ZeroDivisionError(f"Invalid denominator for {spec.name}: {denominator}")
+            values[spec.name] = numerator / denominator
+        return values
     rate_by_child = {}
     for spec in factor_specs(settings):
         if spec.family != "Norm_Zll_rate":

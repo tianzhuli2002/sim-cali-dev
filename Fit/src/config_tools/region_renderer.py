@@ -126,6 +126,10 @@ def zll_enhanced_region_filler(args, pTbin, reg_dic, wps):
     filled_reg["DataType"] = rendering.fill_line(filled_reg["DataType"], args)
 
     if "FAIL" in filled_reg["Region"]:
+        if region_splits.zll_score_parent_replaced(
+            args, "FAILWP90", tuple(pTbin)
+        ):
+            return []
         filled_reg["Region"] = rendering.fill_line_PCBT(filled_reg["Region"], args)
         filled_reg["Label"] = rendering.fill_line_PCBT(filled_reg["Label"], args)
         return filled_reg
@@ -281,7 +285,7 @@ def split_region_blocks(args):
                             args, wp, category, (bin_lo, bin_hi), mlb_suffix
                         )
                         mlb_label = "" if mlb_bin is None else f" {mlb_bin.label}"
-                        regions.append({
+                        regions.extend(_partition_b_enhanced_regions(args, {
                             "Region": region_name,
                             "Type": "SIGNAL",
                             "Label": (
@@ -291,7 +295,7 @@ def split_region_blocks(args):
                             "VariableTitle": "SV Mass [a.u.]",
                             "Binning": "-1000,0,2000,6000",
                             "DataType": data_type,
-                        })
+                        }))
 
     seen_muon_regions = set()
     if args.fit_model.ttbar_sl.enabled:

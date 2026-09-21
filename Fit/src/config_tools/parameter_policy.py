@@ -30,7 +30,7 @@ def pt_pairs_from_args(args):
 
 
 def pcbt_wp_for_sf_param(args, jet_flavour: str, wp: str) -> str:
-    return str(wp)
+    return sf_parameter_wp(args, jet_flavour, wp)
 
 
 def sf_parameter_name(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> str:
@@ -45,8 +45,37 @@ def sf_setting(args, flavour: str) -> ParameterSetting:
         raise KeyError(f"Missing scale-factor setting for flavour={flavour}") from exc
 
 
+def zll_light_65_policy(args) -> str:
+    return str(getattr(args, "zll_light_65_policy", "free")).strip().lower()
+
+
+def sf_parameter_wp(args, flavour: str, wp: str) -> str:
+    """Return the physical PCBT label used by a shared SF parameter."""
+    if (
+        str(flavour) == "l"
+        and str(wp) == "65"
+        and zll_light_65_policy(args) == "tie_to_70"
+    ):
+        return "70"
+    return str(wp)
+
+
+def sf_setting_for_parameter(args, flavour: str, wp: str) -> ParameterSetting:
+    """Resolve global SF policy plus the optional Zll light-PCBT65 policy."""
+    if str(flavour) == "l" and str(wp) == "65":
+        policy = zll_light_65_policy(args)
+        if policy == "fixed_one":
+            return ParameterSetting("fixed", fixed_value=1.0)
+        if policy == "truth":
+            return ParameterSetting("truth")
+        if policy.startswith("gaussian_one:"):
+            percent = float(policy.partition(":")[2].rstrip("%"))
+            return ParameterSetting("gaussian", sigma_relative=percent / 100.0)
+    return sf_setting(args, flavour)
+
+
 def sf_reference_source(args, flavour: str, wp=None, bin_lo=None, bin_hi=None):
-    setting = sf_setting(args, flavour)
+    setting = sf_setting_for_parameter(args, flavour, wp)
     if setting.mode == "float":
         return None
     if setting.mode == "cdi":
@@ -64,7 +93,7 @@ def sf_reference_source(args, flavour: str, wp=None, bin_lo=None, bin_hi=None):
 
 def sf_parameter_update(args, flavour: str, cdi_value, truth_value, wp=None, bin_lo=None, bin_hi=None) -> dict:
     source = sf_reference_source(args, flavour, wp, bin_lo, bin_hi)
-    setting = sf_setting(args, flavour)
+    setting = sf_setting_for_parameter(args, flavour, wp)
     if source is None:
         return {}
     if source == "constant":
@@ -92,8 +121,13 @@ def build_poi_items(args):
     for wp in args.working_points:
         for _, low, high in sorted(pt_items):
             for flavour in flavours:
-                if sf_setting(args, flavour).mode in {"float", "gaussian"}:
-                    poi_items.append(sf_parameter_name(args, flavour, wp, low, high))
+                setting = sf_setting_for_parameter(args, flavour, wp)
+                if setting.mode in {"float", "gaussian"}:
+                    poi_items.append(
+                        sf_parameter_name(
+                            args, flavour, sf_parameter_wp(args, flavour, wp), low, high
+                        )
+                    )
     return dedupe_preserve_order(poi_items)
 
 
@@ -178,12 +212,29 @@ def build_blep_norm_factors(args):
         if score and split and region_splits.blep_score_parent_replaced(args, "100")
         else ()
     )
+
+    # With an active score replacement, a broad ``pass_pcbt*`` NormFactor
+    # selector would also match replacement score children. Enumerate the
+    # remaining unsplit pass parents explicitly; replaced parents are added
+    # below through their exact score-child sample names.
+    score_unsplit_pass_parents = (
+        tuple(
+            str(wp)
+            for wp in args.working_points
+            if not region_splits.blep_score_parent_replaced(args, str(wp))
+        )
+        if score
+        else None
+    )
+
     for spec in blep_model.factor_specs(args.blep_norms, _native_edges(args)):
         # ``spec.children`` is already the exact fine-pT attachment set used
         # by the existing bLep builder; score children must be added to that
         # same physical factor, not given a category-specific factor.
         samples = samples_for_blep_normfactor_children(
-            spec.flavour, spec.children, categories=(),
+            spec.flavour, spec.children,
+            categories=region_splits.active_ttbar_b_enh_partition(args),
+            pass_parents=score_unsplit_pass_parents,
             include_fail=not region_splits.electron_parent_replaced(args, "100"),
             include_split=bool(split) and not (
                 score and region_splits.blep_score_parent_replaced(args, "100")
@@ -197,6 +248,7 @@ def build_blep_norm_factors(args):
                       if region_splits.blep_score_parent_replaced(args, parent)),
                 score_categories,
                 score_mlb_suffixes,
+                region_splits.active_ttbar_b_enh_partition(args),
             )
             if score_samples:
                 samples = ", ".join(

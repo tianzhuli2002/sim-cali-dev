@@ -103,8 +103,10 @@ W_FAMILY_DISPLAY = {
 }
 ZLL_FAMILY_DISPLAY = {
     "Norm_Zll_rate": "rate",
+    "Norm_Zll_heavy_base": "heavy base (b-anchored)",
     "Ratio_Zll_c_over_l": "c/light",
     "Ratio_Zll_b_over_l": "b/light",
+    "Ratio_Zll_c_over_b": "c/b",
 }
 W_FAMILY_ORDER = (
     "lcl", "ll", "lc", "cl", "Norm_W_recoPair", "Ratio_W_1c",
@@ -112,7 +114,8 @@ W_FAMILY_ORDER = (
 )
 ZLL_FAMILY_ORDER = (
     "l", "c", "b", "Norm_Zll_rate",
-    "Ratio_Zll_c_over_l", "Ratio_Zll_b_over_l",
+    "Norm_Zll_heavy_base", "Ratio_Zll_c_over_l", "Ratio_Zll_b_over_l",
+    "Ratio_Zll_c_over_b",
 )
 
 

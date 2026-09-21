@@ -98,6 +98,7 @@ def samples_for_blep_normfactor_children(
     flavour: str,
     children: tuple[tuple[int, int], ...],
     *,
+    pass_parents: tuple[str, ...] | None = None,
     categories=(),
     include_split: bool = False,
     include_fail: bool = True,
@@ -108,7 +109,22 @@ def samples_for_blep_normfactor_children(
     for low, high in children:
         for suffix in suffixes:
             flavour_name = config_flavour_name(flavour)
-            patterns.append(f"{flavour_name}_jets_pass_pcbt*_{low}_{high}{suffix}")
+
+            # A broad ``pass_pcbt*`` selector also matches score children such
+            # as ``pass_pcbt90_CvsB_low_*``. Once a physical pass parent is
+            # replaced by score children, enumerate only the surviving
+            # unsplit pass parents here. The replaced parent is attached
+            # separately through its exact low/high/invalid score children.
+            if pass_parents is None:
+                patterns.append(
+                    f"{flavour_name}_jets_pass_pcbt*_{low}_{high}{suffix}"
+                )
+            else:
+                patterns.extend(
+                    f"{flavour_name}_jets_pass_pcbt{str(parent)}_{low}_{high}{suffix}"
+                    for parent in pass_parents
+                )
+
             if include_fail:
                 patterns.append(f"{flavour_name}_jets_fail_{low}_{high}{suffix}")
             if include_split:
@@ -122,6 +138,7 @@ def samples_for_blep_score_normfactor_children(
     parents: tuple[str, ...],
     categories: tuple[str, ...],
     mlb_suffixes: tuple[str, ...] = (),
+    wmax_categories=(),
 ) -> str:
     """Attach one physical bLep NF to every configured score child.
 
@@ -132,24 +149,28 @@ def samples_for_blep_score_normfactor_children(
     """
     flavour_name = config_flavour_name(flavour)
     patterns = []
+    wmax_suffixes = [""] if not wmax_categories else [
+        f"_{category.token}" for category in wmax_categories
+    ]
     for low, high in children:
         for parent in parents:
             parent = str(parent)
             for category in categories:
-                if parent == "100":
-                    if mlb_suffixes:
-                        patterns.extend(
-                            f"{flavour_name}_jets_fail_split_{mlb}_{category}_{low}_{high}"
-                            for mlb in mlb_suffixes
-                        )
+                for wmax_suffix in wmax_suffixes:
+                    if parent == "100":
+                        if mlb_suffixes:
+                            patterns.extend(
+                                f"{flavour_name}_jets_fail_split_{mlb}_{category}_{low}_{high}{wmax_suffix}"
+                                for mlb in mlb_suffixes
+                            )
+                        else:
+                            patterns.append(
+                                f"{flavour_name}_jets_fail_{category}_{low}_{high}{wmax_suffix}"
+                            )
                     else:
                         patterns.append(
-                            f"{flavour_name}_jets_fail_{category}_{low}_{high}"
+                            f"{flavour_name}_jets_pass_pcbt{parent}_{category}_{low}_{high}{wmax_suffix}"
                         )
-                else:
-                    patterns.append(
-                        f"{flavour_name}_jets_pass_pcbt{parent}_{category}_{low}_{high}"
-                    )
     return ", ".join(dedupe_preserve_order(patterns))
 
 

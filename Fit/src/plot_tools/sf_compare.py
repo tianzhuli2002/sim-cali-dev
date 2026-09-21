@@ -78,6 +78,11 @@ POINT_COLUMNS = [
     "relative_delta",
     "relative_delta_error",
     "pull",
+    "pull_total_uncertainty",
+    "pull_fit_uncertainty",
+    "within_fit_1sigma",
+    "within_fit_2sigma",
+    "closure_eligible",
 ]
 
 
@@ -1020,10 +1025,7 @@ def plot_fit_panels(
                     5.6,
                 ),
                 sharex=True,
-                # Each fit panel has its own visible fitted/reference
-                # envelope.  Sharing y would let an extreme uncertainty in a
-                # different fit hide the resolution of this panel.
-                sharey=False,
+                sharey=True,
                 squeeze=False,
             )
 
@@ -1066,7 +1068,7 @@ def plot_fit_panels(
 
                 apply_fit_row_limits(
                     ax,
-                    label_rows,
+                    subset,
                 )
 
                 ax.set_xlabel(
@@ -2155,6 +2157,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--flavours")
     parser.add_argument("--wps")
     parser.add_argument("--formats", default=None, help="Override [plotting].formats")
+    parser.add_argument(
+        "--sf-panels-only",
+        action="store_true",
+        help="Generate only the individual side-by-side SF-versus-pT panels.",
+    )
+
     parser.add_argument("--no-overlay", action="store_true")
     parser.add_argument(
         "--no-combined-flavours",
@@ -2370,6 +2378,17 @@ def main() -> int:
         rows,
         output_dir,
     )
+    if args.sf_panels_only:
+        plot_fit_panels(
+            rows,
+            output_dir,
+            formats,
+            flavours,
+            displayed_wps,
+        )
+        print("INFO: SF fit panels only; skipped all other plot products.")
+        return 0
+
     write_uncertainty_products(
         rows,
         output_dir,

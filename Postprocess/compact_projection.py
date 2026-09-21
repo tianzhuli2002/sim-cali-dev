@@ -111,7 +111,8 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                             score_projections=(),
                             wprobe_score_splits=(),
                             raw_zll_splits=(),
-                            blep_score_splits=()) -> dict:
+                            blep_score_splits=(),
+                            wmax_partitions=()) -> dict:
     """Project one explicit data or MC compact-parent contract."""
     import ROOT
 
@@ -137,6 +138,7 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                 "w_score": auxiliary["score"],
                 "electron": _ttbar_electron(
                     source, destination, schemes[0].edges, is_data, selections,
+                    wmax_partitions=wmax_partitions,
                 ),
             }
             if blep_score_splits:
@@ -146,6 +148,7 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                     schemes[0].edges,
                     is_data,
                     blep_score_splits,
+                    wmax_partitions=wmax_partitions,
                 )
             if not is_data:
                 result["w_efficiency_inputs"] = _ttbar_w_efficiency_inputs(

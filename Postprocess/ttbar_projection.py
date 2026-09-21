@@ -588,8 +588,43 @@ def _set_electron_selection_range(parent, selection, axis_index: int = 3) -> Non
         )
     axis.SetRange(_value_bin(axis, low), _value_bin(axis, high))
 
-def _ttbar_electron(source, destination, edges, is_data: bool,
-                    selection_tokens: tuple[str, ...] | None = None) -> int:
+
+def _set_electron_wmax_category_range(parent, category, partition_wps, axis_index: int = 3) -> None:
+    """Select one exact WMax interval on the categorical rank axis."""
+    ordered = tuple(str(value).removeprefix("WP") for value in partition_wps)
+    rank_at_boundary = {"90": 0, "85": 1, "77": 2}
+    if not ordered or any(value not in rank_at_boundary for value in ordered):
+        raise RuntimeError(f"Unsupported electron WMax partition: {partition_wps!r}")
+    from selection_catalogue import wmax_partition_categories
+
+    categories = wmax_partition_categories(ordered)
+    try:
+        index = categories.index(category)
+    except ValueError as exc:
+        raise RuntimeError(
+            f"WMax category {category.token!r} is not in partition {ordered!r}"
+        ) from exc
+    if index == 0:
+        low, high = 0, 0
+    elif index < len(ordered):
+        low = rank_at_boundary[ordered[index - 1]] + 1
+        high = rank_at_boundary[ordered[index]]
+    else:
+        low, high = rank_at_boundary[ordered[-1]] + 1, 3
+    axis = parent.GetAxis(axis_index)
+    axis.SetRange(_value_bin(axis, low), _value_bin(axis, high))
+
+
+def _electron_category_root_region(region: str, category) -> str:
+    stem = "Electron_basic_final_HyPER_B"
+    if stem not in region:
+        raise RuntimeError(f"Cannot attach WMax category to electron region {region!r}")
+    return region.replace(stem, f"{stem}_{category.root_region_suffix}", 1)
+
+
+def _ttbar_electron_single(source, destination, edges, is_data: bool,
+                           selection_tokens: tuple[str, ...] | None = None,
+                           wmax_category=None, wmax_partition=()) -> int:
     from selection_catalogue import require_selection
 
     region = "ElectronCalibrationParent" if is_data else "ElectronCalibrationTruthParent"
@@ -620,6 +655,10 @@ def _ttbar_electron(source, destination, edges, is_data: bool,
                         if selection.token == "base"
                         else f"Electron_basic_final_HyPER_B_{selection.token}"
                     )
+                    if wmax_category is not None:
+                        output_region = _electron_category_root_region(
+                            output_region, wmax_category
+                        )
                     for wp, rank in PCBT_RANK.items():
                         for flavour_code, flavour in flavours:
                             suffix = "" if flavour is None else f"_{flavour}"
@@ -630,6 +669,11 @@ def _ttbar_electron(source, destination, edges, is_data: bool,
                                     _set_electron_selection_range(
                                         reduced, selection, axes["selection"]
                                     )
+                                    if wmax_category is not None:
+                                        _set_electron_wmax_category_range(
+                                            reduced, wmax_category, wmax_partition,
+                                            axes["selection"],
+                                        )
                                     _value(reduced.GetAxis(axes["rank"]), rank)
                                     if flavour_code is not None:
                                         _value(
@@ -654,6 +698,11 @@ def _ttbar_electron(source, destination, edges, is_data: bool,
                                 _set_electron_selection_range(
                                     reduced, selection, axes["selection"]
                                 )
+                                if wmax_category is not None:
+                                    _set_electron_wmax_category_range(
+                                        reduced, wmax_category, wmax_partition,
+                                        axes["selection"],
+                                    )
                                 _value(reduced.GetAxis(axes["rank"]), rank)
                                 if flavour_code is not None:
                                     _value(
@@ -675,12 +724,42 @@ def _ttbar_electron(source, destination, edges, is_data: bool,
     return written
 
 
-def _ttbar_blep_score(
+def _ttbar_electron(source, destination, edges, is_data: bool,
+                    selection_tokens: tuple[str, ...] | None = None,
+                    wmax_partitions=()) -> int:
+    """Project ordinary selections, optionally replacing Base by WMax children."""
+    if not wmax_partitions:
+        return _ttbar_electron_single(
+            source, destination, edges, is_data, selection_tokens
+        )
+    from selection_catalogue import wmax_partition_categories
+
+    selections = tuple(selection_tokens or ("base",))
+    if any(str(token) != "base" for token in selections):
+        raise RuntimeError("WMax partitioning requires selection_tokens=('base',)")
+    written = 0
+    for partition in wmax_partitions:
+        for category in wmax_partition_categories(partition):
+            written += _ttbar_electron_single(
+                source,
+                destination,
+                edges,
+                is_data,
+                selections,
+                wmax_category=category,
+                wmax_partition=partition,
+            )
+    return written
+
+
+def _ttbar_blep_score_single(
     source,
     destination,
     edges,
     is_data: bool,
     score_splits=(),
+    wmax_category=None,
+    wmax_partition=(),
 ) -> int:
     """Publish additive bLep score children from the joint GN2 parent."""
     if not score_splits:
@@ -699,6 +778,8 @@ def _ttbar_blep_score(
         variables = schema.axes
         parent = _read_parent(source, schema.region, variables)
         selection = require_selection(score_spec.selection, fit_approved=True)
+        if wmax_category is not None and selection.token != "base":
+            raise RuntimeError("WMax-partitioned bLep score children require selection=base")
         try:
             for low, high in zip(edges, edges[1:]):
                 reduced, axes = _ttbar_blep_score_reduced_parent(
@@ -729,6 +810,11 @@ def _ttbar_blep_score(
                                             selection,
                                             axes["selection"],
                                         )
+                                        if wmax_category is not None:
+                                            _set_electron_wmax_category_range(
+                                                reduced, wmax_category, wmax_partition,
+                                                axes["selection"],
+                                            )
                                         if mlb_low is not None:
                                             _range(
                                                 reduced.GetAxis(axes["mlb"]),
@@ -762,7 +848,7 @@ def _ttbar_blep_score(
                                         category,
                                         flavour,
                                     )
-                                    name = blep_score_histoname(
+                                    base_name = blep_score_histoname(
                                         "HyPER",
                                         selection.token,
                                         wp,
@@ -771,6 +857,15 @@ def _ttbar_blep_score(
                                         (low, high),
                                         mlb_label,
                                     ).rsplit("/", 1)[-1]
+                                    name = base_name
+                                    if wmax_category is not None:
+                                        base_region = region
+                                        region = _electron_category_root_region(
+                                            region, wmax_category
+                                        )
+                                        name = base_name.replace(
+                                            base_region, region, 1
+                                        )
                                     _write_histogram(
                                         destination,
                                         "pTSplits",
@@ -783,4 +878,34 @@ def _ttbar_blep_score(
                     reduced.Delete()
         finally:
             parent.Delete()
+    return written
+
+
+def _ttbar_blep_score(
+    source,
+    destination,
+    edges,
+    is_data: bool,
+    score_splits=(),
+    wmax_partitions=(),
+) -> int:
+    """Project bLep score children, optionally for each WMax Base category."""
+    if not wmax_partitions:
+        return _ttbar_blep_score_single(
+            source, destination, edges, is_data, score_splits
+        )
+    from selection_catalogue import wmax_partition_categories
+
+    written = 0
+    for partition in wmax_partitions:
+        for category in wmax_partition_categories(partition):
+            written += _ttbar_blep_score_single(
+                source,
+                destination,
+                edges,
+                is_data,
+                score_splits,
+                wmax_category=category,
+                wmax_partition=partition,
+            )
     return written

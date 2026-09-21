@@ -71,7 +71,8 @@ FAMILY_ORDER = {
     ),
     "zll": (
         "l", "c", "b", "Norm_Zll_rate",
-        "Ratio_Zll_c_over_l", "Ratio_Zll_b_over_l",
+        "Norm_Zll_heavy_base", "Ratio_Zll_c_over_l", "Ratio_Zll_b_over_l",
+        "Ratio_Zll_c_over_b",
         "mu_l", "mu_c", "mu_b", "G", "F_l", "F_c", "F_b",
     ),
 }
@@ -85,8 +86,10 @@ EXTRA_FAMILY_LABEL = {
     "Ratio_W_lc": "lc one-charm / light",
     "Ratio_W_cl": "cl one-charm / light",
     "Norm_Zll_rate": "light-anchored common base (R)",
+    "Norm_Zll_heavy_base": "bottom-anchored heavy base (H)",
     "Ratio_Zll_c_over_l": "charm / light",
     "Ratio_Zll_b_over_l": "bottom / light",
+    "Ratio_Zll_c_over_b": "charm / bottom",
     "mu_ll": "reconstructed ll normalisation",
     "mu_lc": "reconstructed lc normalisation",
     "mu_cl": "reconstructed cl normalisation",
@@ -108,8 +111,10 @@ EXTRA_FAMILY_MARKER = {
     "Ratio_W_lc": "X",
     "Ratio_W_cl": "v",
     "Norm_Zll_rate": "o",
+    "Norm_Zll_heavy_base": "o",
     "Ratio_Zll_c_over_l": "s",
     "Ratio_Zll_b_over_l": "^",
+    "Ratio_Zll_c_over_b": "D",
     "mu_ll": "o",
     "mu_lc": "s",
     "mu_cl": "^",
@@ -139,8 +144,10 @@ def _family_colour(family: str) -> str:
         "Ratio_W_lc": "#54A24B",
         "Ratio_W_cl": "#B279A2",
         "Norm_Zll_rate": "C0",
+        "Norm_Zll_heavy_base": "#9467bd",
         "Ratio_Zll_c_over_l": "C1",
         "Ratio_Zll_b_over_l": "C2",
+        "Ratio_Zll_c_over_b": "#8c564b",
         "mu_ll": "C0",
         "mu_lc": "C1",
         "mu_cl": "C2",
@@ -358,9 +365,71 @@ def _physical_row(
 
 def _reconstructed_zll_rows(args, primitive_rows, correlation_matrix):
     settings = args.zll_norms
-    if not settings or settings.model != "factorised_to_light":
+    if not settings:
         return []
     primitive, covariance = _primitive_covariance(primitive_rows, correlation_matrix)
+    if settings.model == "factorised_heavy_to_bottom":
+        specs = zll_model.factor_specs(settings)
+        direct_by_child = {}
+        heavy_by_child = {}
+        ratio_by_child = {}
+        for spec in specs:
+            if spec.name not in primitive:
+                raise RuntimeError(f"Missing fitted factor {spec.name} for Zll reconstruction")
+            if spec.family == "Norm_Zll_l":
+                for flavour, child in spec.attachments:
+                    direct_by_child[(flavour, tuple(child))] = spec.name
+            elif spec.family == "Norm_Zll_heavy_base":
+                for flavour, child in spec.attachments:
+                    heavy_by_child[tuple(child)] = spec.name
+            elif spec.family == "Ratio_Zll_c_over_b":
+                for flavour, child in spec.attachments:
+                    ratio_by_child[tuple(child)] = spec.name
+
+        rows = []
+        native = zll_model.intervals(settings.light_pt_bins)
+        for flavour in ("l", "c", "b"):
+            for interval in native:
+                child = tuple(interval)
+                if flavour == "l":
+                    name = direct_by_child[("l", child)]
+                    value = primitive[name]["fit_value"]
+                    variance = covariance(name, name)
+                    source = primitive[name]["fit_source"]
+                    gradient = {name: 1.0}
+                elif flavour == "b":
+                    name = heavy_by_child[child]
+                    value = primitive[name]["fit_value"]
+                    variance = covariance(name, name)
+                    source = primitive[name]["fit_source"]
+                    gradient = {name: 1.0}
+                else:
+                    heavy = heavy_by_child[child]
+                    ratio = ratio_by_child[child]
+                    value, variance = product_value_variance(
+                        primitive[heavy]["fit_value"], covariance(heavy, heavy),
+                        primitive[ratio]["fit_value"], covariance(ratio, ratio),
+                        covariance(heavy, ratio),
+                    )
+                    source = primitive[heavy]["fit_source"]
+                    gradient = {
+                        heavy: primitive[ratio]["fit_value"],
+                        ratio: primitive[heavy]["fit_value"],
+                    }
+                truth = _zll_interval_truth_point(
+                    args, flavour, interval[0], interval[1]
+                )
+                rows.append(_physical_row(
+                    name=f"mu_Zll_{flavour}_{interval[0]}_{interval[1]}",
+                    region="zll", family=f"mu_{flavour}",
+                    axis_1_name="probe jet pT", axis_1_low=interval[0],
+                    axis_1_high=interval[1], fit_value=value,
+                    fit_variance=variance, truth=truth,
+                    fit_source=source, gradient=gradient,
+                ))
+        return rows
+    if settings.model != "factorised_to_light":
+        return []
     rate_by_child = {}
     ratio_by_child = {}
     for spec in zll_model.factor_specs(settings):
@@ -397,7 +466,7 @@ def _reconstructed_zll_rows(args, primitive_rows, correlation_matrix):
                     rate_name: ratio["fit_value"],
                     ratio_name: rate["fit_value"],
                 }
-            truth = yield_io.total_zll_yield_ratio_point(
+            truth = _zll_interval_truth_point(
                 args, flavour, interval[0], interval[1]
             )
             rows.append(_physical_row(
@@ -650,6 +719,69 @@ def _zll_factorised_truth_points(args) -> dict[str, dict]:
     rate_by_child = {}
     specs = tuple(zll_model.factor_specs(settings))
 
+    if settings.model == "factorised_heavy_to_bottom":
+        heavy_by_child = {}
+        for spec in specs:
+            if spec.family != "Norm_Zll_heavy_base":
+                continue
+            children = sorted({tuple(child) for flavour, child in spec.attachments if flavour == "b"})
+            payload = [fine_point("b", child) for child in children]
+            truth = _ratio_point(
+                sum(row["alternative_yield"] for row in payload),
+                sum(row["alternative_error"] ** 2 for row in payload),
+                sum(row["nominal_yield"] for row in payload),
+                sum(row["nominal_error"] ** 2 for row in payload),
+                truth_definition=(
+                    "full attached bottom-flavour block: "
+                    "sum_alt(bottom) / sum_nominal(bottom)"
+                ),
+                truth_children=children,
+                alternative_samples=sorted({sample for row in payload for sample in row.get("alternative_samples", [])}),
+                nominal_samples=sorted({sample for row in payload for sample in row.get("nominal_samples", [])}),
+            )
+            result[spec.name] = truth
+            for child in children:
+                if child in heavy_by_child:
+                    raise RuntimeError(f"Zll native pT bin has two heavy-base factors: {child}")
+                heavy_by_child[child] = (truth["ratio"], truth["ratio_error"], spec.name)
+
+        for spec in specs:
+            if spec.family != "Ratio_Zll_c_over_b":
+                continue
+            children = sorted({tuple(child) for flavour, child in spec.attachments if flavour == "c"})
+            payload = {child: fine_point("c", child) for child in children}
+            numerator = sum(row["alternative_yield"] for row in payload.values())
+            numerator_variance = sum(row["alternative_error"] ** 2 for row in payload.values())
+            grouped = defaultdict(list)
+            for child in children:
+                if child not in heavy_by_child:
+                    raise RuntimeError(f"No Zll heavy-base truth covers native pT bin {child}")
+                grouped[heavy_by_child[child][2]].append(child)
+            denominator = 0.0
+            denominator_variance = 0.0
+            for heavy_name, block_children in grouped.items():
+                heavy_truth, heavy_error, _ = heavy_by_child[block_children[0]]
+                nominal = sum(payload[child]["nominal_yield"] for child in block_children)
+                nominal_variance = sum(payload[child]["nominal_error"] ** 2 for child in block_children)
+                denominator += heavy_truth * nominal
+                denominator_variance += (
+                    heavy_truth * heavy_truth * nominal_variance
+                    + nominal * nominal * heavy_error * heavy_error
+                )
+            result[spec.name] = _ratio_point(
+                numerator, numerator_variance, denominator, denominator_variance,
+                truth_definition=(
+                    "full attached charm-flavour block divided by "
+                    "sum(bottom-base truth * nominal(charm))"
+                ),
+                truth_children=children,
+                heavy_truth_parameters=sorted(grouped),
+                alternative_samples=sorted({sample for row in payload.values() for sample in row.get("alternative_samples", [])}),
+                nominal_samples=sorted({sample for row in payload.values() for sample in row.get("nominal_samples", [])}),
+            )
+        args._plot_zll_factorised_truth_points = result
+        return result
+
     for spec in specs:
         if spec.family != "Norm_Zll_rate":
             continue
@@ -720,13 +852,48 @@ def _zll_factorised_truth_points(args) -> dict[str, dict]:
     return result
 
 
+def _zll_interval_truth_point(args, flavour: str, low: int, high: int) -> dict:
+    """Return an exact sum-first truth point on a configured NF interval."""
+    settings = getattr(args, "zll_norms", None)
+    if not settings:
+        raise RuntimeError("Zll interval truth requested without normalisation settings")
+    active_edges = tuple(int(value) for value in settings.light_pt_bins)
+    children = tuple(
+        (left, right)
+        for left, right in zip(active_edges[:-1], active_edges[1:])
+        if left >= int(low) and right <= int(high)
+    )
+    if not children or children[0][0] != int(low) or children[-1][1] != int(high):
+        raise RuntimeError(
+            f"Zll truth interval [{low},{high}) is not covered by active fitted pT "
+            f"children {children} from edges {active_edges}"
+        )
+    payload = [
+        yield_io.total_zll_yield_ratio_point(args, flavour, child[0], child[1])
+        for child in children
+    ]
+    return _ratio_point(
+        sum(row["alternative_yield"] for row in payload),
+        sum(row["alternative_error"] ** 2 for row in payload),
+        sum(row["nominal_yield"] for row in payload),
+        sum(row["nominal_error"] ** 2 for row in payload),
+        truth_definition=(
+            f"sum over fitted {flavour}-flavour pT children, then "
+            "alternative/nominal"
+        ),
+        truth_children=children,
+        alternative_samples=sorted({sample for row in payload for sample in row.get("alternative_samples", [])}),
+        nominal_samples=sorted({sample for row in payload for sample in row.get("nominal_samples", [])}),
+    )
+
+
 def _truth(args, point):
     if point["region"].startswith("ttbar"):
         value = normfactor_policy.ttbar_norm_truth_point(args, point["name"])
         return value["ratio"], value["ratio_error"], value
 
     if point["family"] in {"l", "c", "b"}:
-        value = yield_io.total_zll_yield_ratio_point(
+        value = _zll_interval_truth_point(
             args,
             point["family"],
             point["axis_1_low"],

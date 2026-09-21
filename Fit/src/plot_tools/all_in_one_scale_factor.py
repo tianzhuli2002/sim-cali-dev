@@ -31,6 +31,7 @@ from plot_tools.sf_axis_limits import apply_fit_array_limits
 
 import config_tools.arguments_utils as arguments_utils
 from config_tools.antisf_policy import antisf_coefficients, evaluate_antisf
+from config_tools.parameter_policy import sf_parameter_wp
 from plot_tools.sf_points import selected_flavours
 
 from config_tools.fit_model import (
@@ -102,7 +103,7 @@ def _flavours_to_plot(args):
 
 
 def _effective_pcbt_wp_for_sf_lookup(args, flavour, wp):
-    return str(wp)
+    return sf_parameter_wp(args, flavour, wp)
 
 
 def main():

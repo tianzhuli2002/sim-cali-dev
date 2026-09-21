@@ -28,7 +28,9 @@ _W_CHARM = re.compile(r"^Ratio_W_1c_c(\d+)_(\d+)$")
 _W_ROLE_CHARM = re.compile(r"^Ratio_W_(lc|cl)_c(\d+)_(\d+)$")
 _ZLL_DIRECT = re.compile(r"^Norm_Zll_([bcl])_(\d+)_(\d+)(?:_(.+))?$")
 _ZLL_RATE = re.compile(r"^Norm_Zll_rate_(\d+)_(\d+)$")
+_ZLL_HEAVY_BASE = re.compile(r"^Norm_Zll_heavy_base_(\d+)_(\d+)$")
 _ZLL_RATIO = re.compile(r"^(Ratio_Zll_(c|b)_over_l)_(\d+)_(\d+)$")
+_ZLL_RATIO_CB = re.compile(r"^(Ratio_Zll_c_over_b)_(\d+)_(\d+)$")
 _D1C_GLOBAL = re.compile(r"^D1cMig$")
 _D1C_PARENT = re.compile(r"^D1cMig_PCBT(\d+)_PCBT(\d+)$")
 _SCALE_FACTOR = re.compile(
@@ -105,11 +107,27 @@ def describe_normfactor(name: str) -> NormFactorDescription:
             "rate", int(low), int(high),
         )
 
+    match = _ZLL_HEAVY_BASE.fullmatch(name)
+    if match:
+        low, high = match.groups()
+        return NormFactorDescription(
+            name, "zll", "Norm_Zll_heavy_base", "heavy/base",
+            "rate", int(low), int(high),
+        )
+
     match = _ZLL_RATIO.fullmatch(name)
     if match:
         family, flavour, low, high = match.groups()
         return NormFactorDescription(
             name, "zll", family, flavour,
+            "relative_flavour", int(low), int(high),
+        )
+
+    match = _ZLL_RATIO_CB.fullmatch(name)
+    if match:
+        family, low, high = match.groups()
+        return NormFactorDescription(
+            name, "zll", family, "c/b",
             "relative_flavour", int(low), int(high),
         )
 

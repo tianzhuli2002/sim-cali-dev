@@ -127,6 +127,7 @@ class FitSettings:
     sample_sources: dict[str, str]
     fit_model: FitModel
     ttbar_b_enh_sel: str
+    ttbar_b_enh_partition_wps: tuple[str, ...]
     electron_fail90_mlb: str
     blep_score_split: ScoreSplitSettings | None
     wprobe_gn2_pairs: tuple[str, ...]
@@ -148,9 +149,11 @@ class FitSettings:
     correlation_profile: str = "standard"
     correlation_annotation_threshold: float = 0.30
     fit_plot: bool = False
+    postprocess_config: str = ""
     generated_sample_blocks: list[dict] = field(default_factory=list, repr=False)
     d1c_migration: D1cMigrationSettings | None = None
     zll_raw_gn2_split: ScoreSplitSettings | None = None
+    zll_light_65_policy: str = "free"
     d1c_migration_audit: list[dict] = field(default_factory=list, repr=False)
 
     @property

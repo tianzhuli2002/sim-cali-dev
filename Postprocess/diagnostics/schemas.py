@@ -10,6 +10,12 @@ from selection_catalogue import (
     ZLL_PHYSICAL_TAGGERS,
     ZLL_PHYSICAL_RANK_AXES,
 )
+from zll_projection import (
+    SHARED_ZLL_RECO_PARENT,
+    SHARED_ZLL_VARIABLES,
+    SHARED_ZLL_TRUTH_PARENT,
+    SHARED_ZLL_TRUTH_VARIABLES,
+)
 
 
 SCHEMA_VERSION = 1
@@ -317,17 +323,8 @@ ZLL_GN2_SCORE_TRUTH = MappingProxyType({
 # selected probe jet and keeps both physical rank coordinates in that parent.
 # A diagnostic selects ``pcbt`` through the explicit physical-tagger mapping;
 # the c-vs-light and raw-b axes are always nominal-GN2v01 auxiliaries.
-ZLL_SHARED_RECO_VARIABLES = (
-    "jet1_SV_mass", "jet1_pt", "jet1_abs_eta",
-    "jet_Zll_probe_GN2Flip_pcbt_rank",
-    "jet_Zll_probe_GN2_pcbt_rank",
-    "jet_Zll_probe_GN2_b_discriminant",
-    "jet_Zll_probe_GN2_c_vs_light",
-    "jet_Zll_probe_GN2_probability_status",
-)
-ZLL_SHARED_TRUTH_VARIABLES = ZLL_SHARED_RECO_VARIABLES + (
-    "jet_Zll_probe_fit_flavour",
-)
+ZLL_SHARED_RECO_VARIABLES = SHARED_ZLL_VARIABLES
+ZLL_SHARED_TRUTH_VARIABLES = SHARED_ZLL_TRUTH_VARIABLES
 ZLL_SHARED_RANK_AXES = ZLL_PHYSICAL_RANK_AXES
 
 
@@ -339,16 +336,14 @@ def _zll_shared_schema(physical_tagger: str, truth: bool) -> DiagnosticSchema:
             f"Unknown Zll physical tagger {physical_tagger!r}; "
             f"expected {ZLL_PHYSICAL_TAGGERS}"
         ) from exc
-    region = "ZllCalibrationTaggerTruth" if truth else "ZllCalibrationTaggerReco"
+    region = SHARED_ZLL_TRUTH_PARENT if truth else SHARED_ZLL_RECO_PARENT
     axes = ZLL_SHARED_TRUTH_VARIABLES if truth else ZLL_SHARED_RECO_VARIABLES
     roles = {
         "sv_mass": "jet1_SV_mass",
         "pt": "jet1_pt",
-        "abs_eta": "jet1_abs_eta",
         "pcbt": rank_axis,
         "flip_pcbt": "jet_Zll_probe_GN2Flip_pcbt_rank",
         "nominal_pcbt": "jet_Zll_probe_GN2_pcbt_rank",
-        "raw_b": "jet_Zll_probe_GN2_b_discriminant",
         "score": "jet_Zll_probe_GN2_c_vs_light",
         "status": "jet_Zll_probe_GN2_probability_status",
     }

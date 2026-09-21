@@ -136,8 +136,9 @@ def apply_ttbar_b_enh_selection(value: str, token: str) -> str:
 
 
 def active_ttbar_b_enh_partition(args):
-    """The maintained fit uses one explicit b-enhanced selection, not a partition."""
-    return ()
+    """Return the optional exhaustive WMax partition for the valid Base sample."""
+    wps = tuple(getattr(args, "ttbar_b_enh_partition_wps", ()) or ())
+    return wmax_partition_categories(wps) if wps else ()
 
 
 def category_root_region(value: str, category) -> str:
@@ -392,6 +393,7 @@ def _enabled_split_text(args, key: str, mode_attr: str) -> Optional[str]:
 
 def validate_region_split_settings(args) -> None:
     active_electron_fail_split(args)
+    active_ttbar_b_enh_partition(args)
     settings = blep_score_split(args)
     if settings:
         for parent in settings.parents:
@@ -967,7 +969,8 @@ def zll_score_parent_replaced(args, parent: str, pt: tuple[int, int]) -> bool:
 def zll_score_parent_wp(parent: str) -> tuple[str, bool]:
     from selection_catalogue import require_zll_pcbt_interval
 
-    return str(require_zll_pcbt_interval(parent).pass_wp), False
+    interval = require_zll_pcbt_interval(parent)
+    return str(interval.pass_wp), interval.fit_token == "FAILWP90"
 
 
 def zll_score_region_name(parent: str, category: str, pt: tuple[int, int]) -> str:
@@ -977,9 +980,14 @@ def zll_score_region_name(parent: str, category: str, pt: tuple[int, int]) -> st
 
 def zll_score_sample_name(flavour: str, parent: str, category: str, pt: tuple[int, int]) -> str:
     sample_flavour = {"l": "light", "c": "c", "b": "b", "data": "data"}[flavour]
-    wp, fail = zll_score_parent_wp(parent)
-    state = "fail" if fail else f"pass_pcbt{wp}"
-    return f"Zll_{sample_flavour}_jets_{state}_{int(pt[0])}_{int(pt[1])}_{category}"
+    wp, _ = zll_score_parent_wp(parent)
+    # 100-90 is stored in the established passPCBTWP100 parent.  Its score
+    # children keep that storage/sample identity; zll_score_parent_wp() is
+    # what selects AntiSF rather than an ordinary PCBT100 SF attachment.
+    return (
+        f"Zll_{sample_flavour}_jets_pass_pcbt{wp}_"
+        f"{int(pt[0])}_{int(pt[1])}_{category}"
+    )
 
 
 def zll_score_histoname(

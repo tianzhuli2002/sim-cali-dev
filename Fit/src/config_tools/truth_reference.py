@@ -283,6 +283,117 @@ def truth_sf_ratio_pcbt(
     return value
 
 
+def truth_sf_union_pcbt(
+    args,
+    flavour: str,
+    wps: tuple[str, ...],
+    bin_lo: int,
+    bin_hi: int,
+    *,
+    scope: str = "global_ttbar",
+) -> TruthSFPoint:
+    """Return the exact truth SF for a union of canonical PCBT intervals.
+
+    The numerator is formed by summing the selected physical interval yields
+    first; the denominator is the complete canonical PCBT population.  This
+    is the reference for a genuinely shared SF parameter, and is deliberately
+    not an arithmetic average of the individual interval ratios.
+    """
+    intervals = tuple(dict.fromkeys(str(wp) for wp in wps))
+    if not intervals:
+        raise ValueError("truth_sf_union_pcbt requires at least one PCBT interval")
+    regime = source_regime(args)
+
+    def source_point(sample: str) -> tuple[float, float, float, float]:
+        sample_regime = effmc_utils._sample_regime(args, sample)
+        if sample_regime == "zll":
+            points = effmc_utils._zll_truth_interval_bin_points(
+                args, sample, flavour, int(bin_lo), int(bin_hi)
+            )
+            missing = [wp for wp in intervals if wp not in points]
+            if missing:
+                raise RuntimeError(
+                    f"Missing canonical Zll PCBT intervals {missing} for sample={sample}"
+                )
+            pass_sumw = sum(points[wp][0] for wp in intervals)
+            pass_sumw2 = sum(points[wp][1] for wp in intervals)
+            total_sumw = sum(value for value, _ in points.values())
+            total_sumw2 = sum(value for _, value in points.values())
+            return pass_sumw, total_sumw - pass_sumw, pass_sumw2, total_sumw2 - pass_sumw2
+
+        if sample_regime == "ttbar_sl":
+            # The first selected interval supplies the complete denominator;
+            # each selected interval contributes its own exact pass yield.
+            first = intervals[0]
+            reference = effmc_utils._ttbar_scope_pass_fail_point(
+                flavour, args, first, bin_lo, bin_hi, sample, args.reco_alg,
+                scope=scope,
+            )
+            pass_sumw = 0.0
+            pass_sumw2 = 0.0
+            for wp in intervals:
+                point = effmc_utils._ttbar_scope_pass_fail_point(
+                    flavour, args, wp, bin_lo, bin_hi, sample, args.reco_alg,
+                    scope=scope,
+                )
+                pass_sumw += point[0]
+                pass_sumw2 += point[2]
+            return pass_sumw, reference[0] + reference[1] - pass_sumw, pass_sumw2, reference[2] + reference[3] - pass_sumw2
+
+        raise RuntimeError(f"Unsupported truth-SF sample regime {sample_regime!r}")
+
+    nominal_samples = source_samples(args, regime, "nominal")
+    alternative_samples = source_samples(args, regime, "alt")
+    nominal = [0.0, 0.0, 0.0, 0.0]
+    alternative = [0.0, 0.0, 0.0, 0.0]
+    for sample in nominal_samples:
+        point = source_point(sample)
+        nominal = [value + addition for value, addition in zip(nominal, point)]
+    for sample in alternative_samples:
+        point = source_point(sample)
+        alternative = [value + addition for value, addition in zip(alternative, point)]
+
+    nominal_eff, nominal_error = effmc_utils.weighted_efficiency(*nominal)
+    alternative_eff, alternative_error = effmc_utils.weighted_efficiency(*alternative)
+    if nominal_eff <= 0.0:
+        raise ZeroDivisionError(
+            f"Nominal union efficiency is <= 0 for flavour={flavour}, "
+            f"WPs={intervals}, pT=[{bin_lo},{bin_hi})"
+        )
+    ratio = alternative_eff / nominal_eff
+    ratio_error = math.sqrt(
+        (alternative_error / nominal_eff) ** 2
+        + (alternative_eff * nominal_error / nominal_eff**2) ** 2
+    )
+    return TruthSFPoint(
+        flavour=str(flavour),
+        wp="+".join(intervals),
+        bin_lo=int(bin_lo),
+        bin_hi=int(bin_hi),
+        source=regime,
+        eff_nom=nominal_eff,
+        eff_nom_error=nominal_error,
+        eff_alt=alternative_eff,
+        eff_alt_error=alternative_error,
+        ratio=ratio,
+        ratio_error=ratio_error,
+    )
+
+
+def truth_sf_union_ratio_pcbt(
+    args,
+    flavour: str,
+    wps: tuple[str, ...],
+    bin_lo: int,
+    bin_hi: int,
+    *,
+    scope: str = "global_ttbar",
+) -> float:
+    return truth_sf_union_pcbt(
+        args, flavour, wps, bin_lo, bin_hi, scope=scope
+    ).ratio
+
+
 def ttbar_truth_sf_point(
     args,
     flavour: str,

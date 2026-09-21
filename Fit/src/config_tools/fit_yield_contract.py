@@ -219,6 +219,7 @@ def _derived_normfactor_patterns(
                             and region_splits.blep_score_parent_replaced(args, "100")
                         )
                         else (),
+                        region_splits.active_ttbar_b_enh_partition(args),
                     )
                 )
 
@@ -553,15 +554,17 @@ def electron_pcbt_histogram_records(
         for category in region_splits.blep_score_categories(args):
             for mlb_bin in region_splits.blep_score_mlb_bins(args, working_point):
                 mlb_suffix = None if mlb_bin is None else mlb_bin.key
-                patterns.append(
-                    histonames.blep_score_sample_name(
-                        flavour,
-                        working_point,
-                        category,
-                        (int(bin_low), int(bin_high)),
-                        mlb_suffix,
-                    )
+                base = histonames.blep_score_sample_name(
+                    flavour,
+                    working_point,
+                    category,
+                    (int(bin_low), int(bin_high)),
+                    mlb_suffix,
                 )
+                if categories:
+                    patterns.extend(f"{base}_{partition.token}" for partition in categories)
+                else:
+                    patterns.append(base)
     elif working_point == "100":
         patterns = [
             pattern for suffix in suffixes for pattern in (

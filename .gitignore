@@ -61,3 +61,54 @@ Postprocess/PostprocessingPython/PlotterZll/*.txt
 
 # Local reference copy, if you do not intend to track it
 simon_cali/
+
+# Local calibration outputs and temporary files
+
+# Large analysis data and model artefacts
+*.root
+*.h5
+*.hdf5
+*.parquet
+*.pkl
+*.pt
+*.pth
+*.ckpt
+*.npy
+*.npz
+
+# Python caches and environments
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+*.pyc
+
+# Temporary copies and editor files
+*.py.bak.*
+*.bak.*
+*.swp
+*.swo
+*~
+
+# Fit results, logs and historical output copies
+Fit/logs/
+Fit/old_fit_results/
+Fit/20-9-Presentation/fits/
+Fit/condor_submit.sub
+
+# Generated diagnostic results
+Postprocess/diagnostics_output/
+
+# Local ROOT inputs and generated reports
+FastFramesConfig/*.metadata_scan_report.txt
+/cleanup_inventory.csv
+/muon_gn2_split_audit_*.txt
+/pt_split_validation_failures.csv
+/pt_split_validation_summary.json
+
+# Generated job logs
+*.log
+*.out
+*.err

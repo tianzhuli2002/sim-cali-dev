@@ -12,7 +12,7 @@ for path in (REPO, REPO / "Fit" / "src"):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from config_tools import arguments_utils, region_splits  # noqa: E402
+from config_tools import arguments_utils, region_renderer, region_splits, sample_renderer, sf_samples  # noqa: E402
 
 
 ZLL_FACTORISED_SPLIT = (
@@ -20,6 +20,14 @@ ZLL_FACTORISED_SPLIT = (
     / "zll_base_factorised_norms_plus_c_vs_light_90to85.ini"
 )
 DIRECT_SPLIT = REPO / "Fit" / "settings_zll_alt_cvslight_direct.ini"
+DIRECT_16_9_SPLIT = (
+    REPO / "Fit" / "settings" / "fullstat_run3"
+    / "zll_gn2v01_65_policy_fixed_one.ini"
+)
+RAW65_16_9_SPLIT = (
+    REPO / "Fit" / "settings" / "fullstat_run3"
+    / "zll_gn2v01_65_policy_fixed_one_raw65.ini"
+)
 
 
 def _parse(path: Path):
@@ -29,6 +37,61 @@ def _parse(path: Path):
 
 
 class ZllScoreParentContractTests(unittest.TestCase):
+    def test_100_to_90_is_the_fail_antisf_interval(self):
+        self.assertEqual(region_splits.zll_score_parent_wp("100-90"), ("100", True))
+        self.assertEqual(region_splits.zll_score_parent_wp("90-85"), ("90", False))
+
+    def test_100_to_90_replaces_fail_region_and_samples(self):
+        args = _parse(DIRECT_16_9_SPLIT)
+        regions = {entry["Region"] for entry in region_renderer.build_regions(args)}
+        samples = {entry["Sample"] for entry in sample_renderer.build_samples(args)}
+        self.assertFalse(any("Zll_FAILWP90_20_50" in value for value in regions))
+        self.assertFalse(any("Zll_light_jets_fail_20_50" == value for value in samples))
+        for category in ("C_low_t0p90", "C_high_t0p90", "C_invalid_t0p90"):
+            self.assertIn(f"Zll_SCORE_100_90_{category}_20_50", regions)
+            self.assertIn(
+                f"Zll_light_jets_pass_pcbt100_20_50_{category}", samples
+            )
+
+    def test_100_to_90_score_children_use_antisf_and_drop_fail_parent(self):
+        args = _parse(DIRECT_16_9_SPLIT)
+        samples = sf_samples.zll_split_parameter_samples(
+            args, "AntiSF", "l", 20, 50, "100"
+        )
+        self.assertIn("Zll_light_jets_pass_pcbt100_20_50_C_low_t0p90", samples)
+        self.assertIn("Zll_light_jets_pass_pcbt100_20_50_C_high_t0p90", samples)
+        self.assertIn("Zll_light_jets_pass_pcbt100_20_50_C_invalid_t0p90", samples)
+        cleaned = sf_samples._drop_embedded_zll_split_parent_tokens(
+            args, "Zll_light_jets_fail_20_50, Zll_light_jets_pass_pcbt70_20_50"
+        )
+        self.assertNotIn("Zll_light_jets_fail_20_50", cleaned)
+        self.assertIn("Zll_light_jets_pass_pcbt70_20_50", cleaned)
+
+    def test_tagged_score_children_keep_their_physical_sf(self):
+        args = _parse(DIRECT_16_9_SPLIT)
+        samples = sf_samples.zll_split_parameter_samples(
+            args, "SF", "l", 20, 50, "90"
+        )
+        self.assertIn("Zll_light_jets_pass_pcbt90_20_50_C_low_t0p90", samples)
+        self.assertIn("Zll_light_jets_pass_pcbt90_20_50_C_high_t0p90", samples)
+        self.assertIn("Zll_light_jets_pass_pcbt90_20_50_C_invalid_t0p90", samples)
+        self.assertEqual(
+            sf_samples.zll_split_parameter_samples(args, "AntiSF", "l", 20, 50, "90"),
+            "",
+        )
+
+    def test_raw65_children_keep_the_same_pcbt65_sf(self):
+        args = _parse(RAW65_16_9_SPLIT)
+        samples = sf_samples.zll_split_parameter_samples(
+            args, "SF", "l", 20, 50, "65"
+        )
+        self.assertIn("Zll_light_jets_pass_pcbt65_GN2lt3p5_20_50", samples)
+        self.assertIn("Zll_light_jets_pass_pcbt65_GN2ge3p5_20_50", samples)
+        self.assertIn("Zll_light_jets_pass_pcbt65_GN2invalid3p5_20_50", samples)
+        self.assertEqual(
+            sf_samples.zll_split_parameter_samples(args, "AntiSF", "l", 20, 50, "65"),
+            "",
+        )
     def test_fastframes_gn2flip_parent_is_score_sufficient(self):
         text = (REPO / "FastFramesConfig" / "ZllCalibration.yml").read_text()
         for region in ("ZllCalibrationGN2FlipParent", "ZllCalibrationGN2FlipTruthParent"):

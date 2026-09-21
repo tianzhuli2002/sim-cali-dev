@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import config_tools.arguments_utils as arguments_utils
 from config_tools.fit_paths import fit_tag, resolve_fit_result_file
+from config_tools.parameter_policy import sf_parameter_wp
 from plot_tools.sf_result_lookup import resolve_sf_point
 
 
@@ -48,7 +49,7 @@ def selected_wps(args, wps: str | None = None) -> list[str]:
 
 
 def effective_pcbt_wp_for_sf_lookup(args, flavour: str, wp: str) -> str:
-    return str(wp)
+    return sf_parameter_wp(args, flavour, wp)
 
 
 def extract_fit_points(settings_file: str, label: str, *, flavours=None, wps=None) -> list[dict]:

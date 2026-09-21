@@ -1852,7 +1852,9 @@ def _plot_zll_raw65_distribution(
     threshold: float,
     backgrounds: dict | None = None,
 ) -> None:
-    edges = np.linspace(-30.0, 30.0, 601)
+    # Rebin only the displayed histograms.
+    RAW_SCORE_REBIN = 2
+    edges = np.linspace(-30.0, 30.0, 301)
     centres = 0.5 * (edges[:-1] + edges[1:])
     figure, (axis, ratio_axis) = plt.subplots(
         2, 1, figsize=(7.6, 6.6), sharex=True,
@@ -1869,8 +1871,8 @@ def _plot_zll_raw65_distribution(
         for (sample, tagger, scheme, pt_label, row_flavour, state, bin_index), item in nominal.items():
             if sample != "nominal" or tagger != physical_tagger or scheme != "native" or row_flavour != flavour:
                 continue
-            values[bin_index] += item.sumw
-            variances[bin_index] += item.sumw2
+            values[bin_index // RAW_SCORE_REBIN] += item.sumw
+            variances[bin_index // RAW_SCORE_REBIN] += item.sumw2
         axis.bar(edges[:-1], values, width=np.diff(edges), bottom=stack, align="edge",
                  color=colour, edgecolor="none", label=flavour)
         stack += values
@@ -1892,8 +1894,8 @@ def _plot_zll_raw65_distribution(
             or row_flavour != "inclusive"
         ):
             continue
-        background_values[bin_index] += item.sumw
-        background_variance[bin_index] += item.sumw2
+        background_values[bin_index // RAW_SCORE_REBIN] += item.sumw
+        background_variance[bin_index // RAW_SCORE_REBIN] += item.sumw2
     if np.any(background_values) or np.any(background_variance):
         axis.bar(
             edges[:-1],
@@ -1916,7 +1918,8 @@ def _plot_zll_raw65_distribution(
                 and scheme == "native"
                 and row_flavour == "inclusive"
             ):
-                target[bin_index] += item.sumw
+                target[bin_index // RAW_SCORE_REBIN] += item.sumw
+    total_alternative += background_values
     if data is not None:
         data_values = np.zeros_like(centres)
         data_variance = np.zeros_like(centres)
@@ -1927,30 +1930,111 @@ def _plot_zll_raw65_distribution(
                 and scheme == "native"
                 and row_flavour == "inclusive"
             ):
-                data_values[bin_index] += item.sumw
-                data_variance[bin_index] += item.sumw2
+                data_values[bin_index // RAW_SCORE_REBIN] += item.sumw
+                data_variance[bin_index // RAW_SCORE_REBIN] += item.sumw2
         data_error = np.sqrt(np.maximum(data_variance, 0.0))
-        axis.errorbar(centres, data_values, yerr=data_error, fmt="o", ms=2.4,
-                      color="black", label="Data", zorder=10)
+        axis.errorbar(centres, data_values, yerr=data_error, fmt="o", ms=1.8, color="black", label="Data", zorder=10)
     axis.stairs(total_nominal, edges, color="black", linewidth=1.1, label="Nominal total")
-    error = np.sqrt(np.maximum(variance, 0.0))
-    axis.fill_between(edges, np.r_[np.maximum(total_nominal - error, 0.0), 0.0],
-                      np.r_[total_nominal + error, total_nominal[-1] + error[-1]],
-                      step="post", color="black", alpha=0.15, linewidth=0, label="MC stat.")
     axis.step(edges[:-1], total_alternative, where="post", color="#7a5195",
               linewidth=1.2, label="MadGraph alternative")
     axis.axvline(threshold, color="#b2182b", linestyle="--", linewidth=1.2)
     axis.set_ylabel("Events")
-    axis.set_title(f"Zll {physical_tagger} PCBT65: nominal-GN2v01 raw b-discriminant")
+    axis.set_title(f"Zll {physical_tagger} PCBT65: GN2v01 score after {physical_tagger} selection")
     axis.legend(frameon=False, fontsize=8, ncol=2, loc="upper left")
     axis.grid(axis="y", alpha=0.16)
-    ratio = np.divide(total_alternative, total_nominal, out=np.full_like(total_nominal, np.nan), where=total_nominal != 0)
-    ratio_axis.step(edges[:-1], ratio, where="post", color="#7a5195", linewidth=1.1)
+    if data is not None:
+        ratio = np.divide(
+            data_values, total_nominal,
+            out=np.full_like(total_nominal, np.nan), where=total_nominal > 0,
+        )
+        ratio_uncertainty = np.divide(
+            data_error, total_nominal,
+            out=np.full_like(total_nominal, np.nan), where=total_nominal > 0,
+        )
+        ratio_axis.errorbar(
+            centres, ratio, yerr=ratio_uncertainty,
+            fmt="o", ms=1.8, color="black",
+        )
+        ratio_label = "Data / MC"
+    else:
+        ratio = np.divide(
+            total_alternative, total_nominal,
+            out=np.full_like(total_nominal, np.nan), where=total_nominal != 0,
+        )
+        ratio_axis.step(edges[:-1], ratio, where="post", color="#7a5195", linewidth=1.1)
+        ratio_label = "Alt / nominal"
     ratio_axis.axhline(1.0, color="black", linewidth=0.8)
     ratio_axis.axvline(threshold, color="#b2182b", linestyle="--", linewidth=1.0)
-    ratio_axis.set(xlabel="GN2v01 raw b-discriminant", ylabel="Alt / nominal", ylim=(0.5, 1.5))
+    ratio_axis.set(xlabel="GN2v01 raw b-discriminant", ylabel=ratio_label, ylim=(0.5, 1.5))
     ratio_axis.grid(axis="y", alpha=0.16)
-    figure.tight_layout()
+
+
+    # --------------------------------------------------
+    # Presentation ranges.
+    # Both panels share the same x-axis.
+    # --------------------------------------------------
+
+    x_ranges = {
+        "GN2v01": (0.0, 15.0),
+        "GN2Flip": (-10.0, 15.0),
+    }
+
+    x_low, x_high = x_ranges[physical_tagger]
+
+    ratio_axis.set_xlim(x_low, x_high)
+
+    # --------------------------------------------------
+    # Linear event-count axis.
+    #
+    # Determine the upper limit using only bins that
+    # are actually visible in the figure.
+    #
+    # Do not let almost-empty tail bins determine
+    # the lower limit of the main panel.
+    # --------------------------------------------------
+
+    visible = (
+        (centres >= x_low)
+        & (centres < x_high)
+    )
+
+    visible_heights = [
+        total_nominal[visible],
+        total_alternative[visible],
+    ]
+
+    if data is not None:
+        visible_heights.append(
+            data_values[visible]
+            + data_error[visible]
+        )
+
+    finite_values = np.concatenate(
+        visible_heights
+    )
+
+    finite_values = finite_values[
+        np.isfinite(finite_values)
+    ]
+
+    ymax = (
+        float(np.max(finite_values))
+        if finite_values.size
+        else 0.0
+    )
+
+    axis.set_yscale("linear")
+
+    axis.set_ylim(
+        bottom=0.0,
+        top=1.15 * ymax if ymax > 0.0 else 1.0,
+    )
+
+    figure.subplots_adjust(
+        left=0.13, right=0.97,
+        bottom=0.12, top=0.91,
+        hspace=0.06,
+    )
     path.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(path, dpi=170)
     plt.close(figure)
@@ -1986,6 +2070,154 @@ def _plot_zll_raw65_composition(path: Path, rows, *, physical_tagger: str, thres
     plt.close(figure)
 
 
+
+def _zll_raw65_project_fast(
+    parent, sample, truth, physical_taggers, threshold, all_tables,
+):
+    """Aggregate the raw PCBT65 parent using ROOT-side projections.
+
+    Select physical tagger ranks and tagger-status ranges in THnSparse, then
+    project raw score, pT, and optionally flavour. Only the small projected
+    histograms are iterated in Python, rather than every seven-dimensional
+    sparse cell. Preserve source Sumw2 using the ROOT 'E' projection option.
+    """
+    from zll_projection import RAW_ZLL_AXIS
+
+    axes = RAW_ZLL_AXIS
+    raw_axis = parent.GetAxis(axes["raw_b"])
+    pt_axis = parent.GetAxis(axes["pt"])
+    status_axis = parent.GetAxis(axes["status"])
+    valid_ranks = sorted(ZLL_PCBT_BY_RANK)
+    if valid_ranks != list(range(valid_ranks[0], valid_ranks[-1] + 1)):
+        raise RuntimeError(f"Cannot select non-contiguous Zll ranks: {valid_ranks}")
+    valid_status_bin = int(status_axis.FindFixBin(0.0))
+    status_ranges = (
+        ("valid", valid_status_bin, valid_status_bin),
+        ("invalid", 0, valid_status_bin - 1),
+        ("invalid", valid_status_bin + 1, int(status_axis.GetNbins()) + 1),
+    )
+    native_pt_bins = []
+    for py in range(0, int(pt_axis.GetNbins()) + 2):
+        pt = float(pt_axis.GetBinCenter(py))
+        if 20.0 <= pt < 400.0:
+            schemes = tuple(
+                (scheme, label)
+                for scheme in ("native", "common")
+                if (label := _zll_pt_label(pt, scheme)) is not None
+            )
+            if schemes:
+                native_pt_bins.append((py, schemes))
+    valid_pt = {py: schemes for py, schemes in native_pt_bins}
+    if not valid_pt:
+        raise RuntimeError("Raw-Zll source has no pT bins within [20,400) GeV")
+
+    try:
+        pt_axis.SetRange(min(valid_pt), max(valid_pt))
+        for tagger in physical_taggers:
+            physical = axes["flip_rank" if tagger == "GN2Flip" else "nominal_rank"]
+            other = axes["nominal_rank" if tagger == "GN2Flip" else "flip_rank"]
+            parent.GetAxis(physical).SetRange(
+                parent.GetAxis(physical).FindFixBin(6.0),
+                parent.GetAxis(physical).FindFixBin(6.0),
+            )
+            other_axis = parent.GetAxis(other)
+            other_axis.SetRange(
+                other_axis.FindFixBin(float(valid_ranks[0])),
+                other_axis.FindFixBin(float(valid_ranks[-1])),
+            )
+            for status_label, first_status, last_status in status_ranges:
+                if first_status > last_status:
+                    continue
+                if first_status == last_status == 0:
+                    # ROOT TAxis.SetRange(0,0) resets the axis: it does NOT
+                    # select only the underflow. Check it is empty rather than
+                    # accidentally projecting every status as invalid.
+                    status_axis.SetRange(0, 0)
+                    status_hist = parent.Projection(axes["status"], "E")
+                    try:
+                        if (abs(float(status_hist.GetBinContent(0))) > 1e-10 or
+                                abs(float(status_hist.GetBinError(0))) > 1e-10):
+                            raise RuntimeError(
+                                "Zll status underflow is populated; the fast "
+                                "raw projection requires an explicit underflow route"
+                            )
+                    finally:
+                        status_hist.Delete()
+                    continue
+                status_axis.SetRange(first_status, last_status)
+                print(
+                    f"  {sample}: {tagger} {status_label} "
+                    f"status bins {first_status}-{last_status}", flush=True,
+                )
+                # Explicit order: raw=x, pT=y, optional truth flavour=z.
+                if truth:
+                    projected = parent.Projection(
+                        axes["raw_b"], axes["pt"], axes["flavour"], "EO"
+                    )
+                else:
+                    projected = parent.Projection(axes["pt"], axes["raw_b"], "EO")
+                if not projected:
+                    raise RuntimeError(f"ROOT raw projection failed for {sample}/{tagger}")
+                try:
+                    if (int(projected.GetXaxis().GetNbins()) != int(raw_axis.GetNbins())
+                            or int(projected.GetYaxis().GetNbins()) != int(pt_axis.GetNbins())):
+                        raise RuntimeError(
+                            "ROOT projected raw/pT axes have unexpected dimensions; "
+                            "check THnSparse Projection argument order"
+                        )
+                    if truth and (int(projected.GetZaxis().GetNbins()) !=
+                                  int(parent.GetAxis(axes["flavour"]).GetNbins())):
+                        raise RuntimeError("ROOT projected truth-flavour axis has wrong dimension")
+                    if truth:
+                        z_bins = range(0, int(projected.GetZaxis().GetNbins()) + 2)
+                    else:
+                        z_bins = (None,)
+                    for py, schemes in native_pt_bins:
+                        for pz in z_bins:
+                            if truth:
+                                flavour_code = round(float(projected.GetZaxis().GetBinCenter(pz)))
+                                if flavour_code not in range(3):
+                                    continue
+                                flavour = ZLL_FLAVOURS[flavour_code]
+                            else:
+                                flavour = "inclusive"
+                            for px in range(0, int(projected.GetXaxis().GetNbins()) + 2):
+                                if truth:
+                                    weight = float(projected.GetBinContent(px, py, pz))
+                                    error2 = float(projected.GetBinError(px, py, pz)) ** 2
+                                else:
+                                    weight = float(projected.GetBinContent(px, py))
+                                    error2 = float(projected.GetBinError(px, py)) ** 2
+                                if weight == 0.0 and error2 == 0.0:
+                                    continue
+                                if not math.isfinite(weight) or not math.isfinite(error2) or error2 < 0:
+                                    raise RuntimeError(
+                                        f"Invalid projected cell for {sample}/{tagger}: "
+                                        f"sumw={weight}, sumw2={error2}"
+                                    )
+                                raw = float(projected.GetXaxis().GetBinCenter(px))
+                                state = _raw_state(raw, 0 if status_label == "valid" else 1, threshold)
+                                # Retain the existing bin-key convention including
+                                # clipping finite raw underflow/overflow into end bins.
+                                raw_bin = (min(599, max(0, int(math.floor((raw + 30.0) / 0.1))))
+                                           if math.isfinite(raw) else 0)
+                                for scheme, pt_label in schemes:
+                                    key = (sample, tagger, scheme, pt_label, flavour, state, raw_bin)
+                                    _add(all_tables, key, weight, error2)
+                                    if truth:
+                                        inclusive_key = (
+                                            sample, tagger, scheme, pt_label,
+                                            "inclusive", state, raw_bin,
+                                        )
+                                        _add(all_tables, inclusive_key, weight, error2)
+                finally:
+                    projected.Delete()
+            parent.GetAxis(physical).SetRange(0, 0)
+            other_axis.SetRange(0, 0)
+    finally:
+        for axis in range(parent.GetNdimensions()):
+            parent.GetAxis(axis).SetRange(0, 0)
+
 def build_zll_raw65_diagnostics(
     nominal: Path,
     alternative: Path,
@@ -1997,6 +2229,13 @@ def build_zll_raw65_diagnostics(
     threshold: float = 3.5,
 ) -> dict:
     """Summarise the optional raw-GN2 split of the physical PCBT65 interval."""
+    from zll_projection import (
+        RAW_ZLL_RECO_PARENT,
+        RAW_ZLL_TRUTH_PARENT,
+        RAW_ZLL_VARIABLES,
+        RAW_ZLL_TRUTH_VARIABLES,
+        RAW_ZLL_AXIS,
+    )
     for tagger in physical_taggers:
         if tagger not in ZLL_PHYSICAL_TAGGERS:
             raise ValueError(f"Unsupported Zll physical tagger {tagger!r}")
@@ -2011,36 +2250,16 @@ def build_zll_raw65_diagnostics(
         for index, path in enumerate(backgrounds)
     )
     for sample, path, truth in source_specs:
-        root_file, parent, key = _zll_shared_rows(path, truth=truth)
+        print(f"Reading Zll raw parent: {sample} {path}", flush=True)
+        root_file, parent, key = _open_parent(
+            path,
+            RAW_ZLL_TRUTH_PARENT if truth else RAW_ZLL_RECO_PARENT,
+            RAW_ZLL_TRUTH_VARIABLES if truth else RAW_ZLL_VARIABLES,
+        )
         try:
-            for _, values, sumw, sumw2 in _iter_sparse(parent, path, key):
-                raw = values[SHARED_ZLL_AXIS["raw_b"]]
-                status = round(values[SHARED_ZLL_AXIS["status"]])
-                pt = values[SHARED_ZLL_AXIS["pt"]]
-                if not 20.0 <= pt < 400.0:
-                    continue
-                flip = round(values[SHARED_ZLL_AXIS["flip_rank"]])
-                nominal_rank = round(values[SHARED_ZLL_AXIS["nominal_rank"]])
-                if flip not in ZLL_PCBT_BY_RANK or nominal_rank not in ZLL_PCBT_BY_RANK:
-                    continue
-                flavour_codes = (round(values[SHARED_ZLL_AXIS["flavour"]]),) if truth else (None,)
-                for tagger in physical_taggers:
-                    rank = flip if tagger == "GN2Flip" else nominal_rank
-                    if rank != 6:
-                        continue
-                    state = _raw_state(raw, status, threshold)
-                    for scheme in ("native", "common"):
-                        pt_label = _zll_pt_label(pt, scheme)
-                        if pt_label is None:
-                            continue
-                        for flavour_code in flavour_codes:
-                            flavour = ZLL_FLAVOURS[flavour_code] if flavour_code in range(3) else "inclusive"
-                            # Retain a compact raw-bin table for distribution
-                            # plots; the state table below is derived from it.
-                            raw_bin = min(599, max(0, int(math.floor((raw + 30.0) / 0.1)))) if math.isfinite(raw) else 0
-                            _add(all_tables, (sample, tagger, scheme, pt_label, flavour, state, raw_bin), sumw, sumw2)
-                            if truth:
-                                _add(all_tables, (sample, tagger, scheme, pt_label, "inclusive", state, raw_bin), sumw, sumw2)
+            _zll_raw65_project_fast(
+                parent, sample, truth, physical_taggers, threshold, all_tables,
+            )
         finally:
             parent.Delete()
             root_file.Close()

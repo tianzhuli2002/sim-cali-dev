@@ -94,8 +94,13 @@ def populate_reference_differences(row: dict) -> dict:
             "relative_delta",
             "relative_delta_error",
             "pull",
+            "pull_total_uncertainty",
+            "pull_fit_uncertainty",
+            "within_fit_1sigma",
+            "within_fit_2sigma",
         ):
             row[key] = math.nan
+        row["closure_eligible"] = False
         return row
 
     sf = float(sf)
@@ -128,7 +133,50 @@ def populate_reference_differences(row: dict) -> dict:
             )
             _PULL_WARNED.add(key)
 
-    row["pull"] = row["delta"] / denominator if denominator > 0.0 else math.nan
+    # Existing reference-aware pull.  Keep this definition for backwards
+    # compatibility: when the reference uncertainty is available it uses
+    # sqrt(sigma_fit^2 + sigma_reference^2).
+    row["pull"] = (
+        row["delta"] / denominator
+        if denominator > 0.0
+        else math.nan
+    )
+    row["pull_total_uncertainty"] = row["pull"]
+
+    # Calibration-closure diagnostic using the fitted uncertainty only:
+    #
+    #   pull_fit = (SF_fit - SF_reference) / sigma_fit
+    #
+    # This answers the distinct question "does the fitted interval contain
+    # the central truth/reference SF?".
+    #
+    # A declared fixed parameter has sigma_fit == 0 and must NOT be treated
+    # as an infinitely precise fitted closure measurement.
+    fit_closure_eligible = (
+        math.isfinite(sf_error)
+        and sf_error > 0.0
+    )
+
+    row["closure_eligible"] = fit_closure_eligible
+
+    if fit_closure_eligible:
+        fit_pull = row["delta"] / sf_error
+        row["pull_fit_uncertainty"] = fit_pull
+        # Treat an exact boundary as inside despite the final floating-point
+        # division occasionally producing 1+O(1e-15) or 2+O(1e-15).
+        row["within_fit_1sigma"] = (
+            abs(fit_pull) <= 1.0
+            or math.isclose(abs(fit_pull), 1.0, rel_tol=0.0, abs_tol=1.0e-12)
+        )
+        row["within_fit_2sigma"] = (
+            abs(fit_pull) <= 2.0
+            or math.isclose(abs(fit_pull), 2.0, rel_tol=0.0, abs_tol=1.0e-12)
+        )
+    else:
+        row["pull_fit_uncertainty"] = math.nan
+        row["within_fit_1sigma"] = math.nan
+        row["within_fit_2sigma"] = math.nan
+
     return row
 
 

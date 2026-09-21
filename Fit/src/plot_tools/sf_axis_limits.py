@@ -145,10 +145,6 @@ def apply_fit_array_limits(
 
     if reference_values is not None:
         refs = _finite_values(list(reference_values), name="reference values")
-        if len(refs) != len(ys):
-            raise ValueError(
-                "Reference values must have the same length as fitted y values"
-            )
         rlo, rhi = _split_errors(
             reference_errors if include_reference_errors else None,
             len(refs),

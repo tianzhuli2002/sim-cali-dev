@@ -451,7 +451,12 @@ def _score_variants(value: Any, key_path: str, *, allow_ordered: bool) -> tuple[
                 raise ConfigError(
                     f"{item_path}.edges: {exc}"
                 ) from exc
-        signature = (mode, edges)
+        # Same score/mode/edge definitions are valid when they replace
+        # disjoint physical parent subsets.  The Zll validator below checks
+        # the expanded parent cells for overlap; retaining the requested
+        # parent tuple here prevents rejecting a legitimate alternative
+        # family before that physics-aware check runs.
+        signature = (mode, edges, tuple(parents) if parents else None)
         if signature in signatures:
             raise ConfigError(f"{key_path}: duplicate mode/edge variant {signature}")
         signatures.add(signature)
@@ -691,23 +696,10 @@ def _validate_zll_raw_gn2_splits(
         raise ConfigError(f"{key_path}: expected a non-empty list")
     names = set()
     occupied = set()
-    score_parents = set()
-    configured_score = score_settings.get("c_vs_light", {})
-    if configured_score:
-        try:
-            configured_parents = zll_pcbt_interval_labels(
-                configured_score.get("parents", ())
-            )
-            variants = configured_score.get("variants")
-            if variants:
-                for variant in variants:
-                    requested = variant.get("parents") or configured_parents
-                    score_parents.update(zll_pcbt_interval_labels(requested))
-            else:
-                score_parents.update(configured_parents)
-        except ValueError:
-            # The score validator emits the more specific error below.
-            pass
+    # c_vs_light and raw-GN2 are alternative replacement families.  Both may
+    # be published from the same rich parent so that Fit can test them
+    # separately; the Fit publication contract rejects selecting overlapping
+    # replacements in one likelihood.
     for index, raw in enumerate(value):
         item_path = f"{key_path}[{index}]"
         item = _mapping(raw, item_path)
@@ -746,10 +738,6 @@ def _validate_zll_raw_gn2_splits(
             if key in occupied:
                 raise ConfigError(f"{key_path}: overlapping raw-GN2 replacement for {key}")
             occupied.add(key)
-            if "65-0" in score_parents:
-                raise ConfigError(
-                    f"{key_path}: raw-GN2 split overlaps c_vs_light replacement of PCBT65"
-                )
 
 
 def _validate_merge(topology: str, raw: Any) -> None:

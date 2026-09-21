@@ -214,7 +214,7 @@ def zll_norm_truth_points(args) -> dict[str, dict]:
                     )
                 points[(source, flavour, child)] = total
                 variances[(source, flavour, child)] = variance
-    if args.zll_norms.model == "factorised_to_light":
+    if args.zll_norms.model in {"factorised_to_light", "factorised_heavy_to_bottom"}:
         values = zll_model.truth_values_from_points(args.zll_norms, points)
     else:
         values = {}
