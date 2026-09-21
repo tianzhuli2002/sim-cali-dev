@@ -72,10 +72,10 @@ class BlepScoreFitContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             require_blep_score_edge(0.53)
 
-        # Exact source-axis edges are not sufficient by themselves: Fit must
-        # request a candidate that the maintained Postprocess library emits.
-        with self.assertRaisesRegex(ValueError, "not published by Postprocess"):
-            parse_with_blep_changes(edges="[0.525]")
+        # Fit requests an exact source-axis edge independently of the
+        # Postprocess YAML. A missing requested ROOT histogram is an input error.
+        independent = parse_with_blep_changes(edges="[0.525]")
+        self.assertEqual(independent.blep_score_split.edges, (0.525,))
 
         for key, value in (
             ("score", "c_vs_light"),
