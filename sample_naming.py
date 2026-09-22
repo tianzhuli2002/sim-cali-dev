@@ -1,5 +1,8 @@
 """Canonical active sample names shared by FastFrames, Postprocess and Fit audits."""
 
+import re
+
+
 TTBAR_STEMS = (
     "data",
     "ttbar_nonallhad",
@@ -94,6 +97,28 @@ MIGRATION_STEMS = {
 }
 
 
+
+# Derived Postprocess/Fit products, not FastFrames input samples.
+# Shape and yield labels are intentionally extensible, but the topology
+# prefix and the complete naming structure are mandatory.
+_MAPPED_PRIMARY_PATTERNS = {
+    "ttbar": re.compile(
+        r"^ttbar_nonallhad_[A-Za-z][A-Za-z0-9]*Shape_"
+        r"[A-Za-z][A-Za-z0-9]*Yield$"
+    ),
+    "zll": re.compile(
+        r"^Zll_Z_jets_[A-Za-z][A-Za-z0-9]*Shape_"
+        r"[A-Za-z][A-Za-z0-9]*Yield$"
+    ),
+}
+
+
+def is_mapped_primary_stem(stem: str, topology: str) -> bool:
+    """Whether a derived source has a valid topology-specific mapped name."""
+    pattern = _MAPPED_PRIMARY_PATTERNS.get(topology)
+    return pattern is not None and pattern.fullmatch(str(stem)) is not None
+
+
 def component_name(stem: str, year: int | str) -> str:
     if stem not in TTBAR_STEMS + ZLL_STEMS + UNUSED_VALIDATION_STEMS:
         raise ValueError(f"Unknown canonical sample stem: {stem!r}")
@@ -101,7 +126,11 @@ def component_name(stem: str, year: int | str) -> str:
 
 
 def merged_name(stem: str, run_period: str) -> str:
-    if stem not in TTBAR_STEMS + ZLL_STEMS:
+    if (
+        stem not in TTBAR_STEMS + ZLL_STEMS
+        and not is_mapped_primary_stem(stem, "ttbar")
+        and not is_mapped_primary_stem(stem, "zll")
+    ):
         raise ValueError(f"Unknown merged sample stem: {stem!r}")
     if run_period not in {"run2", "run3"}:
         raise ValueError(f"Unknown run period: {run_period!r}")

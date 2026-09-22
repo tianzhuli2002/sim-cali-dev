@@ -133,7 +133,13 @@ def fraction_with_uncertainty(value, error, components, *, component_index=None)
 
 
 def normalise_shape(values, errors):
-    """Unit-normalise one histogram while propagating independent errors."""
+    """Unit-normalise one histogram with the shared-total covariance.
+
+    The total contains every bin, so ``Cov(Y_i, sum(Y)) = Var(Y_i)`` for
+    independent input bins.  This is the weighted-bin analogue of the usual
+    multinomial normalisation covariance and avoids treating a bin and the
+    total containing it as independent measurements.
+    """
     values = [float(value) for value in values]
     errors = [abs(float(error)) for error in errors]
     if len(values) != len(errors):
@@ -145,16 +151,90 @@ def normalise_shape(values, errors):
     integral = sum(values)
     if not math.isfinite(integral) or integral <= 0:
         raise ValueError(f"Cannot unit-normalise histogram with integral {integral}")
-    integral_error = math.sqrt(sum(error * error for error in errors))
+    variances = [error * error for error in errors]
+    total_variance = sum(variances)
     result = []
     result_errors = []
-    for value, error in zip(values, errors):
+    for value, error, variance in zip(values, errors, variances):
         result.append(value / integral)
-        result_errors.append(math.sqrt(
-            (error / integral) ** 2
-            + (value * integral_error / integral ** 2) ** 2
-        ))
+        covariance = variance
+        propagated = (
+            variance / integral**2
+            + value**2 * total_variance / integral**4
+            - 2.0 * value * covariance / integral**3
+        )
+        if propagated < -1.0e-12 * max(1.0, variance / integral**2):
+            raise ValueError(
+                "Negative unit-area variance after shared-total covariance: "
+                f"value={value}, variance={variance}, total={integral}"
+            )
+        result_errors.append(math.sqrt(max(0.0, propagated)))
     return result, result_errors
+
+
+def rebin_histogram(edges, values, errors, target_edges, *, label="histogram"):
+    """Combine complete source bins into exact physical target intervals.
+
+    No interpolation or fractional-bin redistribution is allowed.  The
+    returned contents and variances are sums of the source contents and
+    ``Sumw2`` values, respectively.  ``target_edges`` must be an exact subset
+    of the source axis edges.
+    """
+    edges = tuple(float(value) for value in edges)
+    values = tuple(float(value) for value in values)
+    errors = tuple(abs(float(value)) for value in errors)
+    target_edges = tuple(float(value) for value in target_edges)
+    if len(values) != len(edges) - 1 or len(errors) != len(values):
+        raise ValueError(
+            f"{label} has inconsistent axis/content lengths: "
+            f"edges={len(edges)}, values={len(values)}, errors={len(errors)}"
+        )
+    if len(target_edges) < 2 or any(
+        right <= left for left, right in zip(target_edges[:-1], target_edges[1:])
+    ):
+        raise ValueError(f"{label} has invalid target edges: {target_edges}")
+    if any(
+        not math.isfinite(item)
+        for item in (*edges, *values, *errors, *target_edges)
+    ):
+        raise ValueError(f"{label} contains a non-finite axis/content value")
+    if any(right <= left for left, right in zip(edges[:-1], edges[1:])):
+        raise ValueError(f"{label} has non-increasing source edges: {edges}")
+
+    def edge_index(value):
+        matches = [
+            index for index, edge in enumerate(edges)
+            if math.isclose(edge, value, rel_tol=0.0, abs_tol=1.0e-9 * max(1.0, abs(value)))
+        ]
+        if len(matches) != 1:
+            raise ValueError(
+                f"{label} target edge {value:g} is not an exact source edge: {edges}"
+            )
+        return matches[0]
+
+    indices = [edge_index(value) for value in target_edges]
+    if any(right <= left for left, right in zip(indices[:-1], indices[1:])):
+        raise ValueError(f"{label} target edges are not ordered source boundaries")
+
+    rebinned_values = []
+    rebinned_errors = []
+    for first, last in zip(indices[:-1], indices[1:]):
+        rebinned_values.append(sum(values[first:last]))
+        rebinned_errors.append(math.sqrt(sum(error**2 for error in errors[first:last])))
+
+    if not math.isclose(
+        sum(rebinned_values), sum(values), rel_tol=0.0,
+        abs_tol=1.0e-9 * max(1.0, sum(abs(value) for value in values)),
+    ):
+        raise RuntimeError(f"{label} Sumw is not conserved by exact rebinning")
+    source_sumw2 = sum(error**2 for error in errors)
+    rebinned_sumw2 = sum(error**2 for error in rebinned_errors)
+    if not math.isclose(
+        rebinned_sumw2, source_sumw2, rel_tol=0.0,
+        abs_tol=1.0e-9 * max(1.0, source_sumw2),
+    ):
+        raise RuntimeError(f"{label} Sumw2 is not conserved by exact rebinning")
+    return target_edges, tuple(rebinned_values), tuple(rebinned_errors)
 
 
 def _root_module():
@@ -285,8 +365,9 @@ def _plot_comparison(
     ratios,
     edges=None,
     x_tick_labels=None,
+    vertical_lines=(),
 ):
-    """Plot overlays with an explicit comparison/reference ratio panel."""
+    """Plot physical-bin overlays with an explicit comparison/reference ratio."""
     try:
         import matplotlib.pyplot as plt
     except ImportError as exc:  # pragma: no cover - plotting environment dependent
@@ -306,9 +387,24 @@ def _plot_comparison(
         return [(low + high) / 2.0 for low, high in zip(edges, edges[1:])]
 
     for label, values, errors in series:
-        upper.errorbar(x_values(values), values, yerr=errors, marker="o", label=label)
+        is_data = str(label).lower().startswith("data")
+        if edges is not None and not is_data:
+            upper.stairs(values, edges, label=label, linewidth=1.5)
+        else:
+            upper.errorbar(
+                x_values(values), values, yerr=errors, marker="o", ms=3.0,
+                linewidth=1.0, label=label,
+            )
     for label, values, errors in ratios:
-        lower.errorbar(x_values(values), values, yerr=errors, marker="o", label=label)
+        lower.errorbar(
+            x_values(values), values, yerr=errors, marker="o", ms=3.0,
+            linewidth=1.0, label=label,
+        )
+
+    for value, line_label in vertical_lines:
+        upper.axvline(value, color="black", linestyle="--", linewidth=1.0,
+                      label=line_label)
+        lower.axvline(value, color="black", linestyle="--", linewidth=0.9)
 
     upper.set_title(title)
     upper.set_ylabel(ylabel)
@@ -318,8 +414,10 @@ def _plot_comparison(
     lower.set_xlabel(xlabel)
     lower.set_ylabel("comparison / reference")
     if x_tick_labels is not None:
-        lower.set_xticks(range(len(x_tick_labels)))
+        lower.set_xticks(x_values(x_tick_labels))
         lower.set_xticklabels(x_tick_labels, rotation=45, ha="right")
+    elif edges is not None:
+        lower.set_xlim(edges[0], edges[-1])
     lower.grid(True, alpha=0.25)
     if ratios:
         lower.legend()
@@ -373,6 +471,8 @@ def run_histogram_comparison(sources, histogram_path: str, output: Path, *, unit
                 "reference_error": reference_errors[index],
                 "histogram": histogram_path,
                 "normalisation": "unit_area" if unit_area else "absolute",
+                "source_edge_low": edges[index],
+                "source_edge_high": edges[index + 1],
             }
             if label == reference_label:
                 row.update({"ratio": 1.0, "ratio_error": 0.0})
@@ -396,7 +496,7 @@ def run_histogram_comparison(sources, histogram_path: str, output: Path, *, unit
         "Unit-area content" if unit_area else "Sumw",
         series,
         ratios,
-        edges=None,
+        edges=edges,
     )
     return rows
 
@@ -779,15 +879,15 @@ def run_prefit_data(
             data_values, data_errors, prediction, prediction_errors
         ):
             ratio, ratio_error = _comparison_ratio(
-                prediction_value,
-                prediction_error,
                 data_value,
                 data_error,
+                prediction_value,
+                prediction_error,
             )
             ratio_values.append(ratio)
             ratio_errors.append(ratio_error)
         series.append((f"prediction:{label}", prediction, prediction_errors))
-        ratios.append((f"prediction:{label}", ratio_values, ratio_errors))
+        ratios.append((f"data / {label}", ratio_values, ratio_errors))
         for index, (data_value, prediction_value) in enumerate(zip(data_values, prediction)):
             rows.append({
                 "hypothesis": label, "data_source": data_source[0],
@@ -795,8 +895,10 @@ def run_prefit_data(
                 "data": data_value, "prediction": prediction_value,
                 "background": background_values[index],
                 "residual": data_value - prediction_value,
-                "prediction_over_data": ratio_values[index],
-                "prediction_over_data_error": ratio_errors[index],
+                "data_over_prediction": ratio_values[index],
+                "data_over_prediction_error": ratio_errors[index],
+                "source_edge_low": edges[index],
+                "source_edge_high": edges[index + 1],
                 "normalisation": normalisation,
             })
     base = _base_output(output)
@@ -808,6 +910,7 @@ def run_prefit_data(
         "Unit-area content" if normalisation == "unit_area" else "Sumw",
         series,
         ratios,
+        edges=edges,
     )
     return rows
 

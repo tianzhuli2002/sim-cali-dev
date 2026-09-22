@@ -1,9 +1,9 @@
-output_root: /data/leet/FFTutorial/sim_cali_postprocess_5_9
+output_root: /data/leet/FFTutorial/sim_cali_postprocess_16_9
 execution:
   hadd_jobs: 4
   request_memory: 16GB
-  condor_jobs_dir: /home/leet/hadd_jobs/sim_cali_postprocess_5_9
-  condor_logs_dir: /home/leet/hadd_logs/sim_cali_postprocess_5_9
+  condor_jobs_dir: /home/leet/hadd_jobs/sim_cali_postprocess_16_9
+  condor_logs_dir: /home/leet/hadd_logs/sim_cali_postprocess_16_9
   hadd_setup: ../hadd_setup.sh
 binning:
   ttbar_probe_pt:
@@ -224,11 +224,11 @@ jobs:
           edges: [0.70]
           invalid: separate
       wprobe_score_splits:
-        - score: d1c_max
-          parents: [100x90, 90x100, 100x100]
-          mode: binary
-          edges: [0.675]
-          invalid: separate
+        # - score: d1c_max
+        #   parents: [100x90, 90x100, 100x100]
+        #   mode: binary
+        #   edges: [0.675]
+        #   invalid: separate
         # - score: exact1c
         #   parents: [100x90, 90x100, 100x100]
         #   mode: binary
@@ -238,6 +238,12 @@ jobs:
           parents: [100x90, 90x100, 100x100]
           mode: binary
           edges: [0.625]
+          invalid: separate
+        wprobe_score_splits:
+        - score: exact1c_vs_ll
+          parents: [100x90, 90x100, 100x100]
+          mode: binary
+          edges: [0.80]
           invalid: separate
       # - score: ordered_c_vs_light
       #   parents: [100x90, 90x100, 100x100]
@@ -256,6 +262,7 @@ jobs:
       score_splits:
         c_vs_light:
           parents:
+          - 100-90
           - 90-85
           - 85-77
           - 77-70

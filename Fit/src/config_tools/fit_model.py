@@ -17,7 +17,7 @@ ZLL_PRIMARY_SOURCES = (
     "Zll_Z_jets_Sherpa",
     "Zll_Z_jets_MadGraph",
 )
-from sample_naming import TTBAR_FIT_BACKGROUND_STEMS
+from sample_naming import TTBAR_FIT_BACKGROUND_STEMS, is_mapped_primary_stem
 
 TTBAR_SL_BACKGROUNDS = TTBAR_FIT_BACKGROUND_STEMS
 ZLL_BACKGROUNDS = (
@@ -118,11 +118,15 @@ def classify_sample(sample):
         role = "zll_data"
     elif base == "data":
         role = "ttbar_data"
-    elif base == TTBAR_SL_NOMINAL:
+    elif base in TTBAR_PRIMARY_SOURCES or is_mapped_primary_stem(base, "ttbar"):
         role = "ttbar_signal"
     elif base in TTBAR_SL_BACKGROUNDS:
         role = "ttbar_background"
-    elif base == ZLL_ZJETS_NOMINAL or base == "Zll_Z_jets_MAPPED_to_MG":
+    elif (
+        base in ZLL_PRIMARY_SOURCES
+        or base == "Zll_Z_jets_MAPPED_to_MG"
+        or is_mapped_primary_stem(base, "zll")
+    ):
         role = "zll_zjets"
     elif base in ZLL_BACKGROUNDS:
         role = "zll_background"
@@ -201,7 +205,13 @@ def resolve_fit_model(args):
         allowed = TTBAR_PRIMARY_SOURCES if topology == "ttbar" else ZLL_PRIMARY_SOURCES
         nominal = source_stem(nominal)
         alternative = source_stem(alternative) if alternative else ""
-        invalid = [value for value in (nominal, alternative) if value and value not in allowed]
+        invalid = [
+            value
+            for value in (nominal, alternative)
+            if value
+            and value not in allowed
+            and not is_mapped_primary_stem(value, topology)
+        ]
         if invalid:
             raise ValueError(
                 f"sample_sources for {topology} contain non-canonical or "

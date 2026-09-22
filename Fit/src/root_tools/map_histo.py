@@ -30,6 +30,8 @@ import uuid
 
 ROOT = None
 STRICT_MODE = True
+EMPTY_SOURCE_POLICY = "error"
+MAX_EMPTY_SOURCE_TARGET_YIELD = 0.0
 
 
 def _load_root():
@@ -61,6 +63,47 @@ int map_histo_cells_fast(TH1* src, TH1* mg, TH1* out, int binwise, int errorMode
     }
     return out->GetNcells();
 }
+
+#include <vector>
+
+std::vector<double> map_histo_total_fast(
+    const TH1* hist, int includeFlow
+) {
+    if (!hist) return {};
+
+    const int dim = hist->GetDimension();
+    if (dim < 1 || dim > 3) return {};
+
+    const int nx = hist->GetNbinsX();
+    const int ny = dim >= 2 ? hist->GetNbinsY() : 0;
+    const int nz = dim >= 3 ? hist->GetNbinsZ() : 0;
+
+    const int x0 = includeFlow ? 0 : 1;
+    const int x1 = includeFlow ? nx + 1 : nx;
+
+    const int y0 = dim >= 2 ? (includeFlow ? 0 : 1) : 0;
+    const int y1 = dim >= 2 ? (includeFlow ? ny + 1 : ny) : 0;
+
+    const int z0 = dim >= 3 ? (includeFlow ? 0 : 1) : 0;
+    const int z1 = dim >= 3 ? (includeFlow ? nz + 1 : nz) : 0;
+
+    double sumw = 0.0;
+    double sumw2 = 0.0;
+
+    for (int ix = x0; ix <= x1; ++ix) {
+        for (int iy = y0; iy <= y1; ++iy) {
+            for (int iz = z0; iz <= z1; ++iz) {
+                const int bin = hist->GetBin(ix, iy, iz);
+                const double value = hist->GetBinContent(bin);
+                const double error = hist->GetBinError(bin);
+                sumw += value;
+                sumw2 += error * error;
+            }
+        }
+    }
+
+    return {sumw, std::sqrt(sumw2)};
+}
 """)
     return ROOT
 
@@ -68,6 +111,8 @@ int map_histo_cells_fast(TH1* src, TH1* mg, TH1* out, int binwise, int errorMode
 @dataclass
 class Summary:
     mapped: int = 0
+    empty_source_fallbacks: int = 0
+    empty_source_fallback_yield: float = 0.0
     copied: int = 0
     skipped: int = 0
     warnings: int = 0
@@ -223,6 +268,85 @@ def _write_hist(hist, out_dir: ROOT.TDirectory, name: str) -> None:
     hist.Write(name, ROOT.TObject.kOverwrite)
 
 
+def _total_and_error_fast(hist, include_flow: bool):
+    result = ROOT.map_histo_total_fast(hist, int(include_flow))
+    if len(result) != 2:
+        raise RuntimeError(
+            f"Compiled total calculation failed for {hist.GetName()}"
+        )
+    return float(result[0]), float(result[1])
+
+
+
+def _maybe_fallback_empty_source(
+    src_obj,
+    target_obj,
+    out_dir,
+    name,
+    path,
+    target_yield,
+    source_total_error,
+    summary,
+    warnings,
+):
+    """Use the target histogram only when the source is genuinely empty.
+
+    This is an explicit exception for a yield/shape hybrid: where the
+    source has no available shape, preserve the complete target histogram.
+    Signed target yields are supported; no arbitrary positive-yield
+    requirement is imposed.
+    """
+    if EMPTY_SOURCE_POLICY != "target":
+        return False
+
+    if not math.isfinite(target_yield):
+        raise RuntimeError(f"{path}: non-finite target yield")
+
+    cap = MAX_EMPTY_SOURCE_TARGET_YIELD
+    if cap > 0.0 and abs(target_yield) > cap:
+        return False
+
+    # A zero signed integral is not sufficient evidence of an empty
+    # histogram: positive and negative event weights can cancel.
+    if int(src_obj.GetEntries()) != 0 or source_total_error != 0.0:
+        return False
+
+    # For TH1/TH2/TH3, also inspect the actual stored bin contents and
+    # uncertainties, including flow bins.
+    if src_obj.InheritsFrom("TH1"):
+        for ibin in range(int(src_obj.GetNcells())):
+            if (
+                src_obj.GetBinContent(ibin) != 0.0
+                or src_obj.GetBinError(ibin) != 0.0
+            ):
+                return False
+
+    # THn parents are checked using their entry count and projected
+    # total statistical error, calculated by the existing mapper.
+    out = target_obj.Clone(name)
+    if hasattr(out, "SetDirectory"):
+        out.SetDirectory(0)
+
+    _write_hist(out, out_dir, name)
+
+    summary.mapped += 1
+    summary.empty_source_fallbacks += 1
+    summary.empty_source_fallback_yield += target_yield
+
+    # The output is an exact clone of the target for this category.
+    summary.global_out_yield += target_yield
+    summary.global_mg_yield += target_yield
+
+    warning = (
+        f"EMPTY_SOURCE_FALLBACK: {path}: "
+        f"source entries=0, target signed yield={target_yield:.12g}; "
+        "copied complete target histogram including bin errors"
+    )
+    warnings.append(warning)
+    summary.warnings += 1
+    return True
+
+
 def _map_th1_family(
     src_obj,
     mg_obj,
@@ -245,18 +369,17 @@ def _map_th1_family(
         _copy_obj(src_obj, out_dir, name)
         return
 
-    bins_total = _th1_family_bins(src_obj, include_flow_totals)
-    bins_write = _th1_family_bins(src_obj, True)
-
-    src_sum = _sum_bins(src_obj, bins_total)
-    mg_sum = _sum_bins(mg_obj, bins_total)
-    src_err = _quaderr_bins(src_obj, bins_total)
-    mg_err = _quaderr_bins(mg_obj, bins_total)
+    src_sum, src_err = _total_and_error_fast(src_obj, include_flow_totals)
+    mg_sum, mg_err = _total_and_error_fast(mg_obj, include_flow_totals)
 
     effective_mode = "yield" if mode == "regionwise" else mode
 
     if effective_mode == "yield":
         if src_sum == 0.0 and mg_sum != 0.0:
+            if _maybe_fallback_empty_source(
+                src_obj, mg_obj, out_dir, name, path, mg_sum, src_err, summary, warnings
+            ):
+                return
             if STRICT_MODE:
                 raise ZeroDivisionError(
                     f"{path}: source normalization denominator is zero while target is {mg_sum}"
@@ -287,8 +410,7 @@ def _map_th1_family(
 
     _write_hist(out, out_dir, name)
 
-    out_sum = _sum_bins(out, bins_total)
-    out_err = _quaderr_bins(out, bins_total)
+    out_sum, out_err = _total_and_error_fast(out, include_flow_totals)
 
     summary.mapped += 1
     summary.global_out_yield += out_sum
@@ -367,6 +489,10 @@ def _map_thn(
     mg_sum, mg_err = _thn_total_and_error(mg_obj)
 
     if src_sum == 0.0 and mg_sum != 0.0:
+        if _maybe_fallback_empty_source(
+            src_obj, mg_obj, out_dir, name, path, mg_sum, src_err, summary, warnings
+        ):
+            return
         if STRICT_MODE:
             raise ZeroDivisionError(
                 f"{path}: THn source normalization denominator is zero while target is {mg_sum}"
@@ -586,8 +712,158 @@ def _run_batch(args) -> int:
     return 0
 
 
+
+# The public names describe the generator providing the shapes or yields.
+# Additional physical input generators can be registered here later.
+_NAMED_PRIMARY_INPUTS = {
+    "ttbar": {
+        "ttbar_nonallhad": "Pythia",
+        "ttbar_nonallhad_Herwig": "Herwig",
+        "ttbar_nonallhad_Sherpa": "Sherpa",
+    },
+    "zll": {
+        "Zll_Z_jets_Sherpa": "Sherpa",
+        "Zll_Z_jets_MadGraph": "MadGraph",
+    },
+}
+
+_MAPPED_PREFIXES = {
+    "ttbar": "ttbar_nonallhad",
+    "zll": "Zll_Z_jets",
+}
+
+
+def _named_output_stem(shape: str, yields: str) -> str:
+    """Return a topology-specific canonical stem for a yield/shape hybrid."""
+    matches = [
+        topology
+        for topology, inputs in _NAMED_PRIMARY_INPUTS.items()
+        if shape in inputs and yields in inputs
+    ]
+
+    if len(matches) != 1:
+        raise ValueError(
+            "Shape and yield sources must be distinct supported primary "
+            "samples belonging to the same topology. "
+            f"Got shape={shape!r}, yields={yields!r}"
+        )
+
+    if shape == yields:
+        raise ValueError("Shape and yield inputs must be different samples")
+
+    topology = matches[0]
+    inputs = _NAMED_PRIMARY_INPUTS[topology]
+
+    return (
+        f"{_MAPPED_PREFIXES[topology]}_"
+        f"{inputs[shape]}Shape_{inputs[yields]}Yield"
+    )
+
+
+def _run_named_batch(args) -> int:
+    """Map both Fit input directories with one consistent sample stem.
+
+    All source/target files are checked before mapping starts. Both mapped
+    files are staged and validated before either final output is published.
+    """
+    root_setting = args.results_dir or os.environ.get(
+        "SIM_CALI_POSTPROCESS_ROOT"
+    )
+    if not root_setting:
+        raise ValueError(
+            "Provide --results-dir or set SIM_CALI_POSTPROCESS_ROOT"
+        )
+
+    root = Path(root_setting).expanduser().resolve()
+    stem = _named_output_stem(args.shape, args.yields)
+
+    if args.mode not in {"yield", "regionwise"}:
+        raise ValueError(
+            "Named Shape/Yield outputs require yield mapping; "
+            "use explicit single-file mode for binwise replacement"
+        )
+
+    jobs = []
+    for subdir, topdir in (
+        ("all", "NOSYS"),
+        ("splitByPt", "pTSplits"),
+    ):
+        folder = root / subdir
+
+        shape_file = folder / f"{args.shape}_{args.period}.root"
+        yield_file = folder / f"{args.yields}_{args.period}.root"
+        final_file = folder / f"{stem}_{args.period}.root"
+
+        for input_file in (shape_file, yield_file):
+            if not input_file.is_file():
+                raise FileNotFoundError(
+                    f"Missing {subdir} input: {input_file}"
+                )
+
+        if final_file.exists() and not args.overwrite:
+            raise FileExistsError(
+                f"Mapped output already exists: {final_file}. "
+                "Use --overwrite only if you intend to replace it."
+            )
+
+        jobs.append((shape_file, yield_file, final_file, topdir))
+
+    staged = []
+    try:
+        for shape_file, yield_file, final_file, topdir in jobs:
+            stage = final_file.parent / (
+                f".{final_file.name}.maphisto-stage-{uuid.uuid4().hex}"
+            )
+            staged.append((stage, final_file))
+
+            one = argparse.Namespace(**vars(args))
+            one.sherpa_file = str(shape_file)
+            one.mg_file = str(yield_file)
+            one.output_file = str(stage)
+            one.target_topdirs = topdir
+
+            print(
+                f"Mapping {topdir}: "
+                f"shape={shape_file.name}, yields={yield_file.name}"
+            )
+
+            result = _run_single(one)
+            if result != 0:
+                raise RuntimeError(
+                    f"Mapping failed for {topdir}, exit code {result}"
+                )
+
+        # Both ROOT files have now passed the existing mapping checks.
+        # Recheck before publication in case a second process wrote an
+        # output during this run.
+        if not args.overwrite:
+            for _, final_file in staged:
+                if final_file.exists():
+                    raise FileExistsError(
+                        f"Output appeared during mapping: {final_file}"
+                    )
+
+        for stage, final_file in staged:
+            os.replace(stage, final_file)
+            print(f"OUTPUT: {final_file}")
+
+        print(f"FIT SAMPLE STEM: {stem}")
+        return 0
+
+    finally:
+        for stage, _ in staged:
+            stage.unlink(missing_ok=True)
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Fast targeted generator-yield mapping")
+    parser.add_argument("--shape", help="Canonical primary sample supplying histogram shapes")
+    parser.add_argument("--yields", help="Canonical primary sample supplying category yields")
+    parser.add_argument("--period", choices=("run2", "run3"), default="run3")
+    parser.add_argument(
+        "--overwrite", action="store_true",
+        help="Permit replacement of existing named Shape/Yield outputs",
+    )
     parser.add_argument("--sherpa-file")
     parser.add_argument("--mg-file")
     parser.add_argument("--output-file")
@@ -643,18 +919,59 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Allow missing/incompatible target objects to copy the source and record warnings.",
     )
+    parser.add_argument(
+        "--empty-source-policy",
+        choices=("error", "target"),
+        default="error",
+        help=(
+            "Default: fail if source yield is zero and target yield is nonzero. "
+            "target: explicitly use the target shape for qualifying empty "
+            "source categories."
+        ),
+    )
+    parser.add_argument(
+        "--max-empty-source-yield",
+        type=float,
+        default=0.0,
+        help=(
+            "Optional maximum absolute target yield for an empty-source "
+            "fallback; 0 (default) means no yield cap."
+        ),
+    )
     return parser
 
 
 def main() -> int:
     parser = _build_parser()
     args = parser.parse_args()
+    if args.empty_source_policy == "target":
+        if args.error_mode != "source_scaled":
+            parser.error(
+                "--empty-source-policy target requires "
+                "--error-mode source_scaled"
+            )
+        if (
+            not math.isfinite(args.max_empty_source_yield)
+            or args.max_empty_source_yield < 0
+        ):
+            parser.error(
+                "--max-empty-source-yield must be finite and non-negative"
+            )
+
     _load_root()
-    global STRICT_MODE
+    global STRICT_MODE, EMPTY_SOURCE_POLICY, MAX_EMPTY_SOURCE_TARGET_YIELD
     STRICT_MODE = not args.development_copy_source
+    EMPTY_SOURCE_POLICY = args.empty_source_policy
+    MAX_EMPTY_SOURCE_TARGET_YIELD = args.max_empty_source_yield
     args._target_topdirs_explicit = args.target_topdirs is not None
     if args.target_topdirs is None:
         args.target_topdirs = "NOSYS,pTSplits"
+
+    if bool(args.shape) != bool(args.yields):
+        parser.error("--shape and --yields must be supplied together")
+
+    if args.shape:
+        return _run_named_batch(args)
 
     if args.results_dir:
         return _run_batch(args)
@@ -790,6 +1107,20 @@ def _run_single_impl(args) -> int:
                 _copy_obj(src_obj, out_f, top)
                 summary.copied += 1
 
+    out_f.cd()
+    ROOT.TObjString(
+        "\n".join(
+            warning for warning in warnings
+            if warning.startswith("EMPTY_SOURCE_FALLBACK:")
+        )
+    ).Write("maphisto_empty_source_fallbacks", ROOT.TObject.kOverwrite)
+    ROOT.TNamed(
+        "maphisto_provenance",
+        f"shape_file={args.sherpa_file};"
+        f"yield_file={args.mg_file};"
+        f"mode={args.mode};error_mode={args.error_mode};"
+        f"include_flow_bins={args.include_flow_bins}",
+    ).Write("maphisto_provenance", ROOT.TObject.kOverwrite)
     out_f.Write()
     out_f.Close()
     src_f.Close()
@@ -803,6 +1134,11 @@ def _run_single_impl(args) -> int:
     print(f"target_topdirs={','.join(sorted(target_topdirs))}")
     print(f"include_flow_bins={args.include_flow_bins}")
     print(f"mapped_histograms={summary.mapped}")
+    print(f"empty_source_fallbacks={summary.empty_source_fallbacks}")
+    print(
+        "empty_source_fallback_target_yield="
+        f"{summary.empty_source_fallback_yield:.12g}"
+    )
     print(f"copied_objects={summary.copied}")
     print(f"skipped_top_level_objects={summary.skipped}")
     print(f"global_out_yield={summary.global_out_yield:.6f}")

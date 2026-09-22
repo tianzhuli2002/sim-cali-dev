@@ -22,8 +22,13 @@ from diagnostics.generator_comparison import (  # noqa: E402
     fraction_with_uncertainty,
     normalise_shape,
     ratio_with_uncertainty,
+    rebin_histogram,
     run_fit_reference,
     weighted_efficiency,
+)
+from diagnostics.run_ttbar_generator_comparison import (  # noqa: E402
+    _ratio_limits,
+    _ratio_x_positions,
 )
 
 
@@ -56,6 +61,31 @@ class GeneratorComparisonTests(unittest.TestCase):
         )
         self.assertAlmostEqual(fraction, 0.4)
         self.assertGreater(error, 0.0)
+
+    def test_exact_rebin_preserves_sumw_and_sumw2(self):
+        edges, values, errors = rebin_histogram(
+            [0.0, 1.0, 2.0, 4.0],
+            [2.0, 3.0, 5.0],
+            [1.0, 2.0, 3.0],
+            [0.0, 2.0, 4.0],
+        )
+        self.assertEqual(edges, (0.0, 2.0, 4.0))
+        self.assertEqual(values, (5.0, 5.0))
+        self.assertAlmostEqual(sum(values), 10.0)
+        self.assertAlmostEqual(sum(error * error for error in errors), 14.0)
+        with self.assertRaises(ValueError):
+            rebin_histogram([0.0, 1.0, 2.0], [1.0, 1.0], [1.0, 1.0], [0.0, 1.5, 2.0])
+
+    def test_unit_area_error_uses_bin_total_covariance(self):
+        values, errors = normalise_shape([2.0, 3.0], [1.0, 1.5])
+        total = 5.0
+        total_variance = 1.0 + 2.25
+        expected_variance = (
+            1.0 / total**2
+            + 2.0**2 * total_variance / total**4
+            - 2.0 * 2.0 * 1.0 / total**3
+        )
+        self.assertAlmostEqual(errors[0] ** 2, expected_variance)
 
     def test_fit_reference_mode_is_csv_driven(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -92,6 +122,24 @@ class GeneratorComparisonTests(unittest.TestCase):
             self.assertAlmostEqual(rows[0]["transfer_over_fit"], 1.2 / 1.1)
             self.assertTrue((directory / "fit-reference.csv").is_file())
             self.assertTrue((directory / "fit-reference_b.png").is_file())
+
+    def test_ratio_display_range_includes_errors_and_reference(self):
+        low, high = _ratio_limits([0.98, 1.03], [0.02, 0.01])
+        self.assertLess(low, 0.96)
+        self.assertGreater(high, 1.04)
+        self.assertLess(low, 1.0)
+        self.assertGreater(high, 1.0)
+
+    def test_ratio_offsets_are_physical_and_discrete_categories_are_not_shifted(self):
+        edges = (0.0, 1.0, 3.0)
+        positions = _ratio_x_positions(edges, "continuous", 3)
+        for curve in positions:
+            for x, left, right in zip(curve, edges, edges[1:]):
+                self.assertGreaterEqual(x, left)
+                self.assertLessEqual(x, right)
+        discrete = _ratio_x_positions((3.5, 4.5, 5.5), "discrete", 3)
+        self.assertEqual(discrete[0], (4.0, 5.0))
+        self.assertEqual(discrete[1], discrete[0])
 
 
 if __name__ == "__main__":

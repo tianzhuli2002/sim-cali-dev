@@ -101,6 +101,12 @@ Fit/condor_submit.sub
 # Generated diagnostic results
 Postprocess/diagnostics_output/
 
+# Canonical presentation diagnostic products (keep README/manifest visible)
+Fit/20-9-Presentation/diagnostics/generator_and_cvslight/figures/
+Fit/20-9-Presentation/diagnostics/generator_and_cvslight/tables/
+Fit/20-9-Presentation/diagnostics/generator_and_cvslight/validation/
+Fit/20-9-Presentation/diagnostics/.generator_and_cvslight_*/
+
 # Local ROOT inputs and generated reports
 FastFramesConfig/*.metadata_scan_report.txt
 /cleanup_inventory.csv
