@@ -180,6 +180,7 @@ def _fit_interval_bin_points(
     bin_lo,
     bin_hi,
     scope,
+    sample_blocks=None,
 ):
     """Read the six exclusive PCBT intervals from fit-ready templates."""
     key = (
@@ -191,6 +192,7 @@ def _fit_interval_bin_points(
         int(bin_lo),
         int(bin_hi),
         tuple(str(wp) for wp in args.working_points),
+        id(sample_blocks) if sample_blocks is not None else None,
     )
     if key in _FIT_INTERVAL_CACHE:
         return dict(_FIT_INTERVAL_CACHE[key])
@@ -207,6 +209,7 @@ def _fit_interval_bin_points(
                 f"{scope} efficiency flavour={flavour}, WP={wp}, "
                 f"pT=[{bin_lo},{bin_hi})"
             ),
+            sample_blocks=sample_blocks,
         )
         points[wp] = fit_yield_contract.sum_histogram_records(
             args,
@@ -288,10 +291,12 @@ def _fit_interval_pass_fail_point(
     bin_lo,
     bin_hi,
     scope,
+    sample_blocks=None,
 ):
     """Return one exclusive interval and its exact fitted complement."""
     points = _fit_interval_bin_points(
-        args, sample_stem, flavour, bin_lo, bin_hi, scope
+        args, sample_stem, flavour, bin_lo, bin_hi, scope,
+        sample_blocks=sample_blocks,
     )
     wp = str(wp)
     if wp not in points:
@@ -304,60 +309,131 @@ def _fit_interval_pass_fail_point(
     return pass_sumw, fail_sumw, pass_sumw2, fail_sumw2
 
 
-def _wprobe_pass_fail_point(
-    args, sample_stem, flavour, wp, bin_lo, bin_hi
+def _wprobe_sample_block_bin_points(
+    args, sample_stem, flavour, bin_lo, bin_hi, sample_blocks=None
 ):
-    """Read W1/W2 marginal efficiencies projected by Postprocess."""
+    """Pool W-probe marginal yields from the exact generated W Samples.
+
+    Each W Sample is one ordered physical pair and pT cell.  Its fitted
+    template contributes once for each matching W1/W2 probe, so a same-flavour
+    pair naturally contributes twice.  This is the population used by the
+    AntiSF closure and does not depend on auxiliary score-child duplication.
+    """
+    if sample_blocks is None:
+        sample_blocks = fit_yield_contract.generated_sample_blocks(args)
     key = (
-        id(args),
-        fit_paths.split_dir_for_args(args),
-        str(sample_stem),
-        str(flavour),
-        int(bin_lo),
-        int(bin_hi),
-        tuple(str(value) for value in args.working_points),
+        id(args), id(sample_blocks), str(sample_stem), str(flavour),
+        int(bin_lo), int(bin_hi),
     )
-    points = _WPROBE_CACHE.get(key)
-    if points is not None:
-        points = dict(points)
-    else:
-        points = {}
-    filename = (
-        Path(fit_paths.split_dir_for_args(args))
-        / f"{sample_stem}.root"
-    )
-    if not points:
-        root_file = _open_root_file(filename, "W-probe efficiency source")
+    cached = _WPROBE_CACHE.get(key)
+    if cached is not None:
+        return dict(cached)
+
+    from config_tools import sf_samples
+
+    # The source is explicit at the caller boundary.  Generated W-probe
+    # blocks contain the nominal prediction routing, while truth references
+    # also read the explicitly configured alternative source using the same
+    # physical histogram definitions.  Therefore source membership in a
+    # block's HistoFiles is not a valid discriminator here; requiring it
+    # would make alt-MC truth silently depend on the nominal fit routing.
+    source = str(sample_stem).removesuffix(".root")
+    if not source:
+        raise RuntimeError("W-probe source stem must not be empty")
+    points = {
+        str(wp): [0.0, 0.0]
+        for wp in [*(str(value) for value in args.working_points), "100"]
+    }
+    source_records = {}
+    for block in sample_blocks:
+        if str(block.get("Type", "")).upper() == "DATA":
+            continue
+        identity = sf_samples.resolve_wprobe_tagging_identity(
+            args, block.get("Sample", "")
+        )
+        if identity is None:
+            continue
+        matching_roles = [
+            identity.w1_wp
+            if identity.pair[0] == str(flavour) and identity.w1_pt == (int(bin_lo), int(bin_hi))
+            else None,
+            identity.w2_wp
+            if identity.pair[1] == str(flavour) and identity.w2_pt == (int(bin_lo), int(bin_hi))
+            else None,
+        ]
+        matching_roles = [wp for wp in matching_roles if wp is not None]
+        if not matching_roles:
+            continue
+        histogram_paths = [
+            path.strip()
+            for path in str(block.get("HistoNames", "")).split(",")
+            if path.strip()
+        ]
+        if not histogram_paths:
+            raise RuntimeError(
+                f"W-probe Sample {block.get('Sample')} has no HistoNames"
+            )
+        source_records.setdefault(source, []).append(
+            (str(block.get("Sample", "")), matching_roles, histogram_paths)
+        )
+
+    if not source_records.get(source):
+        raise RuntimeError(
+            f"No generated W-probe population for flavour={flavour}, "
+            f"pT=[{bin_lo},{bin_hi}), source={source}"
+        )
+    for source, records in source_records.items():
+        filename = Path(fit_paths.split_dir_for_args(args)) / f"{source}.root"
+        root_file = _open_root_file(filename, "W-probe fitted population source")
+        seen_paths = set()
         try:
-            for interval_wp in [
-                *(str(value) for value in args.working_points), "100"
-            ]:
-                total = [0.0, 0.0]
-                for jet in ("W1", "W2"):
-                    region = (
-                        f"WProbe_{jet}_passPCBTWP{interval_wp}_{flavour}"
-                    )
-                    path = (
-                        f"pTSplits/efficiencyInputs/{region}/"
-                        f"jet_{jet}_HyPER_pt_{region}"
-                    )
-                    hist = root_file.Get(path)
+            for sample_name, matching_roles, histogram_paths in records:
+                block_sumw = block_sumw2 = 0.0
+                for histogram_path in histogram_paths:
+                    if histogram_path in seen_paths:
+                        raise RuntimeError(
+                            f"Duplicate W-probe histogram for source={source}: "
+                            f"sample={sample_name}, path={histogram_path}"
+                        )
+                    seen_paths.add(histogram_path)
+                    hist = root_file.Get(histogram_path)
                     if not hist:
                         raise RuntimeError(
-                            f"Missing W-probe efficiency histogram: "
-                            f"file={filename}, path={path}"
+                            f"Missing W-probe fitted histogram: file={filename}, "
+                            f"sample={sample_name}, path={histogram_path}"
                         )
-                    value, variance = _hist_pt_yield_variance(
-                        hist, bin_lo, bin_hi
-                    )
-                    total[0] += value
-                    total[1] += variance
-                points[interval_wp] = tuple(total)
+                    error = ctypes.c_double(0.0)
+                    value = float(hist.IntegralAndError(0, hist.GetNbinsX(), error))
+                    variance = float(error.value) ** 2
+                    if not math.isfinite(value) or not math.isfinite(variance) or variance < 0:
+                        raise RuntimeError(
+                            f"Invalid W-probe fitted yield: file={filename}, "
+                            f"sample={sample_name}, path={histogram_path}, "
+                            f"sumw={value}, sumw2={variance}"
+                        )
+                    block_sumw += value
+                    block_sumw2 += variance
+                for role_wp in matching_roles:
+                    points[role_wp][0] += block_sumw
+                    points[role_wp][1] += block_sumw2
         finally:
             root_file.Close()
-        _WPROBE_CACHE[key] = dict(points)
 
+    result = {name: tuple(values) for name, values in points.items()}
+    _WPROBE_CACHE[key] = dict(result)
+    return result
+
+
+def _wprobe_pass_fail_point(
+    args, sample_stem, flavour, wp, bin_lo, bin_hi, sample_blocks=None
+):
+    """Return the exact generated W-probe marginal pass/fail population."""
+    points = _wprobe_sample_block_bin_points(
+        args, sample_stem, flavour, bin_lo, bin_hi, sample_blocks=sample_blocks
+    )
     wp = str(wp)
+    if wp not in points:
+        raise RuntimeError(f"Unknown W-probe PCBT interval {wp}: {sorted(points)}")
     pass_sumw, pass_sumw2 = points[wp]
     fail_sumw = sum(value for key, (value, _) in points.items() if key != wp)
     fail_sumw2 = sum(value for key, (_, value) in points.items() if key != wp)
@@ -373,6 +449,7 @@ def _ttbar_scope_pass_fail_point(
     sample_stem,
     reco_alg,
     scope="global_ttbar",
+    sample_blocks=None,
 ):
     """Return exact scoped ttbar probe Sumw/Sumw2 for one source."""
     if scope not in TTBAR_TRUTH_SCOPES:
@@ -389,6 +466,7 @@ def _ttbar_scope_pass_fail_point(
             str(wp),
             int(bin_lo),
             int(bin_hi),
+            sample_blocks=sample_blocks,
         )
 
     (
@@ -408,6 +486,7 @@ def _ttbar_scope_pass_fail_point(
         wp,
         bin_lo,
         bin_hi,
+        sample_blocks=sample_blocks,
     )
 
     pass_sumw = (
@@ -458,12 +537,14 @@ def _ttbar_scope_pass_fail_point(
 
 
 def _ttbar_global_pass_fail_point(
-    flavour, args, wp, bin_lo, bin_hi, sample_stem, reco_alg
+    flavour, args, wp, bin_lo, bin_hi, sample_stem, reco_alg,
+    sample_blocks=None,
 ):
     """Backward-compatible wrapper for the default global ttbar scope."""
     return _ttbar_scope_pass_fail_point(
         flavour, args, wp, bin_lo, bin_hi, sample_stem, reco_alg,
         scope="global_ttbar",
+        sample_blocks=sample_blocks,
     )
 
 
@@ -478,6 +559,7 @@ def ttbar_scope_pass_fail_yields(
     sample_names=None,
     source_kind="nominal",
     reco_alg="",
+    sample_blocks=None,
 ):
     """Aggregate exact ttbar scoped Sumw/Sumw2 across physical samples."""
     if not reco_alg:
@@ -494,6 +576,7 @@ def ttbar_scope_pass_fail_yields(
         point = _ttbar_scope_pass_fail_point(
             flavour, args, wp, bin_lo, bin_hi, sample_stem, reco_alg,
             scope=scope,
+            sample_blocks=sample_blocks,
         )
         total = [value + addition for value, addition in zip(total, point)]
     return tuple(total)
@@ -510,6 +593,7 @@ def get_mc_eff_pt_sim(
     sample_names=None,
     truth_scope="global_ttbar",
     canonical_truth=False,
+    sample_blocks=None,
 ):
     """Compute MC efficiency from the exact active Fit populations."""
     if not reco_alg:
@@ -545,6 +629,7 @@ def get_mc_eff_pt_sim(
                 sample_stem,
                 reco_alg,
                 scope=truth_scope,
+                sample_blocks=sample_blocks,
             )
         elif regime == "zll":
             if canonical_truth:
@@ -575,6 +660,7 @@ def get_mc_eff_pt_sim(
                     bin_lo,
                     bin_hi,
                     "zll",
+                    sample_blocks=sample_blocks,
                 )
         else:  # pragma: no cover - _sample_regime is exhaustive
             raise AssertionError(regime)
@@ -602,12 +688,12 @@ def get_mc_eff_pt_sim(
             f"+/- {uncertainty:.6f}"
         )
 
-    return (
-        f"{efficiency:.6f}",
-        f"{uncertainty:.6f}",
-    )
+    return efficiency, uncertainty
 
-def get_mc_pass_fail_yields_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="", source_kind="nominal"):
+def get_mc_pass_fail_yields_pt_sim(
+    flavour, args, wp, bin_lo, bin_hi, reco_alg="", source_kind="nominal",
+    sample_blocks=None,
+):
     """Return Zll interval/complement yields from exact fitted templates."""
 
     mc_zll = samples_utils.resolve_yield_source_samples(
@@ -632,6 +718,7 @@ def get_mc_pass_fail_yields_pt_sim(flavour, args, wp, bin_lo, bin_hi, reco_alg="
             bin_lo,
             bin_hi,
             "zll",
+            sample_blocks=sample_blocks,
         )
         pass_events += sample_pass
         fail_events += sample_fail
@@ -647,6 +734,7 @@ def get_mc_pass_fail_yields_pt_sim_allmc(
     bin_lo,
     bin_hi,
     reco_alg="",
+    sample_blocks=None,
 ):
     """Return nominal global Sumw from exact active Fit populations."""
     if not reco_alg:
@@ -681,6 +769,7 @@ def get_mc_pass_fail_yields_pt_sim_allmc(
                 bin_hi,
                 sample_stem,
                 reco_alg,
+                sample_blocks=sample_blocks,
             )
         elif regime == "zll":
             sample_pass, sample_fail, _, _ = _fit_interval_pass_fail_point(
@@ -691,6 +780,7 @@ def get_mc_pass_fail_yields_pt_sim_allmc(
                 bin_lo,
                 bin_hi,
                 "zll",
+                sample_blocks=sample_blocks,
             )
         else:  # pragma: no cover - _sample_regime is exhaustive
             raise AssertionError(regime)

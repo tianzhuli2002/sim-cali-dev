@@ -206,6 +206,41 @@ The fixed WP rank and raw-score definitions are checked in both `Sumw` and
 `Sumw2`. Material disagreement is fatal. Weighted efficiencies preserve signed
 MC weights and use `(Sumw)^2/Sumw2` for effective event counts.
 
+Generator comparisons are a standalone diagnostic and take explicit source
+labels and ROOT files; they do not import Fit settings or infer generator
+identity from filenames. Supported modes are `yield`, `unit-area`,
+`pcbt-efficiency`, `w-composition`, `conditional-shape`, `data`, and
+`fit-reference`:
+
+```bash
+PYTHONPATH=. python Postprocess/diagnostics/generator_comparison.py \
+  unit-area \
+  --reference Sherpa=/path/to/Zll_Z_jets_Sherpa_run3.root \
+  --compare MadGraph=/path/to/Zll_Z_jets_MadGraph_run3.root \
+  --hist pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_b/jet1_SV_mass_pt20to40_Zll_basic_final_GN2v01_passPCBTWP90_b \
+  --output /tmp/zll-generator-shape
+```
+
+The command writes CSV, PNG, and PDF products. Missing files, histograms,
+axes, or non-positive normalisation denominators are hard failures.
+
+`fit-reference` compares an explicitly supplied fitted-SF table against one
+or more explicit topology-transfer tables. It accepts the CSV products from
+the existing truth diagnostics without importing Fit or reading a settings
+file:
+
+```bash
+PYTHONPATH=. python Postprocess/diagnostics/generator_comparison.py \
+  fit-reference \
+  --fit-csv /path/to/combined_c0_sf_points.csv \
+  --transfer-csv "Herwig_over_Sherpa=/path/to/tagger_process_sf_points.csv" \
+  --output /tmp/fit-vs-generator-transfer
+```
+
+The transfer CSV must contain `truth_sf`, `truth_sf_error`, flavour, PCBT and
+pT columns; `process`, `probe`, and explicit sample-label columns are retained
+in the numerical output when present.
+
 ## Systematic support
 
 The 29/30 July FastFrames productions currently expose the required b-enhanced

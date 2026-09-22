@@ -264,39 +264,33 @@ def write_out_config(
     sample_block_list,
     normfa_block_list,
 ):
-    """take all the filled blocks and write them into output config"""
-    write_block(out_file_name, job_block, "Job")
-    write_block(out_file_name, fit_block, "Fit")
-    for reg in region_block_list:
-        write_block(out_file_name, reg, "Region")
-    for samp in sample_block_list:
-        write_block(out_file_name, samp, "Sample")
-    for nf in normfa_block_list:
-        write_block(out_file_name, nf, "NormFactor")
+    """Write all resolved blocks through one deterministic file handle."""
+    with open(out_file_name, "w") as out_file:
+        write_block(out_file, job_block, "Job", leading_blank=False)
+        write_block(out_file, fit_block, "Fit")
+        for reg in region_block_list:
+            write_block(out_file, reg, "Region")
+        for samp in sample_block_list:
+            write_block(out_file, samp, "Sample")
+        for nf in normfa_block_list:
+            write_block(out_file, nf, "NormFactor")
 
 
-def write_block(out_file_name, block_dict, first_block_line):
+def write_block(out_file, block_dict, first_block_line, *, leading_blank=True):
     """write blocks into a trex-fitter config file"""
 
-    # Job block is the first to be written
-    # other block are appended to the file created
-    open_mode = "a"
-    if first_block_line == "Job":
-        open_mode = "w"
-
-    with open(out_file_name, open_mode) as out_file:
-        if first_block_line != "Job":
-            out_file.write("\n")
-        for keys, values in block_dict.items():
-            if isinstance(values, bool):
-                values = "TRUE" if values else "FALSE"
-            elif isinstance(values, str) and values in ("True", "False"):
-                values = "TRUE" if values == "True" else "FALSE"
-            if keys == first_block_line:
-                line = f"{keys}: {values}\n"
-            else:
-                line = f"  {keys}: {values}\n"
-            out_file.write(line)
+    if leading_blank:
+        out_file.write("\n")
+    for keys, values in block_dict.items():
+        if isinstance(values, bool):
+            values = "TRUE" if values else "FALSE"
+        elif isinstance(values, str) and values in ("True", "False"):
+            values = "TRUE" if values == "True" else "FALSE"
+        if keys == first_block_line:
+            line = f"{keys}: {values}\n"
+        else:
+            line = f"  {keys}: {values}\n"
+        out_file.write(line)
 
 
 def output_config(args, wp):

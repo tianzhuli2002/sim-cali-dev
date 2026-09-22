@@ -25,6 +25,7 @@ class WFactorSpec:
 
 FACTORISED_PAIRS = ("ll", "lc", "cl")
 DIRECT_BOTTOM_PAIRS = ("lb", "bl")
+OPTIONAL_EXTRA_PAIRS = ("cc", "bc", "cb", "bb")
 
 
 def native_pt_bins(jet_pt: dict) -> tuple[tuple[int, int], ...]:
@@ -112,7 +113,7 @@ def factor_specs(settings) -> tuple[WFactorSpec, ...]:
                     ((pair, leading, subleading),),
                     setting=settings.setting(pair),
                 ))
-        return tuple(specs)
+        return _append_extra_pair_specs(specs, settings, native)
     if settings.model in {"factorised_one_charm", "role_separated_one_charm"}:
         for leading, subleading in native_pair_cells(native):
             specs.append(WFactorSpec(
@@ -152,7 +153,7 @@ def factor_specs(settings) -> tuple[WFactorSpec, ...]:
                     ((pair, leading, subleading),),
                     setting=settings.setting(pair),
                 ))
-        return tuple(specs)
+        return _append_extra_pair_specs(specs, settings, native)
 
     if settings.model == "independent_ll_lc_cl":
         # The three light/charm reconstructed compositions get independent
@@ -174,9 +175,33 @@ def factor_specs(settings) -> tuple[WFactorSpec, ...]:
                     ((pair, leading, subleading),),
                     setting=settings.setting(pair),
                 ))
-        return tuple(specs)
+        return _append_extra_pair_specs(specs, settings, native)
 
     raise ValueError(f"Unsupported W-probe model {settings.model!r}")
+
+
+def _append_extra_pair_specs(specs, settings, native):
+    """Append explicitly requested physical pair/cell factors.
+
+    These factors deliberately attach only to their own ordered physical
+    pair and pT cell.  They are composition-study directions, not a second
+    source of the shared tagging factors.
+    """
+    extra_pairs = tuple(getattr(settings, "extra_pairs", ()))
+    invalid = [pair for pair in extra_pairs if pair not in OPTIONAL_EXTRA_PAIRS]
+    if invalid:
+        raise ValueError(f"Unsupported W-probe extra pair(s): {invalid}")
+    if len(set(extra_pairs)) != len(extra_pairs):
+        raise ValueError("W-probe extra_pairs must not contain duplicates")
+    for pair in extra_pairs:
+        for leading, subleading in native_pair_cells(native):
+            specs.append(WFactorSpec(
+                independent_pair_factor_name(pair, leading, subleading),
+                f"Norm_W_{pair}",
+                ((pair, leading, subleading),),
+                setting=settings.setting("extra_pair"),
+            ))
+    return tuple(specs)
 
 
 def active_factorised_pairs(settings) -> tuple[str, ...]:

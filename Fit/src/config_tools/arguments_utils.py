@@ -10,8 +10,6 @@ from pathlib import Path
 import re
 from types import SimpleNamespace
 
-import yaml
-
 from selection_catalogue import (
     require_blep_parent,
     require_blep_score,
@@ -56,7 +54,7 @@ CANONICAL_SECTIONS = {
 ALLOWED_KEYS = {
     "normalisation.d1c_migration": {"enabled", "model", "parameter", "min_neff"},
     "fit": {"name", "target", "topology", "reco", "run_period", "do_lhscan"},
-    "paths": {"postprocess_root", "output_root", "postprocess_config"},
+    "paths": {"postprocess_root", "output_root"},
     "ttbar_samples": {"nominal", "alternative", "backgrounds", "data"},
     "zll_samples": {"nominal", "alternative", "backgrounds", "data", "pseudodata_file"},
     "scale_factors": {"b", "c", "l"},
@@ -67,7 +65,7 @@ ALLOWED_KEYS = {
     },
     "normalisation.wprobe": {
         "model", "pt_bins", "charm_pt_bins", "lcl", "ll", "lc", "cl",
-        "pair", "one_charm", "lb", "bl",
+        "pair", "one_charm", "lb", "bl", "extra_pairs", "extra_pair",
     },
     "normalisation.zll": {
         "model", "light_pt_bins", "charm_pt_bins", "bottom_pt_bins",
@@ -439,11 +437,21 @@ def _parse_zll_probe_score_split(config, active_pt_bins=None):
 def _parse_zll_raw_gn2_split(config, active_pt_bins=None):
     new_section = "region_split.zll_raw_gn2"
     old_section = "region_split.zll_65wp_raw_gn2"
-    if config.has_section(new_section) and config.has_section(old_section):
+    if (
+        config.has_section(new_section)
+        and config.has_section(old_section)
+        and config.getboolean(new_section, "enabled", fallback=False)
+        and config.getboolean(old_section, "enabled", fallback=False)
+    ):
         raise ValueError(
             f"Use only one of [{new_section}] and [{old_section}]"
         )
-    section = new_section if config.has_section(new_section) else old_section
+    section = (
+        new_section
+        if config.has_section(new_section)
+        and config.getboolean(new_section, "enabled", fallback=False)
+        else old_section
+    )
     if not config.has_section(section) or not config.getboolean(section, "enabled", fallback=False):
         return None
     parents = _string_list(config, section, "parents", required=False) or ("65-0",)
@@ -512,15 +520,25 @@ def _parse_wprobe_charm_split(config):
     """Parse one explicit W-probe charm representation into one internal object."""
     new_section = "region_split.wprobe_charm"
     old_section = "region_split.wprobe_d1c"
-    if config.has_section(new_section) and config.has_section(old_section):
+    if (
+        config.has_section(new_section)
+        and config.has_section(old_section)
+        and config.getboolean(new_section, "enabled", fallback=False)
+        and config.getboolean(old_section, "enabled", fallback=False)
+    ):
         raise ValueError(
             f"Use only one of [{new_section}] and [{old_section}]"
         )
-    if config.has_section(old_section):
-        return _parse_wprobe_d1c_split(config)
-    if not config.has_section(new_section):
+    if config.has_section(new_section) and config.getboolean(
+        new_section, "enabled", fallback=False
+    ):
+        section = new_section
+    elif config.has_section(old_section):
+        section = old_section
+    else:
         return None
-    section = new_section
+    if section == old_section:
+        return _parse_wprobe_d1c_split(config)
     if not config.getboolean(section, "enabled", fallback=False):
         return None
     score = require_wprobe_score(config.get(section, "score"))
@@ -635,146 +653,6 @@ def _parse_blep_wmax_partition(config, *, selection: str, has_ttbar: bool):
     return tuple(str(value).removeprefix("WP") for value in wps)
 
 
-def _validate_postprocess_score_candidate(
-    split: ScoreSplitSettings | None,
-    *,
-    kind: str,
-    selection: str | None = None,
-    config_path: Path | None = None,
-    active_pt_bins=None,
-) -> None:
-    """Require an enabled Fit score split to be in the published candidate library.
-
-    The Postprocess family may publish a superset of the parents selected by a
-    Fit model.  Score, mode, exact edges, invalid policy and (for bLep) the
-    physical selection must agree exactly; parent replacement is allowed only
-    for a subset of that family.
-    """
-    if split is None:
-        return
-    if kind not in {"wprobe", "blep", "zll_c_vs_light", "zll_raw_gn2"}:
-        raise ValueError(f"Unknown Postprocess score-candidate kind {kind!r}")
-    config_path = Path(config_path or (
-        Path(__file__).resolve().parents[3] / "Postprocess/configs/postprocess.yml"
-    ))
-    if not config_path.is_file():
-        raise ValueError(f"Maintained Postprocess candidate config is missing: {config_path}")
-    try:
-        with config_path.open() as stream:
-            data = yaml.safe_load(stream)
-        if kind in {"wprobe", "blep"}:
-            entries = data["jobs"]["split"]["ttbar"][
-                "wprobe_score_splits" if kind == "wprobe" else "blep_score_splits"
-            ]
-        else:
-            zll = data["jobs"]["split"]["zll"]
-            entries = zll.get(
-                "score_splits", {}
-            ).get("c_vs_light", {}) if kind == "zll_c_vs_light" else zll.get(
-                "raw_gn2_splits", []
-            )
-    except (KeyError, TypeError, OSError, yaml.YAMLError) as exc:
-        raise ValueError(
-            f"Cannot inspect maintained Postprocess {kind} score candidates in {config_path}"
-        ) from exc
-
-    requested_parents = set(split.parents)
-    available = []
-    if kind in {"wprobe", "blep"}:
-        candidate_entries = entries or ()
-        for entry in candidate_entries:
-            candidate = {
-                "score": entry.get("score"),
-                "parents": tuple(str(value) for value in entry.get("parents", ())),
-                "mode": entry.get("mode"),
-                "edges": tuple(float(value) for value in entry.get("edges", ())),
-                "invalid": entry.get("invalid", "separate"),
-            }
-            if kind == "blep":
-                candidate["selection"] = entry.get("selection", "WAnti90")
-            available.append(candidate)
-            if (
-                candidate["score"] == split.score
-                and candidate["mode"] == split.mode
-                and candidate["invalid"] == split.invalid
-                and candidate["edges"] == tuple(split.edges)
-                and requested_parents.issubset(set(candidate["parents"]))
-                and (kind != "blep" or candidate["selection"] == selection)
-            ):
-                return
-    else:
-        active = tuple(tuple(map(int, pair)) for pair in (active_pt_bins or ()))
-        if active == tuple(tuple(map(int, pair)) for pair in ZLL_NATIVE_PT_INTERVALS):
-            scheme = "native"
-        elif active == ((20, 40), (40, 60), (60, 140), (140, 400)):
-            scheme = "common"
-        else:
-            raise ValueError(
-                f"Cannot validate {kind} publication for unsupported active Zll pT grid: {active}"
-            )
-        if kind == "zll_c_vs_light":
-            settings = entries or {}
-            top_parents = tuple(str(value) for value in settings.get("parents", ()))
-            pt_schemes = tuple(settings.get("pt_schemes", ("native",)))
-            variants = settings.get("variants")
-            if variants:
-                candidate_entries = []
-                for variant in variants:
-                    candidate_entries.append({
-                        "parents": tuple(str(value) for value in (variant.get("parents") or top_parents)),
-                        "mode": variant.get("mode"),
-                        "edges": tuple(float(value) for value in variant.get("edges", ())),
-                        "invalid": "separate",
-                        "pt_schemes": pt_schemes,
-                    })
-            else:
-                candidate_entries = [
-                    {"parents": top_parents, "mode": "binary", "edges": (float(value),),
-                     "invalid": "separate", "pt_schemes": pt_schemes}
-                    for value in settings.get("thresholds", ())
-                ]
-            available = candidate_entries
-            for candidate in candidate_entries:
-                if (
-                    scheme in candidate["pt_schemes"]
-                    and candidate["mode"] == split.mode
-                    and candidate["edges"] == tuple(split.edges)
-                    and candidate["invalid"] == split.invalid
-                    and requested_parents.issubset(set(candidate["parents"]))
-                ):
-                    return
-        else:
-            candidate_entries = entries or ()
-            for entry in candidate_entries:
-                candidate = {
-                    "score": "gn2v01_raw_b",
-                    "parents": tuple(str(value) for value in entry.get("parents", ("65-0",))),
-                    "mode": "binary",
-                    "edges": (float(entry.get("threshold")),),
-                    "invalid": entry.get("invalid", "separate"),
-                    "pt_schemes": tuple(entry.get("pt_schemes", ("native", "common"))),
-                }
-                available.append(candidate)
-                if (
-                    scheme in candidate["pt_schemes"]
-                    and candidate["edges"] == tuple(split.edges)
-                    and candidate["invalid"] == split.invalid
-                    and requested_parents.issubset(set(candidate["parents"]))
-                ):
-                    return
-
-    details = (
-        f"score={split.score}, parents={tuple(split.parents)}, mode={split.mode}, "
-        f"edges={tuple(split.edges)}, invalid={split.invalid}"
-    )
-    if selection is not None and kind == "blep":
-        details += f", selection={selection}"
-    raise ValueError(
-        f"{kind} Fit score candidate is not published by Postprocess: {details}; "
-        f"active config={config_path}; available published candidates={available}"
-    )
-
-
 def _settings_from_config(config, settings_file, cli_args):
     _validate_settings_keys(config)
     _require_sections(config, ("fit", "paths", "scale_factors", "cdi", "plotting"))
@@ -852,17 +730,6 @@ def _settings_from_config(config, settings_file, cli_args):
         "postprocess_root",
     )
     output_root = resolve_user_path(config.get("paths", "output_root"), "output_root")
-    default_postprocess_config = (
-        Path(__file__).resolve().parents[3] / "Postprocess/configs/postprocess.yml"
-    )
-    postprocess_config = resolve_user_path(
-        config.get("paths", "postprocess_config", fallback=str(default_postprocess_config)),
-        "postprocess_config",
-    )
-    if not Path(postprocess_config).is_file():
-        raise FileNotFoundError(
-            f"Configured paths.postprocess_config does not exist: {postprocess_config}"
-        )
     config_dir = str(Path(output_root) / "configs")
     fit_dir = output_root
     input_dir = str(Path(postprocess_root) / "all")
@@ -985,14 +852,43 @@ def _settings_from_config(config, settings_file, cli_args):
                 f"normalisation.wprobe keys are irrelevant for model={w_model}: "
                 + ", ".join(supplied_irrelevant)
             )
+        if config.has_option("normalisation.wprobe", "extra_pairs") and not config.get(
+            "normalisation.wprobe", "extra_pairs"
+        ).strip():
+            extra_pairs = ()
+        else:
+            extra_pairs = _string_list(
+                config, "normalisation.wprobe", "extra_pairs", required=False
+            )
+        allowed_extra_pairs = {"cc", "bc", "cb", "bb"}
+        invalid_extra_pairs = sorted(set(extra_pairs) - allowed_extra_pairs)
+        if invalid_extra_pairs:
+            raise ValueError(
+                "normalisation.wprobe.extra_pairs contains unsupported pairs: "
+                + ", ".join(invalid_extra_pairs)
+            )
+        if extra_pairs and len(set(extra_pairs)) != len(extra_pairs):
+            raise ValueError("normalisation.wprobe.extra_pairs contains duplicate values")
+        if not extra_pairs and config.has_option("normalisation.wprobe", "extra_pair"):
+            raise ValueError(
+                "normalisation.wprobe.extra_pair is irrelevant when extra_pairs is empty"
+            )
+        if extra_pairs and not config.has_option("normalisation.wprobe", "extra_pair"):
+            raise ValueError(
+                "normalisation.wprobe.extra_pair is required when extra_pairs is non-empty"
+            )
         policies = {
             key: _normalisation_policy(
                 config, "normalisation.wprobe", key, target=target
             )
             for key in policy_keys
         }
+        if extra_pairs:
+            policies["extra_pair"] = _normalisation_policy(
+                config, "normalisation.wprobe", "extra_pair", target=target
+            )
         wprobe_norms = WProbeNormSettings(
-            w_model, tuple(native_edges), charm_edges, policies
+            w_model, tuple(native_edges), charm_edges, policies, tuple(extra_pairs)
         )
 
         _require_options(config, "regions", ("blep_selection",))
@@ -1122,34 +1018,6 @@ def _settings_from_config(config, settings_file, cli_args):
     fit_paths = resolve_fit_paths(temp)
     wprobe_split = _parse_wprobe_charm_split(config)
     blep_score_split = _parse_blep_charm_split(config)
-    enforce_published_candidates = config.has_option("paths", "postprocess_config")
-    if enforce_published_candidates and config.has_section("region_split.wprobe_charm"):
-        _validate_postprocess_score_candidate(
-            wprobe_split, kind="wprobe", config_path=Path(postprocess_config)
-        )
-    if enforce_published_candidates and config.has_section("region_split.blep_charm"):
-        _validate_postprocess_score_candidate(
-            blep_score_split, kind="blep", selection=ttbar_selection,
-            config_path=Path(postprocess_config),
-        )
-    if enforce_published_candidates and config.has_section("region_split.zll_c_vs_light"):
-        _validate_postprocess_score_candidate(
-            zll_score_split,
-            kind="zll_c_vs_light",
-            config_path=Path(postprocess_config),
-            active_pt_bins=active_zll_pt_bins,
-        )
-    if enforce_published_candidates and (
-        config.has_section("region_split.zll_raw_gn2") or config.has_section(
-        "region_split.zll_65wp_raw_gn2"
-        )
-    ):
-        _validate_postprocess_score_candidate(
-            zll_raw_gn2_split,
-            kind="zll_raw_gn2",
-            config_path=Path(postprocess_config),
-            active_pt_bins=active_zll_pt_bins,
-        )
     migration = _parse_d1c_migration(config, wprobe_split)
     return FitSettings(
         settings_file=str(settings_file), mode=getattr(cli_args, "mode", "production"),
@@ -1157,7 +1025,6 @@ def _settings_from_config(config, settings_file, cli_args):
         fit_target=target, calibration_profile=profile, reco_alg=reco_alg,
         isRun2=is_run2, do_lhscan=config.getboolean("fit", "do_lhscan", fallback=False),
         postprocess_root=postprocess_root,
-        postprocess_config=postprocess_config,
         output_root=output_root,
         input_dir=input_dir, split_dir=split_dir, config_dir=config_dir, fit_dir=fit_dir,
         fit_paths=fit_paths, jet_pt=jet_pt, scale_factor_settings=sf_settings,

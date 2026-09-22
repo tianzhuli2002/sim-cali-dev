@@ -27,10 +27,12 @@ def exclusion_reason(points, min_neff):
     return ""
 
 
-def fitted_cells(args):
+def fitted_cells(args, sample_blocks=None):
     """Pair only exact generated D1c samples; names come from the renderer."""
-    blocks = {block["Sample"]: block for block in args.generated_sample_blocks}
-    if len(blocks) != len(args.generated_sample_blocks):
+    if sample_blocks is None:
+        raise RuntimeError("D1c migration requires explicit generated sample blocks")
+    blocks = {block["Sample"]: block for block in sample_blocks}
+    if len(blocks) != len(sample_blocks):
         raise ValueError("Duplicate generated Sample names")
     categories = region_splits.wprobe_score_categories(args)
     low, high, invalid = categories
@@ -53,15 +55,15 @@ def fitted_cells(args):
                 }
 
 
-def build_factors(args, reader=None):
+def build_factors(args, reader=None, sample_blocks=None):
     settings = getattr(args, "d1c_migration", None)
     if settings is None:
         return []
     if reader is None:
         with FittedSampleYieldReader(args.split_dir) as source:
-            return build_factors(args, source)
+            return build_factors(args, source, sample_blocks=sample_blocks)
     factors, bases, audit = [], {}, []
-    for cell in fitted_cells(args):
+    for cell in fitted_cells(args, sample_blocks=sample_blocks):
         points = {cat: reader(cell[cat], cell["edges"]) for cat in ("low", "high")}
         reason = exclusion_reason(points, settings.min_neff)
         record = {key: cell[key] for key in ("parent", "w1_pt", "w2_pt", "flavour")}

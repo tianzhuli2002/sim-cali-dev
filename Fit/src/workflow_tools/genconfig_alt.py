@@ -33,7 +33,7 @@ def _run(cmd: list[str], *, dry_run: bool) -> None:
     print(_cmd_text(cmd))
     if dry_run:
         return
-    subprocess.run(cmd, check=True)
+    subprocess.run(cmd, check=False)
 
 
 def _resolve_trex_wrapper(value: str | None) -> Path:

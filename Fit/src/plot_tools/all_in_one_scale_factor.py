@@ -30,7 +30,11 @@ from plot_tools.sf_plot_style import (
 from plot_tools.sf_axis_limits import apply_fit_array_limits
 
 import config_tools.arguments_utils as arguments_utils
-from config_tools.antisf_policy import antisf_coefficients, evaluate_antisf
+from config_tools.antisf_policy import (
+    antisf_coefficients,
+    evaluate_antisf,
+    sf_covariance_from_correlation,
+)
 from config_tools.parameter_policy import sf_parameter_wp
 from plot_tools.sf_points import selected_flavours
 
@@ -66,6 +70,13 @@ def _require_fit_results(args):
             f"  {filename}"
         )
     return filename
+
+
+def _fit_sf_correlation(args):
+    from plot_tools.correlation import load_correlation_matrix
+
+    _, matrix = load_correlation_matrix(_fit_output_dir(args))
+    return matrix
 
 
 
@@ -160,10 +171,11 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
     first_axis = next(ax for ax in axs if ax is not None)
     first_axis.set_title(title, fontsize=12)
     add_sf_legend(first_axis, _reference_label(args), flavours=flavours_to_plot)
+    correlation_matrix = _fit_sf_correlation(args) if doAntiSFPlot else None
 
     for flav in flavours_to_plot:
         if doAntiSFPlot:
-            plotting_antiSF(flav, axs, args, jet_pt_bins)
+            plotting_antiSF(flav, axs, args, jet_pt_bins, correlation_matrix)
         else:
             plotting(WP, flav, axs, args, jet_pt_bins)
 
@@ -253,7 +265,7 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
 
 
 
-def plotting_antiSF(flav, axs, args, jet_pt_bins):
+def plotting_antiSF(flav, axs, args, jet_pt_bins, correlation_matrix):
     """Plot the fitted 100-90 anti-SF and the direct CDI fail-category reference."""
 
     working_points = list(args.working_points)
@@ -288,7 +300,11 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
         value, error = evaluate_antisf(
             coefficients,
             {wp: sfs_by_wp[wp][index] for wp in working_points},
-            {wp: errs_by_wp[wp][index] for wp in working_points},
+            sf_covariance=sf_covariance_from_correlation(
+                coefficients,
+                {wp: errs_by_wp[wp][index] for wp in working_points},
+                correlation_matrix,
+            ),
         )
         anti_sfs.append(value)
         anti_errs.append(error)

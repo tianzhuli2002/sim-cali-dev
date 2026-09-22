@@ -72,10 +72,10 @@ class BlepScoreFitContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             require_blep_score_edge(0.53)
 
-        # Exact source-axis edges are not sufficient by themselves: Fit must
-        # request a candidate that the maintained Postprocess library emits.
-        with self.assertRaisesRegex(ValueError, "not published by Postprocess"):
-            parse_with_blep_changes(edges="[0.525]")
+        # Fit owns the score-axis configuration.  It must not depend on a
+        # Postprocess YAML candidate registry to accept an exact edge.
+        changed = parse_with_blep_changes(edges="[0.525]")
+        self.assertEqual(changed.blep_score_split.edges, (0.525,))
 
         for key, value in (
             ("score", "c_vs_light"),
@@ -240,9 +240,9 @@ class BlepScoreFitContractTests(unittest.TestCase):
 
     def test_truth_yield_contract_lists_score_children_once(self):
         args = parse(SETTING)
-        args.generated_sample_blocks = sample_renderer.build_samples(args)
+        sample_blocks = sample_renderer.build_samples(args)
         records = fit_yield_contract.electron_pcbt_histogram_records(
-            args, "c", "100", 20, 40
+            args, "c", "100", 20, 40, sample_blocks=sample_blocks
         )
         self.assertEqual(len(records), 12)
         self.assertEqual(
@@ -265,7 +265,7 @@ class BlepScoreFitContractTests(unittest.TestCase):
 
         # The other PCBT cells retain their ordinary contracts.
         ordinary = fit_yield_contract.electron_pcbt_histogram_records(
-            args, "c", "90", 20, 40
+            args, "c", "90", 20, 40, sample_blocks=sample_blocks
         )
         self.assertEqual(len(ordinary), 1)
         self.assertEqual(

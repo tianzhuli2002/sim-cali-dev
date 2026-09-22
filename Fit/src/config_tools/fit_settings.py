@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from pathlib import Path
 
 from .fit_model import FitModel
 from .fit_paths import FitPaths
@@ -49,6 +48,7 @@ class WProbeNormSettings:
     pair_pt_bins: tuple[int | float, ...]
     charm_pt_bins: tuple[int | float, ...] | None = None
     policies: dict[str, ParameterSetting] = field(default_factory=dict)
+    extra_pairs: tuple[str, ...] = ()
 
     def setting(self, family: str) -> ParameterSetting:
         return self.policies.get(family, ParameterSetting("float"))
@@ -149,8 +149,6 @@ class FitSettings:
     correlation_profile: str = "standard"
     correlation_annotation_threshold: float = 0.30
     fit_plot: bool = False
-    postprocess_config: str = ""
-    generated_sample_blocks: list[dict] = field(default_factory=list, repr=False)
     d1c_migration: D1cMigrationSettings | None = None
     zll_raw_gn2_split: ScoreSplitSettings | None = None
     zll_light_65_policy: str = "free"

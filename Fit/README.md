@@ -175,6 +175,24 @@ pt_bins = [20, 40, 60, 140, 400]
 charm_pt_bins = [20, 40, 140, 400]
 ```
 
+Optional heavy-composition study factors are disabled by default. Enable only
+the requested ordered pairs and give them one explicit policy:
+
+```ini
+[normalisation.wprobe]
+extra_pairs = cc,bc,cb,bb
+extra_pair = gaussian:20%
+```
+
+These factors do not change the two-probe tagging attachments. The shared
+nominal AntiSF population can be inspected without changing the fit model:
+
+```bash
+PYTHONPATH=src python -m config_tools.antisf_diagnostics \
+  --settings settings_ttbar_sl.ini \
+  --output /tmp/antisf_provenance
+```
+
 The two Zll models are selected with `[normalisation.zll]`:
 
 * `independent_flavours` has four direct light, four direct charm and four

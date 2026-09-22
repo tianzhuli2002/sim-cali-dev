@@ -92,6 +92,7 @@ def truth_sf_pcbt(
     bin_lo: int,
     bin_hi: int,
     scope: str = "global_ttbar",
+    sample_blocks=None,
 ) -> TruthSFPoint:
     """Return the canonical alt/nominal PCBT truth-SF point."""
 
@@ -135,6 +136,7 @@ def truth_sf_pcbt(
             sample_names=dedupe_preserve_order(nominal_samples),
             truth_scope=scope,
             canonical_truth=True,
+            sample_blocks=sample_blocks,
         )
 
         (
@@ -149,6 +151,7 @@ def truth_sf_pcbt(
             sample_names=dedupe_preserve_order(alternative_samples),
             truth_scope=scope,
             canonical_truth=True,
+            sample_blocks=sample_blocks,
         )
 
         nominal_efficiency = float(
@@ -255,9 +258,13 @@ def truth_sf_ratio_pcbt_with_error(
     bin_lo: int,
     bin_hi: int,
     scope: str = "global_ttbar",
+    sample_blocks=None,
 ) -> tuple[float, float]:
     """Compatibility view of :func:`truth_sf_pcbt`."""
-    point = truth_sf_pcbt(args, flavour, wp, bin_lo, bin_hi, scope=scope)
+    point = truth_sf_pcbt(
+        args, flavour, wp, bin_lo, bin_hi, scope=scope,
+        sample_blocks=sample_blocks,
+    )
     return point.ratio, point.ratio_error
 
 
@@ -268,6 +275,7 @@ def truth_sf_ratio_pcbt(
     bin_lo: int,
     bin_hi: int,
     scope: str = "global_ttbar",
+    sample_blocks=None,
 ) -> float:
     """Return only the central alt/nominal ratio."""
 
@@ -278,6 +286,7 @@ def truth_sf_ratio_pcbt(
         bin_lo,
         bin_hi,
         scope=scope,
+        sample_blocks=sample_blocks,
     )
 
     return value
@@ -291,6 +300,7 @@ def truth_sf_union_pcbt(
     bin_hi: int,
     *,
     scope: str = "global_ttbar",
+    sample_blocks=None,
 ) -> TruthSFPoint:
     """Return the exact truth SF for a union of canonical PCBT intervals.
 
@@ -328,6 +338,7 @@ def truth_sf_union_pcbt(
             reference = effmc_utils._ttbar_scope_pass_fail_point(
                 flavour, args, first, bin_lo, bin_hi, sample, args.reco_alg,
                 scope=scope,
+                sample_blocks=sample_blocks,
             )
             pass_sumw = 0.0
             pass_sumw2 = 0.0
@@ -335,6 +346,7 @@ def truth_sf_union_pcbt(
                 point = effmc_utils._ttbar_scope_pass_fail_point(
                     flavour, args, wp, bin_lo, bin_hi, sample, args.reco_alg,
                     scope=scope,
+                    sample_blocks=sample_blocks,
                 )
                 pass_sumw += point[0]
                 pass_sumw2 += point[2]
@@ -388,9 +400,11 @@ def truth_sf_union_ratio_pcbt(
     bin_hi: int,
     *,
     scope: str = "global_ttbar",
+    sample_blocks=None,
 ) -> float:
     return truth_sf_union_pcbt(
-        args, flavour, wps, bin_lo, bin_hi, scope=scope
+        args, flavour, wps, bin_lo, bin_hi, scope=scope,
+        sample_blocks=sample_blocks,
     ).ratio
 
 
@@ -402,6 +416,7 @@ def ttbar_truth_sf_point(
     bin_hi: int,
     *,
     scope: str = "global_ttbar",
+    sample_blocks=None,
 ) -> dict:
     """Return a complete scoped ttbar truth-SF point with Sumw2 provenance."""
     if source_regime(args) != "ttbar_sl":
@@ -411,10 +426,12 @@ def ttbar_truth_sf_point(
     nominal = effmc_utils.ttbar_scope_pass_fail_yields(
         flavour, args, wp, bin_lo, bin_hi,
         scope=scope, sample_names=nominal_samples,
+        sample_blocks=sample_blocks,
     )
     alternative = effmc_utils.ttbar_scope_pass_fail_yields(
         flavour, args, wp, bin_lo, bin_hi,
         scope=scope, sample_names=alternative_samples,
+        sample_blocks=sample_blocks,
     )
     nominal_efficiency, nominal_uncertainty = effmc_utils.weighted_efficiency(*nominal)
     alternative_efficiency, alternative_uncertainty = effmc_utils.weighted_efficiency(*alternative)
@@ -422,17 +439,10 @@ def ttbar_truth_sf_point(
         raise ZeroDivisionError(
             f"Nominal efficiency is <= 0 for {scope}/{flavour}/{wp}/[{bin_lo},{bin_hi})"
         )
-    # Preserve the established six-decimal efficiency interface used by the
-    # default truth reference.  The unrounded efficiencies and Sumw/Sumw2 are
-    # still exported above for exact provenance.
-    nominal_for_reference = float(f"{nominal_efficiency:.6f}")
-    alternative_for_reference = float(f"{alternative_efficiency:.6f}")
-    nominal_uncertainty_for_reference = float(f"{nominal_uncertainty:.6f}")
-    alternative_uncertainty_for_reference = float(f"{alternative_uncertainty:.6f}")
-    truth_sf = alternative_for_reference / nominal_for_reference
+    truth_sf = alternative_efficiency / nominal_efficiency
     truth_sf_uncertainty = math.sqrt(
-        (alternative_uncertainty_for_reference / nominal_for_reference) ** 2
-        + (alternative_for_reference * nominal_uncertainty_for_reference / nominal_for_reference**2) ** 2
+        (alternative_uncertainty / nominal_efficiency) ** 2
+        + (alternative_efficiency * nominal_uncertainty / nominal_efficiency**2) ** 2
     )
     populations = {
         "global_ttbar": ("electron_bLep", "muon_W1", "muon_W2"),

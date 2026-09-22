@@ -19,7 +19,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
 
-from config_tools.antisf_policy import antisf_coefficients, evaluate_antisf
+from config_tools.antisf_policy import (
+    antisf_coefficients,
+    evaluate_antisf,
+    sf_covariance_from_correlation,
+)
+from config_tools.fit_model import fit_output_dir
 
 
 from plot_tools.sf_axis_limits import (
@@ -1928,6 +1933,18 @@ def _derive_antisf_rows(
     """Derive fitted WP100 rows using the same coefficients as TREx config generation."""
 
     groups = defaultdict(list)
+    correlation_by_settings = {}
+
+    def correlation_matrix(settings_file):
+        if settings_file not in correlation_by_settings:
+            from plot_tools.correlation import load_correlation_matrix
+
+            _, matrix = load_correlation_matrix(
+                fit_output_dir(fit_args_by_settings[settings_file])
+            )
+            correlation_by_settings[settings_file] = matrix
+        return correlation_by_settings[settings_file]
+
     for row in rows:
         groups[
             (
@@ -1967,7 +1984,11 @@ def _derive_antisf_rows(
         antisf, antisf_error = evaluate_antisf(
             coefficients,
             {wp: float(by_wp[wp]["sf"]) for wp in configured_wps},
-            {wp: float(by_wp[wp]["sf_error"]) for wp in configured_wps},
+            sf_covariance=sf_covariance_from_correlation(
+                coefficients,
+                {wp: float(by_wp[wp]["sf_error"]) for wp in configured_wps},
+                correlation_matrix(settings_file),
+            ),
         )
 
         template = dict(by_wp[configured_wps[0]])

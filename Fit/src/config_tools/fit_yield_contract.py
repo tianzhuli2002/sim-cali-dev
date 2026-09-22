@@ -70,16 +70,12 @@ def _parse_config_blocks(text: str) -> list[dict]:
 
 
 def generated_sample_blocks(args) -> list[dict]:
-    """Return exact generated Sample blocks for the active settings."""
-    in_memory = getattr(
-        args,
-        "generated_sample_blocks",
-        None,
-    )
+    """Read historical generated Sample blocks from the resolved config.
 
-    if in_memory:
-        return [dict(block) for block in in_memory]
-
+    Generation-time callers pass their explicit in-memory blocks to the
+    record helpers below.  This reader is retained for post-generation truth
+    and plotting commands, where the config file is the source of record.
+    """
     config_path = fit_paths.resolve_generated_config(args)
 
     if not config_path.is_file():
@@ -100,11 +96,11 @@ def generated_sample_blocks(args) -> list[dict]:
 def _config_normfactor_patterns(
     args,
     norm_name: str,
+    sample_blocks=None,
 ) -> list[str]:
     """Read exact NormFactor Samples patterns when a config exists."""
-    if args.generated_sample_blocks:
+    if sample_blocks is not None:
         return []
-
     config_path = fit_paths.resolve_generated_config(args)
 
     if not config_path.is_file():
@@ -291,11 +287,13 @@ def _derived_normfactor_patterns(
 def normfactor_histogram_records(
     args,
     norm_name: str,
+    sample_blocks=None,
 ) -> list[dict]:
     """Resolve one NF to its exact fitted Sample/HistoName blocks."""
     patterns = _config_normfactor_patterns(
         args,
         norm_name,
+        sample_blocks=sample_blocks,
     )
 
     if not patterns:
@@ -304,7 +302,10 @@ def normfactor_histogram_records(
             norm_name,
         )
 
-    return histogram_records_for_patterns(args, patterns, context=f"NormFactor {norm_name}", normfactor=norm_name)
+    return histogram_records_for_patterns(
+        args, patterns, context=f"NormFactor {norm_name}",
+        normfactor=norm_name, sample_blocks=sample_blocks,
+    )
 
 
 def histogram_records_for_patterns(
@@ -313,9 +314,14 @@ def histogram_records_for_patterns(
     *,
     context: str,
     normfactor: str = "",
+    sample_blocks=None,
 ) -> list[dict]:
     """Resolve exact generated non-data sample/histogram records for patterns."""
-    blocks = generated_sample_blocks(args)
+    blocks = (
+        [dict(block) for block in sample_blocks]
+        if sample_blocks is not None
+        else generated_sample_blocks(args)
+    )
     records: list[dict] = []
     seen_samples: set[str] = set()
     seen_paths: set[str] = set()
@@ -516,7 +522,7 @@ def zll_interval_sample_patterns(
     ]
 
 
-def wprobe_attachment_records(args, attachments) -> list[dict]:
+def wprobe_attachment_records(args, attachments, sample_blocks=None) -> list[dict]:
     """Resolve exact fitted records for explicit (raw pair,W1 pT,W2 pT) attachments."""
     patterns = []
     for pair, leading, subleading in attachments:
@@ -530,6 +536,7 @@ def wprobe_attachment_records(args, attachments) -> list[dict]:
         args,
         patterns,
         context=f"W-probe attachments {attachments}",
+        sample_blocks=sample_blocks,
     )
 
 
@@ -539,6 +546,7 @@ def electron_pcbt_histogram_records(
     working_point: str,
     bin_low: int,
     bin_high: int,
+    sample_blocks=None,
 ) -> list[dict]:
     """Resolve one electron exclusive-PCBT bin to fitted templates."""
     flavour_name = histonames.config_flavour_name(
@@ -578,7 +586,11 @@ def electron_pcbt_histogram_records(
             for suffix in suffixes
         ]
 
-    blocks = generated_sample_blocks(args)
+    blocks = (
+        [dict(block) for block in sample_blocks]
+        if sample_blocks is not None
+        else generated_sample_blocks(args)
+    )
     records: list[dict] = []
     seen_paths: set[str] = set()
 
@@ -759,6 +771,7 @@ def electron_pcbt_bin_points(
     flavour: str,
     bin_low: int,
     bin_high: int,
+    sample_blocks=None,
 ) -> dict[str, tuple[float, float]]:
     """Return every exclusive electron PCBT-bin yield exactly once."""
     selection = str(
@@ -778,6 +791,7 @@ def electron_pcbt_bin_points(
             for wp in args.working_points
         ),
         repr(getattr(args, "blep_score_split", None)),
+        id(sample_blocks) if sample_blocks is not None else None,
     )
 
     if key in _ELECTRON_CACHE:
@@ -798,6 +812,7 @@ def electron_pcbt_bin_points(
             wp,
             bin_low,
             bin_high,
+            sample_blocks=sample_blocks,
         )
 
         points[wp] = sum_histogram_records(
@@ -817,6 +832,7 @@ def electron_pcbt_pass_fail_point(
     working_point: str,
     bin_low: int,
     bin_high: int,
+    sample_blocks=None,
 ) -> tuple[float, float, float, float]:
     """Return pass/fail Sumw and Sumw2 from exclusive fitted bins."""
     working_point = str(working_point)
@@ -827,6 +843,7 @@ def electron_pcbt_pass_fail_point(
         flavour,
         bin_low,
         bin_high,
+        sample_blocks=sample_blocks,
     )
 
     if working_point not in points:

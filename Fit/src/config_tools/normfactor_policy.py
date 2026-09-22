@@ -57,13 +57,13 @@ def ttbar_source_samples_for_norm(args, source_kind: str) -> list[str]:
     return [primary]
 
 
-def ttbar_norm_truth_point(args, norm_name: str) -> dict:
+def ttbar_norm_truth_point(args, norm_name: str, sample_blocks=None) -> dict:
     """Return alt/nominal truth from the exact fitted Sample blocks."""
     if getattr(args, "wprobe_norms", None) is not None and (
         norm_name.startswith("Norm_W_recoPair_")
         or norm_name.startswith("Ratio_W_")
     ):
-        points = factorised_wprobe_truth_points(args)
+        points = factorised_wprobe_truth_points(args, sample_blocks=sample_blocks)
         if norm_name not in points["parameters"]:
             raise KeyError(f"Unknown factorised W-probe parameter: {norm_name}")
         return points["parameters"][norm_name]
@@ -73,6 +73,7 @@ def ttbar_norm_truth_point(args, norm_name: str) -> dict:
         .normfactor_histogram_records(
             args,
             norm_name,
+            sample_blocks=sample_blocks,
         )
     )
 
@@ -182,11 +183,13 @@ def ttbar_norm_truth_point(args, norm_name: str) -> dict:
     }
 
 
-def zll_norm_truth_points(args) -> dict[str, dict]:
+def zll_norm_truth_points(args, sample_blocks=None) -> dict[str, dict]:
     """Return closure truths for the configured primitive Zll parameters."""
-    cached = getattr(args, "_zll_norm_truth_points", None)
-    if cached is not None:
-        return cached
+    use_cache = sample_blocks is None
+    if use_cache:
+        cached = getattr(args, "_zll_norm_truth_points", None)
+        if cached is not None:
+            return cached
     if args.fit_target != "alt_mc":
         raise ValueError("Zll normalisation truth requires target=alt_mc")
     nominal = samples_utils.resolve_yield_source_samples(
@@ -226,19 +229,22 @@ def zll_norm_truth_points(args) -> dict[str, dict]:
         name: {"ratio": value, "truth_definition": "Zll closure alt/nominal"}
         for name, value in values.items()
     }
-    args._zll_norm_truth_points = result
+    if use_cache:
+        args._zll_norm_truth_points = result
     return result
 
 
-def zll_norm_truth_point(args, norm_name: str) -> dict:
+def zll_norm_truth_point(args, norm_name: str, sample_blocks=None) -> dict:
     try:
-        return zll_norm_truth_points(args)[norm_name]
+        return zll_norm_truth_points(args, sample_blocks=sample_blocks)[norm_name]
     except KeyError as exc:
         raise KeyError(f"Unknown Zll normalisation parameter: {norm_name}") from exc
 
 
-def _sum_wprobe_attachments(args, source_kind: str, attachments) -> dict:
-    records = fit_yield_contract.wprobe_attachment_records(args, attachments)
+def _sum_wprobe_attachments(args, source_kind: str, attachments, sample_blocks=None) -> dict:
+    records = fit_yield_contract.wprobe_attachment_records(
+        args, attachments, sample_blocks=sample_blocks
+    )
     total = 0.0
     variance = 0.0
     samples = ttbar_source_samples_for_norm(args, source_kind)
@@ -296,21 +302,31 @@ def _ratio_error(numerator: dict, denominator: dict) -> float:
     )
 
 
-def factorised_wprobe_truth_points(args) -> dict:
+def factorised_wprobe_truth_points(args, sample_blocks=None) -> dict:
     """Calculate pair and residual truth points from exact generated attachments."""
-    cached = getattr(args, "_factorised_wprobe_truth_points", None)
-    if cached is not None:
-        return cached
+    use_cache = sample_blocks is None
+    if use_cache:
+        cached = getattr(args, "_factorised_wprobe_truth_points", None)
+        if cached is not None:
+            return cached
     specs = wprobe_model.factor_specs(args.wprobe_norms)
     pair_specs = [spec for spec in specs if spec.family == "Norm_W_recoPair"]
-    relative_specs = [spec for spec in specs if spec.family != "Norm_W_recoPair"]
+    # Only residual Ratio_W_* factors are evaluated after the physical
+    # light/charm pair factor.  Direct Norm_W_* composition-study factors
+    # (including optional cc/bc/cb/bb entries) have their own ordinary
+    # alt/nominal truth path and must not be folded into this decomposition.
+    relative_specs = [spec for spec in specs if spec.family.startswith("Ratio_W_")]
     parameters = {}
     cell_pair_truth = {}
 
     for spec in pair_specs:
         ll_attachments = tuple(item for item in spec.attachments if item[0] == "ll")
-        nominal = _sum_wprobe_attachments(args, "nominal", ll_attachments)
-        alternative = _sum_wprobe_attachments(args, "alt", ll_attachments)
+        nominal = _sum_wprobe_attachments(
+            args, "nominal", ll_attachments, sample_blocks=sample_blocks
+        )
+        alternative = _sum_wprobe_attachments(
+            args, "alt", ll_attachments, sample_blocks=sample_blocks
+        )
         ratio = safe_sparse_ratio(
             alternative["sumw"], nominal["sumw"],
             f"{spec.name} ll pair truth",
@@ -344,17 +360,21 @@ def factorised_wprobe_truth_points(args) -> dict:
         numerator_sumw = numerator_sumw2 = 0.0
         denominator_sumw = denominator_sumw2 = 0.0
         records = []
-        sample_blocks = []
+        output_sample_blocks = []
         for attachment in spec.attachments:
-            alternative = _sum_wprobe_attachments(args, "alt", (attachment,))
-            nominal = _sum_wprobe_attachments(args, "nominal", (attachment,))
+            alternative = _sum_wprobe_attachments(
+                args, "alt", (attachment,), sample_blocks=sample_blocks
+            )
+            nominal = _sum_wprobe_attachments(
+                args, "nominal", (attachment,), sample_blocks=sample_blocks
+            )
             mu = cell_pair_truth[(attachment[1], attachment[2])]
             numerator_sumw += alternative["sumw"]
             numerator_sumw2 += alternative["sumw2"]
             denominator_sumw += nominal["sumw"] * mu
             denominator_sumw2 += nominal["sumw2"] * mu * mu
             records.extend(alternative["records"])
-            sample_blocks.extend(row["sample_block"] for row in alternative["records"])
+            output_sample_blocks.extend(row["sample_block"] for row in alternative["records"])
         ratio = safe_sparse_ratio(
             numerator_sumw, denominator_sumw,
             f"{spec.name} residual truth after pair correction",
@@ -370,7 +390,7 @@ def factorised_wprobe_truth_points(args) -> dict:
             "ratio_error": _ratio_error(numerator, denominator),
             "histogram_records": records,
             "histogram_paths": [row["histogram_path"] for row in records],
-            "sample_blocks": sample_blocks,
+            "sample_blocks": output_sample_blocks,
             "alternative_samples": ttbar_source_samples_for_norm(args, "alt"),
             "nominal_samples": ttbar_source_samples_for_norm(args, "nominal"),
             "truth_definition": "sum_alt/sum(nominal*pair_truth)",
@@ -380,13 +400,14 @@ def factorised_wprobe_truth_points(args) -> dict:
         "parameters": parameters,
         "cell_pair_truth": cell_pair_truth,
     }
-    args._factorised_wprobe_truth_points = result
+    if use_cache:
+        args._factorised_wprobe_truth_points = result
     return result
 
 
-def factorised_wprobe_residual_rows(args) -> list[dict]:
+def factorised_wprobe_residual_rows(args, sample_blocks=None) -> list[dict]:
     """Return native-cell factorisation closure with exact Sumw and Sumw2."""
-    truth = factorised_wprobe_truth_points(args)
+    truth = factorised_wprobe_truth_points(args, sample_blocks=sample_blocks)
     specs = wprobe_model.factor_specs(args.wprobe_norms)
     relative_by_attachment = {}
     for spec in specs:
@@ -407,8 +428,12 @@ def factorised_wprobe_residual_rows(args) -> list[dict]:
     for pair in wprobe_model.active_factorised_pairs(args.wprobe_norms):
         for leading, subleading in wprobe_model.native_pair_cells(native):
             attachment = (pair, leading, subleading)
-            nominal = _sum_wprobe_attachments(args, "nominal", (attachment,))
-            alternative = _sum_wprobe_attachments(args, "alt", (attachment,))
+            nominal = _sum_wprobe_attachments(
+                args, "nominal", (attachment,), sample_blocks=sample_blocks
+            )
+            alternative = _sum_wprobe_attachments(
+                args, "alt", (attachment,), sample_blocks=sample_blocks
+            )
             raw_ratio = safe_sparse_ratio(
                 alternative["sumw"], nominal["sumw"],
                 f"factorisation residual {attachment}",

@@ -4,10 +4,91 @@ from __future__ import annotations
 
 import itertools
 import re
+from dataclasses import dataclass
 
 from config_tools import region_splits
 from config_tools import line_filler as rendering
 from config_tools import histonames
+
+
+@dataclass(frozen=True)
+class WProbeTaggingIdentity:
+    """Physical tagging state resolved from one generated W Sample name."""
+
+    sample: str
+    pair: str
+    w1_wp: str
+    w2_wp: str
+    w1_pt: tuple[int, int]
+    w2_pt: tuple[int, int]
+
+
+_WPROBE_PAIRS = frozenset(region_splits.W_PROBE_PAIR_FLAVOURS)
+
+
+def resolve_wprobe_tagging_identity(args, sample_name: str) -> WProbeTaggingIdentity | None:
+    """Resolve an actual generated W sample into its two probe identities.
+
+    The parser intentionally accepts only the sample ABI emitted by
+    ``sample_renderer``: an ordinary parent has no category token, while a
+    score/raw-GN2 child has exactly one token between the two WPs and the
+    physical flavour pair.  pT labels are resolved against the configured
+    W1/W2 grid rather than guessed from arbitrary digits.
+    """
+    tokens = str(sample_name).split("_")
+    if len(tokens) < 6 or tokens[0] != "clenh":
+        return None
+    if not tokens[1].startswith("PCBT") or not tokens[2].startswith("PCBT"):
+        return None
+    w1_wp = tokens[1][4:]
+    w2_wp = tokens[2][4:]
+    if not w1_wp.isdigit() or not w2_wp.isdigit():
+        return None
+    allowed_wps = {"100", *(str(value) for value in args.working_points)}
+    if w1_wp not in allowed_wps or w2_wp not in allowed_wps:
+        raise ValueError(
+            f"Generated W-probe sample {sample_name} uses an unsupported "
+            f"PCBT WP pair {w1_wp}x{w2_wp}; allowed={sorted(allowed_wps)}"
+        )
+    pair_indices = [index for index, token in enumerate(tokens) if token in _WPROBE_PAIRS]
+    if len(pair_indices) != 1:
+        return None
+    pair_index = pair_indices[0]
+    if pair_index < 3 or len(tokens) != pair_index + 3:
+        raise ValueError(f"Malformed generated W-probe sample name: {sample_name}")
+    w1_label, w2_label = tokens[pair_index + 1:pair_index + 3]
+    for w1_pt, w2_pt in region_splits.w_probe_pt_pairs_from_jet_pt(args.jet_pt):
+        if (
+            region_splits.compact_pt_label(w1_pt) == w1_label
+            and region_splits.compact_pt_label(w2_pt) == w2_label
+        ):
+            return WProbeTaggingIdentity(
+                str(sample_name), tokens[pair_index],
+                w1_wp, w2_wp, tuple(map(int, w1_pt)), tuple(map(int, w2_pt)),
+            )
+    raise ValueError(
+        f"Generated W-probe sample {sample_name} uses pT labels not present in "
+        f"the configured grid: {w1_label}_{w2_label}"
+    )
+
+
+def wprobe_tagging_factor_keys(args, identity: WProbeTaggingIdentity) -> tuple[str, ...]:
+    """Return canonical SF/AntiSF identities for the two physical probes."""
+    factors = []
+    for flavour, wp, pt in (
+        (identity.pair[0], identity.w1_wp, identity.w1_pt),
+        (identity.pair[1], identity.w2_wp, identity.w2_pt),
+    ):
+        if wp == "100":
+            factors.append(("AntiSF", flavour, None, pt))
+        else:
+            factors.append(("SF", flavour, wp, pt))
+    return tuple(f"{kind}:{flavour}:{wp or '100'}:{pt[0]}:{pt[1]}" for kind, flavour, wp, pt in factors)
+
+
+def wprobe_factor_parts(key: str) -> tuple[str, str, str, tuple[int, int]]:
+    kind, flavour, wp, low, high = key.split(":")
+    return kind, flavour, wp, (int(low), int(high))
 
 
 def pt_binned_samples_list(

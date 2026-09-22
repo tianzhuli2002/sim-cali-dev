@@ -168,7 +168,9 @@ def normfactor_block(
     return block
 
 
-def normalisation_block(args, *, name: str, samples: str, setting: ParameterSetting) -> dict:
+def normalisation_block(
+    args, *, name: str, samples: str, setting: ParameterSetting, sample_blocks=None
+) -> dict:
     """Render one topology-independent ParameterSetting into TREx state."""
     if setting.mode == "float":
         nominal, floating, tau = 1.0, True, None
@@ -178,9 +180,11 @@ def normalisation_block(args, *, name: str, samples: str, setting: ParameterSett
         nominal, floating, tau = setting.fixed_value, False, None
     elif setting.mode == "truth":
         point = (
-            normfactor_policy.zll_norm_truth_point(args, name)
+            normfactor_policy.zll_norm_truth_point(args, name, sample_blocks=sample_blocks)
             if name.startswith(("Norm_Zll_", "Ratio_Zll_"))
-            else normfactor_policy.ttbar_norm_truth_point(args, name)
+            else normfactor_policy.ttbar_norm_truth_point(
+                args, name, sample_blocks=sample_blocks
+            )
         )
         value = float(point["ratio"])
         if not math.isfinite(value):
@@ -198,7 +202,7 @@ def _native_edges(args):
     return tuple([int(values[0][0]), *(int(value[1]) for value in values)])
 
 
-def build_blep_norm_factors(args):
+def build_blep_norm_factors(args, sample_blocks=None):
     if not args.fit_model.ttbar_sl.enabled:
         return []
     if args.blep_norms is None:
@@ -261,6 +265,7 @@ def build_blep_norm_factors(args):
             args, name=spec.name,
             samples=samples,
             setting=spec.setting,
+            sample_blocks=sample_blocks,
         ))
     return factors
 
@@ -276,7 +281,7 @@ def _wprobe_samples(args, attachments):
     return ", ".join(dedupe_preserve_order(values))
 
 
-def build_w_probe_norm_factors(args):
+def build_w_probe_norm_factors(args, sample_blocks=None):
     if not args.fit_model.ttbar_sl.enabled:
         return []
     if args.wprobe_norms is None:
@@ -285,16 +290,19 @@ def build_w_probe_norm_factors(args):
         normalisation_block(
             args, name=spec.name, samples=_wprobe_samples(args, spec.attachments),
             setting=spec.setting,
+            sample_blocks=sample_blocks,
         )
         for spec in wprobe_model.factor_specs(args.wprobe_norms)
     ]
 
 
-def build_ttbar_sl_norm_factors(args):
-    return build_w_probe_norm_factors(args) + build_blep_norm_factors(args)
+def build_ttbar_sl_norm_factors(args, sample_blocks=None):
+    return build_w_probe_norm_factors(args, sample_blocks=sample_blocks) + build_blep_norm_factors(
+        args, sample_blocks=sample_blocks
+    )
 
 
-def build_zll_ptbin_norm_factors(args, total_yield_ratio=None):
+def build_zll_ptbin_norm_factors(args, total_yield_ratio=None, sample_blocks=None):
     if not args.fit_model.zll.enabled:
         return []
     if args.zll_norms is None:
@@ -306,6 +314,7 @@ def build_zll_ptbin_norm_factors(args, total_yield_ratio=None):
             for flavour, child in spec.attachments
         ))
         factors.append(normalisation_block(
-            args, name=spec.name, samples=samples, setting=spec.setting
+            args, name=spec.name, samples=samples, setting=spec.setting,
+            sample_blocks=sample_blocks,
         ))
     return factors

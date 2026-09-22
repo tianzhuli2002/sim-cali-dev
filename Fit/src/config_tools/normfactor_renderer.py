@@ -8,46 +8,24 @@ from config_tools import line_filler as rendering
 
 
 _SF_SAMPLE_BASES = {
-    "b": (
-        "b_jets_pass", "Zll_b_jets_pass", "clenh_2B_lb", "clenh_2B_bl",
-        "clenh_2B_cb", "clenh_2B_bc", "clenh_1B_bxb", "clenh_1B_bxc",
-        "clenh_1B_bbx", "clenh_1B_cbx", "clenh_1B_bxl", "clenh_1B_lbx",
-        "clenh_2B_bb",
-    ),
-    "c": (
-        "c_jets_pass", "Zll_c_jets_pass", "clenh_2B_lc", "clenh_2B_cl",
-        "clenh_2B_bc", "clenh_2B_cb", "clenh_1B_cxb", "clenh_1B_cxc",
-        "clenh_1B_bcx", "clenh_1B_ccx", "clenh_1B_cxl", "clenh_1B_lcx",
-        "clenh_2B_cc",
-    ),
-    "l": (
-        "light_jets_pass", "Zll_light_jets_pass", "clenh_2B_lb", "clenh_2B_bl",
-        "clenh_2B_lc", "clenh_2B_cl", "clenh_1B_lxb", "clenh_1B_lxc",
-        "clenh_1B_blx", "clenh_1B_clx", "clenh_1B_lxl", "clenh_1B_llx",
-        "clenh_2B_ll",
-    ),
+    "b": ("b_jets_pass", "Zll_b_jets_pass"),
+    "c": ("c_jets_pass", "Zll_c_jets_pass"),
+    "l": ("light_jets_pass", "Zll_light_jets_pass"),
 }
 _ANTISF_SAMPLE_BASES = {
-    "b": (
-        "b_jets_fail", "Zll_b_jets_fail", "clenh_1B_bxb", "clenh_1B_bcx",
-        "clenh_1B_bbx", "clenh_1B_cxb", "clenh_1B_blx", "clenh_1B_lxb",
-        "clenh_0B_bb",
-    ),
-    "c": (
-        "c_jets_fail", "Zll_c_jets_fail", "clenh_1B_cbx", "clenh_1B_cxc",
-        "clenh_1B_bxc", "clenh_1B_ccx", "clenh_1B_clx", "clenh_1B_lxc",
-        "clenh_0B_cc",
-    ),
-    "l": (
-        "light_jets_fail", "Zll_light_jets_fail", "clenh_1B_lbx", "clenh_1B_lcx",
-        "clenh_1B_bxl", "clenh_1B_cxl", "clenh_1B_lxl", "clenh_1B_llx",
-        "clenh_0B_ll",
-    ),
+    "b": ("b_jets_fail", "Zll_b_jets_fail"),
+    "c": ("c_jets_fail", "Zll_c_jets_fail"),
+    "l": ("light_jets_fail", "Zll_light_jets_fail"),
 }
 
 
-def build_norm_factors(args):
-    """Build SF, AntiSF and topology normalisations from explicit physics bases."""
+def build_norm_factors(args, sample_blocks=None):
+    """Build SF, AntiSF and topology normalisations from resolved Samples.
+
+    W-probe tagging attachments are derived from the actual generated sample
+    blocks so ordered pair, WP and pT identities remain physical when parent
+    samples are replaced by score/raw-GN2 children.
+    """
     sf_templates = []
     antisf_templates = []
     squared_sf_templates = []
@@ -68,10 +46,12 @@ def build_norm_factors(args):
                 item for item in _SF_SAMPLE_BASES[flavour]
                 if combined or not item.startswith("Zll_")
             ]
+            sf_samples = [item for item in sf_samples if not item.startswith("clenh_")]
             antisf_samples = [
                 item for item in _ANTISF_SAMPLE_BASES[flavour]
                 if combined or not item.startswith("Zll_")
             ]
+            antisf_samples = [item for item in antisf_samples if not item.startswith("clenh_")]
         sf_templates.append({
             "NormFactor": symbol, "Nominal": 1,
             "Min": 0.5 if zll_only else 0.1,
@@ -99,25 +79,43 @@ def build_norm_factors(args):
 
     factors = []
     wps = args.working_points
-    factors.extend(_render_sf_blocks(sf_templates, args, wps))
-    factors.extend(_render_antisf_blocks(antisf_templates, args, wps))
-    factors.extend(_render_squared_sf_blocks(squared_sf_templates, args, wps))
-    factors.extend(_render_squared_antisf_blocks(squared_antisf_templates, args, wps))
-    factors.extend(rendering._build_ttbar_sl_norm_factors(args))
+    wprobe_normal = {}
+    wprobe_squared = {}
+    if not zll_only:
+        if sample_blocks is None:
+            raise RuntimeError("W-probe NormFactors require explicit generated sample blocks")
+        wprobe_normal, wprobe_squared = _resolve_wprobe_tagging_attachments(
+            args, sample_blocks
+        )
+    factors.extend(_render_sf_blocks(
+        sf_templates, args, wps, wprobe_normal, sample_blocks
+    ))
+    factors.extend(_render_antisf_blocks(
+        antisf_templates, args, wps, wprobe_normal, sample_blocks
+    ))
+    if not zll_only:
+        factors.extend(_render_wprobe_squared_blocks(
+            args, wps, wprobe_squared, sample_blocks
+        ))
+    factors.extend(rendering._build_ttbar_sl_norm_factors(
+        args, sample_blocks=sample_blocks
+    ))
     if rendering._has_zll_normfactor_samples(args):
         blocks = rendering._build_zll_ptbin_norm_factors(
             args,
             lambda flav, lo, hi: rendering._per_flavor_total_yield_ratio(
-                args, flav, lo, hi
+                args, flav, lo, hi, sample_blocks=sample_blocks
             ),
+            sample_blocks=sample_blocks,
         )
         rendering._append_logged_zll_norms(factors, blocks, "per-flavor pT-bin")
     from config_tools.d1c_migration import build_factors
-    factors.extend(build_factors(args))
+    factors.extend(build_factors(args, sample_blocks=sample_blocks))
     return factors
 
 
-def _render_sf_blocks(templates, args, wps):
+def _render_sf_blocks(templates, args, wps, wprobe_samples=None, sample_blocks=None):
+    wprobe_samples = wprobe_samples or {}
     out = []
     for value in args.jet_pt.values():
         bin_lo, bin_hi = value[0], value[1]
@@ -139,6 +137,11 @@ def _render_sf_blocks(templates, args, wps):
                     bin_hi,
                     wp,
                 )
+                factor_key = f"SF:{jet_flavour}:{wp}:{int(bin_lo)}:{int(bin_hi)}"
+                if factor_key in wprobe_samples:
+                    samples = rendering._merge_samples_value(
+                        samples, ", ".join(wprobe_samples[factor_key])
+                    )
                 if normfactor_name in created_blocks_by_name:
                     existing_block = created_blocks_by_name[normfactor_name]
                     existing_block["Samples"] = rendering._merge_samples_value(
@@ -148,13 +151,19 @@ def _render_sf_blocks(templates, args, wps):
 
                 block["NormFactor"] = normfactor_name
                 block["Samples"] = samples
-                block.update(rendering.sf_parameter_update(args, jet_flavour, wp, bin_lo, bin_hi))
+                block.update(rendering.sf_parameter_update(
+                    args, jet_flavour, wp, bin_lo, bin_hi,
+                    sample_blocks=sample_blocks,
+                ))
                 out.append(block)
                 created_blocks_by_name[normfactor_name] = block
     return out
 
 
-def _render_antisf_blocks(templates, args, wps):
+def _render_antisf_blocks(
+    templates, args, wps, wprobe_samples=None, sample_blocks=None
+):
+    wprobe_samples = wprobe_samples or {}
     out = []
     for value in args.jet_pt.values():
         bin_lo, bin_hi = value[0], value[1]
@@ -171,13 +180,85 @@ def _render_antisf_blocks(templates, args, wps):
                 bin_lo,
                 bin_hi,
             )
-            block["Expression"] = rendering.get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi)
+            factor_key = f"AntiSF:{jet_flavour}:100:{int(bin_lo)}:{int(bin_hi)}"
+            if factor_key in wprobe_samples:
+                block["Samples"] = rendering._merge_samples_value(
+                    block["Samples"], ", ".join(wprobe_samples[factor_key])
+                )
+            block["Expression"] = rendering.get_antiSF_pcbt(
+                args, wps, jet_flavour, bin_lo, bin_hi,
+                sample_blocks=sample_blocks,
+            )
             if _all_sf_terms_constant(args, jet_flavour, wps, bin_lo, bin_hi):
                 block.pop("Nominal", None)
                 block["Constant"] = "TRUE"
             else:
                 block.pop("Constant", None)
             out.append(block)
+    return out
+
+
+def _resolve_wprobe_tagging_attachments(args, sample_blocks):
+    """Partition W samples into ordinary and squared physical factors."""
+    normal = {}
+    squared = {}
+    resolved_count = 0
+    for block in sample_blocks:
+        if str(block.get("Type", "")).upper() == "DATA":
+            continue
+        sample_name = str(block.get("Sample", ""))
+        identity = sf_samples.resolve_wprobe_tagging_identity(args, sample_name)
+        if identity is None:
+            continue
+        resolved_count += 1
+        keys = sf_samples.wprobe_tagging_factor_keys(args, identity)
+        if len(keys) != 2:
+            raise RuntimeError(f"W-probe sample did not resolve to two probes: {sample_name}")
+        if keys[0] == keys[1]:
+            squared.setdefault(keys[0], []).append(sample_name)
+            continue
+        for key in dict.fromkeys(keys):
+            normal.setdefault(key, []).append(sample_name)
+
+    if not resolved_count:
+        raise RuntimeError("No generated W-probe MC Sample blocks could be resolved")
+    for mapping in (normal, squared):
+        for key, values in mapping.items():
+            mapping[key] = rendering._dedupe_preserve_order(values)
+    return normal, squared
+
+
+def _render_wprobe_squared_blocks(args, wps, squared_samples, sample_blocks):
+    out = []
+    for key, samples in squared_samples.items():
+        kind, flavour, wp, (bin_lo, bin_hi) = sf_samples.wprobe_factor_parts(key)
+        if kind == "SF":
+            wp_param = rendering._pcbt_wp_for_sf_param(args, flavour, wp)
+            base_name = f"SF{flavour}_pcbt{wp_param}_{bin_lo}_{bin_hi}"
+            block = {
+                "NormFactor": f"SquaredSF{flavour}_pcbt{wp_param}_{bin_lo}_{bin_hi}",
+                "Nominal": 1,
+                "Min": 0.01,
+                "Max": 9.0,
+                "Expression": f"{base_name}*{base_name}: {base_name}[1,0.1,3.0]",
+                "Samples": ", ".join(samples),
+            }
+        else:
+            block = {
+                "NormFactor": f"SquaredAntiSF{flavour}_{bin_lo}_{bin_hi}",
+                "Nominal": 1,
+                "Min": 0.01,
+                "Max": 9.0,
+                "Samples": ", ".join(samples),
+                "Expression": rendering.get_antiSF_pcbt(
+                    args, wps, flavour, bin_lo, bin_hi, option=2,
+                    sample_blocks=sample_blocks,
+                ),
+            }
+            if _all_sf_terms_constant(args, flavour, wps, bin_lo, bin_hi):
+                block.pop("Nominal", None)
+                block["Constant"] = "TRUE"
+        out.append(block)
     return out
 
 

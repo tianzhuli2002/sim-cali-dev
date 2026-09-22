@@ -128,25 +128,32 @@ def _truth_sf_source_samples(args, regime: str, source_kind: str) -> list[str]:
     return truth_reference.source_samples(args, regime, source_kind)
 
 
-def _truth_sf_ratio_pcbt(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> float:
+def _truth_sf_ratio_pcbt(
+    args, flavour: str, wp: str, bin_lo: int, bin_hi: int, sample_blocks=None
+) -> float:
     if (
         str(flavour) == "l"
         and str(wp) == "65"
         and _zll_light_65_policy(args) == "truth"
     ):
         return truth_reference.truth_sf_union_ratio_pcbt(
-            args, flavour, ("70", "65"), bin_lo, bin_hi
+            args, flavour, ("70", "65"), bin_lo, bin_hi,
+            sample_blocks=sample_blocks,
         )
-    return truth_reference.truth_sf_ratio_pcbt(args, flavour, wp, bin_lo, bin_hi)
+    return truth_reference.truth_sf_ratio_pcbt(
+        args, flavour, wp, bin_lo, bin_hi, sample_blocks=sample_blocks
+    )
 
-def _per_flavor_total_yield_ratio(args, flavour: str, bin_lo: int, bin_hi: int) -> float:
+def _per_flavor_total_yield_ratio(
+    args, flavour: str, bin_lo: int, bin_hi: int, sample_blocks=None
+) -> float:
     """Compute alt/nominal total yield ratio for a Zll flavor pT bin."""
     return yield_io.total_zll_yield_ratio_point(
         args,
         flavour,
         bin_lo,
         bin_hi,
-        sample_blocks=args.generated_sample_blocks,
+        sample_blocks=sample_blocks,
     )["ratio"]
 
 
@@ -192,24 +199,30 @@ def muon_65wp_gn2_split_specs(args):
     return region_splits.muon_65wp_gn2_specs(bool(other_wps), other_wps)
 
 
-def sf_parameter_update(args, flavour, wp, bin_lo, bin_hi):
+def sf_parameter_update(args, flavour, wp, bin_lo, bin_hi, sample_blocks=None):
     return _sf_parameter_update(
         args,
         flavour,
         lambda: _get_cdi_sf_value(args, flavour, wp, bin_lo, bin_hi),
-        lambda: _truth_sf_ratio_pcbt(args, flavour, wp, bin_lo, bin_hi),
+        lambda: _truth_sf_ratio_pcbt(
+            args, flavour, wp, bin_lo, bin_hi, sample_blocks=sample_blocks
+        ),
         wp,
         bin_lo,
         bin_hi,
     )
 
 
-def get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi, option=1, yield_reader=None):
+def get_antiSF_pcbt(
+    args, wps, jet_flavour, bin_lo, bin_hi, option=1,
+    yield_reader=None, sample_blocks=None,
+):
     """return string for antiSF expression
     in the case of a PCBT fit"""
     reader = yield_reader or antisf_policy.default_yield_reader
     return antisf_policy.build_antisf_expression(
-        args, wps, jet_flavour, bin_lo, bin_hi, option=option, yield_reader=reader
+        args, wps, jet_flavour, bin_lo, bin_hi, option=option,
+        yield_reader=reader, sample_blocks=sample_blocks,
     )
 
 
@@ -235,13 +248,13 @@ def fill_line(line, args, wp=90, bin_lo=-99, bin_hi=-99):
         line = line.replace("{fit_dir}", args.fit_dir)
     if "{EFFMCB}" in line:
         effmc, _ = effmc_utils.get_mc_eff_pt_sim("b", args, wp, bin_lo, bin_hi)
-        line = line.replace("{EFFMCB}", effmc)
+        line = line.replace("{EFFMCB}", f"{float(effmc):.17g}")
     if "{EFFMCC}" in line:
         effmc, _ = effmc_utils.get_mc_eff_pt_sim("c", args, wp, bin_lo, bin_hi)
-        line = line.replace("{EFFMCC}", effmc)
+        line = line.replace("{EFFMCC}", f"{float(effmc):.17g}")
     if "{EFFMCL}" in line:
         effmc, _ = effmc_utils.get_mc_eff_pt_sim("l", args, wp, bin_lo, bin_hi)
-        line = line.replace("{EFFMCL}", effmc)
+        line = line.replace("{EFFMCL}", f"{float(effmc):.17g}")
             
     if "{MCsamples}" in line:
         line = line.replace(

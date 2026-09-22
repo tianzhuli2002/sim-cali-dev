@@ -61,9 +61,7 @@ def _fit_template(args) -> dict:
 def build_model(args) -> ResolvedTrexModel:
     regions = region_renderer.build_regions(args)
     samples = sample_renderer.build_samples(args)
-    # Truth-reference calculations use the exact HistoFiles emitted here.
-    args.generated_sample_blocks = samples
-    norm_factors = normfactor_renderer.build_norm_factors(args)
+    norm_factors = normfactor_renderer.build_norm_factors(args, sample_blocks=samples)
     return ResolvedTrexModel(
         job=line_filler.fill_job_block(_job_template(args), args),
         fit=line_filler.fill_fit_block(_fit_template(args), args),
