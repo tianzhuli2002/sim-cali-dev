@@ -19,6 +19,7 @@ from diagnostics.schemas import (
     CANDIDATE_CUTS,
 )
 from selection_catalogue import (
+    BLEP_SCORE_AXIS_HIGH,
     BLEP_SCORE_AXIS_LOW,
     BLEP_SCORE_AXIS_STEP,
     require_blep_score_edge,
@@ -116,12 +117,14 @@ CATEGORY_ORDER = ("low", "high", "invalid")
 
 
 def _candidate_thresholds(score: str) -> tuple[float, ...]:
-    """Return exact source-axis candidates for one diagnostic score."""
+    """Return every exact interior CvsB source edge for the diagnostic scan."""
     if score != "cvsb":
         return tuple(float(value) for value in CANDIDATE_CUTS[score])
-    low = Decimal(str(BLEP_SCORE_AXIS_LOW)) + Decimal("0.20")
+    low = Decimal(str(BLEP_SCORE_AXIS_LOW))
+    high = Decimal(str(BLEP_SCORE_AXIS_HIGH))
     step = Decimal(str(BLEP_SCORE_AXIS_STEP))
-    values = tuple(float(low + step * index) for index in range(25))
+    edge_count = int((high - low) / step)
+    values = tuple(float(low + step * index) for index in range(1, edge_count))
     for value in values:
         require_blep_score_edge(value)
     return values

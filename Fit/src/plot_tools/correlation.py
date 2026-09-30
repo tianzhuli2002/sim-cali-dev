@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Focused, region-aware TREx correlation diagnostics.
+"""Compact readable correlation layout (2026-09).
+
+Focused, region-aware TREx correlation diagnostics.
 
 The standard profile creates readable matrices rather than one oversized matrix:
 
@@ -18,6 +20,7 @@ from __future__ import annotations
 import argparse
 import csv
 import math
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Sequence
@@ -362,297 +365,48 @@ def _runs(parameters: Sequence[str]) -> list[tuple[int, int, str]]:
 
 
 
-def _figsize(
-    nrows: int,
-    ncols: int,
-    *,
-    hierarchical_columns: bool = False,
-) -> tuple[float, float]:
-    # Balanced canvas with readable cells and little unused whitespace.
-    if nrows == ncols:
-        side = min(11.2, max(6.8, 0.34 * nrows + 2.5))
-        return side + 0.55, side
-
-    matrix_width = max(4.9, 0.46 * ncols)
-    matrix_height = max(4.6, 0.31 * nrows)
-    width = min(14.8, matrix_width + 3.0)
-    height = min(
-        11.2,
-        matrix_height + 2.0 + (0.35 if hierarchical_columns else 0.0),
-    )
-    return width, height
-
-
+def _matrix_label(name: str, *, axis: str, family: str = "") -> str:
+    """Short, unambiguous labels; pT units are given once in each plot title."""
+    meta = parse_parameter(name)
+    if meta.kind == "SF":
+        return wp_label(meta.wp)
+    if meta.kind == "Norm_bLep":
+        return f"{FLAVOUR_DISPLAY.get(meta.flavour, meta.flavour)}\n{meta.pt_low}–{meta.pt_high}"
+    if meta.kind == "Norm_Zll":
+        label = ZLL_FAMILY_DISPLAY.get(meta.family, FLAVOUR_DISPLAY.get(meta.flavour, meta.flavour))
+        if meta.pt_low is None:
+            return label
+        return f"{label}\n{meta.pt_low}–{meta.pt_high}"
+    if meta.kind == "Norm_W":
+        if meta.w1_low is not None:
+            return f"W2 {meta.w2_low}–{meta.w2_high}"
+        if meta.pt_low is not None:
+            return f"{meta.pt_low}–{meta.pt_high}"
+        return W_FAMILY_DISPLAY.get(meta.family, meta.family)
+    return name
 
 
-
-def _row_tick_size(nrows: int) -> float:
-    return 9.2 if nrows <= 20 else 8.2 if nrows <= 32 else 7.2
-
-
-
-
-def _column_tick_size(ncols: int) -> float:
-    return 9.2 if ncols <= 15 else 8.1 if ncols <= 28 else 7.0
-
-
-
-def _draw_row_axis(ax, rows: Sequence[str]) -> None:
-    """Draw row pT blocks and row parameter labels in a dedicated gutter."""
-    ax.set_xlim(0.0, 1.0)
-    ax.set_ylim(len(rows) - 0.5, -0.5)
-    ax.axis("off")
-
-    tick_size = _row_tick_size(len(rows))
-    for index, name in enumerate(rows):
-        ax.text(
-            0.98,
-            index,
-            axis_tick_label(name),
-            ha="right",
-            va="center",
-            fontsize=tick_size,
-        )
-
-    for start, stop, label in _runs(rows):
-        ax.text(
-            0.03,
-            0.5 * (start + stop - 1),
-            label,
-            ha="left",
-            va="center",
-            fontsize=max(8.0, tick_size),
-            fontweight="semibold",
-        )
-
-
-
-
-
-def _draw_row_groups(ax, rows: Sequence[str]) -> None:
-    # Keep pT groups and PCBT ticks in one dedicated, non-overlapping gutter.
-    ax.set_xlim(0.0, 1.0)
-    ax.set_ylim(len(rows) - 0.5, -0.5)
-    ax.axis("off")
-
-    tick_size = _row_tick_size(len(rows))
-    for index, name in enumerate(rows):
-        ax.text(
-            0.98,
-            index,
-            axis_tick_label(name),
-            ha="right",
-            va="center",
-            fontsize=tick_size,
-            color="#202020",
-        )
-
-    for start, stop, label in _runs(rows):
-        ax.text(
-            0.02,
-            0.5 * (start + stop - 1),
-            label,
-            ha="left",
-            va="center",
-            fontsize=9.0,
-            fontweight="semibold",
-            color="#242424",
-        )
-
-def _draw_block_lines(
-    ax,
-    rows: Sequence[str],
-    columns: Sequence[str],
-    *,
-    column_runs: Sequence[tuple[int, int, str]] | None = None,
-    top_column_runs: Sequence[tuple[int, int, str]] | None = None,
-) -> None:
-    # Draw only meaningful block boundaries and compact column headers.
-    row_runs = _runs(rows)
-    lower_runs = (
-        list(column_runs)
-        if column_runs is not None
-        else _runs(columns)
-    )
-
-    for start, _stop, _label in row_runs[1:]:
-        ax.axhline(
-            start - 0.5,
-            color="#3f3f3f",
-            linewidth=1.10,
-            zorder=4,
-        )
-
-    for start, _stop, _label in lower_runs[1:]:
-        ax.axvline(
-            start - 0.5,
-            color="#3f3f3f",
-            linewidth=1.10,
-            zorder=4,
-        )
-
-    if top_column_runs is not None:
-        for start, _stop, _label in list(top_column_runs)[1:]:
-            ax.axvline(
-                start - 0.5,
-                color="#1f1f1f",
-                linewidth=1.45,
-                zorder=4,
-            )
-
-    for start, stop, label in lower_runs:
-        # A one-column pT header repeats information now carried by the
-        # two-line physics tick label and, for many flavour blocks, overlaps
-        # its neighbours.  Retain only headers that actually group columns.
-        if stop - start == 1:
-            continue
-        ax.text(
-            0.5 * (start + stop - 1),
-            1.025,
-            label,
-            transform=ax.get_xaxis_transform(),
-            ha="center",
-            va="bottom",
-            fontsize=9.1,
-            fontweight="semibold",
-            clip_on=False,
-        )
-
-    if top_column_runs is not None:
-        for start, stop, label in top_column_runs:
-            ax.text(
-                0.5 * (start + stop - 1),
-                1.085,
-                label,
-                transform=ax.get_xaxis_transform(),
-                ha="center",
-                va="bottom",
-                fontsize=9.4,
-                fontweight="semibold",
-                clip_on=False,
-            )
-
-
-
-
-
-def _draw_cell_grid(ax, nrows: int, ncols: int) -> None:
-    # Use a very subtle cell grid only for genuinely small matrices.
-    if nrows * ncols > 120:
-        return
-    ax.set_xticks(np.arange(-0.5, ncols, 1.0), minor=True)
-    ax.set_yticks(np.arange(-0.5, nrows, 1.0), minor=True)
-    ax.grid(
-        which="minor",
-        color="white",
-        linewidth=0.28,
-        alpha=0.32,
-    )
-    ax.tick_params(which="minor", bottom=False, left=False)
-
-
-
-def _annotation_candidates(
-    values,
-    *,
-    threshold: float,
-    max_annotations: int,
-    triangle: bool,
-) -> tuple[list[tuple[int, int, float]], int]:
-    candidates = []
-    for iy in range(values.shape[0]):
-        for ix in range(values.shape[1]):
-            if triangle and ix >= iy:
-                continue
-            value = float(values[iy, ix])
-            if not math.isfinite(value) or abs(value) < threshold:
-                continue
-            candidates.append((abs(value), iy, ix, value))
-    candidates.sort(key=lambda item: item[0], reverse=True)
-    total = len(candidates)
-    if max_annotations >= 0:
-        candidates = candidates[:max_annotations]
-    return [(iy, ix, value) for _abs_value, iy, ix, value in candidates], total
-
-
-def _annotate_values(
-    ax,
-    values,
-    *,
-    threshold: float,
-    max_annotations: int,
-    triangle: bool,
-) -> tuple[int, int]:
-    selected, total = _annotation_candidates(
-        values,
-        threshold=threshold,
-        max_annotations=max_annotations,
-        triangle=triangle,
-    )
-    largest_dimension = max(values.shape)
-    size = PLOT_ANNOTATION_SIZE if largest_dimension <= 20 else 6.5 if largest_dimension <= 36 else 5.8
-    for iy, ix, value in selected:
-        ax.text(
-            ix,
-            iy,
-            f"{value:+.2f}",
-            ha="center",
-            va="center",
-            fontsize=size,
-            fontweight="semibold" if abs(value) >= 0.80 else "normal",
-            color="white" if abs(value) >= 0.56 else "black",
-            zorder=5,
-        )
-    return len(selected), total
-
-
-
-
-def _matrix_axes(fig, nrows: int, ncols: int):
-    # Dedicated row-block gutter, main heatmap and narrow colourbar.
-    grid = fig.add_gridspec(
-        1,
-        3,
-        width_ratios=(0.28, 1.0, 0.042),
-        wspace=0.035,
-    )
-    row_group_ax = fig.add_subplot(grid[0, 0])
-    matrix_ax = fig.add_subplot(grid[0, 1])
-    colourbar_ax = fig.add_subplot(grid[0, 2])
-    return row_group_ax, matrix_ax, colourbar_ax
-
-
-
-
-
-
-
-def _norm_w_w1_runs(columns: Sequence[str]) -> list[tuple[int, int, str]]:
-    if not columns:
-        return []
-    result = []
-    start = 0
-    first = parse_parameter(columns[0])
-    key = (first.w1_low, first.w1_high)
-    for index, name in enumerate(columns[1:], start=1):
+def _group_blocks(names: Sequence[str], *, axis: str) -> list[tuple[int, int, str]]:
+    """Only group repeated SF pT or W1 pT headings; never crowd single columns."""
+    result: list[tuple[int, int, str]] = []
+    def group(name: str) -> tuple[object, str]:
         meta = parse_parameter(name)
-        next_key = (meta.w1_low, meta.w1_high)
+        if meta.kind == "SF":
+            return ((meta.pt_low, meta.pt_high), f"{meta.pt_low}–{meta.pt_high} GeV")
+        if meta.kind == "Norm_W" and meta.w1_low is not None:
+            return ((meta.w1_low, meta.w1_high), f"W1 {meta.w1_low}–{meta.w1_high} GeV")
+        return ((name,), "")
+    if not names:
+        return result
+    start = 0
+    key, title = group(names[0])
+    for pos, name in enumerate(names[1:], 1):
+        next_key, next_title = group(name)
         if next_key != key:
-            low, high = key
-            result.append((
-                start,
-                index,
-                "W1 " + format_pt_range(low, high, unit=True, math_text=True),
-            ))
-            start, key = index, next_key
-    low, high = key
-    result.append((
-        start,
-        len(columns),
-        "W1 " + format_pt_range(low, high, unit=True, math_text=True),
-    ))
+            result.append((start, pos, title))
+            start, key, title = pos, next_key, next_title
+    result.append((start, len(names), title))
     return result
-
 
 
 def plot_matrix(
@@ -665,282 +419,115 @@ def plot_matrix(
     *,
     triangle: bool = False,
     annotate_threshold: float = 0.30,
-    max_annotations: int = 180,
+    max_annotations: int = 40,
     max_params: int = 160,
     xlabel: str = "",
     ylabel: str = "",
-    column_runs: Sequence[tuple[int, int, str]] | None = None,
-    top_column_runs: Sequence[tuple[int, int, str]] | None = None,
+    column_runs=None,
+    top_column_runs=None,
     subtitle: str | None = None,
 ) -> dict:
+    """Draw a readable heatmap without changing the fitted correlation matrix.
+
+    Each meaningful parameter is represented by its own cell. The grouping
+    headers are additional labels, not averaging or selection operations.
+    """
     _load_plotting()
     if not rows or not columns:
-        raise RuntimeError(
-            f"Cannot draw empty correlation selection for {title}"
-        )
+        raise ValueError(f"Empty correlation selection: {title}")
     if max(len(rows), len(columns)) > max_params:
-        raise RuntimeError(
-            f"Correlation selection {len(rows)}x{len(columns)} "
-            f"exceeds --max-params={max_params}"
-        )
+        raise ValueError(f"Matrix {len(rows)}x{len(columns)} exceeds --max-params={max_params}")
+    if len(set(rows)) != len(rows) or len(set(columns)) != len(columns):
+        raise ValueError(f"Duplicate parameter in selection: {title}")
+    if triangle and list(rows) != list(columns):
+        raise ValueError("Triangular selection requires identical parameter order")
 
     values = matrix.loc[list(rows), list(columns)].to_numpy(dtype=float)
-    masked = np.ma.array(values, copy=True)
-    if triangle:
-        if list(rows) != list(columns):
-            raise ValueError(
-                "Triangular matrix requires identical row and column order"
-            )
-        masked.mask = np.triu(
-            np.ones_like(values, dtype=bool),
-            k=0,
-        )
+    mask = np.triu(np.ones(values.shape, dtype=bool)) if triangle else np.zeros(values.shape, dtype=bool)
+    shown_values = np.ma.array(values, mask=mask)
+    nr, nc = values.shape
 
-    hierarchical = top_column_runs is not None
-    fig = plt.figure(
-        figsize=_figsize(
-            len(rows),
-            len(columns),
-            hierarchical_columns=hierarchical,
-        )
-    )
-    row_group_ax, ax, colourbar_ax = _matrix_axes(
-        fig,
-        len(rows),
-        len(columns),
-    )
+    # Deliberately refuse to crush extremely large selections into a slide.
+    # The standard suite separates them into complete, physical family panels.
+    cell_w = 0.53 if nc <= 16 else 0.39
+    cell_h = 0.31 if nr <= 25 else 0.24
+    fig_width = max(6.0, min(18.5, nc * cell_w + 3.1))
+    fig_height = max(5.2, min(15.5, nr * cell_h + 2.85))
+    fig = plt.figure(figsize=(fig_width, fig_height))
+    ax = fig.add_axes((0.20, 0.17, 0.69, 0.70))
+    cax = fig.add_axes((0.915, 0.17, 0.018, 0.70))
+    colour_map = plt.get_cmap("RdBu_r").copy()
+    colour_map.set_bad("#f0f0f0")
+    image = ax.imshow(shown_values, cmap=colour_map, vmin=-1.0, vmax=1.0,
+                      interpolation="nearest", aspect="auto", rasterized=True)
+    cb = fig.colorbar(image, cax=cax, ticks=(-1, -0.5, 0, 0.5, 1))
+    cb.set_label(r"Correlation $\rho$", fontsize=10)
+    cb.ax.tick_params(labelsize=9, length=2)
 
-    cmap = plt.get_cmap("RdBu_r").copy()
-    cmap.set_bad("#f5f5f5")
-
-    image = ax.imshow(
-        masked,
-        vmin=-1.0,
-        vmax=1.0,
-        cmap=cmap,
-        interpolation="nearest",
-        aspect=(
-            "equal"
-            if len(rows) == len(columns) and len(rows) <= 32
-            else "auto"
-        ),
-        rasterized=True,
-    )
-    ax.set_facecolor("#f5f5f5")
-
-    colourbar = fig.colorbar(
-        image,
-        cax=colourbar_ax,
-        ticks=(-1.0, -0.5, 0.0, 0.5, 1.0),
-    )
-    colourbar.set_label(
-        r"Correlation $\rho$",
-        fontsize=PLOT_AXIS_LABEL_SIZE,
-        labelpad=7,
-    )
-    colourbar.ax.tick_params(
-        labelsize=PLOT_TICK_SIZE,
-        length=3,
-    )
-
-    # Two-line flavour/pT labels remain clear horizontally only for a small
-    # number of columns.  Rotate earlier rather than letting adjacent labels
-    # collide in the common all-normalisation view.
-    rotation = 0 if len(columns) <= 8 else 30
-    horizontal = "center" if rotation == 0 else "right"
-
-    ax.set_xticks(
-        range(len(columns)),
-        [axis_tick_label(name) for name in columns],
-        rotation=rotation,
-        ha=horizontal,
-        rotation_mode="anchor",
-    )
-    ax.set_yticks(range(len(rows)))
-    ax.set_yticklabels([])
-    ax.tick_params(
-        axis="x",
-        labelsize=_column_tick_size(len(columns)),
-        length=0,
-        pad=7,
-    )
-    ax.tick_params(
-        axis="y",
-        length=0,
-        pad=0,
-    )
-
-    _draw_row_groups(row_group_ax, rows)
-    _draw_cell_grid(ax, len(rows), len(columns))
-    _draw_block_lines(
-        ax,
-        rows,
-        columns,
-        column_runs=column_runs,
-        top_column_runs=top_column_runs,
-    )
-
-    shown, eligible = _annotate_values(
-        ax,
-        values,
-        threshold=annotate_threshold,
-        max_annotations=max_annotations,
-        triangle=triangle,
-    )
-
-    ax.set_xlabel(
-        xlabel,
-        fontsize=PLOT_AXIS_LABEL_SIZE,
-        labelpad=10,
-    )
+    # Short per-cell identifiers, with the long physical identity shown by
+    # grouped pT headers and the title. All real parameter values are retained.
+    ax.set_xticks(range(nc))
+    ax.set_yticks(range(nr))
+    xlabels = [_matrix_label(name, axis="x") for name in columns]
+    ylabels = [_matrix_label(name, axis="y") for name in rows]
+    xrotation = 90 if nc > 10 else 45 if nc > 6 else 0
+    ax.set_xticklabels(xlabels, fontsize=8.5 if nc <= 16 else 7,
+                       rotation=xrotation,
+                       ha="center" if xrotation in (0, 90) else "right",
+                       va="top", rotation_mode="anchor")
+    ax.set_yticklabels(ylabels, fontsize=9 if nr <= 20 else 7.5)
+    ax.tick_params(axis="both", length=0, pad=5)
+    ax.set_xlim(-0.5, nc - 0.5)
+    ax.set_ylim(nr - 0.5, -0.5)
+    ax.set_xlabel(xlabel, fontsize=10, labelpad=9)
     ax.set_ylabel("")
-    fig.text(
-        0.018,
-        0.505,
-        ylabel,
-        rotation=90,
-        ha="center",
-        va="center",
-        fontsize=PLOT_AXIS_LABEL_SIZE,
-    )
-    ax.set_xlim(-0.5, len(columns) - 0.5)
-    ax.set_ylim(len(rows) - 0.5, -0.5)
+    fig.text(0.024, 0.52, ylabel, rotation=90, ha="center",
+             va="center", fontsize=10)
 
-    for spine in ax.spines.values():
-        spine.set_linewidth(0.85)
-        spine.set_color("#2f2f2f")
+    row_blocks = _group_blocks(rows, axis="y")
+    col_blocks = _group_blocks(columns, axis="x")
+    for first, last, label in row_blocks:
+        if first:
+            ax.axhline(first - 0.5, color="#555555", lw=0.75, zorder=3)
+        if label and last - first > 1:
+            mid = (first + last - 1) / 2
+            ax.text(-0.09, mid, label, transform=ax.get_yaxis_transform(),
+                    ha="right", va="center", fontsize=8.8,
+                    fontweight="semibold", clip_on=False)
+    for first, last, label in col_blocks:
+        if first:
+            ax.axvline(first - 0.5, color="#555555", lw=0.75, zorder=3)
+        if label and last - first > 1:
+            ax.text((first + last - 1) / 2, 1.018, label,
+                    transform=ax.get_xaxis_transform(), ha="center", va="bottom",
+                    fontsize=8.0, fontweight="semibold", clip_on=False)
 
-    if subtitle is None:
-        subtitle = (
-            rf"Cell labels shown for $|\rho|\geq"
-            f"{annotate_threshold:.2f}$"
-        )
-        if triangle:
-            subtitle += "; upper triangle omitted"
+    # Numeric annotations belong only in cells large enough to read. Colour
+    # still shows every unannotated value; no correlation is discarded.
+    candidates = [(abs(float(values[i, j])), i, j, float(values[i, j]))
+                  for i in range(nr) for j in range(nc)
+                  if not mask[i, j] and abs(float(values[i, j])) >= annotate_threshold]
+    candidates.sort(reverse=True)
+    usable_cell_width = fig_width * 0.69 / nc
+    usable_cell_height = fig_height * 0.70 / nr
+    can_annotate = usable_cell_width >= 0.30 and usable_cell_height >= 0.22
+    displayed = candidates[:max(0, max_annotations)] if can_annotate else []
+    for _absval, i, j, value in displayed:
+        ax.text(j, i, f"{value:+.2f}", ha="center", va="center",
+                fontsize=6.7 if nc > 12 else 7.5,
+                color="white" if abs(value) > 0.58 else "#202020")
 
-    fig.suptitle(
-        title,
-        fontsize=PLOT_TITLE_SIZE,
-        fontweight="semibold",
-        y=0.975,
-    )
-    fig.text(
-        0.535,
-        0.940,
-        subtitle,
-        ha="center",
-        va="top",
-        fontsize=8.8,
-        color="#4a4a4a",
-    )
-
-    top = 0.835 if hierarchical else 0.865
-    bottom = 0.15 if rotation == 0 else 0.26
-    fig.subplots_adjust(
-        left=0.075,
-        right=0.945,
-        bottom=bottom,
-        top=top,
-    )
-
+    fig.suptitle(title, y=0.985, fontsize=12.2, fontweight="semibold")
+    description = subtitle or ("Lower triangle only; diagonal omitted" if triangle else
+        f"Values labelled for |ρ| ≥ {annotate_threshold:.2f} where space allows")
+    fig.text(0.54, 0.945, description, ha="center", va="top", fontsize=8.5,
+             color="#444444")
     save_figure(fig, stem, formats)
-    print(
-        f"  {stem.name}: annotated {shown}/{eligible} cells with "
-        f"|rho| >= {annotate_threshold:.2f}"
-    )
-
-    finite = [
-        abs(float(value))
-        for value in values.ravel()
-        if math.isfinite(float(value))
-    ]
-    return {
-        "plot": str(stem),
-        "rows": len(rows),
-        "columns": len(columns),
-        "maximum_absolute_correlation": max(
-            finite,
-            default=math.nan,
-        ),
-    }
-
-
-
-
-def _norm_w_w2_runs(columns: Sequence[str]) -> list[tuple[int, int, str]]:
-    if not columns:
-        return []
-    result = []
-    start = 0
-    first = parse_parameter(columns[0])
-    key = (first.w2_low, first.w2_high)
-    for index, name in enumerate(columns[1:], start=1):
-        meta = parse_parameter(name)
-        next_key = (meta.w2_low, meta.w2_high)
-        if next_key != key:
-            low, high = key
-            result.append(
-                (
-                    start,
-                    index,
-                    "W2 " + format_pt_range(low, high, unit=True, math_text=True),
-                )
-            )
-            start, key = index, next_key
-    low, high = key
-    result.append(
-        (
-            start,
-            len(columns),
-            "W2 " + format_pt_range(low, high, unit=True, math_text=True),
-        )
-    )
-    return result
-
-
-def _norm_w_w1_groups(columns: Sequence[str]) -> list[tuple[str, list[str]]]:
-    groups = []
-    for start, stop, label in _runs(columns):
-        groups.append((label, list(columns[start:stop])))
-    return groups
-
-
-
-def plot_norm_w_facets(
-    matrix,
-    rows: Sequence[str],
-    columns: Sequence[str],
-    stem: Path,
-    title: str,
-    formats: Sequence[str],
-    *,
-    annotate_threshold: float = 0.30,
-    max_annotations: int = 180,
-    max_params: int = 160,
-    xlabel: str = "",
-    ylabel: str = "",
-) -> dict:
-    """One compact W1/W2 hierarchy instead of a sparse tall 2x2 facet."""
-    return plot_matrix(
-        matrix,
-        rows,
-        columns,
-        stem,
-        title,
-        formats,
-        annotate_threshold=annotate_threshold,
-        max_annotations=max_annotations,
-        max_params=max_params,
-        xlabel=xlabel,
-        ylabel=ylabel,
-        column_runs=_norm_w_w2_runs(columns),
-        top_column_runs=_norm_w_w1_runs(columns),
-        subtitle=(
-            f"Upper header: W1 pT; lower header: W2 pT; "
-            f"values shown for $|\\rho|\\geq{annotate_threshold:.2f}$"
-        ),
-    )
-
+    visible = np.abs(values[~mask])
+    print(f"  {stem.name}: {nr}×{nc}; {len(displayed)} numeric labels; "
+          f"{len(candidates)} cells at or above threshold")
+    return {"plot": str(stem), "rows": nr, "columns": nc,
+            "maximum_absolute_correlation": float(visible.max()) if visible.size else math.nan}
 
 
 def _write_pairs(matrix, rows: Sequence[str], columns: Sequence[str], path: Path, threshold: float) -> None:
@@ -958,39 +545,6 @@ def _write_pairs(matrix, rows: Sequence[str], columns: Sequence[str], path: Path
         writer = csv.DictWriter(stream, fieldnames=["abs_corr", "corr", "row_parameter", "column_parameter"])
         writer.writeheader()
         writer.writerows(payload)
-
-
-def _all_norms(parameters: Sequence[str]) -> list[str]:
-    return sorted(
-        [name for name in parameters if parse_parameter(name).kind in set(REGION_NORM_KIND.values())],
-        key=lambda name: (
-            {"Norm_bLep": 0, "Norm_W": 1, "Norm_Zll": 2}[parse_parameter(name).kind],
-            parameter_sort_key(name),
-        ),
-    )
-
-
-def _plot_compact(matrix, parameters, outdir, formats, threshold,
-                  max_annotations, max_params) -> list[dict]:
-    """Render one SF-versus-all-physical-normalisations plot per flavour."""
-    norms = _all_norms(parameters)
-    if not norms:
-        return []
-    index = []
-    for flavour in FLAVOUR_ORDER:
-        sf = select(parameters, kind="SF", flavour=flavour)
-        if not sf:
-            continue
-        stem = outdir / "sf_vs_all_normalisations" / f"{flavour}_jet"
-        index.append(plot_matrix(
-            matrix, sf, norms, stem,
-            f"{flavour_display(flavour, jet=True)} SF correlations with all normalisations",
-            formats, annotate_threshold=threshold,
-            max_annotations=max_annotations, max_params=max_params,
-            xlabel="bLep  |  W probe  |  Zll normalisation",
-            ylabel=f"{flavour_display(flavour, jet=True)} scale factor",
-        ))
-    return index
 
 
 def _write_strongest_sf_pairs(matrix, parameters, path: Path) -> None:
@@ -1020,97 +574,115 @@ def _region_norms(parameters: Sequence[str], region: str) -> list[str]:
 
 
 
+def _safe_stem(token: str) -> str:
+    """Stable, human-readable filenames for actual fitted NF families."""
+    result = re.sub(r"[^a-z0-9]+", "_", token.lower()).strip("_")
+    return result or "other"
+
+
+def _nf_panels(norms: Sequence[str], region: str, *, max_columns: int = 16):
+    """Return every fitted NF once, grouped into readable physical panels."""
+    if region != "ttbar_lc_enhanced" and len(norms) <= max_columns:
+        return [("all", list(norms))]
+    grouped: dict[str, list[str]] = {}
+    for name in norms:
+        meta = parse_parameter(name)
+        if region == "ttbar_lc_enhanced":
+            label = W_FAMILY_DISPLAY.get(meta.family, meta.family)
+        elif region == "zll":
+            label = ZLL_FAMILY_DISPLAY.get(meta.family, meta.family)
+        else:
+            label = FLAVOUR_DISPLAY.get(meta.flavour, meta.flavour)
+        grouped.setdefault(label, []).append(name)
+    panels: list[tuple[str, list[str]]] = []
+    for label, names in grouped.items():
+        if len(names) <= max_columns:
+            panels.append((label, names))
+            continue
+        # Two-dimensional W factors are split at W1 boundaries, never by an
+        # arbitrary middle column that would obscure the physical identity.
+        if region == "ttbar_lc_enhanced" and all(parse_parameter(n).w1_low is not None for n in names):
+            subgroups: dict[tuple[int, int], list[str]] = {}
+            for name in names:
+                meta = parse_parameter(name)
+                subgroups.setdefault((meta.w1_low, meta.w1_high), []).append(name)
+            for (lo, hi), part in subgroups.items():
+                panels.append((f"{label} · W1 {lo}–{hi} GeV", part))
+        else:
+            for start in range(0, len(names), max_columns):
+                end = min(len(names), start + max_columns)
+                panels.append((f"{label} · {start+1}–{end}", names[start:end]))
+    # Cover every independent fitted NF exactly once: visual splitting must
+    # never hide a weakly correlated or nonstandard parameter.
+    flattened = [name for _, names in panels for name in names]
+    if len(flattened) != len(norms) or set(flattened) != set(norms):
+        raise RuntimeError(f"NF panel partition is incomplete for {region}")
+    return panels
+
+
 def _plot_standard(
-    matrix,
-    parameters,
-    outdir,
-    formats,
-    threshold,
-    max_annotations,
-    max_params,
-    *,
-    include_internal: bool = True,
-    include_norm_internal: bool = True,
+    matrix, parameters, outdir, formats, threshold, max_annotations, max_params,
+    *, include_internal: bool = True, include_norm_internal: bool = False,
     include_region_cross: bool = True,
 ) -> list[dict]:
+    """The normal suite: compact, complete SF–NF panels and readable SF plots."""
     index = []
     if include_internal:
         for flavour in FLAVOUR_ORDER:
             sf = select(parameters, kind="SF", flavour=flavour)
-            if not sf:
+            if len(sf) < 2:
                 continue
             stem = outdir / "sf_internal" / f"{flavour}_jet"
-            index.append(
-                plot_matrix(
-                    matrix,
-                    sf,
-                    sf,
-                    stem,
-                    f"{flavour_display(flavour, jet=True)} scale-factor correlations",
-                    formats,
-                    triangle=True,
-                    annotate_threshold=threshold,
-                    max_annotations=max_annotations,
-                    max_params=max_params,
-                    xlabel="PCBT interval",
-                    ylabel="PCBT interval",
-                )
-            )
+            index.append(plot_matrix(
+                matrix, sf, sf, stem,
+                f"{flavour_display(flavour, jet=True)} SF correlations · all pT bins",
+                formats, triangle=True, annotate_threshold=threshold,
+                max_annotations=max_annotations, max_params=max_params,
+                xlabel="PCBT interval (grouped by pT)", ylabel="PCBT interval (grouped by pT)",
+            ))
             _write_pairs(matrix, sf, sf, stem.with_suffix(".csv"), threshold)
+    if not include_region_cross:
+        return index
 
     for region in ("ttbar_b_enhanced", "ttbar_lc_enhanced", "zll"):
         norms = _region_norms(parameters, region)
         if not norms:
-            print(f"Skipping {region}: no {REGION_NORM_KIND[region]} parameters in matrix")
             continue
-        region_dir = outdir / region
-        for flavour in FLAVOUR_ORDER if include_region_cross else ():
+        panels = _nf_panels(norms, region)
+        for flavour in FLAVOUR_ORDER:
             sf = select(parameters, kind="SF", flavour=flavour)
             if not sf:
                 continue
-            stem = region_dir / f"sf_{flavour}_vs_norms"
-            common = dict(
-                matrix=matrix,
-                rows=sf,
-                columns=norms,
-                stem=stem,
-                title=f"{flavour_display(flavour, jet=True)} SF correlations with {REGION_LABEL[region]} normalisations",
-                formats=formats,
-                annotate_threshold=threshold,
-                max_annotations=max_annotations,
-                max_params=max_params,
-                xlabel=f"{REGION_LABEL[region]} normalisation",
-                ylabel=f"{flavour_display(flavour, jet=True)} scale factor",
-            )
-            if region == "ttbar_lc_enhanced" and all(
-                parse_parameter(name).w1_low is not None
-                and parse_parameter(name).w2_low is not None
-                for name in norms
-            ):
-                index.append(plot_norm_w_facets(**common))
-            else:
-                index.append(plot_matrix(**common))
-            _write_pairs(matrix, sf, norms, stem.with_suffix(".csv"), threshold)
-
-        if include_norm_internal:
-            stem = region_dir / "norm_internal"
-            index.append(
-                plot_matrix(
-                    matrix,
-                    norms,
-                    norms,
-                    stem,
-                    f"{REGION_LABEL[region]} normalisation-factor correlations (lower triangle)",
-                    formats,
-                    triangle=True,
-                    annotate_threshold=threshold,
-                    max_annotations=max_annotations,
+            for panel_name, columns in panels:
+                suffix = "" if panel_name == "all" else "_" + _safe_stem(panel_name)
+                stem = outdir / region / f"sf_{flavour}_vs_norms{suffix}"
+                title = (f"{flavour_display(flavour, jet=True)} SF × "
+                         f"{REGION_LABEL[region]} NF · {panel_name}")
+                index.append(plot_matrix(
+                    matrix, sf, columns, stem, title, formats,
+                    annotate_threshold=threshold, max_annotations=max_annotations,
                     max_params=max_params,
-                    xlabel="Normalisation-factor parameter within each pT block",
-                    ylabel="Normalisation-factor parameter within each pT block",
-                )
-            )
-            _write_pairs(matrix, norms, norms, stem.with_suffix(".csv"), threshold)
+                    xlabel="Normalisation parameter (pT in GeV)",
+                    ylabel=f"{flavour_display(flavour, jet=True)} SF · pT / PCBT",
+                    subtitle="Post-fit correlations · independent fitted parameters",
+                ))
+                _write_pairs(matrix, sf, columns, stem.with_suffix(".csv"), threshold)
+        if include_norm_internal:
+            # Full mode includes a readable within-family NF correlation matrix.
+            # The original full CorrelationMatrix.yaml remains the authority
+            # for all cross-family pairs and is never truncated or overwritten.
+            for panel_name, columns in panels:
+                if len(columns) < 2:
+                    continue
+                stem = outdir / region / f"norm_internal_{_safe_stem(panel_name)}"
+                index.append(plot_matrix(
+                    matrix, columns, columns, stem,
+                    f"{REGION_LABEL[region]} NF correlations · {panel_name}",
+                    formats, triangle=True, annotate_threshold=threshold,
+                    max_annotations=max_annotations, max_params=max_params,
+                    xlabel="Normalisation parameter", ylabel="Normalisation parameter",
+                ))
+                _write_pairs(matrix, columns, columns, stem.with_suffix(".csv"), threshold)
     return index
 
 
@@ -1207,38 +779,19 @@ def main(argv=None) -> int:
     for region, kind in REGION_NORM_KIND.items():
         print(f"  {region:20s}: {len(select(parameters, kind=kind))}")
     index = []
-    if profile in {"compact", "standard", "full"}:
-        index.extend(_plot_compact(
+    index = _plot_standard(
+        matrix, parameters, outdir, formats, annotate_threshold,
+        namespace.max_annotations, namespace.max_params,
+        include_internal=profile in {"standard", "full"},
+        include_norm_internal=profile == "full",
+        include_region_cross=True,
+    )
+    if profile in {"standard", "full"}:
+        index.extend(_plot_cross_flavour(
             matrix, parameters, outdir, formats, annotate_threshold,
             namespace.max_annotations, namespace.max_params,
         ))
-    if profile in {"standard", "full"}:
-        index.extend(
-            _plot_standard(
-                matrix,
-                parameters,
-                outdir,
-                formats,
-                annotate_threshold,
-                namespace.max_annotations,
-                namespace.max_params,
-                include_internal=True,
-                include_norm_internal=profile == "full",
-                include_region_cross=profile == "full",
-            )
-        )
-    if profile == "full":
-        index.extend(
-            _plot_cross_flavour(
-                matrix,
-                parameters,
-                outdir,
-                formats,
-                annotate_threshold,
-                namespace.max_annotations,
-                namespace.max_params,
-            )
-        )
+
     _write_index(index, outdir / "correlation_plot_index.csv")
     _write_strongest_sf_pairs(
         matrix, parameters, outdir / "strongest_correlations.csv"

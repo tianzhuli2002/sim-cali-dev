@@ -10,6 +10,7 @@ import json
 import math
 from pathlib import Path
 import sys
+import time
 
 REPO = Path(__file__).resolve().parents[2]
 for import_path in (REPO, REPO / "Postprocess", REPO / "Fit/src"):
@@ -37,6 +38,7 @@ from diagnostics.weighted import WeightedCount
 from diagnostics.score_study_core import split_migration_percent, w_flavour_group
 from selection_catalogue import (
     D1C_PARENT_PAIRS,
+    WMAX_WP_THRESHOLDS,
     ZLL_NATIVE_PT_INTERVALS,
     ZLL_PCBT_BY_RANK,
     require_zll_score_edge,
@@ -64,6 +66,8 @@ RAW_VARIABLES = W_CHARM_VARIABLES + ("jet_W_HyPER_ordered_fit_flavour",)
 # handling in this module so the presentation plot and the existing split
 # tables use exactly the same physical coordinate.
 RAW_GN2_THRESHOLD = 6.0
+MUON_WP90_RAW_BOUNDARY = WMAX_WP_THRESHOLDS["90"]
+MUON_STRONG_ANTIB_THRESHOLDS = (-1.4, -1.6, -2.0, -2.4)
 RAW_PRESENTATION_GROUPS = {
     "light": frozenset({"ll"}),
     "charm": frozenset({"lc", "cl", "cc"}),
@@ -928,6 +932,573 @@ def build_wprobe_scores(nominal: Path, alternative: Path, output: Path,
         "scores": len(scans),
         "best": best,
     }
+
+
+def _load_muon_antib_cells(path: Path, parent_pairs: tuple[str, ...]):
+    """Read the joint W1/W2 raw-score parent once into a compact table."""
+    region = "MuonCalibrationRawGN2TruthParent"
+    root_file, parent, key = _open_parent(path, region, RAW_VARIABLES)
+    axes = (parent.GetAxis(5), parent.GetAxis(6))
+    edge_arrays = tuple(
+        tuple(
+            [float(axis.GetBinLowEdge(index)) for index in range(1, axis.GetNbins() + 1)]
+            + [float(axis.GetBinUpEdge(axis.GetNbins()))]
+        )
+        for axis in axes
+    )
+    if edge_arrays[0] != edge_arrays[1]:
+        root_file.Close()
+        raise RuntimeError(f"W1/W2 raw-GN2 source axes differ in {path}:{key}")
+
+    reverse_rank = {rank: wp for wp, rank in PCBT_RANK.items()}
+    allowed = set(parent_pairs)
+    table: dict[tuple, Weighted] = {}
+    n_source_cells = 0
+    try:
+        n_sparse = int(parent.GetNbins())
+        # The ROOT parent is large. Keep the one required sparse traversal,
+        # but decode only the pT, PCBT, flavour and raw-score coordinates used
+        # by this diagnostic. In particular, do not build a 16-axis Python
+        # tuple for every source cell or fetch Sumw2 for unrelated PCBT pairs.
+        axis_centres = {
+            index: [
+                float(parent.GetAxis(index).GetBinCenter(bin_index))
+                for bin_index in range(int(parent.GetAxis(index).GetNbins()) + 2)
+            ]
+            for index in (1, 2, 3, 4, len(W_CHARM_VARIABLES))
+        }
+        coordinates = array("i", [0] * int(parent.GetNdimensions()))
+        print(f"reading {path}:{key} once; {n_sparse:,} sparse cells", flush=True)
+        for linear in range(n_sparse):
+            sumw = float(parent.GetBinContent(linear, coordinates))
+            n_source_cells += 1
+            if n_source_cells % 1_000_000 == 0:
+                print(f"scanned {n_source_cells:,}/{n_sparse:,} cells from {path}", flush=True)
+            rank1 = round(axis_centres[3][coordinates[3]])
+            rank2 = round(axis_centres[4][coordinates[4]])
+            if rank1 not in reverse_rank or rank2 not in reverse_rank:
+                continue
+            pair = f"{reverse_rank[rank1]}x{reverse_rank[rank2]}"
+            if pair not in allowed:
+                continue
+            pt1 = _pt_label(axis_centres[1][coordinates[1]])
+            pt2 = _pt_label(axis_centres[2][coordinates[2]])
+            if pt1 is None or pt2 is None:
+                continue
+            flavour_code = round(axis_centres[len(W_CHARM_VARIABLES)][
+                coordinates[len(W_CHARM_VARIABLES)]
+            ])
+            if not 0 <= flavour_code < len(W_FLAVOURS):
+                continue
+            sumw2 = float(parent.GetBinError2(linear))
+            if not math.isfinite(sumw) or not math.isfinite(sumw2) or sumw2 < 0.0:
+                raise RuntimeError(f"Invalid sparse cell {linear} in {path}:{key}")
+            # Keep ROOT bin indices (including underflow=0 and overflow=N+1)
+            # so exact-edge ownership never depends on a bin-centre guess.
+            _add(
+                table,
+                (pair, pt1, pt2, W_FLAVOURS[flavour_code],
+                 int(coordinates[5]), int(coordinates[6])),
+                sumw,
+                sumw2,
+            )
+    finally:
+        parent.Delete()
+        root_file.Close()
+    return table, edge_arrays[0], n_source_cells
+
+
+def _write_muon_antib_plot(path: Path, rows: list[dict], parent_pair: str,
+                           pt_cell: tuple[str, str]) -> None:
+    selected = [
+        row for row in rows
+        if row["parent_pair"] == parent_pair
+        and (row["w1_pt"], row["w2_pt"]) == pt_cell
+        and row["child"] == "both_valid_raw_scores_below_threshold"
+    ]
+    thresholds = sorted({float(row["threshold"]) for row in selected})
+    if not thresholds:
+        return
+    flavours = ("ll", "lc", "cl", "cc", "lb", "bl", "bc", "cb", "bb")
+    colours = {
+        "ll": "#4c78a8", "lc": "#f58518", "cl": "#e45756", "cc": "#72b7b2",
+        "lb": "#54a24b", "bl": "#b279a2", "bc": "#ff9da6", "cb": "#9d755d", "bb": "#bab0ac",
+    }
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5), sharey=True)
+    x = np.arange(len(thresholds), dtype=float)
+    width = 0.72 / len(flavours)
+    for axis, sample in zip(axes, ("nominal", "alternative")):
+        lookup = {
+            (float(row["threshold"]), row["flavour_pair"]): row
+            for row in selected if row["sample"] == sample
+        }
+        for index, flavour in enumerate(flavours):
+            counts = [lookup.get((threshold, flavour), {}) for threshold in thresholds]
+            y = np.asarray([float(row.get("sumw", 0.0)) for row in counts])
+            yerr = np.sqrt(np.asarray([float(row.get("sumw2", 0.0)) for row in counts]))
+            axis.bar(x + (index - 4) * width, y, width=width, yerr=yerr,
+                     color=colours[flavour], label=flavour, linewidth=0.3,
+                     edgecolor="white", capsize=1.5)
+        for position, threshold in enumerate(thresholds):
+            counts = [lookup.get((threshold, flavour), {}) for flavour in flavours]
+            total = sum(float(row.get("sumw", 0.0)) for row in counts)
+            sumw2 = sum(float(row.get("sumw2", 0.0)) for row in counts)
+            neff = total * total / sumw2 if sumw2 > 0.0 else 0.0
+            axis.annotate(f"N={total:.0f}; Neff={neff:.0f}", (position, total),
+                          xytext=(0, 4), textcoords="offset points", ha="center", fontsize=7)
+        axis.set_title(sample)
+        axis.set_xticks(x, [f"{value:g}" for value in thresholds])
+        axis.set_xlabel("both raw GN2 scores < threshold")
+        axis.grid(axis="y", alpha=0.18)
+    axes[0].set_ylabel("Signed weighted events (error bars: sqrt(Sumw2))")
+    axes[1].legend(title="ordered reco truth pair", frameon=False, fontsize=8, ncol=3)
+    fig.suptitle(f"Muon raw-score anti-b scan: {parent_pair}, W1/W2 pT={pt_cell[0]}/{pt_cell[1]} GeV")
+    fig.tight_layout()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=160)
+    plt.close(fig)
+
+
+def _write_muon_antib_report(directory: Path, metrics_rows: list[dict], *, elapsed: float,
+                             nominal_source_cells: int, alternative_source_cells: int,
+                             nominal_compact_cells: int, alternative_compact_cells: int,
+                             thresholds: list[float]) -> None:
+    report_lines = [
+        "# Muon W-probe stronger-than-WP90 raw-GN2 veto scan", "",
+        "This is a source-level diagnostic, not a fitted selection. The parent is the existing muon W-probe `100x100` exclusive-PCBT cell (both jets fail WP90). The maintained WP90 raw boundary is `-1.34`; all scanned exact source edges are tighter: `-1.4, -1.6, -2.0, -2.4`. The veto is strict on each jet (`W1 < t AND W2 < t`), so equality is rejected.", "",
+        "Exclusive `100x90` and `90x100` cells cannot pass this stricter veto for valid score/rank values. The scan therefore evaluates only the genuine fail-WP90/fail-WP90 `100x100` parent.", "",
+        "The raw-score parent has no dedicated raw-validity axis. ROOT underflow is kept as `invalid_or_out_of_domain_raw_score` and never passes the veto. Underflow is consistent with the invalid `-1000` sentinel in the inspected production, but the parent alone cannot distinguish that sentinel from a genuine score below the stored axis. Separate probability-status coordinates are not used as a proxy.", "",
+        "The per-cell table retains ordered `ll/lc/cl/cc/lb/bl/bc/cb/bb` yields, Sumw2 and Neff by ordered pT cell. `raw_gn2_antib_partition_closure.csv` checks accepted + rejected + invalid/out-of-domain against the same parent separately in Sumw and Sumw2. Alternative/nominal ratios are generator yield transfers, not truth-SF ratios. W-origin is not jointly binned in raw GN2.", "",
+        f"Source cells traversed once: nominal {nominal_source_cells:,}, alternative {alternative_source_cells:,}; compact cells nominal {nominal_compact_cells:,}, alternative {alternative_compact_cells:,}; source read plus aggregation {elapsed:.3f} s.", "",
+        "| Sample | W1 pT (GeV) | W2 pT (GeV) | t | Accepted SumW | Accepted Neff | ll fraction (all pairs) | one-charm fraction (all pairs) | b-containing fraction (all pairs) |", "|---|---|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for row in metrics_rows:
+        report_lines.append(
+            f"| {row['sample']} | {row['w1_pt'].replace('_', '–')} | {row['w2_pt'].replace('_', '–')} | "
+            f"{row['threshold']:g} | {row['accepted_sumw']:.5g} | {row['accepted_neff']:.5g} | "
+            f"{row['ll_fraction_all']:.5g} | {row['one_charm_fraction_all']:.5g} | "
+            f"{row['b_containing_fraction_all']:.5g} |"
+        )
+    report_lines.extend((
+        "", "Do not select a threshold on ll purity alone. For each ordered pT cell, the retained one-charm yield and its Neff are in `raw_gn2_antib_candidate_metrics.csv`; the threshold scan is diagnostic-only because the current likelihood has no validated efficiency response for this stricter raw-score selection.", "",
+    ))
+    (directory / "raw_gn2_antib_scan_report.md").write_text("\n".join(report_lines))
+
+
+def build_muon_antib_scan(
+    nominal: Path,
+    alternative: Path,
+    output: Path,
+) -> dict:
+    """Scan exact raw-score veto edges below the maintained WP90 boundary.
+
+    The compact W parent has no raw-discriminant validity axis. In the
+    inspected production, the invalid -1000 sentinel maps to raw-score ROOT
+    underflow (the valid score axis starts at -15). Underflow is kept as its
+    own invalid/out-of-domain child, never counted as passing an anti-b veto.
+    Since the parent has no raw-score validity coordinate, this category
+    cannot distinguish the sentinel from a genuine score below the stored
+    axis range. The stored per-jet probability-status axes are not a proxy for
+    raw-score validity.
+
+    Only 100x100 is a physical retained population: a valid exclusive-90
+    jet already passes WP90, so a veto with both raw scores below a threshold
+    stricter than WP90 rejects every 100x90 and 90x100 event.
+    """
+    started = time.perf_counter()
+    parent_pairs = ("100x100",)
+    nominal_table, edges, nominal_source_cells = _load_muon_antib_cells(nominal, parent_pairs)
+    alternative_table, alternative_edges, alternative_source_cells = _load_muon_antib_cells(
+        alternative, parent_pairs
+    )
+    if edges != alternative_edges:
+        raise RuntimeError("Nominal and alternative W raw-GN2 axes differ")
+    thresholds = []
+    for requested in MUON_STRONG_ANTIB_THRESHOLDS:
+        matches = [edge for edge in edges if math.isclose(edge, requested, rel_tol=0.0, abs_tol=1e-9)]
+        if requested >= MUON_WP90_RAW_BOUNDARY or len(matches) != 1:
+            raise RuntimeError(f"Anti-b boundary {requested} is not one exact source edge below WP90")
+        thresholds.append(matches[0])
+    edge_bins = {threshold: edges.index(threshold) + 1 for threshold in thresholds}
+    tables = {"nominal": nominal_table, "alternative": alternative_table}
+    detailed_rows, metrics_rows, closure_rows = [], [], []
+    for sample, table in tables.items():
+        groups = {}
+        for key, weighted in table.items():
+            groups.setdefault(key[:3], []).append((key, weighted))
+        for (pair, pt1, pt2), cells in groups.items():
+            parent_sumw = sum(weighted.sumw for _, weighted in cells)
+            parent_sumw2 = sum(weighted.sumw2 for _, weighted in cells)
+            for threshold, edge_bin in edge_bins.items():
+                categories = (
+                    "both_valid_raw_scores_below_threshold",
+                    "not_both_below_threshold",
+                    "invalid_or_out_of_domain_raw_score",
+                )
+                child_counts = {
+                    child: {flavour: Weighted() for flavour in W_FLAVOURS}
+                    for child in categories
+                }
+                for key, weighted in cells:
+                    if key[4] == 0 or key[5] == 0:
+                        # The stored raw-score parent has no raw validity
+                        # status. Its invalid -1000 sentinel is below the
+                        # -15 axis and is represented by ROOT underflow.
+                        # Keep this separately instead of accepting it as an
+                        # extremely anti-b score.
+                        child = "invalid_or_out_of_domain_raw_score"
+                    elif key[4] < edge_bin and key[5] < edge_bin:
+                        child = "both_valid_raw_scores_below_threshold"
+                    else:
+                        child = "not_both_below_threshold"
+                    child_counts[child][key[3]].add(weighted.sumw, weighted.sumw2)
+                child_sums = {}
+                for child, by_flavour in child_counts.items():
+                    total = Weighted()
+                    for flavour in W_FLAVOURS:
+                        count = by_flavour[flavour]
+                        total.add(count.sumw, count.sumw2)
+                        denominator = sum(item.sumw for item in by_flavour.values())
+                        detailed_rows.append({
+                            "sample": sample, "parent_pair": pair, "w1_pt": pt1, "w2_pt": pt2,
+                            "threshold": threshold, "wp90_raw_boundary": MUON_WP90_RAW_BOUNDARY,
+                            "child": child, "flavour_pair": flavour,
+                            "sumw": count.sumw, "sumw2": count.sumw2, "neff": count.neff,
+                            "fraction_denominator": "all ordered reconstructed flavour pairs",
+                            "fraction": count.sumw / denominator if denominator > 0.0 else math.nan,
+                        })
+                    child_sums[child] = total
+                closure_w = sum(count.sumw for count in child_sums.values()) - parent_sumw
+                closure_w2 = sum(count.sumw2 for count in child_sums.values()) - parent_sumw2
+                tolerance = 1e-9 * max(1.0, abs(parent_sumw), parent_sumw2)
+                if abs(closure_w) > tolerance or abs(closure_w2) > tolerance:
+                    raise RuntimeError(
+                        f"Muon raw anti-b partition fails closure for {sample}/{pair}/{pt1}/{pt2}/"
+                        f"{threshold}: Sumw={closure_w}, Sumw2={closure_w2}"
+                    )
+                closure_rows.append({
+                    "sample": sample, "parent_pair": pair, "w1_pt": pt1, "w2_pt": pt2,
+                    "threshold": threshold, "parent_sumw": parent_sumw,
+                    "children_sumw": sum(count.sumw for count in child_sums.values()),
+                    "sumw_residual": closure_w, "parent_sumw2": parent_sumw2,
+                    "children_sumw2": sum(count.sumw2 for count in child_sums.values()),
+                    "sumw2_residual": closure_w2,
+                })
+                accepted = child_sums["both_valid_raw_scores_below_threshold"]
+                rejected = child_sums["not_both_below_threshold"]
+                invalid = child_sums["invalid_or_out_of_domain_raw_score"]
+                selected = child_counts["both_valid_raw_scores_below_threshold"]
+                selected_total = accepted.sumw
+                ll = selected["ll"].sumw
+                one_charm = selected["lc"].sumw + selected["cl"].sumw
+                ll_plus_one_charm = ll + one_charm
+                b_containing = sum(selected[name].sumw for name in ("lb", "bl", "bc", "cb", "bb"))
+                metrics_rows.append({
+                    "sample": sample, "parent_pair": pair, "w1_pt": pt1, "w2_pt": pt2,
+                    "threshold": threshold, "accepted_sumw": accepted.sumw,
+                    "accepted_sumw2": accepted.sumw2, "accepted_neff": accepted.neff,
+                    "rejected_sumw": rejected.sumw, "rejected_sumw2": rejected.sumw2,
+                    "rejected_neff": rejected.neff, "parent_sumw": parent_sumw,
+                    "parent_sumw2": parent_sumw2,
+                    "invalid_or_out_of_domain_sumw": invalid.sumw,
+                    "invalid_or_out_of_domain_sumw2": invalid.sumw2,
+                    "invalid_or_out_of_domain_neff": invalid.neff,
+                    "parent_neff": parent_sumw * parent_sumw / parent_sumw2 if parent_sumw2 > 0 else 0.0,
+                    "ll_sumw": ll, "lc_sumw": selected["lc"].sumw,
+                    "cl_sumw": selected["cl"].sumw, "one_charm_sumw": one_charm,
+                    "b_containing_sumw": b_containing,
+                    "ll_sumw2": selected["ll"].sumw2,
+                    "ll_neff": selected["ll"].neff,
+                    "lc_sumw2": selected["lc"].sumw2,
+                    "lc_neff": selected["lc"].neff,
+                    "cl_sumw2": selected["cl"].sumw2,
+                    "cl_neff": selected["cl"].neff,
+                    "one_charm_sumw2": selected["lc"].sumw2 + selected["cl"].sumw2,
+                    "one_charm_neff": (
+                        one_charm * one_charm / (selected["lc"].sumw2 + selected["cl"].sumw2)
+                        if selected["lc"].sumw2 + selected["cl"].sumw2 > 0.0 else 0.0
+                    ),
+                    "ll_fraction_all": ll / selected_total if selected_total > 0 else math.nan,
+                    "one_charm_fraction_all": one_charm / selected_total if selected_total > 0 else math.nan,
+                    "one_charm_fraction_ll_plus_1c": one_charm / ll_plus_one_charm
+                    if ll_plus_one_charm > 0 else math.nan,
+                    "b_containing_fraction_all": b_containing / selected_total if selected_total > 0 else math.nan,
+                    "raw_underflow_sumw": sum(weighted.sumw for key, weighted in cells
+                                               if key[4] == 0 or key[5] == 0),
+                    "raw_overflow_sumw": sum(weighted.sumw for key, weighted in cells
+                                               if key[4] > len(edges) - 1 or key[5] > len(edges) - 1),
+                })
+
+    directory = output / "muon_wprobe" / "anti_b_scan"
+    by_sample_detail = {
+        (row["sample"], row["parent_pair"], row["w1_pt"], row["w2_pt"],
+         float(row["threshold"]), row["child"], row["flavour_pair"]): row
+        for row in detailed_rows
+    }
+    migration_rows = []
+    for pair, pt1, pt2, threshold, child, flavour in sorted({
+        (row["parent_pair"], row["w1_pt"], row["w2_pt"], float(row["threshold"]),
+         row["child"], row["flavour_pair"])
+        for row in detailed_rows
+    }):
+        nominal_row = by_sample_detail.get(("nominal", pair, pt1, pt2, threshold, child, flavour), {})
+        alternative_row = by_sample_detail.get(("alternative", pair, pt1, pt2, threshold, child, flavour), {})
+        nominal_yield = float(nominal_row.get("sumw", 0.0))
+        alternative_yield = float(alternative_row.get("sumw", 0.0))
+        migration_rows.append({
+            "parent_pair": pair, "w1_pt": pt1, "w2_pt": pt2,
+            "threshold": threshold, "child": child, "flavour_pair": flavour,
+            "nominal_sumw": nominal_yield,
+            "nominal_sumw2": float(nominal_row.get("sumw2", 0.0)),
+            "nominal_neff": float(nominal_row.get("neff", 0.0)),
+            "alternative_sumw": alternative_yield,
+            "alternative_sumw2": float(alternative_row.get("sumw2", 0.0)),
+            "alternative_neff": float(alternative_row.get("neff", 0.0)),
+            "alternative_over_nominal": alternative_yield / nominal_yield
+            if nominal_yield != 0.0 else math.nan,
+            "relative_change_percent": _relative_change(alternative_yield, nominal_yield),
+        })
+    _write_csv(directory / "raw_gn2_antib_ordered_flavour.csv", detailed_rows)
+    _write_csv(directory / "raw_gn2_antib_candidate_metrics.csv", metrics_rows)
+    _write_csv(directory / "raw_gn2_antib_partition_closure.csv", closure_rows)
+    _write_csv(directory / "raw_gn2_antib_generator_transfer.csv", migration_rows)
+    _write_muon_antib_plot(
+        directory / "plots" / "raw_gn2_antib_100x100_20_40_20_40.png", detailed_rows,
+        "100x100", ("20_40", "20_40"),
+    )
+    elapsed = time.perf_counter() - started
+    with (directory / "scan_runtime.txt").open("w") as stream:
+        stream.write(
+            f"source_read_and_aggregation_seconds={elapsed:.3f}\n"
+            f"nominal_source_cells={nominal_source_cells}\n"
+            f"alternative_source_cells={alternative_source_cells}\n"
+            f"nominal_compact_cells={len(nominal_table)}\n"
+            f"alternative_compact_cells={len(alternative_table)}\n"
+            f"exact_thresholds={','.join(map(str, thresholds))}\n"
+        )
+    _write_muon_antib_report(
+        directory, metrics_rows, elapsed=elapsed,
+        nominal_source_cells=nominal_source_cells,
+        alternative_source_cells=alternative_source_cells,
+        nominal_compact_cells=len(nominal_table),
+        alternative_compact_cells=len(alternative_table), thresholds=thresholds,
+    )
+    return {
+        "parent_pairs": list(parent_pairs),
+        "thresholds": list(thresholds),
+        "nominal_compact_cells": len(nominal_table),
+        "alternative_compact_cells": len(alternative_table),
+        "runtime_seconds": elapsed,
+    }
+
+
+def build_muon_antib_charm_joint_scan(
+    nominal: Path, alternative: Path, output: Path,
+) -> dict:
+    """Condition existing 100x100 charm scores on the raw two-jet veto."""
+    started = time.perf_counter()
+    requested = MUON_STRONG_ANTIB_THRESHOLDS
+    score_threshold = 0.80
+
+    def read(path: Path, sample: str):
+        region = "MuonCalibrationRawGN2TruthParent"
+        root_file, parent, key = _open_parent(path, region, RAW_VARIABLES)
+        raw_axes = (parent.GetAxis(5), parent.GetAxis(6))
+        ordered_axes = (parent.GetAxis(7), parent.GetAxis(8))
+        scalar_axis = parent.GetAxis(WPROBE_EVENT_PARENT_FIELDS["exact1c_vs_ll"])
+
+        def edges(axis):
+            return tuple(
+                [float(axis.GetBinLowEdge(i)) for i in range(1, axis.GetNbins() + 1)]
+                + [float(axis.GetBinUpEdge(axis.GetNbins()))]
+            )
+
+        raw_edges = tuple(edges(axis) for axis in raw_axes)
+        ordered_edges = tuple(edges(axis) for axis in ordered_axes)
+        scalar_edges = edges(scalar_axis)
+
+        def exact_edge_bins(edge_list, value):
+            matches = [i for i, edge in enumerate(edge_list)
+                       if math.isclose(edge, value, rel_tol=0.0, abs_tol=1e-9)]
+            if len(matches) != 1:
+                raise RuntimeError(f"{value:g} is not one exact stored score edge in {path}:{key}")
+            return matches[0] + 1
+
+        raw_edge_bins = {t: (exact_edge_bins(raw_edges[0], t), exact_edge_bins(raw_edges[1], t))
+                         for t in requested}
+        if any(t >= MUON_WP90_RAW_BOUNDARY for t in requested):
+            raise RuntimeError("Raw veto candidate is not stricter than the maintained WP90 boundary")
+        scalar_edge_bin = exact_edge_bins(scalar_edges, score_threshold)
+        ordered_edge_bins = tuple(exact_edge_bins(axis_edges, score_threshold)
+                                  for axis_edges in ordered_edges)
+        rank100 = PCBT_RANK["100"]
+        center_axes = {
+            i: [float(parent.GetAxis(i).GetBinCenter(b))
+                for b in range(int(parent.GetAxis(i).GetNbins()) + 2)]
+            for i in (1, 2, 3, 4, 9, 10, 14, len(W_CHARM_VARIABLES))
+        }
+        joint: dict[tuple, Weighted] = {}
+        parent_counts: dict[tuple, Weighted] = {}
+        child_totals: dict[tuple, Weighted] = {}
+        coords = array("i", [0] * int(parent.GetNdimensions()))
+        n_cells = int(parent.GetNbins())
+        scanned = 0
+        try:
+            print(f"reading joint muon 100x100 parent once: {path} ({n_cells:,} cells)", flush=True)
+            for linear in range(n_cells):
+                sumw = float(parent.GetBinContent(linear, coords))
+                scanned += 1
+                if scanned % 1_000_000 == 0:
+                    print(f"scanned {scanned:,}/{n_cells:,} cells from {path}", flush=True)
+                if (round(center_axes[3][coords[3]]) != rank100
+                        or round(center_axes[4][coords[4]]) != rank100):
+                    continue
+                pt1 = _pt_label(center_axes[1][coords[1]])
+                pt2 = _pt_label(center_axes[2][coords[2]])
+                flavour_code = round(center_axes[len(W_CHARM_VARIABLES)][
+                    coords[len(W_CHARM_VARIABLES)]
+                ])
+                if pt1 is None or pt2 is None or not 0 <= flavour_code < len(W_FLAVOURS):
+                    continue
+                sumw2 = float(parent.GetBinError2(linear))
+                if not math.isfinite(sumw) or not math.isfinite(sumw2) or sumw2 < 0.0:
+                    raise RuntimeError(f"Invalid sparse cell {linear} in {path}:{key}")
+                flavour = W_FLAVOURS[flavour_code]
+                parent_key = (sample, pt1, pt2, flavour)
+                _add(parent_counts, parent_key, sumw, sumw2)
+
+                raw1, raw2 = int(coords[5]), int(coords[6])
+                w1_status = round(center_axes[9][coords[9]])
+                w2_status = round(center_axes[10][coords[10]])
+                d1c_status = round(center_axes[14][coords[14]])
+                scalar_bin = int(coords[WPROBE_EVENT_PARENT_FIELDS["exact1c_vs_ll"]])
+                scalar_child = (
+                    "invalid" if d1c_status != 0 or w1_status != 0 or w2_status != 0 or scalar_bin == 0
+                    else "low" if scalar_bin < scalar_edge_bin else "high"
+                )
+                ord1, ord2 = int(coords[7]), int(coords[8])
+                ordered_child = (
+                    "invalid" if w1_status != 0 or w2_status != 0 or ord1 == 0 or ord2 == 0
+                    else ("high" if ord1 >= ordered_edge_bins[0] else "low")
+                    + "_" + ("high" if ord2 >= ordered_edge_bins[1] else "low")
+                )
+                score_children = {
+                    "exact1c_vs_ll": scalar_child,
+                    "ordered_c_vs_light": ordered_child,
+                }
+                for threshold, (edge1, edge2) in raw_edge_bins.items():
+                    raw_child = (
+                        "invalid_raw" if raw1 == 0 or raw2 == 0
+                        else "accepted_both_below" if raw1 < edge1 and raw2 < edge2
+                        else "rejected_valid"
+                    )
+                    for family, score_child in score_children.items():
+                        _add(joint, (sample, pt1, pt2, threshold, raw_child,
+                                     family, score_child, flavour), sumw, sumw2)
+                        _add(child_totals, (sample, pt1, pt2, threshold, family, flavour), sumw, sumw2)
+        finally:
+            parent.Delete()
+            root_file.Close()
+        return joint, parent_counts, child_totals, raw_edges, ordered_edges, scalar_edges, scanned
+
+    nominal_data = read(nominal, "nominal")
+    alternative_data = read(alternative, "alternative")
+    nominal_joint, nominal_parent, nominal_children, raw_edges, ordered_edges, scalar_edges, n_nom = nominal_data
+    alt_joint, alt_parent, alt_children, alt_raw_edges, alt_ordered_edges, alt_scalar_edges, n_alt = alternative_data
+    if (raw_edges, ordered_edges, scalar_edges) != (alt_raw_edges, alt_ordered_edges, alt_scalar_edges):
+        raise RuntimeError("Nominal and alternative raw/charm joint axes differ")
+    joint = {**nominal_joint, **alt_joint}
+    closure_rows = []
+    for sample, parents, children in (
+        ("nominal", nominal_parent, nominal_children),
+        ("alternative", alt_parent, alt_children),
+    ):
+        for parent_key, parent_count in parents.items():
+            _, pt1, pt2, flavour = parent_key
+            for threshold in requested:
+                for family in ("exact1c_vs_ll", "ordered_c_vs_light"):
+                    child = children[(sample, pt1, pt2, threshold, family, flavour)]
+                    dw, dw2 = parent_count.sumw - child.sumw, parent_count.sumw2 - child.sumw2
+                    tolerance = 1e-9 * max(1.0, abs(parent_count.sumw), parent_count.sumw2)
+                    if abs(dw) > tolerance or abs(dw2) > tolerance:
+                        raise RuntimeError(
+                            f"Joint score partition fails closure for {sample}/{pt1}/{pt2}/{flavour}/"
+                            f"{threshold}/{family}: Sumw={dw}, Sumw2={dw2}"
+                        )
+                    closure_rows.append({
+                        "sample": sample, "parent_pair": "100x100", "W1_native_pt": pt1,
+                        "W2_native_pt": pt2, "raw_threshold": threshold,
+                        "score_family": family, "ordered_reco_truth_pair": flavour,
+                        "parent_sumw": parent_count.sumw, "children_sumw": child.sumw,
+                        "sumw_residual_parent_minus_children": dw,
+                        "parent_sumw2": parent_count.sumw2, "children_sumw2": child.sumw2,
+                        "sumw2_residual_parent_minus_children": dw2,
+                    })
+
+    detailed_rows = []
+    for key, count in sorted(joint.items()):
+        sample, pt1, pt2, threshold, raw_child, family, score_child, flavour = key
+        detailed_rows.append({
+            "sample": sample, "parent_pair": "100x100", "W1_native_pt": pt1,
+            "W2_native_pt": pt2, "raw_threshold": threshold,
+            "raw_child": raw_child, "score_family": family,
+            "score_child": score_child, "ordered_reco_truth_pair": flavour,
+            "sumw": count.sumw, "sumw2": count.sumw2,
+            "statistical_uncertainty": math.sqrt(count.sumw2),
+            "effective_entries": count.neff,
+        })
+    metrics = []
+    component_groups: dict[tuple, dict[str, Weighted]] = {}
+    for row in detailed_rows:
+        if row["raw_child"] != "accepted_both_below":
+            continue
+        group = (row["sample"], row["W1_native_pt"], row["W2_native_pt"],
+                 row["raw_threshold"], row["score_family"], row["score_child"])
+        component_groups.setdefault(group, {})[row["ordered_reco_truth_pair"]] = Weighted(
+            sumw=float(row["sumw"]), sumw2=float(row["sumw2"])
+        )
+    for group, components in sorted(component_groups.items()):
+        total = Weighted()
+        for count in components.values():
+            total.add(count.sumw, count.sumw2)
+        get = lambda name: components.get(name, Weighted())
+        one_charm = get("lc").sumw + get("cl").sumw
+        b_containing = sum(get(name).sumw for name in ("lb", "bl", "bc", "cb", "bb"))
+        ll_plus_one = get("ll").sumw + one_charm
+        metrics.append({
+            "sample": group[0], "parent_pair": "100x100", "W1_native_pt": group[1],
+            "W2_native_pt": group[2], "raw_threshold": group[3],
+            "score_family": group[4], "score_child": group[5],
+            "all_nine_pair_sumw": total.sumw, "all_nine_pair_sumw2": total.sumw2,
+            "all_nine_pair_neff": total.neff,
+            "ll_sumw": get("ll").sumw, "lc_sumw": get("lc").sumw,
+            "cl_sumw": get("cl").sumw, "one_charm_sumw_lc_plus_cl": one_charm,
+            "b_containing_sumw_lb_bl_bc_cb_bb": b_containing,
+            "ll_fraction_denominator_all_nine_pairs": total.sumw,
+            "ll_fraction_all_nine_pairs": get("ll").sumw / total.sumw if total.sumw != 0.0 else math.nan,
+            "one_charm_fraction_denominator_all_nine_pairs": total.sumw,
+            "one_charm_fraction_all_nine_pairs": one_charm / total.sumw if total.sumw != 0.0 else math.nan,
+            "one_charm_fraction_denominator_ll_plus_lc_plus_cl": ll_plus_one,
+            "one_charm_fraction_ll_plus_lc_plus_cl": one_charm / ll_plus_one if ll_plus_one != 0.0 else math.nan,
+            "b_containing_fraction_denominator_all_nine_pairs": total.sumw,
+            "b_containing_fraction_all_nine_pairs": b_containing / total.sumw if total.sumw != 0.0 else math.nan,
+        })
+    directory = output / "muon_wprobe" / "anti_b_scan"
+    _write_csv(directory / "raw_antib_charm_joint_composition.csv", detailed_rows)
+    _write_csv(directory / "raw_antib_charm_joint_metrics.csv", metrics)
+    _write_csv(directory / "raw_antib_charm_joint_closure.csv", closure_rows)
+    elapsed = time.perf_counter() - started
+    with (directory / "raw_antib_charm_joint_runtime.txt").open("w") as stream:
+        stream.write(
+            f"source_read_and_aggregation_seconds={elapsed:.3f}\n"
+            f"nominal_source_cells={n_nom}\n"
+            f"alternative_source_cells={n_alt}\n"
+            f"nominal_compact_cells={len(nominal_joint)}\n"
+            f"alternative_compact_cells={len(alt_joint)}\n"
+            "raw_thresholds=-1.4,-1.6,-2.0,-2.4\ncharm_threshold=0.8\n"
+        )
+    return {"composition_rows": len(detailed_rows), "metric_rows": len(metrics),
+            "closure_rows": len(closure_rows), "runtime_seconds": elapsed}
 
 
 def _plot_d1c(output: Path, table: dict, ranking: list[dict]) -> None:
@@ -2331,7 +2902,8 @@ def main(argv=None) -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
         "--section", action="append",
-        choices=("raw_gn2", "raw_gn2_presentation", "d1c", "w_scores", "zll",
+        choices=("raw_gn2", "raw_gn2_presentation", "d1c", "w_scores", "muon_antib",
+                 "muon_antib_charm_joint", "zll",
                  "zll_raw65", "zll_rank_migration", "split_robustness"),
         help="Run only selected sections; repeat for several (default: all).",
     )
@@ -2339,7 +2911,8 @@ def main(argv=None) -> int:
     args.output.mkdir(parents=True, exist_ok=True)
     sections = tuple(args.section or ("raw_gn2", "d1c", "w_scores", "zll"))
     report = {}
-    if set(sections) & {"raw_gn2", "raw_gn2_presentation", "d1c", "w_scores"} and (args.ttbar_nominal is None or args.ttbar_alternative is None):
+    if set(sections) & {"raw_gn2", "raw_gn2_presentation", "d1c", "w_scores", "muon_antib",
+                        "muon_antib_charm_joint"} and (args.ttbar_nominal is None or args.ttbar_alternative is None):
         parser.error("selected ttbar sections require --ttbar-nominal and --ttbar-alternative")
     if "raw_gn2_presentation" in sections and args.ttbar_data is None:
         parser.error("raw_gn2_presentation requires --ttbar-data")
@@ -2370,6 +2943,14 @@ def main(argv=None) -> int:
         )
     if "w_scores" in sections:
         report["w_scores"] = build_wprobe_scores(
+            args.ttbar_nominal, args.ttbar_alternative, args.output,
+        )
+    if "muon_antib" in sections:
+        report["muon_antib"] = build_muon_antib_scan(
+            args.ttbar_nominal, args.ttbar_alternative, args.output,
+        )
+    if "muon_antib_charm_joint" in sections:
+        report["muon_antib_charm_joint"] = build_muon_antib_charm_joint_scan(
             args.ttbar_nominal, args.ttbar_alternative, args.output,
         )
     if "zll" in sections:

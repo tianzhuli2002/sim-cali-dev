@@ -1,4 +1,4 @@
-output_root: /data/leet/FFTutorial/sim_cali_postprocess_16_9
+output_root: /data/leet/FFTutorial/sim_cali_postprocess_combined_16_9
 execution:
   hadd_jobs: 4
   request_memory: 16GB
@@ -216,12 +216,16 @@ jobs:
       - 100x65
       - 65x90
       - 90x65
+      - 65x85
+      - 85x65
+      - 65x77
+      - 77x65
       blep_score_splits:
         - score: cvsb
           selection: WAnti90
-          parents: [90,85,77,70,65]
+          parents: [100,90,85,77,70,65]
           mode: binary
-          edges: [0.70]
+          edges: [0.80]
           invalid: separate
       wprobe_score_splits:
         # - score: d1c_max
@@ -234,12 +238,12 @@ jobs:
         #   mode: binary
         #   edges: [0.70]
         #   invalid: separate
-        - score: exact1c_vs_ll
-          parents: [100x90, 90x100, 100x100]
-          mode: binary
-          edges: [0.625]
-          invalid: separate
-        wprobe_score_splits:
+        # - score: exact1c_vs_ll
+        #   parents: [100x90, 90x100, 100x100]
+        #   mode: binary
+        #   edges: [0.625]
+        #   invalid: separate
+        
         - score: exact1c_vs_ll
           parents: [100x90, 90x100, 100x100]
           mode: binary
@@ -266,36 +270,19 @@ jobs:
           - 90-85
           - 85-77
           - 77-70
+          - 70-65
           variants:
-          - name: binary_t0p84
+          - name: binary_t0p90
             parents:
-            - 90-85
-            - 85-77
-            mode: binary
-            edges:
-            - 0.84
-          - name: binary_t0p88
-            parents:
+            - 100-90
             - 90-85
             - 85-77
             - 77-70
+            - 70-65
             mode: binary
             edges:
-            - 0.88
-          - name: binary_t0p92
-            parents:
-            - 90-85
-            - 85-77
-            mode: binary
-            edges:
-            - 0.92
-          - name: ternary_t0p80_t0p88
-            parents:
-            - 90-85
-            mode: multi_bin
-            edges:
-            - 0.8
-            - 0.88
+            - 0.90
+          
           # The shared parent retains continuous probe pT, so the same
           # configured score variants are available on both the native Zll
           # grid and the common simultaneous-fit grid.  Fit still chooses

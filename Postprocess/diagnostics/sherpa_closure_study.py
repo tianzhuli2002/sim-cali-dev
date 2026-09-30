@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 from array import array
+from collections import defaultdict
 import csv
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -70,6 +71,7 @@ RAW_PAIRS = tuple(
     for other in ("100", "90", "85", "77", "70")
     for pair in (f"65x{other}", f"{other}x65")
 )
+CURRENT_RAW_PAIRS = ("65x100", "100x65", "65x90", "90x65")
 W_SCAN_PAIRS = tuple(D1C_PARENT_PAIRS)
 W_SCORE_THRESHOLDS = (0.625, 0.700, 0.750, 0.800)
 BLEP_SCORE_THRESHOLDS = (0.600, 0.700, 0.750, 0.800)
@@ -520,11 +522,16 @@ def _blep_scan(nominal: Path, alternative: Path, output: Path) -> dict:
     table_root.mkdir(parents=True, exist_ok=True)
     plot_root.mkdir(parents=True, exist_ok=True)
     summary_root.mkdir(parents=True, exist_ok=True)
-    # This is the maintained candidate grid in blep_candidate_ranking.py:
-    # exact source edges from 0.20 through 0.80 in 0.025 steps.
+    # Scan the full exact interior source axis. This extends the earlier
+    # 0.20--0.80 grid so tight PCBT parents are not rejected solely because a
+    # high-score child was empty at the old 0.70 benchmark.
+    edge_count = int(
+        (Decimal(str(BLEP_SCORE_AXIS_HIGH)) - Decimal(str(BLEP_SCORE_AXIS_LOW)))
+        / Decimal(str(BLEP_SCORE_AXIS_STEP))
+    )
     thresholds = tuple(
         float(Decimal(str(BLEP_SCORE_AXIS_LOW)) + Decimal(str(BLEP_SCORE_AXIS_STEP)) * index)
-        for index in range(8, 33)
+        for index in range(1, edge_count)
     )
     thresholds = tuple(dict.fromkeys((*thresholds, *BLEP_SCORE_THRESHOLDS)))
     for threshold in thresholds:
@@ -655,7 +662,13 @@ def _blep_scan(nominal: Path, alternative: Path, output: Path) -> dict:
                                 if _safe_ratio(nom_categories[child][flavour].sumw, parents_by_sample["nominal"][flavour].sumw) > 0
                             ), default=0.0) <= 20.0),
                         "passes_information_proxy": int(parent_metric["information_proxy"] > 0.0),
-                        "shortlist_status": "candidate_at_0p70" if math.isclose(threshold, 0.70) and parent_token in {"65", "70"} else "reported_scan",
+                        "shortlist_status": (
+                            "tested_fit_candidate_C90_08"
+                            if selection == "WAnti90" and parent_token == "90" and math.isclose(threshold, 0.80)
+                            else "null_control_tight_parent_empty_high"
+                            if selection == "WAnti90" and parent_token in {"65", "70"} and math.isclose(threshold, 0.70)
+                            else "reported_scan"
+                        ),
                     })
 
     _write_csv(table_root / "blep_cvsb_scan_all_cells.csv", all_rows)
@@ -704,7 +717,7 @@ def _plot_blep_heatmaps(rows: list[dict], output: Path) -> None:
 
 def _plot_blep_score_distributions(aggregate: dict, output: Path) -> None:
     """Show actual source score bins, with no 1-D reconstruction from projections."""
-    for parent in ("65", "70"):
+    for parent in BLEP_PARENT_TOKENS.values():
         rank = next(rank for rank, token in BLEP_PARENT_TOKENS.items() if token == parent)
         fig, axes = plt.subplots(2, 2, figsize=(12, 8), sharex=True)
         for axis, pt in zip(axes.flat, PT_LABELS, strict=True):
@@ -725,63 +738,119 @@ def _plot_blep_score_distributions(aggregate: dict, output: Path) -> None:
         plt.close(fig)
 
 
-def _plot_blep_shortlisted_composition(aggregates: dict, output: Path) -> None:
-    for parent in ("65", "70"):
+def _plot_blep_shortlisted_composition(
+    aggregates: dict | None,
+    output: Path,
+    *,
+    table_path: Path | None = None,
+) -> None:
+    # C90_08 is the one additional populated, full-likelihood CvsB test.
+    # The tight-parent 0.70 children remain explicit null controls and are not
+    # presented as useful two-child composition candidates.
+    candidates = (("WAnti90", "90", 0.80, "C90_08"),)
+    for selection, parent, threshold, label in candidates:
         rank = next(rank for rank, token in BLEP_PARENT_TOKENS.items() if token == parent)
         fig, axes = plt.subplots(2, 2, figsize=(12, 8), sharey=False)
+        table_values = defaultdict(lambda: {"sumw": defaultdict(float), "sumw2": defaultdict(float), "total_sumw": None})
+        if table_path is not None:
+            with table_path.open(newline="") as handle:
+                for row in csv.DictReader(handle):
+                    if (
+                        row["selection"] != selection or row["pcbt_parent"] != parent
+                        or not math.isclose(float(row["threshold"]), threshold)
+                        or row["sample"] not in {"nominal", "alternative"}
+                        or row["child"] not in {"low", "high", "invalid"}
+                    ):
+                        continue
+                    key = (row["native_pt"], row["sample"], row["child"])
+                    table_values[key]["sumw"][row["truth_flavour"]] += float(row["sumw"])
+                    table_values[key]["sumw2"][row["truth_flavour"]] += float(row["sumw2"])
+                    table_values[key]["total_sumw"] = float(row["child_total_yield"])
         for axis, pt in zip(axes.flat, PT_LABELS, strict=True):
-            rows = []
-            for sample in ("nominal", "alternative"):
-                cats, _ = _blep_sample_metrics(aggregates[(sample, "WAnti90")], 0.70, rank, pt)
-                totals = {child: _sum_values(cats[child].values()) for child in ("low", "high", "invalid")}
-                rows.append((sample, cats, totals))
-            x = np.arange(2)
-            bottoms = np.zeros(2)
-            for flavour in ("b", "c", "light"):
-                values = [
-                    _safe_ratio(item[1][child][flavour].sumw, item[2][child].sumw)
-                    for item, child in zip(rows, ("low", "high"), strict=True)
-                ]
+            bars = [(sample, child) for sample in ("nominal", "alternative") for child in ("low", "high", "invalid")]
+            x = np.arange(len(bars))
+            bottoms = np.zeros(len(bars))
+            for flavour in BLEP_FLAVOURS:
+                values = []
+                for sample, child in bars:
+                    if table_path is None:
+                        if aggregates is None:
+                            raise ValueError("Composition plots need compact aggregates or the scan table")
+                        cats, _ = _blep_sample_metrics(aggregates[(sample, selection)], threshold, rank, pt)
+                        total = _sum_values(cats[child].values())
+                        numerator = cats[child][flavour].sumw
+                    else:
+                        value = table_values[(pt, sample, child)]
+                        total = Weighted(
+                            float(value["total_sumw"] or 0.0),
+                            sum(value["sumw2"].values()),
+                        )
+                        numerator = value["sumw"].get(flavour, 0.0)
+                    values.append(_safe_ratio(numerator, total.sumw))
                 axis.bar(x, values, bottom=bottoms, color=BLEP_COLOURS[flavour], label=flavour)
                 bottoms += np.nan_to_num(values)
             labels = []
-            for item, child in zip(rows, ("low", "high"), strict=True):
-                total = item[2][child]
-                labels.append(f"{item[0]} {child}\nY={total.sumw:.3g}\nNeff={total.neff:.3g}")
-            axis.set_xticks(x, labels, rotation=15, ha="right")
-            axis.set_ylim(0, 1)
+            for sample, child in bars:
+                if table_path is None:
+                    cats, _ = _blep_sample_metrics(aggregates[(sample, selection)], threshold, rank, pt)
+                    total = _sum_values(cats[child].values())
+                else:
+                    value = table_values[(pt, sample, child)]
+                    total = Weighted(float(value["total_sumw"] or 0.0), sum(value["sumw2"].values()))
+                labels.append(f"{'N' if sample == 'nominal' else 'A'}-{child[0].upper()}")
+                axis.text(
+                    len(labels) - 1, 1.015,
+                    f"Y={total.sumw:.2g}\n$N_{{eff}}$={total.neff:.2g}",
+                    ha="center", va="bottom", fontsize=6.5, clip_on=False,
+                )
+            axis.set_xticks(x, labels, rotation=0, ha="center", fontsize=7)
             axis.set_title(f"{pt} GeV")
-            axis.set_ylabel("fraction of child total")
-        axes[0, 0].legend(ncol=3)
-        fig.suptitle(f"CvsB=0.70 b-lepton composition, PCBT parent {parent}")
+            axis.set_ylabel("component Sumw / signed child-total Sumw")
+            axis.axhline(0.0, color="black", linewidth=0.6)
+            axis.set_ylim(min(0.0, float(np.nanmin(bottoms))), max(1.30, float(np.nanmax(bottoms)) + 0.25))
+        axes[0, 0].legend(ncol=4)
+        fig.suptitle(f"{label}: CvsB={threshold:g}, {selection}, PCBT {BLEP_PARENT_LABELS[rank]}")
         fig.tight_layout()
-        fig.savefig(output / f"blep_cvsb_shortlisted_composition_parent_{parent}.png", dpi=160)
+        fig.savefig(output / f"blep_cvsb_shortlisted_composition_parent_{parent}_t{threshold:.2f}.png", dpi=160)
         plt.close(fig)
 
 
 def _plot_blep_truth_sf(rows: list[dict], output: Path) -> None:
     selected = [
         row for row in rows
-        if row["selection"] == "WAnti90" and float(row["threshold"]) == 0.70
-        and row["pcbt_parent"] in {"65", "70"}
+        if row["selection"] == "WAnti90" and float(row["threshold"]) == 0.80
+        and row["pcbt_parent"] == "90"
     ]
     if not selected:
         return
     fig, ax = plt.subplots(figsize=(10, 5))
-    offsets = {"b": -0.18, "c": 0.0, "light": 0.18}
-    for index, parent in enumerate(("65", "70")):
+    offsets = {"b": -0.2, "c": 0.0, "light": 0.2}
+    for index, pt in enumerate(PT_LABELS):
         for flavour in ("b", "c", "light"):
-            values = [
-                float(row["nominal_truth_sf"]) for row in selected
-                if row["pcbt_parent"] == parent and row["truth_flavour"] == flavour
-                and row["child"] == "high" and math.isfinite(float(row["nominal_truth_sf"]))
+            for child, marker in (("low", "o"), ("high", "s")):
+                values = [
+                    float(row["nominal_truth_sf"]) for row in selected
+                    if row["native_pt"] == pt and row["truth_flavour"] == flavour
+                    and row["child"] == child and math.isfinite(float(row["nominal_truth_sf"]))
+                ]
+                if values:
+                    ax.scatter([index + offsets[flavour]] * len(values), values,
+                               marker=marker, color=BLEP_COLOURS[flavour],
+                               label=f"{flavour}, {child}" if index == 0 else None)
+        for flavour in ("b", "c", "light"):
+            reference = [
+                float(row["unsplit_truth_sf"]) for row in selected
+                if row["native_pt"] == pt and row["truth_flavour"] == flavour
+                and math.isfinite(float(row["unsplit_truth_sf"]))
             ]
-            if values:
-                ax.scatter([index + offsets[flavour]] * len(values), values, color=BLEP_COLOURS[flavour], label=flavour if index == 0 else None)
+            if reference:
+                ax.scatter([index + offsets[flavour]] * len(reference), reference,
+                           marker="_", s=150, color=BLEP_COLOURS[flavour],
+                           label=f"{flavour}, unsplit" if index == 0 else None)
     ax.axhline(1.0, color="black", linewidth=0.8)
-    ax.set_xticks(range(2), ("PCBT 65", "PCBT 70"))
-    ax.set_ylabel("conditional truth SF (high child vs complement)")
-    ax.set_title("CvsB=0.70 conditional truth-SF stability")
+    ax.set_xticks(range(len(PT_LABELS)), [f"{label} GeV" for label in PT_LABELS])
+    ax.set_ylabel("conditional truth SF (low/high child; unsplit marker)")
+    ax.set_title("C90_08: CvsB=0.80 conditional truth-SF stability")
     handles, labels = ax.get_legend_handles_labels()
     if handles:
         ax.legend(handles, labels)
@@ -806,42 +875,44 @@ def _blep_sv_child(aggregate: dict, rank: int, pt: str, child: str, threshold: f
 def _plot_blep_sv_mass_shapes(aggregates: dict, output: Path, table_root: Path) -> None:
     """Compare the conditional SV-mass shapes retained by the CvsB children."""
     rows = []
+    candidates = (("WAnti90", "90", 0.80),)
     for sample in ("nominal", "alternative"):
-        for parent in ("65", "70"):
+        for selection, parent, threshold in candidates:
             rank = next(rank for rank, token in BLEP_PARENT_TOKENS.items() if token == parent)
-            for pt in ("20-40", "60-140"):
+            for pt in PT_LABELS:
                 for child in ("low", "high", "invalid"):
-                    hist = _blep_sv_child(aggregates[(sample, "WAnti90")], rank, pt, child, 0.70)
+                    hist = _blep_sv_child(aggregates[(sample, selection)], rank, pt, child, threshold)
                     for sv, value in sorted(hist.items()):
                         rows.append({
-                            "sample": sample, "pcbt_parent": parent, "native_pt": pt,
-                            "threshold": 0.70, "child": child, "sv_mass_bin": sv,
+                            "sample": sample, "selection": selection, "pcbt_parent": parent, "native_pt": pt,
+                            "threshold": threshold, "child": child, "sv_mass_bin": sv,
                             "sumw": value.sumw, "sumw2": value.sumw2,
                             "statistical_uncertainty": math.sqrt(value.sumw2),
                         })
     if rows:
         _write_csv(table_root / "blep_cvsb_sv_mass_shapes.csv", rows)
-    for parent in ("65", "70"):
+    for selection, parent, threshold in candidates:
         rank = next(rank for rank, token in BLEP_PARENT_TOKENS.items() if token == parent)
-        fig, axes = plt.subplots(1, 2, figsize=(12, 4.5), sharey=True)
-        for axis, pt in zip(axes, ("20-40", "60-140"), strict=True):
+        fig, axes = plt.subplots(2, 2, figsize=(12, 8), sharey=False)
+        for axis, pt in zip(axes.flat, PT_LABELS, strict=True):
             for sample, linestyle in (("nominal", "-"), ("alternative", "--")):
                 for child, colour in (("low", "#1f77b4"), ("high", "#d62728"), ("invalid", "#7f7f7f")):
-                    hist = _blep_sv_child(aggregates[(sample, "WAnti90")], rank, pt, child, 0.70)
+                    hist = _blep_sv_child(aggregates[(sample, selection)], rank, pt, child, threshold)
                     if not hist:
                         continue
                     values = sorted(hist)
                     axis.step(values, [hist[value].sumw for value in values], where="mid",
                               color=colour, linestyle=linestyle,
                               label=f"{sample} {child}" if pt == "20-40" else None)
-            axis.set_title(f"PCBT {parent}, {pt} GeV")
-            axis.set_xlabel("SV mass [a.u.]")
+            axis.set_title(f"PCBT {BLEP_PARENT_LABELS[rank]}, {pt} GeV")
+            axis.set_xlabel("b-lepton SV mass [MeV]")
             axis.grid(alpha=0.25)
-        axes[0].set_ylabel("signed yield / source SV bin")
-        axes[0].legend(fontsize=8, ncol=2)
-        fig.suptitle(f"CvsB=0.70 conditional SV-mass shapes, PCBT parent {parent}")
+        axes[0, 0].set_ylabel("signed yield / source SV bin")
+        axes[1, 0].set_ylabel("signed yield / source SV bin")
+        axes[0, 0].legend(fontsize=8, ncol=2)
+        fig.suptitle(f"C90_08: CvsB={threshold:g} conditional SV-mass shapes, {selection}, PCBT parent {parent}")
         fig.tight_layout()
-        fig.savefig(output / f"blep_cvsb_sv_mass_shape_parent_{parent}.png", dpi=160)
+        fig.savefig(output / f"blep_cvsb_sv_mass_shape_parent_{parent}_t{threshold:.2f}.png", dpi=160)
         plt.close(fig)
 
 
@@ -1328,9 +1399,10 @@ def _raw_scan(nominal: Path, alternative: Path, output: Path, aggregates: dict[s
     qualifying = {
         row["ordered_pcbt_pair"] for row in pair_summary
         if row["sample"] == "nominal" and row["threshold"] == 6.0
+        and row["ordered_pcbt_pair"] not in CURRENT_RAW_PAIRS
         and row["minimum_low_high_neff"] >= 25.0
         and abs(row["b_containing_high_low_contrast"]) >= 0.10
-        and row["generator_high_fraction_migration_percent"] <= 20.0
+        and abs(row["generator_high_fraction_migration_percent"]) <= 20.0
     }
     for row in shortlist_rows:
         if math.isclose(float(row["threshold"]), RAW_GN2_FIT_THRESHOLD) and row["ordered_pcbt_pair"] in qualifying:
