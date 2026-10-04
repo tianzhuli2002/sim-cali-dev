@@ -1,0 +1,72 @@
+output_root: /home/leet/FF/sim_cali_test/Postprocess/diagnostics_output/tagged_mlb_lowpt/production_inputs
+execution:
+  hadd_jobs: 4
+  request_memory: 16GB
+  condor_jobs_dir: /home/leet/hadd_jobs/sim_cali_postprocess_16_9
+  condor_logs_dir: /home/leet/hadd_logs/sim_cali_postprocess_16_9
+  hadd_setup: ../hadd_setup.sh
+binning:
+  ttbar_probe_pt:
+  - 20
+  - 40
+  - 60
+  - 140
+  - 400
+  zll_common_pt:
+  - 20
+  - 40
+  - 60
+  - 140
+  - 400
+  zll_native_pt:
+  - 20
+  - 50
+  - 100
+  - 150
+  - 300
+jobs:
+  split:
+    ttbar:
+      input_dir: /data/leet/FFTutorial/sim_cali_postprocess_5_9/all
+      output_dir: splitByPt
+      files:
+      - ttbar_nonallhad_Sherpa_run3.root
+      - ttbar_nonallhad_run3.root
+      - W_jets_Sherpa_run3.root
+      - Z_jets_Sherpa_run3.root
+      - single_top_run3.root
+      - diboson_run3.root
+      data_files: []
+      pt_schemes:
+        common: ttbar_probe_pt
+      derived_selections:
+      - WAnti90
+      raw_gn2_pairs:
+      - 65x100
+      - 100x65
+      tagged_mlb:
+        parents:
+        - '85'
+        - '77'
+        - '70'
+        - '65'
+        pt_bins:
+        - - 20
+          - 40
+      blep_score_splits:
+      - score: cvsb
+        selection: WAnti90
+        parents:
+        - 90
+        mode: binary
+        edges:
+        - 0.7
+        invalid: separate
+      wprobe_score_splits:
+      - score: exact1c_vs_ll
+        parents:
+        - 100x90
+        mode: binary
+        edges:
+        - 0.625
+        invalid: separate

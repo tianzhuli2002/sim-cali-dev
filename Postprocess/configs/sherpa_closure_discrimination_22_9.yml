@@ -1,0 +1,44 @@
+output_root: /home/leet/FF/sim_cali_test/Postprocess/diagnostics_output/sherpa_closure_discrimination_22_9
+
+execution:
+  hadd_jobs: 4
+  request_memory: 16GB
+  condor_jobs_dir: logs/sherpa_closure_discrimination_22_9/jobs
+  condor_logs_dir: logs/sherpa_closure_discrimination_22_9/condor
+  hadd_setup: ../hadd_setup.sh
+
+binning:
+  ttbar_probe_pt: [20, 40, 60, 140, 400]
+
+jobs:
+  split:
+    ttbar:
+      input_dir: /data/leet/FFTutorial/sim_cali_postprocess_16_9/all
+      output_dir: splitByPt
+      files:
+        - data_run3.root
+        - ttbar_nonallhad_Sherpa_run3.root
+        - ttbar_nonallhad_run3.root
+        - W_jets_Sherpa_run3.root
+        - Z_jets_Sherpa_run3.root
+        - single_top_run3.root
+        - diboson_run3.root
+      data_files:
+        - data_run3.root
+      derived_selections: [base, WAnti90]
+      raw_gn2_pairs: [65x100, 100x65, 65x90, 90x65, 65x85, 85x65, 65x77, 77x65]
+      blep_score_splits:
+        - score: cvsb
+          selection: WAnti90
+          parents: [65, 70]
+          mode: binary
+          edges: [0.70]
+          invalid: separate
+      wprobe_score_splits:
+        - score: exact1c_vs_ll
+          parents: [100x100, 100x90, 90x100]
+          mode: binary
+          edges: [0.80]
+          invalid: separate
+      pt_schemes:
+        common: ttbar_probe_pt
