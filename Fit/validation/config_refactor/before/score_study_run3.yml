@@ -1,0 +1,27 @@
+output_root: /data/leet/FFTutorial/sim_cali_postprocess_5_9
+
+execution:
+  hadd_jobs: 1
+  request_memory: 16GB
+  condor_jobs_dir: /tmp/sim_cali_score_study_jobs
+  condor_logs_dir: /tmp/sim_cali_score_study_logs
+  hadd_setup: ../hadd_setup.sh
+
+binning:
+  ttbar_probe_pt: [20, 40, 60, 140, 400]
+
+jobs:
+  probe_diagnostics:
+    ttbar:
+      input_dir: all
+      nominal: ttbar_nonallhad_run3.root
+      alternative: ttbar_nonallhad_Herwig_run3.root
+      data: data_run3.root
+      backgrounds:
+        - W_jets_Sherpa_run3.root
+        - Z_jets_Sherpa_run3.root
+        - single_top_run3.root
+        - diboson_run3.root
+      diagnostic_selections: [Base]
+      scores: [c_vs_light]
+      output_dir: diagnostics/score_study_ttbar_run3

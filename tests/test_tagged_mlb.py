@@ -9,7 +9,7 @@ import tempfile
 ROOT_PATH = Path(__file__).resolve().parents[1]
 for p in (ROOT_PATH, ROOT_PATH/'Postprocess', ROOT_PATH/'Fit/src'):
     sys.path.insert(0,str(p))
-from config_tools.arguments_utils import args_from_config
+from config_tools.legacy_settings import args_from_config
 from config_tools import sample_renderer, region_renderer, parameter_policy, sf_samples
 from tagged_mlb import project_tagged_mlb
 from tools.generate_synthetic_ttbar_parents import parent_schema, _parent

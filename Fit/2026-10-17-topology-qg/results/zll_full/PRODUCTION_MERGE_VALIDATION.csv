@@ -1,0 +1,4 @@
+generator,expected_shards,valid_weighted_shards,merged_entries,merged_cells,shard_sumw,merged_sumw,sumw_delta,shard_sumw2,merged_sumw2,sumw2_delta,validation_status,merged_root
+powheg,200,200,25052013,2164,10403992.152736083,10403992.152736083,0,8490976.284241939,8490976.284241939,0,PASS,/data/leet/FF/campaign_outputs/topology_qg_17_10/histograms/Zll_QG_PowhegPythia8.root
+sherpa,200,200,341680109,2581,11618335.063355798,11618335.063355798,0,11900119.91353594,11900119.913535938,-1.862645149230957e-09,PASS,/data/leet/FF/campaign_outputs/topology_qg_17_10/histograms/Zll_QG_Sherpa.root
+madgraph,200,200,106732567,2480,10685526.434472224,10685526.434472224,0,23875690.259062141,23875690.259062141,0,PASS,/data/leet/FF/campaign_outputs/topology_qg_17_10/histograms/Zll_QG_MadGraphPythia8.root

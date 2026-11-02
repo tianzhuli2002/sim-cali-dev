@@ -1,0 +1,22 @@
+general:
+  fastframes_path: /home/leet/FF
+  fastframes_config: /home/leet/FF/sim_cali_test/Fit/2026-10-17-topology-qg/configs/smoke_zll_qg_madgraph.yml
+  custom_class_path: /data/leet/FF/campaign_outputs/topology_qg_17_10/custom_class
+  samples_to_run: Zll_QG_MadGraphPythia8
+  split_n_jobs: 1
+  step: h
+  system: condor
+  timestamp: true
+  statanalysis_version: 0.8.0
+  dry_run: true
+condor:
+  chicago: true
+  flavour: long
+  memory: 16GB
+rucio:
+  setup: true
+kerberos:
+  remote_eos_access: false
+samples:
+- name: Zll_QG_MadGraphPythia8
+  split_n_jobs: 1

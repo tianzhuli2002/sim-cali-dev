@@ -19,7 +19,7 @@ for path in (ROOT, ROOT / "Fit/src", ROOT / "Postprocess"):
 
 from config_tools import (
     antisf_policy,
-    arguments_utils,
+    legacy_settings as arguments_utils,
     normfactor_renderer,
     sample_renderer,
     sf_samples,
@@ -61,11 +61,11 @@ class WProbePhysicalAttachmentTests(unittest.TestCase):
             ["clenh_PCBT90_PCBT100_bl_2040_2040"],
         )
         self.assertEqual(
-            normal["AntiSF:l:100:20:40"],
+            normal["AntiSF_w2:l:100:20:40"],
             ["clenh_PCBT90_PCBT100_bl_2040_2040"],
         )
         self.assertEqual(
-            normal["AntiSF:b:100:40:60"],
+            normal["AntiSF_w1:b:100:40:60"],
             ["clenh_PCBT100_PCBT100_bb_4060_2040"],
         )
         self.assertEqual(
@@ -77,7 +77,7 @@ class WProbePhysicalAttachmentTests(unittest.TestCase):
         parser = arguments_utils.parser_arguments()
         namespace = parser.parse_args([
             "--settings",
-            str(ROOT / "Fit/settings_ttbar_sl.ini"),
+            str(ROOT / "Fit/validation/config_refactor/before/settings_ttbar_sl.ini"),
         ])
         args = arguments_utils.args_from_config(namespace, parser)
         blocks = sample_renderer.build_samples(args)
@@ -133,7 +133,7 @@ class WProbePhysicalAttachmentTests(unittest.TestCase):
         self.assertTrue(all(spec.setting.mode == "gaussian" for spec in extras))
 
     def test_extra_pair_settings_parse_explicitly(self):
-        source = ROOT / "Fit/settings_ttbar_sl.ini"
+        source = ROOT / "Fit/validation/config_refactor/before/settings_ttbar_sl.ini"
         config = configparser.ConfigParser(interpolation=None)
         self.assertTrue(config.read(source))
         config["normalisation.wprobe"]["extra_pairs"] = "bb,bc,cb,cc"
@@ -171,9 +171,9 @@ class WProbePhysicalAttachmentTests(unittest.TestCase):
 
         values = {
             "SF:b:90:40:60": 1.10,
-            "AntiSF:b:100:40:60": 0.80,
-            "AntiSF:c:100:40:60": 1.20,
-            "AntiSF:c:100:20:40": 0.95,
+            "AntiSF_w1:b:100:40:60": 0.80,
+            "AntiSF_w1:c:100:40:60": 1.20,
+            "AntiSF_w2:c:100:20:40": 0.95,
         }
 
         def product(sample):
@@ -183,7 +183,7 @@ class WProbePhysicalAttachmentTests(unittest.TestCase):
         factors, bc_value = product("clenh_PCBT100_PCBT100_bc_4060_2040")
         self.assertCountEqual(
             factors,
-            ["AntiSF:b:100:40:60", "AntiSF:c:100:20:40"],
+            ["AntiSF_w1:b:100:40:60", "AntiSF_w2:c:100:20:40"],
         )
         self.assertAlmostEqual(bc_value, 0.80 * 0.95)
 
@@ -194,7 +194,7 @@ class WProbePhysicalAttachmentTests(unittest.TestCase):
         factors, cc_value = product("clenh_PCBT100_PCBT100_cc_4060_2040")
         self.assertCountEqual(
             factors,
-            ["AntiSF:c:100:40:60", "AntiSF:c:100:20:40"],
+            ["AntiSF_w1:c:100:40:60", "AntiSF_w2:c:100:20:40"],
         )
         self.assertAlmostEqual(cc_value, 1.20 * 0.95)
 

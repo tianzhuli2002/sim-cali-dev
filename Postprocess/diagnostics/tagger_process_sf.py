@@ -3,10 +3,10 @@
 
 The numerical SF definition remains owned by ``config_tools.truth_reference``
 and the exact weighted-yield readers below are the same Fit contracts used by
-the closure plots.  This diagnostic only organises those points by topology,
-probe and physical tagger.  GN2v01/GN2Flip points use the same Zll jets, so a
-formal transfer significance is deliberately not produced without a stored
-joint covariance.
+the closure plots. This diagnostic only organises those points by topology,
+probe and physical tagger. Transfer values are central-only because the stored
+truth products do not retain the required joint covariance, including the
+shared-background terms in the topology comparisons.
 """
 
 from __future__ import annotations
@@ -24,7 +24,13 @@ for item in (REPO, REPO / "Fit/src"):
     if str(item) not in sys.path:
         sys.path.insert(0, str(item))
 
-from config_tools import arguments_utils, effmc_utils, fit_yield_contract, truth_reference
+from config_tools import (
+    arguments_utils,
+    effmc_utils,
+    fit_yield_contract,
+    sample_renderer,
+    truth_reference,
+)
 
 
 COMMON_PT = ((20, 40), (40, 60), (60, 140), (140, 400))
@@ -81,10 +87,19 @@ def _sum_zll(args, samples, flavour: str, wp: str, low: int, high: int):
             f"invalid Zll Sumw2 for flavour={flavour}, WP={wp}, "
             f"pT=[{low},{high}): selected={selected}, fail={fail}"
         )
-    return selected[0], max(selected[1], 0.0), fail[0], max(fail[1], 0.0)
+    return selected[0], fail[0], max(selected[1], 0.0), max(fail[1], 0.0)
 
 
-def _sum_ttbar(args, samples, scope: str, flavour: str, wp: str, low: int, high: int):
+def _sum_ttbar(
+    args,
+    samples,
+    scope: str,
+    flavour: str,
+    wp: str,
+    low: int,
+    high: int,
+    sample_blocks,
+):
     values = effmc_utils.ttbar_scope_pass_fail_yields(
         flavour,
         args,
@@ -93,6 +108,7 @@ def _sum_ttbar(args, samples, scope: str, flavour: str, wp: str, low: int, high:
         high,
         scope=scope,
         sample_names=samples,
+        sample_blocks=sample_blocks,
     )
     values = tuple(_finite(value, f"ttbar {scope} yield") for value in values)
     if values[2] < 0.0 or values[3] < 0.0:
@@ -121,6 +137,7 @@ def _truth_row(
     high: int,
     nominal_samples: list[str],
     alternative_samples: list[str],
+    sample_blocks=None,
 ):
     if process == "zll":
         args.zll_parent_tagger = physical_tagger
@@ -131,19 +148,29 @@ def _truth_row(
         )
         covariance_status = "marginal_efficiency_propagation"
     else:
-        nominal = _sum_ttbar(args, nominal_samples, scope, flavour, wp, low, high)
-        alternative = _sum_ttbar(args, alternative_samples, scope, flavour, wp, low, high)
+        nominal = _sum_ttbar(
+            args, nominal_samples, scope, flavour, wp, low, high, sample_blocks
+        )
+        alternative = _sum_ttbar(
+            args, alternative_samples, scope, flavour, wp, low, high, sample_blocks
+        )
         point = truth_reference.ttbar_truth_sf_point(
-            args, flavour, wp, low, high, scope=scope
+            args,
+            flavour,
+            wp,
+            low,
+            high,
+            scope=scope,
+            sample_blocks=sample_blocks,
         )
         covariance_status = "marginal_efficiency_propagation"
 
     nominal_eff, nominal_eff_error = _efficiency(*nominal)
     alternative_eff, alternative_eff_error = _efficiency(*alternative)
-    nominal_total = nominal[0] + nominal[2]
-    alternative_total = alternative[0] + alternative[2]
-    nominal_total_sumw2 = nominal[1] + nominal[3]
-    alternative_total_sumw2 = alternative[1] + alternative[3]
+    nominal_total = nominal[0] + nominal[1]
+    alternative_total = alternative[0] + alternative[1]
+    nominal_total_sumw2 = nominal[2] + nominal[3]
+    alternative_total_sumw2 = alternative[2] + alternative[3]
 
     return {
         "process": process,
@@ -158,12 +185,12 @@ def _truth_row(
         "nominal_sample": ";".join(nominal_samples),
         "alternative_sample": ";".join(alternative_samples),
         "nominal_pass_sumw": nominal[0],
-        "nominal_fail_sumw": nominal[2],
-        "nominal_pass_sumw2": nominal[1],
+        "nominal_fail_sumw": nominal[1],
+        "nominal_pass_sumw2": nominal[2],
         "nominal_fail_sumw2": nominal[3],
         "alternative_pass_sumw": alternative[0],
-        "alternative_fail_sumw": alternative[2],
-        "alternative_pass_sumw2": alternative[1],
+        "alternative_fail_sumw": alternative[1],
+        "alternative_pass_sumw2": alternative[2],
         "alternative_fail_sumw2": alternative[3],
         "nominal_efficiency": nominal_eff,
         "nominal_efficiency_error": nominal_eff_error,
@@ -209,6 +236,7 @@ def _build_rows(zll_direct: Path, zll_flip: Path, ttbar: Path):
                     ))
 
     ttbar_args = _settings_args(ttbar)
+    ttbar_sample_blocks = sample_renderer.build_samples(ttbar_args)
     nominal = _truth_samples(ttbar_args, "ttbar_sl", "nominal")
     alternative = _truth_samples(ttbar_args, "ttbar_sl", "alt")
     for probe, scope in (("bLep", "electron_blep"), ("W", "muon_wprobe")):
@@ -221,6 +249,7 @@ def _build_rows(zll_direct: Path, zll_flip: Path, ttbar: Path):
                         scope=scope, flavour=flavour, flavour_label=label,
                         interval=interval, wp=wp, low=low, high=high,
                         nominal_samples=nominal, alternative_samples=alternative,
+                        sample_blocks=ttbar_sample_blocks,
                     ))
     return rows
 
@@ -264,12 +293,6 @@ def _transfer_rows(rows):
         numerator_error = abs(float(row["truth_sf_error"]))
         denominator_error = abs(float(denominator_row["truth_sf_error"]))
         transfer = numerator / denominator if denominator else math.nan
-        transfer_error = (
-            abs(transfer) * math.sqrt(
-                (numerator_error / numerator) ** 2
-                + (denominator_error / denominator) ** 2
-            ) if numerator and denominator else math.nan
-        )
         process_rows.append({
             "process_numerator": "ttbar",
             "probe_numerator": row["probe"],
@@ -280,10 +303,16 @@ def _transfer_rows(rows):
             "numerator_sf": numerator, "denominator_sf": denominator,
             "numerator_sf_error": numerator_error,
             "denominator_sf_error": denominator_error,
-            "transfer": transfer, "transfer_error": transfer_error,
-            "covariance_status": "independent_topology_samples",
-            "generator_stress": "ttbar Herwig/nominal vs Zll MadGraph/Sherpa",
-            "status": "ok",
+            "transfer": transfer, "transfer_error": "",
+            "covariance_status": "unavailable_shared_background_and_topology_covariance",
+            "generator_stress": (
+                "ttbar "
+                f"{row['alternative_sample'].split(';')[0]}/"
+                f"{row['nominal_sample'].split(';')[0]} vs Zll "
+                f"{denominator_row['alternative_sample'].split(';')[0]}/"
+                f"{denominator_row['nominal_sample'].split(';')[0]}"
+            ),
+            "status": "central_value_only",
         })
     return tagger_rows, process_rows
 
@@ -322,6 +351,7 @@ def build(args):
         "rows": len(rows), "tagger_transfer_rows": len(tagger_rows),
         "process_transfer_rows": len(process_rows),
         "zll_tagger_covariance": "not available from stored aggregate truth products; no formal transfer significance",
+        "process_transfer_covariance": "not available for shared-background and topology ratios; transfer errors omitted",
         "ttbar_physical_gn2flip": "unsupported by current rich parent axes",
         "settings": {
             "zll_direct": str(args.zll_direct), "zll_flip": str(args.zll_flip),

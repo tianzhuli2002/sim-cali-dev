@@ -1,0 +1,650 @@
+[
+  {
+    "population": "blep",
+    "flavour": "b",
+    "low": 20,
+    "high": 40,
+    "probabilities": [
+      0.12482813307405578,
+      0.06352845844223826,
+      0.10674465325354239,
+      0.08921899597610912,
+      0.05897895040551753,
+      0.5567008088485369
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.43227396235350013,
+    "min_anti_configured_bounds": -13.022029255324005,
+    "max_anti_configured_bounds": 7.309913164895803
+  },
+  {
+    "population": "blep",
+    "flavour": "b",
+    "low": 40,
+    "high": 60,
+    "probabilities": [
+      0.0967942537018753,
+      0.05090630836652624,
+      0.08049820044284658,
+      0.07010528457001529,
+      0.050398320408665244,
+      0.6512976325100714
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.26216645661614446,
+    "min_anti_configured_bounds": -17.66238359727394,
+    "max_anti_configured_bounds": 9.39807261877327
+  },
+  {
+    "population": "blep",
+    "flavour": "b",
+    "low": 60,
+    "high": 140,
+    "probabilities": [
+      0.08370667087044484,
+      0.04339771344004372,
+      0.06720952772971937,
+      0.06096866828315889,
+      0.045494817291885384,
+      0.6992226023847478
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.10233068575168773,
+    "min_anti_configured_bounds": -20.892958341342425,
+    "max_anti_configured_bounds": 10.851831253604091
+  },
+  {
+    "population": "blep",
+    "flavour": "b",
+    "low": 140,
+    "high": 400,
+    "probabilities": [
+      0.07308673408894842,
+      0.03834029830419619,
+      0.0606188262885276,
+      0.058107100569154725,
+      0.04585255963450582,
+      0.7239944811146672
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.03175398963335501,
+    "min_anti_configured_bounds": -24.36474717239313,
+    "max_anti_configured_bounds": 12.41413622757691
+  },
+  {
+    "population": "blep",
+    "flavour": "c",
+    "low": 20,
+    "high": 40,
+    "probabilities": [
+      0.6285277650694663,
+      0.15902767289512304,
+      0.13948780841060576,
+      0.047530225895906116,
+      0.014797430659739787,
+      0.010629097069158972
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9482981488424924,
+    "min_anti_configured_bounds": -0.1820392210978227,
+    "max_anti_configured_bounds": 1.5319176494940205
+  },
+  {
+    "population": "blep",
+    "flavour": "c",
+    "low": 40,
+    "high": 60,
+    "probabilities": [
+      0.6500728525687519,
+      0.159675194322123,
+      0.12130146578202891,
+      0.03874285482233274,
+      0.01807009071952802,
+      0.012137541785235349
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9584652547562379,
+    "min_anti_configured_bounds": -0.07657825134065147,
+    "max_anti_configured_bounds": 1.4844602131032931
+  },
+  {
+    "population": "blep",
+    "flavour": "c",
+    "low": 60,
+    "high": 140,
+    "probabilities": [
+      0.6828311893178798,
+      0.1473666114806932,
+      0.10617955837841202,
+      0.03850600548897884,
+      0.01308292619461237,
+      0.012033709139423775
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9649275980191487,
+    "min_anti_configured_bounds": 0.07101838450303163,
+    "max_anti_configured_bounds": 1.4180417269736358
+  },
+  {
+    "population": "blep",
+    "flavour": "c",
+    "low": 140,
+    "high": 400,
+    "probabilities": [
+      0.714669238142871,
+      0.1371289182629848,
+      0.09248016648737956,
+      0.033450564315878624,
+      0.009873038108780754,
+      0.012398074682105329
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9689638378959442,
+    "min_anti_configured_bounds": 0.2015026067203187,
+    "max_anti_configured_bounds": 1.3593238269758565
+  },
+  {
+    "population": "blep",
+    "flavour": "l",
+    "low": 20,
+    "high": 40,
+    "probabilities": [
+      0.9478474196995372,
+      0.034802810649723855,
+      0.013917099735814602,
+      0.002547900044140906,
+      0.0005795658445289463,
+      0.00030520402625441184
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9949059406314875,
+    "min_anti_configured_bounds": 0.8899557476940861,
+    "max_anti_configured_bounds": 1.0495199135376614
+  },
+  {
+    "population": "blep",
+    "flavour": "l",
+    "low": 40,
+    "high": 60,
+    "probabilities": [
+      0.9624355566291869,
+      0.025502621055982687,
+      0.009443073987099,
+      0.0018966606109892482,
+      0.0004221772223393114,
+      0.0002999104944028771
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9971189910720166,
+    "min_anti_configured_bounds": 0.9219387872526698,
+    "max_anti_configured_bounds": 1.0351275457362985
+  },
+  {
+    "population": "blep",
+    "flavour": "l",
+    "low": 60,
+    "high": 140,
+    "probabilities": [
+      0.9708011771548544,
+      0.019465476748662492,
+      0.007602846173062814,
+      0.0015081235884155375,
+      0.0003566439299888953,
+      0.0002657324050159503
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9973458238072399,
+    "min_anti_configured_bounds": 0.9398459261643681,
+    "max_anti_configured_bounds": 1.0270693332260343
+  },
+  {
+    "population": "blep",
+    "flavour": "l",
+    "low": 140,
+    "high": 400,
+    "probabilities": [
+      0.9757395316057824,
+      0.015242903677400848,
+      0.006516561113351299,
+      0.0018761744606788334,
+      0.00032216507634908083,
+      0.0003026640664375074
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9978438705324252,
+    "min_anti_configured_bounds": 0.9502726545181747,
+    "max_anti_configured_bounds": 1.0223773054668215
+  },
+  {
+    "population": "w1",
+    "flavour": "b",
+    "low": 20,
+    "high": 40,
+    "probabilities": [
+      0.12437230895818734,
+      0.061537530042265996,
+      0.09988912335365727,
+      0.08617647364185066,
+      0.0488871785381625,
+      0.5791373854658763
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.43091696888958264,
+    "min_anti_configured_bounds": -13.080749941471131,
+    "max_anti_configured_bounds": 7.336337473662008
+  },
+  {
+    "population": "w1",
+    "flavour": "b",
+    "low": 40,
+    "high": 60,
+    "probabilities": [
+      0.10420987401506882,
+      0.052671356077123754,
+      0.0788954493773386,
+      0.07004419034320707,
+      0.05042104463571283,
+      0.6437580855515489
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.34289874201213655,
+    "min_anti_configured_bounds": -16.192039323555836,
+    "max_anti_configured_bounds": 8.736417695600126
+  },
+  {
+    "population": "w1",
+    "flavour": "b",
+    "low": 60,
+    "high": 140,
+    "probabilities": [
+      0.10247512328259799,
+      0.04550128501127982,
+      0.07046156690992599,
+      0.06200630249105232,
+      0.04635421291434571,
+      0.6732015093907983
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.2829114856764053,
+    "min_anti_configured_bounds": -16.51693187511036,
+    "max_anti_configured_bounds": 8.88261934379966
+  },
+  {
+    "population": "w1",
+    "flavour": "b",
+    "low": 140,
+    "high": 400,
+    "probabilities": [
+      0.10637232542591327,
+      0.04491066433602853,
+      0.06952351118601555,
+      0.061501642269115524,
+      0.04899571749261934,
+      0.6686961392903077
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.31561558390806677,
+    "min_anti_configured_bounds": -15.801882839282007,
+    "max_anti_configured_bounds": 8.560847277676904
+  },
+  {
+    "population": "w1",
+    "flavour": "c",
+    "low": 20,
+    "high": 40,
+    "probabilities": [
+      0.6309387406950182,
+      0.17494255224941502,
+      0.13296448556024093,
+      0.04072918192286817,
+      0.011308819499910827,
+      0.00911622007254699
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9545168700281074,
+    "min_anti_configured_bounds": -0.16987984886912513,
+    "max_anti_configured_bounds": 1.5264459319911061
+  },
+  {
+    "population": "w1",
+    "flavour": "c",
+    "low": 40,
+    "high": 60,
+    "probabilities": [
+      0.672930837945491,
+      0.16282130165177064,
+      0.11104409774126389,
+      0.03510222700059377,
+      0.009915050802954127,
+      0.00818648485792645
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9595082794544199,
+    "min_anti_configured_bounds": 0.027926367431530204,
+    "max_anti_configured_bounds": 1.4374331346558116
+  },
+  {
+    "population": "w1",
+    "flavour": "c",
+    "low": 60,
+    "high": 140,
+    "probabilities": [
+      0.7130231069250523,
+      0.14527778616415446,
+      0.09486261621051893,
+      0.02972281759638819,
+      0.009090095441360371,
+      0.008023577662525636
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9673398562410077,
+    "min_anti_configured_bounds": 0.19504181480864022,
+    "max_anti_configured_bounds": 1.3622311833361123
+  },
+  {
+    "population": "w1",
+    "flavour": "c",
+    "low": 140,
+    "high": 400,
+    "probabilities": [
+      0.7330747099502503,
+      0.1348555013241347,
+      0.0865626098690445,
+      0.027884650922376505,
+      0.008783084139751386,
+      0.00883944379444266
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9702916433687608,
+    "min_anti_configured_bounds": 0.2717651109042773,
+    "max_anti_configured_bounds": 1.3277057000930752
+  },
+  {
+    "population": "w1",
+    "flavour": "l",
+    "low": 20,
+    "high": 40,
+    "probabilities": [
+      0.9450466303457009,
+      0.035481070750998725,
+      0.015584648798177073,
+      0.0028992286109915224,
+      0.0005959467696414979,
+      0.0003924747244902948
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9954495043389634,
+    "min_anti_configured_bounds": 0.8837023107860889,
+    "max_anti_configured_bounds": 1.05233396014626
+  },
+  {
+    "population": "w1",
+    "flavour": "l",
+    "low": 40,
+    "high": 60,
+    "probabilities": [
+      0.9694263642634201,
+      0.020852603343996353,
+      0.00764325243278311,
+      0.0015890482790986288,
+      0.000282765498637155,
+      0.00020596618206461076
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9972631726282372,
+    "min_anti_configured_bounds": 0.9369242742643791,
+    "max_anti_configured_bounds": 1.0283840765810295
+  },
+  {
+    "population": "w1",
+    "flavour": "l",
+    "low": 60,
+    "high": 140,
+    "probabilities": [
+      0.9780552626112486,
+      0.014829720294967654,
+      0.005414085173540152,
+      0.001196137018095729,
+      0.00027603736694385207,
+      0.0002287575352039841
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9980486682578262,
+    "min_anti_configured_bounds": 0.9551257720751638,
+    "max_anti_configured_bounds": 1.0201934025661763
+  },
+  {
+    "population": "w1",
+    "flavour": "l",
+    "low": 140,
+    "high": 400,
+    "probabilities": [
+      0.9789619178926923,
+      0.013404483226963195,
+      0.005305105838162106,
+      0.0014454388694525348,
+      0.00041674472908871326,
+      0.0004663094436411573
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9985117850132064,
+    "min_anti_configured_bounds": 0.9570196108290011,
+    "max_anti_configured_bounds": 1.0193411751269497
+  },
+  {
+    "population": "w2",
+    "flavour": "b",
+    "low": 20,
+    "high": 40,
+    "probabilities": [
+      0.14746348956600022,
+      0.06729484531772455,
+      0.11148335610587394,
+      0.09441488562800933,
+      0.056812747334516224,
+      0.5225306760478756
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.6496050338327035,
+    "min_anti_configured_bounds": -10.562679181716094,
+    "max_anti_configured_bounds": 6.203205631772243
+  },
+  {
+    "population": "w2",
+    "flavour": "b",
+    "low": 40,
+    "high": 60,
+    "probabilities": [
+      0.1129706204925355,
+      0.0547180095169597,
+      0.08056963249171696,
+      0.07200033681502883,
+      0.0503383925139725,
+      0.6294030081697866
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.4212532807847612,
+    "min_anti_configured_bounds": -14.703717933744988,
+    "max_anti_configured_bounds": 8.066673070185244
+  },
+  {
+    "population": "w2",
+    "flavour": "b",
+    "low": 60,
+    "high": 140,
+    "probabilities": [
+      0.1201911147580818,
+      0.048911583308963634,
+      0.07077992516056206,
+      0.06885891274382859,
+      0.04739982106627617,
+      0.6438586429622878
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.44005093301948917,
+    "min_anti_configured_bounds": -13.64016515717954,
+    "max_anti_configured_bounds": 7.588074320730792
+  },
+  {
+    "population": "w2",
+    "flavour": "b",
+    "low": 140,
+    "high": 400,
+    "probabilities": [
+      0.12852832919857554,
+      0.05002623206813076,
+      0.056474756408482575,
+      0.06153438136429293,
+      0.04689277279156896,
+      0.6565435281689493
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.39880726792213517,
+    "min_anti_configured_bounds": -12.56077179615407,
+    "max_anti_configured_bounds": 7.102347308269332
+  },
+  {
+    "population": "w2",
+    "flavour": "c",
+    "low": 20,
+    "high": 40,
+    "probabilities": [
+      0.6177076580807197,
+      0.1703195515394668,
+      0.1437893646953866,
+      0.046359914647528616,
+      0.012739713645642735,
+      0.00908379739125558
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9613651112104654,
+    "min_anti_configured_bounds": -0.23777756975557487,
+    "max_anti_configured_bounds": 1.5569999063900086
+  },
+  {
+    "population": "w2",
+    "flavour": "c",
+    "low": 40,
+    "high": 60,
+    "probabilities": [
+      0.6646348862414552,
+      0.1627282960946281,
+      0.1151668602404178,
+      0.03730027826431709,
+      0.011023466294012586,
+      0.009146212865169217
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9587432473798205,
+    "min_anti_configured_bounds": -0.009170961985013836,
+    "max_anti_configured_bounds": 1.4541269328932565
+  },
+  {
+    "population": "w2",
+    "flavour": "c",
+    "low": 60,
+    "high": 140,
+    "probabilities": [
+      0.7003713903527438,
+      0.14968963436902333,
+      0.09990795836218645,
+      0.031823525785625646,
+      0.009916987353024778,
+      0.008290503777396074
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9699415264022933,
+    "min_anti_configured_bounds": 0.1443722180132239,
+    "max_anti_configured_bounds": 1.385032501894049
+  },
+  {
+    "population": "w2",
+    "flavour": "c",
+    "low": 140,
+    "high": 400,
+    "probabilities": [
+      0.7422082949289154,
+      0.12852698566783427,
+      0.08555465153524948,
+      0.025661474398227406,
+      0.011420708047987697,
+      0.006627885421785742
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.975868857912176,
+    "min_anti_configured_bounds": 0.3053386580763708,
+    "max_anti_configured_bounds": 1.3125976038656333
+  },
+  {
+    "population": "w2",
+    "flavour": "l",
+    "low": 20,
+    "high": 40,
+    "probabilities": [
+      0.9508277001296911,
+      0.03189801962948106,
+      0.013850579096894052,
+      0.0026502004088619856,
+      0.0004942182535399232,
+      0.00027928248153197385
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9957357050517038,
+    "min_anti_configured_bounds": 0.8965694839062808,
+    "max_anti_configured_bounds": 1.0465437322421736
+  },
+  {
+    "population": "w2",
+    "flavour": "l",
+    "low": 40,
+    "high": 60,
+    "probabilities": [
+      0.9708255831887517,
+      0.019991558734580618,
+      0.007179305347632375,
+      0.001494373456195979,
+      0.0002996890187075659,
+      0.00020949025413172532
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9973155789314885,
+    "min_anti_configured_bounds": 0.9398977173316291,
+    "max_anti_configured_bounds": 1.027046027200767
+  },
+  {
+    "population": "w2",
+    "flavour": "l",
+    "low": 60,
+    "high": 140,
+    "probabilities": [
+      0.9770573731894746,
+      0.015334028856238002,
+      0.005784602849183147,
+      0.0012706709093502613,
+      0.0003288957579448649,
+      0.00022442843780918592
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9978779457221306,
+    "min_anti_configured_bounds": 0.9530372986478116,
+    "max_anti_configured_bounds": 1.0211332156084847
+  },
+  {
+    "population": "w2",
+    "flavour": "l",
+    "low": 140,
+    "high": 400,
+    "probabilities": [
+      0.9825274264092737,
+      0.010960357817450521,
+      0.004394019121379234,
+      0.0016298774262566713,
+      0.00036167933586252795,
+      0.00012663988977737678
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9984100945340149,
+    "min_anti_configured_bounds": 0.9644334130099934,
+    "max_anti_configured_bounds": 1.016004964145503
+  }
+]

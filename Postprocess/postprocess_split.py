@@ -46,6 +46,13 @@ def describe_split(
     validation: str = "full",
 ) -> dict[str, Any]:
     validation = _validation_mode(validation)
+    if validation == "quick" and (
+        context.split_settings(topology).get("wprobe_auxiliary")
+        or context.split_settings(topology).get("blep_wmax_partitions")
+        or context.split_settings(topology).get("joint_hier3")
+        or context.split_settings(topology).get("nominal_only_files")
+    ):
+        validation = "full"
     names = context.split_files(topology)
     if only is not None:
         if only not in names:
@@ -62,8 +69,11 @@ def describe_split(
     raw_gn2_pairs = context.split_raw_gn2_pairs(topology)
     wprobe_score_splits = context.split_wprobe_score_splits(topology)
     blep_score_splits = context.split_blep_score_splits(topology)
+    tagged_mlb = context.split_settings(topology).get("tagged_mlb")
     score_projections = context.split_score_projections(topology)
     raw_zll_splits = context.split_zll_raw_gn2_splits(topology)
+    joint_hier3 = context.split_settings(topology).get("joint_hier3", {})
+    nominal_only_files = context.split_settings(topology).get("nominal_only_files", ())
 
     existing: list[Path] = []
     valid: list[Path] = []
@@ -105,7 +115,12 @@ def describe_split(
                             ),
                             status_dir / "status.json",
                             f"dry-check-{source.stem}",
-                            trailing_arguments=(blep_score_splits,),
+                            trailing_arguments=(blep_score_splits, tagged_mlb, tuple(context.split_settings(topology).get("wprobe_auxiliary", ())),
+                                                tuple(tuple(str(wp) for wp in entry) for entry in context.split_settings(topology).get("blep_wmax_partitions", ())),
+                                                tuple(context.split_settings(topology).get("wprobe_candidate_splits", ())),
+                                                context.split_settings(topology).get("muon_tag_side"),
+                                                context.split_settings(topology).get("joint_hier3"),
+                                                tuple(context.split_settings(topology).get("nominal_only_files", ()))),
                         )
                 except RuntimeError as exc:
                     invalid[str(output)] = str(exc)
@@ -159,6 +174,8 @@ def describe_split(
         ],
         "derived_selections": list(selections),
         "raw_gn2_pairs": list(raw_gn2_pairs),
+        **({"muon_tag_side": context.split_settings(topology)["muon_tag_side"]}
+           if context.split_settings(topology).get("muon_tag_side") else {}),
         "wprobe_score_splits": [
             {
                 "name": split.name,
@@ -170,6 +187,7 @@ def describe_split(
             }
             for split in wprobe_score_splits
         ],
+        **({"tagged_mlb": tagged_mlb} if tagged_mlb else {}),
         "blep_score_splits": [
             {
                 "name": split.name,
@@ -209,8 +227,16 @@ def describe_split(
             }
             for split in raw_zll_splits
         ],
+        "nominal_only_files": list(nominal_only_files),
+        "joint_hier3": {
+            "source_dir": joint_hier3.get("source_dir"),
+            "files": joint_hier3.get("files", {}),
+            "parent_files": joint_hier3.get("parent_files", ()),
+            "data_parent_files": joint_hier3.get("data_parent_files", ()),
+            "required_histograms_per_hier3_sample": 48,
+        } if joint_hier3 else None,
         "publication": (
-            "ordinary splits plus configured derived selections in one temporary "
+            "ordinary splits plus configured selections and joint HIER3 projections in one temporary "
             f"ROOT file, validation={validation}, atomic os.replace"
         ),
     }
@@ -378,6 +404,7 @@ def _generation_worker(
     filename: str,
     status_path: str,
     blep_score_splits: tuple = (),
+    tagged_mlb: dict | None = None,
 ) -> None:
     """Generate one complete temporary split file in an isolated process."""
     started = time.monotonic()
@@ -397,6 +424,10 @@ def _generation_worker(
 
         validation_mode = _validation_mode(validation_mode)
         output_path = Path(workspace) / "output" / filename
+        joint_hier3 = context.split_settings(topology).get("joint_hier3", {})
+        nominal_only = filename in context.split_settings(topology).get(
+            "nominal_only_files", ()
+        )
 
         projection_report = project_compact_parents(
             Path(workspace) / "source" / filename,
@@ -410,7 +441,97 @@ def _generation_worker(
             wprobe_score_splits,
             raw_zll_splits,
             blep_score_splits=blep_score_splits,
+            nominal_only=nominal_only,
         )
+
+        hier3_source_name = joint_hier3.get("files", {}).get(filename)
+        if nominal_only:
+            from zll_hier3_projection import project_hier3_parent
+
+            projection_report["joint_hier3"] = project_hier3_parent(
+                Path(workspace) / "source" / filename,
+                output_path,
+            )
+        elif hier3_source_name:
+            from zll_hier3_projection import project_hier3
+
+            hier3_source = context.resolve_config_path(joint_hier3["source_dir"]) / hier3_source_name
+            projection_report["joint_hier3"] = project_hier3(hier3_source, output_path)
+        elif context.split_is_data(topology, filename) and filename in joint_hier3.get("data_parent_files", ()):
+            from zll_hier3_projection import project_hier3_data_parent
+
+            projection_report["joint_hier3"] = project_hier3_data_parent(
+                Path(workspace) / "source" / filename,
+                output_path,
+            )
+
+        if tagged_mlb:
+            from tagged_mlb import project_tagged_mlb
+            source_file = ROOT.TFile.Open(str(Path(workspace) / "source" / filename), "READ")
+            output_file = ROOT.TFile.Open(str(output_path), "UPDATE")
+            try:
+                projection_report["tagged_mlb"] = project_tagged_mlb(
+                    source_file, output_file, context.split_is_data(topology, filename),
+                    selections, tagged_mlb, write=True)
+            finally:
+                output_file.Close()
+                source_file.Close()
+
+        families = tuple(context.split_settings(topology).get('wprobe_auxiliary', ()))
+        if families:
+            from wprobe_auxiliary import project_w_auxiliary
+            source_file = ROOT.TFile.Open(str(Path(workspace) / 'source' / filename), 'READ')
+            output_file = ROOT.TFile.Open(str(output_path), 'UPDATE')
+            if not source_file or source_file.IsZombie() or not output_file or output_file.IsZombie():
+                raise OSError(f'Cannot open W auxiliary source/output for {filename}')
+            try:
+                projection_report['wprobe_auxiliary'] = project_w_auxiliary(
+                    source_file, output_file, context.split_is_data(topology, filename),
+                    families, schemes[0].edges, write=True)
+                project_w_auxiliary(source_file, output_file, context.split_is_data(topology, filename),
+                                    families, schemes[0].edges, write=False)
+            finally:
+                output_file.Close();source_file.Close()
+
+        candidate_rows = context.split_settings(topology).get('wprobe_candidate_splits', ())
+        if candidate_rows:
+            from wprobe_candidates import project_w_candidates
+            source_file = ROOT.TFile.Open(str(Path(workspace) / 'source' / filename), 'READ')
+            output_file = ROOT.TFile.Open(str(output_path), 'UPDATE')
+            try:
+                projection_report['wprobe_candidates'] = project_w_candidates(source_file, output_file, context.split_is_data(topology, filename), candidate_rows, schemes[0].edges, write=True)
+            finally:output_file.Close();source_file.Close()
+
+        tag_side = context.split_settings(topology).get('muon_tag_side')
+        if tag_side:
+            from muon_tag_side import project_muon_tag_side
+            source_file = ROOT.TFile.Open(str(Path(workspace) / 'source' / filename), 'READ')
+            output_file = ROOT.TFile.Open(str(output_path), 'UPDATE')
+            if not source_file or source_file.IsZombie() or not output_file or output_file.IsZombie():
+                raise OSError(f'Cannot open tag-side source/output for {filename}')
+            try:
+                projection_report['muon_tag_side'] = project_muon_tag_side(
+                    source_file, output_file, context.split_is_data(topology, filename),
+                    tag_side, schemes[0].edges, raw_pairs=raw_gn2_pairs,
+                    score_splits=wprobe_score_splits, auxiliary=families)
+            finally:
+                output_file.Close();source_file.Close()
+
+        from blep_wmax_projection import configured_partitions, project_blep_wmax
+        partitions = configured_partitions(context.split_settings(topology))
+        if partitions:
+            source_file = ROOT.TFile.Open(str(Path(workspace) / 'source' / filename), 'READ')
+            output_file = ROOT.TFile.Open(str(output_path), 'UPDATE')
+            if not source_file or source_file.IsZombie() or not output_file or output_file.IsZombie():
+                raise OSError(f'Cannot open bLep WMax source/output for {filename}')
+            try:
+                projection_report['blep_wmax'] = project_blep_wmax(
+                    source_file, output_file, context.split_is_data(topology, filename),
+                    partitions, schemes[0].edges, blep_score_splits, write=True)
+                project_blep_wmax(source_file, output_file, context.split_is_data(topology, filename),
+                                  partitions, schemes[0].edges, blep_score_splits)
+            finally:
+                output_file.Close();source_file.Close()
 
         # Quick validation deliberately happens in this same isolated ROOT
         # worker.  This avoids launching and initialising a second ROOT process
@@ -511,6 +632,13 @@ def _validation_worker(
     raw_zll_splits: tuple,
     status_path: str,
     blep_score_splits: tuple = (),
+    tagged_mlb: dict | None = None,
+    wprobe_auxiliary: tuple = (),
+    blep_wmax_partitions: tuple = (),
+    wprobe_candidate_splits: tuple = (),
+    muon_tag_side: dict | None = None,
+    joint_hier3: dict | None = None,
+    nominal_only_files: tuple = (),
 ) -> None:
     """Validate one generated file in a fresh isolated ROOT process."""
     started = time.monotonic()
@@ -544,14 +672,111 @@ def _validation_worker(
             flush=True,
         )
 
-        from compact_projection import validate_compact_output
+        zll_binning = None
+        if topology == "zll":
+            from zll_shape_binning import read_zll_binning
 
-        closure = validate_compact_output(
-            Path(source), output_path, topology, schemes, is_data, selections,
-            raw_gn2_pairs, score_projections,
-            wprobe_score_splits, raw_zll_splits,
-            blep_score_splits,
-        )
+            zll_binning = read_zll_binning(output_path)
+        if zll_binning is not None:
+            from zll_shape_binning import validate_rebinned_zll_output
+
+            closure = validate_rebinned_zll_output(
+                Path(source),
+                output_path,
+                schemes,
+                is_data,
+                score_projections,
+                raw_zll_splits,
+                joint_hier3=joint_hier3,
+                nominal_only=Path(source).name in nominal_only_files,
+            )
+        else:
+            from compact_projection import validate_compact_output
+
+            closure = validate_compact_output(
+                Path(source), output_path, topology, schemes, is_data, selections,
+                raw_gn2_pairs, score_projections,
+                wprobe_score_splits, raw_zll_splits,
+                blep_score_splits, blep_wmax_partitions,
+                nominal_only=Path(source).name in nominal_only_files,
+            )
+
+        if tagged_mlb:
+            from tagged_mlb import project_tagged_mlb
+            source_file = ROOT.TFile.Open(str(source), "READ")
+            output_file = ROOT.TFile.Open(str(output), "READ")
+            try:
+                closure["closure_checks"] += project_tagged_mlb(
+                    source_file, output_file, is_data, selections, tagged_mlb)["closure_checks"]
+            finally:
+                output_file.Close()
+                source_file.Close()
+
+        if wprobe_auxiliary:
+            from wprobe_auxiliary import project_w_auxiliary
+            source_file = ROOT.TFile.Open(str(source), "READ")
+            output_file = ROOT.TFile.Open(str(output), "READ")
+            if not source_file or source_file.IsZombie() or not output_file or output_file.IsZombie():
+                raise OSError(f"Cannot open auxiliary closure source/output: {source}, {output}")
+            try:
+                closure["wprobe_auxiliary"] = project_w_auxiliary(
+                    source_file, output_file, is_data, wprobe_auxiliary, schemes[0].edges)
+            finally:
+                output_file.Close()
+                source_file.Close()
+
+        if wprobe_candidate_splits:
+            from wprobe_candidates import project_w_candidates
+            source_file=ROOT.TFile.Open(str(source),'READ');output_file=ROOT.TFile.Open(str(output),'READ')
+            try:closure['wprobe_candidates']=project_w_candidates(source_file,output_file,is_data,wprobe_candidate_splits,schemes[0].edges)
+            finally:output_file.Close();source_file.Close()
+
+        if blep_wmax_partitions:
+            from blep_wmax_projection import project_blep_wmax
+            source_file = ROOT.TFile.Open(str(source), 'READ')
+            output_file = ROOT.TFile.Open(str(output), 'READ')
+            if not source_file or source_file.IsZombie() or not output_file or output_file.IsZombie():
+                raise OSError(f'Cannot open bLep WMax closure source/output: {source}, {output}')
+            try:
+                closure['blep_wmax'] = project_blep_wmax(
+                    source_file, output_file, is_data, blep_wmax_partitions,
+                    schemes[0].edges, blep_score_splits)
+            finally:
+                output_file.Close();source_file.Close()
+
+        if muon_tag_side:
+            from muon_tag_side import project_muon_tag_side
+            source_file=ROOT.TFile.Open(str(source),'READ');output_file=ROOT.TFile.Open(str(output),'READ')
+            try:
+                closure['muon_tag_side']=project_muon_tag_side(
+                    source_file,output_file,is_data,muon_tag_side,schemes[0].edges,
+                    raw_pairs=raw_gn2_pairs,score_splits=wprobe_score_splits,
+                    auxiliary=wprobe_auxiliary,write=False)
+            finally:output_file.Close();source_file.Close()
+
+        if zll_binning is None and joint_hier3 and Path(source).name in joint_hier3.get("parent_files", ()):
+            from zll_hier3_projection import project_hier3_parent, validate_hier3
+
+            temporary_hier3 = Path(tempfile.mkdtemp(prefix=".hier3-parent-check-"))
+            try:
+                reference_path = temporary_hier3 / "reference.root"
+                reference = ROOT.TFile.Open(str(reference_path), "RECREATE")
+                reference.mkdir("pTSplits")
+                reference.Close()
+                project_hier3_parent(Path(source), reference_path)
+                closure["joint_hier3"] = validate_hier3(reference_path, output_path)
+            finally:
+                shutil.rmtree(temporary_hier3, ignore_errors=True)
+        elif zll_binning is None and joint_hier3 and Path(source).name in joint_hier3.get("files", {}):
+            from zll_hier3_projection import validate_hier3
+
+            hier3_source = Path(joint_hier3["source_dir"]) / joint_hier3["files"][Path(source).name]
+            closure["joint_hier3"] = validate_hier3(hier3_source, output_path)
+        elif (zll_binning is None and joint_hier3
+              and Path(source).name in joint_hier3.get("data_parent_files", ())):
+            from zll_hier3_projection import validate_hier3_data_parent
+
+            closure["joint_hier3"] = validate_hier3_data_parent(source, output_path)
 
         _trim_allocator()
 
@@ -672,8 +897,11 @@ def _process_split_source(
     force: bool,
     validation: str,
     blep_score_splits: tuple = (),
+    tagged_mlb: dict | None = None,
 ) -> Path:
     validation = _validation_mode(validation)
+    if validation == "quick" and (context.split_settings(topology).get("wprobe_auxiliary") or context.split_settings(topology).get("blep_wmax_partitions")):
+        validation = "full"
     final = output_directory / source.name
     if final.exists():
         if force:
@@ -725,7 +953,12 @@ def _process_split_source(
                                 ),
                                 validation_directory / "status.json",
                                 f"existing-full-{source.stem}",
-                                trailing_arguments=(blep_score_splits,),
+                                trailing_arguments=(blep_score_splits, tagged_mlb, tuple(context.split_settings(topology).get("wprobe_auxiliary", ())),
+                                                tuple(tuple(str(wp) for wp in entry) for entry in context.split_settings(topology).get("blep_wmax_partitions", ())),
+                                                tuple(context.split_settings(topology).get("wprobe_candidate_splits", ())),
+                                                context.split_settings(topology).get("muon_tag_side"),
+                                                context.split_settings(topology).get("joint_hier3"),
+                                                tuple(context.split_settings(topology).get("nominal_only_files", ()))),
                             )
                     except RuntimeError as exc:
                         rebuild_reason = str(exc)
@@ -767,7 +1000,7 @@ def _process_split_source(
             ),
             workspace / "generation_status.json",
             f"generation-{source.stem}",
-            trailing_arguments=(blep_score_splits,),
+            trailing_arguments=(blep_score_splits,) + ((tagged_mlb,) if tagged_mlb else ()),
         )
         print(f"Generation complete: {source.name}")
         if _diagnostics_enabled():
@@ -793,7 +1026,12 @@ def _process_split_source(
                 ),
                 workspace / "validation_status.json",
                 f"validation-{source.stem}",
-                trailing_arguments=(blep_score_splits,),
+                trailing_arguments=(blep_score_splits, tagged_mlb, tuple(context.split_settings(topology).get("wprobe_auxiliary", ())),
+                                                tuple(tuple(str(wp) for wp in entry) for entry in context.split_settings(topology).get("blep_wmax_partitions", ())),
+                                                tuple(context.split_settings(topology).get("wprobe_candidate_splits", ())),
+                                                context.split_settings(topology).get("muon_tag_side"),
+                                                context.split_settings(topology).get("joint_hier3"),
+                                                tuple(context.split_settings(topology).get("nominal_only_files", ()))),
             )
             print(
                 f"Full validation complete: {source.name} "
@@ -856,6 +1094,8 @@ def run_split(
 ) -> list[Path]:
     """Create complete Fit inputs with configurable validation."""
     validation = _validation_mode(validation)
+    if validation == "quick" and (context.split_settings(topology).get("wprobe_auxiliary") or context.split_settings(topology).get("blep_wmax_partitions")):
+        validation = "full"
     if resume and force:
         raise ConfigError("--resume and --force are mutually exclusive")
     if isinstance(workers, bool) or not isinstance(workers, int) or workers < 1:
@@ -885,6 +1125,7 @@ def run_split(
     score_projections = context.split_score_projections(topology)
     wprobe_score_splits = context.split_wprobe_score_splits(topology)
     blep_score_splits = context.split_blep_score_splits(topology)
+    tagged_mlb = context.split_settings(topology).get("tagged_mlb")
     raw_zll_splits = context.split_zll_raw_gn2_splits(topology)
     if topology == "ttbar" and len(schemes) != 1:
         raise ConfigError(
@@ -920,6 +1161,9 @@ def run_split(
     }
     if blep_score_splits:
         process_kwargs["blep_score_splits"] = blep_score_splits
+
+    if tagged_mlb:
+        process_kwargs["tagged_mlb"] = tagged_mlb
 
     if actual_workers == 1:
         results = [
@@ -992,6 +1236,13 @@ def validate_split_output(
     wprobe_score_splits: tuple = (),
     raw_zll_splits: tuple = (),
     blep_score_splits: tuple = (),
+    tagged_mlb: dict | None = None,
+    wprobe_auxiliary: tuple = (),
+    blep_wmax_partitions: tuple = (),
+    wprobe_candidate_splits: tuple = (),
+    muon_tag_side: dict | None = None,
+    joint_hier3: dict | None = None,
+    nominal_only_files: tuple = (),
 ) -> dict:
     """Run the same exact closure/inventory validation used before publication."""
     status_directory = Path(tempfile.mkdtemp(prefix=f".{output.stem}.check-"))
@@ -1003,7 +1254,7 @@ def validate_split_output(
              wprobe_score_splits, raw_zll_splits),
             status_directory / "status.json",
             f"check-{output.stem}",
-            trailing_arguments=(blep_score_splits,),
+            trailing_arguments=(blep_score_splits, tagged_mlb, wprobe_auxiliary, blep_wmax_partitions, wprobe_candidate_splits, muon_tag_side, joint_hier3, nominal_only_files),
         )
     finally:
         shutil.rmtree(status_directory, ignore_errors=True)

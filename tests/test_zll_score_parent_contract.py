@@ -12,14 +12,14 @@ for path in (REPO, REPO / "Fit" / "src"):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from config_tools import arguments_utils, region_renderer, region_splits, sample_renderer, sf_samples  # noqa: E402
+from config_tools import legacy_settings as arguments_utils, region_renderer, region_splits, sample_renderer, sf_samples  # noqa: E402
 
 
 ZLL_FACTORISED_SPLIT = (
     REPO / "Fit" / "settings" / "fullstat_run3"
     / "zll_base_factorised_norms_plus_c_vs_light_90to85.ini"
 )
-DIRECT_SPLIT = REPO / "Fit" / "settings_zll_alt_cvslight_direct.ini"
+DIRECT_SPLIT = REPO / "Fit" / "validation" / "config_refactor" / "before" / "settings_zll_alt_cvslight_direct.ini"
 DIRECT_16_9_SPLIT = (
     REPO / "Fit" / "settings" / "fullstat_run3"
     / "zll_gn2v01_65_policy_fixed_one.ini"

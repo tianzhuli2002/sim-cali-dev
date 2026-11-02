@@ -1,0 +1,102 @@
+{
+  "abs_eta_bins": [
+    [
+      0.0,
+      1.5
+    ],
+    [
+      1.5,
+      2.5
+    ]
+  ],
+  "correct_assignment_definition": "selected bLep_indexHyPER equals the unique truth leptonic-b match index",
+  "fiducial_definition": "after-FSR leptonic-top b pT >= 20 GeV and |eta| < 2.5",
+  "final_definition": "correct assignment and the existing Electron/Muon bhadtag_HyPER selection",
+  "input_metadata": "/home/leet/FF/metadata_sim_cali_10_6/filelist.txt",
+  "pretag_definition": "Electron or Muon basic, transverse-mass, pT and Common MET/HyPER selection, conditional on unique match",
+  "pt_bins_GeV": [
+    [
+      20.0,
+      40.0
+    ],
+    [
+      40.0,
+      60.0
+    ],
+    [
+      60.0,
+      140.0
+    ],
+    [
+      140.0,
+      400.0
+    ],
+    [
+      400.0,
+      null
+    ]
+  ],
+  "reconstructed_definition": "at least one reco-jet candidate in the truth-role candidate count",
+  "samples": {
+    "HerwigSL": {
+      "direct_assignment_correct_but_origin_not_zero": 1648,
+      "direct_correct_assignment_events": 4615,
+      "entries": 20043,
+      "fiducial_truth_events": 17395,
+      "final_selected_events": 1378,
+      "input": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain/HerwigSL/ntuples/ttbar_blep_stage_HerwigSL_601414_mc23e_fullsim.root",
+      "invalid_truth_side_or_coordinates": 0,
+      "origin_zero_but_direct_assignment_wrong": 16,
+      "pretag_unique_match_events": 7411,
+      "single_candidate_without_unique_index": 162,
+      "valid_truth_events": 20043,
+      "validated": {
+        "six_role_match_index_matches_leptonic_b_index": true,
+        "truth_side_matches_W_daughter_PDGS": true,
+        "weight_squared_matches_weight_product": true
+      }
+    },
+    "PythiaSL": {
+      "direct_assignment_correct_but_origin_not_zero": 1885,
+      "direct_correct_assignment_events": 9541,
+      "entries": 39386,
+      "fiducial_truth_events": 34277,
+      "final_selected_events": 3159,
+      "input": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain/PythiaSL/ntuples/ttbar_blep_stage_PythiaSL_601229_mc23e_fullsim.root",
+      "invalid_truth_side_or_coordinates": 0,
+      "origin_zero_but_direct_assignment_wrong": 10,
+      "pretag_unique_match_events": 14839,
+      "single_candidate_without_unique_index": 372,
+      "valid_truth_events": 39386,
+      "validated": {
+        "six_role_match_index_matches_leptonic_b_index": true,
+        "truth_side_matches_W_daughter_PDGS": true,
+        "weight_squared_matches_weight_product": true
+      }
+    },
+    "SherpaSL": {
+      "direct_assignment_correct_but_origin_not_zero": 5079,
+      "direct_correct_assignment_events": 22912,
+      "entries": 113248,
+      "fiducial_truth_events": 104721,
+      "final_selected_events": 7048,
+      "input": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain/SherpaSL/ntuples/ttbar_blep_stage_SherpaSL_700809_mc23e_fullsim.root",
+      "invalid_truth_side_or_coordinates": 0,
+      "origin_zero_but_direct_assignment_wrong": 11,
+      "pretag_unique_match_events": 32723,
+      "single_candidate_without_unique_index": 0,
+      "valid_truth_events": 113248,
+      "validated": {
+        "six_role_match_index_matches_leptonic_b_index": true,
+        "truth_side_matches_W_daughter_PDGS": true,
+        "weight_squared_matches_weight_product": true
+      }
+    }
+  },
+  "scope": "one audited mc23e ROOT file per generator; representative-file diagnostic, not full production",
+  "stage_efficiency_error": "delta method with nested-event Sumw2 covariance; diagnostic only for signed weights",
+  "sumweights": "/home/leet/FF/metadata_sim_cali_10_6/sum_of_weights.txt",
+  "unique_definition": "exactly one truth-role candidate and a nonnegative unique matched-jet index",
+  "weight_branch": "weight_total_NOSYS",
+  "weight_definition": "weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS"
+}

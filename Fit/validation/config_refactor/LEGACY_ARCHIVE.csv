@@ -1,0 +1,19 @@
+old,archive,original_base_dir,callers,classification
+Fit/settings_zll_alt_cvslight_floatSFb_fixSFc.ini,Fit/settings/legacy/pre_canonical/settings_zll_alt_cvslight_floatSFb_fixSFc.ini,/home/leet/FF/sim_cali_test/Fit,,LEGACY_ONLY
+Fit/settings_ttbar_sl_alt_WAnti90_NFb2bin_NFc2bin_charm_factorised.ini,Fit/settings/legacy/pre_canonical/settings_ttbar_sl_alt_WAnti90_NFb2bin_NFc2bin_charm_factorised.ini,/home/leet/FF/sim_cali_test/Fit,,LEGACY_ONLY
+Fit/settings_zll_data_cvslight_floatSFb_fixSFc.ini,Fit/settings/legacy/pre_canonical/settings_zll_data_cvslight_floatSFb_fixSFc.ini,/home/leet/FF/sim_cali_test/Fit,,LEGACY_ONLY
+Fit/settings_zll_alt_cvslight_direct.ini,Fit/settings/legacy/pre_canonical/settings_zll_alt_cvslight_direct.ini,/home/leet/FF/sim_cali_test/Fit,tests/test_zll_symmetric_contract.py;tests/test_sf_plot_interface.py;tests/test_zll_score_parent_contract.py,LEGACY_ONLY
+Fit/settings_ttbar_sl_alt_WAnti90_NFb2bin_charm_factorised_exact1cll.ini,Fit/settings/legacy/pre_canonical/settings_ttbar_sl_alt_WAnti90_NFb2bin_charm_factorised_exact1cll.ini,/home/leet/FF/sim_cali_test/Fit,,LEGACY_ONLY
+Fit/settings_ttbar_sl_alt_base_indep_NFlcl.ini,Fit/settings/legacy/pre_canonical/settings_ttbar_sl_alt_base_indep_NFlcl.ini,/home/leet/FF/sim_cali_test/Fit,tests/test_wprobe_model_ladder.py,LEGACY_ONLY
+Fit/settings_ttbar_sl_data_charm_factorised.ini,Fit/settings/legacy/pre_canonical/settings_ttbar_sl_data_charm_factorised.ini,/home/leet/FF/sim_cali_test/Fit,,LEGACY_ONLY
+Fit/settings_zll_data_factorised_cvslight_908577.ini,Fit/settings/legacy/pre_canonical/settings_zll_data_factorised_cvslight_908577.ini,/home/leet/FF/sim_cali_test/Fit,,LEGACY_ONLY
+Fit/settings_ttbar_sl_data_WAnti90_NFb2bin_charm_factorised.ini,Fit/settings/legacy/pre_canonical/settings_ttbar_sl_data_WAnti90_NFb2bin_charm_factorised.ini,/home/leet/FF/sim_cali_test/Fit,,LEGACY_ONLY
+Fit/settings_zll_alt_floatSFb_fixSFc.ini,Fit/settings/legacy/pre_canonical/settings_zll_alt_floatSFb_fixSFc.ini,/home/leet/FF/sim_cali_test/Fit,,LEGACY_ONLY
+Fit/settings_ttbar_sl_alt_WAnti90_NFb2bin_charm_factorised_g10.ini,Fit/settings/legacy/pre_canonical/settings_ttbar_sl_alt_WAnti90_NFb2bin_charm_factorised_g10.ini,/home/leet/FF/sim_cali_test/Fit,,LEGACY_ONLY
+Fit/settings_ttbar_sl_alt_WAnti90_NFb2bin_mergeNFlcl.ini,Fit/settings/legacy/pre_canonical/settings_ttbar_sl_alt_WAnti90_NFb2bin_mergeNFlcl.ini,/home/leet/FF/sim_cali_test/Fit,,LEGACY_ONLY
+Fit/settings_ttbar_sl_alt_charm_factorised_Db.ini,Fit/settings/legacy/pre_canonical/settings_ttbar_sl_alt_charm_factorised_Db.ini,/home/leet/FF/sim_cali_test/Fit,,LEGACY_ONLY
+Fit/settings_zll_alt_base.ini,Fit/settings/legacy/pre_canonical/settings_zll_alt_base.ini,/home/leet/FF/sim_cali_test/Fit,,LEGACY_ONLY
+Fit/settings_ttbar_sl_alt_WAnti90_NFb2bin_NFc3bin_charm_factorised.ini,Fit/settings/legacy/pre_canonical/settings_ttbar_sl_alt_WAnti90_NFb2bin_NFc3bin_charm_factorised.ini,/home/leet/FF/sim_cali_test/Fit,,LEGACY_ONLY
+Fit/settings_zll_alt_factorised_cvslight_908577.ini,Fit/settings/legacy/pre_canonical/settings_zll_alt_factorised_cvslight_908577.ini,/home/leet/FF/sim_cali_test/Fit,,LEGACY_ONLY
+Fit/settings_zll_data_cvslight.ini,Fit/settings/legacy/pre_canonical/settings_zll_data_cvslight.ini,/home/leet/FF/sim_cali_test/Fit,,LEGACY_ONLY
+Fit/settings_zll_alt_factorised copy.ini,Fit/settings/legacy/pre_canonical/settings_zll_alt_factorised copy.ini,/home/leet/FF/sim_cali_test/Fit,,LEGACY_ONLY

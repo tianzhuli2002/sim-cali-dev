@@ -53,7 +53,7 @@ class TotalPreservingTests(unittest.TestCase):
         import argparse
         import configparser
         import tempfile
-        from config_tools import arguments_utils
+        from config_tools import legacy_settings as arguments_utils
         base = ROOT / 'Fit/settings/examples/physics_models/ttbar_one_charm_composition.ini'
         config = configparser.ConfigParser(interpolation=None)
         config.read(base)

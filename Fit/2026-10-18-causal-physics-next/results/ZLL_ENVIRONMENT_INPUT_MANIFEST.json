@@ -1,0 +1,50 @@
+{
+  "campaigns": [
+    "mc23a",
+    "mc23d",
+    "mc23e"
+  ],
+  "filtered_filelist_rows": 32911,
+  "filtered_sha256": {
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/configs/zll_environment_joint_full.yml": "6d88f4a0c37cd72efe58d063c6df5b27ba049fcd0a1e18add4d4efec913b801f",
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/configs/zll_environment_joint_full_batch.yml": "c5774a0a70b7020a7f41fcf76807f107da59c182eff40e52b05d0074f4f4468e",
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/inputs/zll_causal_sources_filelist.txt": "e05dfea57a6a929ec2d265e6b7d24a5296fba8b8ec36d554db556093c9c88679",
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/inputs/zll_causal_sources_sumweights.txt": "265cec989a6752622a5d0ab8ab6e42f76c3876612eea38341fa2466e3d02f923"
+  },
+  "filtered_sumweights_rows": 132,
+  "pfns": {
+    "MadGraph": 4008,
+    "Powheg": 6090,
+    "Sherpa": 22813
+  },
+  "pfns_by_campaign": {
+    "MadGraph": {
+      "mc23a": 1173,
+      "mc23d": 1320,
+      "mc23e": 1515
+    },
+    "Powheg": {
+      "mc23a": 2721,
+      "mc23d": 1333,
+      "mc23e": 2036
+    },
+    "Sherpa": {
+      "mc23a": 7129,
+      "mc23d": 9145,
+      "mc23e": 6539
+    }
+  },
+  "source_sha256": {
+    "/home/leet/FF/metadata_sim_cali_Z_jets_2_8/filelist.txt": "fd8256f0cc535b9084b81c8f43376d7a14ffc38e940415beccfaecad291fdf4d",
+    "/home/leet/FF/metadata_sim_cali_Z_jets_2_8/sum_of_weights.txt": "b580b39d77ad3dba6a94d9c9a6b90106b5263c6917fa0c684126ec59b480b350",
+    "/home/leet/FF/sim_cali_test/FastFramesConfig/ZllCalibration.yml": "e7ff6103197893a54692f681f56999d3bbb50f2802793825fe4b7bf059f0da00",
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-16-corrected-sherpa-closure/inputs/powheg_2loszl/filelist.txt": "8745f2c3e19c8e652145855bfd876874dfbd6d23529e10d267d9a12d0a0d71c9",
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-16-corrected-sherpa-closure/inputs/powheg_2loszl/sum_of_weights.txt": "712a92262618c52f5a80362466bf00d277be97c639bf85bf89b80eb65a601841"
+  },
+  "sumw_groups": {
+    "MadGraph": 90,
+    "Powheg": 6,
+    "Sherpa": 36
+  },
+  "total_batch_jobs": 375
+}

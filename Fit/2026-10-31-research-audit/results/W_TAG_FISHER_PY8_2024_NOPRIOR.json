@@ -1,0 +1,119 @@
+{
+  "input": "2026-10-31-research-audit/results/W_TAG_STATES_NOMINAL_2024.npz",
+  "interpretation": "source-level ttbar-only weighted Fisher screen; not a production likelihood",
+  "rank_definition": "physical ranks 1-6; bLep pass85 rank>=3; bHad pass77 rank>=4; sentinels retained in fail categories",
+  "ordered_pair_order": [
+    "ll",
+    "lc",
+    "lb",
+    "cl",
+    "cc",
+    "cb",
+    "bl",
+    "bc",
+    "bb"
+  ],
+  "anti_ratio_eps6_over_eps1": {
+    "W1": 0.1637923793699353,
+    "W2": 0.012370818045573481
+  },
+  "G0_only_W_fisher": {
+    "groups": [
+      0
+    ],
+    "n_cells": 90,
+    "nuisance_rank": 30,
+    "profiled_fisher": [
+      [
+        12.436741727110501,
+        243.6715470559521
+      ],
+      [
+        243.67154705595212,
+        9245.362149478518
+      ]
+    ],
+    "sigma_SFc65_60_140": 0.40775541442510177,
+    "sigma_thetaA": 0.014955160577729729,
+    "rho_thetaA_SFc": -0.7186038656463187,
+    "profiled_derivative_cosine": 0.7186038656463175,
+    "z_prior_sigma": null
+  },
+  "G0_G1_G2_W_fisher": {
+    "groups": [
+      0,
+      1,
+      2
+    ],
+    "n_cells": 270,
+    "nuisance_rank": 90,
+    "profiled_fisher": [
+      [
+        28.68239315500307,
+        362.4512824527059
+      ],
+      [
+        362.4512824527053,
+        14289.55430034578
+      ]
+    ],
+    "sigma_SFc65_60_140": 0.22651989213609552,
+    "sigma_thetaA": 0.010148566382952877,
+    "rho_thetaA_SFc": -0.5661514278585466,
+    "profiled_derivative_cosine": 0.5661514278585449,
+    "z_prior_sigma": null
+  },
+  "category_yields": [
+    {
+      "category": "G0_bLep85_bHad77",
+      "sumw": 384655.42045039195,
+      "lc_cl_fraction": 0.3657534447538024,
+      "b_containing_W_pair_fraction": 0.04924894853793485,
+      "ordered_pair_sumw": [
+        223151.72883499405,
+        59432.90682799453,
+        5785.893239570709,
+        81256.13824495854,
+        1870.771535845739,
+        1008.2598915839758,
+        10431.186494660978,
+        1015.5661230419123,
+        702.9692577414673
+      ]
+    },
+    {
+      "category": "G1_bLep85_bHadFail",
+      "sumw": 695868.9795202857,
+      "lc_cl_fraction": 0.14614266533148657,
+      "b_containing_W_pair_fraction": 0.5687776395028725,
+      "ordered_pair_sumw": [
+        196249.22581344063,
+        42460.055949249334,
+        100240.24701061085,
+        59236.091439346856,
+        2128.890743427902,
+        20539.405464145344,
+        233142.35392166505,
+        34720.34913449282,
+        7152.360043906843
+      ]
+    },
+    {
+      "category": "G2_bLepFail_bHad77",
+      "sumw": 415175.32932555367,
+      "lc_cl_fraction": 0.20328915145394855,
+      "b_containing_W_pair_fraction": 0.4445359106607896,
+      "ordered_pair_sumw": [
+        144757.69400091298,
+        35353.647118042,
+        57145.613459673434,
+        49046.99328516344,
+        1456.651815807048,
+        13835.811443572145,
+        96025.14833945394,
+        14512.598634725204,
+        3041.1712282035055
+      ]
+    }
+  ]
+}

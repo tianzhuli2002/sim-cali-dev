@@ -13,7 +13,7 @@ for item in (ROOT, ROOT / "Fit" / "src"):
     if str(item) not in sys.path:
         sys.path.insert(0, str(item))
 
-from config_tools import arguments_utils, parameter_policy, wprobe_model  # noqa: E402
+from config_tools import legacy_settings as arguments_utils, parameter_policy, wprobe_model  # noqa: E402
 
 
 def _parse(source: Path, updates: dict[str, str] | None = None):
@@ -34,10 +34,10 @@ def _parse(source: Path, updates: dict[str, str] | None = None):
 
 
 class WProbeModelLadderTests(unittest.TestCase):
-    source = ROOT / "Fit" / "settings_ttbar_sl_alt_charm_factorised.ini"
+    source = ROOT / "Fit" / "validation" / "config_refactor" / "before" / "settings_ttbar_sl_alt_charm_factorised.ini"
 
     def test_shared_attachment_is_one_factor_for_ll_lc_cl(self):
-        args = _parse(ROOT / "Fit" / "settings_ttbar_sl.ini")
+        args = _parse(ROOT / "Fit" / "validation" / "config_refactor" / "before" / "settings_ttbar_sl.ini")
         specs = wprobe_model.factor_specs(args.wprobe_norms)
         pair = next(spec for spec in specs if spec.family == "Norm_W_lcl")
         self.assertEqual({row[0] for row in pair.attachments}, {"ll", "lc", "cl"})
@@ -70,7 +70,7 @@ class WProbeModelLadderTests(unittest.TestCase):
 
     def test_independent_endpoint_has_one_factor_per_ll_lc_cl_cell(self):
         args = _parse(
-            ROOT / "Fit" / "settings_ttbar_sl_alt_base_indep_NFlcl.ini"
+            ROOT / "Fit" / "validation" / "config_refactor" / "before" / "settings_ttbar_sl_alt_base_indep_NFlcl.ini"
         )
         self.assertEqual(args.wprobe_norms.model, "independent_ll_lc_cl")
         specs = wprobe_model.factor_specs(args.wprobe_norms)

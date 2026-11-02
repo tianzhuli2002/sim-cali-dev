@@ -15,8 +15,9 @@ for import_root in (ROOT, FIT_SRC):
     if str(import_root) not in sys.path:
         sys.path.insert(0, str(import_root))
 
-from config_tools import arguments_utils
-from config_tools.resolved_settings import resolved_settings_payload, write_resolved_settings
+from config_tools import legacy_settings as arguments_utils
+from config_tools.resolved_settings import resolved_settings_payload
+from config_tools.legacy_settings import write_resolved_settings
 from config_tools.trex_model import build_model
 
 

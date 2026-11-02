@@ -48,7 +48,7 @@ def _get_cdi_sf_value(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> 
     """Get one configured CDI SF; missing mappings are fatal."""
     from plot_tools.readCDI import get_cdi_sf_for_light_bin
 
-    cache_key = (flavour, wp, bin_lo, bin_hi)
+    cache_key = (args.cdi_txt, args.b_jets_cdi, args.c_jets_cdi, args.l_jets_cdi, args.cdi_fixing_strategy, flavour, wp, bin_lo, bin_hi)
     if cache_key in _CDI_SF_CACHE:
         return _CDI_SF_CACHE[cache_key]
 
@@ -85,7 +85,8 @@ def _muon_65wp_gn2_sample_name(
 def _light_sf_param_name(args, wp: str, bin_lo: int, bin_hi: int) -> str:
     """Return the light-jet SF symbol used in expressions for a given WP."""
     wp_str = str(wp)
-    return f"SFl_pcbt{wp_str}_{bin_lo}_{bin_hi}"
+    from selection_catalogue import sf_parameter_name
+    return sf_parameter_name("l", wp_str, bin_lo, bin_hi)
 
 
 def _merge_samples_value(existing_samples, new_samples):
@@ -131,15 +132,9 @@ def _truth_sf_source_samples(args, regime: str, source_kind: str) -> list[str]:
 def _truth_sf_ratio_pcbt(
     args, flavour: str, wp: str, bin_lo: int, bin_hi: int, sample_blocks=None
 ) -> float:
-    if (
-        str(flavour) == "l"
-        and str(wp) == "65"
-        and _zll_light_65_policy(args) == "truth"
-    ):
-        return truth_reference.truth_sf_union_ratio_pcbt(
-            args, flavour, ("70", "65"), bin_lo, bin_hi,
-            sample_blocks=sample_blocks,
-        )
+    # SFpcbt65 acts on the exclusive 65–0 interval. Inclusive 70+65 truth is
+    # available through truth_sf_union_pcbt for reporting, but is not the
+    # reference for this fitted parameter.
     return truth_reference.truth_sf_ratio_pcbt(
         args, flavour, wp, bin_lo, bin_hi, sample_blocks=sample_blocks
     )

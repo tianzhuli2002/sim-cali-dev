@@ -1,0 +1,2 @@
+generator,mode,status,hesse,covQual,edm,sfb_rms_fit,sfc_rms_fit,sfb_rms_indep,sfc_rms_indep,worst_pull_fit,worst_parameter,median_err_ratio,max_err_ratio,max_abs_sf_minus_trex_M0,n_at_limit,at_limit,theta,theta_error,theta_range,max_abs_corr_sf,max_corr_parameter
+herwig,A,0,0,3,0.0020540932896715514,1.0911291499097562,0.976952734866167,0.9946737541173724,0.8838445173973848,2.3433361482022024,SFb_pcbt85_20_40,0.9984815121645669,1.0461293659607127,,0,,0.07382870066953522,0.009381279913797155,1.2496713621750435,0.3877955951099694,SFc_pcbt90_60_140

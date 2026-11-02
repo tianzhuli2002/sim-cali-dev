@@ -1,0 +1,10 @@
+scenario,architecture,status,hesse,covQual,edm,ttbar_truth,zll_truth,transfer_template,result
+C0,AZSL,0,0,3,0.00059927879,nominal,nominal,none,/home/leet/FF/sim_cali_test/Fit/2026-10-22-architecture-audit/coherent/C0_AZSL/C0_AZSL_RooFitResult.root
+C0,AZT,0,0,3,0.00052412965,nominal,nominal,2026-10-22-architecture-audit/results/TRANSFER_TEMPLATE_from_powheg.csv,/home/leet/FF/sim_cali_test/Fit/2026-10-22-architecture-audit/coherent/C0_AZT_from_powheg/C0_AZT_RooFitResult.root
+C2,AZSL,0,0,3,0.0016586796,sherpa,nominal,none,/home/leet/FF/sim_cali_test/Fit/2026-10-22-architecture-audit/coherent/C2_AZSL/C2_AZSL_RooFitResult.root
+C3,AZT,0,0,3,0.004354452,nominal,powheg,2026-10-22-architecture-audit/results/TRANSFER_TEMPLATE_from_madgraph.csv,/home/leet/FF/sim_cali_test/Fit/2026-10-22-architecture-audit/coherent/C3_AZT_from_madgraph/C3_AZT_RooFitResult.root
+C5,AZT,0,0,3,0.0043898093,nominal,madgraph,2026-10-22-architecture-audit/results/TRANSFER_TEMPLATE_from_powheg.csv,/home/leet/FF/sim_cali_test/Fit/2026-10-22-architecture-audit/coherent/C5_AZT_from_powheg/C5_AZT_RooFitResult.root
+C6,AZ,0,0,3,0.0024517179,sherpa,powheg,none,/home/leet/FF/sim_cali_test/Fit/2026-10-22-architecture-audit/coherent/C6/C6_AZ_RooFitResult.root
+C6,AZT,0,0,3,0.003346497,sherpa,powheg,2026-10-22-architecture-audit/results/TRANSFER_TEMPLATE_from_madgraph.csv,/home/leet/FF/sim_cali_test/Fit/2026-10-22-architecture-audit/coherent/C6_AZT_from_madgraph/C6_AZT_RooFitResult.root
+C7,AZ,0,0,3,0.0048558722,sherpa,madgraph,none,/home/leet/FF/sim_cali_test/Fit/2026-10-22-architecture-audit/coherent/C7/C7_AZ_RooFitResult.root
+C7,AZT,0,0,3,0.0042975751,sherpa,madgraph,2026-10-22-architecture-audit/results/TRANSFER_TEMPLATE_from_powheg.csv,/home/leet/FF/sim_cali_test/Fit/2026-10-22-architecture-audit/coherent/C7_AZT_from_powheg/C7_AZT_RooFitResult.root

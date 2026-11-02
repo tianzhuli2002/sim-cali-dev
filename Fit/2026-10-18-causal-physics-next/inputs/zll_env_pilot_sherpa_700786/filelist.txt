@@ -1,0 +1,1 @@
+700786  mc23a   fullsim root://ccxrootdatlas.in2p3.fr:1094//pnfs/in2p3.fr/data/atlas/atlasgroupdisk/perf-flavtag/rucio/user/agavin/b6/fc/user.agavin.46702945._000001.output.root

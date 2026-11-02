@@ -2,8 +2,8 @@ general:
   debug_level: INFO
   input_filelist_path: "/home/leet/FF/metadata_sim_cali_10_6/filelist.txt"
   input_sumweights_path: "/home/leet/FF/metadata_sim_cali_10_6/sum_of_weights.txt"
-  output_path_histograms: /data/leet/FFTutorial/output_histograms_sim_cali_ttbarSL_3_9
-  output_path_ntuples: /data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_29_7
+  output_path_histograms: /data/leet/FFTutorial/output_histograms_sim_cali_ttbarSL_2_10
+  output_path_ntuples: /data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_2_10
   default_sumweights: NOSYS
   default_event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot * weight_leptonSF_tight_NOSYS
   default_reco_tree_name: reco
@@ -1765,6 +1765,818 @@ regions:
     - jet_W2_HyPER_pt
     - jet_W1_HyPER_PCBT_rank
     - jet_W2_HyPER_PCBT_rank
+# W auxiliary families retain the same calibration axes/selection.
+# Truth counterparts are MC-only; no nominal Fit partition is enabled here.
+- name: MuonCalibrationReconstructionParent
+  selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
+    && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS
+    && Muon_pass_bhadtag77_HyPER_NOSYS
+  variables:
+  - name: average_SV_mass_Wjets_HyPER
+    title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
+    definition: ljets_SV_Mass_average_HyPER_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+      - 8000
+      - 10000
+      - 10250
+      - 10500
+      - 10750
+      - 11000
+      - 11250
+      - 11500
+      - 11750
+      - 12000
+      - 12250
+      - 12500
+      - 12750
+      - 13000
+      - 13250
+      - 13500
+      - 13750
+      - 14000
+      - 14250
+      - 14500
+      - 14750
+      - 15000
+      - 15250
+      - 15500
+      - 15750
+      - 16000
+      - 18000
+      - 20000
+      - 20250
+      - 20500
+      - 20750
+      - 21000
+      - 21250
+      - 21500
+      - 21750
+      - 22000
+      - 22250
+      - 22500
+      - 22750
+      - 23000
+      - 23250
+      - 23500
+      - 23750
+      - 24000
+      - 24250
+      - 24500
+      - 24750
+      - 25000
+      - 25250
+      - 25500
+      - 25750
+      - 26000
+      - 28000
+      - 30000
+  - name: jet_W1_HyPER_pt
+    title: Transverse momentum jet from W1 (HyPER);p_{T} jet-W1 [GeV];Events
+    definition: jet_W1_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W2_HyPER_pt
+    title: Transverse momentum jet from W2 (HyPER);p_{T} jet-W2 [GeV];Events
+    definition: jet_W2_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W1_HyPER_PCBT_rank
+    title: W1 exclusive GN2v01 PCBT rank;W1 PCBT rank;Events
+    definition: jet_W1_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W2_HyPER_PCBT_rank
+    title: W2 exclusive GN2v01 PCBT rank;W2 PCBT rank;Events
+    definition: jet_W2_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: W_HyPER_mjj
+    title: Reconstructed W mass;mjj [GeV];Events
+    definition: W_HyPER_mjj_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0
+      - 10
+      - 20
+      - 30
+      - 40
+      - 50
+      - 60
+      - 70
+      - 80
+      - 90
+      - 100
+      - 110
+      - 120
+      - 130
+      - 140
+      - 150
+      - 160
+      - 170
+      - 180
+      - 190
+      - 200
+      - 250
+      - 300
+      - 400
+      - 500
+      - 700
+      - 1000
+  - name: hyper_mult3
+    title: HyPER mult3 score;score;Events
+    definition: hyper_TtbarLJets_mult3_Score_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0
+      - 0.05
+      - 0.1
+      - 0.15
+      - 0.2
+      - 0.25
+      - 0.3
+      - 0.35
+      - 0.4
+      - 0.45
+      - 0.5
+      - 0.55
+      - 0.6
+      - 0.65
+      - 0.7
+      - 0.75
+      - 0.8
+      - 0.85
+      - 0.9
+      - 0.95
+      - 1.0
+  histograms_nd:
+  - variables:
+    - average_SV_mass_Wjets_HyPER
+    - jet_W1_HyPER_pt
+    - jet_W2_HyPER_pt
+    - jet_W1_HyPER_PCBT_rank
+    - jet_W2_HyPER_PCBT_rank
+    - W_HyPER_mjj
+    - hyper_mult3
+- name: MuonCalibrationReconstructionTruthParent
+  selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
+    && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS
+    && Muon_pass_bhadtag77_HyPER_NOSYS && Common_isMC_NOSYS
+  variables:
+  - name: average_SV_mass_Wjets_HyPER
+    title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
+    definition: ljets_SV_Mass_average_HyPER_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+      - 8000
+      - 10000
+      - 10250
+      - 10500
+      - 10750
+      - 11000
+      - 11250
+      - 11500
+      - 11750
+      - 12000
+      - 12250
+      - 12500
+      - 12750
+      - 13000
+      - 13250
+      - 13500
+      - 13750
+      - 14000
+      - 14250
+      - 14500
+      - 14750
+      - 15000
+      - 15250
+      - 15500
+      - 15750
+      - 16000
+      - 18000
+      - 20000
+      - 20250
+      - 20500
+      - 20750
+      - 21000
+      - 21250
+      - 21500
+      - 21750
+      - 22000
+      - 22250
+      - 22500
+      - 22750
+      - 23000
+      - 23250
+      - 23500
+      - 23750
+      - 24000
+      - 24250
+      - 24500
+      - 24750
+      - 25000
+      - 25250
+      - 25500
+      - 25750
+      - 26000
+      - 28000
+      - 30000
+  - name: jet_W1_HyPER_pt
+    title: Transverse momentum jet from W1 (HyPER);p_{T} jet-W1 [GeV];Events
+    definition: jet_W1_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W2_HyPER_pt
+    title: Transverse momentum jet from W2 (HyPER);p_{T} jet-W2 [GeV];Events
+    definition: jet_W2_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W1_HyPER_PCBT_rank
+    title: W1 exclusive GN2v01 PCBT rank;W1 PCBT rank;Events
+    definition: jet_W1_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W2_HyPER_PCBT_rank
+    title: W2 exclusive GN2v01 PCBT rank;W2 PCBT rank;Events
+    definition: jet_W2_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W_HyPER_ordered_fit_flavour
+    title: Ordered W1/W2 fit flavour;ll,lc,lb,cl,cc,cb,bl,bc,bb;Events
+    definition: jet_W_HyPER_ordered_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+      - 7.5
+      - 8.5
+  - name: wprobe_W_daughter_match_count
+    title: Reconstructed W daughter matches;N matched;Events
+    definition: wprobe_W_daughter_match_count_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+  - name: W_HyPER_mjj
+    title: Reconstructed W mass;mjj [GeV];Events
+    definition: W_HyPER_mjj_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0
+      - 10
+      - 20
+      - 30
+      - 40
+      - 50
+      - 60
+      - 70
+      - 80
+      - 90
+      - 100
+      - 110
+      - 120
+      - 130
+      - 140
+      - 150
+      - 160
+      - 170
+      - 180
+      - 190
+      - 200
+      - 250
+      - 300
+      - 400
+      - 500
+      - 700
+      - 1000
+  - name: hyper_mult3
+    title: HyPER mult3 score;score;Events
+    definition: hyper_TtbarLJets_mult3_Score_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0
+      - 0.05
+      - 0.1
+      - 0.15
+      - 0.2
+      - 0.25
+      - 0.3
+      - 0.35
+      - 0.4
+      - 0.45
+      - 0.5
+      - 0.55
+      - 0.6
+      - 0.65
+      - 0.7
+      - 0.75
+      - 0.8
+      - 0.85
+      - 0.9
+      - 0.95
+      - 1.0
+  histograms_nd:
+  - variables:
+    - average_SV_mass_Wjets_HyPER
+    - jet_W1_HyPER_pt
+    - jet_W2_HyPER_pt
+    - jet_W1_HyPER_PCBT_rank
+    - jet_W2_HyPER_PCBT_rank
+    - jet_W_HyPER_ordered_fit_flavour
+    - wprobe_W_daughter_match_count
+    - W_HyPER_mjj
+    - hyper_mult3
+- name: MuonCalibrationSVPairParent
+  selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
+    && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS
+    && Muon_pass_bhadtag77_HyPER_NOSYS
+  variables:
+  - name: average_SV_mass_Wjets_HyPER
+    title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
+    definition: ljets_SV_Mass_average_HyPER_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+      - 8000
+      - 10000
+      - 10250
+      - 10500
+      - 10750
+      - 11000
+      - 11250
+      - 11500
+      - 11750
+      - 12000
+      - 12250
+      - 12500
+      - 12750
+      - 13000
+      - 13250
+      - 13500
+      - 13750
+      - 14000
+      - 14250
+      - 14500
+      - 14750
+      - 15000
+      - 15250
+      - 15500
+      - 15750
+      - 16000
+      - 18000
+      - 20000
+      - 20250
+      - 20500
+      - 20750
+      - 21000
+      - 21250
+      - 21500
+      - 21750
+      - 22000
+      - 22250
+      - 22500
+      - 22750
+      - 23000
+      - 23250
+      - 23500
+      - 23750
+      - 24000
+      - 24250
+      - 24500
+      - 24750
+      - 25000
+      - 25250
+      - 25500
+      - 25750
+      - 26000
+      - 28000
+      - 30000
+  - name: jet_W1_HyPER_pt
+    title: Transverse momentum jet from W1 (HyPER);p_{T} jet-W1 [GeV];Events
+    definition: jet_W1_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W2_HyPER_pt
+    title: Transverse momentum jet from W2 (HyPER);p_{T} jet-W2 [GeV];Events
+    definition: jet_W2_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W1_HyPER_PCBT_rank
+    title: W1 exclusive GN2v01 PCBT rank;W1 PCBT rank;Events
+    definition: jet_W1_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W2_HyPER_PCBT_rank
+    title: W2 exclusive GN2v01 PCBT rank;W2 PCBT rank;Events
+    definition: jet_W2_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W1_HyPER_SV_mass
+    title: Ordered W1 secondary vertex mass;W1 mSV [MeV];Events
+    definition: jet_W1_HyPER_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges: &final_candidate_edges_1
+      - -1000
+      - 0
+      - 500
+      - 1000
+      - 1500
+      - 2000
+      - 3000
+      - 4000
+      - 6000
+      - 8000
+      - 10000
+      - 15000
+      - 20000
+      - 30000
+  - name: jet_W2_HyPER_SV_mass
+    title: Ordered W2 secondary vertex mass;W2 mSV [MeV];Events
+    definition: jet_W2_HyPER_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges: *final_candidate_edges_1
+  histograms_nd:
+  - variables:
+    - average_SV_mass_Wjets_HyPER
+    - jet_W1_HyPER_pt
+    - jet_W2_HyPER_pt
+    - jet_W1_HyPER_PCBT_rank
+    - jet_W2_HyPER_PCBT_rank
+    - jet_W1_HyPER_SV_mass
+    - jet_W2_HyPER_SV_mass
+- name: MuonCalibrationSVPairTruthParent
+  selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS
+    && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS
+    && Muon_pass_bhadtag77_HyPER_NOSYS && Common_isMC_NOSYS
+  variables:
+  - name: average_SV_mass_Wjets_HyPER
+    title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
+    definition: ljets_SV_Mass_average_HyPER_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+      - 8000
+      - 10000
+      - 10250
+      - 10500
+      - 10750
+      - 11000
+      - 11250
+      - 11500
+      - 11750
+      - 12000
+      - 12250
+      - 12500
+      - 12750
+      - 13000
+      - 13250
+      - 13500
+      - 13750
+      - 14000
+      - 14250
+      - 14500
+      - 14750
+      - 15000
+      - 15250
+      - 15500
+      - 15750
+      - 16000
+      - 18000
+      - 20000
+      - 20250
+      - 20500
+      - 20750
+      - 21000
+      - 21250
+      - 21500
+      - 21750
+      - 22000
+      - 22250
+      - 22500
+      - 22750
+      - 23000
+      - 23250
+      - 23500
+      - 23750
+      - 24000
+      - 24250
+      - 24500
+      - 24750
+      - 25000
+      - 25250
+      - 25500
+      - 25750
+      - 26000
+      - 28000
+      - 30000
+  - name: jet_W1_HyPER_pt
+    title: Transverse momentum jet from W1 (HyPER);p_{T} jet-W1 [GeV];Events
+    definition: jet_W1_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W2_HyPER_pt
+    title: Transverse momentum jet from W2 (HyPER);p_{T} jet-W2 [GeV];Events
+    definition: jet_W2_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W1_HyPER_PCBT_rank
+    title: W1 exclusive GN2v01 PCBT rank;W1 PCBT rank;Events
+    definition: jet_W1_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W2_HyPER_PCBT_rank
+    title: W2 exclusive GN2v01 PCBT rank;W2 PCBT rank;Events
+    definition: jet_W2_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W_HyPER_ordered_fit_flavour
+    title: Ordered W1/W2 fit flavour;ll,lc,lb,cl,cc,cb,bl,bc,bb;Events
+    definition: jet_W_HyPER_ordered_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+      - 7.5
+      - 8.5
+  - name: jet_W1_HyPER_SV_mass
+    title: Ordered W1 secondary vertex mass;W1 mSV [MeV];Events
+    definition: jet_W1_HyPER_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges: &final_candidate_edges_2
+      - -1000
+      - 0
+      - 500
+      - 1000
+      - 1500
+      - 2000
+      - 3000
+      - 4000
+      - 6000
+      - 8000
+      - 10000
+      - 15000
+      - 20000
+      - 30000
+  - name: jet_W2_HyPER_SV_mass
+    title: Ordered W2 secondary vertex mass;W2 mSV [MeV];Events
+    definition: jet_W2_HyPER_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges: *final_candidate_edges_2
+  histograms_nd:
+  - variables:
+    - average_SV_mass_Wjets_HyPER
+    - jet_W1_HyPER_pt
+    - jet_W2_HyPER_pt
+    - jet_W1_HyPER_PCBT_rank
+    - jet_W2_HyPER_PCBT_rank
+    - jet_W_HyPER_ordered_fit_flavour
+    - jet_W1_HyPER_SV_mass
+    - jet_W2_HyPER_SV_mass
 - name: MuonCalibrationTruthParent
   selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS
     && Muon_pass_bhadtag77_HyPER_NOSYS && Common_isMC_NOSYS
@@ -2126,6 +2938,17 @@ regions:
     type: int
     binning:
       bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5]
+  - name: probe_W1_HyPER_GN2_c_vs_b
+    title: W1 GN2 charm versus b probability;c/(b+c);Events
+    definition: probe_W1_HyPER_GN2_c_vs_b_NOSYS
+    type: float
+    binning: &ttbar_w_probe_cvsb_with_invalid
+      bin_edges: [-1000.5, -999.5, 0, 0.025, 0.05, 0.075, 0.1, 0.125, 0.15, 0.175, 0.2, 0.225, 0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.4, 0.425, 0.45, 0.475, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625, 0.65, 0.675, 0.7, 0.725, 0.75, 0.775, 0.8, 0.825, 0.85, 0.875, 0.9, 0.925, 0.95, 0.975, 1, 1.000001]
+  - name: probe_W2_HyPER_GN2_c_vs_b
+    title: W2 GN2 charm versus b probability;c/(b+c);Events
+    definition: probe_W2_HyPER_GN2_c_vs_b_NOSYS
+    type: float
+    binning: *ttbar_w_probe_cvsb_with_invalid
   histograms_nd:
   - variables:
     - average_SV_mass_Wjets_HyPER
@@ -2143,6 +2966,8 @@ regions:
     - probe_W_exact1c
     - probe_W_exact1c_vs_ll
     - probe_W_D1c_status
+    - probe_W1_HyPER_GN2_c_vs_b
+    - probe_W2_HyPER_GN2_c_vs_b
 - name: MuonCalibrationRawGN2TruthParent
   selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS
     && Muon_pass_bhadtag77_HyPER_NOSYS && Common_isMC_NOSYS
@@ -2348,6 +3173,16 @@ regions:
       - 6.5
       - 7.5
       - 8.5
+  - name: probe_W1_HyPER_GN2_c_vs_b
+    title: W1 GN2 charm versus b probability;c/(b+c);Events
+    definition: probe_W1_HyPER_GN2_c_vs_b_NOSYS
+    type: float
+    binning: *ttbar_w_probe_cvsb_with_invalid
+  - name: probe_W2_HyPER_GN2_c_vs_b
+    title: W2 GN2 charm versus b probability;c/(b+c);Events
+    definition: probe_W2_HyPER_GN2_c_vs_b_NOSYS
+    type: float
+    binning: *ttbar_w_probe_cvsb_with_invalid
   histograms_nd:
   - variables:
     - average_SV_mass_Wjets_HyPER
@@ -2366,6 +3201,8 @@ regions:
     - probe_W_exact1c_vs_ll
     - probe_W_D1c_status
     - jet_W_HyPER_ordered_fit_flavour
+    - probe_W1_HyPER_GN2_c_vs_b
+    - probe_W2_HyPER_GN2_c_vs_b
 - name: MuonCalibrationControlDiagnostics
   # Small data-safe controls for the exact compact W-calibration population.
   selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS
@@ -2567,6 +3404,8 @@ regions:
       - 9.5
       - 10.5
       - 11.5
+      - 12.5
+      - 13.5
   - name: wprobe_sv_state
     title: W secondary-vertex state;0=both, 1=W1 only, 2=W2 only, 3=neither;Events
     definition: W_HyPER_sv_state_NOSYS
@@ -2614,6 +3453,100 @@ regions:
     - wprobe_W2_pcbt_rank
     - wprobe_primary_origin
     - wprobe_sv_state
+- name: MuonCalibrationC65TruthOriginParent
+  # C65-only joint source parent.  The C65 jet is identified from the exact
+  # 65/100 PCBT rank pair; invalid raw GN2 remains a separate child state.
+  selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS
+    && Common_pass_hyper_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS
+    && Muon_pass_bhadtag77_HyPER_NOSYS && Common_isMC_NOSYS
+    && pass_C65_C100_Wprobe_NOSYS
+  variables:
+  - name: c65_origin_average_msv
+    title: Average W-pair secondary vertex mass;average mSV [MeV];Events
+    definition: ljets_SV_Mass_average_HyPER_NOSYS
+    type: float
+    binning: {bin_edges: [-1000, 0, 10000, 26000]}
+  - name: c65_origin_w1_pt
+    title: W1 transverse momentum;p_{T}(W1) [GeV];Events
+    definition: jet_W1_HyPER_pt_NOSYS
+    type: float
+    binning: {bin_edges: [20, 40, 60, 140, 400]}
+  - name: c65_origin_w2_pt
+    title: W2 transverse momentum;p_{T}(W2) [GeV];Events
+    definition: jet_W2_HyPER_pt_NOSYS
+    type: float
+    binning: {bin_edges: [20, 40, 60, 140, 400]}
+  - name: c65_origin_w1_pcbt_rank
+    title: W1 exclusive PCBT rank;W1 PCBT rank;Events
+    definition: jet_W1_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning: {bin_edges: [-1.5, -0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5]}
+  - name: c65_origin_w2_pcbt_rank
+    title: W2 exclusive PCBT rank;W2 PCBT rank;Events
+    definition: jet_W2_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning: {bin_edges: [-1.5, -0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5]}
+  - name: c65_origin_raw_gn2_state
+    title: Active C65 raw GN2 state;0=lt6, 1=ge6, 2=invalid;Events
+    definition: wprobe_c65_raw_gn2_state_NOSYS
+    type: int
+    binning: {bin_edges: [-0.5, 0.5, 1.5, 2.5]}
+  - name: c65_origin_ordered_fit_flavour
+    title: Ordered W1/W2 fit flavour;ll,lc,lb,cl,cc,cb,bl,bc,bb;Events
+    definition: jet_W_HyPER_ordered_fit_flavour_NOSYS
+    type: int
+    binning: {bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5]}
+  - name: c65_origin_category
+    title: Exclusive W-pair truth origin;origin code;Events
+    definition: wprobe_primary_origin_NOSYS
+    type: int
+    binning: {bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5]}
+  - name: c65_origin_w_match_count
+    title: Reconstructed W daughter matches;matched W daughters;Events
+    definition: wprobe_W_daughter_match_count_NOSYS
+    type: int
+    binning: {bin_edges: [-1.5, -0.5, 0.5, 1.5, 2.5]}
+  - name: c65_origin_ambiguity_reason
+    title: Exclusive W-pair ambiguity reason;ambiguity code;Events
+    definition: wprobe_ambiguity_reason_NOSYS
+    type: int
+    binning: {bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5]}
+  - name: c65_origin_nonunique_match
+    title: Non-unique truth-parton to reco-jet match;flag;Events
+    definition: wprobe_nonunique_truth_match_NOSYS
+    type: bool
+    binning: {bin_edges: [-0.5, 0.5, 1.5]}
+  - name: c65_origin_sv_state
+    title: W secondary-vertex state;0=both, 1=W1 only, 2=W2 only, 3=neither;Events
+    definition: W_HyPER_sv_state_NOSYS
+    type: int
+    binning: {bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5]}
+  - name: c65_origin_w_mjj
+    title: HyPER W-pair mass;m_{jj} [GeV];Events
+    definition: W_HyPER_mjj_NOSYS
+    type: float
+    binning: {bin_edges: [-2, 0, 40, 50, 60, 70, 80, 90, 100, 110, 120, 140, 160, 180, 200, 250, 300]}
+  - name: c65_origin_hyper_mult3
+    title: HyPER three-score product;HyPER mult3;Events
+    definition: hyper_TtbarLJets_mult3_Score_NOSYS
+    type: float
+    binning: {min: 0, max: 1, number_of_bins: 25}
+  histograms_nd:
+  - variables:
+    - c65_origin_average_msv
+    - c65_origin_w1_pt
+    - c65_origin_w2_pt
+    - c65_origin_w1_pcbt_rank
+    - c65_origin_w2_pcbt_rank
+    - c65_origin_raw_gn2_state
+    - c65_origin_ordered_fit_flavour
+    - c65_origin_category
+    - c65_origin_w_match_count
+    - c65_origin_ambiguity_reason
+    - c65_origin_nonunique_match
+    - c65_origin_sv_state
+    - c65_origin_w_mjj
+    - c65_origin_hyper_mult3
 - name: MuonCalibrationD1cDiagnosticsReco
   # Diagnostic-only D1c parent.  The production W fit still uses the compact
   # MuonCalibration parents and never consumes this score split.
@@ -2625,7 +3558,7 @@ regions:
     definition: nJets_good_NOSYS
     type: int
     binning:
-      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5]
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5]
   - name: d1c_wprobe_match_count
     title: Reconstructed W daughter match count;matched W daughters;Events
     definition: wprobe_W_daughter_match_count_NOSYS
@@ -2637,7 +3570,7 @@ regions:
     definition: wprobe_ambiguity_reason_NOSYS
     type: int
     binning:
-      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5]
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5]
   - name: d1c_w1_pt
     title: W1 probe transverse momentum;p_{T}(W1) [GeV];Events
     definition: jet_W1_HyPER_pt_NOSYS
@@ -2720,7 +3653,7 @@ regions:
     definition: nJets_good_NOSYS
     type: int
     binning:
-      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5]
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5]
   - name: d1c_wprobe_match_count
     title: Reconstructed W daughter match count;matched W daughters;Events
     definition: wprobe_W_daughter_match_count_NOSYS
@@ -2732,7 +3665,7 @@ regions:
     definition: wprobe_ambiguity_reason_NOSYS
     type: int
     binning:
-      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5]
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5]
   - name: d1c_w1_pt
     title: W1 probe transverse momentum;p_{T}(W1) [GeV];Events
     definition: jet_W1_HyPER_pt_NOSYS
@@ -2813,6 +3746,2534 @@ regions:
     - d1c_score
     - d1c_status
     - d1c_fit_flavour
+# Additive pre-tag muon parents: identical baseline/HyPER selection, no top-b WP cut.
+# Rank 1..6 = 100-90, 90-85, 85-77, 77-70, 70-65, 65-0.
+# Each family keeps its existing joint W information; no Cartesian family product.
+- name: MuonCalibrationPreTagParent
+  selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS
+    && Common_pass_hyper_NOSYS
+  variables:
+  - name: average_SV_mass_Wjets_HyPER
+    title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
+    definition: ljets_SV_Mass_average_HyPER_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+      - 8000
+      - 10000
+      - 10250
+      - 10500
+      - 10750
+      - 11000
+      - 11250
+      - 11500
+      - 11750
+      - 12000
+      - 12250
+      - 12500
+      - 12750
+      - 13000
+      - 13250
+      - 13500
+      - 13750
+      - 14000
+      - 14250
+      - 14500
+      - 14750
+      - 15000
+      - 15250
+      - 15500
+      - 15750
+      - 16000
+      - 18000
+      - 20000
+      - 20250
+      - 20500
+      - 20750
+      - 21000
+      - 21250
+      - 21500
+      - 21750
+      - 22000
+      - 22250
+      - 22500
+      - 22750
+      - 23000
+      - 23250
+      - 23500
+      - 23750
+      - 24000
+      - 24250
+      - 24500
+      - 24750
+      - 25000
+      - 25250
+      - 25500
+      - 25750
+      - 26000
+      - 28000
+      - 30000
+  - name: jet_W1_HyPER_pt
+    title: Transverse momentum jet from W1 (HyPER);p_{T} jet-W1 [GeV];Events
+    definition: jet_W1_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W2_HyPER_pt
+    title: Transverse momentum jet from W2 (HyPER);p_{T} jet-W2 [GeV];Events
+    definition: jet_W2_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W1_HyPER_PCBT_rank
+    title: W1 exclusive GN2v01 PCBT rank;W1 PCBT rank;Events
+    definition: jet_W1_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W2_HyPER_PCBT_rank
+    title: W2 exclusive GN2v01 PCBT rank;W2 PCBT rank;Events
+    definition: jet_W2_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_bLep_HyPER_PCBT_rank
+    title: bLep exclusive physical GN2 PCBT rank;Rank;Events
+    definition: jet_bLep_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_bHad_HyPER_PCBT_rank
+    title: bHad exclusive physical GN2 PCBT rank;Rank;Events
+    definition: jet_bHad_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  histograms_nd:
+  - variables:
+    - average_SV_mass_Wjets_HyPER
+    - jet_W1_HyPER_pt
+    - jet_W2_HyPER_pt
+    - jet_W1_HyPER_PCBT_rank
+    - jet_W2_HyPER_PCBT_rank
+    - jet_bLep_HyPER_PCBT_rank
+    - jet_bHad_HyPER_PCBT_rank
+- name: MuonCalibrationPreTagReconstructionParent
+  selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS
+    && Common_pass_hyper_NOSYS
+  variables:
+  - name: average_SV_mass_Wjets_HyPER
+    title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
+    definition: ljets_SV_Mass_average_HyPER_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+      - 8000
+      - 10000
+      - 10250
+      - 10500
+      - 10750
+      - 11000
+      - 11250
+      - 11500
+      - 11750
+      - 12000
+      - 12250
+      - 12500
+      - 12750
+      - 13000
+      - 13250
+      - 13500
+      - 13750
+      - 14000
+      - 14250
+      - 14500
+      - 14750
+      - 15000
+      - 15250
+      - 15500
+      - 15750
+      - 16000
+      - 18000
+      - 20000
+      - 20250
+      - 20500
+      - 20750
+      - 21000
+      - 21250
+      - 21500
+      - 21750
+      - 22000
+      - 22250
+      - 22500
+      - 22750
+      - 23000
+      - 23250
+      - 23500
+      - 23750
+      - 24000
+      - 24250
+      - 24500
+      - 24750
+      - 25000
+      - 25250
+      - 25500
+      - 25750
+      - 26000
+      - 28000
+      - 30000
+  - name: jet_W1_HyPER_pt
+    title: Transverse momentum jet from W1 (HyPER);p_{T} jet-W1 [GeV];Events
+    definition: jet_W1_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W2_HyPER_pt
+    title: Transverse momentum jet from W2 (HyPER);p_{T} jet-W2 [GeV];Events
+    definition: jet_W2_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W1_HyPER_PCBT_rank
+    title: W1 exclusive GN2v01 PCBT rank;W1 PCBT rank;Events
+    definition: jet_W1_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W2_HyPER_PCBT_rank
+    title: W2 exclusive GN2v01 PCBT rank;W2 PCBT rank;Events
+    definition: jet_W2_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: W_HyPER_mjj
+    title: Reconstructed W mass;mjj [GeV];Events
+    definition: W_HyPER_mjj_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0
+      - 10
+      - 20
+      - 30
+      - 40
+      - 50
+      - 60
+      - 70
+      - 80
+      - 90
+      - 100
+      - 110
+      - 120
+      - 130
+      - 140
+      - 150
+      - 160
+      - 170
+      - 180
+      - 190
+      - 200
+      - 250
+      - 300
+      - 400
+      - 500
+      - 700
+      - 1000
+  - name: hyper_mult3
+    title: HyPER mult3 score;score;Events
+    definition: hyper_TtbarLJets_mult3_Score_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0
+      - 0.05
+      - 0.1
+      - 0.15
+      - 0.2
+      - 0.25
+      - 0.3
+      - 0.35
+      - 0.4
+      - 0.45
+      - 0.5
+      - 0.55
+      - 0.6
+      - 0.65
+      - 0.7
+      - 0.75
+      - 0.8
+      - 0.85
+      - 0.9
+      - 0.95
+      - 1.0
+  - name: jet_bLep_HyPER_PCBT_rank
+    title: bLep exclusive physical GN2 PCBT rank;Rank;Events
+    definition: jet_bLep_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_bHad_HyPER_PCBT_rank
+    title: bHad exclusive physical GN2 PCBT rank;Rank;Events
+    definition: jet_bHad_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: TopHad_HyPER_mbjj
+    title: Assigned hadronic top mass; m(bHadjj) [GeV];Events
+    definition: TopHad_HyPER_mbjj_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0
+      - 20
+      - 40
+      - 60
+      - 80
+      - 100
+      - 120
+      - 140
+      - 160
+      - 180
+      - 200
+      - 220
+      - 240
+      - 260
+      - 280
+      - 300
+      - 350
+      - 400
+      - 500
+      - 700
+      - 1000
+  histograms_nd:
+  - variables:
+    - average_SV_mass_Wjets_HyPER
+    - jet_W1_HyPER_pt
+    - jet_W2_HyPER_pt
+    - jet_W1_HyPER_PCBT_rank
+    - jet_W2_HyPER_PCBT_rank
+    - W_HyPER_mjj
+    - hyper_mult3
+    - jet_bLep_HyPER_PCBT_rank
+    - jet_bHad_HyPER_PCBT_rank
+    - TopHad_HyPER_mbjj
+- name: MuonCalibrationPreTagReconstructionTruthParent
+  selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS
+    && Common_pass_hyper_NOSYS && Common_isMC_NOSYS
+  variables:
+  - name: average_SV_mass_Wjets_HyPER
+    title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
+    definition: ljets_SV_Mass_average_HyPER_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+      - 8000
+      - 10000
+      - 10250
+      - 10500
+      - 10750
+      - 11000
+      - 11250
+      - 11500
+      - 11750
+      - 12000
+      - 12250
+      - 12500
+      - 12750
+      - 13000
+      - 13250
+      - 13500
+      - 13750
+      - 14000
+      - 14250
+      - 14500
+      - 14750
+      - 15000
+      - 15250
+      - 15500
+      - 15750
+      - 16000
+      - 18000
+      - 20000
+      - 20250
+      - 20500
+      - 20750
+      - 21000
+      - 21250
+      - 21500
+      - 21750
+      - 22000
+      - 22250
+      - 22500
+      - 22750
+      - 23000
+      - 23250
+      - 23500
+      - 23750
+      - 24000
+      - 24250
+      - 24500
+      - 24750
+      - 25000
+      - 25250
+      - 25500
+      - 25750
+      - 26000
+      - 28000
+      - 30000
+  - name: jet_W1_HyPER_pt
+    title: Transverse momentum jet from W1 (HyPER);p_{T} jet-W1 [GeV];Events
+    definition: jet_W1_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W2_HyPER_pt
+    title: Transverse momentum jet from W2 (HyPER);p_{T} jet-W2 [GeV];Events
+    definition: jet_W2_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W1_HyPER_PCBT_rank
+    title: W1 exclusive GN2v01 PCBT rank;W1 PCBT rank;Events
+    definition: jet_W1_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W2_HyPER_PCBT_rank
+    title: W2 exclusive GN2v01 PCBT rank;W2 PCBT rank;Events
+    definition: jet_W2_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W_HyPER_ordered_fit_flavour
+    title: Ordered W1/W2 fit flavour;ll,lc,lb,cl,cc,cb,bl,bc,bb;Events
+    definition: jet_W_HyPER_ordered_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+      - 7.5
+      - 8.5
+  - name: wprobe_W_daughter_match_count
+    title: Reconstructed W daughter matches;N matched;Events
+    definition: wprobe_W_daughter_match_count_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+  - name: W_HyPER_mjj
+    title: Reconstructed W mass;mjj [GeV];Events
+    definition: W_HyPER_mjj_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0
+      - 10
+      - 20
+      - 30
+      - 40
+      - 50
+      - 60
+      - 70
+      - 80
+      - 90
+      - 100
+      - 110
+      - 120
+      - 130
+      - 140
+      - 150
+      - 160
+      - 170
+      - 180
+      - 190
+      - 200
+      - 250
+      - 300
+      - 400
+      - 500
+      - 700
+      - 1000
+  - name: hyper_mult3
+    title: HyPER mult3 score;score;Events
+    definition: hyper_TtbarLJets_mult3_Score_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0
+      - 0.05
+      - 0.1
+      - 0.15
+      - 0.2
+      - 0.25
+      - 0.3
+      - 0.35
+      - 0.4
+      - 0.45
+      - 0.5
+      - 0.55
+      - 0.6
+      - 0.65
+      - 0.7
+      - 0.75
+      - 0.8
+      - 0.85
+      - 0.9
+      - 0.95
+      - 1.0
+  - name: jet_bLep_HyPER_PCBT_rank
+    title: bLep exclusive physical GN2 PCBT rank;Rank;Events
+    definition: jet_bLep_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_bHad_HyPER_PCBT_rank
+    title: bHad exclusive physical GN2 PCBT rank;Rank;Events
+    definition: jet_bHad_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_bLep_HyPER_fit_flavour
+    title: bLep assigned truth flavour;l/c/b;Events
+    definition: jet_bLep_HyPER_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+  - name: jet_bHad_HyPER_fit_flavour
+    title: bHad assigned truth flavour;l/c/b;Events
+    definition: jet_bHad_HyPER_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+  - name: TopHad_HyPER_mbjj
+    title: Assigned hadronic top mass; m(bHadjj) [GeV];Events
+    definition: TopHad_HyPER_mbjj_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0
+      - 20
+      - 40
+      - 60
+      - 80
+      - 100
+      - 120
+      - 140
+      - 160
+      - 180
+      - 200
+      - 220
+      - 240
+      - 260
+      - 280
+      - 300
+      - 350
+      - 400
+      - 500
+      - 700
+      - 1000
+  histograms_nd:
+  - variables:
+    - average_SV_mass_Wjets_HyPER
+    - jet_W1_HyPER_pt
+    - jet_W2_HyPER_pt
+    - jet_W1_HyPER_PCBT_rank
+    - jet_W2_HyPER_PCBT_rank
+    - jet_W_HyPER_ordered_fit_flavour
+    - wprobe_W_daughter_match_count
+    - W_HyPER_mjj
+    - hyper_mult3
+    - jet_bLep_HyPER_PCBT_rank
+    - jet_bHad_HyPER_PCBT_rank
+    - jet_bLep_HyPER_fit_flavour
+    - jet_bHad_HyPER_fit_flavour
+    - TopHad_HyPER_mbjj
+- name: MuonCalibrationPreTagSVPairParent
+  selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS
+    && Common_pass_hyper_NOSYS
+  variables:
+  - name: average_SV_mass_Wjets_HyPER
+    title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
+    definition: ljets_SV_Mass_average_HyPER_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+      - 8000
+      - 10000
+      - 10250
+      - 10500
+      - 10750
+      - 11000
+      - 11250
+      - 11500
+      - 11750
+      - 12000
+      - 12250
+      - 12500
+      - 12750
+      - 13000
+      - 13250
+      - 13500
+      - 13750
+      - 14000
+      - 14250
+      - 14500
+      - 14750
+      - 15000
+      - 15250
+      - 15500
+      - 15750
+      - 16000
+      - 18000
+      - 20000
+      - 20250
+      - 20500
+      - 20750
+      - 21000
+      - 21250
+      - 21500
+      - 21750
+      - 22000
+      - 22250
+      - 22500
+      - 22750
+      - 23000
+      - 23250
+      - 23500
+      - 23750
+      - 24000
+      - 24250
+      - 24500
+      - 24750
+      - 25000
+      - 25250
+      - 25500
+      - 25750
+      - 26000
+      - 28000
+      - 30000
+  - name: jet_W1_HyPER_pt
+    title: Transverse momentum jet from W1 (HyPER);p_{T} jet-W1 [GeV];Events
+    definition: jet_W1_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W2_HyPER_pt
+    title: Transverse momentum jet from W2 (HyPER);p_{T} jet-W2 [GeV];Events
+    definition: jet_W2_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W1_HyPER_PCBT_rank
+    title: W1 exclusive GN2v01 PCBT rank;W1 PCBT rank;Events
+    definition: jet_W1_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W2_HyPER_PCBT_rank
+    title: W2 exclusive GN2v01 PCBT rank;W2 PCBT rank;Events
+    definition: jet_W2_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W1_HyPER_SV_mass
+    title: Ordered W1 secondary vertex mass;W1 mSV [MeV];Events
+    definition: jet_W1_HyPER_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges: &pretag001
+      - -1000
+      - 0
+      - 500
+      - 1000
+      - 1500
+      - 2000
+      - 3000
+      - 4000
+      - 6000
+      - 8000
+      - 10000
+      - 15000
+      - 20000
+      - 30000
+  - name: jet_W2_HyPER_SV_mass
+    title: Ordered W2 secondary vertex mass;W2 mSV [MeV];Events
+    definition: jet_W2_HyPER_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges: *pretag001
+  - name: jet_bLep_HyPER_PCBT_rank
+    title: bLep exclusive physical GN2 PCBT rank;Rank;Events
+    definition: jet_bLep_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_bHad_HyPER_PCBT_rank
+    title: bHad exclusive physical GN2 PCBT rank;Rank;Events
+    definition: jet_bHad_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  histograms_nd:
+  - variables:
+    - average_SV_mass_Wjets_HyPER
+    - jet_W1_HyPER_pt
+    - jet_W2_HyPER_pt
+    - jet_W1_HyPER_PCBT_rank
+    - jet_W2_HyPER_PCBT_rank
+    - jet_W1_HyPER_SV_mass
+    - jet_W2_HyPER_SV_mass
+    - jet_bLep_HyPER_PCBT_rank
+    - jet_bHad_HyPER_PCBT_rank
+- name: MuonCalibrationPreTagSVPairTruthParent
+  selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS
+    && Common_pass_hyper_NOSYS && Common_isMC_NOSYS
+  variables:
+  - name: average_SV_mass_Wjets_HyPER
+    title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
+    definition: ljets_SV_Mass_average_HyPER_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+      - 8000
+      - 10000
+      - 10250
+      - 10500
+      - 10750
+      - 11000
+      - 11250
+      - 11500
+      - 11750
+      - 12000
+      - 12250
+      - 12500
+      - 12750
+      - 13000
+      - 13250
+      - 13500
+      - 13750
+      - 14000
+      - 14250
+      - 14500
+      - 14750
+      - 15000
+      - 15250
+      - 15500
+      - 15750
+      - 16000
+      - 18000
+      - 20000
+      - 20250
+      - 20500
+      - 20750
+      - 21000
+      - 21250
+      - 21500
+      - 21750
+      - 22000
+      - 22250
+      - 22500
+      - 22750
+      - 23000
+      - 23250
+      - 23500
+      - 23750
+      - 24000
+      - 24250
+      - 24500
+      - 24750
+      - 25000
+      - 25250
+      - 25500
+      - 25750
+      - 26000
+      - 28000
+      - 30000
+  - name: jet_W1_HyPER_pt
+    title: Transverse momentum jet from W1 (HyPER);p_{T} jet-W1 [GeV];Events
+    definition: jet_W1_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W2_HyPER_pt
+    title: Transverse momentum jet from W2 (HyPER);p_{T} jet-W2 [GeV];Events
+    definition: jet_W2_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W1_HyPER_PCBT_rank
+    title: W1 exclusive GN2v01 PCBT rank;W1 PCBT rank;Events
+    definition: jet_W1_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W2_HyPER_PCBT_rank
+    title: W2 exclusive GN2v01 PCBT rank;W2 PCBT rank;Events
+    definition: jet_W2_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W_HyPER_ordered_fit_flavour
+    title: Ordered W1/W2 fit flavour;ll,lc,lb,cl,cc,cb,bl,bc,bb;Events
+    definition: jet_W_HyPER_ordered_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+      - 7.5
+      - 8.5
+  - name: jet_W1_HyPER_SV_mass
+    title: Ordered W1 secondary vertex mass;W1 mSV [MeV];Events
+    definition: jet_W1_HyPER_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges: &pretag002
+      - -1000
+      - 0
+      - 500
+      - 1000
+      - 1500
+      - 2000
+      - 3000
+      - 4000
+      - 6000
+      - 8000
+      - 10000
+      - 15000
+      - 20000
+      - 30000
+  - name: jet_W2_HyPER_SV_mass
+    title: Ordered W2 secondary vertex mass;W2 mSV [MeV];Events
+    definition: jet_W2_HyPER_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges: *pretag002
+  - name: jet_bLep_HyPER_PCBT_rank
+    title: bLep exclusive physical GN2 PCBT rank;Rank;Events
+    definition: jet_bLep_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_bHad_HyPER_PCBT_rank
+    title: bHad exclusive physical GN2 PCBT rank;Rank;Events
+    definition: jet_bHad_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_bLep_HyPER_fit_flavour
+    title: bLep assigned truth flavour;l/c/b;Events
+    definition: jet_bLep_HyPER_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+  - name: jet_bHad_HyPER_fit_flavour
+    title: bHad assigned truth flavour;l/c/b;Events
+    definition: jet_bHad_HyPER_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+  - name: wprobe_W_daughter_match_count
+    title: Reconstructed W daughter matches;N matched;Events
+    definition: wprobe_W_daughter_match_count_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+  histograms_nd:
+  - variables:
+    - average_SV_mass_Wjets_HyPER
+    - jet_W1_HyPER_pt
+    - jet_W2_HyPER_pt
+    - jet_W1_HyPER_PCBT_rank
+    - jet_W2_HyPER_PCBT_rank
+    - jet_W_HyPER_ordered_fit_flavour
+    - jet_W1_HyPER_SV_mass
+    - jet_W2_HyPER_SV_mass
+    - jet_bLep_HyPER_PCBT_rank
+    - jet_bHad_HyPER_PCBT_rank
+    - jet_bLep_HyPER_fit_flavour
+    - jet_bHad_HyPER_fit_flavour
+    - wprobe_W_daughter_match_count
+- name: MuonCalibrationPreTagTruthParent
+  selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS
+    && Common_pass_hyper_NOSYS && Common_isMC_NOSYS
+  variables:
+  - name: average_SV_mass_Wjets_HyPER
+    title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
+    definition: ljets_SV_Mass_average_HyPER_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+      - 8000
+      - 10000
+      - 10250
+      - 10500
+      - 10750
+      - 11000
+      - 11250
+      - 11500
+      - 11750
+      - 12000
+      - 12250
+      - 12500
+      - 12750
+      - 13000
+      - 13250
+      - 13500
+      - 13750
+      - 14000
+      - 14250
+      - 14500
+      - 14750
+      - 15000
+      - 15250
+      - 15500
+      - 15750
+      - 16000
+      - 18000
+      - 20000
+      - 20250
+      - 20500
+      - 20750
+      - 21000
+      - 21250
+      - 21500
+      - 21750
+      - 22000
+      - 22250
+      - 22500
+      - 22750
+      - 23000
+      - 23250
+      - 23500
+      - 23750
+      - 24000
+      - 24250
+      - 24500
+      - 24750
+      - 25000
+      - 25250
+      - 25500
+      - 25750
+      - 26000
+      - 28000
+      - 30000
+  - name: jet_W1_HyPER_pt
+    title: Transverse momentum jet from W1 (HyPER);p_{T} jet-W1 [GeV];Events
+    definition: jet_W1_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W2_HyPER_pt
+    title: Transverse momentum jet from W2 (HyPER);p_{T} jet-W2 [GeV];Events
+    definition: jet_W2_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W1_HyPER_PCBT_rank
+    title: W1 exclusive GN2v01 PCBT rank;W1 PCBT rank;Events
+    definition: jet_W1_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W2_HyPER_PCBT_rank
+    title: W2 exclusive GN2v01 PCBT rank;W2 PCBT rank;Events
+    definition: jet_W2_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W_HyPER_ordered_fit_flavour
+    title: Ordered W1/W2 fit flavour;ll,lc,lb,cl,cc,cb,bl,bc,bb;Events
+    definition: jet_W_HyPER_ordered_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+      - 7.5
+      - 8.5
+  - name: jet_bLep_HyPER_PCBT_rank
+    title: bLep exclusive physical GN2 PCBT rank;Rank;Events
+    definition: jet_bLep_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_bHad_HyPER_PCBT_rank
+    title: bHad exclusive physical GN2 PCBT rank;Rank;Events
+    definition: jet_bHad_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_bLep_HyPER_fit_flavour
+    title: bLep assigned truth flavour;l/c/b;Events
+    definition: jet_bLep_HyPER_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+  - name: jet_bHad_HyPER_fit_flavour
+    title: bHad assigned truth flavour;l/c/b;Events
+    definition: jet_bHad_HyPER_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+  - name: wprobe_W_daughter_match_count
+    title: Reconstructed W daughter matches;N matched;Events
+    definition: wprobe_W_daughter_match_count_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+  histograms_nd:
+  - variables:
+    - average_SV_mass_Wjets_HyPER
+    - jet_W1_HyPER_pt
+    - jet_W2_HyPER_pt
+    - jet_W1_HyPER_PCBT_rank
+    - jet_W2_HyPER_PCBT_rank
+    - jet_W_HyPER_ordered_fit_flavour
+    - jet_bLep_HyPER_PCBT_rank
+    - jet_bHad_HyPER_PCBT_rank
+    - jet_bLep_HyPER_fit_flavour
+    - jet_bHad_HyPER_fit_flavour
+    - wprobe_W_daughter_match_count
+- name: MuonCalibrationPreTagRawGN2Parent
+  selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS
+    && Common_pass_hyper_NOSYS
+  variables:
+  - name: average_SV_mass_Wjets_HyPER
+    title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
+    definition: ljets_SV_Mass_average_HyPER_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+      - 8000
+      - 10000
+      - 10250
+      - 10500
+      - 10750
+      - 11000
+      - 11250
+      - 11500
+      - 11750
+      - 12000
+      - 12250
+      - 12500
+      - 12750
+      - 13000
+      - 13250
+      - 13500
+      - 13750
+      - 14000
+      - 14250
+      - 14500
+      - 14750
+      - 15000
+      - 15250
+      - 15500
+      - 15750
+      - 16000
+      - 18000
+      - 20000
+      - 20250
+      - 20500
+      - 20750
+      - 21000
+      - 21250
+      - 21500
+      - 21750
+      - 22000
+      - 22250
+      - 22500
+      - 22750
+      - 23000
+      - 23250
+      - 23500
+      - 23750
+      - 24000
+      - 24250
+      - 24500
+      - 24750
+      - 25000
+      - 25250
+      - 25500
+      - 25750
+      - 26000
+      - 28000
+      - 30000
+  - name: jet_W1_HyPER_pt
+    title: Transverse momentum jet from W1 (HyPER);p_{T} jet-W1 [GeV];Events
+    definition: jet_W1_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W2_HyPER_pt
+    title: Transverse momentum jet from W2 (HyPER);p_{T} jet-W2 [GeV];Events
+    definition: jet_W2_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W1_HyPER_PCBT_rank
+    title: W1 exclusive GN2v01 PCBT rank;W1 PCBT rank;Events
+    definition: jet_W1_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W2_HyPER_PCBT_rank
+    title: W2 exclusive GN2v01 PCBT rank;W2 PCBT rank;Events
+    definition: jet_W2_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: probe_W1_HyPER_GN2
+    title: W1 probe GN2v01 b-discriminant;GN2 discriminant;Events
+    definition: probe_W1_HyPER_GN2_NOSYS
+    type: double
+    binning: &pretag003
+      bin_edges:
+      - -1000.5
+      - -999.5
+      - -15
+      - -14.8
+      - -14.6
+      - -14.4
+      - -14.2
+      - -14
+      - -13.8
+      - -13.6
+      - -13.4
+      - -13.2
+      - -13
+      - -12.8
+      - -12.6
+      - -12.4
+      - -12.2
+      - -12
+      - -11.8
+      - -11.6
+      - -11.4
+      - -11.2
+      - -11
+      - -10.8
+      - -10.6
+      - -10.4
+      - -10.2
+      - -10
+      - -9.8
+      - -9.6
+      - -9.4
+      - -9.2
+      - -9
+      - -8.8
+      - -8.6
+      - -8.4
+      - -8.2
+      - -8
+      - -7.8
+      - -7.6
+      - -7.4
+      - -7.2
+      - -7
+      - -6.8
+      - -6.6
+      - -6.4
+      - -6.2
+      - -6
+      - -5.8
+      - -5.6
+      - -5.4
+      - -5.2
+      - -5
+      - -4.8
+      - -4.6
+      - -4.4
+      - -4.2
+      - -4
+      - -3.8
+      - -3.6
+      - -3.4
+      - -3.2
+      - -3
+      - -2.8
+      - -2.6
+      - -2.4
+      - -2.2
+      - -2
+      - -1.8
+      - -1.6
+      - -1.4
+      - -1.2
+      - -1
+      - -0.8
+      - -0.6
+      - -0.4
+      - -0.2
+      - 0
+      - 0.2
+      - 0.4
+      - 0.6
+      - 0.8
+      - 1
+      - 1.2
+      - 1.4
+      - 1.6
+      - 1.8
+      - 2
+      - 2.2
+      - 2.4
+      - 2.6
+      - 2.8
+      - 3
+      - 3.2
+      - 3.4
+      - 3.6
+      - 3.8
+      - 4
+      - 4.2
+      - 4.4
+      - 4.6
+      - 4.8
+      - 5
+      - 5.2
+      - 5.4
+      - 5.6
+      - 5.8
+      - 6
+      - 6.2
+      - 6.4
+      - 6.6
+      - 6.8
+      - 7
+      - 7.2
+      - 7.4
+      - 7.6
+      - 7.8
+      - 8
+      - 8.2
+      - 8.4
+      - 8.6
+      - 8.8
+      - 9
+      - 9.2
+      - 9.4
+      - 9.6
+      - 9.8
+      - 10
+      - 10.2
+      - 10.4
+      - 10.6
+      - 10.8
+      - 11
+      - 11.2
+      - 11.4
+      - 11.6
+      - 11.8
+      - 12
+      - 12.2
+      - 12.4
+      - 12.6
+      - 12.8
+      - 13
+      - 13.2
+      - 13.4
+      - 13.6
+      - 13.8
+      - 14
+      - 14.2
+      - 14.4
+      - 14.6
+      - 14.8
+      - 15
+  - name: probe_W2_HyPER_GN2
+    title: W2 probe GN2v01 b-discriminant;GN2 discriminant;Events
+    definition: probe_W2_HyPER_GN2_NOSYS
+    type: double
+    binning: *pretag003
+  - name: probe_W1_HyPER_GN2_c_vs_light
+    title: W1 GN2 charm versus light probability;c/(c+light);Events
+    definition: probe_W1_HyPER_GN2_c_vs_light_NOSYS
+    type: float
+    binning: &pretag004
+      bin_edges:
+      - -1000.5
+      - -999.5
+      - 0
+      - 0.025
+      - 0.05
+      - 0.075
+      - 0.1
+      - 0.125
+      - 0.15
+      - 0.175
+      - 0.2
+      - 0.225
+      - 0.25
+      - 0.275
+      - 0.3
+      - 0.325
+      - 0.35
+      - 0.375
+      - 0.4
+      - 0.425
+      - 0.45
+      - 0.475
+      - 0.5
+      - 0.525
+      - 0.55
+      - 0.575
+      - 0.6
+      - 0.625
+      - 0.65
+      - 0.675
+      - 0.7
+      - 0.725
+      - 0.75
+      - 0.775
+      - 0.8
+      - 0.825
+      - 0.85
+      - 0.875
+      - 0.9
+      - 0.925
+      - 0.95
+      - 0.975
+      - 1
+  - name: probe_W2_HyPER_GN2_c_vs_light
+    title: W2 GN2 charm versus light probability;c/(c+light);Events
+    definition: probe_W2_HyPER_GN2_c_vs_light_NOSYS
+    type: float
+    binning: *pretag004
+  - name: probe_W1_HyPER_GN2_probability_status
+    title: W1 GN2 probability status;status code;Events
+    definition: probe_W1_HyPER_GN2_probability_status_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+  - name: probe_W2_HyPER_GN2_probability_status
+    title: W2 GN2 probability status;status code;Events
+    definition: probe_W2_HyPER_GN2_probability_status_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+  - name: probe_W_D1c
+    title: Maximum W charm versus light score;max(W1,W2) c/(c+light);Events
+    definition: probe_W_D1c_NOSYS
+    type: float
+    binning: &pretag005
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0
+      - 0.025
+      - 0.05
+      - 0.075
+      - 0.1
+      - 0.125
+      - 0.15
+      - 0.175
+      - 0.2
+      - 0.225
+      - 0.25
+      - 0.275
+      - 0.3
+      - 0.325
+      - 0.35
+      - 0.375
+      - 0.4
+      - 0.425
+      - 0.45
+      - 0.475
+      - 0.5
+      - 0.525
+      - 0.55
+      - 0.575
+      - 0.6
+      - 0.625
+      - 0.65
+      - 0.675
+      - 0.7
+      - 0.725
+      - 0.75
+      - 0.775
+      - 0.8
+      - 0.825
+      - 0.85
+      - 0.875
+      - 0.9
+      - 0.925
+      - 0.95
+      - 0.975
+      - 1
+  - name: probe_W_exact1c
+    title: Exactly-one-charm W probability;P(lc)+P(cl);Events
+    definition: probe_W_exact1c_NOSYS
+    type: float
+    binning: *pretag005
+  - name: probe_W_exact1c_vs_ll
+    title: Exactly-one-charm versus light-light probability;P1c/(P1c+Pll);Events
+    definition: probe_W_exact1c_vs_ll_NOSYS
+    type: float
+    binning: *pretag005
+  - name: probe_W_D1c_status
+    title: Joint W charm-score status;0=both valid,1=W2 only,2=W1 only,3=neither;Events
+    definition: probe_W_D1c_status_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+  - name: jet_bLep_HyPER_PCBT_rank
+    title: bLep exclusive physical GN2 PCBT rank;Rank;Events
+    definition: jet_bLep_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_bHad_HyPER_PCBT_rank
+    title: bHad exclusive physical GN2 PCBT rank;Rank;Events
+    definition: jet_bHad_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: probe_W1_HyPER_GN2_c_vs_b
+    title: W1 GN2 charm versus b probability;c/(b+c);Events
+    definition: probe_W1_HyPER_GN2_c_vs_b_NOSYS
+    type: float
+    binning: *ttbar_w_probe_cvsb_with_invalid
+  - name: probe_W2_HyPER_GN2_c_vs_b
+    title: W2 GN2 charm versus b probability;c/(b+c);Events
+    definition: probe_W2_HyPER_GN2_c_vs_b_NOSYS
+    type: float
+    binning: *ttbar_w_probe_cvsb_with_invalid
+  histograms_nd:
+  - variables:
+    - average_SV_mass_Wjets_HyPER
+    - jet_W1_HyPER_pt
+    - jet_W2_HyPER_pt
+    - jet_W1_HyPER_PCBT_rank
+    - jet_W2_HyPER_PCBT_rank
+    - probe_W1_HyPER_GN2
+    - probe_W2_HyPER_GN2
+    - probe_W1_HyPER_GN2_c_vs_light
+    - probe_W2_HyPER_GN2_c_vs_light
+    - probe_W1_HyPER_GN2_probability_status
+    - probe_W2_HyPER_GN2_probability_status
+    - probe_W_D1c
+    - probe_W_exact1c
+    - probe_W_exact1c_vs_ll
+    - probe_W_D1c_status
+    - jet_bLep_HyPER_PCBT_rank
+    - jet_bHad_HyPER_PCBT_rank
+    - probe_W1_HyPER_GN2_c_vs_b
+    - probe_W2_HyPER_GN2_c_vs_b
+- name: MuonCalibrationPreTagRawGN2TruthParent
+  selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS
+    && Common_pass_hyper_NOSYS && Common_isMC_NOSYS
+  variables:
+  - name: average_SV_mass_Wjets_HyPER
+    title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
+    definition: ljets_SV_Mass_average_HyPER_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+      - 8000
+      - 10000
+      - 10250
+      - 10500
+      - 10750
+      - 11000
+      - 11250
+      - 11500
+      - 11750
+      - 12000
+      - 12250
+      - 12500
+      - 12750
+      - 13000
+      - 13250
+      - 13500
+      - 13750
+      - 14000
+      - 14250
+      - 14500
+      - 14750
+      - 15000
+      - 15250
+      - 15500
+      - 15750
+      - 16000
+      - 18000
+      - 20000
+      - 20250
+      - 20500
+      - 20750
+      - 21000
+      - 21250
+      - 21500
+      - 21750
+      - 22000
+      - 22250
+      - 22500
+      - 22750
+      - 23000
+      - 23250
+      - 23500
+      - 23750
+      - 24000
+      - 24250
+      - 24500
+      - 24750
+      - 25000
+      - 25250
+      - 25500
+      - 25750
+      - 26000
+      - 28000
+      - 30000
+  - name: jet_W1_HyPER_pt
+    title: Transverse momentum jet from W1 (HyPER);p_{T} jet-W1 [GeV];Events
+    definition: jet_W1_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W2_HyPER_pt
+    title: Transverse momentum jet from W2 (HyPER);p_{T} jet-W2 [GeV];Events
+    definition: jet_W2_HyPER_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_W1_HyPER_PCBT_rank
+    title: W1 exclusive GN2v01 PCBT rank;W1 PCBT rank;Events
+    definition: jet_W1_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_W2_HyPER_PCBT_rank
+    title: W2 exclusive GN2v01 PCBT rank;W2 PCBT rank;Events
+    definition: jet_W2_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: probe_W1_HyPER_GN2
+    title: W1 probe GN2v01 b-discriminant;GN2 discriminant;Events
+    definition: probe_W1_HyPER_GN2_NOSYS
+    type: double
+    binning: &pretag006
+      bin_edges:
+      - -1000.5
+      - -999.5
+      - -15
+      - -14.8
+      - -14.6
+      - -14.4
+      - -14.2
+      - -14
+      - -13.8
+      - -13.6
+      - -13.4
+      - -13.2
+      - -13
+      - -12.8
+      - -12.6
+      - -12.4
+      - -12.2
+      - -12
+      - -11.8
+      - -11.6
+      - -11.4
+      - -11.2
+      - -11
+      - -10.8
+      - -10.6
+      - -10.4
+      - -10.2
+      - -10
+      - -9.8
+      - -9.6
+      - -9.4
+      - -9.2
+      - -9
+      - -8.8
+      - -8.6
+      - -8.4
+      - -8.2
+      - -8
+      - -7.8
+      - -7.6
+      - -7.4
+      - -7.2
+      - -7
+      - -6.8
+      - -6.6
+      - -6.4
+      - -6.2
+      - -6
+      - -5.8
+      - -5.6
+      - -5.4
+      - -5.2
+      - -5
+      - -4.8
+      - -4.6
+      - -4.4
+      - -4.2
+      - -4
+      - -3.8
+      - -3.6
+      - -3.4
+      - -3.2
+      - -3
+      - -2.8
+      - -2.6
+      - -2.4
+      - -2.2
+      - -2
+      - -1.8
+      - -1.6
+      - -1.4
+      - -1.2
+      - -1
+      - -0.8
+      - -0.6
+      - -0.4
+      - -0.2
+      - 0
+      - 0.2
+      - 0.4
+      - 0.6
+      - 0.8
+      - 1
+      - 1.2
+      - 1.4
+      - 1.6
+      - 1.8
+      - 2
+      - 2.2
+      - 2.4
+      - 2.6
+      - 2.8
+      - 3
+      - 3.2
+      - 3.4
+      - 3.6
+      - 3.8
+      - 4
+      - 4.2
+      - 4.4
+      - 4.6
+      - 4.8
+      - 5
+      - 5.2
+      - 5.4
+      - 5.6
+      - 5.8
+      - 6
+      - 6.2
+      - 6.4
+      - 6.6
+      - 6.8
+      - 7
+      - 7.2
+      - 7.4
+      - 7.6
+      - 7.8
+      - 8
+      - 8.2
+      - 8.4
+      - 8.6
+      - 8.8
+      - 9
+      - 9.2
+      - 9.4
+      - 9.6
+      - 9.8
+      - 10
+      - 10.2
+      - 10.4
+      - 10.6
+      - 10.8
+      - 11
+      - 11.2
+      - 11.4
+      - 11.6
+      - 11.8
+      - 12
+      - 12.2
+      - 12.4
+      - 12.6
+      - 12.8
+      - 13
+      - 13.2
+      - 13.4
+      - 13.6
+      - 13.8
+      - 14
+      - 14.2
+      - 14.4
+      - 14.6
+      - 14.8
+      - 15
+  - name: probe_W2_HyPER_GN2
+    title: W2 probe GN2v01 b-discriminant;GN2 discriminant;Events
+    definition: probe_W2_HyPER_GN2_NOSYS
+    type: double
+    binning: *pretag006
+  - name: probe_W1_HyPER_GN2_c_vs_light
+    title: W1 GN2 charm versus light probability;c/(c+light);Events
+    definition: probe_W1_HyPER_GN2_c_vs_light_NOSYS
+    type: float
+    binning: &pretag007
+      bin_edges:
+      - -1000.5
+      - -999.5
+      - 0
+      - 0.025
+      - 0.05
+      - 0.075
+      - 0.1
+      - 0.125
+      - 0.15
+      - 0.175
+      - 0.2
+      - 0.225
+      - 0.25
+      - 0.275
+      - 0.3
+      - 0.325
+      - 0.35
+      - 0.375
+      - 0.4
+      - 0.425
+      - 0.45
+      - 0.475
+      - 0.5
+      - 0.525
+      - 0.55
+      - 0.575
+      - 0.6
+      - 0.625
+      - 0.65
+      - 0.675
+      - 0.7
+      - 0.725
+      - 0.75
+      - 0.775
+      - 0.8
+      - 0.825
+      - 0.85
+      - 0.875
+      - 0.9
+      - 0.925
+      - 0.95
+      - 0.975
+      - 1
+  - name: probe_W2_HyPER_GN2_c_vs_light
+    title: W2 GN2 charm versus light probability;c/(c+light);Events
+    definition: probe_W2_HyPER_GN2_c_vs_light_NOSYS
+    type: float
+    binning: *pretag007
+  - name: probe_W1_HyPER_GN2_probability_status
+    title: W1 GN2 probability status;status code;Events
+    definition: probe_W1_HyPER_GN2_probability_status_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+  - name: probe_W2_HyPER_GN2_probability_status
+    title: W2 GN2 probability status;status code;Events
+    definition: probe_W2_HyPER_GN2_probability_status_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+  - name: probe_W_D1c
+    title: Maximum W charm versus light score;max(W1,W2) c/(c+light);Events
+    definition: probe_W_D1c_NOSYS
+    type: float
+    binning: &pretag008
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0
+      - 0.025
+      - 0.05
+      - 0.075
+      - 0.1
+      - 0.125
+      - 0.15
+      - 0.175
+      - 0.2
+      - 0.225
+      - 0.25
+      - 0.275
+      - 0.3
+      - 0.325
+      - 0.35
+      - 0.375
+      - 0.4
+      - 0.425
+      - 0.45
+      - 0.475
+      - 0.5
+      - 0.525
+      - 0.55
+      - 0.575
+      - 0.6
+      - 0.625
+      - 0.65
+      - 0.675
+      - 0.7
+      - 0.725
+      - 0.75
+      - 0.775
+      - 0.8
+      - 0.825
+      - 0.85
+      - 0.875
+      - 0.9
+      - 0.925
+      - 0.95
+      - 0.975
+      - 1
+  - name: probe_W_exact1c
+    title: Exactly-one-charm W probability;P(lc)+P(cl);Events
+    definition: probe_W_exact1c_NOSYS
+    type: float
+    binning: *pretag008
+  - name: probe_W_exact1c_vs_ll
+    title: Exactly-one-charm versus light-light probability;P1c/(P1c+Pll);Events
+    definition: probe_W_exact1c_vs_ll_NOSYS
+    type: float
+    binning: *pretag008
+  - name: probe_W_D1c_status
+    title: Joint W charm-score status;0=both valid,1=W2 only,2=W1 only,3=neither;Events
+    definition: probe_W_D1c_status_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+  - name: jet_W_HyPER_ordered_fit_flavour
+    title: Ordered W1/W2 fit flavour;ll,lc,lb,cl,cc,cb,bl,bc,bb;Events
+    definition: jet_W_HyPER_ordered_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+      - 7.5
+      - 8.5
+  - name: jet_bLep_HyPER_PCBT_rank
+    title: bLep exclusive physical GN2 PCBT rank;Rank;Events
+    definition: jet_bLep_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_bHad_HyPER_PCBT_rank
+    title: bHad exclusive physical GN2 PCBT rank;Rank;Events
+    definition: jet_bHad_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+      - 3.5
+      - 4.5
+      - 5.5
+      - 6.5
+  - name: jet_bLep_HyPER_fit_flavour
+    title: bLep assigned truth flavour;l/c/b;Events
+    definition: jet_bLep_HyPER_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+  - name: jet_bHad_HyPER_fit_flavour
+    title: bHad assigned truth flavour;l/c/b;Events
+    definition: jet_bHad_HyPER_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+  - name: wprobe_W_daughter_match_count
+    title: Reconstructed W daughter matches;N matched;Events
+    definition: wprobe_W_daughter_match_count_NOSYS
+    type: int
+    binning:
+      bin_edges:
+      - -1.5
+      - -0.5
+      - 0.5
+      - 1.5
+      - 2.5
+  - name: probe_W1_HyPER_GN2_c_vs_b
+    title: W1 GN2 charm versus b probability;c/(b+c);Events
+    definition: probe_W1_HyPER_GN2_c_vs_b_NOSYS
+    type: float
+    binning: *ttbar_w_probe_cvsb_with_invalid
+  - name: probe_W2_HyPER_GN2_c_vs_b
+    title: W2 GN2 charm versus b probability;c/(b+c);Events
+    definition: probe_W2_HyPER_GN2_c_vs_b_NOSYS
+    type: float
+    binning: *ttbar_w_probe_cvsb_with_invalid
+  histograms_nd:
+  - variables:
+    - average_SV_mass_Wjets_HyPER
+    - jet_W1_HyPER_pt
+    - jet_W2_HyPER_pt
+    - jet_W1_HyPER_PCBT_rank
+    - jet_W2_HyPER_PCBT_rank
+    - probe_W1_HyPER_GN2
+    - probe_W2_HyPER_GN2
+    - probe_W1_HyPER_GN2_c_vs_light
+    - probe_W2_HyPER_GN2_c_vs_light
+    - probe_W1_HyPER_GN2_probability_status
+    - probe_W2_HyPER_GN2_probability_status
+    - probe_W_D1c
+    - probe_W_exact1c
+    - probe_W_exact1c_vs_ll
+    - probe_W_D1c_status
+    - jet_W_HyPER_ordered_fit_flavour
+    - jet_bLep_HyPER_PCBT_rank
+    - jet_bHad_HyPER_PCBT_rank
+    - jet_bLep_HyPER_fit_flavour
+    - jet_bHad_HyPER_fit_flavour
+    - wprobe_W_daughter_match_count
+    - probe_W1_HyPER_GN2_c_vs_b
+    - probe_W2_HyPER_GN2_c_vs_b
+
 samples:
 - name: data_2015
   dsids:
@@ -2841,12 +6302,21 @@ samples:
   exclude_regions: &id002
   - ^ElectronCalibrationTruthParent$
   - ^MuonCalibrationTruthParent$
+  - ^MuonCalibrationPreTagReconstructionTruthParent$
+  - ^MuonCalibrationPreTagSVPairTruthParent$
+  - ^MuonCalibrationPreTagTruthParent$
+  - ^MuonCalibrationPreTagRawGN2TruthParent$
+  - ^MuonCalibrationReconstructionTruthParent$
+  - ^MuonCalibrationSVPairTruthParent$
   - ^MuonCalibrationRawGN2TruthParent$
+  - ^MuonCalibrationC65TruthOriginParent$
   - ^Electron_basic_final_HyPER_B_WVetoDiagnostics$
   - ^Electron_basic_final_HyPER_BGN2ProbabilitiesTruth$
   - ^Electron_basic_final_HyPER_BQualityDiagnosticsTruth$
   - ^Muon_basic_final_HyPER_WOriginDiagnostics$
   - ^MuonCalibrationD1cDiagnosticsTruth$
+  # Despite its historical Reco name this diagnostic includes MC truth-match axes.
+  - ^MuonCalibrationD1cDiagnosticsReco$
   - ^ElectronCalibrationControlDiagnosticsTruth$
 - name: data_2016
   dsids:

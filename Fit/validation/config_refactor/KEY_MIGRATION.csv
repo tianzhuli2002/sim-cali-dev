@@ -1,0 +1,23 @@
+old,new,notes
+fit.reco,fit.reconstruction,same HyPER semantics
+fit.profile=ttbar_sl,fit.profile=ttbar,topology only
+fit.run=3,fit.run_period=run3,explicit source period
+samples.ttbar_sl,samples.ttbar_backgrounds + samples.ttbar_data,exact explicit inventory
+samples.zll,samples.zll_backgrounds + samples.zll_data,exact explicit inventory
+samples.sources.*,samples.*_nominal and *_alternative,flat topology roles
+normalisation.blep.bottom,ttbar.blep_bottom_rate,same policy; similarly charm/light
+normalisation.blep.bottom_pt_bins,ttbar.blep_bottom_bins,same grouping; similarly charm/light
+regions.blep_selection,ttbar.blep_selection,same selection
+regions.ttbar_b_enh_partition_wps,ttbar.blep_complement,validated A90/X90 only
+region_split.blep_untagged_mlb.preset,ttbar.blep_mlb_bins,explicit validated four-bin edges
+normalisation.wprobe.model=shared_ll_lc_cl,ttbar.wprobe_rate=per_pt_pair + wprobe_composition=fixed,same ll+lc+cl parent
+normalisation.wprobe.model=factorised_one_charm,ttbar.wprobe_rate=per_pt_pair + wprobe_composition=one_charm_ratio,existing parameterisation retained
+normalisation.zll.model=independent_flavours,zll.rate=per_flavour_pt + composition=fixed,unchanged
+normalisation.zll.model=factorised_to_light,zll.rate=shared_rate_pt + composition=heavy_to_light_ratios,unchanged
+region_split.zll_pcbt_shapes,zll.cvs_light_*,explicit auxiliary split
+zll.light_65_policy,zll.light_65 + light_65_sigma/value,Gaussian distribution unchanged
+jobs.merge,samples,Postprocess source specifications unchanged
+jobs.split,projections,Postprocess projection specifications unchanged
+jobs.diagnostics,diagnostics in separate diagnostics.yml,not imported by production jobs
+maphisto filename convention,samples.zll_yields + zll_templates,shared exact source owners
+--settings_file,--settings,one public spelling

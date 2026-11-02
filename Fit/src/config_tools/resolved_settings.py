@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
-import yaml
 
 from selection_catalogue import PCBT_INTERVAL_DISPLAY_LABELS, public_parameter_display_name
 
@@ -269,6 +268,23 @@ def resolved_settings_payload(args, config_path=None) -> dict:
                 "threshold": args.zll_score_split.threshold,
                 "invalid": args.zll_score_split.invalid,
             } if args.zll_score_split else {"enabled": False}),
+            "region_model": args.zll_region_model,
+            "hier3": ({
+                "enabled": True,
+                "replaces_parent": "65-0",
+                "categories": [
+                    "RAW_HIGH",
+                    "RAW_LOW_C_HIGH",
+                    "RAW_LOW_C_LOW",
+                ],
+                "raw_gn2_threshold": args.zll_hier3_split.raw_gn2_threshold,
+                "raw_gn2_comparison": ">= high; < low",
+                "c_vs_light_threshold": 0.90,
+                "pT_bins_GeV": [
+                    list(interval) for interval in args.zll_hier3_split.pt_bins
+                ],
+                "partition": "disjoint three-way HIER3; one RAW_HIGH and two RAW_LOW CvsLight children",
+            } if args.zll_hier3_split else {"enabled": False}),
             "source_truth": (
                 "SF_truth = epsilon_alternative / epsilon_nominal; efficiencies are "
                 "selected truth-flavour yields divided by their truth-flavour parent "
@@ -306,14 +322,3 @@ def resolved_settings_payload(args, config_path=None) -> dict:
         if record["name"].startswith(("AntiSF", "SquaredAntiSF"))
     ]
     return settings
-
-
-def write_resolved_settings(args, config_path: str | Path) -> Path:
-    """Write a stable YAML sibling after config generation/validation succeeds."""
-    path = Path(config_path).with_suffix(".resolved.yaml")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        yaml.safe_dump(resolved_settings_payload(args, config_path), sort_keys=False, allow_unicode=True),
-        encoding="utf-8",
-    )
-    return path

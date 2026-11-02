@@ -12,6 +12,12 @@ from matplotlib.lines import Line2D
 from matplotlib.legend_handler import HandlerTuple
 from matplotlib.ticker import FormatStrFormatter, LogLocator, NullFormatter
 
+from selection_catalogue import (
+    PCBT_INTERVAL_DISPLAY_LABELS,
+    PCBT_THRESHOLD_TO_INTERVAL,
+    pt_interval_display_label,
+)
+
 
 
 FLAV_AXIS = {"l": 0, "c": 1, "b": 2}
@@ -23,12 +29,8 @@ FLAV_COLOUR = {
 }
 
 PCBT_WP_LABELS = {
-    100: "100-90",
-    90: "90-85",
-    85: "85-77",
-    77: "77-70",
-    70: "70-65",
-    65: "65-0",
+    int(threshold): PCBT_INTERVAL_DISPLAY_LABELS[interval]
+    for threshold, interval in PCBT_THRESHOLD_TO_INTERVAL.items()
 }
 
 
@@ -54,11 +56,6 @@ REGION_LABEL = {
 }
 
 
-def _plain_number(value: int | float) -> str:
-    number = float(value)
-    return str(int(number)) if number.is_integer() else f"{number:g}"
-
-
 def format_pt_range(
     low: int | float,
     high: int | float,
@@ -67,8 +64,9 @@ def format_pt_range(
     math_text: bool = False,
 ) -> str:
     """Return an ASCII-source pT interval with deterministic rendering."""
-    interval = f"{_plain_number(low)}-{_plain_number(high)}"
+    interval = pt_interval_display_label(low, high)
     if math_text:
+        interval = interval.replace("–", "-")
         return (
             rf"${interval}\,\mathrm{{GeV}}$"
             if unit
@@ -487,7 +485,10 @@ def pcbt_label(wp: int | str) -> str:
     """
     Return a human-readable PCBT bin label.
     """
-    return PCBT_WP_LABELS.get(int(wp), str(wp))
+    try:
+        return PCBT_WP_LABELS[int(wp)]
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError(f"Unknown PCBT working point: {wp!r}") from error
 
 
 def run_lumi_label(*, is_run2: bool) -> str:
@@ -506,8 +507,8 @@ def make_gn2_pcbt_title(
 ) -> str:
     """Return the standard PCBT SF title from explicit fit settings."""
 
-    wp_label = "100-90" if anti_sf else pcbt_label(wp)
+    wp_label = PCBT_INTERVAL_DISPLAY_LABELS["100-90"] if anti_sf else pcbt_label(wp)
     return (
         f"{run_lumi_label(is_run2=is_run2)}, "
-        f"{tagger} {wp_label}%, {reco_alg}"
+        f"{tagger} {wp_label}, {reco_alg}"
     )

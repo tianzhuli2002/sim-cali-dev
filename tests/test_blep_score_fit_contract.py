@@ -14,7 +14,7 @@ for path in (ROOT, ROOT / "Fit/src", ROOT / "Postprocess"):
         sys.path.insert(0, str(path))
 
 from config_tools import (  # noqa: E402
-    arguments_utils,
+    legacy_settings as arguments_utils,
     fit_yield_contract,
     histonames,
     parameter_policy,

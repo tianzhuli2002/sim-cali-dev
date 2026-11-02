@@ -44,6 +44,7 @@ from config_tools import (
     yield_io,
     zll_model,
 )
+from selection_catalogue import public_parameter_display_name
 from plot_tools.sf_result_lookup import _read_constant_normfactor, read_fit_result_parameter
 
 @dataclass(frozen=True)
@@ -78,6 +79,7 @@ FAMILY_ORDER = {
 }
 
 EXTRA_FAMILY_LABEL = {
+    "WAntiMigration": "A90/X90 odds transfer",
     "Norm_W_recoPair": "reconstructed-pair base",
     "Ratio_W_1c": "one-charm / light",
     "ll": "ll normalisation",
@@ -695,7 +697,7 @@ def _ratio_point(numerator, numerator_variance, denominator, denominator_varianc
 
 
 def _zll_factorised_truth_points(args) -> dict[str, dict]:
-    cached = getattr(args, "_plot_zll_factorised_truth_points", None)
+    cached = getattr(args, "runtime_cache", {}).get("_plot_zll_factorised_truth_points")
     if cached is not None:
         return cached
     settings = getattr(args, "zll_norms", None)
@@ -779,7 +781,7 @@ def _zll_factorised_truth_points(args) -> dict[str, dict]:
                 alternative_samples=sorted({sample for row in payload.values() for sample in row.get("alternative_samples", [])}),
                 nominal_samples=sorted({sample for row in payload.values() for sample in row.get("nominal_samples", [])}),
             )
-        args._plot_zll_factorised_truth_points = result
+        args.runtime_cache["_plot_zll_factorised_truth_points"] = result
         return result
 
     for spec in specs:
@@ -848,7 +850,7 @@ def _zll_factorised_truth_points(args) -> dict[str, dict]:
             nominal_samples=sorted({sample for row in payload.values() for sample in row.get("nominal_samples", [])}),
         )
 
-    args._plot_zll_factorised_truth_points = result
+    args.runtime_cache["_plot_zll_factorised_truth_points"] = result
     return result
 
 
@@ -1654,6 +1656,8 @@ def main(argv=None):
         physical_rows.extend(_reconstructed_zll_rows(args,primitive_rows,correlation_matrix))
         physical_rows.extend(_reconstructed_wprobe_rows(args,primitive_rows,correlation_matrix))
     rows=primitive_rows+physical_rows
+    for row in rows:
+        row["display_name"] = public_parameter_display_name(row["name"])
     rows=[row for row in rows if not selected_regions or row['region'] in selected_regions]
     rows=[row for row in rows if not selected_families or row['family'] in selected_families]
     if not rows: raise RuntimeError("No native NormFactors remain after requested region/family filters")

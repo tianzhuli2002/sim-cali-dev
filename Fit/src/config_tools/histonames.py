@@ -54,19 +54,24 @@ def pt_suffix(bin_lo: int, bin_hi: int) -> str:
 
 
 def zll_sample_pattern(
-    flav_pattern: str, bin_lo: Optional[int] = None, bin_hi: Optional[int] = None
+    flav_pattern: str, bin_lo: Optional[int] = None, bin_hi: Optional[int] = None,
+    component: str | None = None,
 ) -> str:
     """Return the unified Zll sample pattern for a flavor."""
+    prefix = f"Zll_{component}_" if component else "Zll_"
+    if component not in {None, "source", "background"}:
+        raise ValueError(f"Unsupported Zll sample component {component!r}")
     if bin_lo is None or bin_hi is None:
-        return f"Zll_{flav_pattern}_jets*"
-    return f"Zll_{flav_pattern}_jets*_{bin_lo}_{bin_hi}*"
+        return f"{prefix}{flav_pattern}_jets*"
+    return f"{prefix}{flav_pattern}_jets*_{bin_lo}_{bin_hi}*"
 
 
 def samples_for_zll_normfactor(
-    flavour: str, bin_lo: Optional[int] = None, bin_hi: Optional[int] = None
+    flavour: str, bin_lo: Optional[int] = None, bin_hi: Optional[int] = None,
+    component: str | None = None,
 ) -> str:
     """Samples for Zll-only flavour normalization factors."""
-    return zll_sample_pattern(config_flavour_name(flavour), bin_lo, bin_hi)
+    return zll_sample_pattern(config_flavour_name(flavour), bin_lo, bin_hi, component)
 
 
 def zll_normfactor_name(flavour: str, bin_lo: Optional[int] = None, bin_hi: Optional[int] = None) -> str:
@@ -261,9 +266,20 @@ def blep_score_histoname(
     mlb: str | None = None,
 ) -> str:
     """Canonical ROOT histogram path for one bLep score child."""
-    return region_splits.blep_score_histoname(
+    path = region_splits.blep_score_histoname(
         args, str(working_point), category, flavour, pt, mlb
     )
+    # The maintained score production publishes Base crossed with WMax90.
+    # WAnti90 is exactly its rank-zero A90 cell, even in a no-complement fit.
+    # Keep the logical selected-region identity and route only the ROOT input.
+    settings = region_splits.blep_score_split(args)
+    if (args.ttbar_b_enh_sel == "WAnti90" and settings.score == "cvsb"
+            and not region_splits.active_ttbar_b_enh_partition(args)):
+        path = path.replace(
+            "Electron_basic_final_HyPER_B_WAnti90",
+            "Electron_basic_final_HyPER_B_WMax2_lt_WP90",
+        )
+    return path
 
 
 def samples_for_w_probe_normfactor(combo: str, pt1: tuple, pt2: tuple) -> str:

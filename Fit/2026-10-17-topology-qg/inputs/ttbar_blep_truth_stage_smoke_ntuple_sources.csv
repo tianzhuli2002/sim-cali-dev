@@ -1,0 +1,4 @@
+generator,dsid,campaign,ntuple_root,source_provenance
+pp8,601229,mc23a,/data/leet/FF/campaign_outputs/topology_qg_17_10/truth_roles_smoke/blep_stage_truth_parent/pp8/ntuples/ttbar_blep_stage_PythiaSL_601229_mc23a_fullsim.root,"CNF_1LS_MCMC_7d7cf1c; user.leet.53115227._000010.output.root; one-file mc23a smoke"
+herwig,601414,mc23a,/data/leet/FF/campaign_outputs/topology_qg_17_10/truth_roles_smoke/blep_stage_truth_parent/herwig/ntuples/ttbar_blep_stage_HerwigSL_601414_mc23a_fullsim.root,"CNF_1LS_MCMC_7d7cf1c; user.leet.53115238._000002.output.root; one-file mc23a smoke"
+sherpa,700809,mc23a,/data/leet/FF/campaign_outputs/topology_qg_17_10/truth_roles_smoke/blep_stage_truth_parent/sherpa/ntuples/ttbar_blep_stage_SherpaSL_700809_mc23a_fullsim.root,"CNF_1LS_MCMC_7d7cf1c; user.leet.53115256._000001.output.root; one-file mc23a smoke"

@@ -101,6 +101,6 @@ def build_factors(args, reader=None, sample_blocks=None):
         if setting.mode == "gaussian":
             block["Tau"] = setting.tau
         independent.append(block)
-    args.d1c_migration_audit = audit
+    args.d1c_migration_audit[:] = audit
     print(f"D1c migration: {len(bases)} base parameters, {len(audit) - sum(bool(x['exclusion']) for x in audit)}/{len(audit)} active cells")
     return independent + factors

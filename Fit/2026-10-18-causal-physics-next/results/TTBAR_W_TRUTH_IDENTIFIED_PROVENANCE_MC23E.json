@@ -1,0 +1,125 @@
+{
+  "C_label_efficiency": "fraction of exactly-2W, true 1c+1light events whose selected matched charm-daughter jet has exclusive truth-flavour label 4, in c-leg truth-pT / PCBT rank bins with the partner at rank 1",
+  "S_definition": "conditional shape in the both-valid pair state, compared in 0-2, 2-6, and 6-10 GeV source bands; these bands are merged to one bin in the fit",
+  "V_definition": "pair no/both/one valid-SV state from the exact fit observable encoding; a valid jet SV has finite positive mass",
+  "event_selection": "MuonCalibrationTruthParent: Muon basic, transverse mass, MET, pT, HyPER, selected bLep WP85 and bHad WP77",
+  "exact_2W_definition": "both selected HyPER W indices are the distinct unique matched reco jets of the hard hadronic-W daughters, determined from W daughter PDGs and the six-role truth match state",
+  "fit_pair_mSV_overflow_events": {
+    "HerwigSL": 0,
+    "PythiaSL": 0,
+    "SherpaSL": 0
+  },
+  "hard_W_charm_definition": "number of hard hadronic-W daughter PDG IDs equal to |PDG|=4",
+  "input_directory": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e",
+  "input_schema_audit": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/results/TTBAR_B_TRUTH_CHAIN_INPUT_SCHEMA.csv",
+  "input_scope": "all explicit mc23e fullsim files in the validated campaign filelists, one DSID per generator",
+  "known_less_than_2W_definition": "both hard-W daughter match states are known (0 or 1 unique match) and the selected W pair matches fewer than two daughters; ambiguous or missing role links are unknown",
+  "samples": {
+    "HerwigSL": {
+      "entries": 23236577,
+      "fit_parent_sumw": 305634.0591378428,
+      "fit_parent_sumw2": 134367.05985603022,
+      "root_file": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/HerwigSL/ntuples/ttbar_blep_stage_HerwigSL_601414_mc23e_fullsim.root",
+      "selected_muon_parent_events": 1007472
+    },
+    "PythiaSL": {
+      "entries": 49607739,
+      "fit_parent_sumw": 340327.50401822815,
+      "fit_parent_sumw2": 69384.7581616268,
+      "root_file": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/PythiaSL/ntuples/ttbar_blep_stage_PythiaSL_601229_mc23e_fullsim.root",
+      "selected_muon_parent_events": 2418268
+    },
+    "SherpaSL": {
+      "entries": 56455667,
+      "fit_parent_sumw": 152756.7236302575,
+      "fit_parent_sumw2": 334953.3412151681,
+      "root_file": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/SherpaSL/ntuples/ttbar_blep_stage_SherpaSL_700809_mc23e_fullsim.root",
+      "selected_muon_parent_events": 1839210
+    }
+  },
+  "signed_weight_warning": "all fractions use the existing event weight; Sumw2 and Neff are retained because Sherpa has signed-weight cancellation",
+  "validation": {
+    "HerwigSL": {
+      "bad_weight_squares": 0,
+      "base_muon_selection": 5551516,
+      "direct_match_vs_wprobe_count_disagreements": 52614,
+      "entries": 23236577,
+      "exact2W_wprobe_not_two": 35109,
+      "invalid_role_vectors": 0,
+      "known_hard_W_side": 1007472,
+      "nonfinite_weights": 0,
+      "selected_muon_parent": 1007472,
+      "sv_state_mass_disagreements": 0,
+      "three_slot_unmatched_sentinels": 0,
+      "unknown_hard_W_side": 0,
+      "wprobe_ambiguity_reason_counts": {
+        "0": 867692,
+        "12": 3486,
+        "13": 134413,
+        "6": 972,
+        "7": 909
+      }
+    },
+    "PythiaSL": {
+      "bad_weight_squares": 0,
+      "base_muon_selection": 12240411,
+      "direct_match_vs_wprobe_count_disagreements": 135872,
+      "entries": 49607739,
+      "exact2W_wprobe_not_two": 98812,
+      "invalid_role_vectors": 0,
+      "known_hard_W_side": 2418268,
+      "nonfinite_weights": 0,
+      "selected_muon_parent": 2418268,
+      "sv_state_mass_disagreements": 0,
+      "three_slot_unmatched_sentinels": 1,
+      "unknown_hard_W_side": 0,
+      "wprobe_ambiguity_reason_counts": {
+        "0": 2211105,
+        "12": 6118,
+        "13": 197074,
+        "6": 2063,
+        "7": 1908
+      }
+    },
+    "SherpaSL": {
+      "bad_weight_squares": 0,
+      "base_muon_selection": 9904694,
+      "direct_match_vs_wprobe_count_disagreements": 45160,
+      "entries": 56455667,
+      "exact2W_wprobe_not_two": 27048,
+      "invalid_role_vectors": 0,
+      "known_hard_W_side": 1839210,
+      "nonfinite_weights": 0,
+      "selected_muon_parent": 1839210,
+      "sv_state_mass_disagreements": 0,
+      "three_slot_unmatched_sentinels": 0,
+      "unknown_hard_W_side": 0,
+      "wprobe_ambiguity_reason_counts": {
+        "0": 1647893,
+        "12": 10501,
+        "13": 90997,
+        "5": 14103,
+        "6": 3888,
+        "7": 2881,
+        "8": 68947
+      }
+    }
+  },
+  "wp_mapping": "validated on 59,696 events: continuous quantile rank >=3 reproduces selected bLep WP85; rank >=4 reproduces selected bHad WP77",
+  "wprobe_ambiguity_reason_codes": {
+    "0": "not_ambiguous",
+    "1": "invalid_W1_index",
+    "2": "invalid_W2_index",
+    "3": "unavailable_down_W_daughter",
+    "4": "unavailable_up_W_daughter",
+    "5": "duplicated_W_daughter_index",
+    "6": "unavailable_hadronic_top_b",
+    "7": "unavailable_leptonic_top_b",
+    "8": "overlapping_truth_role_indices",
+    "9": "unavailable_truth_matching_input",
+    "10": "data_not_applicable",
+    "11": "other_inconsistent_input",
+    "12": "non_unique_reco_match",
+    "13": "ambiguous_hadronic_top_side"
+  }
+}

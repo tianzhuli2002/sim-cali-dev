@@ -14,7 +14,7 @@ class SelectedScoreRoutingTest(unittest.TestCase):
         self.assertEqual(args.ttbar_b_enh_sel,'WAnti90')
     def test_truth_contract_accepts_exact_a90_and_rejects_complement(self):
         args=SimpleNamespace(reco_alg='HyPER',ttbar_b_enh_sel='WAnti90',ttbar_b_enh_partition_wps=(),
-            blep_score_split=SimpleNamespace(score='cvsb',parents=('90',),mode='binary',category_edges=(.7,),wmax_categories=()))
+            blep_score_split=SimpleNamespace(score='cvsb',parents=('90',),mode='binary',category_edges=(.7,),wmax_categories=(),invalid='separate'))
         path=histonames.blep_score_histoname(args,'90','CvsB_low_t0p70','l',(20,40))
         block=dict(Sample=histonames.blep_score_sample_name('l','90','CvsB_low_t0p70',(20,40)),
                    Type='BACKGROUND',HistoNames=path,Regions='B_ENHANCED_SCORE_PCBT90_CvsB_low_t0p70_inclusive_20_40')

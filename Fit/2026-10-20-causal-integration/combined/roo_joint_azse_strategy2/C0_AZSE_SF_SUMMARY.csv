@@ -1,0 +1,7 @@
+scope,truth_kind,flavour,pull_rms_fit_error_only,worst_pull_fit_error_only,worst_parameter_fit_error_only,pull_rms_independent_marginal_errors,worst_pull_independent_marginal_errors,worst_parameter_independent_marginal_errors,n_coordinates
+ttbar,nominal,b,nan,nan,SFb_pcbt65_140_400,nan,nan,SFb_pcbt65_140_400,20
+zll,nominal,b,nan,nan,SFb_pcbt65_140_400,nan,nan,SFb_pcbt65_140_400,20
+ttbar,nominal,c,nan,nan,SFc_pcbt65_140_400,nan,nan,SFc_pcbt65_140_400,20
+zll,nominal,c,nan,nan,SFc_pcbt65_140_400,nan,nan,SFc_pcbt65_140_400,20
+ttbar,nominal,l,nan,nan,SFl_pcbt65_140_400,nan,nan,SFl_pcbt65_140_400,20
+zll,nominal,l,nan,nan,SFl_pcbt65_140_400,nan,nan,SFl_pcbt65_140_400,20

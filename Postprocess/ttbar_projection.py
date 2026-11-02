@@ -10,6 +10,7 @@ from projection_core import (
     _read_parent,
     _reset,
     _score_state,
+    _assert_exact_zero,
     _value,
     _value_bin,
     _write_histogram,
@@ -119,7 +120,7 @@ def _w_auxiliary_dimensions(is_data: bool, raw_pair_tokens, score_splits):
         names.extend(("w1_raw", "w2_raw"))
 
     for score_spec in score_splits:
-        if score_spec.mode == "ordered":
+        if score_spec.mode in {"ordered", "ordered_count"}:
             required = ("w1_score", "w2_score", "event_status")
         else:
             if score_spec.score not in {"d1c_max", "exact1c", "exact1c_vs_ll"}:
@@ -304,11 +305,34 @@ def _wprobe_score_category_selections(score_spec, category_index: int):
 
     score = require_wprobe_score(score_spec.score)
     invalid_index = len(score_spec.edges) + 1
-    if score_spec.mode == "ordered":
+    if score_spec.mode in {"ordered", "ordered_count"}:
         if score != "ordered_c_vs_light":
             raise RuntimeError(
                 "Only ordered_c_vs_light can use ordered W-score categories"
             )
+        if score_spec.mode == "ordered_count":
+            if len(score_spec.edges) != 1:
+                raise RuntimeError("Counted ordered W-score categories require one threshold")
+            groups = (
+                (("low", "low"),),
+                (("low", "high"), ("high", "low")),
+                (("high", "high"),),
+            )
+            if category_index == len(groups):
+                return (((1, 3), ()),)
+            if category_index > len(groups):
+                raise RuntimeError(f"Invalid counted ordered W score category index {category_index}")
+            selections = []
+            for w1_state, w2_state in groups[category_index]:
+                selectors = []
+                for axis_name, state in (("w1_score", w1_state), ("w2_score", w2_state)):
+                    selectors.append((
+                        "range", axis_name,
+                        0.0 if state == "low" else score_spec.edges[0],
+                        score_spec.edges[0] if state == "low" else 1.0,
+                    ))
+                selections.append(((0, 0), tuple(selectors)))
+            return tuple(selections)
         states = (("low", "low"), ("low", "high"), ("high", "low"), ("high", "high"))
         if category_index == len(states):
             return (((1, 3), ()),)
@@ -415,7 +439,7 @@ def _apply_blep_score_category_selection(parent, selection, axis_map) -> None:
 
 def _wprobe_score_reduced_parent(parent, score_spec, is_data: bool):
     """Retain only SV mass, score axes, validity and (for MC) flavour."""
-    if score_spec.mode == "ordered":
+    if score_spec.mode in {"ordered", "ordered_count"}:
         dimensions = (0, W_CHARM_AXIS["w1_score"], W_CHARM_AXIS["w2_score"],
                       W_CHARM_AXIS["event_status"])
         axis_map = {"w1_score": 1, "w2_score": 2, "event_status": 3}
@@ -456,6 +480,7 @@ def _ttbar_w_auxiliary(source, destination, edges, is_data: bool,
     raw_written = 0
     score_written = 0
     source_reductions = 0
+    written_score_paths = set()
     flavours = ((None, None),) if is_data else (
         (None, None), *tuple(enumerate(W_FLAVOURS))
     )
@@ -549,10 +574,26 @@ def _ttbar_w_auxiliary(source, destination, edges, is_data: bool,
                                     f"average_SV_mass_Wjets_HyPER_ptW1_{low1:g}to{high1:g}"
                                     f"_ptW2_{low2:g}to{high2:g}_{category}_{child}"
                                 )
+                                output_key = (child, name)
+                                if output_key in written_score_paths:
+                                    if (
+                                        score_spec.mode not in {"ordered", "ordered_count"}
+                                        or not category.startswith(f"{label}_invalid_")
+                                    ):
+                                        raise RuntimeError(
+                                            "Duplicate W-score projection outside the shared "
+                                            f"ordered invalid category: {output_key}"
+                                        )
+                                    # The ordered and count-only controls share the exact
+                                    # invalid-event population and ROOT child name. Publish
+                                    # that physical category once; each fit mode still reads
+                                    # and validates the same category in its own partition.
+                                    continue
                                 _write_histogram(
                                     destination, "pTSplits", child, name,
                                     projected_total,
                                 )
+                                written_score_paths.add(output_key)
                                 score_written += 1
             finally:
                 reduced.Delete()
@@ -624,7 +665,8 @@ def _electron_category_root_region(region: str, category) -> str:
 
 def _ttbar_electron_single(source, destination, edges, is_data: bool,
                            selection_tokens: tuple[str, ...] | None = None,
-                           wmax_category=None, wmax_partition=()) -> int:
+                           wmax_category=None, wmax_partition=(),
+                           projection_writer=_write_histogram) -> int:
     from selection_catalogue import require_selection
 
     region = "ElectronCalibrationParent" if is_data else "ElectronCalibrationTruthParent"
@@ -688,7 +730,7 @@ def _ttbar_electron_single(source, destination, edges, is_data: bool,
                                         f"jet_bLep_SV_mass_pt{low:g}to{high:g}"
                                         f"_mLB_{label}_{child}"
                                     )
-                                    _write_histogram(
+                                    projection_writer(
                                         destination, "pTSplits", child, mlb_name,
                                         reduced.Projection(axes["sv"]),
                                     )
@@ -712,7 +754,7 @@ def _ttbar_electron_single(source, destination, edges, is_data: bool,
                                 name = (
                                     f"jet_bLep_SV_mass_pt{low:g}to{high:g}_{child}"
                                 )
-                                _write_histogram(
+                                projection_writer(
                                     destination, "pTSplits", child, name,
                                     reduced.Projection(axes["sv"]),
                                 )
@@ -760,6 +802,7 @@ def _ttbar_blep_score_single(
     score_splits=(),
     wmax_category=None,
     wmax_partition=(),
+    projection_writer=_write_histogram,
 ) -> int:
     """Publish additive bLep score children from the joint GN2 parent."""
     if not score_splits:
@@ -842,6 +885,18 @@ def _ttbar_blep_score_single(
                                         else:
                                             projected_total.Add(projected)
                                             projected.Delete()
+                                    if (
+                                        score_spec.invalid == "omit_if_zero"
+                                        and "_invalid_" in f"_{category}_"
+                                    ):
+                                        _assert_exact_zero(
+                                            projected_total,
+                                            f"bLep {score} selection={selection.token} "
+                                            f"PCBT{wp} pT={low:g}-{high:g} "
+                                            f"category={category}",
+                                        )
+                                        projected_total.Delete()
+                                        continue
                                     region = blep_score_root_region(
                                         selection.token,
                                         wp,
@@ -866,7 +921,7 @@ def _ttbar_blep_score_single(
                                         name = base_name.replace(
                                             base_region, region, 1
                                         )
-                                    _write_histogram(
+                                    projection_writer(
                                         destination,
                                         "pTSplits",
                                         region,

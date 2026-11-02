@@ -1,0 +1,3 @@
+generator,source_theta_comp,source_theta_comp_error_fixed_weights,definition
+herwig,0.05536229184378111,0.0018936060699340936,"Run3 primary pretag source, model-yield weighted native-cell log-odds"
+sherpa,-0.034890233238251474,0.004629945564630695,"Run3 primary pretag source, model-yield weighted native-cell log-odds"

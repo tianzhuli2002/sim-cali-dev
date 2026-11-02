@@ -1,0 +1,2 @@
+comparison,raw_source_chi2,known_only_M_source_chi2,known_only_M_residual_reduction,unknown_as_lt2_M_source_chi2,unknown_as_lt2_M_residual_reduction,oracle_scope,match_contract
+Herwig full -> Pythia full,71734.1432467383,71457.49837200208,0.0038565299899750993,22844.285764818385,0.681542362801453,pT pair x reconstructed ll/lc/cl x ordered PCBT pair x exact fit-visible W-SV bins; source diagonal Sumw2; no backgrounds or fit covariance,match_count=2 certifies both daughter matches; -1 is not a physical <2 state and is kept separate in known_only_M

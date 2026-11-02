@@ -1,0 +1,9 @@
+sample,parent,legacy_parent,dimensions,legacy_cells,pretag_cells,selected_cells,sumW,sumW2,invalid_tag_cells,invalid_tag_sumW,max_difference,status
+ttbar_nonallhad_2022,MuonCalibrationPreTagParent,MuonCalibrationParent,7,6148,75913,6148,4224.602799067912,935.4865338555928,6,5.689375786500618,0,PASS
+ttbar_nonallhad_2022,MuonCalibrationPreTagReconstructionParent,MuonCalibrationReconstructionParent,10,18741,147083,18741,4224.602799067915,935.4865338555903,6,5.689375786500618,0,PASS
+ttbar_nonallhad_2022,MuonCalibrationPreTagReconstructionTruthParent,MuonCalibrationReconstructionTruthParent,14,21889,150091,21889,4224.602799067908,935.4865338555848,11,5.6893757865006185,0,PASS
+ttbar_nonallhad_2022,MuonCalibrationPreTagSVPairParent,MuonCalibrationSVPairParent,9,6149,76962,6149,4224.602799067912,935.4865338555929,6,5.689375786500618,0,PASS
+ttbar_nonallhad_2022,MuonCalibrationPreTagSVPairTruthParent,MuonCalibrationSVPairTruthParent,13,7682,106229,7682,4224.602799067923,935.4865338555937,11,5.6893757865006185,0,PASS
+ttbar_nonallhad_2022,MuonCalibrationPreTagTruthParent,MuonCalibrationTruthParent,11,7682,105591,7682,4224.602799067923,935.4865338555937,11,5.6893757865006185,0,PASS
+ttbar_nonallhad_2022,MuonCalibrationPreTagRawGN2Parent,MuonCalibrationRawGN2Parent,17,25490,151300,25490,4224.602799067911,935.4865338555876,6,5.689375786500618,0,PASS
+ttbar_nonallhad_2022,MuonCalibrationPreTagRawGN2TruthParent,MuonCalibrationRawGN2TruthParent,21,25497,151317,25497,4224.602799067912,935.4865338555877,11,5.6893757865006185,0,PASS

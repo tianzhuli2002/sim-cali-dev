@@ -1,0 +1,4 @@
+generator,path,mode,entries,filled_cells
+Sherpa,/data/leet/FFTutorial/sim_cali_postprocess_tagSide_2_10/all/ttbar_nonallhad_Sherpa_run3.root,FULLSTAT_SOURCE,28144116.0,6511140
+PP,/home/leet/FF/campaign_outputs/sim_cali_postprocess_tagSide_2_10/all/ttbar_nonallhad_run3.root,FULLSTAT_SOURCE,50791673.0,8602102
+PH,/home/leet/FF/campaign_outputs/sim_cali_postprocess_tagSide_2_10/all/ttbar_nonallhad_Herwig_run3.root,FULLSTAT_SOURCE,29360110.0,5741425

@@ -1,0 +1,12 @@
+location,classification,disposition
+arguments_utils old semantic translator,LEGACY_ONLY,explicit historical module; no normal-parser call
+arguments_utils Reader keys/defaults,ACTIVE,strict allowlists; documented typed defaults only; required source/policy fields fail
+fit_model source resolution,ACTIVE,exact registry and explicit topology roles; no generator substring inference
+fit_paths output resolution,ACTIVE,one deterministic identity; missing requested output fatal; no recursive or first-existing discovery
+fit_paths minimal historical args branch,LEGACY_ONLY,retained for numerical test/campaign callers; canonical parser always provides complete FitPaths
+workflow_tools.genconfig_alt source pairs,ACTIVE,required exact merged/split files; missing list is fatal; protected observation transformation retained
+Postprocess mapping missing parent/invalid denominator,UNSAFE_FALLBACK,prohibited in new mapper; hard failures leave old output untouched
+Postprocess mapping both-empty parent,ACTIVE,allowed only when both owners have exactly zero content and variance; no invented distribution
+root_tools.map_histo optional development skips,DIAGNOSTIC_ONLY,not invoked by production; retained explicit module for historical analyses
+plot comparison label inference,DIAGNOSTIC_ONLY,presentation labels only; does not select source routing
+Postprocess optional projection products,ACTIVE,explicit validated source projection contract retained for existing campaign consumers

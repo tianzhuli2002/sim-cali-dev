@@ -1,0 +1,2142 @@
+{
+  "fit": {
+    "#doLHscan": "SFl_pcbt90_20_50,SFl_pcbt90_50_100,SFl_pcbt90_100_150,SFl_pcbt90_150_300,SFl_pcbt85_20_50,SFl_pcbt85_50_100,SFl_pcbt85_100_150,SFl_pcbt85_150_300,SFl_pcbt77_20_50,SFl_pcbt77_50_100,SFl_pcbt77_100_150,SFl_pcbt77_150_300,SFl_pcbt70_20_50,SFl_pcbt70_50_100,SFl_pcbt70_100_150,SFl_pcbt70_150_300,SFl_pcbt65_20_50,SFl_pcbt65_50_100,SFl_pcbt65_100_150,SFl_pcbt65_150_300",
+    "Fit": "SIMCALIB",
+    "FitRegion": "CRSR",
+    "FitType": "SPLUSB",
+    "NumCPU": 16,
+    "doLHscan": "SF"
+  },
+  "job": {
+    "CmeLabel": "13.6 TeV",
+    "CorrelationThreshold": 0.2,
+    "DebugLevel": 1,
+    "DoTables": true,
+    "HistoChecks": "NOCRASH",
+    "HistoPath": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt",
+    "Job": "SIM_CAL_GN2Flip_PCBT_HyPER_zll_alt_factorised_cvslight_90",
+    "Label": "GN2Flip 90% OP",
+    "LegendNColumns": 1,
+    "LumiLabel": "166 fb^{-1}",
+    "MCstatConstraint": "GAUSSIAN",
+    "MCstatThreshold": 0.02,
+    "OutputDir": "/home/leet/FF/sim_cali_test/Fit/trex-output-sim-zll_alt_factorised",
+    "POI": "SFl_pcbt90_20_50,SFl_pcbt90_50_100,SFl_pcbt90_100_150,SFl_pcbt90_150_300,SFl_pcbt85_20_50,SFl_pcbt85_50_100,SFl_pcbt85_100_150,SFl_pcbt85_150_300,SFl_pcbt77_20_50,SFl_pcbt77_50_100,SFl_pcbt77_100_150,SFl_pcbt77_150_300,SFl_pcbt70_20_50,SFl_pcbt70_50_100,SFl_pcbt70_100_150,SFl_pcbt70_150_300,SFl_pcbt65_20_50,SFl_pcbt65_50_100,SFl_pcbt65_100_150,SFl_pcbt65_150_300",
+    "PlotOptions": "CHI2",
+    "RankingMaxNP": 20,
+    "RankingPOIName": "SFl_pcbt90_20_50,SFl_pcbt90_50_100,SFl_pcbt90_100_150,SFl_pcbt90_150_300,SFl_pcbt85_20_50,SFl_pcbt85_50_100,SFl_pcbt85_100_150,SFl_pcbt85_150_300,SFl_pcbt77_20_50,SFl_pcbt77_50_100,SFl_pcbt77_100_150,SFl_pcbt77_150_300,SFl_pcbt70_20_50,SFl_pcbt70_50_100,SFl_pcbt70_100_150,SFl_pcbt70_150_300,SFl_pcbt65_20_50,SFl_pcbt65_50_100,SFl_pcbt65_100_150,SFl_pcbt65_150_300",
+    "RatioYmax": 1.2,
+    "RatioYmin": 0.8,
+    "ReadFrom": "HIST",
+    "SplitHistoFiles": true,
+    "SuppressNegativeBinWarnings": true,
+    "SystCategoryTables": true,
+    "SystControlPlots": true,
+    "SystErrorBars": true,
+    "SystPruningNorm": 0.005,
+    "SystPruningShape": 0.005,
+    "UseGammaPulls": true,
+    "WorkspaceCreationType": "FORFIT"
+  },
+  "norm_factors": [
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.0431,
+      "NormFactor": "SFb_pcbt90_20_50",
+      "Samples": "Zll_b_jets_pass_pcbt90_20_50_C_low_t0p88, Zll_b_jets_pass_pcbt90_20_50_C_high_t0p88, Zll_b_jets_pass_pcbt90_20_50_C_invalid_t0p88"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.06645,
+      "NormFactor": "SFb_pcbt85_20_50",
+      "Samples": "Zll_b_jets_pass_pcbt85_20_50"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.02867,
+      "NormFactor": "SFb_pcbt77_20_50",
+      "Samples": "Zll_b_jets_pass_pcbt77_20_50"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.11193,
+      "NormFactor": "SFb_pcbt70_20_50",
+      "Samples": "Zll_b_jets_pass_pcbt70_20_50"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.08428,
+      "NormFactor": "SFb_pcbt65_20_50",
+      "Samples": "Zll_b_jets_pass_pcbt65_20_50"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.06911,
+      "NormFactor": "SFc_pcbt90_20_50",
+      "Samples": "Zll_c_jets_pass_pcbt90_20_50_C_low_t0p88, Zll_c_jets_pass_pcbt90_20_50_C_high_t0p88, Zll_c_jets_pass_pcbt90_20_50_C_invalid_t0p88"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.13852,
+      "NormFactor": "SFc_pcbt85_20_50",
+      "Samples": "Zll_c_jets_pass_pcbt85_20_50"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.30144,
+      "NormFactor": "SFc_pcbt77_20_50",
+      "Samples": "Zll_c_jets_pass_pcbt77_20_50"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.25936,
+      "NormFactor": "SFc_pcbt70_20_50",
+      "Samples": "Zll_c_jets_pass_pcbt70_20_50"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.39882,
+      "NormFactor": "SFc_pcbt65_20_50",
+      "Samples": "Zll_c_jets_pass_pcbt65_20_50"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt90_20_50",
+      "Samples": "Zll_light_jets_pass_pcbt90_20_50_C_low_t0p88, Zll_light_jets_pass_pcbt90_20_50_C_high_t0p88, Zll_light_jets_pass_pcbt90_20_50_C_invalid_t0p88"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt85_20_50",
+      "Samples": "Zll_light_jets_pass_pcbt85_20_50"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt77_20_50",
+      "Samples": "Zll_light_jets_pass_pcbt77_20_50"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt70_20_50",
+      "Samples": "Zll_light_jets_pass_pcbt70_20_50"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt65_20_50",
+      "Samples": "Zll_light_jets_pass_pcbt65_20_50"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.047,
+      "NormFactor": "SFb_pcbt90_50_100",
+      "Samples": "Zll_b_jets_pass_pcbt90_50_100_C_low_t0p88, Zll_b_jets_pass_pcbt90_50_100_C_high_t0p88, Zll_b_jets_pass_pcbt90_50_100_C_invalid_t0p88"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.04925,
+      "NormFactor": "SFb_pcbt85_50_100",
+      "Samples": "Zll_b_jets_pass_pcbt85_50_100"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.02526,
+      "NormFactor": "SFb_pcbt77_50_100",
+      "Samples": "Zll_b_jets_pass_pcbt77_50_100"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.01961,
+      "NormFactor": "SFb_pcbt70_50_100",
+      "Samples": "Zll_b_jets_pass_pcbt70_50_100"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 0.997837,
+      "NormFactor": "SFb_pcbt65_50_100",
+      "Samples": "Zll_b_jets_pass_pcbt65_50_100"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.09489,
+      "NormFactor": "SFc_pcbt90_50_100",
+      "Samples": "Zll_c_jets_pass_pcbt90_50_100_C_low_t0p88, Zll_c_jets_pass_pcbt90_50_100_C_high_t0p88, Zll_c_jets_pass_pcbt90_50_100_C_invalid_t0p88"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.08262,
+      "NormFactor": "SFc_pcbt85_50_100",
+      "Samples": "Zll_c_jets_pass_pcbt85_50_100"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.10652,
+      "NormFactor": "SFc_pcbt77_50_100",
+      "Samples": "Zll_c_jets_pass_pcbt77_50_100"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.16699,
+      "NormFactor": "SFc_pcbt70_50_100",
+      "Samples": "Zll_c_jets_pass_pcbt70_50_100"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.09391,
+      "NormFactor": "SFc_pcbt65_50_100",
+      "Samples": "Zll_c_jets_pass_pcbt65_50_100"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt90_50_100",
+      "Samples": "Zll_light_jets_pass_pcbt90_50_100_C_low_t0p88, Zll_light_jets_pass_pcbt90_50_100_C_high_t0p88, Zll_light_jets_pass_pcbt90_50_100_C_invalid_t0p88"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt85_50_100",
+      "Samples": "Zll_light_jets_pass_pcbt85_50_100"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt77_50_100",
+      "Samples": "Zll_light_jets_pass_pcbt77_50_100"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt70_50_100",
+      "Samples": "Zll_light_jets_pass_pcbt70_50_100"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt65_50_100",
+      "Samples": "Zll_light_jets_pass_pcbt65_50_100"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.03703,
+      "NormFactor": "SFb_pcbt90_100_150",
+      "Samples": "Zll_b_jets_pass_pcbt90_100_150_C_low_t0p88, Zll_b_jets_pass_pcbt90_100_150_C_high_t0p88, Zll_b_jets_pass_pcbt90_100_150_C_invalid_t0p88"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.03269,
+      "NormFactor": "SFb_pcbt85_100_150",
+      "Samples": "Zll_b_jets_pass_pcbt85_100_150"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.01057,
+      "NormFactor": "SFb_pcbt77_100_150",
+      "Samples": "Zll_b_jets_pass_pcbt77_100_150"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 0.996677,
+      "NormFactor": "SFb_pcbt70_100_150",
+      "Samples": "Zll_b_jets_pass_pcbt70_100_150"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 0.981801,
+      "NormFactor": "SFb_pcbt65_100_150",
+      "Samples": "Zll_b_jets_pass_pcbt65_100_150"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.08953,
+      "NormFactor": "SFc_pcbt90_100_150",
+      "Samples": "Zll_c_jets_pass_pcbt90_100_150_C_low_t0p88, Zll_c_jets_pass_pcbt90_100_150_C_high_t0p88, Zll_c_jets_pass_pcbt90_100_150_C_invalid_t0p88"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.09991,
+      "NormFactor": "SFc_pcbt85_100_150",
+      "Samples": "Zll_c_jets_pass_pcbt85_100_150"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.1328,
+      "NormFactor": "SFc_pcbt77_100_150",
+      "Samples": "Zll_c_jets_pass_pcbt77_100_150"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 0.987083,
+      "NormFactor": "SFc_pcbt70_100_150",
+      "Samples": "Zll_c_jets_pass_pcbt70_100_150"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.14976,
+      "NormFactor": "SFc_pcbt65_100_150",
+      "Samples": "Zll_c_jets_pass_pcbt65_100_150"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt90_100_150",
+      "Samples": "Zll_light_jets_pass_pcbt90_100_150_C_low_t0p88, Zll_light_jets_pass_pcbt90_100_150_C_high_t0p88, Zll_light_jets_pass_pcbt90_100_150_C_invalid_t0p88"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt85_100_150",
+      "Samples": "Zll_light_jets_pass_pcbt85_100_150"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt77_100_150",
+      "Samples": "Zll_light_jets_pass_pcbt77_100_150"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt70_100_150",
+      "Samples": "Zll_light_jets_pass_pcbt70_100_150"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt65_100_150",
+      "Samples": "Zll_light_jets_pass_pcbt65_100_150"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.02668,
+      "NormFactor": "SFb_pcbt90_150_300",
+      "Samples": "Zll_b_jets_pass_pcbt90_150_300_C_low_t0p88, Zll_b_jets_pass_pcbt90_150_300_C_high_t0p88, Zll_b_jets_pass_pcbt90_150_300_C_invalid_t0p88"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.0321,
+      "NormFactor": "SFb_pcbt85_150_300",
+      "Samples": "Zll_b_jets_pass_pcbt85_150_300"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.00798,
+      "NormFactor": "SFb_pcbt77_150_300",
+      "Samples": "Zll_b_jets_pass_pcbt77_150_300"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 0.997101,
+      "NormFactor": "SFb_pcbt70_150_300",
+      "Samples": "Zll_b_jets_pass_pcbt70_150_300"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 0.994625,
+      "NormFactor": "SFb_pcbt65_150_300",
+      "Samples": "Zll_b_jets_pass_pcbt65_150_300"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.08263,
+      "NormFactor": "SFc_pcbt90_150_300",
+      "Samples": "Zll_c_jets_pass_pcbt90_150_300_C_low_t0p88, Zll_c_jets_pass_pcbt90_150_300_C_high_t0p88, Zll_c_jets_pass_pcbt90_150_300_C_invalid_t0p88"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.10663,
+      "NormFactor": "SFc_pcbt85_150_300",
+      "Samples": "Zll_c_jets_pass_pcbt85_150_300"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.1086,
+      "NormFactor": "SFc_pcbt77_150_300",
+      "Samples": "Zll_c_jets_pass_pcbt77_150_300"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.19334,
+      "NormFactor": "SFc_pcbt70_150_300",
+      "Samples": "Zll_c_jets_pass_pcbt70_150_300"
+    },
+    {
+      "Constant": "TRUE",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1.24654,
+      "NormFactor": "SFc_pcbt65_150_300",
+      "Samples": "Zll_c_jets_pass_pcbt65_150_300"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt90_150_300",
+      "Samples": "Zll_light_jets_pass_pcbt90_150_300_C_low_t0p88, Zll_light_jets_pass_pcbt90_150_300_C_high_t0p88, Zll_light_jets_pass_pcbt90_150_300_C_invalid_t0p88"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt85_150_300",
+      "Samples": "Zll_light_jets_pass_pcbt85_150_300"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt77_150_300",
+      "Samples": "Zll_light_jets_pass_pcbt77_150_300"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt70_150_300",
+      "Samples": "Zll_light_jets_pass_pcbt70_150_300"
+    },
+    {
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "SFl_pcbt65_150_300",
+      "Samples": "Zll_light_jets_pass_pcbt65_150_300"
+    },
+    {
+      "Expression": "(1-(SFb_pcbt90_20_50*0.180955630634)-(SFb_pcbt85_20_50*0.127159415551)-(SFb_pcbt77_20_50*0.0440769459267)-(SFb_pcbt70_20_50*0.0121636784456)-(SFb_pcbt65_20_50*0.00905788237955))/(0.626586447063):SFb_pcbt90_20_50,SFb_pcbt85_20_50,SFb_pcbt77_20_50,SFb_pcbt70_20_50,SFb_pcbt65_20_50",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "AntiSFb_20_50",
+      "Samples": "Zll_b_jets_fail_20_50"
+    },
+    {
+      "Expression": "(1-(SFc_pcbt90_20_50*0.073068375495)-(SFc_pcbt85_20_50*0.0329226978807)-(SFc_pcbt77_20_50*0.00641743202177)-(SFc_pcbt70_20_50*0.00144350110157)-(SFc_pcbt65_20_50*0.000819697857658))/(0.885328295643):SFc_pcbt90_20_50,SFc_pcbt85_20_50,SFc_pcbt77_20_50,SFc_pcbt70_20_50,SFc_pcbt65_20_50",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "AntiSFc_20_50",
+      "Samples": "Zll_c_jets_fail_20_50"
+    },
+    {
+      "Expression": "(1-(SFl_pcbt90_20_50*0.0256719775879)-(SFl_pcbt85_20_50*0.00919273740921)-(SFl_pcbt77_20_50*0.00159147556416)-(SFl_pcbt70_20_50*0.000299203779266)-(SFl_pcbt65_20_50*0.000151531861284))/(0.963093073798):SFl_pcbt90_20_50,SFl_pcbt85_20_50,SFl_pcbt77_20_50,SFl_pcbt70_20_50,SFl_pcbt65_20_50",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "AntiSFl_20_50",
+      "Samples": "Zll_light_jets_fail_20_50"
+    },
+    {
+      "Expression": "(1-(SFb_pcbt90_50_100*0.187983694634)-(SFb_pcbt85_50_100*0.134013534604)-(SFb_pcbt77_50_100*0.0487814640985)-(SFb_pcbt70_50_100*0.0160431087013)-(SFb_pcbt65_50_100*0.0129552531701))/(0.600222944792):SFb_pcbt90_50_100,SFb_pcbt85_50_100,SFb_pcbt77_50_100,SFb_pcbt70_50_100,SFb_pcbt65_50_100",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "AntiSFb_50_100",
+      "Samples": "Zll_b_jets_fail_50_100"
+    },
+    {
+      "Expression": "(1-(SFc_pcbt90_50_100*0.0584611730383)-(SFc_pcbt85_50_100*0.0229457681106)-(SFc_pcbt77_50_100*0.00461828430181)-(SFc_pcbt70_50_100*0.00101581917861)-(SFc_pcbt65_50_100*0.00055836726372))/(0.912400588107):SFc_pcbt90_50_100,SFc_pcbt85_50_100,SFc_pcbt77_50_100,SFc_pcbt70_50_100,SFc_pcbt65_50_100",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "AntiSFc_50_100",
+      "Samples": "Zll_c_jets_fail_50_100"
+    },
+    {
+      "Expression": "(1-(SFl_pcbt90_50_100*0.0175507188666)-(SFl_pcbt85_50_100*0.00585919404637)-(SFl_pcbt77_50_100*0.00104629370988)-(SFl_pcbt70_50_100*0.000212772371578)-(SFl_pcbt65_50_100*0.000115422775604))/(0.97521559823):SFl_pcbt90_50_100,SFl_pcbt85_50_100,SFl_pcbt77_50_100,SFl_pcbt70_50_100,SFl_pcbt65_50_100",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "AntiSFl_50_100",
+      "Samples": "Zll_light_jets_fail_50_100"
+    },
+    {
+      "Expression": "(1-(SFb_pcbt90_100_150*0.191261604532)-(SFb_pcbt85_100_150*0.146087915287)-(SFb_pcbt77_100_150*0.0579301743487)-(SFb_pcbt70_100_150*0.0211060667246)-(SFb_pcbt65_100_150*0.0202606137311))/(0.563353625377):SFb_pcbt90_100_150,SFb_pcbt85_100_150,SFb_pcbt77_100_150,SFb_pcbt70_100_150,SFb_pcbt65_100_150",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "AntiSFb_100_150",
+      "Samples": "Zll_b_jets_fail_100_150"
+    },
+    {
+      "Expression": "(1-(SFc_pcbt90_100_150*0.0550577097569)-(SFc_pcbt85_100_150*0.0221329359979)-(SFc_pcbt77_100_150*0.00459987819403)-(SFc_pcbt70_100_150*0.00112662463207)-(SFc_pcbt65_100_150*0.000602216310129))/(0.916480635109):SFc_pcbt90_100_150,SFc_pcbt85_100_150,SFc_pcbt77_100_150,SFc_pcbt70_100_150,SFc_pcbt65_100_150",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "AntiSFc_100_150",
+      "Samples": "Zll_c_jets_fail_100_150"
+    },
+    {
+      "Expression": "(1-(SFl_pcbt90_100_150*0.0143976802983)-(SFl_pcbt85_100_150*0.00472170650448)-(SFl_pcbt77_100_150*0.000826886355687)-(SFl_pcbt70_100_150*0.00016454889499)-(SFl_pcbt65_100_150*8.35626047827e-05))/(0.979805615342):SFl_pcbt90_100_150,SFl_pcbt85_100_150,SFl_pcbt77_100_150,SFl_pcbt70_100_150,SFl_pcbt65_100_150",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "AntiSFl_100_150",
+      "Samples": "Zll_light_jets_fail_100_150"
+    },
+    {
+      "Expression": "(1-(SFb_pcbt90_150_300*0.189560445813)-(SFb_pcbt85_150_300*0.149973860077)-(SFb_pcbt77_150_300*0.0621309627826)-(SFb_pcbt70_150_300*0.0243084652127)-(SFb_pcbt65_150_300*0.0275250738249))/(0.546501192289):SFb_pcbt90_150_300,SFb_pcbt85_150_300,SFb_pcbt77_150_300,SFb_pcbt70_150_300,SFb_pcbt65_150_300",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "AntiSFb_150_300",
+      "Samples": "Zll_b_jets_fail_150_300"
+    },
+    {
+      "Expression": "(1-(SFc_pcbt90_150_300*0.0593112282665)-(SFc_pcbt85_150_300*0.0248396497175)-(SFc_pcbt77_150_300*0.00526250442856)-(SFc_pcbt70_150_300*0.00117970193025)-(SFc_pcbt65_150_300*0.000688311486729))/(0.90871860417):SFc_pcbt90_150_300,SFc_pcbt85_150_300,SFc_pcbt77_150_300,SFc_pcbt70_150_300,SFc_pcbt65_150_300",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "AntiSFc_150_300",
+      "Samples": "Zll_c_jets_fail_150_300"
+    },
+    {
+      "Expression": "(1-(SFl_pcbt90_150_300*0.0152840356165)-(SFl_pcbt85_150_300*0.00496605590159)-(SFl_pcbt77_150_300*0.000884311413423)-(SFl_pcbt70_150_300*0.000185720710071)-(SFl_pcbt65_150_300*9.46170111987e-05))/(0.978585259347):SFl_pcbt90_150_300,SFl_pcbt85_150_300,SFl_pcbt77_150_300,SFl_pcbt70_150_300,SFl_pcbt65_150_300",
+      "Max": 5.0,
+      "Min": 0.5,
+      "Nominal": 1,
+      "NormFactor": "AntiSFl_150_300",
+      "Samples": "Zll_light_jets_fail_150_300"
+    },
+    {
+      "Max": 2.0,
+      "Min": 0.3,
+      "Nominal": 1.0,
+      "NormFactor": "Norm_Zll_rate_20_50",
+      "Samples": "Zll_light_jets*_20_50*, Zll_c_jets*_20_50*, Zll_b_jets*_20_50*"
+    },
+    {
+      "Max": 2.0,
+      "Min": 0.3,
+      "Nominal": 1.0,
+      "NormFactor": "Norm_Zll_rate_50_100",
+      "Samples": "Zll_light_jets*_50_100*, Zll_c_jets*_50_100*, Zll_b_jets*_50_100*"
+    },
+    {
+      "Max": 2.0,
+      "Min": 0.3,
+      "Nominal": 1.0,
+      "NormFactor": "Norm_Zll_rate_100_150",
+      "Samples": "Zll_light_jets*_100_150*, Zll_c_jets*_100_150*, Zll_b_jets*_100_150*"
+    },
+    {
+      "Max": 2.0,
+      "Min": 0.3,
+      "Nominal": 1.0,
+      "NormFactor": "Norm_Zll_rate_150_300",
+      "Samples": "Zll_light_jets*_150_300*, Zll_c_jets*_150_300*, Zll_b_jets*_150_300*"
+    },
+    {
+      "Max": 2.0,
+      "Min": 0.3,
+      "Nominal": 1.0,
+      "NormFactor": "Ratio_Zll_c_over_l_20_50",
+      "Samples": "Zll_c_jets*_20_50*"
+    },
+    {
+      "Max": 2.0,
+      "Min": 0.3,
+      "Nominal": 1.0,
+      "NormFactor": "Ratio_Zll_c_over_l_50_300",
+      "Samples": "Zll_c_jets*_50_100*, Zll_c_jets*_100_150*, Zll_c_jets*_150_300*"
+    },
+    {
+      "Max": 2.0,
+      "Min": 0.3,
+      "Nominal": 1.0,
+      "NormFactor": "Ratio_Zll_b_over_l_20_50",
+      "Samples": "Zll_b_jets*_20_50*"
+    },
+    {
+      "Max": 2.0,
+      "Min": 0.3,
+      "Nominal": 1.0,
+      "NormFactor": "Ratio_Zll_b_over_l_50_100",
+      "Samples": "Zll_b_jets*_50_100*"
+    },
+    {
+      "Max": 2.0,
+      "Min": 0.3,
+      "Nominal": 1.0,
+      "NormFactor": "Ratio_Zll_b_over_l_100_300",
+      "Samples": "Zll_b_jets*_100_150*, Zll_b_jets*_150_300*"
+    }
+  ],
+  "regions": [
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. tagged PCBT85, [20-50] GeV",
+      "Region": "Zll_PASSPCBT85_20_50",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. tagged PCBT77, [20-50] GeV",
+      "Region": "Zll_PASSPCBT77_20_50",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. tagged PCBT70, [20-50] GeV",
+      "Region": "Zll_PASSPCBT70_20_50",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. tagged PCBT65, [20-50] GeV",
+      "Region": "Zll_PASSPCBT65_20_50",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. inclusive WP90 fail, [20-50] GeV",
+      "LogScale": true,
+      "Region": "Zll_FAILWP90_20_50",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. tagged PCBT85, [50-100] GeV",
+      "Region": "Zll_PASSPCBT85_50_100",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. tagged PCBT77, [50-100] GeV",
+      "Region": "Zll_PASSPCBT77_50_100",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. tagged PCBT70, [50-100] GeV",
+      "Region": "Zll_PASSPCBT70_50_100",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. tagged PCBT65, [50-100] GeV",
+      "Region": "Zll_PASSPCBT65_50_100",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. inclusive WP90 fail, [50-100] GeV",
+      "LogScale": true,
+      "Region": "Zll_FAILWP90_50_100",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. tagged PCBT85, [100-150] GeV",
+      "Region": "Zll_PASSPCBT85_100_150",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. tagged PCBT77, [100-150] GeV",
+      "Region": "Zll_PASSPCBT77_100_150",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. tagged PCBT70, [100-150] GeV",
+      "Region": "Zll_PASSPCBT70_100_150",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. tagged PCBT65, [100-150] GeV",
+      "Region": "Zll_PASSPCBT65_100_150",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. inclusive WP90 fail, [100-150] GeV",
+      "LogScale": true,
+      "Region": "Zll_FAILWP90_100_150",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. tagged PCBT85, [150-300] GeV",
+      "Region": "Zll_PASSPCBT85_150_300",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. tagged PCBT77, [150-300] GeV",
+      "Region": "Zll_PASSPCBT77_150_300",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. tagged PCBT70, [150-300] GeV",
+      "Region": "Zll_PASSPCBT70_150_300",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. tagged PCBT65, [150-300] GeV",
+      "Region": "Zll_PASSPCBT65_150_300",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Z->ll. inclusive WP90 fail, [150-300] GeV",
+      "LogScale": true,
+      "Region": "Zll_FAILWP90_150_300",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Zll 90-85 C_low_t0p88, [20-50] GeV",
+      "Region": "Zll_SCORE_90_85_C_low_t0p88_20_50",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Zll 90-85 C_high_t0p88, [20-50] GeV",
+      "Region": "Zll_SCORE_90_85_C_high_t0p88_20_50",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Zll 90-85 C_invalid_t0p88, [20-50] GeV",
+      "Region": "Zll_SCORE_90_85_C_invalid_t0p88_20_50",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Zll 90-85 C_low_t0p88, [50-100] GeV",
+      "Region": "Zll_SCORE_90_85_C_low_t0p88_50_100",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Zll 90-85 C_high_t0p88, [50-100] GeV",
+      "Region": "Zll_SCORE_90_85_C_high_t0p88_50_100",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Zll 90-85 C_invalid_t0p88, [50-100] GeV",
+      "Region": "Zll_SCORE_90_85_C_invalid_t0p88_50_100",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Zll 90-85 C_low_t0p88, [100-150] GeV",
+      "Region": "Zll_SCORE_90_85_C_low_t0p88_100_150",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Zll 90-85 C_high_t0p88, [100-150] GeV",
+      "Region": "Zll_SCORE_90_85_C_high_t0p88_100_150",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Zll 90-85 C_invalid_t0p88, [100-150] GeV",
+      "Region": "Zll_SCORE_90_85_C_invalid_t0p88_100_150",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Zll 90-85 C_low_t0p88, [150-300] GeV",
+      "Region": "Zll_SCORE_90_85_C_low_t0p88_150_300",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Zll 90-85 C_high_t0p88, [150-300] GeV",
+      "Region": "Zll_SCORE_90_85_C_high_t0p88_150_300",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    },
+    {
+      "Binning": "-1000,0,3000,6000",
+      "DataType": "DATA",
+      "Label": "Zll 90-85 C_invalid_t0p88, [150-300] GeV",
+      "Region": "Zll_SCORE_90_85_C_invalid_t0p88_150_300",
+      "Type": "SIGNAL",
+      "VariableTitle": "SV Mass [a.u.]"
+    }
+  ],
+  "samples": [
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_b/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP85_b",
+      "LineColor": 41,
+      "Regions": "Zll_PASSPCBT85_20_50",
+      "Sample": "Zll_b_jets_pass_pcbt85_20_50",
+      "Title": "b-jets [20-50] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_b/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP77_b",
+      "LineColor": 41,
+      "Regions": "Zll_PASSPCBT77_20_50",
+      "Sample": "Zll_b_jets_pass_pcbt77_20_50",
+      "Title": "b-jets [20-50] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_b/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP70_b",
+      "LineColor": 41,
+      "Regions": "Zll_PASSPCBT70_20_50",
+      "Sample": "Zll_b_jets_pass_pcbt70_20_50",
+      "Title": "b-jets [20-50] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_b/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP65_b",
+      "LineColor": 41,
+      "Regions": "Zll_PASSPCBT65_20_50",
+      "Sample": "Zll_b_jets_pass_pcbt65_20_50",
+      "Title": "b-jets [20-50] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_c/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP85_c",
+      "LineColor": 38,
+      "Regions": "Zll_PASSPCBT85_20_50",
+      "Sample": "Zll_c_jets_pass_pcbt85_20_50",
+      "Title": "c-jets [20-50] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "LineColor": 38,
+      "Regions": "Zll_PASSPCBT77_20_50",
+      "Sample": "Zll_c_jets_pass_pcbt77_20_50",
+      "Title": "c-jets [20-50] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "LineColor": 38,
+      "Regions": "Zll_PASSPCBT70_20_50",
+      "Sample": "Zll_c_jets_pass_pcbt70_20_50",
+      "Title": "c-jets [20-50] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_c/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP65_c",
+      "LineColor": 38,
+      "Regions": "Zll_PASSPCBT65_20_50",
+      "Sample": "Zll_c_jets_pass_pcbt65_20_50",
+      "Title": "c-jets [20-50] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_l/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP85_l",
+      "LineColor": 50,
+      "Regions": "Zll_PASSPCBT85_20_50",
+      "Sample": "Zll_light_jets_pass_pcbt85_20_50",
+      "Title": "light-jets [20-50] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_l/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP77_l",
+      "LineColor": 50,
+      "Regions": "Zll_PASSPCBT77_20_50",
+      "Sample": "Zll_light_jets_pass_pcbt77_20_50",
+      "Title": "light-jets [20-50] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "LineColor": 50,
+      "Regions": "Zll_PASSPCBT70_20_50",
+      "Sample": "Zll_light_jets_pass_pcbt70_20_50",
+      "Title": "light-jets [20-50] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_l/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP65_l",
+      "LineColor": 50,
+      "Regions": "Zll_PASSPCBT65_20_50",
+      "Sample": "Zll_light_jets_pass_pcbt65_20_50",
+      "Title": "light-jets [20-50] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP85",
+      "Regions": "Zll_PASSPCBT85_20_50",
+      "Sample": "Zll_data_jets_pass_pcbt85_20_50",
+      "Title": "data [20-50] GeV",
+      "Type": "DATA"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP77",
+      "Regions": "Zll_PASSPCBT77_20_50",
+      "Sample": "Zll_data_jets_pass_pcbt77_20_50",
+      "Title": "data [20-50] GeV",
+      "Type": "DATA"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP70",
+      "Regions": "Zll_PASSPCBT70_20_50",
+      "Sample": "Zll_data_jets_pass_pcbt70_20_50",
+      "Title": "data [20-50] GeV",
+      "Type": "DATA"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP65",
+      "Regions": "Zll_PASSPCBT65_20_50",
+      "Sample": "Zll_data_jets_pass_pcbt65_20_50",
+      "Title": "data [20-50] GeV",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_b/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP100_b",
+      "LineColor": 41,
+      "Regions": "Zll_FAILWP90_20_50",
+      "Sample": "Zll_b_jets_fail_20_50",
+      "Title": "b-jets [20-50] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_c/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP100_c",
+      "LineColor": 38,
+      "Regions": "Zll_FAILWP90_20_50",
+      "Sample": "Zll_c_jets_fail_20_50",
+      "Title": "c-jets [20-50] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_l/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP100_l",
+      "LineColor": 50,
+      "Regions": "Zll_FAILWP90_20_50",
+      "Sample": "Zll_light_jets_fail_20_50",
+      "Title": "light-jets [20-50] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP100",
+      "Regions": "Zll_FAILWP90_20_50",
+      "Sample": "Zll_data_jets_fail_20_50",
+      "Title": "data [20-50] GeV",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_b/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP85_b",
+      "LineColor": 41,
+      "Regions": "Zll_PASSPCBT85_50_100",
+      "Sample": "Zll_b_jets_pass_pcbt85_50_100",
+      "Title": "b-jets [50-100] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_b/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP77_b",
+      "LineColor": 41,
+      "Regions": "Zll_PASSPCBT77_50_100",
+      "Sample": "Zll_b_jets_pass_pcbt77_50_100",
+      "Title": "b-jets [50-100] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_b/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP70_b",
+      "LineColor": 41,
+      "Regions": "Zll_PASSPCBT70_50_100",
+      "Sample": "Zll_b_jets_pass_pcbt70_50_100",
+      "Title": "b-jets [50-100] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_b/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP65_b",
+      "LineColor": 41,
+      "Regions": "Zll_PASSPCBT65_50_100",
+      "Sample": "Zll_b_jets_pass_pcbt65_50_100",
+      "Title": "b-jets [50-100] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_c/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP85_c",
+      "LineColor": 38,
+      "Regions": "Zll_PASSPCBT85_50_100",
+      "Sample": "Zll_c_jets_pass_pcbt85_50_100",
+      "Title": "c-jets [50-100] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "LineColor": 38,
+      "Regions": "Zll_PASSPCBT77_50_100",
+      "Sample": "Zll_c_jets_pass_pcbt77_50_100",
+      "Title": "c-jets [50-100] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "LineColor": 38,
+      "Regions": "Zll_PASSPCBT70_50_100",
+      "Sample": "Zll_c_jets_pass_pcbt70_50_100",
+      "Title": "c-jets [50-100] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_c/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP65_c",
+      "LineColor": 38,
+      "Regions": "Zll_PASSPCBT65_50_100",
+      "Sample": "Zll_c_jets_pass_pcbt65_50_100",
+      "Title": "c-jets [50-100] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_l/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP85_l",
+      "LineColor": 50,
+      "Regions": "Zll_PASSPCBT85_50_100",
+      "Sample": "Zll_light_jets_pass_pcbt85_50_100",
+      "Title": "light-jets [50-100] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_l/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP77_l",
+      "LineColor": 50,
+      "Regions": "Zll_PASSPCBT77_50_100",
+      "Sample": "Zll_light_jets_pass_pcbt77_50_100",
+      "Title": "light-jets [50-100] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "LineColor": 50,
+      "Regions": "Zll_PASSPCBT70_50_100",
+      "Sample": "Zll_light_jets_pass_pcbt70_50_100",
+      "Title": "light-jets [50-100] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_l/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP65_l",
+      "LineColor": 50,
+      "Regions": "Zll_PASSPCBT65_50_100",
+      "Sample": "Zll_light_jets_pass_pcbt65_50_100",
+      "Title": "light-jets [50-100] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP85",
+      "Regions": "Zll_PASSPCBT85_50_100",
+      "Sample": "Zll_data_jets_pass_pcbt85_50_100",
+      "Title": "data [50-100] GeV",
+      "Type": "DATA"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP77",
+      "Regions": "Zll_PASSPCBT77_50_100",
+      "Sample": "Zll_data_jets_pass_pcbt77_50_100",
+      "Title": "data [50-100] GeV",
+      "Type": "DATA"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP70",
+      "Regions": "Zll_PASSPCBT70_50_100",
+      "Sample": "Zll_data_jets_pass_pcbt70_50_100",
+      "Title": "data [50-100] GeV",
+      "Type": "DATA"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP65",
+      "Regions": "Zll_PASSPCBT65_50_100",
+      "Sample": "Zll_data_jets_pass_pcbt65_50_100",
+      "Title": "data [50-100] GeV",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_b/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP100_b",
+      "LineColor": 41,
+      "Regions": "Zll_FAILWP90_50_100",
+      "Sample": "Zll_b_jets_fail_50_100",
+      "Title": "b-jets [50-100] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_c/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP100_c",
+      "LineColor": 38,
+      "Regions": "Zll_FAILWP90_50_100",
+      "Sample": "Zll_c_jets_fail_50_100",
+      "Title": "c-jets [50-100] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_l/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP100_l",
+      "LineColor": 50,
+      "Regions": "Zll_FAILWP90_50_100",
+      "Sample": "Zll_light_jets_fail_50_100",
+      "Title": "light-jets [50-100] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP100",
+      "Regions": "Zll_FAILWP90_50_100",
+      "Sample": "Zll_data_jets_fail_50_100",
+      "Title": "data [50-100] GeV",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_b/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP85_b",
+      "LineColor": 41,
+      "Regions": "Zll_PASSPCBT85_100_150",
+      "Sample": "Zll_b_jets_pass_pcbt85_100_150",
+      "Title": "b-jets [100-150] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_b/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP77_b",
+      "LineColor": 41,
+      "Regions": "Zll_PASSPCBT77_100_150",
+      "Sample": "Zll_b_jets_pass_pcbt77_100_150",
+      "Title": "b-jets [100-150] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_b/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP70_b",
+      "LineColor": 41,
+      "Regions": "Zll_PASSPCBT70_100_150",
+      "Sample": "Zll_b_jets_pass_pcbt70_100_150",
+      "Title": "b-jets [100-150] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_b/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP65_b",
+      "LineColor": 41,
+      "Regions": "Zll_PASSPCBT65_100_150",
+      "Sample": "Zll_b_jets_pass_pcbt65_100_150",
+      "Title": "b-jets [100-150] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_c/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP85_c",
+      "LineColor": 38,
+      "Regions": "Zll_PASSPCBT85_100_150",
+      "Sample": "Zll_c_jets_pass_pcbt85_100_150",
+      "Title": "c-jets [100-150] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "LineColor": 38,
+      "Regions": "Zll_PASSPCBT77_100_150",
+      "Sample": "Zll_c_jets_pass_pcbt77_100_150",
+      "Title": "c-jets [100-150] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "LineColor": 38,
+      "Regions": "Zll_PASSPCBT70_100_150",
+      "Sample": "Zll_c_jets_pass_pcbt70_100_150",
+      "Title": "c-jets [100-150] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_c/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP65_c",
+      "LineColor": 38,
+      "Regions": "Zll_PASSPCBT65_100_150",
+      "Sample": "Zll_c_jets_pass_pcbt65_100_150",
+      "Title": "c-jets [100-150] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_l/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP85_l",
+      "LineColor": 50,
+      "Regions": "Zll_PASSPCBT85_100_150",
+      "Sample": "Zll_light_jets_pass_pcbt85_100_150",
+      "Title": "light-jets [100-150] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_l/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP77_l",
+      "LineColor": 50,
+      "Regions": "Zll_PASSPCBT77_100_150",
+      "Sample": "Zll_light_jets_pass_pcbt77_100_150",
+      "Title": "light-jets [100-150] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "LineColor": 50,
+      "Regions": "Zll_PASSPCBT70_100_150",
+      "Sample": "Zll_light_jets_pass_pcbt70_100_150",
+      "Title": "light-jets [100-150] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_l/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP65_l",
+      "LineColor": 50,
+      "Regions": "Zll_PASSPCBT65_100_150",
+      "Sample": "Zll_light_jets_pass_pcbt65_100_150",
+      "Title": "light-jets [100-150] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP85",
+      "Regions": "Zll_PASSPCBT85_100_150",
+      "Sample": "Zll_data_jets_pass_pcbt85_100_150",
+      "Title": "data [100-150] GeV",
+      "Type": "DATA"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP77",
+      "Regions": "Zll_PASSPCBT77_100_150",
+      "Sample": "Zll_data_jets_pass_pcbt77_100_150",
+      "Title": "data [100-150] GeV",
+      "Type": "DATA"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP70",
+      "Regions": "Zll_PASSPCBT70_100_150",
+      "Sample": "Zll_data_jets_pass_pcbt70_100_150",
+      "Title": "data [100-150] GeV",
+      "Type": "DATA"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP65",
+      "Regions": "Zll_PASSPCBT65_100_150",
+      "Sample": "Zll_data_jets_pass_pcbt65_100_150",
+      "Title": "data [100-150] GeV",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_b/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP100_b",
+      "LineColor": 41,
+      "Regions": "Zll_FAILWP90_100_150",
+      "Sample": "Zll_b_jets_fail_100_150",
+      "Title": "b-jets [100-150] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_c/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP100_c",
+      "LineColor": 38,
+      "Regions": "Zll_FAILWP90_100_150",
+      "Sample": "Zll_c_jets_fail_100_150",
+      "Title": "c-jets [100-150] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_l/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP100_l",
+      "LineColor": 50,
+      "Regions": "Zll_FAILWP90_100_150",
+      "Sample": "Zll_light_jets_fail_100_150",
+      "Title": "light-jets [100-150] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP100",
+      "Regions": "Zll_FAILWP90_100_150",
+      "Sample": "Zll_data_jets_fail_100_150",
+      "Title": "data [100-150] GeV",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_b/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP85_b",
+      "LineColor": 41,
+      "Regions": "Zll_PASSPCBT85_150_300",
+      "Sample": "Zll_b_jets_pass_pcbt85_150_300",
+      "Title": "b-jets [150-300] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_b/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP77_b",
+      "LineColor": 41,
+      "Regions": "Zll_PASSPCBT77_150_300",
+      "Sample": "Zll_b_jets_pass_pcbt77_150_300",
+      "Title": "b-jets [150-300] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_b/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP70_b",
+      "LineColor": 41,
+      "Regions": "Zll_PASSPCBT70_150_300",
+      "Sample": "Zll_b_jets_pass_pcbt70_150_300",
+      "Title": "b-jets [150-300] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_b/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP65_b",
+      "LineColor": 41,
+      "Regions": "Zll_PASSPCBT65_150_300",
+      "Sample": "Zll_b_jets_pass_pcbt65_150_300",
+      "Title": "b-jets [150-300] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_c/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP85_c",
+      "LineColor": 38,
+      "Regions": "Zll_PASSPCBT85_150_300",
+      "Sample": "Zll_c_jets_pass_pcbt85_150_300",
+      "Title": "c-jets [150-300] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "LineColor": 38,
+      "Regions": "Zll_PASSPCBT77_150_300",
+      "Sample": "Zll_c_jets_pass_pcbt77_150_300",
+      "Title": "c-jets [150-300] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "LineColor": 38,
+      "Regions": "Zll_PASSPCBT70_150_300",
+      "Sample": "Zll_c_jets_pass_pcbt70_150_300",
+      "Title": "c-jets [150-300] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_c/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP65_c",
+      "LineColor": 38,
+      "Regions": "Zll_PASSPCBT65_150_300",
+      "Sample": "Zll_c_jets_pass_pcbt65_150_300",
+      "Title": "c-jets [150-300] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_l/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP85_l",
+      "LineColor": 50,
+      "Regions": "Zll_PASSPCBT85_150_300",
+      "Sample": "Zll_light_jets_pass_pcbt85_150_300",
+      "Title": "light-jets [150-300] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_l/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP77_l",
+      "LineColor": 50,
+      "Regions": "Zll_PASSPCBT77_150_300",
+      "Sample": "Zll_light_jets_pass_pcbt77_150_300",
+      "Title": "light-jets [150-300] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "LineColor": 50,
+      "Regions": "Zll_PASSPCBT70_150_300",
+      "Sample": "Zll_light_jets_pass_pcbt70_150_300",
+      "Title": "light-jets [150-300] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_l/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP65_l",
+      "LineColor": 50,
+      "Regions": "Zll_PASSPCBT65_150_300",
+      "Sample": "Zll_light_jets_pass_pcbt65_150_300",
+      "Title": "light-jets [150-300] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP85",
+      "Regions": "Zll_PASSPCBT85_150_300",
+      "Sample": "Zll_data_jets_pass_pcbt85_150_300",
+      "Title": "data [150-300] GeV",
+      "Type": "DATA"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP77",
+      "Regions": "Zll_PASSPCBT77_150_300",
+      "Sample": "Zll_data_jets_pass_pcbt77_150_300",
+      "Title": "data [150-300] GeV",
+      "Type": "DATA"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP70",
+      "Regions": "Zll_PASSPCBT70_150_300",
+      "Sample": "Zll_data_jets_pass_pcbt70_150_300",
+      "Title": "data [150-300] GeV",
+      "Type": "DATA"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP65",
+      "Regions": "Zll_PASSPCBT65_150_300",
+      "Sample": "Zll_data_jets_pass_pcbt65_150_300",
+      "Title": "data [150-300] GeV",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_b/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP100_b",
+      "LineColor": 41,
+      "Regions": "Zll_FAILWP90_150_300",
+      "Sample": "Zll_b_jets_fail_150_300",
+      "Title": "b-jets [150-300] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_c/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP100_c",
+      "LineColor": 38,
+      "Regions": "Zll_FAILWP90_150_300",
+      "Sample": "Zll_c_jets_fail_150_300",
+      "Title": "c-jets [150-300] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_l/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP100_l",
+      "LineColor": 50,
+      "Regions": "Zll_FAILWP90_150_300",
+      "Sample": "Zll_light_jets_fail_150_300",
+      "Title": "light-jets [150-300] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100/jet1_SV_mass_pt150to300_Zll_basic_final_GN2Flip_passPCBTWP100",
+      "Regions": "Zll_FAILWP90_150_300",
+      "Sample": "Zll_data_jets_fail_150_300",
+      "Title": "data [150-300] GeV",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_b/jet1_SV_mass_pt20to50_C_low_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_b",
+      "LineColor": 41,
+      "Regions": "Zll_SCORE_90_85_C_low_t0p88_20_50",
+      "Sample": "Zll_b_jets_pass_pcbt90_20_50_C_low_t0p88",
+      "Title": "b-jets 90-85 C_low_t0p88 [20-50] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_c/jet1_SV_mass_pt20to50_C_low_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_c",
+      "LineColor": 38,
+      "Regions": "Zll_SCORE_90_85_C_low_t0p88_20_50",
+      "Sample": "Zll_c_jets_pass_pcbt90_20_50_C_low_t0p88",
+      "Title": "c-jets 90-85 C_low_t0p88 [20-50] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_l/jet1_SV_mass_pt20to50_C_low_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_l",
+      "LineColor": 50,
+      "Regions": "Zll_SCORE_90_85_C_low_t0p88_20_50",
+      "Sample": "Zll_light_jets_pass_pcbt90_20_50_C_low_t0p88",
+      "Title": "light-jets 90-85 C_low_t0p88 [20-50] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90/jet1_SV_mass_pt20to50_C_low_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90",
+      "Regions": "Zll_SCORE_90_85_C_low_t0p88_20_50",
+      "Sample": "Zll_data_jets_pass_pcbt90_20_50_C_low_t0p88",
+      "Title": "data",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_b/jet1_SV_mass_pt20to50_C_high_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_b",
+      "LineColor": 41,
+      "Regions": "Zll_SCORE_90_85_C_high_t0p88_20_50",
+      "Sample": "Zll_b_jets_pass_pcbt90_20_50_C_high_t0p88",
+      "Title": "b-jets 90-85 C_high_t0p88 [20-50] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_c/jet1_SV_mass_pt20to50_C_high_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_c",
+      "LineColor": 38,
+      "Regions": "Zll_SCORE_90_85_C_high_t0p88_20_50",
+      "Sample": "Zll_c_jets_pass_pcbt90_20_50_C_high_t0p88",
+      "Title": "c-jets 90-85 C_high_t0p88 [20-50] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_l/jet1_SV_mass_pt20to50_C_high_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_l",
+      "LineColor": 50,
+      "Regions": "Zll_SCORE_90_85_C_high_t0p88_20_50",
+      "Sample": "Zll_light_jets_pass_pcbt90_20_50_C_high_t0p88",
+      "Title": "light-jets 90-85 C_high_t0p88 [20-50] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90/jet1_SV_mass_pt20to50_C_high_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90",
+      "Regions": "Zll_SCORE_90_85_C_high_t0p88_20_50",
+      "Sample": "Zll_data_jets_pass_pcbt90_20_50_C_high_t0p88",
+      "Title": "data",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_b/jet1_SV_mass_pt20to50_C_invalid_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_b",
+      "LineColor": 41,
+      "Regions": "Zll_SCORE_90_85_C_invalid_t0p88_20_50",
+      "Sample": "Zll_b_jets_pass_pcbt90_20_50_C_invalid_t0p88",
+      "Title": "b-jets 90-85 C_invalid_t0p88 [20-50] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_c/jet1_SV_mass_pt20to50_C_invalid_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_c",
+      "LineColor": 38,
+      "Regions": "Zll_SCORE_90_85_C_invalid_t0p88_20_50",
+      "Sample": "Zll_c_jets_pass_pcbt90_20_50_C_invalid_t0p88",
+      "Title": "c-jets 90-85 C_invalid_t0p88 [20-50] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_l/jet1_SV_mass_pt20to50_C_invalid_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_l",
+      "LineColor": 50,
+      "Regions": "Zll_SCORE_90_85_C_invalid_t0p88_20_50",
+      "Sample": "Zll_light_jets_pass_pcbt90_20_50_C_invalid_t0p88",
+      "Title": "light-jets 90-85 C_invalid_t0p88 [20-50] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90/jet1_SV_mass_pt20to50_C_invalid_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90",
+      "Regions": "Zll_SCORE_90_85_C_invalid_t0p88_20_50",
+      "Sample": "Zll_data_jets_pass_pcbt90_20_50_C_invalid_t0p88",
+      "Title": "data",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_b/jet1_SV_mass_pt50to100_C_low_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_b",
+      "LineColor": 41,
+      "Regions": "Zll_SCORE_90_85_C_low_t0p88_50_100",
+      "Sample": "Zll_b_jets_pass_pcbt90_50_100_C_low_t0p88",
+      "Title": "b-jets 90-85 C_low_t0p88 [50-100] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_c/jet1_SV_mass_pt50to100_C_low_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_c",
+      "LineColor": 38,
+      "Regions": "Zll_SCORE_90_85_C_low_t0p88_50_100",
+      "Sample": "Zll_c_jets_pass_pcbt90_50_100_C_low_t0p88",
+      "Title": "c-jets 90-85 C_low_t0p88 [50-100] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_l/jet1_SV_mass_pt50to100_C_low_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_l",
+      "LineColor": 50,
+      "Regions": "Zll_SCORE_90_85_C_low_t0p88_50_100",
+      "Sample": "Zll_light_jets_pass_pcbt90_50_100_C_low_t0p88",
+      "Title": "light-jets 90-85 C_low_t0p88 [50-100] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90/jet1_SV_mass_pt50to100_C_low_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90",
+      "Regions": "Zll_SCORE_90_85_C_low_t0p88_50_100",
+      "Sample": "Zll_data_jets_pass_pcbt90_50_100_C_low_t0p88",
+      "Title": "data",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_b/jet1_SV_mass_pt50to100_C_high_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_b",
+      "LineColor": 41,
+      "Regions": "Zll_SCORE_90_85_C_high_t0p88_50_100",
+      "Sample": "Zll_b_jets_pass_pcbt90_50_100_C_high_t0p88",
+      "Title": "b-jets 90-85 C_high_t0p88 [50-100] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_c/jet1_SV_mass_pt50to100_C_high_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_c",
+      "LineColor": 38,
+      "Regions": "Zll_SCORE_90_85_C_high_t0p88_50_100",
+      "Sample": "Zll_c_jets_pass_pcbt90_50_100_C_high_t0p88",
+      "Title": "c-jets 90-85 C_high_t0p88 [50-100] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_l/jet1_SV_mass_pt50to100_C_high_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_l",
+      "LineColor": 50,
+      "Regions": "Zll_SCORE_90_85_C_high_t0p88_50_100",
+      "Sample": "Zll_light_jets_pass_pcbt90_50_100_C_high_t0p88",
+      "Title": "light-jets 90-85 C_high_t0p88 [50-100] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90/jet1_SV_mass_pt50to100_C_high_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90",
+      "Regions": "Zll_SCORE_90_85_C_high_t0p88_50_100",
+      "Sample": "Zll_data_jets_pass_pcbt90_50_100_C_high_t0p88",
+      "Title": "data",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_b/jet1_SV_mass_pt50to100_C_invalid_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_b",
+      "LineColor": 41,
+      "Regions": "Zll_SCORE_90_85_C_invalid_t0p88_50_100",
+      "Sample": "Zll_b_jets_pass_pcbt90_50_100_C_invalid_t0p88",
+      "Title": "b-jets 90-85 C_invalid_t0p88 [50-100] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_c/jet1_SV_mass_pt50to100_C_invalid_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_c",
+      "LineColor": 38,
+      "Regions": "Zll_SCORE_90_85_C_invalid_t0p88_50_100",
+      "Sample": "Zll_c_jets_pass_pcbt90_50_100_C_invalid_t0p88",
+      "Title": "c-jets 90-85 C_invalid_t0p88 [50-100] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_l/jet1_SV_mass_pt50to100_C_invalid_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_l",
+      "LineColor": 50,
+      "Regions": "Zll_SCORE_90_85_C_invalid_t0p88_50_100",
+      "Sample": "Zll_light_jets_pass_pcbt90_50_100_C_invalid_t0p88",
+      "Title": "light-jets 90-85 C_invalid_t0p88 [50-100] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90/jet1_SV_mass_pt50to100_C_invalid_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90",
+      "Regions": "Zll_SCORE_90_85_C_invalid_t0p88_50_100",
+      "Sample": "Zll_data_jets_pass_pcbt90_50_100_C_invalid_t0p88",
+      "Title": "data",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_b/jet1_SV_mass_pt100to150_C_low_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_b",
+      "LineColor": 41,
+      "Regions": "Zll_SCORE_90_85_C_low_t0p88_100_150",
+      "Sample": "Zll_b_jets_pass_pcbt90_100_150_C_low_t0p88",
+      "Title": "b-jets 90-85 C_low_t0p88 [100-150] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_c/jet1_SV_mass_pt100to150_C_low_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_c",
+      "LineColor": 38,
+      "Regions": "Zll_SCORE_90_85_C_low_t0p88_100_150",
+      "Sample": "Zll_c_jets_pass_pcbt90_100_150_C_low_t0p88",
+      "Title": "c-jets 90-85 C_low_t0p88 [100-150] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_l/jet1_SV_mass_pt100to150_C_low_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_l",
+      "LineColor": 50,
+      "Regions": "Zll_SCORE_90_85_C_low_t0p88_100_150",
+      "Sample": "Zll_light_jets_pass_pcbt90_100_150_C_low_t0p88",
+      "Title": "light-jets 90-85 C_low_t0p88 [100-150] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90/jet1_SV_mass_pt100to150_C_low_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90",
+      "Regions": "Zll_SCORE_90_85_C_low_t0p88_100_150",
+      "Sample": "Zll_data_jets_pass_pcbt90_100_150_C_low_t0p88",
+      "Title": "data",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_b/jet1_SV_mass_pt100to150_C_high_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_b",
+      "LineColor": 41,
+      "Regions": "Zll_SCORE_90_85_C_high_t0p88_100_150",
+      "Sample": "Zll_b_jets_pass_pcbt90_100_150_C_high_t0p88",
+      "Title": "b-jets 90-85 C_high_t0p88 [100-150] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_c/jet1_SV_mass_pt100to150_C_high_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_c",
+      "LineColor": 38,
+      "Regions": "Zll_SCORE_90_85_C_high_t0p88_100_150",
+      "Sample": "Zll_c_jets_pass_pcbt90_100_150_C_high_t0p88",
+      "Title": "c-jets 90-85 C_high_t0p88 [100-150] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_l/jet1_SV_mass_pt100to150_C_high_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_l",
+      "LineColor": 50,
+      "Regions": "Zll_SCORE_90_85_C_high_t0p88_100_150",
+      "Sample": "Zll_light_jets_pass_pcbt90_100_150_C_high_t0p88",
+      "Title": "light-jets 90-85 C_high_t0p88 [100-150] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90/jet1_SV_mass_pt100to150_C_high_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90",
+      "Regions": "Zll_SCORE_90_85_C_high_t0p88_100_150",
+      "Sample": "Zll_data_jets_pass_pcbt90_100_150_C_high_t0p88",
+      "Title": "data",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_b/jet1_SV_mass_pt100to150_C_invalid_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_b",
+      "LineColor": 41,
+      "Regions": "Zll_SCORE_90_85_C_invalid_t0p88_100_150",
+      "Sample": "Zll_b_jets_pass_pcbt90_100_150_C_invalid_t0p88",
+      "Title": "b-jets 90-85 C_invalid_t0p88 [100-150] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_c/jet1_SV_mass_pt100to150_C_invalid_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_c",
+      "LineColor": 38,
+      "Regions": "Zll_SCORE_90_85_C_invalid_t0p88_100_150",
+      "Sample": "Zll_c_jets_pass_pcbt90_100_150_C_invalid_t0p88",
+      "Title": "c-jets 90-85 C_invalid_t0p88 [100-150] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_l/jet1_SV_mass_pt100to150_C_invalid_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_l",
+      "LineColor": 50,
+      "Regions": "Zll_SCORE_90_85_C_invalid_t0p88_100_150",
+      "Sample": "Zll_light_jets_pass_pcbt90_100_150_C_invalid_t0p88",
+      "Title": "light-jets 90-85 C_invalid_t0p88 [100-150] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90/jet1_SV_mass_pt100to150_C_invalid_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90",
+      "Regions": "Zll_SCORE_90_85_C_invalid_t0p88_100_150",
+      "Sample": "Zll_data_jets_pass_pcbt90_100_150_C_invalid_t0p88",
+      "Title": "data",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_b/jet1_SV_mass_pt150to300_C_low_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_b",
+      "LineColor": 41,
+      "Regions": "Zll_SCORE_90_85_C_low_t0p88_150_300",
+      "Sample": "Zll_b_jets_pass_pcbt90_150_300_C_low_t0p88",
+      "Title": "b-jets 90-85 C_low_t0p88 [150-300] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_c/jet1_SV_mass_pt150to300_C_low_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_c",
+      "LineColor": 38,
+      "Regions": "Zll_SCORE_90_85_C_low_t0p88_150_300",
+      "Sample": "Zll_c_jets_pass_pcbt90_150_300_C_low_t0p88",
+      "Title": "c-jets 90-85 C_low_t0p88 [150-300] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_l/jet1_SV_mass_pt150to300_C_low_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_l",
+      "LineColor": 50,
+      "Regions": "Zll_SCORE_90_85_C_low_t0p88_150_300",
+      "Sample": "Zll_light_jets_pass_pcbt90_150_300_C_low_t0p88",
+      "Title": "light-jets 90-85 C_low_t0p88 [150-300] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90/jet1_SV_mass_pt150to300_C_low_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90",
+      "Regions": "Zll_SCORE_90_85_C_low_t0p88_150_300",
+      "Sample": "Zll_data_jets_pass_pcbt90_150_300_C_low_t0p88",
+      "Title": "data",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_b/jet1_SV_mass_pt150to300_C_high_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_b",
+      "LineColor": 41,
+      "Regions": "Zll_SCORE_90_85_C_high_t0p88_150_300",
+      "Sample": "Zll_b_jets_pass_pcbt90_150_300_C_high_t0p88",
+      "Title": "b-jets 90-85 C_high_t0p88 [150-300] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_c/jet1_SV_mass_pt150to300_C_high_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_c",
+      "LineColor": 38,
+      "Regions": "Zll_SCORE_90_85_C_high_t0p88_150_300",
+      "Sample": "Zll_c_jets_pass_pcbt90_150_300_C_high_t0p88",
+      "Title": "c-jets 90-85 C_high_t0p88 [150-300] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_l/jet1_SV_mass_pt150to300_C_high_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_l",
+      "LineColor": 50,
+      "Regions": "Zll_SCORE_90_85_C_high_t0p88_150_300",
+      "Sample": "Zll_light_jets_pass_pcbt90_150_300_C_high_t0p88",
+      "Title": "light-jets 90-85 C_high_t0p88 [150-300] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90/jet1_SV_mass_pt150to300_C_high_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90",
+      "Regions": "Zll_SCORE_90_85_C_high_t0p88_150_300",
+      "Sample": "Zll_data_jets_pass_pcbt90_150_300_C_high_t0p88",
+      "Title": "data",
+      "Type": "DATA"
+    },
+    {
+      "FillColor": 41,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_b/jet1_SV_mass_pt150to300_C_invalid_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_b",
+      "LineColor": 41,
+      "Regions": "Zll_SCORE_90_85_C_invalid_t0p88_150_300",
+      "Sample": "Zll_b_jets_pass_pcbt90_150_300_C_invalid_t0p88",
+      "Title": "b-jets 90-85 C_invalid_t0p88 [150-300] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 38,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_c/jet1_SV_mass_pt150to300_C_invalid_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_c",
+      "LineColor": 38,
+      "Regions": "Zll_SCORE_90_85_C_invalid_t0p88_150_300",
+      "Sample": "Zll_c_jets_pass_pcbt90_150_300_C_invalid_t0p88",
+      "Title": "c-jets 90-85 C_invalid_t0p88 [150-300] GeV",
+      "Type": "BACKGROUND"
+    },
+    {
+      "FillColor": 50,
+      "HistoFiles": "Zll_Z_jets_Sherpa_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_l/jet1_SV_mass_pt150to300_C_invalid_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90_l",
+      "LineColor": 50,
+      "Regions": "Zll_SCORE_90_85_C_invalid_t0p88_150_300",
+      "Sample": "Zll_light_jets_pass_pcbt90_150_300_C_invalid_t0p88",
+      "Title": "light-jets 90-85 C_invalid_t0p88 [150-300] GeV",
+      "Type": "SIGNAL"
+    },
+    {
+      "HistoFiles": "Zll_Z_jets_MadGraph_run3,Zll_VBS_run3,Zll_W_jets_Sherpa_run3,Zll_ttbar_run3,Zll_ZZ_run3,Zll_WZ_run3,Zll_single_top_run3",
+      "HistoNames": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90/jet1_SV_mass_pt150to300_C_invalid_t0p88_Zll_basic_final_GN2Flip_passPCBTWP90",
+      "Regions": "Zll_SCORE_90_85_C_invalid_t0p88_150_300",
+      "Sample": "Zll_data_jets_pass_pcbt90_150_300_C_invalid_t0p88",
+      "Title": "data",
+      "Type": "DATA"
+    }
+  ]
+}

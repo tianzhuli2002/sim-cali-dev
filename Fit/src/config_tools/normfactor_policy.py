@@ -59,11 +59,24 @@ def ttbar_source_samples_for_norm(args, source_kind: str) -> list[str]:
 
 def ttbar_norm_truth_point(args, norm_name: str, sample_blocks=None) -> dict:
     """Return alt/nominal truth from the exact fitted Sample blocks."""
+    if norm_name.startswith("WAntiMigration_"):
+        from . import blep_model, norm_pt_bins
+        settings = getattr(args, "blep_wmax_transfer", None)
+        if settings is None:
+            raise ValueError(f"No WMax transfer settings for {norm_name}")
+        native = norm_pt_bins.fine_intervals(args.jet_pt)
+        edges = (native[0][0], *(pt[1] for pt in native))
+        specs = {spec.name: spec for spec in blep_model.transfer_specs(settings, edges)}
+        if norm_name not in specs:
+            raise KeyError(f"Unknown WMax transfer parameter: {norm_name}")
+        return blep_model.transfer_truth_point(args, specs[norm_name], sample_blocks)
     if getattr(args, "wprobe_norms", None) is not None and (
         norm_name.startswith("Norm_W_recoPair_")
         or norm_name.startswith("Ratio_W_")
     ):
-        points = factorised_wprobe_truth_points(args, sample_blocks=sample_blocks)
+        points = (total_preserving_wprobe_truth_points(args)
+                  if args.wprobe_norms.composition_model == "total_preserving_r1c"
+                  else factorised_wprobe_truth_points(args, sample_blocks=sample_blocks))
         if norm_name not in points["parameters"]:
             raise KeyError(f"Unknown factorised W-probe parameter: {norm_name}")
         return points["parameters"][norm_name]
@@ -74,6 +87,8 @@ def ttbar_norm_truth_point(args, norm_name: str, sample_blocks=None) -> dict:
             args,
             norm_name,
             sample_blocks=sample_blocks,
+            source_sample=(ttbar_source_samples_for_norm(args, 'nominal')[0]
+                           if norm_name.startswith('Norm_bLep_') else None),
         )
     )
 
@@ -187,7 +202,7 @@ def zll_norm_truth_points(args, sample_blocks=None) -> dict[str, dict]:
     """Return closure truths for the configured primitive Zll parameters."""
     use_cache = sample_blocks is None
     if use_cache:
-        cached = getattr(args, "_zll_norm_truth_points", None)
+        cached = getattr(args, "runtime_cache", {}).get("_zll_norm_truth_points")
         if cached is not None:
             return cached
     if args.fit_target != "alt_mc":
@@ -217,7 +232,10 @@ def zll_norm_truth_points(args, sample_blocks=None) -> dict[str, dict]:
                     )
                 points[(source, flavour, child)] = total
                 variances[(source, flavour, child)] = variance
-    if args.zll_norms.model in {"factorised_to_light", "factorised_heavy_to_bottom"}:
+    if args.zll_norms.composition_model in {
+        "heavy_to_light_ratios", "charm_to_bottom_ratio",
+        "total_preserving_heavy_ratios",
+    }:
         values = zll_model.truth_values_from_points(args.zll_norms, points)
     else:
         values = {}
@@ -230,7 +248,7 @@ def zll_norm_truth_points(args, sample_blocks=None) -> dict[str, dict]:
         for name, value in values.items()
     }
     if use_cache:
-        args._zll_norm_truth_points = result
+        args.runtime_cache["_zll_norm_truth_points"] = result
     return result
 
 
@@ -306,7 +324,7 @@ def factorised_wprobe_truth_points(args, sample_blocks=None) -> dict:
     """Calculate pair and residual truth points from exact generated attachments."""
     use_cache = sample_blocks is None
     if use_cache:
-        cached = getattr(args, "_factorised_wprobe_truth_points", None)
+        cached = getattr(args, "runtime_cache", {}).get("_factorised_wprobe_truth_points")
         if cached is not None:
             return cached
     specs = wprobe_model.factor_specs(args.wprobe_norms)
@@ -401,7 +419,7 @@ def factorised_wprobe_truth_points(args, sample_blocks=None) -> dict:
         "cell_pair_truth": cell_pair_truth,
     }
     if use_cache:
-        args._factorised_wprobe_truth_points = result
+        args.runtime_cache["_factorised_wprobe_truth_points"] = result
     return result
 
 
@@ -472,3 +490,86 @@ def factorised_wprobe_residual_rows(args, sample_blocks=None) -> list[dict]:
                 ),
             })
     return rows
+
+
+def _correlated_ratio_relative_variance(num, den, num_variance, den_variance, covariance):
+    """Delta-method ratio variance; permit only cancellation-sized roundoff."""
+    terms = (num_variance / num**2, den_variance / den**2,
+             2.0 * covariance / (num * den))
+    value = terms[0] + terms[1] - terms[2]
+    if not all(math.isfinite(x) for x in terms) or value < -1e-12 * sum(abs(x) for x in terms):
+        raise ValueError(f"Invalid correlated ratio variance: num={num}, den={den}, variances={num_variance},{den_variance}, covariance={covariance}, relative_variance={value}")
+    return max(value, 0.0)
+
+
+def total_preserving_shared_variances(args, leading, subleading):
+    """Cross-pool covariance from the exact same source file/histogram records.
+
+    Identical background sources are shared observations, not independent MC.
+    If the two primary pools also match, their stored variances are shared too.
+    Disjoint truth flavours and native cells are summed independently.
+    """
+    nominal = samples_utils.resolve_yield_source_samples(args, "ttbar_sl", source_kind="nominal", with_run_tag=True)
+    alternative = samples_utils.resolve_yield_source_samples(args, "ttbar_sl", source_kind="alt", with_run_tag=True)
+    shared = set(nominal) & set(alternative)
+    return {pair: sum(fit_yield_contract.sum_histogram_records(
+        args, sample, wprobe_model.complete_parent_records(args, pair, leading, subleading)
+    )[1] for sample in sorted(shared)) for pair in wprobe_model.FACTORISED_PAIRS}
+
+
+def total_preserving_wprobe_truth_points(args) -> dict:
+    """Full W-mixture cell-total truths and descriptive inclusive odds summary.
+
+    Shared backgrounds carry cross-pool covariance. If native-cell odds
+    transfers differ, there is no exact global-r truth vector for alternative
+    MC; the inclusive value does not claim to reproduce every cell.
+    """
+    native = wprobe_model.intervals_from_edges(args.wprobe_norms.pair_pt_bins)
+    parameters = {}
+    totals = {kind: {pair: [0.0, 0.0] for pair in wprobe_model.FACTORISED_PAIRS}
+              for kind in ("nominal", "alt")}
+    shared_totals = {pair: 0.0 for pair in wprobe_model.FACTORISED_PAIRS}
+    for leading, subleading in wprobe_model.native_pair_cells(native):
+        points = {kind: wprobe_model.total_preserving_cell_points(args, leading, subleading, kind)
+                  for kind in totals}
+        shared = total_preserving_shared_variances(args, leading, subleading)
+        for pair, variance in shared.items():
+            shared_totals[pair] += variance
+        for kind in totals:
+            for pair, (value, variance) in points[kind].items():
+                totals[kind][pair][0] += value
+                totals[kind][pair][1] += variance
+        num = sum(value for value, variance in points["alt"].values())
+        den = sum(value for value, variance in points["nominal"].values())
+        name = wprobe_model.pair_factor_name(leading, subleading)
+        ratio = safe_sparse_ratio(num, den, name)
+        num_variance = sum(variance for value, variance in points["alt"].values())
+        den_variance = sum(variance for value, variance in points["nominal"].values())
+        covariance = sum(shared.values())
+        relative_variance = _correlated_ratio_relative_variance(num, den, num_variance, den_variance, covariance)
+        parameters[name] = {"ratio": ratio, "ratio_error": ratio * math.sqrt(relative_variance),
+                            "cross_pool_covariance": covariance,
+                            "truth_definition": "complete cell ll+lc+cl alt/nominal; independent total rate, shared-source covariance"}
+    odds = {}
+    for kind in totals:
+        light = totals[kind]["ll"][0]
+        charm = sum(totals[kind][pair][0] for pair in ("lc", "cl"))
+        odds[kind] = safe_sparse_ratio(charm, light, kind + " inclusive R1c")
+    charm_points = {kind: (sum(totals[kind][pair][0] for pair in ("lc", "cl")),
+                           sum(totals[kind][pair][1] for pair in ("lc", "cl"))) for kind in totals}
+    charm_covariance = shared_totals["lc"] + shared_totals["cl"]
+    relative_variance = _correlated_ratio_relative_variance(
+        charm_points["alt"][0], charm_points["nominal"][0],
+        charm_points["alt"][1], charm_points["nominal"][1], charm_covariance
+    ) + _correlated_ratio_relative_variance(
+        totals["alt"]["ll"][0], totals["nominal"]["ll"][0],
+        totals["alt"]["ll"][1], totals["nominal"]["ll"][1], shared_totals["ll"]
+    )
+    ratio = safe_sparse_ratio(odds["alt"], odds["nominal"], "inclusive R1c alt/nominal odds")
+    parameters["Ratio_W_1c"] = {
+        "ratio": ratio, "ratio_error": ratio * math.sqrt(relative_variance),
+        "charm_cross_pool_covariance": charm_covariance,
+        "light_cross_pool_covariance": shared_totals["ll"],
+        "truth_definition": "inclusive alt/nominal 1c:ll odds; shared-source covariance; descriptive when cell transfers differ",
+    }
+    return {"parameters": parameters}

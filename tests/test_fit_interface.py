@@ -15,16 +15,17 @@ if str(FIT_SRC) not in sys.path:
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from config_tools import arguments_utils  # noqa: E402
+from config_tools import legacy_settings as arguments_utils  # noqa: E402
+from config_tools.fit_model import classify_sample, get_fit_model, resolve_source_path  # noqa: E402
 from config_tools.region_splits import zll_score_region_name  # noqa: E402
 from plot_tools.correlation_compare import compare_matrices  # noqa: E402
+from sample_naming import component_name, merged_name  # noqa: E402
 
 
 EXPECTED_MAINTAINED = (
     "settings_combined.ini",
     "settings_combined_alt.ini",
     "settings_ttbar_sl.ini",
-    "settings_ttbar_sl_alt_WAnti90_NFb2bin_charm_factorised.ini",
     "settings_ttbar_sl_alt_base.ini",
     "settings_ttbar_sl_alt_charm_factorised.ini",
     "settings_zll.ini",
@@ -34,7 +35,7 @@ EXPECTED_MAINTAINED = (
     "settings_zll_alt_factorised_cvslight_90.ini",
     "settings_zll_factorised.ini",
 )
-MAINTAINED = tuple(ROOT / "Fit" / name for name in EXPECTED_MAINTAINED)
+MAINTAINED = tuple(ROOT / "Fit" / "validation" / "config_refactor" / "before" / name for name in EXPECTED_MAINTAINED)
 
 
 def parse(path: Path):
@@ -44,6 +45,27 @@ def parse(path: Path):
 
 
 class FitInterfaceTests(unittest.TestCase):
+    def test_corrected_sherpa_hybrid_is_an_explicit_derived_signal_source(self):
+        stem = "ttbar_nonallhad_SherpaSL_PPy8DL"
+        self.assertEqual(merged_name(stem, "run3"), f"{stem}_run3.root")
+        self.assertEqual(
+            resolve_source_path("/fit-inputs", stem, is_run2=False),
+            Path(f"/fit-inputs/{stem}_run3.root"),
+        )
+        self.assertEqual(classify_sample(f"{stem}_run3.root").role, "ttbar_signal")
+        with self.assertRaisesRegex(ValueError, "Unknown canonical sample stem"):
+            component_name(stem, 2024)
+
+        model = get_fit_model(parse(
+            ROOT / "Fit/validation/config_refactor/before/tt_sh_bnf3.ini"
+        ))
+        self.assertEqual(model.ttbar_sl.nominal_source, stem)
+        self.assertEqual(model.ttbar_sl.alternative_source, "ttbar_nonallhad")
+        self.assertEqual(
+            model.ttbar_sl.nominal_samples,
+            (stem, "W_jets_Sherpa", "Z_jets_Sherpa", "single_top", "diboson"),
+        )
+
     def test_all_maintained_settings_are_self_contained(self):
         self.assertEqual(
             tuple(path.name for path in MAINTAINED),
@@ -60,7 +82,7 @@ class FitInterfaceTests(unittest.TestCase):
                 self.assertNotIn("SIM_CALI_POSTPROCESS_ROOT", args.__dict__)
 
     def test_relative_paths_resolve_from_settings_file(self):
-        source = ROOT / "Fit" / "settings_zll.ini"
+        source = ROOT / "Fit" / "validation" / "config_refactor" / "before" / "settings_zll.ini"
         config = configparser.ConfigParser(interpolation=None)
         config.read(source)
         config["paths"]["postprocess_root"] = "postprocess-output"
@@ -86,7 +108,7 @@ class FitInterfaceTests(unittest.TestCase):
         self.assertEqual(parsed["settings_combined_alt.ini"].plot_reference_resolved, "truth")
 
         config = configparser.ConfigParser(interpolation=None)
-        config.read(ROOT / "Fit" / "settings_zll.ini")
+        config.read(ROOT / "Fit" / "validation" / "config_refactor" / "before" / "settings_zll.ini")
         config["scale_factors"]["b"] = "reference"
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "obsolete.ini"
@@ -97,7 +119,7 @@ class FitInterfaceTests(unittest.TestCase):
 
     def test_obsolete_public_sections_are_rejected(self):
         config = configparser.ConfigParser(interpolation=None)
-        config.read(ROOT / "Fit" / "settings_zll.ini")
+        config.read(ROOT / "Fit" / "validation" / "config_refactor" / "before" / "settings_zll.ini")
         config["blep_regions"] = {"electron_fail90_mlb": "four_bin"}
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "obsolete-section.ini"

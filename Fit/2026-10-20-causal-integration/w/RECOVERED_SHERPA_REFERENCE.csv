@@ -1,0 +1,2 @@
+candidate,method,result_path,fit_status,covQual,sfb_rms,sfc_rms,combined_rms,worst_pull,worst_pull_parameter,pull_SFc_pcbt85_20_40,pull_SFc_pcbt90_20_40
+tt_sh_bnf3 manual 20 Oct,EXACT,/data/leet/FF/campaign_outputs/sim_cali_reference_2026_10_20/tt_sh_bnf3/trex/SIM_CAL_GN2v01_PCBT_HyPER_tt_sh_bnf3/Fits/SIM_CAL_GN2v01_PCBT_HyPER_tt_sh_bnf3.root,0,3,1.1217748948860395,1.0846131121364233,1.103350469663842,2.5838004686390823,SFb_pcbt90_60_140,-0.8515700882053707,-1.146724272770679

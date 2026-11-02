@@ -1,0 +1,4 @@
+sample,path,exists,entries,has_truth_b_pt_eta_and_w_daughter_pdgs,has_direct_m_lb,has_bLep_and_w_leg_indices,has_top_role_masks
+Pythia,/data/leet/FFTutorial/truth_sf_2d_signal_only/ttbar/ntuples/ttbar_nonallhad_2024_601229_mc23e_fullsim.root,True,49607739,False,False,True,True
+Sherpa,/data/leet/FFTutorial/truth_sf_2d_signal_only/ttbar/ntuples/ttbar_nonallhad_Sherpa_2024_700809_mc23e_fullsim.root,True,56455667,False,False,True,True
+Herwig,/data/leet/FFTutorial/truth_sf_2d_signal_only/ttbar/ntuples/ttbar_nonallhad_Herwig_2024_601414_mc23e_fullsim.root,False,,,,,

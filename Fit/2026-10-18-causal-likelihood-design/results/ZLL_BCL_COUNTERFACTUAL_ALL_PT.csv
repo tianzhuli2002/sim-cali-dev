@@ -1,0 +1,3 @@
+generator,pT_scope_GeV,baseline_profiled_diagonal_chi2,composition_matched_profiled_diagonal_chi2,fraction_removed_after_profile,fit_bin_count,scope
+MadGraph,"20-400, four common pT bins summed",4169.432029303634,3995.6240832614503,0.0416862404328997,156,sum of four independently profiled pT-bin source-level diagonal Sumw2 screens; not a TREx profile fit
+Powheg,"20-400, four common pT bins summed",1377.1067496565245,1419.246058797882,-0.030599885703753715,156,sum of four independently profiled pT-bin source-level diagonal Sumw2 screens; not a TREx profile fit

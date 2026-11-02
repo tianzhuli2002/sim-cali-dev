@@ -1,0 +1,111 @@
+ M Calibrator/SelectionCuts.h
+ M Calibrator/Variables.h
+ M FastFramesConfig/TtbarSingleLeptonCalibration.yml
+ M FastFramesConfig/ZllCalibration.yml
+ M Fit/README.md
+ M Fit/condor_submit.sh
+ M Fit/setup.sh
+ M Fit/src/config_tools/antisf_policy.py
+ M Fit/src/config_tools/arguments_utils.py
+ M Fit/src/config_tools/blep_model.py
+ M Fit/src/config_tools/effmc_utils.py
+ M Fit/src/config_tools/fit_model.py
+ M Fit/src/config_tools/fit_settings.py
+ M Fit/src/config_tools/fit_yield_contract.py
+ M Fit/src/config_tools/generate_config.py
+ M Fit/src/config_tools/histonames.py
+ M Fit/src/config_tools/normfactor_policy.py
+ M Fit/src/config_tools/normfactor_renderer.py
+ M Fit/src/config_tools/normfactor_semantics.py
+ M Fit/src/config_tools/parameter_policy.py
+ M Fit/src/config_tools/region_renderer.py
+ M Fit/src/config_tools/region_splits.py
+ M Fit/src/config_tools/resolved_settings.py
+ M Fit/src/config_tools/sample_renderer.py
+ M Fit/src/config_tools/sf_samples.py
+ M Fit/src/config_tools/trex_model.py
+ M Fit/src/config_tools/truth_reference.py
+ M Fit/src/config_tools/wprobe_model.py
+ M Fit/src/config_tools/zll_model.py
+ M Fit/src/plot_tools/correlation.py
+ M Fit/src/plot_tools/normfactor_truth.py
+ M Fit/src/plot_tools/readCDI.py
+ M Fit/src/plot_tools/sf_plot_style.py
+ M Fit/src/workflow_tools/genconfig_alt.py
+ M Fit/trex-fit.sh
+ M Postprocess/README.md
+ M Postprocess/compact_projection.py
+ M Postprocess/configs/postprocess.yml
+ M Postprocess/diagnostics/tagger_process_sf.py
+ M Postprocess/hadd_setup.sh
+ M Postprocess/postprocess_context.py
+ M Postprocess/postprocess_split.py
+ M Postprocess/postprocess_validation.py
+ M Postprocess/projection_core.py
+ M Postprocess/ttbar_projection.py
+ M Postprocess/zll_projection.py
+ M Root/SelectionCuts.cc
+ M Root/TtbarSingleLeptonCalibrationFrame.cc
+ M Root/Variables.cc
+ M Root/ZllCalibrationFrame.cc
+ M sample_naming.py
+ M selection_catalogue.py
+ M tests/test_fit_interface.py
+ M tests/test_postprocess_config_alignment.py
+ M tests/test_postprocess_split_optimisation.py
+ M tests/test_projection_harness.py
+ M tests/test_trex_model_contract.py
+ M tests/test_zll_65_policy.py
+ M tools/generate_synthetic_ttbar_parents.py
+?? FastFramesConfig/TtbarBlepStageStudy.yml
+?? Fit/20-9-Presentation/audit/
+?? Fit/20-9-Presentation/audit_bundle_inventory.json
+?? Fit/20-9-Presentation/audit_manifest.json
+?? Fit/20-9-Presentation/diagnostics/
+?? Fit/20-9-Presentation/inputs/
+?? Fit/20-9-Presentation/logs/
+?? Fit/20-9-Presentation/plots/
+?? Fit/20-9-Presentation/presentation_plots/
+?? Fit/20-9-Presentation/settings/alt_mc/combined_alt_mc_floatSFl_g10.ini
+?? Fit/20-9-Presentation/settings/alt_mc/combined_alt_mc_floatSFl_g10_new.ini
+?? Fit/20-9-Presentation/settings/alt_mc/sherpa_closure_discrimination_22_9/C90_08.ini
+?? Fit/20-9-Presentation/settings/alt_mc/sherpa_closure_discrimination_22_9/diagnostic_profiles/
+?? Fit/20-9-Presentation/settings/alt_mc/ttbar_sherpa_complement.ini
+?? "Fit/20-9-Presentation/settings/alt_mc/zll_direct_cvslight_only copy.ini"
+?? Fit/20-9-Presentation/settings/alt_mc/zll_direct_new_optimal.ini
+?? Fit/20-9-Presentation/settings/alt_mc/zll_direct_optimal_pythia2sherpa.ini
+?? Fit/20-9-Presentation/settings/combined_alt_mc_floatSFl_g10.ini
+?? Fit/20-9-Presentation/settings/data/combined_alt_mc.ini
+?? Fit/2026-10-01-fit-campaign/
+?? Fit/2026-10-01-wprobe-information-campaign/
+?? Fit/2026-10-02-convergence-campaign/
+?? Fit/2026-10-02-ttbar-model-campaign/
+?? Fit/2026-10-02-zll-tight-campaign/
+?? Fit/2026-10-03-forward-closure-status/
+?? Fit/2026-10-04-c65-causal-shape-campaign/
+?? Fit/2026-10-04-c65-resolution-campaign/
+?? Fit/2026-10-05-global-closure-identifiability/
+?? Fit/2026-10-07-fit-convergence/
+?? Fit/2026-10-16-corrected-sherpa-closure/
+?? Fit/2026-10-16-new-ntuples-topology/
+?? Fit/2026-10-17-topology-qg/
+?? Fit/2026-10-18-causal-likelihood-design/
+?? Fit/2026-10-18-causal-physics-next/
+?? Fit/2026-10-19-calibration-design-audit/
+?? Fit/2026-10-19-causal-completion/
+?? Fit/2026-10-19-flavour-origin/
+?? Fit/final_model/
+?? Fit/settings/examples/
+?? Fit/settings/fullstat_run3/experimental/
+?? Fit/ttbar/
+?? Postprocess/configs/postprocess_16_10.yml
+?? Postprocess/diagnostics/convergence_2_10/
+?? Postprocess/diagnostics/muon_tag_side_2_10/
+?? Postprocess/diagnostics/ttbar_model_2_10/
+?? Postprocess/diagnostics/wprobe_fullstat_1_10/
+?? Postprocess/diagnostics/zll_tight_wp_2_10/
+?? Postprocess/zll_hier3_projection.py
+?? tests/test_source_registry.py
+?? tests/test_zero_invalid_category_policy.py
+?? ttbar_four_fit_truth_sf_20_40.csv
+?? ttbar_four_fit_truth_sf_all_pt.csv

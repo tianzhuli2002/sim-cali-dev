@@ -1,0 +1,21 @@
+{
+  "cluster_id": 3650090,
+  "jobs_submitted": 375,
+  "batch_directory": "/home/leet/FF/fastframes/python/BatchSubmission_1792327740",
+  "submit_description": "/home/leet/FF/fastframes/python/BatchSubmission_1792327740/condor_submit.sub",
+  "fastframes_config": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/configs/zll_environment_joint_full.yml",
+  "input_filelist": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/inputs/zll_causal_sources_filelist.txt",
+  "input_sumweights": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/inputs/zll_causal_sources_sumweights.txt",
+  "output_root": "/data/leet/FFTutorial/zll_causal_environment_joint_2026_10_18/histograms",
+  "state": "completed",
+  "failed_job_retry_cluster_id": 3662229,
+  "stderr_shard_recovery_cluster_id": 3666546,
+  "stderr_shards_recovered": 19,
+  "recovery_batch_directory": "/home/leet/FF/fastframes/python/BatchSubmission_ZllPowhegRecovery_3650090_20261018",
+  "recovery_backup_directory": "/data/leet/FFTutorial/zll_causal_environment_joint_2026_10_18/recovery_backup_3650090_stderr_retry_20261018",
+  "final_shard_count": 375,
+  "normal_wp_baseline_closure_bins": 9720,
+  "normal_wp_baseline_closure": "passed",
+  "signed_weight_support_rows": 9720,
+  "negative_weight_support": "validated"
+}

@@ -1,0 +1,98 @@
+{
+  "selection": "Muon basic, transverse mass, pT, MET, HyPER; selected bLep rank >=3 (WP85) and bHad rank >=4 (WP77)",
+  "truth_state": "after-FSR hadronic-W daughter truth matches; ambiguous or malformed stays unknown",
+  "pair_flavour": "ordered selected W1/W2 reconstructed jets: abs(truth flavour) 5=b, 4=c, other=light; invalid pair index unknown_pair",
+  "pair_pt": "separate reconstructed W1/W2 pT cells [20,40),[40,60),[60,140),[140,400) GeV; outside/unavailable explicit",
+  "quality": "mjj and max HyPER score, direct M state including unknown",
+  "truth_kinematic_limit": "reduced tree has no truth W daughter pT/eta, W pT, or daughter deltaR",
+  "samples": {
+    "PythiaSL": {
+      "source": "PythiaSL",
+      "file": "/data/leet/FF/sim_cali_test/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/PythiaSL/ntuples/ttbar_blep_stage_PythiaSL_601229_mc23e_fullsim.root",
+      "entries_scanned": 49607739,
+      "base_muon_selection": 12240411,
+      "selected_parent": 2418268,
+      "expected_selected_parent": 2418268,
+      "full_provenance_closure": "PASS",
+      "elapsed_s": 6835.251116514206
+    },
+    "HerwigSL": {
+      "source": "HerwigSL",
+      "file": "/data/leet/FF/sim_cali_test/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/HerwigSL/ntuples/ttbar_blep_stage_HerwigSL_601414_mc23e_fullsim.root",
+      "entries_scanned": 23236577,
+      "base_muon_selection": 5551516,
+      "selected_parent": 1007472,
+      "expected_selected_parent": 1007472,
+      "full_provenance_closure": "PASS",
+      "elapsed_s": 904.3652787208557
+    },
+    "SherpaSL": {
+      "source": "SherpaSL",
+      "file": "/data/leet/FF/sim_cali_test/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/SherpaSL/ntuples/ttbar_blep_stage_SherpaSL_700809_mc23e_fullsim.root",
+      "entries_scanned": 56455667,
+      "base_muon_selection": 9904694,
+      "selected_parent": 1839210,
+      "expected_selected_parent": 1839210,
+      "full_provenance_closure": "PASS",
+      "elapsed_s": 3595.3905947208405
+    }
+  },
+  "mjj_unit_provenance": {
+    "active_process_pid": 411421,
+    "process_start_local": "2026-10-19 11:16:25 CDT",
+    "loaded_code_state": "both vectorized aggregate_chunk and legacy classify_event divided W_HyPER_mjj_NOSYS by 1000",
+    "branch_unit": "GeV already; no conversion required",
+    "full_scan_mjj_quality_rows_valid": false,
+    "invalid_scope": "only 2W_purity_by_mjj rows in the full-scan quality table",
+    "unaffected": "direct M x selected pair-flavour rows, selected-parent closure, and max-HyPER-score quality rows",
+    "authoritative_replacement": "W_CORRECTED_MJJ_PURITY.csv from analyze_w_mjj_purity_uproot.py"
+  },
+  "state_label_correction": {
+    "raw_input": "/home/leet/FF/sim_cali_test/Fit/2026-10-19-causal-completion/w/W_ALL_PAIR_M_AND_QUALITY_UPROOT.csv",
+    "correction": "numeric nMatched=0,1,2 was initially labelled 2W,1W,0W; corrected to 0W,1W,2W",
+    "unknown_state": "unchanged and kept separate",
+    "fields_relabelled": [
+      "selected_pair_flavour_by_direct_M category state",
+      "direct_selected_pair_state category",
+      "2W_purity_by_mjj category",
+      "2W_purity_by_max_HyPER_score category"
+    ],
+    "rows_relabelled": 731,
+    "count_sumw_sumw2_parent_closure": "PASS against independent TTBAR_W_TRUTH_IDENTIFIED_PROVENANCE_MC23E.json",
+    "direct_state_pair_partition_closure": "PASS in events, SumW, Sumw2 for all three generators",
+    "mjj_unit_provenance": {
+      "active_process_pid": 411421,
+      "process_start_local": "2026-10-19 11:16:25 CDT",
+      "loaded_code_state": "both vectorized aggregate_chunk and legacy classify_event divided W_HyPER_mjj_NOSYS by 1000",
+      "branch_unit": "GeV already; no conversion required",
+      "full_scan_mjj_quality_rows_valid": false,
+      "invalid_scope": "only 2W_purity_by_mjj rows in the full-scan quality table",
+      "unaffected": "direct M x selected pair-flavour rows, selected-parent closure, and max-HyPER-score quality rows",
+      "authoritative_replacement": "W_CORRECTED_MJJ_PURITY.csv from analyze_w_mjj_purity_uproot.py"
+    },
+    "corrected_direct_state_closure": {
+      "HerwigSL": {
+        "events": 1007472,
+        "sumw": 305634.0591378424,
+        "sumw2": 134367.05985603508,
+        "twoW_sumw_fraction_all_parent": 0.5701532469989901,
+        "independent_expected_twoW_fraction": 0.5702
+      },
+      "PythiaSL": {
+        "events": 2418268,
+        "sumw": 340327.5040182448,
+        "sumw2": 69384.75816162764,
+        "twoW_sumw_fraction_all_parent": 0.6680402510319903,
+        "independent_expected_twoW_fraction": 0.668
+      },
+      "SherpaSL": {
+        "events": 1839210,
+        "sumw": 152756.72363025535,
+        "sumw2": 334953.3412152239,
+        "twoW_sumw_fraction_all_parent": 0.6587052382085197,
+        "independent_expected_twoW_fraction": 0.6578
+      }
+    },
+    "raw_csv_status": "preserved at original path with INVALID_STATE_LABEL_MAP in its raw provenance"
+  }
+}

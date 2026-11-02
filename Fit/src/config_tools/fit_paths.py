@@ -81,9 +81,7 @@ def _args_from_settings(settings):
 def resolve_generated_config(settings_or_args) -> Path:
     """Return the generated TRExFitter config path for settings/args."""
     args = _args_from_settings(settings_or_args)
-    from config_tools.fit_model import config_path
-
-    return Path(config_path(args, ""))
+    return fit_paths_for_args(args).config_dir / f"config_{fit_tag(args)}.config"
 
 
 def resolve_trex_output_dir(settings_or_args, *, must_exist: bool = False) -> Path:
@@ -99,7 +97,6 @@ def resolve_histograms_dir(settings_or_args, *, must_exist: bool = False) -> Pat
     output_dir = resolve_trex_output_dir(settings_or_args, must_exist=must_exist)
     histograms_dir = output_dir / "Histograms"
     if must_exist and not histograms_dir.exists():
-        print(f"ERROR: Histograms directory does not exist: {histograms_dir}")
         raise FileNotFoundError(f"Histograms directory not found: {histograms_dir}")
     return histograms_dir
 

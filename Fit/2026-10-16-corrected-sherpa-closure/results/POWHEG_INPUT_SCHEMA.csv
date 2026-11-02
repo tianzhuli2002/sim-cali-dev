@@ -1,0 +1,7 @@
+did,dsid,channel,campaign,file_name,catalog_event_count,reco_entries,required_branch_count,GN2Flip_probability_branches,GN2v01_probability_type,truth_flavour_type,selected_host
+user.leet:user.leet.601189.PhPy8EG_AZNLO_Zee.DAOD_PHYS.e8514_s4159_r15530_p7266.CNF_2LOSZ_L_6759322_output,601189,ee,mc23a,user.leet.53045119._002223.output.root,9733,9733,13,0,vector<float>,vector<int>,ftp1.ndgf.org:1094
+user.leet:user.leet.601189.PhPy8EG_AZNLO_Zee.DAOD_PHYS.e8514_s4162_r15540_p7266.CNF_2LOSZ_L_6759322_output,601189,ee,mc23d,user.leet.53045116._000138.output.root,11035,11035,13,0,vector<float>,vector<int>,xrootd.esc.qmul.ac.uk:1094
+user.leet:user.leet.601189.PhPy8EG_AZNLO_Zee.DAOD_PHYS.e8514_s4369_r16083_p7266.CNF_2LOSZ_L_6759322_output,601189,ee,mc23e,user.leet.53045124._000867.output.root,3225,3225,13,0,vector<float>,vector<int>,xrootd.esc.qmul.ac.uk:1094
+user.leet:user.leet.601190.PhPy8EG_AZNLO_Zmumu.DAOD_PHYS.e8514_s4159_r15530_p7266.CNF_2LOSZ_L_6759322_output,601190,mumu,mc23a,user.leet.53045121._000736.output.root,8883,8883,13,0,vector<float>,vector<int>,xrootd.esc.qmul.ac.uk:1094
+user.leet:user.leet.601190.PhPy8EG_AZNLO_Zmumu.DAOD_PHYS.e8514_s4162_r15540_p7266.CNF_2LOSZ_L_6759322_output,601190,mumu,mc23d,user.leet.53045118._000756.output.root,17799,17799,13,0,vector<float>,vector<int>,xrootd.esc.qmul.ac.uk:1094
+user.leet:user.leet.601190.PhPy8EG_AZNLO_Zmumu.DAOD_PHYS.e8514_s4369_r16083_p7266.CNF_2LOSZ_L_6759322_output,601190,mumu,mc23e,user.leet.53045127._001119.output.root,33508,33508,13,0,vector<float>,vector<int>,ftp1.ndgf.org:1094

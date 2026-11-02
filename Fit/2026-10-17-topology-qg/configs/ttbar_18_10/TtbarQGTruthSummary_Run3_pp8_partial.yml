@@ -1,0 +1,83 @@
+general:
+  debug_level: INFO
+  input_filelist_path: /data/leet/FF/campaign_outputs/topology_qg_18_10/ttbar/manifests/production_inputs/Run3_pp8_partial/filelist.txt
+  input_sumweights_path: /data/leet/FF/campaign_outputs/topology_qg_18_10/ttbar/manifests/production_inputs/Run3_pp8_partial/sum_of_weights.txt
+  output_path_histograms: /data/leet/FF/campaign_outputs/topology_qg_18_10/ttbar/partial/Run3/pp8/histograms
+  output_path_ntuples: /data/leet/FF/campaign_outputs/topology_qg_18_10/ttbar/partial/Run3/pp8/ntuples
+  default_sumweights: NOSYS
+  default_event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+  default_reco_tree_name: reco
+  xsection_files:
+  - files:
+    - /home/leet/FF/sim_cali_test/Fit/2026-10-17-topology-qg/inputs/PMGxsecDB_mc23_ttbar_qg.txt
+    campaigns:
+    - mc23a
+    - mc23d
+    - mc23e
+  luminosity:
+    mc20a: 36646.74
+    mc20d: 44630.6
+    mc20e: 58791.6
+    mc23a: 29049.3
+    mc23d: 27766.7
+    mc23e: 109400.0
+  custom_frame_name: Calibrator
+  automatic_systematics: false
+  nominal_only: true
+  create_tlorentz_vectors_for:
+  - jet
+  - el
+  - mu
+  number_of_cpus: 1
+  split_processing_per_unique_samples: true
+  use_region_subfolders: true
+  custom_options:
+    class_name: TtbarSingleLeptonCalibrationFrame
+  normalise_to_luminosity: true
+regions:
+- name: TtbarQGProbeSelection
+  selection: pass_ttbar_calibration_NOSYS
+  variables: []
+samples:
+- name: ttbar_qg_18_10_run3_pp8_601229
+  dsids:
+  - 601229
+  campaigns:
+  - mc23a
+  - mc23e
+  simulation_type: fullsim
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+ntuples:
+  selection: pass_ttbar_calibration_NOSYS
+  branches:
+  - runNumber
+  - eventNumber
+  - mcChannelNumber
+  - W1_indexHyPER_NOSYS
+  - W2_indexHyPER_NOSYS
+  - jet_is_selected_W_probe_NOSYS
+  - jet_pt_NOSYS
+  - jet_eta
+  - jet_TruthFlavour
+  - jet_PartonTruthLabelID
+  - jet_is_good_fiducial_NOSYS
+  - jet_GN2v01_Continuous_quantile_double_NOSYS
+  - jet_W1_HyPER_PCBT_rank_NOSYS
+  - jet_W2_HyPER_PCBT_rank_NOSYS
+  - jet_W1_HyPER_SV_mass_NOSYS
+  - jet_W2_HyPER_SV_mass_NOSYS
+  - probe_W1_HyPER_GN2_probability_status_NOSYS
+  - probe_W2_HyPER_GN2_probability_status_NOSYS
+  - nJets_good_NOSYS
+  - jet_top_role_mask_NOSYS
+  - jet_top_assoc_status_NOSYS
+  - wprobe_W_daughter_match_count_NOSYS
+  - wprobe_top_side_match_state_NOSYS
+  - wprobe_nonunique_truth_match_NOSYS
+  - weight_mc_NOSYS
+  - ttbar_triggerEffSF_NOSYS
+  - weight_jvt_effSF_NOSYS
+  - weight_pileup_NOSYS
+  - weight_leptonSF_tight_NOSYS
+  - weight_total_NOSYS
+  - weight_total_squared_NOSYS

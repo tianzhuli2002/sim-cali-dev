@@ -1,0 +1,12 @@
+parameter_pair,max_abs_correlation,signed_correlation,coordinate_a,coordinate_b
+SFb-SFc,0.7451551812383632,-0.7451551812383632,SFb_pcbt70_40_60,SFc_pcbt70_40_60
+SFb-SFl,0.42224475054134714,-0.42224475054134714,SFb_pcbt90_20_40,SFl_pcbt90_20_40
+SFc-SFl,0.32887589075775153,-0.32887589075775153,SFc_pcbt65_20_40,SFl_pcbt65_20_40
+alpha_Zll_CharmCV_PowhegLogit-SFb,0.04074928747934505,0.04074928747934505,alpha_Zll_CharmCV_PowhegLogit,SFb_pcbt65_40_60
+alpha_Zll_CharmCV_PowhegLogit-SFc,0.3010768316626776,-0.3010768316626776,alpha_Zll_CharmCV_PowhegLogit,SFc_pcbt85_60_140
+alpha_Zll_CharmCV_PowhegLogit-SFl,0.09432518636470537,-0.09432518636470537,alpha_Zll_CharmCV_PowhegLogit,SFl_pcbt90_20_40
+alpha_Zll_CharmCV_PowhegLogit-SF_all,0.3010768316626776,-0.3010768316626776,alpha_Zll_CharmCV_PowhegLogit,SFc_pcbt85_60_140
+SFl_Zll-SFb_shared,0.46083285047999695,-0.46083285047999695,Zll_SFl_*,SFb_*
+SFl_Zll-SFc_shared,0.4064759744205876,-0.4064759744205876,Zll_SFl_*,SFc_*
+SFl_Zll-SFl_shared,0.3828921736021335,0.3828921736021335,Zll_SFl_*,SFl_*
+alpha_Zll_CharmCV_PowhegLogit-Zll_SFl,0.42291577014223125,-0.42291577014223125,alpha_Zll_CharmCV_PowhegLogit,Zll_SFl_pcbt90_60_140

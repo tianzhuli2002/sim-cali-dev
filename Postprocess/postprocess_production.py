@@ -110,3 +110,17 @@ def _pt_split(context: PostprocessContext, topology: str, options: RunOptions) -
         workers=options.workers,
         validation=options.validation,
     )
+    if topology == "zll" and options.only is None:
+        from zll_shape_binning import rebin_zll_files
+
+        split_directory = context.split_output_dir("zll")
+        files = tuple(
+            split_directory / name for name in context.split_files("zll")
+        )
+        report = rebin_zll_files(files)
+        print(
+            "Zll shared non-negative SV binning: "
+            f"{report['parent_count']} parents, "
+            f"{report['negative_input_bins']} negative source bins, "
+            f"status={report['status']}"
+        )

@@ -29,6 +29,7 @@ import yaml
 
 from config_tools import arguments_utils
 from config_tools.normfactor_semantics import describe_normfactor
+from selection_catalogue import public_parameter_display_name
 
 pd = None
 np = None
@@ -166,7 +167,10 @@ def parse_parameter(name: str) -> ParameterMeta:
         family = description.category
     elif description.parameter_kind == "migration":
         family = description.family
-        return ParameterMeta(name, kind, family=family)
+        return ParameterMeta(
+            name, kind, flavour=description.category, family=family,
+            pt_low=description.pt_low or None, pt_high=description.pt_high or None,
+        )
     if description.second_pt_low is not None:
         return ParameterMeta(
             name, kind, flavour=flavour, family=family,
@@ -265,8 +269,10 @@ def compact_label(name: str) -> str:
     """Backward-compatible full compact physics label."""
     meta = parse_parameter(name)
     if meta.kind == "SF":
-        return f"$SF_{{{meta.flavour}}}$\nWP{meta.wp}\n{meta.pt_low}-{meta.pt_high}"
+        return f"$SF_{{{meta.flavour}}}$\n{wp_label(meta.wp)}\n{meta.pt_low}-{meta.pt_high}"
     if meta.kind == "Norm_bLep":
+        if meta.family == "WAntiMigration":
+            return public_parameter_display_name(name).replace("_", " ")
         return f"$N_{{b\\mathrm{{Lep}}}}^{{{meta.flavour}}}$\n{meta.pt_low}-{meta.pt_high}"
     if meta.kind == "Norm_Zll":
         label = ZLL_FAMILY_DISPLAY.get(meta.family, FLAVOUR_DISPLAY.get(meta.flavour, meta.family))
@@ -291,6 +297,8 @@ def axis_tick_label(name: str) -> str:
     if meta.kind == "SF":
         return wp_label(meta.wp)
     if meta.kind == "Norm_bLep":
+        if meta.family == "WAntiMigration":
+            return public_parameter_display_name(name).replace("_", " ")
         return (
             FLAVOUR_DISPLAY.get(meta.flavour, meta.flavour)
             + "\n"
@@ -328,6 +336,8 @@ def axis_block_key(name: str):
 
 def axis_block_label(name: str) -> str:
     meta = parse_parameter(name)
+    if meta.kind == "Norm_bLep" and meta.family == "WAntiMigration":
+        return "A90/X90 odds transfer"
     if meta.kind in {"SF", "Norm_bLep", "Norm_Zll"}:
         return format_pt_range(meta.pt_low, meta.pt_high, unit=True, math_text=True)
     if meta.kind == "Norm_W":
@@ -371,6 +381,8 @@ def _matrix_label(name: str, *, axis: str, family: str = "") -> str:
     if meta.kind == "SF":
         return wp_label(meta.wp)
     if meta.kind == "Norm_bLep":
+        if meta.family == "WAntiMigration":
+            return public_parameter_display_name(name).replace("_", " ")
         return f"{FLAVOUR_DISPLAY.get(meta.flavour, meta.flavour)}\n{meta.pt_low}–{meta.pt_high}"
     if meta.kind == "Norm_Zll":
         label = ZLL_FAMILY_DISPLAY.get(meta.family, FLAVOUR_DISPLAY.get(meta.flavour, meta.flavour))

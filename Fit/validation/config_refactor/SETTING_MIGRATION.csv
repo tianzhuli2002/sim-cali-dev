@@ -1,0 +1,14 @@
+old,new,name
+/home/leet/FF/sim_cali_test/Fit/settings_ttbar_sl.ini,/home/leet/FF/sim_cali_test/Fit/settings_ttbar_sl.ini,ttbar_sl_WAnti90
+/home/leet/FF/sim_cali_test/Fit/settings_zll.ini,/home/leet/FF/sim_cali_test/Fit/settings_zll.ini,zll
+/home/leet/FF/sim_cali_test/Fit/settings_combined.ini,/home/leet/FF/sim_cali_test/Fit/settings_combined.ini,combined
+/home/leet/FF/sim_cali_test/Fit/settings_ttbar_sl_alt_base.ini,/home/leet/FF/sim_cali_test/Fit/settings_ttbar_sl_alt_base.ini,ttbar_sl_alt_base
+/home/leet/FF/sim_cali_test/Fit/settings_ttbar_sl_alt_charm_factorised.ini,/home/leet/FF/sim_cali_test/Fit/settings_ttbar_sl_alt_charm_factorised.ini,ttbar_sl_alt_charm_factorised
+/home/leet/FF/sim_cali_test/Fit/settings_combined_alt.ini,/home/leet/FF/sim_cali_test/Fit/settings_combined_alt.ini,combined_alt
+/home/leet/FF/sim_cali_test/Fit/settings_zll_alt.ini,/home/leet/FF/sim_cali_test/Fit/settings_zll_alt.ini,zll_alt
+/home/leet/FF/sim_cali_test/Fit/settings_zll_alt_cvslight.ini,/home/leet/FF/sim_cali_test/Fit/settings_zll_alt_cvslight.ini,zll_alt_cvslight
+/home/leet/FF/sim_cali_test/Fit/settings_zll_factorised.ini,/home/leet/FF/sim_cali_test/Fit/settings_zll_factorised.ini,zll_factorised
+/home/leet/FF/sim_cali_test/Fit/settings_zll_alt_factorised.ini,/home/leet/FF/sim_cali_test/Fit/settings_zll_alt_factorised.ini,zll_unsplit_factorised_closure
+/home/leet/FF/sim_cali_test/Fit/settings_zll_alt_factorised_cvslight_90.ini,/home/leet/FF/sim_cali_test/Fit/settings_zll_alt_factorised_cvslight_90.ini,zll_alt_factorised_cvslight_90
+/home/leet/FF/sim_cali_test/Fit/reference/current/settings/tt_hw_bnf3.ini,/home/leet/FF/sim_cali_test/Fit/settings/ttbar_herwig_validation.ini,tt_hw_bnf3
+/home/leet/FF/sim_cali_test/Fit/reference/current/settings/tt_sh_bnf3.ini,/home/leet/FF/sim_cali_test/Fit/settings/ttbar_sherpa_validation.ini,tt_sh_bnf3

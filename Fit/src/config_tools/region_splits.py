@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from dataclasses import dataclass
 import itertools
 import re
@@ -40,6 +42,8 @@ SCORE_CATEGORY_STATES = ("low", "high", "invalid")
 ZLL_GN2_SPLIT_WP = "65"
 ZLL_GN2_STATES = ("GN2lt3p5", "GN2ge3p5")
 ZLL_GN2_INVALID_STATES = ("GN2invalid3p5",)
+ZLL_HIER3_RAW_GN2_THRESHOLD = 3.5
+ZLL_HIER3_CATEGORIES = ("RAW_HIGH", "RAW_LOW_C_HIGH", "RAW_LOW_C_LOW")
 ZLL_GN2FLIP_STATES = ("GN2Fliplt3p5", "GN2Flipge3p5")
 ZLL_MZJ_SPLIT_WP = "100"
 ZLL_MZJ_STATES = ("MZJ_0_150", "MZJ_150_250", "MZJ_250_400", "MZJ_400_inf")
@@ -152,6 +156,18 @@ def category_root_region(value: str, category) -> str:
 def category_logical_region(value: str, category) -> str:
     """Keep TREx region identities distinct while retaining shared parameters."""
     return f"{value}_{category.token}"
+
+
+def blep_partition_keeps_region(args, region: str, category) -> bool:
+    """An optional score replacement consumes its parent only in the selected WMax cells."""
+    score = blep_score_split(args)
+    scope = score.wmax_categories if score else ()
+    if not scope:
+        return True
+    if region.startswith("B_ENHANCED_SCORE_"):
+        return category.token in scope
+    match = re.match(r"B_ENHANCED_PASSPCBT(\d+)_", region)
+    return not (match and match[1] in score.parents and category.token in scope)
 
 
 ELECTRON_MLB_TWO_BIN_SCHEME = SplitScheme(
@@ -638,9 +654,15 @@ def blep_score_categories(args) -> tuple[str, ...]:
     settings = blep_score_split(args)
     if not settings:
         return ()
-    return catalogue_blep_score_category_tokens(
+    categories = catalogue_blep_score_category_tokens(
         settings.score, settings.mode, settings.category_edges
     )
+    if settings.invalid == "omit_if_zero":
+        return tuple(
+            category for category in categories
+            if "_invalid_" not in f"_{category}_"
+        )
+    return categories
 
 
 def blep_score_mlb_bins(args, wp: str):
@@ -697,6 +719,11 @@ def zll_score_categories(args) -> tuple[str, ...]:
     if not settings:
         return ()
     categories = score_categories("C", settings)
+    if settings.invalid == "omit_if_zero":
+        return tuple(
+            category for category in categories
+            if "_invalid_" not in f"_{category}_"
+        )
     if settings.invalid == "separate":
         return categories
     if settings.invalid == "fold_low":
@@ -721,6 +748,10 @@ def zll_raw_gn2_categories(args) -> tuple[str, ...]:
     categories = (f"{prefix}lt{token}", f"{prefix}ge{token}")
     if settings.invalid == "separate":
         categories += (f"{prefix}invalid{token}",)
+    elif settings.invalid != "omit_if_zero":
+        raise ValueError(
+            f"Unsupported Zll raw-GN2 invalid policy {settings.invalid!r}"
+        )
     return categories
 
 
@@ -774,6 +805,16 @@ def zll_raw_gn2_sample_name(
     return f"Zll_{sample_flavour}_jets_pass_pcbt65_{category}_{int(pt[0])}_{int(pt[1])}"
 
 
+def zll_component_sample_name(sample_name: str, component: str) -> str:
+    """Name a Zll primary/background sample block in composition trials."""
+    if component not in {"source", "background"}:
+        raise ValueError(f"Unsupported Zll sample component {component!r}")
+    name = str(sample_name)
+    if not name.startswith("Zll_") or name.startswith(("Zll_source_", "Zll_background_")):
+        raise ValueError(f"Cannot apply Zll component to sample name {name!r}")
+    return f"Zll_{component}_" + name[len("Zll_"):]
+
+
 def zll_raw_gn2_histoname(
     args, category: str, flavour: str | None, pt: tuple[int, int],
 ) -> str:
@@ -781,6 +822,52 @@ def zll_raw_gn2_histoname(
     return (
         f"pTSplits/{region}/jet1_SV_mass_pt{int(pt[0])}to{int(pt[1])}_"
         f"{category}_pcbt65_raw_gn2_{region}"
+    )
+
+
+def zll_hier3_split(args):
+    """Return the named, joint PCBT65 HIER3 region model, when enabled."""
+    return getattr(args, "zll_hier3_split", None)
+
+
+def zll_hier3_categories(args) -> tuple[str, ...]:
+    return ZLL_HIER3_CATEGORIES if zll_hier3_split(args) else ()
+
+
+def zll_hier3_parent_replaced(args, wp: str, pt: tuple[int, int]) -> bool:
+    settings = zll_hier3_split(args)
+    return bool(
+        settings
+        and str(wp) == "65"
+        and (not settings.pt_bins or tuple(map(int, pt)) in settings.pt_bins)
+    )
+
+
+def zll_hier3_trex_region_name(category: str, pt: tuple[int, int]) -> str:
+    if category not in ZLL_HIER3_CATEGORIES:
+        raise ValueError(f"Unknown Zll HIER3 category {category!r}")
+    return f"Zll_HIER3_{category}_{int(pt[0])}_{int(pt[1])}"
+
+
+def zll_hier3_sample_name(flavour: str, category: str, pt: tuple[int, int]) -> str:
+    if category not in ZLL_HIER3_CATEGORIES:
+        raise ValueError(f"Unknown Zll HIER3 category {category!r}")
+    sample_flavour = {"b": "b", "c": "c", "l": "light", "data": "data"}.get(flavour)
+    if sample_flavour is None:
+        raise ValueError(f"Unknown Zll HIER3 flavour {flavour!r}")
+    return (
+        f"Zll_{sample_flavour}_jets_pass_pcbt65_HIER3_{category}_"
+        f"{int(pt[0])}_{int(pt[1])}"
+    )
+
+
+def zll_hier3_histoname(category: str, flavour: str | None, pt: tuple[int, int]) -> str:
+    if category not in ZLL_HIER3_CATEGORIES:
+        raise ValueError(f"Unknown Zll HIER3 category {category!r}")
+    suffix = f"_{flavour}" if flavour in {"b", "c", "l"} else ""
+    return (
+        f"pTSplits/ZllCalibrationJoint65/jet1_SV_mass_pt"
+        f"{int(pt[0])}to{int(pt[1])}_{category}{suffix}"
     )
 
 
@@ -1077,3 +1164,24 @@ def electron_split_histoname(
         f"pTSplits/{region}/"
         f"{variable}_pt{int(pt[0])}to{int(pt[1])}_{split_name}_{split_label}_{region}"
     )
+
+
+def tagged_mlb_active(args, wp, pt):
+    """Experimental tagged replacement; universal SF and parent NF are inherited."""
+    return (str(wp) in getattr(args, "tagged_mlb_parents", ())
+            and tuple(map(int, pt)) in getattr(args, "tagged_mlb_pt_bins", ()))
+
+
+def tagged_mlb_sample(flavour, wp, split_bin, pt):
+    flavour = "light" if flavour == "l" else flavour
+    return f"{flavour}_jets_pass_pcbt{wp}_{split_bin.key}_{pt[0]}_{pt[1]}"
+
+
+def tagged_mlb_region(wp, split_bin, pt):
+    return f"B_ENHANCED_SPLIT_PCBT{wp}_{split_bin.key}_{pt[0]}_{pt[1]}"
+
+
+def tagged_mlb_histoname(args, wp, split_bin, flavour, pt):
+    return apply_ttbar_b_enh_selection(
+        electron_split_histoname(args.reco_alg, split_bin.key, flavour, pt)
+        .replace("passPCBTWP100", f"passPCBTWP{wp}"), args.ttbar_b_enh_sel)

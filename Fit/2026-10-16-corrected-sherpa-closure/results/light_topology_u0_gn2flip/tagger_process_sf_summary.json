@@ -1,0 +1,39 @@
+{
+  "common_pt_bins": [
+    [
+      20,
+      40
+    ],
+    [
+      40,
+      60
+    ],
+    [
+      60,
+      140
+    ],
+    [
+      140,
+      400
+    ]
+  ],
+  "pcbt_intervals": [
+    "100-90",
+    "90-85",
+    "85-77",
+    "77-70",
+    "70-65",
+    "65-0"
+  ],
+  "rows": 288,
+  "tagger_transfer_rows": 72,
+  "process_transfer_rows": 144,
+  "zll_tagger_covariance": "not available from stored aggregate truth products; no formal transfer significance",
+  "process_transfer_covariance": "not available for shared-background and topology ratios; transfer errors omitted",
+  "ttbar_physical_gn2flip": "unsupported by current rich parent axes",
+  "settings": {
+    "zll_direct": "2026-10-16-corrected-sherpa-closure/settings/zll_direct_alt.ini",
+    "zll_flip": "2026-10-16-corrected-sherpa-closure/settings/zll_gn2flip_truth_reference.ini",
+    "ttbar": "2026-10-16-corrected-sherpa-closure/settings/ttbar_sherpa_pythia_alt.ini"
+  }
+}

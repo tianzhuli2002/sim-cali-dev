@@ -1,0 +1,1 @@
+601414  mc23e   fullsim /data/leet/ntuples/2024_ttbarSL_sim_cali/user.leet.601414.PhH7EG.DAOD_PHYS.e8514_s4369_r16083_p6697.CNF_1LS_B_C_7a620fd_output/user.leet.50723716._000098.output.root

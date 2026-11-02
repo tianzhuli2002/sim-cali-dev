@@ -1,0 +1,30 @@
+{
+  "parent_count": 60,
+  "source_lineage": "ZLL_JOINT_RESPONSE_PROVENANCE.json SHA-256 inputs reverified before use",
+  "state_definition": "C child crossed with no-usable-SV/usable-SV; usable-SV masses 0\u20133 and 3\u20136 GeV merged for C\u00d7V mode only",
+  "covariance": "independent weighted-bin Sumw2 propagated through conditional parent normalization; MG/Powheg covariance averaged per parent",
+  "source_mode": "first right singular vector of the two whitened source residuals; each generator retains its own signed amplitude; sign oriented so same-ray generator amplitudes are positive",
+  "candidate_transform": "subtract generator projection on common mode; preserve each parent total and alternative conditional mSV shape within usable-SV state",
+  "source_projection_valid": true,
+  "support": {
+    "MadGraph": {
+      "parents": 60,
+      "invalid_parent": 0,
+      "negative_target_cells": 0,
+      "not_positive_source_cells": 0
+    },
+    "Powheg": {
+      "parents": 60,
+      "invalid_parent": 0,
+      "negative_target_cells": 0,
+      "not_positive_source_cells": 0
+    }
+  },
+  "generator_amplitudes": {
+    "MadGraph": 37.13560228376063,
+    "Powheg": 39.372043853449604
+  },
+  "one_mode_fraction": 0.8566989413401593,
+  "exact_fit": false,
+  "decision": "source geometry is a candidate only; no nuisance promotion without bounded implementation, profile and signed injection recovery"
+}

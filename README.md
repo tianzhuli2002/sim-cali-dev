@@ -59,14 +59,17 @@ configuration.
 
 ## Fitting
 
-Current production and study settings, together with separately retained
-historical settings, are listed in `Fit/README.md`; there is no fixed count of
-current settings. From `Fit/`, initialise the environment and read that guide
+The maintained settings and strict public grammar are listed in
+[`Fit/SETTINGS.md`](Fit/SETTINGS.md). Historical settings use an explicit legacy
+loader; the production parser does not translate their syntax. From `Fit/`, initialise the environment and read that guide
 for the complete model and alternative-MC/data workflows:
 
 ```bash
 source setup.sh
 genconfig --settings settings_ttbar_sl.ini
+genconfig --settings settings_combined.ini --fit-plot
+# Protected alternative-MC closure uses the same command:
+genconfig --settings settings/ttbar_sherpa_validation.ini --fit-plot
 ```
 
 ### Fit modes

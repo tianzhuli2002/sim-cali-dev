@@ -35,11 +35,19 @@ def build_norm_factors(args, sample_blocks=None):
     for flavour in ("b", "c", "l"):
         symbol = f"SF{flavour}"
         if zll_only:
+            sample_flavour = "light" if flavour == "l" else flavour
+            components = (
+                ("source", "background")
+                if args.zll_norms.composition_model == "total_preserving_heavy_ratios"
+                else (None,)
+            )
             sf_samples = [
-                f"Zll_{'light' if flavour == 'l' else flavour}_jets_pass"
+                f"Zll_{component + '_' if component else ''}{sample_flavour}_jets_pass"
+                for component in components
             ]
             antisf_samples = [
-                f"Zll_{'light' if flavour == 'l' else flavour}_jets_fail"
+                f"Zll_{component + '_' if component else ''}{sample_flavour}_jets_fail"
+                for component in components
             ]
         else:
             sf_samples = [
@@ -109,9 +117,11 @@ def build_norm_factors(args, sample_blocks=None):
             sample_blocks=sample_blocks,
         )
         rendering._append_logged_zll_norms(factors, blocks, "per-flavor pT-bin")
-    from config_tools.d1c_migration import build_factors
-    factors.extend(build_factors(args, sample_blocks=sample_blocks))
-    return factors
+    if getattr(args, "d1c_migration", None) is not None:
+        from config_tools.d1c_migration import build_factors
+        factors.extend(build_factors(args, sample_blocks=sample_blocks))
+    from .blep_model import attach_shared_background_factors
+    return attach_shared_background_factors(factors, sample_blocks or [])
 
 
 def _render_sf_blocks(templates, args, wps, wprobe_samples=None, sample_blocks=None):
@@ -126,7 +136,8 @@ def _render_sf_blocks(templates, args, wps, wprobe_samples=None, sample_blocks=N
             for wp in wps:
                 block = base_block.copy()
                 wp_param = rendering._pcbt_wp_for_sf_param(args, jet_flavour, wp)
-                normfactor_name = f"{block['NormFactor']}_pcbt{wp_param}_{bin_lo}_{bin_hi}"
+                from selection_catalogue import sf_parameter_name
+                normfactor_name = sf_parameter_name(jet_flavour, wp_param, bin_lo, bin_hi)
                 samples = sf_samples.pt_binned_samples_list(
                     args,
                     "SF",
@@ -163,38 +174,44 @@ def _render_sf_blocks(templates, args, wps, wprobe_samples=None, sample_blocks=N
 def _render_antisf_blocks(
     templates, args, wps, wprobe_samples=None, sample_blocks=None
 ):
+    from functools import partial
+    from config_tools.effmc_utils import response_population_yields
+
     wprobe_samples = wprobe_samples or {}
     out = []
     for value in args.jet_pt.values():
         bin_lo, bin_hi = value[0], value[1]
         for template in templates:
-            block = template.copy()
-            jet_flavour = block["NormFactor"].partition("AntiSF")[2]
-            block["NormFactor"] = f"{block['NormFactor']}_{bin_lo}_{bin_hi}"
-            block["Samples"] = sf_samples.pt_binned_samples_list(
-                args,
-                "AntiSF",
-                args.jet_pt,
-                block["Samples"],
-                jet_flavour,
-                bin_lo,
-                bin_hi,
+            flavour = template["NormFactor"].partition("AntiSF")[2]
+            expanded = sf_samples.pt_binned_samples_list(
+                args, "AntiSF", args.jet_pt, template["Samples"],
+                flavour, bin_lo, bin_hi,
             )
-            factor_key = f"AntiSF:{jet_flavour}:100:{int(bin_lo)}:{int(bin_hi)}"
-            if factor_key in wprobe_samples:
-                block["Samples"] = rendering._merge_samples_value(
-                    block["Samples"], ", ".join(wprobe_samples[factor_key])
+            names = [name.strip() for name in expanded.split(",") if name.strip()]
+            populations = {
+                "blep": [name for name in names if name.startswith(("b_jets_", "c_jets_", "light_jets_"))],
+                "zll": [name for name in names if name.startswith("Zll_")],
+            }
+            for role in ("w1", "w2"):
+                key = f"AntiSF_{role}:{flavour}:100:{int(bin_lo)}:{int(bin_hi)}"
+                populations[role] = wprobe_samples.get(key, [])
+            for population, samples in populations.items():
+                if not samples:
+                    continue
+                block = template.copy()
+                block["NormFactor"] = f"AntiSF{flavour}_{population}_{bin_lo}_{bin_hi}"
+                block["Samples"] = ", ".join(samples)
+                block["Expression"] = rendering.get_antiSF_pcbt(
+                    args, wps, flavour, bin_lo, bin_hi,
+                    yield_reader=partial(response_population_yields, population=population),
+                    sample_blocks=sample_blocks,
                 )
-            block["Expression"] = rendering.get_antiSF_pcbt(
-                args, wps, jet_flavour, bin_lo, bin_hi,
-                sample_blocks=sample_blocks,
-            )
-            if _all_sf_terms_constant(args, jet_flavour, wps, bin_lo, bin_hi):
-                block.pop("Nominal", None)
-                block["Constant"] = "TRUE"
-            else:
-                block.pop("Constant", None)
-            out.append(block)
+                if _all_sf_terms_constant(args, flavour, wps, bin_lo, bin_hi):
+                    block.pop("Nominal", None)
+                    block["Constant"] = "TRUE"
+                else:
+                    block.pop("Constant", None)
+                out.append(block)
     return out
 
 
@@ -273,7 +290,8 @@ def _render_squared_sf_blocks(templates, args, wps):
             for wp in wps:
                 block = base_block.copy()
                 wp_param = rendering._pcbt_wp_for_sf_param(args, jet_flavour, wp)
-                normfactor_name = f"{block['NormFactor']}_pcbt{wp_param}_{bin_lo}_{bin_hi}"
+                from selection_catalogue import sf_parameter_name
+                normfactor_name = sf_parameter_name(jet_flavour, wp_param, bin_lo, bin_hi)
                 block["Samples"] = f"{block['Samples'][0]}_{bin_lo}{bin_hi}_{bin_lo}{bin_hi}"
                 block["Samples"] = rendering.fill_line_PCBT(block["Samples"], args, wp1=wp, wp2=wp)
                 if normfactor_name in created_blocks_by_name:

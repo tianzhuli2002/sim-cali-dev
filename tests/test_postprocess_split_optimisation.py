@@ -45,6 +45,7 @@ from tools.compare_zll_parent_abi import compare as compare_zll_abi
 from tools.generate_synthetic_ttbar_parents import generate as generate_ttbar
 from tools.generate_synthetic_zll_parents import generate as generate_zll
 from zll_projection import _direct_zll, _direct_zll_common
+from postprocess_legacy import load_context
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -194,7 +195,7 @@ class ZllProjectionTests(unittest.TestCase):
         try:
             path = (
                 "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90/"
-                "jet1_SV_mass_pt20to50_C_high_t0p88_"
+                "jet1_SV_mass_pt20to50_C_high_t0p90_"
                 "Zll_basic_final_GN2v01_passPCBTWP90"
             )
             histogram = root_file.Get(path)
@@ -515,7 +516,7 @@ class TtbarSelectionTests(unittest.TestCase):
         # are deliberately not part of the contract.
         self.assertEqual(
             self.report["electron_score"],
-            4 * len(blep_split.parents) * len(categories) * 4,
+            4 * sum(4 if parent == "100" else 1 for parent in blep_split.parents) * len(categories) * 4,
         )
         self.assertGreater(self.validation["closure_checks"], self.report["electron"])
 
@@ -523,64 +524,26 @@ class TtbarSelectionTests(unittest.TestCase):
         import ROOT
 
         split = self.context.split_blep_score_splits("ttbar")[0]
-        categories = blep_score_category_tokens(
-            split.score, split.mode, split.edges
-        )
+        categories = blep_score_category_tokens(split.score, split.mode, split.edges)
         root_file = ROOT.TFile.Open(str(self.output), "READ")
         try:
             for low, high in zip((20, 40, 60, 140), (40, 60, 140, 400)):
                 for parent in split.parents:
-                    ordinary_region = (
-                        f"Electron_basic_final_HyPER_B_WAnti90_passPCBTWP{parent}"
-                    )
-                    ordinary_name = (
-                        f"jet_bLep_SV_mass_pt{low}to{high}_"
-                        f"{ordinary_region}"
-                    )
-                    ordinary = root_file.Get(
-                        f"pTSplits/{ordinary_region}/{ordinary_name}"
-                    )
-                    self.assertTrue(ordinary, ordinary_name)
-                    parts = []
-                    for category in categories:
-                        region = blep_score_root_region(
-                            split.selection, parent, category
-                        )
-                        name = blep_score_histoname(
-                            "HyPER", split.selection, parent, category,
-                            None, (low, high),
-                        ).rsplit("/", 1)[-1]
-                        histogram = root_file.Get(f"pTSplits/{region}/{name}")
-                        self.assertTrue(histogram, name)
-                        parts.append(_snapshot(histogram))
-                    _assert_equal(
-                        _snapshot(ordinary),
-                        _sum_snapshots(parts),
-                        f"{parent} closure {low}-{high}",
-                    )
-                    for flavour in ("l", "c", "b"):
-                        ordinary_flavour = root_file.Get(
-                            f"pTSplits/{ordinary_region}_{flavour}/"
-                            f"{ordinary_name}_{flavour}"
-                        )
-                        self.assertTrue(ordinary_flavour)
-                        flavour_parts = []
-                        for category in categories:
-                            region = blep_score_root_region(
-                                split.selection, parent, category, flavour
-                            )
-                            name = blep_score_histoname(
-                                "HyPER", split.selection, parent, category,
-                                flavour, (low, high),
-                            ).rsplit("/", 1)[-1]
-                            flavour_parts.append(
-                                _snapshot(root_file.Get(f"pTSplits/{region}/{name}"))
-                            )
-                        _assert_equal(
-                            _snapshot(ordinary_flavour),
-                            _sum_snapshots(flavour_parts),
-                            f"{parent} flavour closure {low}-{high} {flavour}",
-                        )
+                    mlb_labels = ("0to60", "60to100", "100to150", "150toinf") if parent == "100" else (None,)
+                    for mlb in mlb_labels:
+                        for flavour in (None, "l", "c", "b"):
+                            suffix = "_" + flavour if flavour else ""
+                            ordinary_region = f"Electron_basic_final_HyPER_B_WAnti90_passPCBTWP{parent}{suffix}"
+                            prefix = f"jet_bLep_SV_mass_pt{low}to{high}" + (f"_mLB_{mlb}" if mlb else "")
+                            ordinary = root_file.Get(f"pTSplits/{ordinary_region}/{prefix}_{ordinary_region}")
+                            self.assertTrue(ordinary, f"{ordinary_region}/{prefix}")
+                            pieces = []
+                            for category in categories:
+                                path = blep_score_histoname("HyPER", split.selection, parent, category, flavour, (low, high), mlb)
+                                histogram = root_file.Get(path)
+                                self.assertTrue(histogram, path)
+                                pieces.append(_snapshot(histogram))
+                            _assert_equal(_snapshot(ordinary), _sum_snapshots(pieces), f"{parent}/{mlb}/{flavour} closure {low}-{high}")
         finally:
             root_file.Close()
 
@@ -597,15 +560,13 @@ class TtbarSelectionTests(unittest.TestCase):
             parent = split.parents[0]
             for category in categories:
                 region = blep_score_root_region(split.selection, parent, category)
-                name = blep_score_histoname(
-                    "HyPER", split.selection, parent, category, None,
-                    (20, 40),
-                ).rsplit("/", 1)[-1]
-                histogram = root_file.Get(f"pTSplits/{region}/{name}")
-                self.assertTrue(histogram, name)
-                integrals[category] = float(
-                    histogram.Integral(0, histogram.GetNbinsX() + 1)
-                )
+                integrals[category] = 0.0
+                mlb_labels = ("0to60", "60to100", "100to150", "150toinf") if parent == "100" else (None,)
+                for mlb in mlb_labels:
+                    path = blep_score_histoname("HyPER", split.selection, parent, category, None, (20, 40), mlb)
+                    histogram = root_file.Get(path)
+                    self.assertTrue(histogram, path)
+                    integrals[category] += float(histogram.Integral(0, histogram.GetNbinsX() + 1))
             high = next(category for category in categories if "_high_" in f"_{category}_")
             invalid = next(category for category in categories if "_invalid_" in f"_{category}_")
             self.assertNotEqual(integrals[high], 0.0)

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <vector>
+#include <array>
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -55,6 +56,12 @@ namespace CommonVariables {
                   const std::vector<char>& selected1,
                   const std::vector<char>& selected2);
 
+    // Calibration good-jet mask with the study's common |eta| fiducial cut.
+    // pT is stored in MeV; the output stays aligned with the input jet vectors.
+    std::vector<int> goodJetFiducialMask(const std::vector<float>& ptVec,
+                                         const std::vector<float>& etaVec,
+                                         const std::vector<char>& baselineJvt);
+
     int nBJets(const std::vector<std::size_t>& ptIndices,
                const std::vector<char>& bTagDecisions);
 
@@ -65,10 +72,76 @@ namespace CommonVariables {
                                                         const std::vector<char>& selection1,
                                                         const std::vector<char>& selection2);
 
-    int getPartonTruthDown(const std::vector<int>& eventJetTruthIndex);
-    int getPartonTruthUp(const std::vector<int>& eventJetTruthIndex);
-    int getPartonTruthBHad(const std::vector<int>& eventJetTruthIndex);
-    int getPartonTruthBLep(const std::vector<int>& eventJetTruthIndex);
+    // The six-role top-pair matcher stores the closest reco-jet index and the
+    // number of jets within its matching cone for each after-FSR decay parton.
+    // Preserve only unique links in the six-slot event_jet_truth_idx convention.
+    std::vector<int> topPairPartonTruthIndices(
+        const std::vector<float>& recoJetPt,
+        const std::vector<int>& matchedJetIndices,
+        const std::vector<int>& matchedJetCounts);
+    std::vector<int> topPairPartonTruthCounts(
+        int bCount, int w1Count, int w2Count,
+        int bbarCount, int w1barCount, int w2barCount);
+    // Truth decay classification uses the generator W daughters directly:
+    // 0=top is leptonic, 1=antitop is leptonic.  Throws unless exactly one
+    // side is hadronic (two quarks) and the other is leptonic (charged lepton
+    // plus neutrino).
+    int leptonicTopSideFromWDecayPdgIds(
+        int topW1PdgId, int topW2PdgId,
+        int antitopW1PdgId, int antitopW2PdgId);
+    int leptonicTopBMatchedJetIndex(
+        int leptonicTopSide,
+        const std::vector<int>& partonIndices,
+        const std::vector<int>& matchedJetCounts);
+    bool hasNonUniquePartonMatch(const std::vector<int>& matchedJetCounts);
+    bool hasThreeSlotAllUnmatchedTruthSentinel(
+        const std::vector<int>& partonIndices,
+        const std::vector<int>& partonCandidateCounts);
+    bool hasThreeSlotTruthUnavailablePlaceholder(
+        const std::vector<int>& partonIndices,
+        const std::vector<int>& partonCandidateCounts);
+    std::vector<int> partonMatchCountsFromIndices(
+        const std::vector<int>& partonIndices,
+        const std::vector<int>& partonCandidateCounts,
+        const std::vector<float>& recoJetPt);
+    // Association status: 1=top-associated, 0=known non-top-associated,
+    // -1=association unavailable. Unassigned jets remain unknown if a role
+    // has candidates but no unique producer-supplied reco-jet index.
+    std::vector<int> jetTopAssociationStatus(
+        const std::vector<int>& partonIndices,
+        const std::vector<int>& partonCandidateCounts,
+        std::size_t recoJetCount);
+    std::vector<int> jetTopRoleMask(const std::vector<int>& partonIndices,
+                                    std::size_t recoJetCount);
+    int hadronicTopSideFromMatchCounts(const std::vector<int>& matchedJetCounts);
+    // 0=top W side only, 1=antitop W side only, 2=no W side matches, 3=both sides.
+    int wProbeTopSideMatchState(const std::vector<int>& matchedJetCounts);
+    std::vector<int> hadronicTopOriginRoleIndices(
+        const std::vector<int>& partonIndices,
+        const std::vector<int>& matchedJetCounts);
+    // 0=correct leptonic-top b, 1=hadronic-top b, 2=W daughter,
+    // 3=additional b, 4=additional c, 5=unmatched/radiation, 6=ambiguous.
+    int bLepTopOrigin(int bLepIndex,
+                      const std::vector<int>& partonIndices,
+                      const std::vector<int>& matchedJetCounts,
+                      int bLepTruthFlavour,
+                      int recoJetCount,
+                      bool hasTruthMatchingInput);
+    // 0=origin is not ambiguous, 1=truth input unavailable, 2=invalid bLep
+    // index, 3=non-unique match to bLep, 4=multiple top roles on bLep,
+    // 5=hadronic top side unresolved, 6=required top-role matches incomplete
+    // or overlapping, 7=other unclassified ambiguity.
+    int bLepTopOriginReason(int bLepIndex,
+                            const std::vector<int>& partonIndices,
+                            const std::vector<int>& matchedJetCounts,
+                            int bLepTruthFlavour,
+                            int recoJetCount,
+                            bool hasTruthMatchingInput);
+    // 0=hadronic role permutation, 1=wrong triplet, 2=leptonic-top b in W,
+    // 3=ambiguous/other. Reco indices are checked against recoJetPt.
+    int topReconstructionMechanism(int bHad, int w1, int w2,
+                                   int down, int up, int hadB, int lepB,
+                                   const std::vector<float>& recoJetPt);
 
     int getHyPERbLepIndex(const std::vector<int>& HyPER_indices);
     int getHyPERbHadIndex(const std::vector<int>& TopHad_HyPER_indices,
@@ -129,20 +202,31 @@ namespace CommonVariables {
         UnavailableTruthMatchingInput = 9,
         DataNotApplicable = 10,
         OtherInconsistentInput = 11,
+        NonUniqueRecoMatch = 12,
+        AmbiguousHadronicTopSide = 13,
     };
     int wProbeAmbiguityReason(int w1, int w2, int down, int up, int hadB, int lepB,
+                              int w1Flavour, int w2Flavour,
+                              bool nonUniqueRecoMatch,
+                              int hadronicTopSide,
+                              bool missingWLinksAreUnmatched,
                               bool truthMatchingAvailable, bool isData);
     int wDaughterMatchCount(int w1, int w2, int down, int up);
+    int wDaughterMatchCountAllowMissing(int w1, int w2, int down, int up);
     bool wPairContainsIndex(int w1, int w2, int index);
     bool wPairContainsAdditionalFlavour(int w1, int w2, int down, int up,
                                         int hadB, int lepB, int w1Flavour,
                                         int w2Flavour, int targetFlavour);
     int wPairPrimaryOrigin(int w1, int w2, int down, int up, int hadB, int lepB,
-                           int w1Flavour, int w2Flavour, int ambiguityReason);
+                           int w1Flavour, int w2Flavour, int ambiguityReason,
+                           bool missingWLinksAreUnmatched);
     std::vector<int> GN2ContinuousQuantile(const std::vector<float>& D_b);
     int fitFlavourCategory(int hadronConeExclTruthLabel);
     int orderedFitFlavourPairCategory(int w1HadronConeExclTruthLabel,
                                       int w2HadronConeExclTruthLabel);
+    // 0=valid <6, 1=valid >=6, 2=invalid raw score, -1=not a 65x100 pair.
+    int wProbeC65RawGN2State(double w1Rank, double w2Rank,
+                             double w1RawGN2, double w2RawGN2);
     float mult3(float a, float b, float c);
     float sumMult2(float a, float b, float c);
     double min2(double a, double b);
@@ -396,6 +480,16 @@ namespace CommonVariables {
      */
     using FourVector = ROOT::Math::PtEtaPhiEVector;
     using FourVectorContainer = std::vector<FourVector>;
+    // Reconstructed jet masses in GeV; invalid/duplicate indices return -1.
+    float wPairMassFromIndices(const FourVectorContainer& jets, int w1, int w2);
+    float hadronicTopMassFromIndices(const FourVectorContainer& jets, int bhad, int w1, int w2);
+    // Positive values favour a bHad<->W1/W2 role swap. Fixed resolutions are
+    // sigmaW=15 GeV and sigmaTop=25 GeV; the top term cancels for these swaps.
+    float hadronicTopRoleSwapDeltaChi2(const FourVectorContainer& jets,
+                                       int bhad, int w1, int w2);
+    float fourVectorEnergyFromIndex(const FourVectorContainer& jets, int index);
+    float wMassDistance(float mass); // fixed mW = 80.379 GeV
+    float topMassDistance(float mass); // fixed mt = 172.5 GeV
     float threeJetMass(const FourVectorContainer& jetContainer, const FourVectorContainer& muonContainer, const FourVectorContainer& electronContainer,
                        const char& isMuonEvent, const char& isElectronEvent);
 

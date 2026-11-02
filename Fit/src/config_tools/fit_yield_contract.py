@@ -69,6 +69,21 @@ def _parse_config_blocks(text: str) -> list[dict]:
     return blocks
 
 
+def physical_reference_sample_blocks(args, sample_blocks=None):
+    """Keep likelihood omissions separate from the physical calibration population.
+
+    Explicit inventories define conditional diagnostics. Default references
+    with observation omissions use the same full inventory as SF/AntiSF
+    rendering; without omissions the historical generated-config path stays
+    unchanged in the downstream yield readers.
+    """
+    if sample_blocks is not None or not getattr(args, "omitted_regions", ()):
+        return sample_blocks
+    from config_tools import sample_renderer
+
+    return sample_renderer.build_samples(args)
+
+
 def generated_sample_blocks(args) -> list[dict]:
     """Read historical generated Sample blocks from the resolved config.
 
@@ -288,6 +303,8 @@ def normfactor_histogram_records(
     args,
     norm_name: str,
     sample_blocks=None,
+    *,
+    source_sample=None,
 ) -> list[dict]:
     """Resolve one NF to its exact fitted Sample/HistoName blocks."""
     patterns = _config_normfactor_patterns(
@@ -302,6 +319,10 @@ def normfactor_histogram_records(
             norm_name,
         )
 
+    if source_sample is not None:
+        blocks = sample_blocks if sample_blocks is not None else generated_sample_blocks(args)
+        sample_blocks = [block for block in blocks
+                         if source_sample in _split_csv(block.get('HistoFiles', ''))]
     return histogram_records_for_patterns(
         args, patterns, context=f"NormFactor {norm_name}",
         normfactor=norm_name, sample_blocks=sample_blocks,
@@ -495,10 +516,23 @@ def zll_interval_sample_patterns(
 
     raw = getattr(args, "zll_raw_gn2_split", None)
     if raw and region_splits.zll_raw_gn2_parent_replaced(args, working_point, pt):
-        return [
+        names = [
             region_splits.zll_raw_gn2_sample_name(args, flavour, category, pt)
             for category in region_splits.zll_raw_gn2_categories(args)
         ]
+        if args.zll_norms.composition_model == "total_preserving_heavy_ratios":
+            return [region_splits.zll_component_sample_name(name, "source") for name in names]
+        return names
+
+    hier3 = region_splits.zll_hier3_split(args)
+    if hier3 and region_splits.zll_hier3_parent_replaced(args, working_point, pt):
+        names = [
+            region_splits.zll_hier3_sample_name(flavour, category, pt)
+            for category in region_splits.zll_hier3_categories(args)
+        ]
+        if args.zll_norms.composition_model == "total_preserving_heavy_ratios":
+            return [region_splits.zll_component_sample_name(name, "source") for name in names]
+        return names
 
     settings = getattr(args, "zll_score_split", None)
     replaced = []
@@ -510,16 +544,22 @@ def zll_interval_sample_patterns(
             and region_splits.zll_score_parent_wp(parent)[0] == working_point
         ]
     if not replaced:
-        return [base]
+        names = [base]
+        if args.zll_norms.composition_model == "total_preserving_heavy_ratios":
+            return [region_splits.zll_component_sample_name(base, "source")]
+        return names
     if len(replaced) != 1:
         raise RuntimeError(
             "More than one Zll score split replaces the same fitted interval: "
             f"flavour={flavour}, WP={working_point}, pT={pt}, parents={replaced}"
         )
-    return [
+    names = [
         region_splits.zll_score_sample_name(flavour, replaced[0], category, pt)
         for category in region_splits.zll_score_categories(args)
     ]
+    if args.zll_norms.composition_model == "total_preserving_heavy_ratios":
+        return [region_splits.zll_component_sample_name(name, "source") for name in names]
+    return names
 
 
 def wprobe_attachment_records(args, attachments, sample_blocks=None) -> list[dict]:
@@ -557,6 +597,7 @@ def electron_pcbt_histogram_records(
     categories = region_splits.active_ttbar_b_enh_partition(args)
     suffixes = [""] if not categories else [f"_{category.token}" for category in categories]
     score = region_splits.blep_score_split(args)
+    selected_score_paths = set()
     if score and region_splits.blep_score_parent_replaced(args, working_point):
         patterns = []
         for category in region_splits.blep_score_categories(args):
@@ -570,9 +611,25 @@ def electron_pcbt_histogram_records(
                     mlb_suffix,
                 )
                 if categories:
-                    patterns.extend(f"{base}_{partition.token}" for partition in categories)
+                    scope = score.wmax_categories
+                    patterns.extend(f"{base}_{partition.token}" for partition in categories
+                                    if not scope or partition.token in scope)
                 else:
                     patterns.append(base)
+                    if (getattr(args, "ttbar_b_enh_sel", "base") == "WAnti90"
+                            and score.score == "cvsb"):
+                        # Exact published A90 path for the same selected physics
+                        # population; do not accept arbitrary WMax categories.
+                        selected_score_paths.add(histonames.blep_score_histoname(
+                            args, working_point, category, flavour,
+                            (int(bin_low), int(bin_high)), mlb_suffix,
+                        ))
+        if categories and score.wmax_categories:
+            patterns.extend(f"{flavour_name}_jets_pass_pcbt{working_point}_{bin_low}_{bin_high}_{partition.token}"
+                            for partition in categories if partition.token not in score.wmax_categories)
+    elif region_splits.tagged_mlb_active(args, working_point, (bin_low, bin_high)):
+        patterns = [region_splits.tagged_mlb_sample(flavour, working_point, child, (bin_low, bin_high)) + suffix
+                    for child in region_splits.ELECTRON_MLB_FOUR_BIN_SCHEME.bins for suffix in suffixes]
     elif working_point == "100":
         patterns = [
             pattern for suffix in suffixes for pattern in (
@@ -628,7 +685,7 @@ def electron_pcbt_histogram_records(
                     f"a pTSplits histogram: {histogram_path}"
                 )
 
-            if active_region not in histogram_path:
+            if active_region not in histogram_path and histogram_path not in selected_score_paths:
                 raise RuntimeError(
                     "Electron efficiency histogram does not use "
                     f"the active selection {active_region}: "
@@ -791,7 +848,8 @@ def electron_pcbt_bin_points(
             for wp in args.working_points
         ),
         repr(getattr(args, "blep_score_split", None)),
-        id(sample_blocks) if sample_blocks is not None else None,
+        tuple((str(block.get("Sample", "")), str(block.get("HistoNames", "")))
+              for block in sample_blocks) if sample_blocks is not None else None,
     )
 
     if key in _ELECTRON_CACHE:

@@ -10,4 +10,4 @@ if [ ! -f "$ATLAS_LOCAL_ROOT_BASE/user/atlasLocalSetup.sh" ]; then
 fi
 
 source "$ATLAS_LOCAL_ROOT_BASE/user/atlasLocalSetup.sh"
-asetup StatAnalysis,0.7,2026-08-27T2301 || return 1 2>/dev/null || exit 1
+asetup StatAnalysis,0.8.0 || return 1 2>/dev/null || exit 1

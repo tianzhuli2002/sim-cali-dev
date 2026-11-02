@@ -1,0 +1,1 @@
+/home/leet/FF/sim_cali_test/Fit/2026-10-16-corrected-sherpa-closure/inputs/powheg_2loszl/sum_of_weights.txt

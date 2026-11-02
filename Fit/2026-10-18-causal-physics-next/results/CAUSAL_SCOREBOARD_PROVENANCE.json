@@ -1,0 +1,131 @@
+{
+  "generated_utc": "2026-10-18T19:51:40+00:00",
+  "command": "cd /home/leet/FF/sim_cali_test/Fit && source setup.sh && MPLCONFIGDIR=/tmp/mpl_causal python3 2026-10-18-causal-physics-next/tools/build_causal_scoreboards.py",
+  "input_hashes": {
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-16-corrected-sherpa-closure/results/TTBAR_MODEL_COMPARISON.csv": {
+      "sha256": "a1efecad5ee7f15dc021b9ca5e92b2b36a2ce9f81967f8e687a01b92d01c217f",
+      "bytes": 146813
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-16-corrected-sherpa-closure/results/FIT_MANIFEST.csv": {
+      "sha256": "9d849ac7b70a0a7a1434468bb3c16dc2a476a301361acc881f3d70b7e79fa0b7",
+      "bytes": 26498
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-16-corrected-sherpa-closure/results/TTBAR_BNF_PHYSICAL_MODEL_COMPARISON.csv": {
+      "sha256": "f7a24d12fc95738aaa56191bb512cd52c87cf34e738dfc1c35db1f867f625f0b",
+      "bytes": 25099
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-16-corrected-sherpa-closure/results/TTBAR_BNF_FIT_PAIR_SOURCE_SCREEN.csv": {
+      "sha256": "ff2e97d6f21ff03272c0145fdc467f64f13e0afb8f3d1fa3eaa3665d11962bcb",
+      "bytes": 15208
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/results/ZLL_COMMON_START_CLOSURE.csv": {
+      "sha256": "48ccf7708ad00271f47319428caa56aed3261c06ff6a9f07c7ef0091a3d2d4c1",
+      "bytes": 9667
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/results/ZLL_COMMON_START_FIT_STATUS.csv": {
+      "sha256": "947318b978c3379ec77d19163f87c0c789ceefed5f88edd33944e2117c01d579",
+      "bytes": 951
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/results/ZLL_CAUSAL_ORACLE_SF_BIAS.csv": {
+      "sha256": "6fe9ff184e77895bf7a9e48df2013fc9aebe492d31c37ac00da59d4fb6d90401",
+      "bytes": 17941
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/results/ZLL_CAUSAL_ORACLE_DECOMPOSITION.csv": {
+      "sha256": "55f8596abf870623bdc348655121e8e91cd149f83c99b8a1f9da64580fef1d82",
+      "bytes": 7209
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/results/ZLL_EFFECTIVE_STATISTICS.csv": {
+      "sha256": "541a5b76f847d9ad259360f98baaa6719b1582fe3245c74157bd18331b6c3190",
+      "bytes": 785334
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/zll/results/ZLL_JOINT_RESPONSE_CANDIDATE_TABLE.csv": {
+      "sha256": "671ae6c0481dcbc8257fd89b28f6ea8714dad06236776e539c07baa4d1fb81b3",
+      "bytes": 9758
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/zll/results/ZLL_JOINT_RESPONSE_SF_COORDINATES.csv": {
+      "sha256": "336130a65dd28884e04c019b49c26e8244c5c6d97db95101da840675deaf1538",
+      "bytes": 86367
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/zll/results/ZLL_JOINT_RESPONSE_GEOMETRY.csv": {
+      "sha256": "e04f22159d230ffd7c91e4f158d30420f44b2a7bffa0cf62dd170f875ddc9dd6",
+      "bytes": 6699
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/zll/results/ZLL_EXACT_ORACLE_CLOSURE.csv": {
+      "sha256": "ec3cecbce6c6dbaba2147e9bec1366c8d146b39b33e97e3e39965b0607343edc",
+      "bytes": 21005
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/zll/results/ZLL_CV_STAGE_NUISANCE_RAW_ENDPOINT_SUMMARY.csv": {
+      "sha256": "ccedb78193868a080d77d64d59277dce2752a4637d72a2cc81ceebe04f122e5e",
+      "bytes": 2060
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/zll/results/ZLL_CV_STAGE_NUISANCE_RAW_ENDPOINT_CLOSURE.csv": {
+      "sha256": "054dc8b8434c930321c0f495b05219897e362615d4c3ea0303f73db79ea99d10",
+      "bytes": 10530
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/zll/results/ZLL_C_MIGRATION_ONLY_ENDPOINT_SUMMARY.csv": {
+      "sha256": "c9e3a9231bad9c07ad4beecf36f6924a1c113b1504326c471abe24f589878186",
+      "bytes": 1309
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/zll/results/ZLL_C_MIGRATION_ONLY_ENDPOINT_CLOSURE.csv": {
+      "sha256": "a6f0ae3e889b706520f2a48ff4f3730be472a0053bc5aa016e552edcbaca75f1",
+      "bytes": 10449
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/results/ZLL_ENVIRONMENT_STANDARDIZATION.csv": {
+      "sha256": "d878b4e6122dc640688a4bbcf76d28270d0fb02ba9e1f52299a87744c46af23d",
+      "bytes": 4600
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/ttbar_w/W_MATCH_M_ORACLE_SUMMARY.csv": {
+      "sha256": "37c9d7b792e7d7026d6aef2760bf21beb53460d9091bfe0417d10c8f861b8f2f",
+      "bytes": 554
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/ttbar_w/W_MATCH_M_SFC_COORDINATES.csv": {
+      "sha256": "ddbfaf0968cdc4eca65c9fa12b5552a63d1c88a32d0bb65c9797ed09eb2b7ce6",
+      "bytes": 9430
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/ttbar_w/W_FIXED2W_SV_STATE_BY_SFC_COORDINATE.csv": {
+      "sha256": "fd547b7f58ff31d7be71b5972c0b3da62e424f6257f35562b0e5591687d0bd17",
+      "bytes": 11686
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/ttbar_w/HERWIG_SFC_EXACT_FIT_COORDINATES.csv": {
+      "sha256": "12494202a44316ec405df27e687255d66f13ac5000e2dc5739dcec789a8cbc0c",
+      "bytes": 6883
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/ttbar_b/TTBAR_BLEP_RECO_PT_STAGE_RATIOS.csv": {
+      "sha256": "157c72e72c41a05199e139a3af7f4b2cecb321a7aac5f2c07918bbece91c0043",
+      "bytes": 8766
+    },
+    "/data/leet/FF/campaign_outputs/sim_cali_fit_16_10/ttbar_sherpa_pythia_bnf3_lcl_wconditional_msv_common_support_exact/trex/SIM_CAL_GN2v01_PCBT_HyPER_ttbar_sherpa_pythia_bnf3_lcl_C2_SPLIT/Fits/SIM_CAL_GN2v01_PCBT_HyPER_ttbar_sherpa_pythia_bnf3_lcl_C2_SPLIT.root": {
+      "sha256": "660ccd581a8aefb00270711c4206b48b20d73e74e4a80f21bc15f9f4ec446100",
+      "bytes": 6213515
+    },
+    "/data/leet/FF/campaign_outputs/sim_cali_fit_16_10/ttbar_herwig_pythia_bnf2_lcl_wconditional_msv_common_support_exact/trex/SIM_CAL_GN2v01_PCBT_HyPER_ttbar_herwig_pythia_alt/Fits/SIM_CAL_GN2v01_PCBT_HyPER_ttbar_herwig_pythia_alt.root": {
+      "sha256": "c9f2d9c004fa37ffa7aba3c52da5a53b4527f55b934bab6ea0343214979ebbfd",
+      "bytes": 4898698
+    },
+    "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/tools/build_causal_scoreboards.py": {
+      "sha256": "ee523a88c0b8bb96bc877baf2a5197e6547bd18e867efd7aa728f8d891d2c476",
+      "bytes": 72134
+    }
+  },
+  "outputs": {
+    "TTBAR_COORDINATE_SCOREBOARD.csv": 440,
+    "ZLL_COORDINATE_SCOREBOARD.csv": 40,
+    "ZLL_RESPONSE_COORDINATE_SCOREBOARD.csv": 560,
+    "MASTER_CANDIDATE_SCOREBOARD.csv": 48,
+    "CAUSAL_DECISION_LOG.csv": 10,
+    "plots": [
+      "TTBAR_BLEP_RECONSTRUCTED_PT_STAGE_RATIOS.png",
+      "TTBAR_HERWIG_SFC_COORDINATE_PULLS.png",
+      "TTBAR_W_MATCH_AND_FIXED2W_VS.png"
+    ]
+  },
+  "conditional_fit_results": {
+    "Sherpa": {
+      "path": "/data/leet/FF/campaign_outputs/sim_cali_fit_16_10/ttbar_sherpa_pythia_bnf3_lcl_wconditional_msv_common_support_exact/trex/SIM_CAL_GN2v01_PCBT_HyPER_ttbar_sherpa_pythia_bnf3_lcl_C2_SPLIT/Fits/SIM_CAL_GN2v01_PCBT_HyPER_ttbar_sherpa_pythia_bnf3_lcl_C2_SPLIT.root"
+    },
+    "Herwig": {
+      "path": "/data/leet/FF/campaign_outputs/sim_cali_fit_16_10/ttbar_herwig_pythia_bnf2_lcl_wconditional_msv_common_support_exact/trex/SIM_CAL_GN2v01_PCBT_HyPER_ttbar_herwig_pythia_alt/Fits/SIM_CAL_GN2v01_PCBT_HyPER_ttbar_herwig_pythia_alt.root"
+    }
+  },
+  "scope": "source/fit coordinate scoreboards and compact plots; no fit was run by this script"
+}

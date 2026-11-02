@@ -1,0 +1,114 @@
+general:
+  debug_level: INFO
+  input_filelist_path: /data/leet/FF/campaign_outputs/topology_qg_17_10/smoke/powheg_filelist.txt
+  input_sumweights_path: /data/leet/FF/campaign_outputs/topology_qg_17_10/inputs/sum_of_weights.txt
+  output_path_histograms: /data/leet/FF/campaign_outputs/topology_qg_17_10/smoke/powheg/histograms
+  output_path_ntuples: /data/leet/FF/campaign_outputs/topology_qg_17_10/smoke/powheg/ntuples
+  default_sumweights: NOSYS
+  default_event_weights: weight_mc_NOSYS * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS * weight_leptonSF_tight_NOSYS * globalTriggerEffSF_NOSYS
+  default_reco_tree_name: reco
+  xsection_files:
+  - files:
+    - /data/leet/FF/campaign_outputs/topology_qg_17_10/inputs/PMGxsecDB_mc23_qg.txt
+    campaigns:
+    - mc23a
+    - mc23d
+    - mc23e
+  luminosity:
+    mc20a: 36646.74
+    mc20d: 44630.6
+    mc20e: 58791.6
+    mc23a: 29294.4
+    mc23d: 26661.0
+    mc23e: 107900.0
+  custom_frame_name: Calibrator
+  custom_options:
+    class_name: ZllCalibrationFrame
+  automatic_systematics: false
+  nominal_only: true
+  use_region_subfolders: true
+  create_tlorentz_vectors_for:
+  - jet
+  - el
+  - mu
+  number_of_cpus: 4
+  split_processing_per_unique_samples: true
+  skip_empty_files: true
+regions:
+- name: ZllQGTruthSummary
+  selection: Zll_pass_calibration_NOSYS
+  variables:
+  - name: qg_probe_pt
+    title: Zll q/g probe pT;p_{T} [GeV];Events
+    definition: jet_Zll_probe_pt_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - 20
+      - 40
+      - 60
+      - 140
+      - 400
+      - 10000
+  - name: qg_probe_abs_eta
+    title: Zll q/g probe absolute eta;|#eta|;Events
+    definition: jet_Zll_probe_abs_eta_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - 0
+      - 0.6
+      - 1.2
+      - 1.8
+      - 2.5
+  - name: qg_raw_pcbt_rank
+    title: Raw Zll probe PCBT rank;rank;Events
+    definition: jet_Zll_probe_GN2_pcbt_rank_qg
+    type: int
+    binning:
+      min: -1.5
+      max: 6.5
+      number_of_bins: 8
+  - name: qg_raw_truth_flavour
+    title: Raw Zll probe TruthFlavour;TruthFlavour;Events
+    definition: jet_Zll_probe_truth_flavour_raw_NOSYS
+    type: int
+    binning:
+      min: -0.5
+      max: 25.5
+      number_of_bins: 26
+  - name: qg_raw_parton_label
+    title: Raw Zll probe PartonTruthLabelID;PartonTruthLabelID;Events
+    definition: jet_Zll_probe_PartonTruthLabelID_NOSYS
+    type: int
+    binning:
+      min: -100.5
+      max: 100.5
+      number_of_bins: 201
+  - name: qg_gn2_probability_status
+    title: GN2v01 probability validity;status;Events
+    definition: jet_Zll_probe_GN2_probability_status
+    type: int
+    binning:
+      min: -0.5
+      max: 5.5
+      number_of_bins: 6
+  histograms_nd:
+  - variables:
+    - qg_probe_pt
+    - qg_probe_abs_eta
+    - qg_raw_pcbt_rank
+    - qg_raw_truth_flavour
+    - qg_raw_parton_label
+    - qg_gn2_probability_status
+samples:
+- name: Zll_QG_PowhegPythia8
+  dsids:
+  - 601189
+  campaigns:
+  - mc23a
+  - mc23d
+  - mc23e
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS
+    !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)

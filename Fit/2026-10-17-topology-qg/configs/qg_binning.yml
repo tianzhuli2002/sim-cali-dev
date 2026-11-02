@@ -1,0 +1,4 @@
+parent_pt_edges_GeV: [20, 40, 60, 140, 400, 10000]
+parent_abs_eta_edges: [0, 0.6, 1.2, 1.8, 2.5]
+analysis_pt_edges_GeV: [20, 40, 60, 140, 400, 10000]
+analysis_abs_eta_edges: [0, 0.6, 1.2, 1.8, 2.5]

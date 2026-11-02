@@ -310,7 +310,7 @@ def _fit_interval_pass_fail_point(
 
 
 def _wprobe_sample_block_bin_points(
-    args, sample_stem, flavour, bin_lo, bin_hi, sample_blocks=None
+    args, sample_stem, flavour, bin_lo, bin_hi, sample_blocks=None, *, role=None
 ):
     """Pool W-probe marginal yields from the exact generated W Samples.
 
@@ -319,11 +319,13 @@ def _wprobe_sample_block_bin_points(
     pair naturally contributes twice.  This is the population used by the
     AntiSF closure and does not depend on auxiliary score-child duplication.
     """
+    if role not in (None, 1, 2):
+        raise ValueError(f"Unknown W-probe role: {role}")
     if sample_blocks is None:
         sample_blocks = fit_yield_contract.generated_sample_blocks(args)
     key = (
         id(args), id(sample_blocks), str(sample_stem), str(flavour),
-        int(bin_lo), int(bin_hi),
+        int(bin_lo), int(bin_hi), role,
     )
     cached = _WPROBE_CACHE.get(key)
     if cached is not None:
@@ -361,7 +363,8 @@ def _wprobe_sample_block_bin_points(
             if identity.pair[1] == str(flavour) and identity.w2_pt == (int(bin_lo), int(bin_hi))
             else None,
         ]
-        matching_roles = [wp for wp in matching_roles if wp is not None]
+        matching_roles = [wp for index, wp in enumerate(matching_roles, start=1)
+                          if wp is not None and (role is None or role == index)]
         if not matching_roles:
             continue
         histogram_paths = [
@@ -459,6 +462,13 @@ def _ttbar_scope_pass_fail_point(
 
     electron_point = (0.0, 0.0, 0.0, 0.0)
     if scope in {"global_ttbar", "electron_blep"}:
+        reference_category = getattr(args, "blep_tagging_reference_category", None)
+        electron_blocks = sample_blocks
+        if reference_category is not None:
+            blocks = sample_blocks if sample_blocks is not None else fit_yield_contract.generated_sample_blocks(args)
+            electron_blocks = [block for block in blocks if str(block.get("Sample", "")).endswith("_" + reference_category)]
+            if not electron_blocks:
+                raise ValueError(f"No electron templates for tagging reference category {reference_category}")
         electron_point = fit_yield_contract.electron_pcbt_pass_fail_point(
             args,
             sample_stem,
@@ -466,7 +476,7 @@ def _ttbar_scope_pass_fail_point(
             str(wp),
             int(bin_lo),
             int(bin_hi),
-            sample_blocks=sample_blocks,
+            sample_blocks=electron_blocks,
         )
 
     (
@@ -789,3 +799,52 @@ def get_mc_pass_fail_yields_pt_sim_allmc(
         fail_events += sample_fail
 
     return float(pass_events), float(fail_events)
+
+
+def response_population_yields(
+    flavour, args, wp, bin_lo, bin_hi, sample_blocks=None, *, population
+):
+    """Exact nominal interval yields for one AntiSF response population.
+
+    Shared fitted SFs do not imply shared MC efficiency vectors. W1 and W2
+    are ordered reconstructed roles. Z yield-source ownership includes the
+    explicit backgrounds, and never reads the Sherpa shape-only source.
+    """
+    if population not in {"blep", "w1", "w2", "zll"}:
+        raise ValueError(f"Unknown AntiSF response population: {population}")
+    regime = "zll" if population == "zll" else "ttbar_sl"
+    sources = samples_utils.resolve_yield_source_samples(
+        args, regime, source_kind="nominal", with_run_tag=True
+    )
+    if not sources:
+        raise RuntimeError(f"No nominal sources for AntiSF population={population}")
+    if population != "zll" and "ttbar_calibrated" in getattr(args, "sample_owners", {}):
+        # apply_source_roles later replaces the primary by calibrated SL and
+        # appends a DL component with no SF attachments. Its fixed events must
+        # therefore not enter the calibrated response denominator.
+        from config_tools.fit_model import resolved_source_stem
+        nominal = resolved_source_stem(args.fit_model.ttbar_sl.nominal_source, args.isRun2)
+        calibrated = resolved_source_stem(args.sample_owners["ttbar_calibrated"], args.isRun2)
+        sources = [calibrated if source == nominal else source for source in sources]
+    total = [0.0, 0.0]
+    for source in sources:
+        if population == "zll":
+            point = _fit_interval_pass_fail_point(
+                args, source, flavour, wp, bin_lo, bin_hi, "zll",
+                sample_blocks=sample_blocks,
+            )
+        elif population == "blep":
+            point = _ttbar_scope_pass_fail_point(
+                flavour, args, wp, bin_lo, bin_hi, source, args.reco_alg,
+                scope="electron_blep", sample_blocks=sample_blocks,
+            )
+        else:
+            points = _wprobe_sample_block_bin_points(
+                args, source, flavour, bin_lo, bin_hi,
+                sample_blocks=sample_blocks, role=int(population[1]),
+            )
+            point = (points[str(wp)][0],
+                     sum(value[0] for state, value in points.items() if state != str(wp)))
+        total[0] += point[0]
+        total[1] += point[1]
+    return tuple(total)

@@ -1,0 +1,22 @@
+general:
+  fastframes_path: /home/leet/FF
+  fastframes_config: /home/leet/FF/sim_cali_test/Fit/2026-10-17-topology-qg/configs/ttbar_18_10/TtbarQGTruthSummary_Run2_pp8_remaining.yml
+  custom_class_path: /data/leet/FF/campaign_outputs/topology_qg_17_10/custom_class
+  samples_to_run: ttbar_qg_18_10_run2_pp8_410470
+  split_n_jobs: 1
+  step: n
+  system: condor
+  timestamp: true
+  statanalysis_version: 0.8.0
+  dry_run: false
+condor:
+  chicago: true
+  flavour: long
+  memory: 16GB
+rucio:
+  setup: true
+kerberos:
+  remote_eos_access: false
+samples:
+- name: ttbar_qg_18_10_run2_pp8_410470
+  split_n_jobs: 20

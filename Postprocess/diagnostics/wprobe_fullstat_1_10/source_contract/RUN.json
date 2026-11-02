@@ -1,0 +1,25 @@
+{
+  "source": "/data/leet/FFTutorial/sim_cali_postprocess_1_10/all",
+  "inputs": [
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_1_10/all/ttbar_nonallhad_Sherpa_run3.root",
+      "bytes": 1490377176,
+      "mtime_ns": 1790857229684632375
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_1_10/all/ttbar_nonallhad_run3.root",
+      "bytes": 1970257994,
+      "mtime_ns": 1790857296049526692
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_1_10/all/ttbar_nonallhad_Herwig_run3.root",
+      "bytes": 1251468268,
+      "mtime_ns": 1790857154773478927
+    }
+  ],
+  "ROOT": "6.37.01",
+  "seconds": 172.48799085617065,
+  "closure_fits_run": false,
+  "postprocess_rebuild": false,
+  "low_neff_definition": "N_eff<25 => >20% relative source uncertainty"
+}

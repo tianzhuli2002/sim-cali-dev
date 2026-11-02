@@ -1,0 +1,5 @@
+sample,is_data,seconds,source_bytes,output_bytes,closure_cells,status
+ttbar_nonallhad_Sherpa_2022.root,False,232.89760008407757,586672,233011464,1120,PASS
+ttbar_nonallhad_2023.root,False,239.2906922698021,625491,233016025,1216,PASS
+ttbar_nonallhad_Herwig_2023.root,False,259.1965139708482,624690,233036601,1120,PASS
+data_2022.root,True,20.417643489781767,156258,22943228,224,PASS

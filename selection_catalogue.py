@@ -99,6 +99,75 @@ ZLL_PCBT_BY_RANK = MappingProxyType({item.rank: item for item in ZLL_PCBT_INTERV
 ZLL_PCBT_RANK_LABELS = MappingProxyType({
     rank: item.label for rank, item in ZLL_PCBT_BY_RANK.items()
 })
+PCBT_INTERVAL_ORDER = tuple(item.label for item in ZLL_PCBT_INTERVALS)
+PCBT_INTERVAL_DISPLAY_LABELS = MappingProxyType({
+    item.label: "PCBT " + item.label.replace("-", "–")
+    for item in ZLL_PCBT_INTERVALS
+})
+PCBT_THRESHOLD_TO_INTERVAL = MappingProxyType({
+    str(item.pass_wp): item.label for item in ZLL_PCBT_INTERVALS
+})
+
+
+def pt_interval_display_label(low: int | float, high: int | float, *, unit: bool = False) -> str:
+    """Format one half-open pT interval with the suite-wide GeV convention."""
+    lower, upper = float(low), float(high)
+    if not (lower >= 0 and upper > lower):
+        raise ValueError(f"Invalid pT interval [{low}, {high})")
+
+    def number(value: float) -> str:
+        return str(int(value)) if value.is_integer() else f"{value:g}"
+
+    label = f"{number(lower)}\N{EN DASH}{number(upper)}"
+    return f"{label} GeV" if unit else label
+GENERATOR_DISPLAY_NAMES = MappingProxyType({
+    "sherpa": "Sherpa",
+    "powheg_pythia": "Powheg+Pythia",
+    "powheg_herwig": "Powheg+Herwig",
+    "madgraph_pythia": "MadGraph+Pythia",
+    "madgraph": "MadGraph",
+})
+FLAVOUR_DISPLAY_NAMES = MappingProxyType({
+    "b": "bottom", "bottom": "bottom",
+    "c": "charm", "charm": "charm",
+    "l": "light", "light": "light",
+})
+TOPOLOGY_DISPLAY_NAMES = MappingProxyType({
+    "ttbar_blep": "ttbar electron bLep",
+    "ttbar_wprobe": "ttbar muon W-probe",
+    "zll": "Zll",
+    "ttbar": "ttbar",
+})
+
+
+def pcbt_interval_display_label(value: str | int) -> str:
+    """Return the canonical exclusive PCBT interval label for a rank/WP."""
+    text = str(value).strip().replace("–", "-").replace("—", "-")
+    if text.lower().startswith("pcbt"):
+        text = text[4:].strip().lstrip("_- ")
+    if text in PCBT_INTERVAL_DISPLAY_LABELS:
+        return PCBT_INTERVAL_DISPLAY_LABELS[text]
+    interval = PCBT_THRESHOLD_TO_INTERVAL.get(text)
+    if interval is None:
+        raise ValueError(f"Unknown PCBT interval or working point: {value!r}")
+    return PCBT_INTERVAL_DISPLAY_LABELS[interval]
+
+
+def public_parameter_display_name(name: str) -> str:
+    """Map maintained renderer identifiers to concise public parameter names."""
+    import re
+
+    if name.startswith("Norm_bLep_"):
+        return re.sub(r"^Norm_bLep_([bcl])_", r"BlepRate_\1_", name)
+    if name.startswith("WAntiMigration_"):
+        return name.replace("WAntiMigration_", "BlepWAnti90Transfer_", 1)
+    if name.startswith("Norm_W_recoPair_lead"):
+        match = re.fullmatch(r"Norm_W_recoPair_lead(\d+)_(\d+)_sub(\d+)_(\d+)", name)
+        if match:
+            return f"WProbeRate_{match[1]}_{match[2]}x{match[3]}_{match[4]}"
+    if name.startswith("Ratio_W_1c_c"):
+        return name.replace("Ratio_W_1c_c", "WProbeOneCharmRatio_", 1)
+    return name
 # Physical Zll response coordinates.  Auxiliary GN2v01 probability variables
 # are shared by both choices; only this selected rank axis defines a physical
 # calibration interval.
@@ -233,6 +302,25 @@ def require_raw_gn2_parent_pair(label: str) -> str:
     return value
 
 
+def require_wprobe_score_parent_pair(score: str, label: str) -> str:
+    """Validate rich score capability separately from the PCBT65 raw split.
+
+    The rich joint parent retains all ordered scores in the original scalar
+    scope plus the C65 pilot orientations. Ordered CvsLight also preserves its
+    previously supported PCBT65 orientations. Raw-GN2 discriminator scope is
+    unchanged.
+    """
+    token = require_wprobe_score(score)
+    allowed = tuple(dict.fromkeys(D1C_PARENT_PAIRS + (
+        RAW_GN2_PARENT_PAIRS if token == "ordered_c_vs_light"
+        else ("100x65", "65x100"))))
+    value = str(label).strip()
+    if value not in allowed:
+        raise ValueError(f"Unsupported {token} parent pair {label!r}; expected "
+                         + ", ".join(allowed))
+    return value
+
+
 def require_wprobe_score(token: str) -> str:
     value = str(token).strip()
     if value not in W_PROBE_SCORE_TOKENS:
@@ -339,7 +427,7 @@ def require_zll_score_edge(value: float | str, *, interior: bool = True) -> floa
 
 def score_category_tokens(label: str, mode: str, edges: tuple[float, ...]) -> tuple[str, ...]:
     """Render deterministic physical child tokens for an explicit score cut."""
-    if mode not in {"binary", "multi_bin", "ordered"}:
+    if mode not in {"binary", "multi_bin", "ordered", "ordered_count"}:
         raise ValueError(f"Unsupported score category mode {mode!r}")
     edge_tokens = tuple(score_threshold_token(edge) for edge in edges)
     suffix = "_".join(edge_tokens)
@@ -348,6 +436,12 @@ def score_category_tokens(label: str, mode: str, edges: tuple[float, ...]) -> tu
     if mode == "multi_bin":
         return tuple(
             f"{label}_bin{index}_{suffix}" for index in range(len(edges) + 1)
+        ) + (f"{label}_invalid_{suffix}",)
+    if mode == "ordered_count":
+        if len(edges) != 1:
+            raise ValueError("counted ordered score categories require one edge")
+        return tuple(
+            f"{label}_count{count}_{suffix}" for count in range(3)
         ) + (f"{label}_invalid_{suffix}",)
     if len(edges) != 1:
         raise ValueError("ordered score categories require one edge")
@@ -386,12 +480,12 @@ def score_family_token(
         raise ValueError(f"Duplicate physical parent in score family: {parent_tokens}")
     for parent in parent_tokens:
         if token in W_PROBE_SCORE_TOKENS:
-            require_d1c_parent_pair(parent)
+            require_wprobe_score_parent_pair(token, parent)
         elif token in BLEP_SCORE_TOKENS:
             require_blep_parent(parent)
         elif token == "c_vs_light":
             require_zll_pcbt_interval(parent)
-    if mode not in {"binary", "multi_bin", "ordered"}:
+    if mode not in {"binary", "multi_bin", "ordered", "ordered_count"}:
         raise ValueError(f"Unsupported score family mode {mode!r}")
     edge_tokens = tuple(score_threshold_token(edge) for edge in edges)
     if not edge_tokens:
@@ -415,7 +509,7 @@ def score_child_token(
     token = str(score).strip()
     if token in W_PROBE_SCORE_TOKENS:
         label = wprobe_score_label(token)
-        require_d1c_parent_pair(parent)
+        require_wprobe_score_parent_pair(token, parent)
     elif token in BLEP_SCORE_TOKENS:
         label = blep_score_label(token)
         require_blep_parent(parent)
@@ -751,3 +845,62 @@ def require_selection(token: str, *, fit_approved: bool = False) -> DerivedSelec
             f"Selection {value!r} is diagnostic-only and is not approved for Fit"
         )
     return selection
+
+
+@dataclass(frozen=True)
+class MuonTagSideSelection:
+    """Exclusive rank sets for assigned top-b jets; probes are untouched."""
+    name: str
+    blep_ranks: tuple[int, ...]
+    bhad_ranks: tuple[int, ...]
+
+    def accepts(self, blep_rank: int, bhad_rank: int) -> bool:
+        return blep_rank in self.blep_ranks and bhad_rank in self.bhad_ranks
+
+
+def muon_tag_side_selections(settings):
+    """Resolve explicit baseline, tighter variants, and exhaustive nested shells."""
+    if not isinstance(settings, dict) or set(settings) != {'baseline', 'variants', 'shells'}:
+        raise ValueError('muon_tag_side requires exactly baseline, variants, shells')
+    ranks = {'90':2, '85':3, '77':4, '70':5, '65':6}
+
+    def minimum(wp):
+        key = str(wp)
+        if key not in ranks:
+            raise ValueError(f'Unknown tag-side WP {wp!r}; allowed {tuple(ranks)}')
+        return tuple(range(ranks[key],7))
+
+    baseline = settings['baseline']
+    if not isinstance(baseline, dict) or set(baseline) != {'blep_min_wp','bhad_min_wp'}:
+        raise ValueError('muon_tag_side.baseline requires blep_min_wp and bhad_min_wp')
+    base_l,base_h = minimum(baseline['blep_min_wp']),minimum(baseline['bhad_min_wp'])
+    result = [MuonTagSideSelection('baseline',base_l,base_h)]
+    if not isinstance(settings['variants'],list) or not isinstance(settings['shells'],list):
+        raise ValueError('muon_tag_side variants and shells must be explicit lists')
+    for row in settings['variants']:
+        if not isinstance(row,dict) or set(row) != {'name','blep_min_wp','bhad_min_wp'}:
+            raise ValueError('Each muon tag-side variant requires name, blep_min_wp, bhad_min_wp')
+        l,h=minimum(row['blep_min_wp']),minimum(row['bhad_min_wp'])
+        result.append(MuonTagSideSelection(row['name'],l,h))
+    for row in settings['shells']:
+        if not isinstance(row,dict) or set(row) != {'name','side','tight_wp'} or row['side'] not in ('blep','bhad'):
+            raise ValueError('Each muon tag shell requires name, side=blep/bhad, tight_wp')
+        tight=minimum(row['tight_wp']); base=base_l if row['side']=='blep' else base_h
+        if not set(tight) < set(base):
+            raise ValueError(f'Tag shell {row["name"]}: tight WP must be strictly inside baseline')
+        shell=tuple(rank for rank in base if rank not in tight)
+        result.append(MuonTagSideSelection(row['name'],shell if row['side']=='blep' else base_l,
+                                         shell if row['side']=='bhad' else base_h))
+    names=[s.name for s in result]
+    if any(not isinstance(name,str) or not name or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_' for c in name) for name in names) or len(names)!=len(set(names)):
+        raise ValueError('Muon tag-side selection names must be unique nonempty letters/digits/underscores')
+    return tuple(result)
+
+
+def sf_parameter_name(flavour: str, working_point: str, low: int, high: int) -> str:
+    """Stable external exclusive-PCBT SF identity shared by Fit and diagnostics."""
+    if flavour not in ('b', 'c', 'l') or str(working_point) not in ('100', *PCBT_WORKING_POINTS):
+        raise ValueError(f'Invalid SF coordinate: flavour={flavour}, PCBT={working_point}')
+    if not low < high:
+        raise ValueError(f'Invalid SF pT interval [{low},{high})')
+    return f'SF{flavour}_pcbt{working_point}_{int(low)}_{int(high)}'

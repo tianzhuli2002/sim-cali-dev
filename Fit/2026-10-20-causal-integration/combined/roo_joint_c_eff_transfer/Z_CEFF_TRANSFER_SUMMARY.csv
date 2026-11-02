@@ -1,0 +1,3 @@
+method,scenario,generator,theta_Z_cEff,theta_Z_cEff_error,theta_pull_vs_source_amplitude_1,shared_sf_c_pull_rms_vs_unity,shared_sf_c_worst_pull_vs_unity,effective_z_sf_pull_rms_independent_marginals,effective_z_sf_worst_pull_independent_marginals,n_coordinates,fit_status,covQual
+EXACT RooFit product NLL; source-derived topology transfer,C3,Powheg,0.9047177096757161,0.155725657366387,-0.6118599332678134,1.7389539233543592,4.650858633973959,1.7039187572523,4.608687127859532,20,0,3
+EXACT RooFit product NLL; source-derived topology transfer,C5,MadGraph,0.6162684730306538,0.15609416575990598,-2.458333564878891,2.220554990807526,4.925457452860052,1.7950635610314278,4.363493399938074,20,0,3

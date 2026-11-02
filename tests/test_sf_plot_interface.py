@@ -21,7 +21,7 @@ if str(FIT_SRC) not in sys.path:
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from config_tools import arguments_utils  # noqa: E402
+from config_tools import legacy_settings as arguments_utils  # noqa: E402
 from plot_tools import all_in_one_scale_factor, truth_scale_factor  # noqa: E402
 from plot_tools.sf_axis_limits import apply_fit_row_limits  # noqa: E402
 from plot_tools.sf_plot_style import add_sf_legend  # noqa: E402
@@ -167,13 +167,13 @@ class ScaleFactorPlotInterfaceTests(unittest.TestCase):
         plt.close(fig)
 
     def test_reference_uncertainty_setting_parses_for_each_backend(self):
-        data = ROOT / "Fit" / "settings_zll.ini"
-        alt = ROOT / "Fit" / "settings_zll_alt.ini"
+        data = ROOT / "Fit" / "validation" / "config_refactor" / "before" / "settings_zll.ini"
+        alt = ROOT / "Fit" / "validation" / "config_refactor" / "before" / "settings_zll_alt.ini"
         if not alt.is_file():
             # The descriptive direct-Zll replacement is the maintained
             # current alt-MC fixture; the old shorthand file is absent in
             # this live checkout by design.
-            alt = ROOT / "Fit" / "settings_zll_alt_cvslight_direct.ini"
+            alt = ROOT / "Fit" / "validation" / "config_refactor" / "before" / "settings_zll_alt_cvslight_direct.ini"
         for source, reference in ((data, "cdi"), (alt, "truth")):
             for uncertainty in (True, False):
                 with self.subTest(reference=reference, uncertainty=uncertainty):

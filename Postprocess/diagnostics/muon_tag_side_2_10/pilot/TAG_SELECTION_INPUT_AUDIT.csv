@@ -1,0 +1,4 @@
+generator,path,mode,entries,filled_cells
+Sherpa,/data/leet/FFTutorial/output_histograms_sim_cali_ttbarSL_tagSide_2_10/preflight/ttbar_nonallhad_Sherpa_2022.root,LOWSTAT_PILOT,359.0,357
+PP,/data/leet/FFTutorial/output_histograms_sim_cali_ttbarSL_tagSide_2_10/preflight/ttbar_nonallhad_2023.root,LOWSTAT_PILOT,496.0,485
+PH,/data/leet/FFTutorial/output_histograms_sim_cali_ttbarSL_tagSide_2_10/preflight/ttbar_nonallhad_Herwig_2023.root,LOWSTAT_PILOT,518.0,515

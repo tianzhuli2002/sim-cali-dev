@@ -1,0 +1,43 @@
+{
+  "selection": "Muon basic, transverse mass, pT, MET, HyPER; selected bLep rank >=3 and bHad rank >=4",
+  "truth_state": "Direct after-FSR hadronic-W daughter matching; 2/1/0 uniquely matched selected W legs; malformed, ambiguous, or unknown stays unknown",
+  "observable": "W_HyPER_mjj_NOSYS, stored in GeV (no conversion applied)",
+  "bins": "[0,40),[40,60),[60,80),[80,100),[100,120),[120,150),[150,200),[200,infinity), plus unavailable",
+  "p2w_denominator": "all direct-M states including unknown; unknown contribution also reported separately",
+  "score_convention": "A separate max-HyPER-score result is in W_ALL_PAIR_M_AND_QUALITY_UPROOT.csv; its bins are [-inf,0),[0,.25),[.25,.5),[.5,.75),[.75,1.000001),[1.000001,inf)",
+  "sources": {
+    "PythiaSL": {
+      "source": "PythiaSL",
+      "file": "/data/leet/FF/sim_cali_test/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/PythiaSL/ntuples/ttbar_blep_stage_PythiaSL_601229_mc23e_fullsim.root",
+      "entries_scanned": 49607739,
+      "base_muon_selection": 12240411,
+      "selected_parent": 2418268,
+      "selected_sumw": 340327.50401824445,
+      "selected_sumw2": 69384.75816162767,
+      "provenance_closure": "PASS",
+      "elapsed_s": 2812.5357217788696
+    },
+    "HerwigSL": {
+      "source": "HerwigSL",
+      "file": "/data/leet/FF/sim_cali_test/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/HerwigSL/ntuples/ttbar_blep_stage_HerwigSL_601414_mc23e_fullsim.root",
+      "entries_scanned": 23236577,
+      "base_muon_selection": 5551516,
+      "selected_parent": 1007472,
+      "selected_sumw": 305634.0591378421,
+      "selected_sumw2": 134367.059856035,
+      "provenance_closure": "PASS",
+      "elapsed_s": 909.7238259315491
+    },
+    "SherpaSL": {
+      "source": "SherpaSL",
+      "file": "/data/leet/FF/sim_cali_test/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/SherpaSL/ntuples/ttbar_blep_stage_SherpaSL_700809_mc23e_fullsim.root",
+      "entries_scanned": 56455667,
+      "base_muon_selection": 9904694,
+      "selected_parent": 1839210,
+      "selected_sumw": 152756.72363025532,
+      "selected_sumw2": 334953.341215224,
+      "provenance_closure": "PASS",
+      "elapsed_s": 3391.7761602401733
+    }
+  }
+}

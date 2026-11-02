@@ -13,7 +13,7 @@ for item in (REPO, REPO / "Fit" / "src"):
     if str(item) not in sys.path:
         sys.path.insert(0, str(item))
 
-from config_tools import arguments_utils, parameter_policy, wprobe_model  # noqa: E402
+from config_tools import legacy_settings as arguments_utils, parameter_policy, wprobe_model  # noqa: E402
 
 
 def _configured(source: Path, section: str, updates: dict[str, str]):
@@ -34,7 +34,7 @@ def _configured(source: Path, section: str, updates: dict[str, str]):
 class NormalisationPolicyTests(unittest.TestCase):
     def test_zll_independent_gaussians_render_exact_tau(self):
         temp, args = _configured(
-            REPO / "Fit" / "settings_zll.ini", "normalisation.zll",
+            REPO / "Fit" / "validation" / "config_refactor" / "before" / "settings_zll.ini", "normalisation.zll",
             {"light": "float", "charm": "gaussian:5%", "bottom": "gaussian:20%"},
         )
         self.addCleanup(temp.cleanup)
@@ -49,7 +49,7 @@ class NormalisationPolicyTests(unittest.TestCase):
 
     def test_zll_factorised_primitive_policies(self):
         temp, args = _configured(
-            REPO / "Fit" / "settings_zll_factorised.ini", "normalisation.zll",
+            REPO / "Fit" / "validation" / "config_refactor" / "before" / "settings_zll_factorised.ini", "normalisation.zll",
             {"rate": "gaussian:10%", "c_over_l": "gaussian:20%", "b_over_l": "fixed:1"},
         )
         self.addCleanup(temp.cleanup)
@@ -61,7 +61,7 @@ class NormalisationPolicyTests(unittest.TestCase):
 
     def test_w_factorised_one_charm_is_independent(self):
         temp, args = _configured(
-            REPO / "Fit" / "settings_ttbar_sl_alt_charm_factorised.ini",
+            REPO / "Fit" / "validation" / "config_refactor" / "before" / "settings_ttbar_sl_alt_charm_factorised.ini",
             "normalisation.wprobe",
             {"pair": "float", "one_charm": "gaussian:20%", "lb": "fixed:1", "bl": "float"},
         )
@@ -76,7 +76,7 @@ class NormalisationPolicyTests(unittest.TestCase):
         self.assertTrue(all(spec.attachments[0][0] == "bl" for spec in specs if spec.family == "Norm_W_bl"))
 
     def test_omitted_policies_remain_floating(self):
-        temp, args = _configured(REPO / "Fit" / "settings_zll.ini", "normalisation.zll", {})
+        temp, args = _configured(REPO / "Fit" / "validation" / "config_refactor" / "before" / "settings_zll.ini", "normalisation.zll", {})
         self.addCleanup(temp.cleanup)
         self.assertTrue(all(
             "Tau" not in row and "Constant" not in row

@@ -1,0 +1,13 @@
+generator,parent,excluded_sumW,excluded_sumW2,reason,included_sumW
+Sherpa,MuonCalibrationTruthParent,781.9968835874779,347.58972567528104,outside half-open calibration pT / physical PCBT support,556407.597201546
+Sherpa,MuonCalibrationReconstructionTruthParent,781.9968835874779,347.58972567528104,outside half-open calibration pT / physical PCBT support,556407.5972015461
+Sherpa,MuonCalibrationSVPairTruthParent,781.9968835874779,347.5897256752811,outside half-open calibration pT / physical PCBT support,556407.597201546
+Sherpa,MuonCalibrationRawGN2TruthParent,781.9968835874779,347.58972567528104,outside half-open calibration pT / physical PCBT support,556407.597201546
+Powheg+Pythia,MuonCalibrationTruthParent,1404.1497595187975,193.94617663456316,outside half-open calibration pT / physical PCBT support,633889.3766180776
+Powheg+Pythia,MuonCalibrationReconstructionTruthParent,1404.1497595187973,193.94617663456313,outside half-open calibration pT / physical PCBT support,633889.3766180776
+Powheg+Pythia,MuonCalibrationSVPairTruthParent,1404.1497595187975,193.94617663456316,outside half-open calibration pT / physical PCBT support,633889.3766180775
+Powheg+Pythia,MuonCalibrationRawGN2TruthParent,1404.1497595187975,193.94617663456313,outside half-open calibration pT / physical PCBT support,633889.3766180776
+Powheg+Herwig,MuonCalibrationTruthParent,1229.4931107272714,312.75860779641175,outside half-open calibration pT / physical PCBT support,576487.6926769585
+Powheg+Herwig,MuonCalibrationReconstructionTruthParent,1229.4931107272714,312.7586077964118,outside half-open calibration pT / physical PCBT support,576487.6926769585
+Powheg+Herwig,MuonCalibrationSVPairTruthParent,1229.4931107272714,312.75860779641175,outside half-open calibration pT / physical PCBT support,576487.6926769586
+Powheg+Herwig,MuonCalibrationRawGN2TruthParent,1229.4931107272714,312.7586077964118,outside half-open calibration pT / physical PCBT support,576487.6926769586

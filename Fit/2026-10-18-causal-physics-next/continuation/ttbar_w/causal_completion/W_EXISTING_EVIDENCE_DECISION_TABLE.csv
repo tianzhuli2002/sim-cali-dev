@@ -1,0 +1,26 @@
+record,generator,coordinate,value,events,sumw,sumw2,neff,interpretation
+direct_hard_W_selected_parent_fraction,PythiaSL,2W,0.6680402510319731,1618168,227352.47121742196,46238.17421733054,1117888.9963456874,PDG plus distinct six-role truth match; unknown retained separately
+direct_hard_W_selected_parent_fraction,PythiaSL,1W,0.26848365750094183,647059,91372.37302698036,18703.902993356332,446372.63973980193,PDG plus distinct six-role truth match; unknown retained separately
+direct_hard_W_selected_parent_fraction,PythiaSL,0W,0.04487788685257499,107735,15273.179218149304,3143.5458744932243,74206.0121732162,PDG plus distinct six-role truth match; unknown retained separately
+direct_hard_W_selected_parent_fraction,PythiaSL,unknown,0.018598204614549398,45306,6329.480555689889,1299.1350764474676,30837.68949908448,PDG plus distinct six-role truth match; unknown retained separately
+direct_hard_W_selected_parent_fraction,HerwigSL,2W,0.5701532469989907,574965,174258.2512109226,76523.08250129242,396820.6340168818,PDG plus distinct six-role truth match; unknown retained separately
+direct_hard_W_selected_parent_fraction,HerwigSL,1W,0.30464228359545253,306880,93109.05772030001,41012.31077590411,211382.78886386516,PDG plus distinct six-role truth match; unknown retained separately
+direct_hard_W_selected_parent_fraction,HerwigSL,0W,0.10464169077822348,105008,31982.064707595415,14037.096942742242,72867.80643697678,PDG plus distinct six-role truth match; unknown retained separately
+direct_hard_W_selected_parent_fraction,HerwigSL,unknown,0.020562778627340263,20619,6284.685499026884,2794.569636095766,14133.57939323337,PDG plus distinct six-role truth match; unknown retained separately
+direct_hard_W_selected_parent_fraction,SherpaSL,2W,0.657783295140443,1131128,100480.82102436875,244680.70057536935,41263.554379194764,PDG plus distinct six-role truth match; unknown retained separately
+direct_hard_W_selected_parent_fraction,SherpaSL,1W,0.2866352260111844,589464,43785.45800248689,77401.33057527391,24769.1650548962,PDG plus distinct six-role truth match; unknown retained separately
+direct_hard_W_selected_parent_fraction,SherpaSL,0W,0.05231951409156456,97926,7992.15755455449,11843.440079234691,5393.245708129585,PDG plus distinct six-role truth match; unknown retained separately
+direct_hard_W_selected_parent_fraction,SherpaSL,unknown,0.003261964756783576,20692,498.28704884362884,1027.869985314726,241.55777150090483,PDG plus distinct six-role truth match; unknown retained separately
+direct_hard_W_fraction_difference_vs_Pythia,HerwigSL,2W,-0.09788700403298234,,,,,selected-parent percentage-point difference; no kinematic conditioning
+direct_hard_W_fraction_difference_vs_Pythia,HerwigSL,1W,0.036158626094510704,,,,,selected-parent percentage-point difference; no kinematic conditioning
+direct_hard_W_fraction_difference_vs_Pythia,HerwigSL,0W,0.05976380392564849,,,,,selected-parent percentage-point difference; no kinematic conditioning
+direct_hard_W_fraction_difference_vs_Pythia,HerwigSL,unknown,0.0019645740127908658,,,,,selected-parent percentage-point difference; no kinematic conditioning
+direct_hard_W_fraction_difference_vs_Pythia,SherpaSL,2W,-0.010256955891530084,,,,,selected-parent percentage-point difference; no kinematic conditioning
+direct_hard_W_fraction_difference_vs_Pythia,SherpaSL,1W,0.018151568510242577,,,,,selected-parent percentage-point difference; no kinematic conditioning
+direct_hard_W_fraction_difference_vs_Pythia,SherpaSL,0W,0.0074416272389895705,,,,,selected-parent percentage-point difference; no kinematic conditioning
+direct_hard_W_fraction_difference_vs_Pythia,SherpaSL,unknown,-0.015336239857765822,,,,,selected-parent percentage-point difference; no kinematic conditioning
+legacy_match_count_fit_support_oracle,Herwig,all supported bins,0.0038565299899750993,,,,,fractional diagonal source chi2 reduction after known-only (2 vs 0/1) reweight; -1 unknown untouched; not direct hard-W M
+legacy_match_count_fit_support_coordinate,Herwig,SFc WP90 20-40 GeV,-0.000611227687901672,,,,,known-only proxy source chi2 fractional change; P(2|known) delta=-0.180 pp; not direct hard-W M
+legacy_match_count_fit_support_coordinate,Herwig,SFc WP85 20-40 GeV,6.06830988147955e-05,,,,,known-only proxy source chi2 fractional change; P(2|known) delta=-0.163 pp; not direct hard-W M
+exact_conditional_mSV_fit_coordinate,Herwig,SFc_pcbt85_20_40,4.287391761882778,,,,,baseline pull 4.287391761882778; conditional-mSV pull -0.3571007192531408; delta SF=-0.061571; status/covQual 0/3
+exact_conditional_mSV_fit_coordinate,Herwig,SFc_pcbt90_20_40,4.01011906030275,,,,,baseline pull 4.01011906030275; conditional-mSV pull -0.487661176712708; delta SF=-0.058368; status/covQual 0/3

@@ -1,0 +1,23 @@
+{
+  "workspace": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/zll/exact_fits/v_logit_common_mode/closure_madgraph/trex/SIM_CAL_GN2v01_PCBT_HyPER_zll_causal_sherpa_madgraph_cvslall_hier3_sf65_start_1p0/RooStats/SIM_CAL_GN2v01_PCBT_HyPER_zll_causal_sherpa_madgraph_cvslall_hier3_sf65_start_1p0_combined_SIM_CAL_GN2v01_PCBT_HyPER_zll_causal_sherpa_madgraph_cvslall_hier3_sf65_start_1p0_model.root",
+  "workspace_sha256": "5aa369386f607ba336c125538afbf9a907044695acd62cb4ac3cb52c4856808e",
+  "regions": [
+    "Zll_SCORE_90_85_C_low_t0p90_60_140",
+    "Zll_SCORE_90_85_C_high_t0p90_60_140",
+    "Zll_SCORE_85_77_C_low_t0p90_60_140",
+    "Zll_SCORE_85_77_C_high_t0p90_60_140"
+  ],
+  "theta_values": [
+    -1.0,
+    -0.5,
+    0.0,
+    0.5,
+    1.0
+  ],
+  "scan_rows": 20,
+  "endpoint_rows": 36,
+  "max_endpoint_interpolation_abs_difference": 0.0,
+  "all_fit_bins_monotonic": false,
+  "all_state_aggregates_monotonic": false,
+  "note": "Saved workspace prediction scan; non-monotonicity is recorded, not masked."
+}

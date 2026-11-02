@@ -68,6 +68,25 @@ int nGoodJets(const std::vector<float>& ptVec,
     return DefineHelpers::numberOfObjects(ptVec, 20000, selected1, selected2);
 }
 
+std::vector<int> goodJetFiducialMask(const std::vector<float>& ptVec,
+                                     const std::vector<float>& etaVec,
+                                     const std::vector<char>& baselineJvt){
+    if (ptVec.size() != etaVec.size() || ptVec.size() != baselineJvt.size()) {
+        throw std::runtime_error(
+            "Jet pT, eta and baseline-JVT vectors are not aligned: "
+            + std::to_string(ptVec.size()) + ", "
+            + std::to_string(etaVec.size()) + ", "
+            + std::to_string(baselineJvt.size()));
+    }
+    std::vector<int> result(ptVec.size(), 0);
+    for (std::size_t jet = 0; jet < ptVec.size(); ++jet) {
+        result[jet] = baselineJvt[jet]
+            && std::isfinite(ptVec[jet]) && ptVec[jet] >= 20000.f
+            && std::isfinite(etaVec[jet]) && std::abs(etaVec[jet]) < 2.5f;
+    }
+    return result;
+}
+
 int nBJets(const std::vector<std::size_t>& ptIndices,
            const std::vector<char>& bTagDecisions){
     int nBJets = 0;
@@ -88,32 +107,550 @@ std::vector<std::size_t> indexPtOrderedGoodTwoSelec(const std::vector<float>& pt
     return DefineHelpers::sortedPassedIndices(ptVec, selection1, selection2);
 }
 
-int getPartonTruthDown(const std::vector<int>& eventJetTruthIndex){
-    if (eventJetTruthIndex.size() <= 5) return -1;
-    if (eventJetTruthIndex[2] != -1 && eventJetTruthIndex[5] == -1) return eventJetTruthIndex[2];
-    if (eventJetTruthIndex[2] == -1 && eventJetTruthIndex[5] != -1) return eventJetTruthIndex[5];
+std::vector<int> topPairPartonTruthIndices(
+    const std::vector<float>& recoJetPt,
+    const std::vector<int>& matchedJetIndices,
+    const std::vector<int>& matchedJetCounts){
+    if (matchedJetIndices.size() != 6 || matchedJetCounts.size() != 6) {
+        throw std::runtime_error(
+            "Top-pair truth-match indices and counts must each contain six parton roles; got "
+            + std::to_string(matchedJetIndices.size()) + " indices and "
+            + std::to_string(matchedJetCounts.size()) + " counts");
+    }
+    std::vector<int> result(6, -1);
+    for (std::size_t role = 0; role < matchedJetIndices.size(); ++role) {
+        const int index = matchedJetIndices[role];
+        const int count = matchedJetCounts[role];
+        if (count < 0) {
+            throw std::runtime_error(
+                "Top-pair truth-match count is negative for parton role "
+                + std::to_string(role) + ": " + std::to_string(count));
+        }
+        if (count == 0) {
+            if (index != -1) {
+                throw std::runtime_error(
+                    "Top-pair truth-match index/count disagree for parton role "
+                    + std::to_string(role) + ": index=" + std::to_string(index)
+                    + ", count=0");
+            }
+            continue;
+        }
+        if (index < 0 || static_cast<std::size_t>(index) >= recoJetPt.size()) {
+            throw std::runtime_error(
+                "Top-pair truth-match index is outside jet_pt_NOSYS for parton role "
+                + std::to_string(role) + ": index=" + std::to_string(index)
+                + ", nJets=" + std::to_string(recoJetPt.size())
+                + ", count=" + std::to_string(count));
+        }
+        // For multiplicity > 1 the scalar branch records the nearest jet, but
+        // does not identify a unique truth link.  Keep that event ambiguous.
+        if (count == 1) result[role] = index;
+    }
+    return result;
+}
+
+std::vector<int> topPairPartonTruthCounts(
+    int bCount, int w1Count, int w2Count,
+    int bbarCount, int w1barCount, int w2barCount){
+    return {bCount, w1Count, w2Count, bbarCount, w1barCount, w2barCount};
+}
+
+int leptonicTopSideFromWDecayPdgIds(
+    int topW1PdgId, int topW2PdgId,
+    int antitopW1PdgId, int antitopW2PdgId){
+    const auto decayType = [](int first, int second) {
+        const int absFirst = std::abs(first);
+        const int absSecond = std::abs(second);
+        const auto isQuark = [](int pdgId) { return pdgId >= 1 && pdgId <= 5; };
+        const auto isChargedLepton = [](int pdgId) {
+            return pdgId == 11 || pdgId == 13 || pdgId == 15;
+        };
+        const auto isNeutrino = [](int pdgId) {
+            return pdgId == 12 || pdgId == 14 || pdgId == 16;
+        };
+        if (isQuark(absFirst) && isQuark(absSecond)) return 0; // hadronic
+        if ((isChargedLepton(absFirst) && isNeutrino(absSecond))
+            || (isNeutrino(absFirst) && isChargedLepton(absSecond))) {
+            return 1; // leptonic, including W -> tau nu
+        }
+        return -1;
+    };
+
+    const int topDecay = decayType(topW1PdgId, topW2PdgId);
+    const int antitopDecay = decayType(antitopW1PdgId, antitopW2PdgId);
+    if (topDecay == 1 && antitopDecay == 0) return 0;
+    if (topDecay == 0 && antitopDecay == 1) return 1;
+    // A semileptonic calibration chain has one identifiable leptonic-top b.
+    // Fully hadronic and dileptonic events are valid ttbar decays, but neither
+    // has a unique leptonic-top side for this coordinate; retain the explicit
+    // invalid-side sentinel so downstream truth accounting can count them.
+    if ((topDecay == 0 && antitopDecay == 0)
+        || (topDecay == 1 && antitopDecay == 1)) return -1;
+    throw std::runtime_error(
+        "Cannot identify exactly one leptonic top from W daughter PDG IDs: "
+        "top=(" + std::to_string(topW1PdgId) + ","
+        + std::to_string(topW2PdgId) + "), antitop=("
+        + std::to_string(antitopW1PdgId) + ","
+        + std::to_string(antitopW2PdgId) + ")");
+}
+
+int leptonicTopBMatchedJetIndex(
+    int leptonicTopSide,
+    const std::vector<int>& partonIndices,
+    const std::vector<int>& matchedJetCounts){
+    if (leptonicTopSide == -1) return -1; // No unique leptonic-top b in 0W/2W decays.
+    if (leptonicTopSide != 0 && leptonicTopSide != 1) {
+        throw std::runtime_error(
+            "Leptonic top side must be 0 (top) or 1 (antitop); got "
+            + std::to_string(leptonicTopSide));
+    }
+    // The vector producer uses a three-slot all-unmatched sentinel for events
+    // without top-role matches; its counts are normalized to six zeros.
+    const bool threeSlotAllUnmatched = partonIndices.size() == 3
+        && std::all_of(partonIndices.begin(), partonIndices.end(),
+                       [](int index) { return index == -1; })
+        && matchedJetCounts.size() == 6
+        && std::all_of(matchedJetCounts.begin(), matchedJetCounts.end(),
+                       [](int count) { return count == 0; });
+    if (threeSlotAllUnmatched) return -1;
+    if (partonIndices.size() != 6 || matchedJetCounts.size() != 6) {
+        throw std::runtime_error(
+            "Direct leptonic-b matching requires six top-pair parton roles; got "
+            + std::to_string(partonIndices.size()) + " indices and "
+            + std::to_string(matchedJetCounts.size()) + " counts");
+    }
+    const std::size_t bRole = leptonicTopSide == 0 ? 0u : 3u;
+    const int count = matchedJetCounts[bRole];
+    const int index = partonIndices[bRole];
+    if (count < 0) {
+        throw std::runtime_error(
+            "Direct leptonic-b truth-match count is negative: "
+            + std::to_string(count));
+    }
+    if (count == 0) {
+        if (index != -1) {
+            throw std::runtime_error(
+                "Direct leptonic-b truth-match index/count disagree: index="
+                + std::to_string(index) + ", count=0");
+        }
+        return -1;
+    }
+    // The six-role index vector intentionally retains only unique matches.
+    if (count > 1) {
+        if (index != -1) {
+            throw std::runtime_error(
+                "Non-unique direct leptonic-b match unexpectedly retained an index: "
+                + std::to_string(index));
+        }
+        return -1;
+    }
+    // Vector matching inputs can report a candidate count without a unique
+    // reco-jet index.  Keep that role explicitly unmatched, as the other
+    // top-association helpers do, rather than aborting the event processing.
+    if (index < 0) return -1;
+    return index;
+}
+
+bool hasNonUniquePartonMatch(const std::vector<int>& matchedJetCounts){
+    if (matchedJetCounts.size() != 6) {
+        throw std::runtime_error(
+            "Top-pair truth-match counts must contain six parton roles; got "
+            + std::to_string(matchedJetCounts.size()));
+    }
+    for (std::size_t role = 0; role < matchedJetCounts.size(); ++role) {
+        if (matchedJetCounts[role] < 0) {
+            throw std::runtime_error(
+                "Top-pair truth-match count is negative for parton role "
+                + std::to_string(role) + ": "
+                + std::to_string(matchedJetCounts[role]));
+        }
+        if (matchedJetCounts[role] > 1) return true;
+    }
+    return false;
+}
+
+bool hasThreeSlotAllUnmatchedTruthSentinel(
+    const std::vector<int>& partonIndices,
+    const std::vector<int>& partonCandidateCounts){
+    if (partonIndices.size() != 3 || partonCandidateCounts.size() != 3) return false;
+    for (std::size_t slot = 0; slot < 3; ++slot) {
+        if (partonIndices[slot] != -1 || partonCandidateCounts[slot] != 0) return false;
+    }
+    return true;
+}
+
+bool hasThreeSlotTruthUnavailablePlaceholder(
+    const std::vector<int>& partonIndices,
+    const std::vector<int>& partonCandidateCounts){
+    if (partonIndices.size() != 3 || partonCandidateCounts.size() != 3) return false;
+    for (std::size_t slot = 0; slot < 3; ++slot) {
+        if (partonIndices[slot] != -1 || partonCandidateCounts[slot] != 1) return false;
+    }
+    return true;
+}
+
+std::vector<int> partonMatchCountsFromIndices(
+    const std::vector<int>& partonIndices,
+    const std::vector<int>& partonCandidateCounts,
+    const std::vector<float>& recoJetPt){
+    if (hasThreeSlotAllUnmatchedTruthSentinel(partonIndices, partonCandidateCounts)
+        || hasThreeSlotTruthUnavailablePlaceholder(partonIndices, partonCandidateCounts)) {
+        return std::vector<int>(6, 0);
+    }
+    if (partonIndices.size() != 6 || partonCandidateCounts.size() != 6) {
+        throw std::runtime_error(
+            "event_jet_truth_idx and event_jet_truth_candidates must each contain six roles; got "
+            + std::to_string(partonIndices.size()) + " indices and "
+            + std::to_string(partonCandidateCounts.size()) + " candidate counts");
+    }
+    for (std::size_t role = 0; role < partonIndices.size(); ++role) {
+        if (partonIndices[role] < -1) {
+            throw std::runtime_error(
+                "event_jet_truth_idx contains an invalid negative jet index for parton role "
+                + std::to_string(role) + ": " + std::to_string(partonIndices[role]));
+        }
+        if (partonCandidateCounts[role] < 0) {
+            throw std::runtime_error(
+                "event_jet_truth_candidates contains a negative role count for parton role "
+                + std::to_string(role) + ": " + std::to_string(partonCandidateCounts[role]));
+        }
+        if (partonIndices[role] >= 0 && partonCandidateCounts[role] == 0) {
+            throw std::runtime_error(
+                "event_jet_truth_idx and event_jet_truth_candidates disagree for parton role "
+                + std::to_string(role) + ": index="
+                + std::to_string(partonIndices[role]) + " candidates="
+                + std::to_string(partonCandidateCounts[role]));
+        }
+        if (partonIndices[role] >= 0
+            && static_cast<std::size_t>(partonIndices[role]) >= recoJetPt.size()) {
+            throw std::runtime_error(
+                "event_jet_truth_idx is outside jet_pt_NOSYS for parton role "
+                + std::to_string(role) + ": index="
+                + std::to_string(partonIndices[role]) + " jets="
+                + std::to_string(recoJetPt.size()));
+        }
+    }
+    return partonCandidateCounts;
+}
+
+std::vector<int> jetTopAssociationStatus(
+    const std::vector<int>& partonIndices,
+    const std::vector<int>& partonCandidateCounts,
+    std::size_t recoJetCount){
+    std::vector<int> status(recoJetCount, -1);
+    if (hasThreeSlotAllUnmatchedTruthSentinel(partonIndices, partonCandidateCounts)) {
+        return std::vector<int>(recoJetCount, 0);
+    }
+    if (hasThreeSlotTruthUnavailablePlaceholder(partonIndices, partonCandidateCounts)) {
+        return status;
+    }
+    const bool expandedAllUnmatchedSentinel = partonIndices.size() == 3
+        && partonCandidateCounts.size() == 6
+        && std::all_of(partonIndices.begin(), partonIndices.end(),
+                       [](int index) { return index == -1; })
+        && std::all_of(partonCandidateCounts.begin(), partonCandidateCounts.end(),
+                       [](int count) { return count == 0; });
+    if (expandedAllUnmatchedSentinel) return std::vector<int>(recoJetCount, 0);
+    if (partonIndices.size() != 6 || partonCandidateCounts.size() != 6) {
+        throw std::runtime_error(
+            "Top association requires six producer-supported roles; got "
+            + std::to_string(partonIndices.size()) + " indices and "
+            + std::to_string(partonCandidateCounts.size()) + " candidate counts");
+    }
+    bool incompleteRole = false;
+    for (std::size_t role = 0; role < 6; ++role) {
+        const int index = partonIndices[role];
+        const int candidates = partonCandidateCounts[role];
+        if (index < -1 || candidates < 0 || (index >= 0 && candidates == 0)) {
+            throw std::runtime_error(
+                "Malformed top association for role " + std::to_string(role)
+                + ": index=" + std::to_string(index)
+                + " candidates=" + std::to_string(candidates));
+        }
+        if (index >= 0) {
+            if (static_cast<std::size_t>(index) >= recoJetCount) {
+                throw std::runtime_error(
+                    "Top association index is outside the reco-jet vectors for role "
+                    + std::to_string(role) + ": index=" + std::to_string(index)
+                    + " jets=" + std::to_string(recoJetCount));
+            }
+            status[static_cast<std::size_t>(index)] = 1;
+        } else if (candidates > 0) {
+            // The producer reports candidates but no unique reco-jet index.
+            incompleteRole = true;
+        }
+    }
+    for (int& state : status) {
+        if (state != 1) state = incompleteRole ? -1 : 0;
+    }
+    return status;
+}
+
+std::vector<int> jetTopRoleMask(const std::vector<int>& partonIndices,
+                                std::size_t recoJetCount){
+    std::vector<int> masks(recoJetCount, 0);
+    if (partonIndices.size() != 6) return masks;
+    for (std::size_t role = 0; role < 6; ++role) {
+        const int index = partonIndices[role];
+        if (index >= 0 && static_cast<std::size_t>(index) < recoJetCount) {
+            masks[static_cast<std::size_t>(index)] |= (1 << role);
+        }
+    }
+    return masks;
+}
+
+int hadronicTopSideFromMatchCounts(const std::vector<int>& matchedJetCounts){
+    if (matchedJetCounts.size() != 6) {
+        throw std::runtime_error(
+            "Top-parton truth-match counts must contain six roles; got "
+            + std::to_string(matchedJetCounts.size()));
+    }
+    for (std::size_t role = 0; role < matchedJetCounts.size(); ++role) {
+        if (matchedJetCounts[role] < 0) {
+            throw std::runtime_error(
+                "Top-pair truth-match count is negative for parton role "
+                + std::to_string(role) + ": "
+                + std::to_string(matchedJetCounts[role]));
+        }
+    }
+    const int topWMatches = matchedJetCounts[1] + matchedJetCounts[2];
+    const int antitopWMatches = matchedJetCounts[4] + matchedJetCounts[5];
+    if (topWMatches > 0 && antitopWMatches == 0) return 0;
+    if (antitopWMatches > 0 && topWMatches == 0) return 1;
     return -1;
 }
 
-int getPartonTruthUp(const std::vector<int>& eventJetTruthIndex){
-    if (eventJetTruthIndex.size() <= 5) return -1;
-    if (eventJetTruthIndex[1] != -1 && eventJetTruthIndex[4] == -1) return eventJetTruthIndex[1];
-    if (eventJetTruthIndex[1] == -1 && eventJetTruthIndex[4] != -1) return eventJetTruthIndex[4];
-    return -1;
+int wProbeTopSideMatchState(const std::vector<int>& matchedJetCounts){
+    if (matchedJetCounts.size() != 6) {
+        throw std::runtime_error(
+            "Top-parton truth-match counts must contain six roles; got "
+            + std::to_string(matchedJetCounts.size()));
+    }
+    for (std::size_t role = 0; role < matchedJetCounts.size(); ++role) {
+        if (matchedJetCounts[role] < 0) {
+            throw std::runtime_error(
+                "Top-parton truth-match count is negative for parton role "
+                + std::to_string(role) + ": "
+                + std::to_string(matchedJetCounts[role]));
+        }
+    }
+    const int topWMatches = matchedJetCounts[1] + matchedJetCounts[2];
+    const int antitopWMatches = matchedJetCounts[4] + matchedJetCounts[5];
+    if (topWMatches > 0 && antitopWMatches == 0) return 0;
+    if (topWMatches == 0 && antitopWMatches > 0) return 1;
+    if (topWMatches == 0 && antitopWMatches == 0) return 2;
+    return 3;
 }
 
-int getPartonTruthBHad(const std::vector<int>& eventJetTruthIndex){
-    if (eventJetTruthIndex.size() <= 5) return -1;
-    if (eventJetTruthIndex[0] != -1 && eventJetTruthIndex[1] != -1 && eventJetTruthIndex[2] != -1) return eventJetTruthIndex[0];
-    if (eventJetTruthIndex[3] != -1 && eventJetTruthIndex[4] != -1 && eventJetTruthIndex[5] != -1) return eventJetTruthIndex[3];
-    return -1;
+std::vector<int> hadronicTopOriginRoleIndices(
+    const std::vector<int>& partonIndices,
+    const std::vector<int>& matchedJetCounts){
+    const bool threeSlotUnavailable = partonIndices.size() == 3
+        && std::all_of(partonIndices.begin(), partonIndices.end(),
+                       [](int index) { return index == -1; });
+    if (threeSlotUnavailable) {
+        if (matchedJetCounts.size() != 6
+            || std::any_of(matchedJetCounts.begin(), matchedJetCounts.end(),
+                           [](int count) { return count != 0; })) {
+            throw std::runtime_error(
+                "Three-slot all-unmatched truth sentinel requires six normalized zero role counts");
+        }
+        return std::vector<int>(4, -1);
+    }
+    if (partonIndices.size() != 6) {
+        throw std::runtime_error(
+            "Top-parton truth-index vector must contain six parton roles; got "
+            + std::to_string(partonIndices.size()));
+    }
+    if (matchedJetCounts.size() != 6) {
+        throw std::runtime_error(
+            "Top-parton truth-match counts must contain six roles; got "
+            + std::to_string(matchedJetCounts.size()));
+    }
+    const int side = hadronicTopSideFromMatchCounts(matchedJetCounts);
+    if (side < 0) return std::vector<int>(4, -1);
+
+    const std::array<std::size_t, 4> roles = side == 0
+        ? std::array<std::size_t, 4>{{1, 2, 0, 3}}
+        : std::array<std::size_t, 4>{{4, 5, 3, 0}};
+    std::vector<int> result(4, -1);
+    for (std::size_t role = 0; role < roles.size(); ++role) {
+        const std::size_t partonRole = roles[role];
+        if (matchedJetCounts[partonRole] == 1) {
+            result[role] = partonIndices[partonRole];
+        }
+    }
+    return result;
 }
 
-int getPartonTruthBLep(const std::vector<int>& eventJetTruthIndex){
-    if (eventJetTruthIndex.size() <= 5) return -1;
-    if (eventJetTruthIndex[0] != -1 && eventJetTruthIndex[1] == -1 && eventJetTruthIndex[2] == -1) return eventJetTruthIndex[0];
-    if (eventJetTruthIndex[3] != -1 && eventJetTruthIndex[4] == -1 && eventJetTruthIndex[5] == -1) return eventJetTruthIndex[3];
-    return -1;
+int bLepTopOrigin(int bLepIndex,
+                  const std::vector<int>& partonIndices,
+                  const std::vector<int>& matchedJetCounts,
+                  int bLepTruthFlavour,
+                  int recoJetCount,
+                  bool hasTruthMatchingInput){
+    constexpr int correctLeptonicTopB = 0;
+    constexpr int hadronicTopB = 1;
+    constexpr int wDaughter = 2;
+    constexpr int additionalB = 3;
+    constexpr int additionalC = 4;
+    constexpr int unmatchedOrRadiation = 5;
+    constexpr int ambiguous = 6;
+
+    if (!hasTruthMatchingInput) return ambiguous;
+    const bool threeSlotUnavailable = partonIndices.size() == 3
+        && std::all_of(partonIndices.begin(), partonIndices.end(),
+                       [](int index) { return index == -1; });
+    if (threeSlotUnavailable && matchedJetCounts.size() == 6
+        && std::all_of(matchedJetCounts.begin(), matchedJetCounts.end(),
+                       [](int count) { return count == 0; })) {
+        return ambiguous;
+    }
+    if (partonIndices.size() != 6 || matchedJetCounts.size() != 6) {
+        throw std::runtime_error(
+            "bLep top-origin classification requires six top-parton indices and match counts");
+    }
+    if (recoJetCount < 0 || bLepIndex < 0 || bLepIndex >= recoJetCount) {
+        return ambiguous;
+    }
+    for (std::size_t role = 0; role < 6; ++role) {
+        const int index = partonIndices[role];
+        const int count = matchedJetCounts[role];
+        if (index < -1 || (index >= 0 && index >= recoJetCount) || count < 0) {
+            throw std::runtime_error(
+                "Invalid top-parton match while classifying bLep origin at role "
+                + std::to_string(role));
+        }
+    }
+
+    std::vector<std::size_t> matchedRoles;
+    for (std::size_t role = 0; role < 6; ++role) {
+        if (partonIndices[role] != bLepIndex || matchedJetCounts[role] == 0) continue;
+        if (matchedJetCounts[role] != 1) return ambiguous;
+        matchedRoles.push_back(role);
+    }
+    if (matchedRoles.size() > 1) return ambiguous;
+    if (matchedRoles.size() == 1) {
+        const std::size_t role = matchedRoles.front();
+        if (role == 1 || role == 2 || role == 4 || role == 5) return wDaughter;
+        if (role != 0 && role != 3) return ambiguous;
+
+        const int hadronicSide = hadronicTopSideFromMatchCounts(matchedJetCounts);
+        if (hadronicSide < 0) return ambiguous;
+        const std::size_t hadronicBRole = hadronicSide == 0 ? 0 : 3;
+        const std::size_t leptonicBRole = hadronicSide == 0 ? 3 : 0;
+        if (role == leptonicBRole) return correctLeptonicTopB;
+        if (role == hadronicBRole) return hadronicTopB;
+        return ambiguous;
+    }
+
+    // An unmatched b/c jet is called additional only when the top b roles and
+    // the hadronic W daughters are all uniquely assigned to other jets.
+    // Otherwise a missing or ambiguous top-parton match could be the bLep jet.
+    const int hadronicSide = hadronicTopSideFromMatchCounts(matchedJetCounts);
+    if (hadronicSide < 0) return ambiguous;
+    const std::array<std::size_t, 4> requiredRoles = hadronicSide == 0
+        ? std::array<std::size_t, 4>{{0, 3, 1, 2}}
+        : std::array<std::size_t, 4>{{0, 3, 4, 5}};
+    std::array<int, 4> requiredIndices{};
+    for (std::size_t i = 0; i < requiredRoles.size(); ++i) {
+        const std::size_t role = requiredRoles[i];
+        if (matchedJetCounts[role] != 1 || partonIndices[role] < 0) return ambiguous;
+        requiredIndices[i] = partonIndices[role];
+        if (requiredIndices[i] == bLepIndex) return ambiguous;
+        for (std::size_t j = 0; j < i; ++j) {
+            if (requiredIndices[j] == requiredIndices[i]) return ambiguous;
+        }
+    }
+
+    if (bLepTruthFlavour == 5) return additionalB;
+    if (bLepTruthFlavour == 4) return additionalC;
+    if (bLepTruthFlavour < 0) return ambiguous;
+    return unmatchedOrRadiation;
+}
+
+int bLepTopOriginReason(int bLepIndex,
+                        const std::vector<int>& partonIndices,
+                        const std::vector<int>& matchedJetCounts,
+                        int bLepTruthFlavour,
+                        int recoJetCount,
+                        bool hasTruthMatchingInput){
+    if (bLepTopOrigin(bLepIndex, partonIndices, matchedJetCounts,
+                      bLepTruthFlavour, recoJetCount, hasTruthMatchingInput) != 6) {
+        return 0;
+    }
+    if (!hasTruthMatchingInput) return 1;
+    const bool threeSlotUnavailable = partonIndices.size() == 3
+        && std::all_of(partonIndices.begin(), partonIndices.end(),
+                       [](int index) { return index == -1; });
+    if (threeSlotUnavailable && matchedJetCounts.size() == 6
+        && std::all_of(matchedJetCounts.begin(), matchedJetCounts.end(),
+                       [](int count) { return count == 0; })) {
+        return 1;
+    }
+    if (recoJetCount < 0 || bLepIndex < 0 || bLepIndex >= recoJetCount) return 2;
+
+    std::vector<std::size_t> matchedRoles;
+    for (std::size_t role = 0; role < 6; ++role) {
+        if (partonIndices[role] != bLepIndex || matchedJetCounts[role] == 0) continue;
+        if (matchedJetCounts[role] != 1) return 3;
+        matchedRoles.push_back(role);
+    }
+    if (matchedRoles.size() > 1) return 4;
+    const int hadronicSide = hadronicTopSideFromMatchCounts(matchedJetCounts);
+    if (hadronicSide < 0) return 5;
+    if (matchedRoles.size() == 1) return 7;
+
+    const std::array<std::size_t, 4> requiredRoles = hadronicSide == 0
+        ? std::array<std::size_t, 4>{{0, 3, 1, 2}}
+        : std::array<std::size_t, 4>{{0, 3, 4, 5}};
+    std::array<int, 4> requiredIndices{};
+    for (std::size_t i = 0; i < requiredRoles.size(); ++i) {
+        const std::size_t role = requiredRoles[i];
+        if (matchedJetCounts[role] != 1 || partonIndices[role] < 0) return 6;
+        requiredIndices[i] = partonIndices[role];
+        if (requiredIndices[i] == bLepIndex) return 6;
+        for (std::size_t j = 0; j < i; ++j) {
+            if (requiredIndices[j] == requiredIndices[i]) return 6;
+        }
+    }
+    if (bLepTruthFlavour < 0) return 7;
+    return 7;
+}
+
+int topReconstructionMechanism(int bHad, int w1, int w2,
+                               int down, int up, int hadB, int lepB,
+                               const std::vector<float>& recoJetPt){
+    const int selected[] = {bHad, w1, w2};
+    const int roles[] = {down, up, hadB, lepB};
+    const auto validIndex = [&recoJetPt](int index) {
+        return index >= 0 && static_cast<std::size_t>(index) < recoJetPt.size();
+    };
+    for (const int index : selected) {
+        if (!validIndex(index)) return 3;
+    }
+    for (const int index : roles) {
+        if (!validIndex(index)) return 3;
+    }
+    for (std::size_t i = 0; i < 3; ++i) {
+        for (std::size_t j = i + 1; j < 3; ++j) {
+            if (selected[i] == selected[j]) return 3;
+        }
+    }
+    for (std::size_t i = 0; i < 4; ++i) {
+        for (std::size_t j = i + 1; j < 4; ++j) {
+            if (roles[i] == roles[j]) return 3;
+        }
+    }
+
+    if (w1 == lepB || w2 == lepB) return 2;
+
+    const bool selectedIsHadronicSet =
+        (bHad == down || bHad == up || bHad == hadB)
+        && (w1 == down || w1 == up || w1 == hadB)
+        && (w2 == down || w2 == up || w2 == hadB);
+    if (selectedIsHadronicSet) return bHad == hadB ? 3 : 0;
+    return 1;
 }
 
 int getHyPERbLepIndex(const std::vector<int>& HyPER_indices){
@@ -281,30 +818,69 @@ float wProbeExact1cVsLl(float w1CvsLight, int w1Status,
 }
 
 int wProbeAmbiguityReason(int w1, int w2, int down, int up, int hadB, int lepB,
+                          int w1Flavour, int w2Flavour,
+                          bool nonUniqueRecoMatch,
+                          int hadronicTopSide,
+                          bool missingWLinksAreUnmatched,
                           bool truthMatchingAvailable, bool isData){
     using Reason = WProbeAmbiguityReason;
     if (isData) return static_cast<int>(Reason::DataNotApplicable);
     if (!truthMatchingAvailable) return static_cast<int>(Reason::UnavailableTruthMatchingInput);
     if (w1 < 0) return static_cast<int>(Reason::InvalidW1Index);
     if (w2 < 0) return static_cast<int>(Reason::InvalidW2Index);
-    if (down < 0) return static_cast<int>(Reason::UnavailableDownWDaughter);
-    if (up < 0) return static_cast<int>(Reason::UnavailableUpWDaughter);
-    if (down == up) return static_cast<int>(Reason::DuplicatedWDaughterIndex);
+    if (nonUniqueRecoMatch) return static_cast<int>(Reason::NonUniqueRecoMatch);
+    if (missingWLinksAreUnmatched && hadronicTopSide < 0) {
+        return static_cast<int>(Reason::AmbiguousHadronicTopSide);
+    }
+    if (!missingWLinksAreUnmatched && down < 0) {
+        return static_cast<int>(Reason::UnavailableDownWDaughter);
+    }
+    if (!missingWLinksAreUnmatched && up < 0) {
+        return static_cast<int>(Reason::UnavailableUpWDaughter);
+    }
+    if (down >= 0 && up >= 0 && down == up) {
+        return static_cast<int>(Reason::DuplicatedWDaughterIndex);
+    }
 
-    // A one- or two-daughter match is already exact without using either top-b
-    // role.  For zero matches those roles are required to distinguish top-b
-    // contamination from additional heavy flavour or radiation.
-    const int matches = wDaughterMatchCount(w1, w2, down, up);
-    if (matches > 0) return static_cast<int>(Reason::NotAmbiguous);
-    if (hadB < 0) return static_cast<int>(Reason::UnavailableHadronicTopB);
-    if (lepB < 0) return static_cast<int>(Reason::UnavailableLeptonicTopB);
-    const int roles[] = {down, up, hadB, lepB};
+    const int availableRoles[] = {down, up, hadB, lepB};
     for (std::size_t left = 0; left < 4; ++left) {
+        if (availableRoles[left] < 0) continue;
         for (std::size_t right = left + 1; right < 4; ++right) {
-            if (roles[left] == roles[right]) {
+            if (availableRoles[right] >= 0
+                && availableRoles[left] == availableRoles[right]) {
                 return static_cast<int>(Reason::OverlappingTruthRoleIndices);
             }
         }
+    }
+    if (missingWLinksAreUnmatched
+        && !wPairContainsIndex(w1, w2, hadB)
+        && !wPairContainsIndex(w1, w2, lepB)) {
+        const auto isUnassignedHeavyFlavour = [down, up, hadB, lepB](
+            int index, int flavour) {
+            return index >= 0 && (flavour == 4 || flavour == 5)
+                && index != down && index != up && index != hadB && index != lepB;
+        };
+        const bool hasUnassignedHeavyFlavour =
+            isUnassignedHeavyFlavour(w1, w1Flavour)
+            || isUnassignedHeavyFlavour(w2, w2Flavour);
+        // An unmatched b/c jet can be a top b whose reco link is absent.  Call
+        // it additional heavy flavour only when both top-b roles are linked.
+        if (hasUnassignedHeavyFlavour && hadB < 0) {
+            return static_cast<int>(Reason::UnavailableHadronicTopB);
+        }
+        if (hasUnassignedHeavyFlavour && lepB < 0) {
+            return static_cast<int>(Reason::UnavailableLeptonicTopB);
+        }
+    }
+    const int matches = missingWLinksAreUnmatched
+        ? wDaughterMatchCountAllowMissing(w1, w2, down, up)
+        : wDaughterMatchCount(w1, w2, down, up);
+    if (matches > 0) return static_cast<int>(Reason::NotAmbiguous);
+    if (!missingWLinksAreUnmatched && hadB < 0) {
+        return static_cast<int>(Reason::UnavailableHadronicTopB);
+    }
+    if (!missingWLinksAreUnmatched && lepB < 0) {
+        return static_cast<int>(Reason::UnavailableLeptonicTopB);
     }
     if (matches == 0) return static_cast<int>(Reason::NotAmbiguous);
     return static_cast<int>(Reason::OtherInconsistentInput);
@@ -314,6 +890,13 @@ int wDaughterMatchCount(int w1, int w2, int down, int up){
     if (w1 < 0 || w2 < 0 || down < 0 || up < 0 || down == up) return -1;
     return static_cast<int>(w1 == down || w2 == down)
          + static_cast<int>(w1 == up || w2 == up);
+}
+
+int wDaughterMatchCountAllowMissing(int w1, int w2, int down, int up){
+    if (w1 < 0 || w2 < 0 || w1 == w2) return -1;
+    if (down >= 0 && up >= 0 && down == up) return -1;
+    return static_cast<int>(down >= 0 && (w1 == down || w2 == down))
+         + static_cast<int>(up >= 0 && (w1 == up || w2 == up));
 }
 
 bool wPairContainsIndex(int w1, int w2, int index){
@@ -331,18 +914,27 @@ bool wPairContainsAdditionalFlavour(int w1, int w2, int down, int up,
 }
 
 int wPairPrimaryOrigin(int w1, int w2, int down, int up, int hadB, int lepB,
-                       int w1Flavour, int w2Flavour, int ambiguityReason){
+                       int w1Flavour, int w2Flavour, int ambiguityReason,
+                       bool missingWLinksAreUnmatched){
     if (ambiguityReason != static_cast<int>(WProbeAmbiguityReason::NotAmbiguous)) return 7;
-    const int matches = wDaughterMatchCount(w1, w2, down, up);
+    const int matches = missingWLinksAreUnmatched
+        ? wDaughterMatchCountAllowMissing(w1, w2, down, up)
+        : wDaughterMatchCount(w1, w2, down, up);
     if (matches < 0) return 7;
-    if (matches == 2) return 0;
-    if (matches == 1) return 1;
-    if (wPairContainsIndex(w1, w2, lepB)) return 2;
-    if (wPairContainsIndex(w1, w2, hadB)) return 3;
+    const bool containsLeptonicTopB = wPairContainsIndex(w1, w2, lepB);
+    const bool containsHadronicTopB = wPairContainsIndex(w1, w2, hadB);
+    if (containsLeptonicTopB && containsHadronicTopB) return 7;
+    // Classify b contamination before W-daughter matches: a mixed pair with
+    // one genuine W daughter and one top b is a top-b background, not a
+    // one-daughter signal pair.
+    if (containsLeptonicTopB) return 2;
+    if (containsHadronicTopB) return 3;
     if (wPairContainsAdditionalFlavour(w1, w2, down, up, hadB, lepB,
                                        w1Flavour, w2Flavour, 5)) return 4;
     if (wPairContainsAdditionalFlavour(w1, w2, down, up, hadB, lepB,
                                        w1Flavour, w2Flavour, 4)) return 5;
+    if (matches == 2) return 0;
+    if (matches == 1) return 1;
     return 6; // radiation or unmatched
 }
 
@@ -416,6 +1008,18 @@ int orderedFitFlavourPairCategory(int w1HadronConeExclTruthLabel,
     // orientation without spending two truth axes in every sparse parent.
     return 3 * fitFlavourCategory(w1HadronConeExclTruthLabel)
         + fitFlavourCategory(w2HadronConeExclTruthLabel);
+}
+
+int wProbeC65RawGN2State(double w1Rank, double w2Rank,
+                         double w1RawGN2, double w2RawGN2){
+    double activeRawGN2 = GN2_INVALID_DISCRIMINANT;
+    if (w1Rank == 6.0 && w2Rank == 1.0) activeRawGN2 = w1RawGN2;
+    else if (w1Rank == 1.0 && w2Rank == 6.0) activeRawGN2 = w2RawGN2;
+    else return -1;
+
+    if (!std::isfinite(activeRawGN2)
+        || activeRawGN2 == GN2_INVALID_DISCRIMINANT) return 2;
+    return activeRawGN2 < 6.0 ? 0 : 1;
 }
 
 float mult3(float a, float b, float c){
@@ -515,6 +1119,66 @@ float threeJetMass(const FourVectorContainer& jetContainer,
 
     FourVector threeJetSystem = sortedJets[0] + sortedJets[1] + sortedJets[2];
     return threeJetSystem.M() / 1000.0;
+}
+
+float wPairMassFromIndices(const FourVectorContainer& jets, int w1, int w2){
+    if (w1 < 0 || w2 < 0 || w1 == w2 ||
+        static_cast<std::size_t>(w1) >= jets.size() || static_cast<std::size_t>(w2) >= jets.size()) return -1.0f;
+    const double mass = (jets[w1] + jets[w2]).M()/1000.0;
+    return std::isfinite(mass) && mass >= 0 ? static_cast<float>(mass) : -1.0f;
+}
+
+float hadronicTopMassFromIndices(const FourVectorContainer& jets, int bhad, int w1, int w2){
+    if (bhad < 0 || static_cast<std::size_t>(bhad) >= jets.size() || bhad == w1 || bhad == w2 ||
+        wPairMassFromIndices(jets, w1, w2) < 0) return -1.0f;
+    const double mass = (jets[bhad] + jets[w1] + jets[w2]).M()/1000.0;
+    return std::isfinite(mass) && mass >= 0 ? static_cast<float>(mass) : -1.0f;
+}
+
+float hadronicTopRoleSwapDeltaChi2(const FourVectorContainer& jets,
+                                   int bhad, int w1, int w2){
+    constexpr double wMass = 80.379;
+    constexpr double topMass = 172.5;
+    constexpr double sigmaW = 15.0;
+    constexpr double sigmaTop = 25.0;
+    constexpr float invalid = -999.0f;
+
+    const float nominalW = wPairMassFromIndices(jets, w1, w2);
+    const float nominalTop = hadronicTopMassFromIndices(jets, bhad, w1, w2);
+    const float swapW1 = wPairMassFromIndices(jets, bhad, w2);
+    const float swapTopW1 = hadronicTopMassFromIndices(jets, w1, bhad, w2);
+    const float swapW2 = wPairMassFromIndices(jets, w1, bhad);
+    const float swapTopW2 = hadronicTopMassFromIndices(jets, w2, w1, bhad);
+    if (nominalW < 0.0f || nominalTop < 0.0f || swapW1 < 0.0f
+        || swapTopW1 < 0.0f || swapW2 < 0.0f || swapTopW2 < 0.0f) {
+        return invalid;
+    }
+
+    const auto chi2 = [=](double candidateW, double candidateTop) {
+        const double wPull = (candidateW - wMass) / sigmaW;
+        const double topPull = (candidateTop - topMass) / sigmaTop;
+        return wPull * wPull + topPull * topPull;
+    };
+    const double nominal = chi2(nominalW, nominalTop);
+    const double bestSwap = std::min(chi2(swapW1, swapTopW1),
+                                     chi2(swapW2, swapTopW2));
+    const double delta = nominal - bestSwap;
+    return std::isfinite(delta) ? static_cast<float>(delta) : invalid;
+}
+
+float fourVectorEnergyFromIndex(const FourVectorContainer& jets, int index){
+    if (index < 0 || static_cast<std::size_t>(index) >= jets.size()) return -1.0f;
+    const double energyGeV = jets[index].E() / 1000.0;
+    return std::isfinite(energyGeV) && energyGeV >= 0.0
+        ? static_cast<float>(energyGeV) : -1.0f;
+}
+
+float wMassDistance(float mass){
+    return std::isfinite(mass) && mass >= 0 ? std::abs(mass - 80.379f) : -1.0f;
+}
+
+float topMassDistance(float mass){
+    return std::isfinite(mass) && mass >= 0 ? std::abs(mass - 172.5f) : -1.0f;
 }
 
 float invariantMassLeptonProbeFromIndex(const FourVectorContainer& jetContainer,

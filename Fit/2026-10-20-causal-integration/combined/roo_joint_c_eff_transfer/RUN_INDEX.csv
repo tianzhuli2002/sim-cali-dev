@@ -1,0 +1,3 @@
+scenario,architecture,method,fit_status,hesse_status,covQual
+C3,AZE,EXACT RooFit product NLL,0,saved in RUN_INFO,3
+C5,AZE,EXACT RooFit product NLL,0,saved in RUN_INFO,3

@@ -1,0 +1,2 @@
+generator,variant,status,hesse,covQual,edm,minNll,n_at_limit,at_limit,rms_l_normal16_fit,rms_l_normal16_indep,rms_l65_fit,rms_l65_indep,worst_l_fit,worst_l_param,max_abs_trex_diff_M0,alpha_Zll_CharmCV_PowhegLogit,alpha_Zll_CharmCV_PowhegLogit_maxcorrSFl
+Powheg,M0,0,0,3,0.00038558599252731644,-60224.441047808825,0,,0.4627788006788934,0.38962516854975376,2.4983929663093334,2.446988811246458,3.504363727799779,SFl_pcbt65_60_140,0.0011634655915826464,+1.0097±0.0862,0.4774355431383815

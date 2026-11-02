@@ -1,0 +1,3 @@
+scope,truth_kind,flavour,pull_rms_fit_error_only,worst_pull_fit_error_only,worst_parameter_fit_error_only,pull_rms_independent_marginal_errors,worst_pull_independent_marginal_errors,worst_parameter_independent_marginal_errors,n_coordinates
+ttbar,herwig,b,3.4257883188313976,6.6471502017356245,SFb_pcbt90_60_140,3.1439300367113234,6.125763360558155,SFb_pcbt90_60_140,20
+ttbar,herwig,c,1.834000808677398,4.073101705784637,SFc_pcbt90_60_140,1.795576221911014,3.9864265685337505,SFc_pcbt90_60_140,20

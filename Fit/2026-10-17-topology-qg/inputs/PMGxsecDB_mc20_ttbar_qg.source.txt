@@ -1,0 +1,5 @@
+official_source=/cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc16.txt
+official_source_sha256=d431b44132d7a4344380e988792ec82e79a4244a93519522d3a2e442327026dd
+source_mtime=1792124153000000000
+subset_sha256=e8c66599b26b1802b4bc71b1264435ed3df4a9d3e0ff06f9d684879534a728be
+DSIDs=410470,600666,700661,700662

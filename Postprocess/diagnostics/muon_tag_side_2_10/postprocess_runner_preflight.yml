@@ -1,0 +1,68 @@
+output_root: /data/leet/FFTutorial/sim_cali_postprocess_tagSide_2_10
+execution:
+  hadd_jobs: 4
+  request_memory: 16GB
+  condor_jobs_dir: /home/leet/hadd_jobs/sim_cali_postprocess_1_10
+  condor_logs_dir: /home/leet/hadd_logs/sim_cali_postprocess_1_10
+  hadd_setup: ../hadd_setup.sh
+binning:
+  ttbar_probe_pt:
+  - 20
+  - 40
+  - 60
+  - 140
+  - 400
+  zll_common_pt:
+  - 20
+  - 40
+  - 60
+  - 140
+  - 400
+  zll_native_pt:
+  - 20
+  - 50
+  - 100
+  - 150
+  - 300
+jobs:
+  split:
+    ttbar:
+      input_dir: /data/leet/FFTutorial/output_histograms_sim_cali_ttbarSL_tagSide_2_10/preflight
+      output_dir: splitByPt_runner_preflight
+      data_files: []
+      derived_selections:
+      - base
+      - WAnti90
+      raw_gn2_pairs:
+      - 65x100
+      - 100x65
+      - 65x90
+      - 90x65
+      - 65x85
+      - 85x65
+      - 65x77
+      - 77x65
+      blep_score_splits:
+      - score: cvsb
+        selection: base
+        parents:
+        - 90
+        mode: binary
+        edges:
+        - 0.7
+        invalid: separate
+      wprobe_auxiliary:
+      - Reconstruction
+      - SVPair
+      blep_wmax_partitions:
+      - - '90'
+      pt_schemes:
+        common: ttbar_probe_pt
+      files:
+      - ttbar_nonallhad_Sherpa_2022.root
+      muon_tag_side:
+        baseline:
+          blep_min_wp: 85
+          bhad_min_wp: 77
+        variants: []
+        shells: []

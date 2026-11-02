@@ -1,0 +1,219 @@
+{
+  "input": "2026-10-31-research-audit/results/W_TAG_STATES_NOMINAL_2024.npz",
+  "interpretation": "weighted source-level ttbar Fisher screen, not a production likelihood or final W decision",
+  "rank_definition": "physical ranks 1-6; bLep pass85 rank>=3; bHad pass77 rank>=4; -1/0 sentinels remain in fail groups",
+  "ordered_pair_order": [
+    "ll",
+    "lc",
+    "lb",
+    "cl",
+    "cc",
+    "cb",
+    "bl",
+    "bc",
+    "bb"
+  ],
+  "thetaA_definition": "per W-pT-pair and tag category, log-odds ll <-> lc+cl, preserving ll+lc+cl total",
+  "sf_coordinate": "shared SFc rank6 (65-0), W pT 60-140; all other 19 explicit SFc coordinates profiled",
+  "charm_efficiency_by_leg_pT_rank1_to6": [
+    [
+      [
+        0.6318841092415403,
+        0.1718735423826293,
+        0.1319539070131954,
+        0.04240213010199297,
+        0.012220586149734628,
+        0.009665725110907662
+      ],
+      [
+        0.670943511704391,
+        0.16256573403035,
+        0.11148682724384325,
+        0.035750013055531944,
+        0.010536974866301967,
+        0.008716939099581688
+      ],
+      [
+        0.7109017753223499,
+        0.14541245560275884,
+        0.0954819389090232,
+        0.03069295733684447,
+        0.009309020200396681,
+        0.008201852628626778
+      ],
+      [
+        0.7318941608381644,
+        0.13454795457563645,
+        0.08752700082402785,
+        0.028387904897018482,
+        0.009277872898390247,
+        0.00836510596676252
+      ]
+    ],
+    [
+      [
+        0.6150135512323525,
+        0.16999973882258726,
+        0.1449057724043626,
+        0.047374508730714096,
+        0.013131614189137263,
+        0.00957481462084659
+      ],
+      [
+        0.6630209144294394,
+        0.16329616923338128,
+        0.11669441837489283,
+        0.037089825357052936,
+        0.011028630199896285,
+        0.008870042405337057
+      ],
+      [
+        0.6988697147167562,
+        0.14922067341146542,
+        0.10096910109966135,
+        0.03242714196262344,
+        0.009867778731170732,
+        0.00864559007832284
+      ],
+      [
+        0.7362193404342373,
+        0.12455439837804849,
+        0.09227339342837997,
+        0.02859311456307075,
+        0.00953342662067599,
+        0.00882632657558761
+      ]
+    ]
+  ],
+  "btag_pass_efficiency_by_flavour": {
+    "bLep85": [
+      0.015213071606866337,
+      0.18841829761160553,
+      0.8560179667048985
+    ],
+    "bHad77": [
+      0.003257299863358937,
+      0.06113847320740441,
+      0.776516389654518
+    ]
+  },
+  "approximations": [
+    "b-leg pT is absent from this parent; tag-side SF response is represented by normalized aggregate pass/fail efficiency derivatives per role and flavour",
+    "illustrative Gaussian priors: b 2%, c 20%, light 5%; replace with electron/Z posterior in production Fisher",
+    "other-SFc prior is uniform across explicit coordinates when enabled; it is not a measured final-Z covariance",
+    "weighted MC covariance approximated as Poisson data variance plus summed template SumW2",
+    "rank states 2-5 are merged for Fisher cells because one nominal b-tag-group cell had a tiny negative signed-MC yield; ranks 1 and 6 stay separate",
+    "backgrounds outside ttbar are omitted"
+  ],
+  "G0_only_W_fisher": {
+    "groups": [
+      0
+    ],
+    "n_cells": 90,
+    "nuisance_rank": 54,
+    "profiled_fisher": [
+      [
+        0.32347221134670434,
+        0.008092738298508095
+      ],
+      [
+        0.008092738300035762,
+        45.080017099068755
+      ]
+    ],
+    "sigma_SFc65_60_140": 1.7582575320225597,
+    "sigma_thetaA": 0.14893917340100177,
+    "rho_thetaA_SFc": -0.002119263565034345,
+    "profiled_derivative_cosine": 0.002119263565034332,
+    "sf_prior_sigma": null,
+    "btag_efficiency_prior_sigmas": {
+      "light": 0.05,
+      "c": 0.2,
+      "b": 0.02
+    },
+    "finite_mc_variance_included": true
+  },
+  "G0_G1_G2_W_fisher": {
+    "groups": [
+      0,
+      1,
+      2
+    ],
+    "n_cells": 270,
+    "nuisance_rank": 55,
+    "profiled_fisher": [
+      [
+        14.904117897454107,
+        -7.289118494053909
+      ],
+      [
+        -7.289118493994366,
+        2103.6890194535918
+      ]
+    ],
+    "sigma_SFc65_60_140": 0.25924784018947983,
+    "sigma_thetaA": 0.021821144015314747,
+    "rho_thetaA_SFc": 0.04116528263779479,
+    "profiled_derivative_cosine": -0.0411652826377951,
+    "sf_prior_sigma": null,
+    "btag_efficiency_prior_sigmas": {
+      "light": 0.05,
+      "c": 0.2,
+      "b": 0.02
+    },
+    "finite_mc_variance_included": true
+  },
+  "category_yields": [
+    {
+      "category": "G0_bLep85_bHad77",
+      "sumw": 384655.42045039195,
+      "lc_cl_fraction": 0.3657534447538024,
+      "b_containing_W_pair_fraction": 0.04924894853793485,
+      "ordered_pair_sumw": [
+        223151.72883499405,
+        59432.90682799453,
+        5785.89323957071,
+        81256.13824495854,
+        1870.771535845739,
+        1008.259891583976,
+        10431.186494660978,
+        1015.5661230419123,
+        702.9692577414673
+      ]
+    },
+    {
+      "category": "G1_bLep85_bHadFail",
+      "sumw": 695868.9795202857,
+      "lc_cl_fraction": 0.14614266533148657,
+      "b_containing_W_pair_fraction": 0.5687776395028726,
+      "ordered_pair_sumw": [
+        196249.22581344063,
+        42460.05594924934,
+        100240.24701061085,
+        59236.091439346856,
+        2128.890743427902,
+        20539.405464145344,
+        233142.3539216651,
+        34720.34913449282,
+        7152.360043906844
+      ]
+    },
+    {
+      "category": "G2_bLepFail_bHad77",
+      "sumw": 415175.3293255537,
+      "lc_cl_fraction": 0.20328915145394852,
+      "b_containing_W_pair_fraction": 0.4445359106607896,
+      "ordered_pair_sumw": [
+        144757.69400091298,
+        35353.647118042005,
+        57145.61345967343,
+        49046.99328516344,
+        1456.651815807048,
+        13835.811443572145,
+        96025.14833945397,
+        14512.598634725204,
+        3041.1712282035055
+      ]
+    }
+  ]
+}

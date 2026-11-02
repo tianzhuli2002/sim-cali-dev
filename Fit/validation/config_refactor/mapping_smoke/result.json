@@ -1,0 +1,11 @@
+{
+  "parents": 1,
+  "histograms": 1,
+  "output": "/home/leet/FF/sim_cali_test/Fit/validation/config_refactor/mapping_smoke/mapped.root",
+  "template_sumw": 1656000.017967852,
+  "yield_sumw": 1358001.583465614,
+  "mapped_sumw": 1358001.583465614,
+  "yield_sumw2": 6341458.413622919,
+  "mapped_sumw2": 6341458.413622918,
+  "max_conditional_difference": 4.336808689942018e-19
+}

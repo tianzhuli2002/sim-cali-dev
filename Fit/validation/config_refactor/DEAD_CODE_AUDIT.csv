@@ -1,0 +1,12 @@
+item,classification,action,evidence
+arguments_utils._translate_semantic_settings,LEGACY_ONLY,moved to explicit legacy_settings,normal parser directly constructs FitSettings; canonical tests reject old sections
+arguments_utils._settings_from_config,LEGACY_ONLY,moved to explicit legacy_settings,only legacy tool and historical tests use translation
+resolved_settings.write_resolved_settings,LEGACY_ONLY,moved to explicit legacy_settings,production writes settings.ini + model.json; historical snapshot test invokes explicit legacy function
+genconfigalt entrypoint,DUPLICATE,removed,genconfig --fit-plot dispatches target and preserves protected pseudo-data sequence
+maphisto entrypoint,DIAGNOSTIC_ONLY,removed,production runPostprocessing map-templates; root_tools.map_histo remains explicit diagnostic module
+postprocess_jobs diagnostic imports,DIAGNOSTIC_ONLY,moved to postprocess_diagnostic_jobs,production import isolation test
+root_tools.map_histo generator label dictionary,DUPLICATE,removed,template_mapping.MappedTemplate owns exact mapped name contract
+fit_model path constructors,DUPLICATE,delegate to fit_paths,one deterministic resolver used by generation and plots
+root settings outside migration list,LEGACY_ONLY,archived byte for byte,LEGACY_ARCHIVE.csv records caller scan and original base
+Postprocess merge/projection kernels,ACTIVE,retained unchanged,canonical configuration equality test compares source/projection specs exactly
+R1c/D1c numerical builders,DIAGNOSTIC_ONLY,retained for explicit historical callers,normal parser excludes diagnostic model keys; D1c renderer import lazy

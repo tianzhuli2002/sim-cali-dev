@@ -1,0 +1,19 @@
+id,topology,question,evidence_class,key_numbers,decision
+Z1,zll,Retain exact charm C×V mode,EXACT,"alpha 0.97-1.01 Powheg / 0.27-0.32 MG; C6/C7 0.68/-0.16; parent audit unchanged",retain unchanged
+Z2,zll,Cause of SFc_pcbt65_60_140 bias,LINEARISED+SOURCE,"released shift +0.279 (4.4sigma) Powheg / +0.281 MG; truth-b residual +0.288/+0.263 of it; b HIER3 child x SV |z| up to 22; b parent ratio 1.00-1.01; charm/light HIER3 consistent with MC stat",b-template child x SV mismatch in 65-0; not charm C×V / rate / unitarity / MC stat
+Z3,zll,Fix for Z2,EXACT,"bCV65 beta 0.99+-0.04 (Pw) 1.07+-0.03 (MG LOO); C6/C7 tt SFc 1.62->1.07 / 1.94->1.33; Z SFl 0.92->0.54 / 1.30->1.13; max|rho| 0.16; C0 median err ratio 1.004 max 1.10",add Zll_BottomCV65_PowhegLogit (N(0,1))
+Z4,zll,Extend charm C×V to HIER3,LINEARISED,"cCV65 beta 0.7+-0.55; no closure change",reject
+Z5,zll,b C×V on all intervals,LINEARISED,"LOO normal-SFl RMS worsens (MG 0.99->1.10; Powheg 0.46->0.57)",reject (HIER3 only)
+Z6,zll,SFl 65-0 treatment,EXACT,"data-only sigma 0.34/0.28/0.15/0.18; free: MG 40-60 at 0.5 bound (standalone and C7); fixed=1: pulls to 3.7; logN(0.2): SFl65 RMS 0.53 Pw / 0.56 MG; tied: MG -2.2",Gaussian log-prior width 0.2 (Z65-C)
+Z7,zll,Powheg closure retained,EXACT,"normal SFl 0.374 (ind.), SFl65 0.53",yes
+Z8,zll,MG no-harm,EXACT,"normal SFl 0.802->0.786, SFl65 2.53->0.56",yes
+Z9,zll,Freeze Zll,EXACT,"AZBG all fits 0/0/3, no limits",freeze AZBG
+T1,ttbar,Residual rank after BNF3,LINEARISED (projector validated on 6 exact fits),"Fisher cosine H.S -0.05 (c: -0.23); mode1 57% mode2 43%",effective rank 2 (near-orthogonal biases)
+T2,ttbar,Charm retention (A) explains both,EXACT,"H 1.75->0.98; S 1.08->1.74; amp +0.074/-0.129 vs true +0.041/-0.044",no: over-pulled and breaks Sherpa
+T3,ttbar,Association (B) explains remainder,EXACT,"H 1.75->1.32; S 1.08->1.22; amp +0.114/-0.384 vs true +0.417/+0.044 (~7sigma off)",no: amplitudes unphysical
+T4,ttbar,W-quality handle,SOURCE,"one-charm shift low/high quality: H -1.1/-0.7 pp, S +1.1/+1.9 pp",not discriminating; dropped
+T5,ttbar,One physical mode sufficient,EXACT,"best minimax 1.74 (A)",no
+T6,ttbar,Two physical modes sufficient,LINEARISED,"A+B minimax 1.73",no
+T7,ttbar,Best balanced common configuration,EXACT,"BNF3+B minimax 1.32 but unphysical amplitudes; BNF3 1.75",BNF3 (no new W mode)
+T8,ttbar,Universal configuration physical/identifiable,EXACT,"none passes amplitude-compatibility",no
+T9,ttbar,Generator alternatives as external systematics,EXACT,"Delta SF vectors: Herwig RMS 1.27 sigma_ind, max 0.175; Sherpa 0.91, max 0.34",yes: two correlated alternative-model refits

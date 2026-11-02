@@ -1,0 +1,10 @@
+sample,dsids,campaigns,files,missing_files,split_n_jobs
+ttbar_nonallhad_2023,601229;601230,mc23d,1708,0,30
+ttbar_nonallhad_2022,601229;601230,mc23a,263,0,30
+ttbar_nonallhad_2024,601229;601230,mc23e,2187,0,30
+ttbar_nonallhad_Herwig_2023,601414;601415,mc23d,1135,0,30
+ttbar_nonallhad_Herwig_2022,601414;601415,mc23a,617,0,30
+ttbar_nonallhad_Herwig_2024,601414;601415,mc23e,888,0,30
+ttbar_nonallhad_Sherpa_2022,700809;700810,mc23a,178,0,30
+ttbar_nonallhad_Sherpa_2023,700809;700810,mc23d,465,0,30
+ttbar_nonallhad_Sherpa_2024,700809;700810,mc23e,1608,0,30

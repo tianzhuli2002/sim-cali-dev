@@ -5,7 +5,8 @@ import unittest
 import yaml
 
 from blep_wmax_projection import project_blep_wmax
-from postprocess_context import load_context, ConfigError
+from postprocess_context import ConfigError
+from postprocess_legacy import load_context
 from tools.generate_synthetic_ttbar_parents import generate
 
 REPO = Path(__file__).resolve().parents[1]
@@ -32,7 +33,7 @@ class WMaxProjectionTests(unittest.TestCase):
                 output.Close(); source.Close()
 
     def test_explicit_supported_configuration_and_invalid_geometry(self):
-        path = REPO/'Postprocess/configs/ttbar_wprobe_primitives.yml'
+        path = REPO/'Postprocess/configs/archive/ttbar_wprobe_primitives.yml'
         context = load_context(path)
         self.assertEqual(context.split_settings('ttbar')['blep_wmax_partitions'], [['90']])
         config = yaml.safe_load(path.read_text())

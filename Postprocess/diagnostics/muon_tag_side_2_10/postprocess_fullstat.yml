@@ -1,0 +1,121 @@
+output_root: /data/leet/FFTutorial/sim_cali_postprocess_tagSide_2_10
+execution:
+  hadd_jobs: 4
+  request_memory: 16GB
+  condor_jobs_dir: /home/leet/hadd_jobs/sim_cali_postprocess_tagSide_2_10_fullstat
+  condor_logs_dir: /home/leet/hadd_logs/sim_cali_postprocess_tagSide_2_10_fullstat
+  hadd_setup: /home/leet/FF/sim_cali_test/Postprocess/hadd_setup.sh
+binning:
+  ttbar_probe_pt:
+  - 20
+  - 40
+  - 60
+  - 140
+  - 400
+  zll_common_pt:
+  - 20
+  - 40
+  - 60
+  - 140
+  - 400
+  zll_native_pt:
+  - 20
+  - 50
+  - 100
+  - 150
+  - 300
+jobs:
+  split:
+    ttbar:
+      input_dir: all
+      output_dir: splitByPt
+      data_files:
+      - data_run3.root
+      derived_selections:
+      - base
+      - WAnti90
+      raw_gn2_pairs:
+      - 65x100
+      - 100x65
+      - 65x90
+      - 90x65
+      - 65x85
+      - 85x65
+      - 65x77
+      - 77x65
+      blep_score_splits:
+      - score: cvsb
+        selection: base
+        parents:
+        - 90
+        mode: binary
+        edges:
+        - 0.7
+        invalid: separate
+      wprobe_auxiliary:
+      - Reconstruction
+      - SVPair
+      blep_wmax_partitions:
+      - - '90'
+      pt_schemes:
+        common: ttbar_probe_pt
+      muon_tag_side:
+        baseline:
+          blep_min_wp: 85
+          bhad_min_wp: 77
+        variants:
+        - name: current_85_77
+          blep_min_wp: 85
+          bhad_min_wp: 77
+        - name: both77
+          blep_min_wp: 77
+          bhad_min_wp: 77
+        - name: bhad70
+          blep_min_wp: 85
+          bhad_min_wp: 70
+        shells: []
+  merge:
+    ttbar:
+      source_dir: /data/leet/FFTutorial/output_histograms_sim_cali_ttbarSL_tagSide_2_10/fullstat
+      output_dir: all
+      outputs:
+        data_run3.root:
+          inputs:
+          - data_2022.root
+          - data_2023.root
+          - data_2024.root
+        ttbar_nonallhad_run3.root:
+          inputs:
+          - ttbar_nonallhad_2022.root
+          - ttbar_nonallhad_2023.root
+          - ttbar_nonallhad_2024.root
+        ttbar_nonallhad_Herwig_run3.root:
+          inputs:
+          - ttbar_nonallhad_Herwig_2022.root
+          - ttbar_nonallhad_Herwig_2023.root
+          - ttbar_nonallhad_Herwig_2024.root
+        ttbar_nonallhad_Sherpa_run3.root:
+          inputs:
+          - ttbar_nonallhad_Sherpa_2022.root
+          - ttbar_nonallhad_Sherpa_2023.root
+          - ttbar_nonallhad_Sherpa_2024.root
+        single_top_run3.root:
+          inputs:
+          - single_top_2022.root
+          - single_top_2023.root
+          - single_top_2024.root
+        W_jets_Sherpa_run3.root:
+          inputs:
+          - W_jets_Sherpa_2022.root
+          - W_jets_Sherpa_2023.root
+          - W_jets_Sherpa_2024.root
+        Z_jets_Sherpa_run3.root:
+          inputs:
+          - Z_jets_Sherpa_2022.root
+          - Z_jets_Sherpa_2023.root
+          - Z_jets_Sherpa_2024.root
+        diboson_run3.root:
+          inputs:
+          - diboson_2022.root
+          - diboson_2023.root
+          - diboson_2024.root

@@ -8,10 +8,10 @@ from pathlib import Path
 import fnmatch
 import unittest
 from types import SimpleNamespace
-from config_tools import arguments_utils
+from config_tools import legacy_settings as arguments_utils
 from config_tools.trex_model import build_model
 from config_tools.wprobe_observation import active_probe_msv_binning,apply_observation
-from config_tools.arguments_utils import _parse_wprobe_charm_split
+from config_tools.legacy_settings import _parse_wprobe_charm_split
 from postprocess_context import ConfigError, load_context
 from wprobe_candidate_catalogue import WObservation,observations_from_rows
 
@@ -121,7 +121,7 @@ invalid = separate
 
         import yaml
         data=yaml.safe_load(POSTPROCESS_CONFIG.read_text())
-        split=data['jobs']['split']['ttbar']
+        split=data['projections']['ttbar']
         split['wprobe_score_splits']=[{
             'score':'ordered_c_vs_light','parents':['65x100','100x65'],
             'mode':'ordered','edges':[0.50],'invalid':'separate',

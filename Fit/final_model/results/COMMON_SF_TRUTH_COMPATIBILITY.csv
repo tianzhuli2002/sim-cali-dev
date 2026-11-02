@@ -1,0 +1,7 @@
+flavour,topology,working_point,pt_bins_GeV,truth_coordinates_available,compatibility_status,reason
+light,ttbar,C65,"20-40;40-60;60-140;140-400",yes,NOT_EVALUATED_INCOMPATIBLE_PT_GRIDS,"No exact interval match to Z3 and no sub-bin yields for valid rebinning"
+light,Zll,C65,"20-50;50-100;100-150;150-300",yes,NOT_EVALUATED_INCOMPATIBLE_PT_GRIDS,"No exact interval match to K1 and no sub-bin yields for valid rebinning"
+bottom,ttbar,C65,"20-40;40-60;60-140;140-400",yes,NOT_EVALUATED_MISSING_ZLL_TRUTH,"No bottom C65 truth coordinates in consolidated Z3 truth table"
+bottom,Zll,C65,"20-50;50-100;100-150;150-300",no,NOT_EVALUATED_MISSING_ZLL_TRUTH,"No bottom C65 truth coordinates in consolidated Z3 truth table"
+charm,ttbar,C65,"20-40;40-60;60-140;140-400",yes,NOT_EVALUATED_MISSING_ZLL_TRUTH,"No charm C65 truth coordinates in consolidated Z3 truth table"
+charm,Zll,C65,"20-50;50-100;100-150;150-300",no,NOT_EVALUATED_MISSING_ZLL_TRUTH,"No charm C65 truth coordinates in consolidated Z3 truth table"

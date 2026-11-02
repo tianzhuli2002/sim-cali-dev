@@ -1,0 +1,41 @@
+{
+  "pattern": "max.*hyper|w_hyper_mjj|wprobe_score_split",
+  "files": {
+    "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/data_run3.root": {
+      "root_directory_type": "ReadOnlyDirectory",
+      "key_count": 776,
+      "matched_quality_keys": []
+    },
+    "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/ttbar_nonallhad_run3.root": {
+      "root_directory_type": "ReadOnlyDirectory",
+      "key_count": 6870,
+      "matched_quality_keys": []
+    },
+    "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/ttbar_nonallhad_Herwig_run3.root": {
+      "root_directory_type": "ReadOnlyDirectory",
+      "key_count": 6870,
+      "matched_quality_keys": []
+    },
+    "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/W_jets_Sherpa_run3.root": {
+      "root_directory_type": "ReadOnlyDirectory",
+      "key_count": 6870,
+      "matched_quality_keys": []
+    },
+    "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Z_jets_Sherpa_run3.root": {
+      "root_directory_type": "ReadOnlyDirectory",
+      "key_count": 6870,
+      "matched_quality_keys": []
+    },
+    "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/single_top_run3.root": {
+      "root_directory_type": "ReadOnlyDirectory",
+      "key_count": 6870,
+      "matched_quality_keys": []
+    },
+    "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/diboson_run3.root": {
+      "root_directory_type": "ReadOnlyDirectory",
+      "key_count": 6870,
+      "matched_quality_keys": []
+    }
+  },
+  "all_files_lack_candidate_quality_keys": true
+}

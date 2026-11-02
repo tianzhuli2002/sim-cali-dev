@@ -104,11 +104,11 @@ class ZllSymmetricContractTests(unittest.TestCase):
             require_zll_raw_gn2_edge(3.55)
 
     def test_fit_parser_accepts_active_native_and_common_score_grids(self):
-        from config_tools.arguments_utils import args_from_config, parser_arguments
+        from config_tools.legacy_settings import args_from_config, parser_arguments
 
         for settings in (
-            REPO / "Fit/settings_zll_alt_cvslight_direct.ini",
-            REPO / "Fit/settings_combined_alt.ini",
+            REPO / "Fit/validation/config_refactor/before/settings_zll_alt_cvslight_direct.ini",
+            REPO / "Fit/validation/config_refactor/before/settings_combined_alt.ini",
         ):
             parser = parser_arguments()
             cli = parser.parse_args(["--settings", str(settings), "--dry-run"])
@@ -118,9 +118,9 @@ class ZllSymmetricContractTests(unittest.TestCase):
             self.assertTrue(parsed.zll_score_split.pt_bins)
 
     def test_fit_parser_rejects_non_grid_score_interval(self):
-        from config_tools.arguments_utils import args_from_config, parser_arguments
+        from config_tools.legacy_settings import args_from_config, parser_arguments
 
-        source = (REPO / "Fit/settings_zll_alt_cvslight_direct.ini").read_text()
+        source = (REPO / "Fit/validation/config_refactor/before/settings_zll_alt_cvslight_direct.ini").read_text()
         with tempfile.TemporaryDirectory(prefix="zll-contract-") as directory:
             settings = Path(directory) / "bad.ini"
             settings.write_text(source.replace(

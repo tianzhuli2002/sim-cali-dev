@@ -1,0 +1,9 @@
+orientation,model,pair,native_cells,parameters_per_pair,max_abs_correlated_pull,cells_over_3sigma,max_abs_relative_residual
+Sherpa_to_PP,separate_inclusive,lb,10,1,3.9237699522981524,4,0.27842916993027494
+Sherpa_to_PP,separate_inclusive,bl,10,1,3.9352894799112192,2,0.18182857686778806
+Sherpa_to_PP,separate_bottom_pt,lb,10,4,3.7879516011203243,4,0.16331543818658822
+Sherpa_to_PP,separate_bottom_pt,bl,10,4,3.5936893065003965,2,0.12013904578984286
+PP_to_PH,separate_inclusive,lb,10,1,4.877724665532113,1,0.24241609942097772
+PP_to_PH,separate_inclusive,bl,10,1,5.62156550060558,7,0.20708417487734415
+PP_to_PH,separate_bottom_pt,lb,10,4,4.119604227568165,2,0.12241812624197833
+PP_to_PH,separate_bottom_pt,bl,10,4,6.452092866891992,4,0.1119530420041948

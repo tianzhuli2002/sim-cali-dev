@@ -141,6 +141,13 @@ namespace MuonSelection {
         return nTupleFlag && numberOfMuons == 1 && triggered && triggerMatched && (numberOfJets == 4 || numberOfJets == 5);
     }
 
+    bool basicRelaxedHighMult(const char& nTupleFlag, int numberOfMuons,
+                              int numberOfJets, bool triggered,
+                              bool triggerMatched){
+        return nTupleFlag && numberOfMuons == 1 && triggered && triggerMatched
+            && numberOfJets >= 5;
+    }
+
     // Muon pT cut
     bool muonPt(const std::vector<float>& ptVec,const std::vector<std::size_t>& ptIndex){
         if (ptIndex.size() == 0) return false;

@@ -29,9 +29,9 @@ class FitBackgroundInventoryTests(unittest.TestCase):
         for path in sorted((REPO / "Fit").glob("settings*.ini")):
             config = configparser.ConfigParser(interpolation=None)
             config.read(path)
-            if not config.has_option("ttbar_samples", "backgrounds"):
+            if not config.has_option("samples", "ttbar_backgrounds"):
                 continue
-            raw = config.get("ttbar_samples", "backgrounds").strip()
+            raw = config.get("samples", "ttbar_backgrounds").strip()
             if not raw:
                 continue
             tokens = tuple(token.strip() for token in raw.split(",") if token.strip())

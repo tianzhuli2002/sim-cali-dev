@@ -1,0 +1,16 @@
+method=exact RooFit product NLL from serialized TREx workspaces
+scenario=C4; architecture=AZS
+minimize_status=0; hesse_status=0; covQual=3; edm=0.0032149392
+nll_start=53814041.9883; nll_final=53752947.1713
+ttbar_model=/data/leet/FF/campaign_outputs/sim_cali_reference_2026_10_20/tt_sh_bnf3/trex/SIM_CAL_GN2v01_PCBT_HyPER_tt_sh_bnf3/RooStats/SIM_CAL_GN2v01_PCBT_HyPER_tt_sh_bnf3_combined_SIM_CAL_GN2v01_PCBT_HyPER_tt_sh_bnf3_model.root
+zll_model=/data/leet/FF/campaign_outputs/causal_integration_20_10/z_charm_cv_powheg_logit/exact_powheg_rate_linear_root637_copy2/trex/SIM_CAL_GN2v01_PCBT_HyPER_zll_causal_sherpa_powheg_cvslall_hier3_sf65_start_1p0/RooStats/SIM_CAL_GN2v01_PCBT_HyPER_zll_causal_sherpa_powheg_cvslall_hier3_sf65_start_1p0_combined_SIM_CAL_GN2v01_PCBT_HyPER_zll_causal_sherpa_powheg_cvslall_hier3_sf65_start_1p0_model.root
+ttbar_data_truth=herwig; zll_data_truth=powheg
+ttbar_channels=456; ttbar_data_entries=868; ttbar_weighted=True
+zll_channels=52; zll_data_entries=156; zll_weighted=True
+shared_sf_coordinates=60
+ttbar_POIs=40; ttbar_NPs=844
+zll_POIs=20; zll_NPs=62
+ttbar_constraints=['regularization']
+zll_constraints=['alpha_Zll_CharmCV_PowhegLogitConstraint']
+ttbar_new_W_theta_free=False; zll_new_Z_CV_theta_free=True; zll_new_Z_cEff_theta_free=False; zll_new_Z_light_transfer_theta_free=False; zll_topology_split_flavours=l
+fit_truth_covariance=unavailable; independent marginal truth errors are reported separately

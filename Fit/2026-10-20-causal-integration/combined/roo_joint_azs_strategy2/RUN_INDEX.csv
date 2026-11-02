@@ -1,0 +1,3 @@
+scenario,architecture,method,fit_status,hesse_status,covQual
+C0,AZS,EXACT RooFit product NLL,-1,304,0
+C1,AZS,EXACT RooFit product NLL,-1,304,0

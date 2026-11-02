@@ -1,0 +1,96 @@
+topology,generator,truth_flavour_raw,parton_label_raw,parton_origin_category,probe_entries,sumw,sumw2,probe_definition,sample_provenance_key
+zll,powheg,0,-1,unavailable,5,1.0897698625341419,0.24753885624940758,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_powheg_601189_601190_e8514_p7266
+zll,powheg,0,1,uds,692,151.69746389064062,39.103809226332864,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_powheg_601189_601190_e8514_p7266
+zll,powheg,0,2,uds,663,149.8135776206363,38.45967857647906,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_powheg_601189_601190_e8514_p7266
+zll,powheg,0,3,uds,387,84.41000402424967,21.365632565263766,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_powheg_601189_601190_e8514_p7266
+zll,powheg,0,4,other,5,1.2894957688895277,0.33823456594468604,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_powheg_601189_601190_e8514_p7266
+zll,powheg,0,5,other,8,2.0151409948048054,0.5352553680645171,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_powheg_601189_601190_e8514_p7266
+zll,powheg,0,21,gluon,558,124.11361930471274,31.96941449903608,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_powheg_601189_601190_e8514_p7266
+zll,powheg,4,1,uds,6,1.4505993284326029,0.3550597789129959,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_powheg_601189_601190_e8514_p7266
+zll,powheg,4,2,uds,5,1.24799388694113,0.34149654774174376,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_powheg_601189_601190_e8514_p7266
+zll,powheg,4,3,uds,3,0.8427370331965962,0.23690179875526712,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_powheg_601189_601190_e8514_p7266
+zll,powheg,4,4,other,185,38.835324362129256,10.438344436689132,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_powheg_601189_601190_e8514_p7266
+zll,powheg,4,21,gluon,19,3.4878568017355076,0.8664939594604277,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_powheg_601189_601190_e8514_p7266
+zll,powheg,5,1,uds,3,0.5918403169244495,0.13728115044166753,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_powheg_601189_601190_e8514_p7266
+zll,powheg,5,2,uds,2,0.3793066310987464,0.07469514010588489,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_powheg_601189_601190_e8514_p7266
+zll,powheg,5,4,other,1,0.2810447157356412,0.07898613224292737,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_powheg_601189_601190_e8514_p7266
+zll,powheg,5,5,other,150,26.689645580747086,8.848648006547776,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_powheg_601189_601190_e8514_p7266
+zll,powheg,5,21,gluon,2,0.5280875331096043,0.1414112538472164,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_powheg_601189_601190_e8514_p7266
+zll,sherpa,0,-1,unavailable,15,2.8993307765875427,2.6219776727466977,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,0,1,uds,1515,31.572573448714145,10.978554105548852,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,0,2,uds,1905,35.70425236351545,9.897569950378248,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,0,3,uds,574,21.080141215754228,9.62432752558805,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,0,4,other,13,0.586539922823208,0.04163378607726212,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,0,5,other,145,9.265617982922478,4.0779462573465795,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,0,21,gluon,2993,102.62520037174511,58.06241176098775,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,4,-1,unavailable,1,0.05512918608546904,0.003039227158446273,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,4,1,uds,32,0.6291884444105799,0.054049661157560366,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,4,2,uds,28,0.15942300440336396,0.013758461152994967,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,4,3,uds,7,0.4206258674928228,0.14364146992297366,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,4,4,other,372,11.363708237943758,3.297726562156397,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,4,5,other,15,2.730902717452239,0.8972602735936912,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,4,21,gluon,174,4.9109012692370895,1.6571954721115512,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,5,1,uds,81,4.187123342860486,1.01607224719876,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,5,2,uds,86,2.7401159154456236,0.5805581845447746,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,5,3,uds,38,1.2412112317627522,0.1763040280523705,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,5,4,other,16,0.5800998156814481,0.08733128199572668,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,5,5,other,6914,334.0569709907652,152.41532003840197,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,5,21,gluon,826,23.776030755662223,7.547016614159865,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,sherpa,15,21,gluon,1,0.5822247940902999,0.33898571085349216,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_sherpa_700786_700791_e8514_p7017
+zll,madgraph,0,-1,unavailable,2,2.7375472691417184,4.544889040451887,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_madgraph_558480_558509_e8575_p7017
+zll,madgraph,0,1,uds,168,343.1272524670373,786.8576292180295,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_madgraph_558480_558509_e8575_p7017
+zll,madgraph,0,2,uds,168,332.7705326764151,765.1152152288569,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_madgraph_558480_558509_e8575_p7017
+zll,madgraph,0,3,uds,89,171.1602390395731,405.8165848854721,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_madgraph_558480_558509_e8575_p7017
+zll,madgraph,0,21,gluon,182,321.70453367368606,678.0619402177589,Zll leading baseline-JVT calibration probe (Zll_pass_calibration_NOSYS),zll_2losz_l_6759322_madgraph_558480_558509_e8575_p7017
+ttbar,pp8,0,-1,unavailable,29,1127.6266191492182,50108.2706572358,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,pp8,0,1,uds,1284,49716.55375320701,2231030.696353426,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,pp8,0,2,uds,1388,53808.303519942674,2412345.165470696,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,pp8,0,3,uds,1149,44704.24183849297,1981759.3070840603,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,pp8,0,4,other,32,1188.3917287616187,52951.378786404566,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,pp8,0,5,other,14,618.0007273773848,27977.64688686192,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,pp8,0,21,gluon,669,25725.496157020378,1138962.0671799192,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,pp8,4,1,uds,11,425.5101939550187,17638.919851036422,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,pp8,4,2,uds,13,488.8877500704813,20187.734451714055,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,pp8,4,3,uds,9,351.07029165753335,15599.747373850483,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,pp8,4,4,other,1085,42636.41331714835,1885783.4120722027,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,pp8,4,21,gluon,37,1436.3384449311466,61755.37099136251,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,pp8,5,1,uds,3,128.1822018978117,5751.980911615905,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,pp8,5,2,uds,5,205.80136205131174,8779.121969038097,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,pp8,5,3,uds,1,51.01318147248003,2602.3446839441795,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,pp8,5,4,other,2,92.60989402671851,4296.492784899017,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,pp8,5,5,other,134,5117.851494750709,230059.87934426908,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,pp8,5,21,gluon,6,261.8351948621609,11753.489259797887,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,pp8,15,5,other,1,29.430791651003666,866.1714972047871,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a
+ttbar,sherpa,0,-1,unavailable,4,461.8802064555931,110678.7773971682,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_sherpa_700809_mc23a
+ttbar,sherpa,0,1,uds,362,20615.83035690387,28036270.544638224,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_sherpa_700809_mc23a
+ttbar,sherpa,0,2,uds,382,21214.0088018784,27792273.60656416,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_sherpa_700809_mc23a
+ttbar,sherpa,0,3,uds,378,15705.575704610457,12523917.33822658,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_sherpa_700809_mc23a
+ttbar,sherpa,0,4,other,14,2588.9773916916038,3997465.491896421,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_sherpa_700809_mc23a
+ttbar,sherpa,0,5,other,6,2230.472046262099,4191462.6946831183,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_sherpa_700809_mc23a
+ttbar,sherpa,0,21,gluon,228,8227.387341297032,6205771.207802408,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_sherpa_700809_mc23a
+ttbar,sherpa,4,1,uds,2,-11.796213735160174,999.3322798535594,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_sherpa_700809_mc23a
+ttbar,sherpa,4,2,uds,2,53.89280201382863,1511.802243515073,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_sherpa_700809_mc23a
+ttbar,sherpa,4,3,uds,2,7.3028514490335095,146.78158608623494,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_sherpa_700809_mc23a
+ttbar,sherpa,4,4,other,381,16860.07917833116,13151484.167353554,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_sherpa_700809_mc23a
+ttbar,sherpa,4,5,other,2,-36.569696111179,1405.5060420700374,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_sherpa_700809_mc23a
+ttbar,sherpa,4,21,gluon,7,83.10287349529557,5427.832153763222,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_sherpa_700809_mc23a
+ttbar,sherpa,5,-1,unavailable,1,80.70473895402151,6513.254889636756,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_sherpa_700809_mc23a
+ttbar,sherpa,5,2,uds,1,25.720228721864498,661.5301655050234,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_sherpa_700809_mc23a
+ttbar,sherpa,5,5,other,37,3023.18532390869,4567275.728098211,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_sherpa_700809_mc23a
+ttbar,sherpa,5,21,gluon,7,224.8826723795349,15252.881661060299,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_sherpa_700809_mc23a
+ttbar,herwig,0,-1,unavailable,13,1513.2569889133965,205303.63261970307,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_herwig_601414_mc23a
+ttbar,herwig,0,1,uds,365,42349.021646611385,5663754.483426407,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_herwig_601414_mc23a
+ttbar,herwig,0,2,uds,381,43455.967534554715,5802013.866760571,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_herwig_601414_mc23a
+ttbar,herwig,0,3,uds,373,43243.00020507977,5676990.1325599225,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_herwig_601414_mc23a
+ttbar,herwig,0,4,other,9,917.389666514258,112021.44421176531,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_herwig_601414_mc23a
+ttbar,herwig,0,5,other,10,1138.768675555221,147555.01071777698,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_herwig_601414_mc23a
+ttbar,herwig,0,21,gluon,224,24663.58571436931,3446767.050082774,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_herwig_601414_mc23a
+ttbar,herwig,4,1,uds,1,88.75163003853343,7876.851834496711,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_herwig_601414_mc23a
+ttbar,herwig,4,2,uds,3,408.8753630381842,55729.492716867906,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_herwig_601414_mc23a
+ttbar,herwig,4,3,uds,1,12.855019919674643,165.25153713523184,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_herwig_601414_mc23a
+ttbar,herwig,4,4,other,358,41246.178017930986,5541158.810868296,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_herwig_601414_mc23a
+ttbar,herwig,4,5,other,2,92.20289747532034,4396.00592436907,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_herwig_601414_mc23a
+ttbar,herwig,4,21,gluon,7,671.6368387605576,93517.92650334608,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_herwig_601414_mc23a
+ttbar,herwig,5,2,uds,2,264.1054212727154,35280.94842096481,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_herwig_601414_mc23a
+ttbar,herwig,5,5,other,34,3832.8254474041537,497323.3791044319,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_herwig_601414_mc23a
+ttbar,herwig,5,21,gluon,5,509.58212919280544,72868.76723694659,W1 and W2 HyPER jets in pass_ttbar_calibration_NOSYS,ttbar_1ls_mcmc_7d7cf1c_herwig_601414_mc23a

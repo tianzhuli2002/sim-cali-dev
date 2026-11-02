@@ -1,0 +1,54 @@
+{
+  "created_utc": "2026-10-17T05:42:27.194094+00:00",
+  "input_directory": "/home/leet/FF/output_histograms_sim_cali_Zll_Powheg_16_10",
+  "expected_shards": 200,
+  "audited_shards": 200,
+  "file_count": 200,
+  "missing_indices": [],
+  "unexpected_root_files": [],
+  "parent_histograms": {
+    "ZllCalibrationGN2NominalPtTruth": {
+      "dimensions": 6,
+      "class": "THnSparseT<TArrayD>",
+      "totals": {
+        "entries": 25052013.0,
+        "sumw": 10403992.152736079,
+        "sumw2": 8490976.284241932
+      }
+    },
+    "ZllCalibrationGN2NominalPtJointTruth": {
+      "dimensions": 7,
+      "class": "THnSparseT<TArrayD>",
+      "totals": {
+        "entries": 25052013.0,
+        "sumw": 10403992.152736079,
+        "sumw2": 8490976.284241932
+      }
+    }
+  },
+  "aggregate_direct_joint_closure": {
+    "entries": {
+      "direct": 25052013.0,
+      "joint": 25052013.0,
+      "absolute_difference": 0.0,
+      "passes": true
+    },
+    "sumw": {
+      "direct": 10403992.152736079,
+      "joint": 10403992.152736079,
+      "absolute_difference": 0.0,
+      "passes": true
+    },
+    "sumw2": {
+      "direct": 8490976.284241932,
+      "joint": 8490976.284241932,
+      "absolute_difference": 0.0,
+      "passes": true
+    }
+  },
+  "per_shard_closure_tolerance": {
+    "relative": 1e-12,
+    "absolute": 1e-09
+  },
+  "csv": "/home/leet/FF/sim_cali_test/Fit/2026-10-16-corrected-sherpa-closure/results/POWHEG_FINAL_SHARD_AUDIT.csv"
+}

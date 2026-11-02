@@ -1,0 +1,10 @@
+Vectorized b truth-chain scanner parity validation
+Input directory: /data/leet/FF/sim_cali_test/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e
+Validation prefix: 2026-10-19-causal-completion/b/validation_parity/inputs
+Entries per generator: 50000
+Reference: /home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/ttbar_b/causal_completion/scripts/analyze_full_truth_chain.py
+Stage values compared: 1584
+m_lb values compared: 90
+Counts were exact; floating values matched within rel_tol=2e-10, abs_tol=2e-7.
+Reference log: 2026-10-19-causal-completion/b/validation_parity/reference.log
+Vectorized log: 2026-10-19-causal-completion/b/validation_parity/vectorized.log

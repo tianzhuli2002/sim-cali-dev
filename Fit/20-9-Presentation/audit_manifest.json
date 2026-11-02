@@ -1,0 +1,1209 @@
+{
+  "presentation_directory": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation",
+  "provenance": {
+    "git_head": "964c7c97f2d95097aa9d46e79eb80d1c04658df9",
+    "git_branch": "refactor/p2-full-architecture",
+    "git_status": " M Fit/settings/fullstat_run3/ttbar_base.ini\n M Fit/settings/fullstat_run3/ttbar_base_plus_raw_gn2_factorised_one_charm_plus_blep_cvsb_90to85_t0p70_plus_w_exact1c_vs_ll_100x90_t0p625.ini\n M Fit/settings/fullstat_run3/ttbar_base_plus_raw_gn2_factorised_one_charm_plus_w_exact1c_vs_ll_100x90_t0p625.ini\n M Fit/settings_ttbar_sl_alt_WAnti90_NFb2bin_charm_factorised_exact1cll.ini\n M Fit/settings_ttbar_sl_alt_charm_factorised.ini\n M Fit/settings_ttbar_sl_alt_charm_factorised_Db.ini\n M Fit/settings_zll_alt_cvslight.ini\n M Fit/settings_zll_alt_cvslight_floatSFb_fixSFc.ini\n M Fit/src/config_tools/arguments_utils.py\n M Fit/src/config_tools/fit_settings.py\n M Fit/src/config_tools/fit_yield_contract.py\n M Fit/src/config_tools/histonames.py\n M Fit/src/config_tools/line_filler.py\n M Fit/src/config_tools/normfactor_policy.py\n M Fit/src/config_tools/normfactor_semantics.py\n M Fit/src/config_tools/parameter_policy.py\n M Fit/src/config_tools/region_renderer.py\n M Fit/src/config_tools/region_splits.py\n M Fit/src/config_tools/sample_renderer.py\n M Fit/src/config_tools/sf_samples.py\n M Fit/src/config_tools/truth_reference.py\n M Fit/src/config_tools/zll_model.py\n M Fit/src/plot_tools/all_in_one_scale_factor.py\n M Fit/src/plot_tools/correlation.py\n M Fit/src/plot_tools/normfactor_truth.py\n M Fit/src/plot_tools/sf_axis_limits.py\n M Fit/src/plot_tools/sf_compare.py\n M Fit/src/plot_tools/sf_points.py\n M Fit/src/plot_tools/sf_references.py\n M Fit/src/plot_tools/truth_scale_factor.py\n M Postprocess/compact_projection.py\n M Postprocess/diagnostics/fullstat_charm_study.py\n M Postprocess/diagnostics/schemas.py\n M Postprocess/postprocess_context.py\n M Postprocess/ttbar_projection.py\n M tests/test_postprocess_split_optimisation.py\n M tests/test_zll_score_parent_contract.py\n?? ContNegTagInputs.flip_run3.AntiKt4EMPFlowJet.PeriodADE.root\n?? FastFramesConfig/TtbarSingleLeptonCalibration.metadata_scan_report.txt\n?? Fit/20-9-Presentation/\n?? Fit/old_fit_results/\n?? Fit/settings/fullstat_run3/combined_tbest_zbest_pcbt65_fixed_one.ini\n?? Fit/settings/fullstat_run3/combined_tbest_zbest_pcbt65_fixed_one_repaired.ini\n?? Fit/settings/fullstat_run3/combined_tbest_zbest_pcbt65_free.ini\n?? Fit/settings/fullstat_run3/presentation26_ttbar_base_data.ini\n?? Fit/settings/fullstat_run3/presentation26_ttbar_optimal_blep_cfixed1_alt_mc.ini\n?? Fit/settings/fullstat_run3/presentation26_ttbar_optimal_blep_cfixed1_data.ini\n?? Fit/settings/fullstat_run3/presentation26_ttbar_optimal_data.ini\n?? Fit/settings/fullstat_run3/presentation26_ttbar_optimal_fresh_alt_mc.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_direct_cvs1_alt_mc.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_direct_cvs2_alt_mc.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_direct_cvs3_alt_mc.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_direct_fixed1_no_score_alt_mc.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_direct_optimal_fixed1_alt_mc.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_direct_optimal_fixed1_alt_mc_pseudodata_rerun.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_direct_optimal_fixed1_data.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_direct_optimal_fixed1_data_mappedNominal.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_direct_optimal_fixed1_data_sherpaShape_mgYield_v2.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_direct_raw65_fixed1_alt_mc.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_direct_tie_base_alt_mc.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_direct_tie_base_alt_mc_pseudodata_rerun.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_direct_tie_base_data.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_direct_tie_base_data_mappedNominal.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_direct_tie_base_data_sherpaShape_mgYield_v2.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_flip_base_alt_mc.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_flip_base_alt_mc_pseudodata_rerun.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_flip_base_data.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_flip_base_data_mappedNominal.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_flip_base_data_sherpaShape_mgYield_v2.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_flip_cvs1_alt_mc.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_flip_cvs3_alt_mc.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_flip_optimal_alt_mc.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_flip_optimal_alt_mc_pseudodata_rerun.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_flip_optimal_data.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_flip_optimal_data_mappedNominal.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_flip_optimal_data_sherpaShape_mgYield_v2.ini\n?? Fit/settings/fullstat_run3/presentation26_zll_flip_raw65_alt_mc.ini\n?? Fit/settings/fullstat_run3/ttbar_base_factorised_one_charm_plus_blep_cvsb_90to85_t0p70_no_raw_w.ini\n?? Fit/settings/fullstat_run3/ttbar_base_plus_raw_gn2_factorised_one_charm_plus_blep_cvsb_90to85_t0p70_allnorm_truth.ini\n?? Fit/settings/fullstat_run3/ttbar_base_plus_raw_gn2_factorised_one_charm_plus_blep_cvsb_90to85_t0p70_charmnorm_truth.ini\n?? Fit/settings/fullstat_run3/ttbar_base_plus_raw_gn2_factorised_one_charm_plus_blep_cvsb_90to85_t0p70_w_all_truth.ini\n?? Fit/settings/fullstat_run3/ttbar_base_plus_raw_gn2_factorised_one_charm_plus_blep_cvsb_90to85_t0p70_w_exact1c_vs_ll_100x90_t0p625.ini\n?? Fit/settings/fullstat_run3/ttbar_base_plus_raw_gn2_factorised_one_charm_plus_blep_cvsb_90to85_t0p70_w_one_charm_truth.ini\n?? Fit/settings/fullstat_run3/ttbar_blep_wanti90_plus_complement_cvsb90.ini\n?? Fit/settings/fullstat_run3/ttbar_exact1c_100x90_90x100.ini\n?? Fit/settings/fullstat_run3/ttbar_raw_gn2_65x100_100x65_65x90_90x65.ini\n?? Fit/settings/fullstat_run3/zll_data_gn2flip_baseline.ini\n?? Fit/settings/fullstat_run3/zll_data_gn2flip_cvslight_raw65.ini\n?? Fit/settings/fullstat_run3/zll_data_gn2v01_fixed1_baseline.ini\n?? Fit/settings/fullstat_run3/zll_data_gn2v01_fixed1_cvslight.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_closure_bfloat_cfixed1_baseline.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_closure_bfloat_cfixed1_best.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_norm_factorised_heavy.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_norm_factorised_light_coarse.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_norm_factorised_light_fine.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_norm_independent_coarse.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_norm_independent_fine.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_oracle_nf_all.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_oracle_nf_bottom.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_oracle_nf_bottom_charm.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_oracle_nf_charm.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_oracle_nf_light.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_score_factorised_light_fine_baseline.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_score_factorised_light_fine_combined.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_score_independent_fine_baseline.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_score_independent_fine_common_combined.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_score_independent_fine_cvslight_90_parent_90to85.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_score_independent_fine_cvslight_90_parents_100to90_90to85_85to77.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_score_independent_fine_cvslight_90_parents_100to90_90to85_85to77_77to70.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_score_independent_fine_cvslight_90_parents_100to90_90to85_85to77_raw65_3p5.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_score_independent_fine_cvslight_90_parents_100to90_90to85_85to77_repaired.ini\n?? Fit/settings/fullstat_run3/zll_gn2flip_score_independent_fine_raw65_3p5.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_65_policy_fixed_one.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_65_policy_fixed_one_c90_1parent.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_65_policy_fixed_one_c90_2parents.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_65_policy_fixed_one_c90_3parents.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_65_policy_fixed_one_c90_baseline.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_65_policy_fixed_one_common.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_65_policy_fixed_one_common_repaired.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_65_policy_fixed_one_cvsl65.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_65_policy_fixed_one_raw65.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_65_policy_tie.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_65_policy_tie_cvsl65.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_65_policy_tie_raw65.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_65_policy_truth_oracle.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_norm_factorised_heavy.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_norm_factorised_light_coarse.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_norm_factorised_light_fine.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_norm_independent_coarse.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_norm_independent_fine.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_oracle_nf_all.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_oracle_nf_bottom.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_oracle_nf_bottom_charm.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_oracle_nf_charm.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_oracle_nf_light.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_score_factorised_light_fine_baseline.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_score_factorised_light_fine_combined.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_score_independent_fine_baseline.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_score_independent_fine_common_combined.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_score_independent_fine_cvslight_90_parent_90to85.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_score_independent_fine_cvslight_90_parents_100to90_90to85_85to77_77to70.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_score_independent_fine_cvslight_90_parents_100to90_90to85_85to77_77to70_raw65_3p5.ini\n?? Fit/settings/fullstat_run3/zll_gn2v01_score_independent_fine_raw65_3p5.ini\n?? Fit/settings_ttbar_sl_alt_WAnti90_NFb2bin_NFc3bin_charm_factorised.ini\n?? Fit/settings_ttbar_sl_alt_WAnti90_NFb2bin_charm_factorised_g10.ini\n?? Fit/settings_ttbar_sl_data_WAnti90_NFb2bin_charm_factorised.ini\n?? Fit/settings_zll_data_cvslight_floatSFb_fixSFc.ini\n?? Postprocess/configs/postprocess_16_9.yml\n?? Postprocess/diagnostics/audit_generated_configs.py\n?? Postprocess/diagnostics/blep_template_diagnostics.py\n?? Postprocess/diagnostics/build_targeted_ttbar_inputs.py\n?? Postprocess/diagnostics/combined_fit_metrics.py\n?? Postprocess/diagnostics/fullstat_charm_study.py.bak.20260920-064414\n?? Postprocess/diagnostics/fullstat_charm_study.py.bak.20260920-064911\n?? Postprocess/diagnostics/fullstat_charm_study.py.bak.20260920-065740\n?? Postprocess/diagnostics/merge_sf_closure.py\n?? Postprocess/diagnostics/render_tagger_process_sf.py\n?? Postprocess/diagnostics/standalone_truth_diagnostics.py\n?? Postprocess/diagnostics/tagger_process_sf.py\n?? Postprocess/diagnostics/targeted_control_region_continuation.py\n?? Postprocess/diagnostics/targeted_standalone_improvements.py\n?? Postprocess/diagnostics/validate_split_partitions.py\n?? Postprocess/diagnostics/zll_65_policy_metrics.py\n?? Postprocess/diagnostics/zll_fit_metrics.py\n?? Postprocess/diagnostics/zll_nf_truth.py\n?? Postprocess/diagnostics/zll_score_optimisation.py\n?? Postprocess/diagnostics_output/\n?? PrefitFractions.flip_run3.AntiKt4EMPFlowJet.PeriodADE.MG.root\n?? cleanup_inventory.csv\n?? muon_gn2_split_audit_20260806_055121.txt\n?? pt_split_validation_failures.csv\n?? pt_split_validation_summary.json\n?? tests/test_raw_gn2_presentation_contract.py\n?? tests/test_sf_reference_closure.py\n?? tests/test_zll_65_policy.py\n?? tests/test_zll_normalisation_models.py\n?? tools/make_raw_gn2_presentation.sh\n"
+  },
+  "settings": [
+    {
+      "settings": "settings/alt_mc/ttbar_base.ini",
+      "fit_name": "p20_ttbar_base_alt_mc",
+      "target": "alt_mc",
+      "topology": "ttbar_sl",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/alt_mc/ttbar/base",
+      "postprocess_root": "/data/leet/FFTutorial/sim_cali_postprocess_5_9",
+      "scale_factors": {
+        "b": "float",
+        "c": "float",
+        "l": "truth"
+      }
+    },
+    {
+      "settings": "settings/alt_mc/ttbar_bnf_merge.ini",
+      "fit_name": "p20_ttbar_bnf_merge_alt_mc",
+      "target": "alt_mc",
+      "topology": "ttbar_sl",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/alt_mc/ttbar/bnf_merge",
+      "postprocess_root": "/data/leet/FFTutorial/sim_cali_postprocess_5_9",
+      "scale_factors": {
+        "b": "float",
+        "c": "float",
+        "l": "truth"
+      }
+    },
+    {
+      "settings": "settings/alt_mc/ttbar_factorised_w.ini",
+      "fit_name": "p20_ttbar_factorised_w_alt_mc",
+      "target": "alt_mc",
+      "topology": "ttbar_sl",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/alt_mc/ttbar/factorised_w",
+      "postprocess_root": "/data/leet/FFTutorial/sim_cali_postprocess_5_9",
+      "scale_factors": {
+        "b": "float",
+        "c": "float",
+        "l": "truth"
+      }
+    },
+    {
+      "settings": "settings/alt_mc/ttbar_factorised_wscore.ini",
+      "fit_name": "p20_ttbar_factorised_wscore_alt_mc",
+      "target": "alt_mc",
+      "topology": "ttbar_sl",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/alt_mc/ttbar/factorised_wscore",
+      "postprocess_root": "/data/leet/FFTutorial/sim_cali_postprocess_5_9",
+      "scale_factors": {
+        "b": "float",
+        "c": "float",
+        "l": "truth"
+      }
+    },
+    {
+      "settings": "settings/alt_mc/ttbar_optimal.ini",
+      "fit_name": "p20_ttbar_optimal_alt_mc",
+      "target": "alt_mc",
+      "topology": "ttbar_sl",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/alt_mc/ttbar/optimal",
+      "postprocess_root": "/data/leet/FFTutorial/sim_cali_postprocess_5_9",
+      "scale_factors": {
+        "b": "float",
+        "c": "float",
+        "l": "truth"
+      }
+    },
+    {
+      "settings": "settings/alt_mc/ttbar_raw_gn2.ini",
+      "fit_name": "p20_ttbar_raw_gn2_alt_mc",
+      "target": "alt_mc",
+      "topology": "ttbar_sl",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/alt_mc/ttbar/raw_gn2",
+      "postprocess_root": "/data/leet/FFTutorial/sim_cali_postprocess_5_9",
+      "scale_factors": {
+        "b": "float",
+        "c": "float",
+        "l": "truth"
+      }
+    },
+    {
+      "settings": "settings/alt_mc/ttbar_wanti90.ini",
+      "fit_name": "p20_ttbar_wanti90_alt_mc",
+      "target": "alt_mc",
+      "topology": "ttbar_sl",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/alt_mc/ttbar/wanti90",
+      "postprocess_root": "/data/leet/FFTutorial/sim_cali_postprocess_5_9",
+      "scale_factors": {
+        "b": "float",
+        "c": "float",
+        "l": "truth"
+      }
+    },
+    {
+      "settings": "settings/alt_mc/zll_direct_base.ini",
+      "fit_name": "p20_zll_direct_base_alt_mc",
+      "target": "alt_mc",
+      "topology": "zll",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/alt_mc/zll_direct/base",
+      "postprocess_root": "/data/leet/FFTutorial/sim_cali_postprocess_16_9",
+      "scale_factors": {
+        "b": "truth",
+        "c": "truth",
+        "l": "float"
+      }
+    },
+    {
+      "settings": "settings/alt_mc/zll_direct_cvslight_only.ini",
+      "fit_name": "p20_zll_direct_cvslight_only_alt_mc",
+      "target": "alt_mc",
+      "topology": "zll",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/alt_mc/zll_direct/cvslight_only",
+      "postprocess_root": "/data/leet/FFTutorial/sim_cali_postprocess_16_9",
+      "scale_factors": {
+        "b": "truth",
+        "c": "truth",
+        "l": "float"
+      }
+    },
+    {
+      "settings": "settings/alt_mc/zll_direct_fixed1_only.ini",
+      "fit_name": "p20_zll_direct_fixed1_only_alt_mc",
+      "target": "alt_mc",
+      "topology": "zll",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/alt_mc/zll_direct/fixed1_only",
+      "postprocess_root": "/data/leet/FFTutorial/sim_cali_postprocess_16_9",
+      "scale_factors": {
+        "b": "truth",
+        "c": "truth",
+        "l": "float"
+      }
+    },
+    {
+      "settings": "settings/alt_mc/zll_direct_optimal.ini",
+      "fit_name": "p20_zll_direct_optimal_alt_mc",
+      "target": "alt_mc",
+      "topology": "zll",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/alt_mc/zll_direct/optimal",
+      "postprocess_root": "/data/leet/FFTutorial/sim_cali_postprocess_16_9",
+      "scale_factors": {
+        "b": "truth",
+        "c": "truth",
+        "l": "float"
+      }
+    },
+    {
+      "settings": "settings/alt_mc/zll_flip_base.ini",
+      "fit_name": "p20_zll_flip_base_alt_mc",
+      "target": "alt_mc",
+      "topology": "zll",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/alt_mc/zll_flip/base",
+      "postprocess_root": "/data/leet/FFTutorial/sim_cali_postprocess_16_9",
+      "scale_factors": {
+        "b": "float",
+        "c": "fixed:1",
+        "l": "float"
+      }
+    },
+    {
+      "settings": "settings/alt_mc/zll_flip_cvslight_only.ini",
+      "fit_name": "p20_zll_flip_cvslight_only_alt_mc",
+      "target": "alt_mc",
+      "topology": "zll",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/alt_mc/zll_flip/cvslight_only",
+      "postprocess_root": "/data/leet/FFTutorial/sim_cali_postprocess_16_9",
+      "scale_factors": {
+        "b": "float",
+        "c": "fixed:1",
+        "l": "float"
+      }
+    },
+    {
+      "settings": "settings/alt_mc/zll_flip_optimal.ini",
+      "fit_name": "p20_zll_flip_optimal_alt_mc",
+      "target": "alt_mc",
+      "topology": "zll",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/alt_mc/zll_flip/optimal",
+      "postprocess_root": "/data/leet/FFTutorial/sim_cali_postprocess_16_9",
+      "scale_factors": {
+        "b": "float",
+        "c": "fixed:1",
+        "l": "float"
+      }
+    },
+    {
+      "settings": "settings/alt_mc/zll_flip_raw65_only.ini",
+      "fit_name": "p20_zll_flip_raw65_only_alt_mc",
+      "target": "alt_mc",
+      "topology": "zll",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/alt_mc/zll_flip/raw65_only",
+      "postprocess_root": "/data/leet/FFTutorial/sim_cali_postprocess_16_9",
+      "scale_factors": {
+        "b": "float",
+        "c": "fixed:1",
+        "l": "float"
+      }
+    },
+    {
+      "settings": "settings/data/ttbar_base.ini",
+      "fit_name": "p20_ttbar_base_data",
+      "target": "data",
+      "topology": "ttbar_sl",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/data/ttbar/base",
+      "postprocess_root": "/data/leet/FFTutorial/sim_cali_postprocess_5_9",
+      "scale_factors": {
+        "b": "float",
+        "c": "float",
+        "l": "cdi"
+      }
+    },
+    {
+      "settings": "settings/data/ttbar_optimal.ini",
+      "fit_name": "p20_ttbar_optimal_data",
+      "target": "data",
+      "topology": "ttbar_sl",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/data/ttbar/optimal",
+      "postprocess_root": "/data/leet/FFTutorial/sim_cali_postprocess_5_9",
+      "scale_factors": {
+        "b": "float",
+        "c": "float",
+        "l": "cdi"
+      }
+    },
+    {
+      "settings": "settings/data/zll_direct_base.ini",
+      "fit_name": "p20_zll_direct_base_data",
+      "target": "data",
+      "topology": "zll",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/data/zll_direct/base",
+      "postprocess_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal",
+      "scale_factors": {
+        "b": "cdi",
+        "c": "cdi",
+        "l": "float"
+      }
+    },
+    {
+      "settings": "settings/data/zll_direct_optimal.ini",
+      "fit_name": "p20_zll_direct_optimal_data",
+      "target": "data",
+      "topology": "zll",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/data/zll_direct/optimal",
+      "postprocess_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal",
+      "scale_factors": {
+        "b": "cdi",
+        "c": "cdi",
+        "l": "float"
+      }
+    },
+    {
+      "settings": "settings/data/zll_flip_base.ini",
+      "fit_name": "p20_zll_flip_base_data",
+      "target": "data",
+      "topology": "zll",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/data/zll_flip/base",
+      "postprocess_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal",
+      "scale_factors": {
+        "b": "float",
+        "c": "fixed:1",
+        "l": "float"
+      }
+    },
+    {
+      "settings": "settings/data/zll_flip_optimal.ini",
+      "fit_name": "p20_zll_flip_optimal_data",
+      "target": "data",
+      "topology": "zll",
+      "output_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/fits/data/zll_flip/optimal",
+      "postprocess_root": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal",
+      "scale_factors": {
+        "b": "float",
+        "c": "fixed:1",
+        "l": "float"
+      }
+    }
+  ],
+  "root_inputs": [
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/W_jets_Sherpa_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/W_jets_Sherpa_run2.root",
+      "size_bytes": 1013914941,
+      "mtime_ns": 1788632052269829231
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/W_jets_Sherpa_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/W_jets_Sherpa_run3.root",
+      "size_bytes": 471645719,
+      "mtime_ns": 1788632019275422439
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Z_jets_Sherpa_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Z_jets_Sherpa_run2.root",
+      "size_bytes": 976051364,
+      "mtime_ns": 1788631994123793153
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Z_jets_Sherpa_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Z_jets_Sherpa_run3.root",
+      "size_bytes": 548857873,
+      "mtime_ns": 1788631997394682643
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_VBS_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_VBS_run2.root",
+      "size_bytes": 28728045,
+      "mtime_ns": 1789649674188577053
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_VBS_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_VBS_run3.root",
+      "size_bytes": 114111482,
+      "mtime_ns": 1789649761300672644
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_WZ_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_WZ_run2.root",
+      "size_bytes": 36259304,
+      "mtime_ns": 1789649702674367672
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_WZ_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_WZ_run3.root",
+      "size_bytes": 149384453,
+      "mtime_ns": 1789649793427040149
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_W_jets_Sherpa_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_W_jets_Sherpa_run2.root",
+      "size_bytes": 685639,
+      "mtime_ns": 1789649670118234647
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_W_jets_Sherpa_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_W_jets_Sherpa_run3.root",
+      "size_bytes": 500266,
+      "mtime_ns": 1789649748235697463
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_ZZ_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_ZZ_run2.root",
+      "size_bytes": 61270470,
+      "mtime_ns": 1789649708635768518
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_ZZ_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_ZZ_run3.root",
+      "size_bytes": 399595994,
+      "mtime_ns": 1789650519514485756
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_Z_jets_MadGraph_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_Z_jets_MadGraph_run2.root",
+      "size_bytes": 98389842,
+      "mtime_ns": 1789649729503331255
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_Z_jets_MadGraph_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_Z_jets_MadGraph_run3.root",
+      "size_bytes": 429589416,
+      "mtime_ns": 1789649890059133324
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_Z_jets_Sherpa_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_Z_jets_Sherpa_run2.root",
+      "size_bytes": 110928411,
+      "mtime_ns": 1789649649470460174
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_Z_jets_Sherpa_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_Z_jets_Sherpa_run3.root",
+      "size_bytes": 659629933,
+      "mtime_ns": 1789650852866388955
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_data_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_data_run2.root",
+      "size_bytes": 3260407,
+      "mtime_ns": 1789649548262355742
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_data_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_data_run3.root",
+      "size_bytes": 11241062,
+      "mtime_ns": 1789649716316423413
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_single_top_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_single_top_run2.root",
+      "size_bytes": 4176290,
+      "mtime_ns": 1789649682727624515
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_single_top_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_single_top_run3.root",
+      "size_bytes": 10265033,
+      "mtime_ns": 1789649748955018994
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_ttbar_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_ttbar_run2.root",
+      "size_bytes": 14148903,
+      "mtime_ns": 1789649682345284607
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_ttbar_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Zll_ttbar_run3.root",
+      "size_bytes": 111837823,
+      "mtime_ns": 1789649806539418891
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/data_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/data_run2.root",
+      "size_bytes": 22145620,
+      "mtime_ns": 1788631896700327255
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/data_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/data_run3.root",
+      "size_bytes": 23399945,
+      "mtime_ns": 1788631895453629181
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/diboson_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/diboson_run2.root",
+      "size_bytes": 415480783,
+      "mtime_ns": 1788631930998056235
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/diboson_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/diboson_run3.root",
+      "size_bytes": 675187249,
+      "mtime_ns": 1788632005901117577
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/single_top_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/single_top_run2.root",
+      "size_bytes": 173842937,
+      "mtime_ns": 1788631912121436952
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/single_top_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/single_top_run3.root",
+      "size_bytes": 165686519,
+      "mtime_ns": 1788631933171849847
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/ttbar_nonallhad_Herwig_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/ttbar_nonallhad_Herwig_run2.root",
+      "size_bytes": 1320000782,
+      "mtime_ns": 1788632018781993378
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/ttbar_nonallhad_Herwig_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/ttbar_nonallhad_Herwig_run3.root",
+      "size_bytes": 1195064226,
+      "mtime_ns": 1788632026795470697
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/ttbar_nonallhad_Sherpa_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/ttbar_nonallhad_Sherpa_run3.root",
+      "size_bytes": 1404728767,
+      "mtime_ns": 1788632058119885770
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/ttbar_nonallhad_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/ttbar_nonallhad_run2.root",
+      "size_bytes": 1012729207,
+      "mtime_ns": 1788631988143077190
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/ttbar_nonallhad_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/ttbar_nonallhad_run3.root",
+      "size_bytes": 1880959241,
+      "mtime_ns": 1788632073727971547
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/diagnostics/b_enhanced/aggregates/W_jets_reco.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/diagnostics/b_enhanced/aggregates/W_jets_reco.root",
+      "size_bytes": 7600248,
+      "mtime_ns": 1789394347561311347
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/diagnostics/b_enhanced/aggregates/Z_jets_reco.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/diagnostics/b_enhanced/aggregates/Z_jets_reco.root",
+      "size_bytes": 8751550,
+      "mtime_ns": 1789394353437367694
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/diagnostics/b_enhanced/aggregates/alternative_ttbar_truth.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/diagnostics/b_enhanced/aggregates/alternative_ttbar_truth.root",
+      "size_bytes": 29317625,
+      "mtime_ns": 1789394337372213770
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/diagnostics/b_enhanced/aggregates/data_reco.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/diagnostics/b_enhanced/aggregates/data_reco.root",
+      "size_bytes": 2842821,
+      "mtime_ns": 1789394342491262793
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/diagnostics/b_enhanced/aggregates/diboson_reco.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/diagnostics/b_enhanced/aggregates/diboson_reco.root",
+      "size_bytes": 10192619,
+      "mtime_ns": 1789394365294482843
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/diagnostics/b_enhanced/aggregates/nominal_ttbar_truth.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/diagnostics/b_enhanced/aggregates/nominal_ttbar_truth.root",
+      "size_bytes": 31437198,
+      "mtime_ns": 1789394310577957171
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/diagnostics/b_enhanced/aggregates/single_top_reco.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/diagnostics/b_enhanced/aggregates/single_top_reco.root",
+      "size_bytes": 7609229,
+      "mtime_ns": 1789394357868410726
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/diagnostics/zll_probe/zll_gn2_score_templates.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/diagnostics/zll_probe/zll_gn2_score_templates.root",
+      "size_bytes": 519615,
+      "mtime_ns": 1788858869764511956
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/.ttbar_nonallhad_Herwig_run2.split-xm2hrrwg/output/ttbar_nonallhad_Herwig_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/.ttbar_nonallhad_Herwig_run2.split-xm2hrrwg/output/ttbar_nonallhad_Herwig_run2.root",
+      "size_bytes": 12168164,
+      "mtime_ns": 1789582486273385074
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/.ttbar_nonallhad_Herwig_run3.split-p2exoy3_/output/ttbar_nonallhad_Herwig_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/.ttbar_nonallhad_Herwig_run3.split-p2exoy3_/output/ttbar_nonallhad_Herwig_run3.root",
+      "size_bytes": 12152802,
+      "mtime_ns": 1789582962753015443
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/.ttbar_nonallhad_run2.split-v9ywqvwf/output/ttbar_nonallhad_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/.ttbar_nonallhad_run2.split-v9ywqvwf/output/ttbar_nonallhad_run2.root",
+      "size_bytes": 12051958,
+      "mtime_ns": 1789582504821565385
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/.ttbar_nonallhad_run3.split-49vhajsl/output/ttbar_nonallhad_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/.ttbar_nonallhad_run3.split-49vhajsl/output/ttbar_nonallhad_run3.root",
+      "size_bytes": 12522079,
+      "mtime_ns": 1789583021015580982
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/W_jets_Sherpa_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/W_jets_Sherpa_run2.root",
+      "size_bytes": 7883900,
+      "mtime_ns": 1789647614553075663
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/W_jets_Sherpa_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/W_jets_Sherpa_run3.root",
+      "size_bytes": 7512680,
+      "mtime_ns": 1789647601552950410
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Z_jets_Sherpa_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Z_jets_Sherpa_run2.root",
+      "size_bytes": 7981579,
+      "mtime_ns": 1789647618573114394
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Z_jets_Sherpa_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Z_jets_Sherpa_run3.root",
+      "size_bytes": 7674843,
+      "mtime_ns": 1789647654956464937
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_VBS_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_VBS_run2.root",
+      "size_bytes": 2146664,
+      "mtime_ns": 1789656495457465612
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_VBS_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_VBS_run3.root",
+      "size_bytes": 2851815,
+      "mtime_ns": 1789656503356542548
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_WZ_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_WZ_run2.root",
+      "size_bytes": 2146544,
+      "mtime_ns": 1789656495166462778
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_WZ_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_WZ_run3.root",
+      "size_bytes": 2835317,
+      "mtime_ns": 1789656505154560060
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_W_jets_Sherpa_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_W_jets_Sherpa_run2.root",
+      "size_bytes": 2121567,
+      "mtime_ns": 1789656493251444126
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_W_jets_Sherpa_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_W_jets_Sherpa_run3.root",
+      "size_bytes": 2110461,
+      "mtime_ns": 1789656498750497686
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_ZZ_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_ZZ_run2.root",
+      "size_bytes": 2146613,
+      "mtime_ns": 1789656495573466742
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_ZZ_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_ZZ_run3.root",
+      "size_bytes": 2861230,
+      "mtime_ns": 1789656508376591442
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_Z_jets_MadGraph_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_Z_jets_MadGraph_run2.root",
+      "size_bytes": 2146988,
+      "mtime_ns": 1789656496575476502
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_Z_jets_MadGraph_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_Z_jets_MadGraph_run3.root",
+      "size_bytes": 2871664,
+      "mtime_ns": 1789656506280571027
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_Z_jets_Sherpa_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_Z_jets_Sherpa_run2.root",
+      "size_bytes": 2146854,
+      "mtime_ns": 1789656497051481138
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_Z_jets_Sherpa_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_Z_jets_Sherpa_run3.root",
+      "size_bytes": 2882381,
+      "mtime_ns": 1789656508954597072
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_data_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_data_run2.root",
+      "size_bytes": 526683,
+      "mtime_ns": 1789656492049432418
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_data_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_data_run3.root",
+      "size_bytes": 605579,
+      "mtime_ns": 1789656495082461960
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_single_top_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_single_top_run2.root",
+      "size_bytes": 2139005,
+      "mtime_ns": 1789656493650448012
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_single_top_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_single_top_run3.root",
+      "size_bytes": 2530741,
+      "mtime_ns": 1789656500246512257
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_ttbar_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_ttbar_run2.root",
+      "size_bytes": 2145533,
+      "mtime_ns": 1789656494251453866
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_ttbar_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_ttbar_run3.root",
+      "size_bytes": 2770358,
+      "mtime_ns": 1789656503759546473
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/data_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/data_run2.root",
+      "size_bytes": 844458,
+      "mtime_ns": 1789647595968896610
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/data_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/data_run3.root",
+      "size_bytes": 847963,
+      "mtime_ns": 1789647595656893604
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/diboson_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/diboson_run2.root",
+      "size_bytes": 7743789,
+      "mtime_ns": 1789647606653999557
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/diboson_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/diboson_run3.root",
+      "size_bytes": 7902146,
+      "mtime_ns": 1789647677156678831
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/single_top_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/single_top_run2.root",
+      "size_bytes": 7728517,
+      "mtime_ns": 1789647610753039050
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/single_top_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/single_top_run3.root",
+      "size_bytes": 7743564,
+      "mtime_ns": 1789647665554567047
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/ttbar_nonallhad_Herwig_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/ttbar_nonallhad_Herwig_run2.root",
+      "size_bytes": 8557670,
+      "mtime_ns": 1789647738357268479
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/ttbar_nonallhad_Herwig_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/ttbar_nonallhad_Herwig_run3.root",
+      "size_bytes": 8552389,
+      "mtime_ns": 1789647736854253998
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/ttbar_nonallhad_Sherpa_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/ttbar_nonallhad_Sherpa_run3.root",
+      "size_bytes": 8723885,
+      "mtime_ns": 1789647768147555500
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/ttbar_nonallhad_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/ttbar_nonallhad_run2.root",
+      "size_bytes": 8457772,
+      "mtime_ns": 1789647729362181815
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/ttbar_nonallhad_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/ttbar_nonallhad_run3.root",
+      "size_bytes": 8826051,
+      "mtime_ns": 1789647795147815639
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_VBS_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_VBS_run2.root",
+      "size_bytes": 28728181,
+      "mtime_ns": 1789741847131456451
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_VBS_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_VBS_run3.root",
+      "size_bytes": 114111618,
+      "mtime_ns": 1789743338070013857
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_WZ_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_WZ_run2.root",
+      "size_bytes": 36259440,
+      "mtime_ns": 1789741874956727525
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_WZ_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_WZ_run3.root",
+      "size_bytes": 149384589,
+      "mtime_ns": 1789743495603549504
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_W_jets_Sherpa_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_W_jets_Sherpa_run2.root",
+      "size_bytes": 685775,
+      "mtime_ns": 1789741851789501829
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_W_jets_Sherpa_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_W_jets_Sherpa_run3.root",
+      "size_bytes": 500406,
+      "mtime_ns": 1789743351179141663
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_ZZ_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_ZZ_run2.root",
+      "size_bytes": 61270606,
+      "mtime_ns": 1789741896007932606
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_ZZ_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_ZZ_run3.root",
+      "size_bytes": 399596130,
+      "mtime_ns": 1789744175749177682
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_Z_jets_MadGraph_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_Z_jets_MadGraph_run2.root",
+      "size_bytes": 98389978,
+      "mtime_ns": 1789741836881356594
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_Z_jets_MadGraph_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_Z_jets_MadGraph_run3.root",
+      "size_bytes": 429589552,
+      "mtime_ns": 1789743304629687834
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_Z_jets_SherpaShape_MadGraphYield_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_Z_jets_SherpaShape_MadGraphYield_run3.root",
+      "size_bytes": 659640734,
+      "mtime_ns": 1789921083638763657
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_Z_jets_Sherpa_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_Z_jets_Sherpa_run2.root",
+      "size_bytes": 110928547,
+      "mtime_ns": 1789741746216473337
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_Z_jets_Sherpa_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_Z_jets_Sherpa_run3.root",
+      "size_bytes": 659630069,
+      "mtime_ns": 1789743072557424774
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_data_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_data_run2.root",
+      "size_bytes": 3260543,
+      "mtime_ns": 1789741639320425445
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_data_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_data_run3.root",
+      "size_bytes": 11241198,
+      "mtime_ns": 1789741904884019077
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_single_top_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_single_top_run2.root",
+      "size_bytes": 4176426,
+      "mtime_ns": 1789741861790599260
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_single_top_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_single_top_run3.root",
+      "size_bytes": 10265169,
+      "mtime_ns": 1789743429059900952
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_ttbar_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_ttbar_run2.root",
+      "size_bytes": 14149039,
+      "mtime_ns": 1789741858215564432
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_ttbar_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_ttbar_run3.root",
+      "size_bytes": 111837959,
+      "mtime_ns": 1789743419616808888
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_VBS_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_VBS_run2.root",
+      "size_bytes": 1522684,
+      "mtime_ns": 1789756697122520485
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_VBS_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_VBS_run3.root",
+      "size_bytes": 2027713,
+      "mtime_ns": 1789756733310870425
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_WZ_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_WZ_run2.root",
+      "size_bytes": 1522459,
+      "mtime_ns": 1789756713336677276
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_WZ_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_WZ_run3.root",
+      "size_bytes": 2015524,
+      "mtime_ns": 1789756767814204070
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_W_jets_Sherpa_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_W_jets_Sherpa_run2.root",
+      "size_bytes": 1501134,
+      "mtime_ns": 1789756700778555839
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_W_jets_Sherpa_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_W_jets_Sherpa_run3.root",
+      "size_bytes": 1505603,
+      "mtime_ns": 1789756730878846907
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_ZZ_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_ZZ_run2.root",
+      "size_bytes": 1522613,
+      "mtime_ns": 1789756714107684731
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_ZZ_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_ZZ_run3.root",
+      "size_bytes": 2032807,
+      "mtime_ns": 1789756778017302734
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_Z_jets_MadGraph_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_Z_jets_MadGraph_run2.root",
+      "size_bytes": 1522889,
+      "mtime_ns": 1789756697673525814
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_Z_jets_MadGraph_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_Z_jets_MadGraph_run3.root",
+      "size_bytes": 2042434,
+      "mtime_ns": 1789756732621863762
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_Z_jets_SherpaShape_MadGraphYield_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_Z_jets_SherpaShape_MadGraphYield_run3.root",
+      "size_bytes": 1999358,
+      "mtime_ns": 1789921086613806778
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_Z_jets_Sherpa_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_Z_jets_Sherpa_run2.root",
+      "size_bytes": 1522820,
+      "mtime_ns": 1789756697836527390
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_Z_jets_Sherpa_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_Z_jets_Sherpa_run3.root",
+      "size_bytes": 2050568,
+      "mtime_ns": 1789756733252869864
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_data_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_data_run2.root",
+      "size_bytes": 374467,
+      "mtime_ns": 1789756696046510080
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_data_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_data_run3.root",
+      "size_bytes": 432092,
+      "mtime_ns": 1789756722455765457
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_single_top_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_single_top_run2.root",
+      "size_bytes": 1514175,
+      "mtime_ns": 1789756707957625260
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_single_top_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_single_top_run3.root",
+      "size_bytes": 1798018,
+      "mtime_ns": 1789756763728164559
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_ttbar_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_ttbar_run2.root",
+      "size_bytes": 1520736,
+      "mtime_ns": 1789756705813604528
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_ttbar_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_ttbar_run3.root",
+      "size_bytes": 1965773,
+      "mtime_ns": 1789756738619921763
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_VBS_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_VBS_run2.root",
+      "size_bytes": 28728181,
+      "mtime_ns": 1789741847131456451
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_VBS_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_VBS_run3.root",
+      "size_bytes": 114111618,
+      "mtime_ns": 1789743338070013857
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_WZ_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_WZ_run2.root",
+      "size_bytes": 36259440,
+      "mtime_ns": 1789741874956727525
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_WZ_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_WZ_run3.root",
+      "size_bytes": 149384589,
+      "mtime_ns": 1789743495603549504
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_W_jets_Sherpa_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_W_jets_Sherpa_run2.root",
+      "size_bytes": 685775,
+      "mtime_ns": 1789741851789501829
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_W_jets_Sherpa_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_W_jets_Sherpa_run3.root",
+      "size_bytes": 500406,
+      "mtime_ns": 1789743351179141663
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_ZZ_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_ZZ_run2.root",
+      "size_bytes": 61270606,
+      "mtime_ns": 1789741896007932606
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_ZZ_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_ZZ_run3.root",
+      "size_bytes": 399596130,
+      "mtime_ns": 1789744175749177682
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_Z_jets_MadGraph_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_Z_jets_MadGraph_run2.root",
+      "size_bytes": 98389978,
+      "mtime_ns": 1789741836881356594
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_Z_jets_MadGraph_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_Z_jets_MadGraph_run3.root",
+      "size_bytes": 429589552,
+      "mtime_ns": 1789743304629687834
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_Z_jets_SherpaShape_MadGraphYield_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_Z_jets_SherpaShape_MadGraphYield_run3.root",
+      "size_bytes": 659640734,
+      "mtime_ns": 1789921083638763657
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_Z_jets_Sherpa_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_Z_jets_Sherpa_run2.root",
+      "size_bytes": 110928547,
+      "mtime_ns": 1789741746216473337
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_Z_jets_Sherpa_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_Z_jets_SherpaShape_MadGraphYield_run3.root",
+      "size_bytes": 659640734,
+      "mtime_ns": 1789921083638763657
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_data_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_data_run2.root",
+      "size_bytes": 3260543,
+      "mtime_ns": 1789741639320425445
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_data_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_data_run3.root",
+      "size_bytes": 11241198,
+      "mtime_ns": 1789741904884019077
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_single_top_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_single_top_run2.root",
+      "size_bytes": 4176426,
+      "mtime_ns": 1789741861790599260
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_single_top_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_single_top_run3.root",
+      "size_bytes": 10265169,
+      "mtime_ns": 1789743429059900952
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_ttbar_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_ttbar_run2.root",
+      "size_bytes": 14149039,
+      "mtime_ns": 1789741858215564432
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/all/Zll_ttbar_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/all/Zll_ttbar_run3.root",
+      "size_bytes": 111837959,
+      "mtime_ns": 1789743419616808888
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_VBS_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_VBS_run2.root",
+      "size_bytes": 1522684,
+      "mtime_ns": 1789756697122520485
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_VBS_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_VBS_run3.root",
+      "size_bytes": 2027713,
+      "mtime_ns": 1789756733310870425
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_WZ_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_WZ_run2.root",
+      "size_bytes": 1522459,
+      "mtime_ns": 1789756713336677276
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_WZ_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_WZ_run3.root",
+      "size_bytes": 2015524,
+      "mtime_ns": 1789756767814204070
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_W_jets_Sherpa_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_W_jets_Sherpa_run2.root",
+      "size_bytes": 1501134,
+      "mtime_ns": 1789756700778555839
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_W_jets_Sherpa_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_W_jets_Sherpa_run3.root",
+      "size_bytes": 1505603,
+      "mtime_ns": 1789756730878846907
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_ZZ_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_ZZ_run2.root",
+      "size_bytes": 1522613,
+      "mtime_ns": 1789756714107684731
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_ZZ_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_ZZ_run3.root",
+      "size_bytes": 2032807,
+      "mtime_ns": 1789756778017302734
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_Z_jets_MadGraph_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_Z_jets_MadGraph_run2.root",
+      "size_bytes": 1522889,
+      "mtime_ns": 1789756697673525814
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_Z_jets_MadGraph_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_Z_jets_MadGraph_run3.root",
+      "size_bytes": 2042434,
+      "mtime_ns": 1789756732621863762
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_Z_jets_SherpaShape_MadGraphYield_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_Z_jets_SherpaShape_MadGraphYield_run3.root",
+      "size_bytes": 1999358,
+      "mtime_ns": 1789921086613806778
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_Z_jets_Sherpa_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_Z_jets_Sherpa_run2.root",
+      "size_bytes": 1522820,
+      "mtime_ns": 1789756697836527390
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_Z_jets_Sherpa_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_Z_jets_SherpaShape_MadGraphYield_run3.root",
+      "size_bytes": 1999358,
+      "mtime_ns": 1789921086613806778
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_data_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_data_run2.root",
+      "size_bytes": 374467,
+      "mtime_ns": 1789756696046510080
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_data_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_data_run3.root",
+      "size_bytes": 432092,
+      "mtime_ns": 1789756722455765457
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_single_top_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_single_top_run2.root",
+      "size_bytes": 1514175,
+      "mtime_ns": 1789756707957625260
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_single_top_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_single_top_run3.root",
+      "size_bytes": 1798018,
+      "mtime_ns": 1789756763728164559
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_ttbar_run2.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_ttbar_run2.root",
+      "size_bytes": 1520736,
+      "mtime_ns": 1789756705813604528
+    },
+    {
+      "path": "/home/leet/FF/sim_cali_test/Fit/20-9-Presentation/inputs/zll_mapped_nominal/splitByPt/Zll_ttbar_run3.root",
+      "resolved_path": "/data/leet/FFTutorial/sim_cali_postprocess_16_9/splitByPt/Zll_ttbar_run3.root",
+      "size_bytes": 1965773,
+      "mtime_ns": 1789756738619921763
+    }
+  ]
+}

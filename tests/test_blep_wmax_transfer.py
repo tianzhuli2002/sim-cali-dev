@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from config_tools import arguments_utils, blep_model, fit_yield_contract, parameter_policy
+from config_tools import legacy_settings as arguments_utils, blep_model, fit_yield_contract, parameter_policy
 from config_tools import region_renderer, sample_renderer, sf_samples
 
 ROOT = Path(__file__).resolve().parents[1]

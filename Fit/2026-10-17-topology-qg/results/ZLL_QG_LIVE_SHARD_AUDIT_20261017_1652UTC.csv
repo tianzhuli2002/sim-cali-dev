@@ -1,0 +1,5 @@
+snapshot_utc,generator,weighted_shards,unit_weight_shards,matched_pairs,weighted_only_indices,count_only_indices,zero_byte_files,strict_root_pairs_passed,raw_probe_entries
+2026-10-17 16:52,powheg,200,200,200,,,0,200,25052013
+2026-10-17 16:52,sherpa,2,2,0,81;164,11;59,0,0,0
+2026-10-17 16:52,madgraph,192,184,183,30;49;95;99;127;128;139;160;164,105,0,183,96932153
+2026-10-17 16:52,TOTAL,394,386,383,,,0,383,121984166

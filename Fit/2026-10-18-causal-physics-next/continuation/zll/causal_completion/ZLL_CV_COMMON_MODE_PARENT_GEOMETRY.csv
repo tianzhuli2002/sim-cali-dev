@@ -1,0 +1,2 @@
+parent_count,generator_cosine,one_mode_fraction,second_mode_fraction,same_ray_amplitudes,MadGraph_amplitude,Powheg_amplitude,residual_energy_fraction,residual_MG_Powheg_cosine,interpretation
+60,0.712798919446237,0.856698941340159,0.143301058659841,true,37.1356022837606,39.3720438534496,0.143301058659841,-1,"rank-1 common C×V source response; residual is the second, opposite-sign generator mode"

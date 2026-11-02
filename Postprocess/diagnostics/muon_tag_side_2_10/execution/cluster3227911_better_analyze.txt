@@ -1,0 +1,54 @@
+
+
+-- Schedd: head04.af.uchicago.edu : <192.170.241.201:9618?...
+The Requirements expression for job 3227911.000 is
+
+    (TARGET.Arch == "X86_64") && (TARGET.OpSys == "LINUX") &&
+    (TARGET.Disk >= RequestDisk) && (TARGET.Memory >= RequestMemory) &&
+    (TARGET.Cpus >= RequestCpus) &&
+    (TARGET.FileSystemDomain == MY.FileSystemDomain)
+
+    [0]    : TARGET.Arch == "X86_64"
+    [1]    : TARGET.OpSys == "LINUX"
+    [2]    : [0] && [1]
+    [3]    : TARGET.Disk >= RequestDisk
+    [4]    : [2] && [3]
+    [5]    : TARGET.Memory >= RequestMemory
+    [6]    : [4] && [5]
+    [7]    : TARGET.Cpus >= RequestCpus
+    [8]    : [6] && [7]
+    [9]    : TARGET.FileSystemDomain == MY.FileSystemDomain
+    [10]   : [8] && [9]
+
+Job 3227911.000 defines the following attributes:
+
+    DiskUsage = 1
+    FileSystemDomain = "nfs.af.uchicago.edu"
+    RequestCpus = 2
+    RequestDisk = DiskUsage (kb)
+    RequestMemory = 32000 (mb)
+
+The Requirements expression for job 3227911.000 reduces to these conditions:
+
+         Slots      If    
+Step   Matched   Drained  Condition
+----- --------- --------- ---------
+[0]         177        89  TARGET.Arch == "X86_64"
+[1]         177        89  TARGET.OpSys == "LINUX"
+[3]         177        89  TARGET.Disk >= RequestDisk
+[5]         138        89  TARGET.Memory >= RequestMemory
+[7]         115        89  TARGET.Cpus >= RequestCpus
+[9]           0         0  TARGET.FileSystemDomain == MY.FileSystemDomain
+
+
+3227911.000:  Run analysis summary ignoring user priority.  Of 177 slots on 131 machines,
+    177 slots are rejected by your job's requirements
+      0 slots reject your job because of their own requirements
+      0 slots match and are willing to run your job
+
+WARNING:  Be advised:
+   No machines matched the job's constraints
+
+No successful match recorded.
+Last failed match: Fri Oct  2 03:56:54 2026 from head04.af.uchicago.edu
+Reason for last match failure: no match found

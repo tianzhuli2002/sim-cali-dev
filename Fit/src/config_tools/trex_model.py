@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import fnmatch
 
 from . import line_filler, normfactor_renderer, region_renderer, sample_renderer
 
@@ -62,10 +63,35 @@ def build_model(args) -> ResolvedTrexModel:
     regions = region_renderer.build_regions(args)
     samples = sample_renderer.build_samples(args)
     norm_factors = normfactor_renderer.build_norm_factors(args, sample_blocks=samples)
-    return ResolvedTrexModel(
+    omitted = set(getattr(args, 'omitted_regions', ()))
+    if omitted:
+        unknown = omitted - {r['Region'] for r in regions}
+        if unknown:
+            raise ValueError(f'Explicitly omitted regions do not exist: {sorted(unknown)}')
+        regions = [r for r in regions if r['Region'] not in omitted]
+        # Resolved Samples own exactly one explicit region in this workflow.
+        samples = [s for s in samples if s['Regions'] not in omitted]
+        names = {s['Sample'] for s in samples}
+        retained_factors = []
+        for factor in norm_factors:
+            patterns = [p.strip() for p in factor.get('Samples', '').split(',') if p.strip()]
+            patterns = [p for p in patterns if any(fnmatch.fnmatchcase(n, p) for n in names)]
+            if not patterns:
+                if not factor['NormFactor'].startswith(('SquaredSF', 'SquaredAntiSF')):
+                    raise ValueError(f"Region omissions remove complete physical factor: {factor['NormFactor']}")
+                continue
+            factor = {**factor, 'Samples': ', '.join(patterns)}
+            if 'Regions' in factor:
+                factor['Regions'] = ', '.join(r.strip() for r in factor['Regions'].split(',') if r.strip() not in omitted)
+            retained_factors.append(factor)
+        norm_factors = retained_factors
+    model = ResolvedTrexModel(
         job=line_filler.fill_job_block(_job_template(args), args),
         fit=line_filler.fill_fit_block(_fit_template(args), args),
         regions=regions,
         samples=samples,
         norm_factors=norm_factors,
     )
+    from .wprobe_observation import apply_observation
+    from .source_model import apply_source_roles
+    return apply_source_roles(args, apply_observation(args, model))

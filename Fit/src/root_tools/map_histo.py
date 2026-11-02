@@ -274,7 +274,10 @@ def _total_and_error_fast(hist, include_flow: bool):
         raise RuntimeError(
             f"Compiled total calculation failed for {hist.GetName()}"
         )
-    return float(result[0]), float(result[1])
+    total, error = float(result[0]), float(result[1])
+    if not math.isfinite(total) or not math.isfinite(error) or error < 0:
+        raise ValueError(f"Non-finite mapped histogram Sumw/Sumw2: {hist.GetName()}")
+    return total, error
 
 
 
@@ -539,6 +542,8 @@ def _process_tree(
     for name in _unique_keys(src_dir):
         src_obj = src_dir.Get(name)
         if not _valid(src_obj):
+            if STRICT_MODE:
+                raise RuntimeError(f"Unreadable source object: {path_prefix}{name}")
             summary.skipped += 1
             warnings.append(f"{path_prefix}{name}: unreadable source object")
             summary.warnings += 1
@@ -715,49 +720,11 @@ def _run_batch(args) -> int:
 
 # The public names describe the generator providing the shapes or yields.
 # Additional physical input generators can be registered here later.
-_NAMED_PRIMARY_INPUTS = {
-    "ttbar": {
-        "ttbar_nonallhad": "Pythia",
-        "ttbar_nonallhad_Herwig": "Herwig",
-        "ttbar_nonallhad_Sherpa": "Sherpa",
-    },
-    "zll": {
-        "Zll_Z_jets_Sherpa": "Sherpa",
-        "Zll_Z_jets_MadGraph": "MadGraph",
-    },
-}
-
-_MAPPED_PREFIXES = {
-    "ttbar": "ttbar_nonallhad",
-    "zll": "Zll_Z_jets",
-}
-
-
 def _named_output_stem(shape: str, yields: str) -> str:
-    """Return a topology-specific canonical stem for a yield/shape hybrid."""
-    matches = [
-        topology
-        for topology, inputs in _NAMED_PRIMARY_INPUTS.items()
-        if shape in inputs and yields in inputs
-    ]
-
-    if len(matches) != 1:
-        raise ValueError(
-            "Shape and yield sources must be distinct supported primary "
-            "samples belonging to the same topology. "
-            f"Got shape={shape!r}, yields={yields!r}"
-        )
-
+    from template_mapping import MappedTemplate
     if shape == yields:
-        raise ValueError("Shape and yield inputs must be different samples")
-
-    topology = matches[0]
-    inputs = _NAMED_PRIMARY_INPUTS[topology]
-
-    return (
-        f"{_MAPPED_PREFIXES[topology]}_"
-        f"{inputs[shape]}Shape_{inputs[yields]}Yield"
-    )
+        raise ValueError("Shape and yield inputs must be distinct for a mapped product")
+    return MappedTemplate(yields=yields, templates=shape).stem
 
 
 def _run_named_batch(args) -> int:

@@ -27,7 +27,7 @@ class ZllTotalPreservingTests(unittest.TestCase):
         )
 
     def test_total_preserving_settings_parse_with_one_global_ratio_per_flavour(self):
-        from config_tools import arguments_utils
+        from config_tools import legacy_settings as arguments_utils
 
         source = ROOT / "Fit/2026-10-02-zll-tight-campaign/settings/Z0_current_independent.ini"
         config = configparser.ConfigParser(interpolation=None)

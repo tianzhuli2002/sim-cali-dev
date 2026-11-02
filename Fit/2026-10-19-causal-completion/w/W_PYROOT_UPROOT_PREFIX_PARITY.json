@@ -1,0 +1,11 @@
+{
+  "entries": 200000,
+  "base_selection_pyroot": 49098,
+  "base_selection_uproot": 49098,
+  "selected_parent_pyroot": 9724,
+  "selected_parent_uproot": 9724,
+  "pair_M_cells": 216,
+  "sumw": 1354.6500041650102,
+  "sumw2": 274.5660077412209,
+  "parity": "PASS exact per-cell events/SumW/Sumw2"
+}

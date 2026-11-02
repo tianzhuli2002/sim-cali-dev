@@ -1,0 +1,80 @@
+{
+  "candidate_modes": "CvsLight child migration only; V systematics omitted from the fit config",
+  "combined_shared_SFl_fit_run": false,
+  "fit_statuses": [
+    {
+      "config_generator": "MadGraph",
+      "covQual": 3,
+      "edm": 2.204678061714956e-05,
+      "fit_id": "zll_causal_sherpa_madgraph_cvslall_hier3_sf65_start_1p0",
+      "fit_label": "c_only_raw_endpoint_generator_madgraph",
+      "fit_log_prefix": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/zll/logs/cv_stage_nuisance_retry1/c_only_raw_endpoint_generator_madgraph",
+      "fit_root": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/zll/exact_fits/cv_stage_nuisance_retry1/c_only_raw_endpoint_generator_madgraph/trex/SIM_CAL_GN2v01_PCBT_HyPER_zll_causal_sherpa_madgraph_cvslall_hier3_sf65_start_1p0/Fits/SIM_CAL_GN2v01_PCBT_HyPER_zll_causal_sherpa_madgraph_cvslall_hier3_sf65_start_1p0.root",
+      "fit_status": 0,
+      "fixed_heavy_flavour_sf": "",
+      "generated_config": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/zll/exact_fits/cv_stage_nuisance_retry1/c_only_raw_endpoint_generator_madgraph/trex/configs/config_SIM_CAL_GN2v01_PCBT_HyPER_zll_causal_sherpa_madgraph_cvslall_hier3_sf65_start_1p0.config",
+      "generated_config_sha256": "d77c39799e70f90c5e31af1f8d1aa378fa87a06ab552a674013dd3e022ff040b",
+      "include_v_systematic": false,
+      "input_overlay": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/zll/inputs/cv_stage_nuisance_retry1/model",
+      "nuisance_correlations": "{\"alpha_Zll_CV_CMigration\": 0.245188934278816}",
+      "nuisance_parameters": "[{\"error\": 0.11801204319759373, \"name\": \"alpha_Zll_CV_CMigration\", \"value\": -1.323685180504046}]"
+    },
+    {
+      "config_generator": "Powheg",
+      "covQual": 3,
+      "edm": 4.5726664684791124e-05,
+      "fit_id": "zll_causal_sherpa_powheg_cvslall_hier3_sf65_start_1p0",
+      "fit_label": "c_only_raw_endpoint_generator_powheg",
+      "fit_log_prefix": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/zll/logs/cv_stage_nuisance_retry1/c_only_raw_endpoint_generator_powheg",
+      "fit_root": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/zll/exact_fits/cv_stage_nuisance_retry1/c_only_raw_endpoint_generator_powheg/trex/SIM_CAL_GN2v01_PCBT_HyPER_zll_causal_sherpa_powheg_cvslall_hier3_sf65_start_1p0/Fits/SIM_CAL_GN2v01_PCBT_HyPER_zll_causal_sherpa_powheg_cvslall_hier3_sf65_start_1p0.root",
+      "fit_status": 0,
+      "fixed_heavy_flavour_sf": "",
+      "generated_config": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/zll/exact_fits/cv_stage_nuisance_retry1/c_only_raw_endpoint_generator_powheg/trex/configs/config_SIM_CAL_GN2v01_PCBT_HyPER_zll_causal_sherpa_powheg_cvslall_hier3_sf65_start_1p0.config",
+      "generated_config_sha256": "47660126f9e06f571a9df672c03c36e5bdcdb27f1ee6b6e08eee8b5df753fea7",
+      "include_v_systematic": false,
+      "input_overlay": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/zll/inputs/cv_stage_nuisance_retry1/model",
+      "nuisance_correlations": "{\"alpha_Zll_CV_CMigration\": 0.19932907432525987}",
+      "nuisance_parameters": "[{\"error\": 0.104923886460353, \"name\": \"alpha_Zll_CV_CMigration\", \"value\": -0.8278131381431199}]"
+    }
+  ],
+  "input_file_audit": {
+    "Zll_VBS": {
+      "root_sha256": "8c1ef769885071de1ddc5c8ced27405d1b2a88da50ebb215f3de7edae4a0d273",
+      "systematic_histograms_written": 624
+    },
+    "Zll_WZ": {
+      "root_sha256": "c29603f366bb66e7c7a1d44a9fa04dd40e26e264d85ee45eb597daa98cc37ea1",
+      "systematic_histograms_written": 624
+    },
+    "Zll_W_jets_Sherpa": {
+      "root_sha256": "168e0ff6a704ebdbf79e3911fd2a92514adda10be2ded77746b50a0e5fedf85f",
+      "systematic_histograms_written": 624
+    },
+    "Zll_ZZ": {
+      "root_sha256": "f3c26122f6d3b0897263b914ea41b37a6f6ae3205f8dc7b5d2681f6cf425621d",
+      "systematic_histograms_written": 624
+    },
+    "Zll_Z_jets_MadGraph": {
+      "root_sha256": "1016d9c3592ed14515fd554cc7928e4cf24d5285fcd20ed32c62b28f9f97239e",
+      "symlink_target": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/inputs/powheg_relineaged/Zll_Z_jets_MadGraph_run3.root"
+    },
+    "Zll_Z_jets_Powheg_Pythia": {
+      "root_sha256": "13773d6932ab561c6b4551bc0f1d66a6c4889302c93b12890714b54d9bae936d",
+      "symlink_target": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/inputs/powheg_relineaged/Zll_Z_jets_Powheg_Pythia_run3.root"
+    },
+    "Zll_Z_jets_Sherpa": {
+      "root_sha256": "6db3729536f1a905addae38f9726afe6035b523c39b3185490919a8f0339852d",
+      "systematic_histograms_written": 624
+    },
+    "Zll_single_top": {
+      "root_sha256": "7d805621e2418d0100b375301057cab0e1911fbb9d7a3181c87c702dbf662980",
+      "systematic_histograms_written": 624
+    },
+    "Zll_ttbar": {
+      "root_sha256": "541f0c955f930131fcd4e8a9fa54368cfb688813ebdd385610b71b6f3f794b50",
+      "systematic_histograms_written": 624
+    }
+  },
+  "parent_candidate_provenance": "/home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/zll/results/ZLL_CV_STAGE_NUISANCE_PROVENANCE.json",
+  "parent_candidate_provenance_sha256": "21d1134652b412bafa8813a6744c4340fc7129542f1491f1e27a767ecce3f624"
+}

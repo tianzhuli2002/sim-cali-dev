@@ -1,5 +1,6 @@
 """Independent mathematical and exact generated-sample migration contracts."""
 import configparser
+from dataclasses import replace
 import copy
 import fnmatch
 import math
@@ -14,7 +15,7 @@ for path in (REPO, REPO / "Fit/src", REPO / "Postprocess"):
     sys.path.insert(0, str(path))
 
 from config_tools import (
-    arguments_utils,
+    legacy_settings as arguments_utils,
     d1c_migration,
     parameter_policy,
     region_splits,
@@ -95,11 +96,11 @@ class MigrationTests(unittest.TestCase):
 
     def test_generated_factors_and_sf_multisets(self):
         args = settings()
-        args.jet_pt = {"pt1": [20, 40], "pt2": [40, 60]}
+        args = replace(args, jet_pt={"pt1": [20, 40], "pt2": [40, 60]})
         sample_blocks = sample_renderer.build_samples(args)
         original = copy.deepcopy(sample_blocks)
         for model, count in (("global", 1), ("per_parent", 3)):
-            args.d1c_migration = D1cMigrationSettings(model, ParameterSetting("gaussian", sigma_relative=.2), 25)
+            args = replace(args, d1c_migration=D1cMigrationSettings(model, ParameterSetting("gaussian", sigma_relative=.2), 25))
             factors = d1c_migration.build_factors(
                 args,
                 lambda block, edges: (80, 80) if "_low_" in block["Sample"] else (20, 10),
@@ -121,7 +122,7 @@ class MigrationTests(unittest.TestCase):
                     self.assertIn("_D1c_", name)
                     self.assertNotIn("invalid", name)
             self.assertEqual(sample_blocks, original)
-        args.d1c_migration = D1cMigrationSettings("global", ParameterSetting("fixed", fixed_value=1), 25)
+        args = replace(args, d1c_migration=D1cMigrationSettings("global", ParameterSetting("fixed", fixed_value=1), 25))
         factors = d1c_migration.build_factors(args, lambda *_: (100, 100), sample_blocks=sample_blocks)
         self.assertEqual(factors[0]["Constant"], "TRUE")
         for block in factors[1:]:

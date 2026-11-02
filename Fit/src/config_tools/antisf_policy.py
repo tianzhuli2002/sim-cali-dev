@@ -28,6 +28,9 @@ class AntiSFCoefficients:
 
 
 def default_yield_reader(flavour, args, wp, bin_lo, bin_hi, sample_blocks=None):
+    from config_tools.fit_yield_contract import physical_reference_sample_blocks
+
+    sample_blocks = physical_reference_sample_blocks(args, sample_blocks)
     return effmc_utils.get_mc_pass_fail_yields_pt_sim_allmc(
         flavour, args, wp, bin_lo, bin_hi, sample_blocks=sample_blocks
     )
@@ -79,6 +82,11 @@ def antisf_coefficients(
             f"pT=[{bin_lo},{bin_hi}]: pass={pass_yields}, fail={n_fail}"
         )
 
+    if any(value < 0.0 for value in pass_yields.values()):
+        raise RuntimeError(
+            f"Negative exclusive AntiSF probability for flavour={jet_flavour}, "
+            f"pT=[{bin_lo},{bin_hi}): pass={pass_yields}, fail={n_fail}"
+        )
     denominator = sum(float(value) for value in pass_yields.values()) + n_fail
     if denominator <= 0.0:
         raise RuntimeError(
@@ -327,9 +335,9 @@ def build_antisf_expression(
                 f"pT=[{bin_lo},{bin_hi})"
             )
         coeff = float(coefficients.pass_coefficients[wp_str])
-        expression += f"-(SF{jet_flavour}_pcbt{wp_param}_{bin_lo}_{bin_hi}*{coeff:.12g})"
+        expression += f"-(SF{jet_flavour}_pcbt{wp_param}_{bin_lo}_{bin_hi}*{coeff:.17g})"
 
-    expression += f")/({coefficients.fail_efficiency:.12g})"
+    expression += f")/({coefficients.fail_efficiency:.17g})"
     if option == 2:
         expression = f"({expression})*({expression})"
 

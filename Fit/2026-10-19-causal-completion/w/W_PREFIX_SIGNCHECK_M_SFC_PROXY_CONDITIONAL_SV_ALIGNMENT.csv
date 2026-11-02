@@ -1,0 +1,2 @@
+generator,n_coordinates,weighted_cosine_physical_source_proxy_vs_conditional_SV,proxy_scale_projection_on_conditional_SV,weighted_residual_fraction_after_projection,weight,interpretation
+HerwigSL,20,-0.8691794464482805,-0.5005690375365157,0.4944968047134994,inverse baseline fit SFc error squared (diagonal only),proxy-only alignment; exact covariance/Jacobian unavailable

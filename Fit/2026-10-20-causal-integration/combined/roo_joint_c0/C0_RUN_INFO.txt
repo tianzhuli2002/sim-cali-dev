@@ -1,0 +1,19 @@
+method=exact RooFit product NLL; fit_kind=EXACT; C0 stored source-stress pseudo-data (tt Sherpa-vs-Pythia; Z MG-vs-Sherpa)
+local_nuisances=fixed at source workspace nominal values; shared SFs float
+minimize_status=0; covQual=3; nll_start=54777252.6131; nll_final=54771712.209
+ttbar_workspace=/data/leet/FF/campaign_outputs/sim_cali_reference_2026_10_20/tt_sh_bnf3/trex/SIM_CAL_GN2v01_PCBT_HyPER_tt_sh_bnf3/RooStats/SIM_CAL_GN2v01_PCBT_HyPER_tt_sh_bnf3_combined_SIM_CAL_GN2v01_PCBT_HyPER_tt_sh_bnf3_model.root
+ttbar_nchannels=456; ttbar_nObsData=868
+ttbar_external_constraints=['regularization']
+ttbar_added_unembedded_constraints=[]
+ttbar_embedded_constraints=[]
+zll_workspace=/data/leet/FF/campaign_outputs/causal_integration_20_10/z_charm_cv_powheg_logit/exact_madgraph/trex/SIM_CAL_GN2v01_PCBT_HyPER_zll_causal_sherpa_madgraph_cvslall_hier3_sf65_start_1p0/RooStats/SIM_CAL_GN2v01_PCBT_HyPER_zll_causal_sherpa_madgraph_cvslall_hier3_sf65_start_1p0_combined_SIM_CAL_GN2v01_PCBT_HyPER_zll_causal_sherpa_madgraph_cvslall_hier3_sf65_start_1p0_model.root
+zll_nchannels=52; zll_nObsData=156
+zll_external_constraints=[]
+zll_added_unembedded_constraints=[]
+zll_embedded_constraints=['alpha_Zll_CharmCV_PowhegLogitConstraint']
+
+classification=mechanics smoke only; not nominal/reference closure
+all shared SF coordinates were mechanically released; non-SF local nuisances fixed at workspace nominal values
+C0_SHARED_SF_CHECK.csv pull_from_one is not a closure pull because obsData are alternate-generator stress data
+direct-truth comparison=C0_SHARED_SF_DIRECT_TRUTH_COMPARISON.csv; topology-local truths, independent marginal errors only
+paired fit-truth covariance=unavailable

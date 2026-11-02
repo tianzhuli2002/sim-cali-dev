@@ -1,0 +1,13 @@
+{
+  "file": "/data/leet/FF/sim_cali_test/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/HerwigSL/ntuples/ttbar_blep_stage_HerwigSL_601414_mc23e_fullsim.root",
+  "entries_scanned": 23236577,
+  "selected_parent": 1007472,
+  "sumw": 305634.05913784215,
+  "sumw2": 134367.05985603505,
+  "parent_closure": "PASS",
+  "elapsed_s": 200.06818985939026,
+  "source": "HerwigSL",
+  "selection": "identical to causal-completion analyze_w_all_pair_uproot.py",
+  "m_state": "validated direct-M with duplicate-role -> unknown",
+  "roles": "reco index equality with parton_truth_{up,down,had_b,lep_b}_index; up/down labelled by after-FSR daughter |pdgId|"
+}

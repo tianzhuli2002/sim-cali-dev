@@ -1,0 +1,118 @@
+{
+  "abs_eta_bins": [
+    [
+      0.0,
+      1.5
+    ],
+    [
+      1.5,
+      2.5
+    ]
+  ],
+  "correct_assignment_definition": "selected bLep_indexHyPER equals the unique truth leptonic-b match index",
+  "fiducial_definition": "after-FSR leptonic-top b pT >= 20 GeV and |eta| < 2.5",
+  "final_definition": "correct assignment and the existing Electron/Muon bhadtag_HyPER selection",
+  "input_directory": "2026-10-19-causal-completion/b/validation_parity/inputs",
+  "input_filelists": {
+    "HerwigSL": "2026-10-19-causal-completion/b/validation_parity/inputs/HerwigSL/filelist.txt",
+    "PythiaSL": "2026-10-19-causal-completion/b/validation_parity/inputs/PythiaSL/filelist.txt",
+    "SherpaSL": "2026-10-19-causal-completion/b/validation_parity/inputs/SherpaSL/filelist.txt"
+  },
+  "input_metadata": "/home/leet/FF/metadata_sim_cali_10_6/filelist.txt",
+  "matching_available_definition": "six-role index vector; exact three-slot all-minus-one vector with six zero counts is counted unavailable, not as zero candidates",
+  "pretag_definition": "Electron or Muon basic, transverse-mass, pT and Common MET/HyPER selection, conditional on unique match",
+  "pt_bins_GeV": [
+    [
+      20.0,
+      40.0
+    ],
+    [
+      40.0,
+      60.0
+    ],
+    [
+      60.0,
+      140.0
+    ],
+    [
+      140.0,
+      400.0
+    ],
+    [
+      400.0,
+      null
+    ]
+  ],
+  "reconstructed_definition": "at least one reco-jet candidate in the truth-role candidate count, conditional on matching availability",
+  "samples": {
+    "HerwigSL": {
+      "direct_assignment_correct_but_origin_not_zero": 3973,
+      "direct_correct_assignment_events": 11369,
+      "entries": 50000,
+      "fiducial_truth_events": 43440,
+      "fiducial_truth_matching_unavailable_events": 0,
+      "final_selected_events": 3430,
+      "input": "2026-10-19-causal-completion/b/validation_parity/inputs/HerwigSL/ntuples/ttbar_blep_stage_HerwigSL_601414_mc23e_fullsim_prefix50000.root",
+      "invalid_truth_kinematics": 0,
+      "invalid_truth_side_events": 0,
+      "invalid_truth_side_payload_mismatch": 0,
+      "origin_zero_but_direct_assignment_wrong": 29,
+      "pretag_unique_match_events": 18392,
+      "single_candidate_without_unique_index": 425,
+      "valid_truth_events": 50000,
+      "validated": {
+        "six_role_match_index_matches_leptonic_b_index": true,
+        "truth_side_matches_W_daughter_PDGS": true,
+        "weight_squared_matches_weight_product": true
+      }
+    },
+    "PythiaSL": {
+      "direct_assignment_correct_but_origin_not_zero": 2347,
+      "direct_correct_assignment_events": 12063,
+      "entries": 50000,
+      "fiducial_truth_events": 43385,
+      "fiducial_truth_matching_unavailable_events": 0,
+      "final_selected_events": 4003,
+      "input": "2026-10-19-causal-completion/b/validation_parity/inputs/PythiaSL/ntuples/ttbar_blep_stage_PythiaSL_601229_mc23e_fullsim_prefix50000.root",
+      "invalid_truth_kinematics": 0,
+      "invalid_truth_side_events": 0,
+      "invalid_truth_side_payload_mismatch": 0,
+      "origin_zero_but_direct_assignment_wrong": 14,
+      "pretag_unique_match_events": 19003,
+      "single_candidate_without_unique_index": 487,
+      "valid_truth_events": 50000,
+      "validated": {
+        "six_role_match_index_matches_leptonic_b_index": true,
+        "truth_side_matches_W_daughter_PDGS": true,
+        "weight_squared_matches_weight_product": true
+      }
+    },
+    "SherpaSL": {
+      "direct_assignment_correct_but_origin_not_zero": 2178,
+      "direct_correct_assignment_events": 10052,
+      "entries": 50000,
+      "fiducial_truth_events": 46391,
+      "fiducial_truth_matching_unavailable_events": 0,
+      "final_selected_events": 3018,
+      "input": "2026-10-19-causal-completion/b/validation_parity/inputs/SherpaSL/ntuples/ttbar_blep_stage_SherpaSL_700809_mc23e_fullsim_prefix50000.root",
+      "invalid_truth_kinematics": 0,
+      "invalid_truth_side_events": 0,
+      "invalid_truth_side_payload_mismatch": 0,
+      "origin_zero_but_direct_assignment_wrong": 8,
+      "pretag_unique_match_events": 14399,
+      "single_candidate_without_unique_index": 0,
+      "valid_truth_events": 50000,
+      "validated": {
+        "six_role_match_index_matches_leptonic_b_index": true,
+        "truth_side_matches_W_daughter_PDGS": true,
+        "weight_squared_matches_weight_product": true
+      }
+    }
+  },
+  "scope": "exact input files listed for each generator under input_directory; see schema and per-source entry counts",
+  "stage_efficiency_error": "delta method with nested-event Sumw2 covariance; diagnostic only for signed weights",
+  "sumweights": "/home/leet/FF/metadata_sim_cali_10_6/sum_of_weights.txt",
+  "unique_definition": "exactly one truth-role candidate and a nonnegative unique matched-jet index",
+  "weight_branch": "weight_total_NOSYS",
+  "weight_definition": "weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS"
+}

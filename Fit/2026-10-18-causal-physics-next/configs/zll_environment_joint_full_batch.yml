@@ -1,0 +1,32 @@
+general:
+  fastframes_config: /home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/configs/zll_environment_joint_full.yml
+  fastframes_path: /home/leet/FF
+  samples_to_run: all
+  step: h
+  regions: ''
+  system: condor
+  statanalysis_version: 0.8.0
+  timestamp: true
+samples:
+- name: Zll_Z_jets_Sherpa_2022
+  split_n_jobs: 80
+- name: Zll_Z_jets_MadGraph_2022
+  split_n_jobs: 15
+- name: Zll_Z_jets_Powheg_Pythia_2022
+  split_n_jobs: 30
+- name: Zll_Z_jets_Sherpa_2023
+  split_n_jobs: 80
+- name: Zll_Z_jets_MadGraph_2023
+  split_n_jobs: 15
+- name: Zll_Z_jets_Powheg_Pythia_2023
+  split_n_jobs: 30
+- name: Zll_Z_jets_Sherpa_2024
+  split_n_jobs: 80
+- name: Zll_Z_jets_MadGraph_2024
+  split_n_jobs: 15
+- name: Zll_Z_jets_Powheg_Pythia_2024
+  split_n_jobs: 30
+condor:
+  chicago: true
+  memory: 4GB
+  local_data: false

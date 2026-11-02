@@ -3,6 +3,8 @@
 #include "FastFrames/UniqueSampleID.h"
 #include "Calibrator/SelectionCuts.h"
 #include "Calibrator/Variables.h"
+#include <algorithm>
+#include <cmath>
 #include <stdexcept>
 // #include "Math/Vector4D.h"
 // #include "Math/VectorUtil.h"
@@ -16,6 +18,27 @@ ROOT::RDF::RNode ZllCalibrationFrame::defineVariables(ROOT::RDF::RNode mainNode,
 
   const bool isMC = !sample->isData();
   mainNode = mainNode.Define("Common_isMC_NOSYS", [isMC]() { return isMC; });
+
+  const std::vector<std::string> gn2FlipBranches = {
+      "jet_GN2Flip_pb", "jet_GN2Flip_pc", "jet_GN2Flip_ptau", "jet_GN2Flip_pu"};
+  std::vector<std::string> missingGN2FlipBranches;
+  for (const auto& branch : gn2FlipBranches) {
+    if (!mainNode.HasColumn(branch)) missingGN2FlipBranches.push_back(branch);
+  }
+  if (!missingGN2FlipBranches.empty() &&
+      missingGN2FlipBranches.size() != gn2FlipBranches.size()) {
+    std::string missing;
+    for (const auto& branch : missingGN2FlipBranches) {
+      if (!missing.empty()) missing += ", ";
+      missing += branch;
+    }
+    throw std::runtime_error(
+        "Zll input has a partial GN2Flip probability set; missing branches: " + missing);
+  }
+  const bool hasGN2Flip = missingGN2FlipBranches.empty();
+  if (!hasGN2Flip) {
+    LOG(INFO) << "GN2Flip inputs are absent; only regions independent of GN2Flip can run.\n";
+  }
 
   // The maintained Zll selection is defined with the explicit loose masks.
   for (const auto& lepton : {std::string("el"), std::string("mu")}) {
@@ -723,33 +746,35 @@ auto PASS_ee = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
       {"jet_GN2v01_b_discriminant_sorted_NOSYS"}
   );
 
-  LOG(INFO) << "Adding variable: jet_GN2Flip_b_discriminant_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                          "jet_GN2Flip_b_discriminant_NOSYS",
-                                          CommonVariables::GN2BDiscriminant,
-                                          {"jet_GN2Flip_pu", "jet_GN2Flip_pb", "jet_GN2Flip_pc", "jet_GN2Flip_ptau"});
+  if (hasGN2Flip) {
+    LOG(INFO) << "Adding variable: jet_GN2Flip_b_discriminant_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                            "jet_GN2Flip_b_discriminant_NOSYS",
+                                            CommonVariables::GN2BDiscriminant,
+                                            {"jet_GN2Flip_pu", "jet_GN2Flip_pb", "jet_GN2Flip_pc", "jet_GN2Flip_ptau"});
 
-  // GN2 Flip continuous quantile
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                        "jet_GN2Flip_Continuous_quantile_int_NOSYS",
-                                        CommonVariables::GN2ContinuousQuantile,
-                                        {"jet_GN2Flip_b_discriminant_NOSYS"});
+    // GN2 Flip continuous quantile
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "jet_GN2Flip_Continuous_quantile_int_NOSYS",
+                                          CommonVariables::GN2ContinuousQuantile,
+                                          {"jet_GN2Flip_b_discriminant_NOSYS"});
 
-  LOG(INFO) << "Adding variable: jet_GN2Flip_b_discriminant_sorted_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                         "jet_GN2Flip_b_discriminant_sorted_NOSYS",
-                                         CommonVariables::CreatePtOrderedContainer<float>(),
-                                         {"jet_GN2Flip_b_discriminant_NOSYS" , "jets_ptOrderIndex_NOSYS"});
+    LOG(INFO) << "Adding variable: jet_GN2Flip_b_discriminant_sorted_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                           "jet_GN2Flip_b_discriminant_sorted_NOSYS",
+                                           CommonVariables::CreatePtOrderedContainer<float>(),
+                                           {"jet_GN2Flip_b_discriminant_NOSYS" , "jets_ptOrderIndex_NOSYS"});
 
-  LOG(INFO) << "Adding variable: jet1_GN2Flip_b_discriminant_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(
-      mainNode,
-      "jet1_GN2Flip_b_discriminant_NOSYS",
-      [](const std::vector<float>& v) -> float {
-          return v.empty() ? 0.0f : v[0];
-      },
-      {"jet_GN2Flip_b_discriminant_sorted_NOSYS"}
-  );
+    LOG(INFO) << "Adding variable: jet1_GN2Flip_b_discriminant_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(
+        mainNode,
+        "jet1_GN2Flip_b_discriminant_NOSYS",
+        [](const std::vector<float>& v) -> float {
+            return v.empty() ? 0.0f : v[0];
+        },
+        {"jet_GN2Flip_b_discriminant_sorted_NOSYS"}
+    );
+  }
                                         
 
   // Convert to double for downstream consistency
@@ -759,11 +784,13 @@ auto PASS_ee = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
     [](const std::vector<int>& v){ return std::vector<double>(v.begin(), v.end()); },
     {"jet_GN2v01_Continuous_quantile_int_NOSYS"});
 
-  mainNode = m_Calibrator->systematicDefine(
-    mainNode,
-    "jet_GN2Flip_Continuous_quantile_double_NOSYS",
-    [](const std::vector<int>& v){ return std::vector<double>(v.begin(), v.end()); },
-    {"jet_GN2Flip_Continuous_quantile_int_NOSYS"});
+  if (hasGN2Flip) {
+    mainNode = m_Calibrator->systematicDefine(
+      mainNode,
+      "jet_GN2Flip_Continuous_quantile_double_NOSYS",
+      [](const std::vector<int>& v){ return std::vector<double>(v.begin(), v.end()); },
+      {"jet_GN2Flip_Continuous_quantile_int_NOSYS"});
+  }
 
 
     ///GN2v01 continuous quantile as double for use in defining WPs as well as for consumers that expect doubles (e.g. BDTs)
@@ -915,12 +942,13 @@ mainNode = m_Calibrator->systematicDefine(
   const char* jetGN2FlipQuantile = "jet_GN2Flip_Continuous_quantile_double_NOSYS";
 
   
-  LOG(INFO) << "Adding variable: jet_GN2Flip_Continuous_quantile_NOSYS\n";
-  // Use the double-cast alias as the source so downstream consumers expecting doubles stay consistent
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                         "jet_GN2Flip_Continuous_quantile_NOSYS",
-                                         CommonVariables::CreatePtOrderedContainer<double>(),
-                                         {"jet_GN2Flip_Continuous_quantile_double_NOSYS" , "jets_ptOrderIndex_NOSYS"});
+  if (hasGN2Flip) {
+    LOG(INFO) << "Adding variable: jet_GN2Flip_Continuous_quantile_NOSYS\n";
+    // Use the double-cast alias as the source so downstream consumers expecting doubles stay consistent
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                           "jet_GN2Flip_Continuous_quantile_NOSYS",
+                                           CommonVariables::CreatePtOrderedContainer<double>(),
+                                           {"jet_GN2Flip_Continuous_quantile_double_NOSYS" , "jets_ptOrderIndex_NOSYS"});
 
   // LOG(INFO) << "Adding variable: jet_GN2Flip_PCBT_100_select\n";
   // mainNode = mainNode.Define("jet_GN2Flip_PCBT_100_select",
@@ -956,6 +984,7 @@ mainNode = m_Calibrator->systematicDefine(
   mainNode = mainNode.Define("jet_GN2Flip_PCBT_65_select",
                                          CommonVariables::definePCBTagWP<double>({5.5,6.5}),
                                          {jetGN2FlipQuantile});                                       
+  }
                                        
 
   // LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_100_select\n";
@@ -989,6 +1018,7 @@ mainNode = m_Calibrator->systematicDefine(
   //                 
   // 
                          //'{jetGN2Score});
+  if (hasGN2Flip) {
   LOG(INFO) << "Adding variable: Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS\n";                       
   mainNode = m_Calibrator->systematicDefine(
   mainNode,
@@ -1050,6 +1080,7 @@ mainNode = m_Calibrator->systematicDefine(
   },
   {"jet_GN2Flip_Continuous_quantile_NOSYS"}
 );                   
+  }
 
 
   LOG(INFO) << "Adding variable: jet_GN2v01_pb_NOSYS\n";
@@ -1152,10 +1183,12 @@ mainNode = m_Calibrator->systematicDefine(
       "jet_Zll_probe_GN2_pcbt_rank",
       rankAtProbeIndex,
       {"jet_GN2v01_Continuous_quantile_int_NOSYS", "jet_Zll_probe_index_NOSYS"});
-  mainNode = mainNode.Define(
-      "jet_Zll_probe_GN2Flip_pcbt_rank",
-      rankAtProbeIndex,
-      {"jet_GN2Flip_Continuous_quantile_int_NOSYS", "jet_Zll_probe_index_NOSYS"});
+  if (hasGN2Flip) {
+    mainNode = mainNode.Define(
+        "jet_Zll_probe_GN2Flip_pcbt_rank",
+        rankAtProbeIndex,
+        {"jet_GN2Flip_Continuous_quantile_int_NOSYS", "jet_Zll_probe_index_NOSYS"});
+  }
 
   for (const auto* probability : {"pb", "pc", "pu", "ptau"}) {
     const std::string output = std::string("jet_Zll_probe_GN2_") + probability;
@@ -1984,6 +2017,171 @@ mainNode = m_Calibrator->systematicDefine(
   // mainNode = m_Calibrator->systematicDefine(mainNode,
   //                                        "Muon_pass_W2Tag_PCBTWP100_NOSYS",
   //                                        MuonSelection::lightJetTagged,
+
+  // Compact signal-only truth-transfer source fields. The selected-probe
+  // flag consumes the maintained Zll event selection and probe index above.
+  mainNode = mainNode.Define(
+      "jet_is_good_fiducial_NOSYS",
+      CommonVariables::goodJetFiducialMask,
+      {"jet_pt_NOSYS", "jet_eta", "jet_select_baselineJvt_NOSYS"});
+  mainNode = mainNode.Define(
+      "pass_zll_fiducial_NOSYS",
+      [](const std::vector<int>& goodJets, bool isMC) {
+        return isMC && std::any_of(goodJets.begin(), goodJets.end(),
+                                   [](int good) { return good != 0; });
+      },
+      {"jet_is_good_fiducial_NOSYS", "Common_isMC_NOSYS"});
+  mainNode = mainNode.Define(
+      "jet_is_selected_Zll_probe_NOSYS",
+      [](const std::vector<float>& pt, bool selected, int index) {
+        std::vector<int> flags(pt.size(), 0);
+        if (selected && index >= 0 && static_cast<std::size_t>(index) < pt.size()) {
+          flags[static_cast<std::size_t>(index)] = 1;
+        }
+        return flags;
+      },
+      {"jet_pt_NOSYS", "Zll_pass_calibration_NOSYS",
+       "jet_Zll_probe_index_NOSYS"});
+  if (isMC) {
+    if (!mainNode.HasColumn("jet_TruthFlavour")) {
+      throw std::runtime_error(
+          "Zll signal truth-transfer source requires jet_TruthFlavour");
+    }
+    const std::string flavourType = mainNode.GetColumnType("jet_TruthFlavour");
+    if (flavourType.find("RVec<float>") != std::string::npos) {
+      mainNode = mainNode.Define(
+          "jet_truth_flavour_NOSYS",
+          [](const ROOT::VecOps::RVec<float>& flavours) {
+            std::vector<int> converted;
+            converted.reserve(flavours.size());
+            for (const float flavour : flavours) {
+              if (!std::isfinite(flavour)) {
+                throw std::runtime_error("Non-finite Zll truth flavour value");
+              }
+              converted.push_back(static_cast<int>(flavour));
+            }
+            return converted;
+          },
+          {"jet_TruthFlavour"});
+    } else if (flavourType.find("RVec<int>") != std::string::npos) {
+      mainNode = mainNode.Define(
+          "jet_truth_flavour_NOSYS",
+          [](const ROOT::VecOps::RVec<int>& flavours) {
+            return std::vector<int>(flavours.begin(), flavours.end());
+          },
+          {"jet_TruthFlavour"});
+    } else if (flavourType.find("vector<float>") != std::string::npos) {
+      mainNode = mainNode.Define(
+          "jet_truth_flavour_NOSYS",
+          [](const std::vector<float>& flavours) {
+            std::vector<int> converted;
+            converted.reserve(flavours.size());
+            for (const float flavour : flavours) {
+              if (!std::isfinite(flavour)) {
+                throw std::runtime_error("Non-finite Zll truth flavour value");
+              }
+              converted.push_back(static_cast<int>(flavour));
+            }
+            return converted;
+          },
+          {"jet_TruthFlavour"});
+    } else if (flavourType.find("vector<int>") != std::string::npos) {
+      mainNode = mainNode.Define(
+          "jet_truth_flavour_NOSYS",
+          [](const std::vector<int>& flavours) { return flavours; },
+          {"jet_TruthFlavour"});
+    } else {
+      throw std::runtime_error(
+          "Unsupported Zll jet_TruthFlavour type: " + flavourType);
+    }
+  } else {
+    mainNode = mainNode.Define(
+        "jet_truth_flavour_NOSYS",
+        [](const ROOT::VecOps::RVec<float>& pt) {
+          return std::vector<int>(pt.size(), -1);
+        },
+        {"jet_pt_NOSYS"});
+  }
+
+  // The standalone q/g truth summary uses the raw TruthFlavour code, not the
+  // fit-facing light/charm/bottom category above.  Keep this extraction tied
+  // to the same selected-probe index and fail if a selected index is not
+  // present in the truth vector.
+  mainNode = mainNode.Define(
+      "jet_Zll_probe_truth_flavour_raw_NOSYS",
+      [](const std::vector<int>& flavours, int index, bool selected) {
+        if (!selected) return -999;
+        if (index < 0 || static_cast<std::size_t>(index) >= flavours.size()) {
+          throw std::runtime_error(
+              "Selected Zll q/g probe index is outside jet_TruthFlavour");
+        }
+        return flavours.at(static_cast<std::size_t>(index));
+      },
+      {"jet_truth_flavour_NOSYS", "jet_Zll_probe_index_NOSYS",
+       "Zll_pass_calibration_NOSYS"});
+
+  // Preserve the raw GN2 rank for QA.  Invalid rank sentinels and unexpected
+  // integer values remain visible in the parent rather than being remapped.
+  mainNode = mainNode.Define(
+      "jet_Zll_probe_GN2_pcbt_rank_qg",
+      [](const std::vector<int>& ranks, const std::vector<int>& flavours,
+         int index, bool selected) {
+        if (!selected) return -1;
+        if (index < 0 || ranks.size() != flavours.size() ||
+            static_cast<std::size_t>(index) >= ranks.size()) {
+          throw std::runtime_error(
+              "Selected Zll q/g probe GN2-rank and truth-flavour vectors are misaligned");
+        }
+        return ranks.at(static_cast<std::size_t>(index));
+      },
+      {"jet_GN2v01_Continuous_quantile_int_NOSYS",
+       "jet_truth_flavour_NOSYS", "jet_Zll_probe_index_NOSYS",
+       "Zll_pass_calibration_NOSYS"});
+
+  // This column is only consumed by the isolated q/g summary configuration.
+  // Older calibration inputs can still run their existing regions, while the
+  // q/g region fails explicitly if its direct parton label is absent.
+  const std::string partonType = mainNode.HasColumn("jet_PartonTruthLabelID")
+      ? mainNode.GetColumnType("jet_PartonTruthLabelID") : std::string();
+  if (partonType.find("RVec<int>") != std::string::npos) {
+    mainNode = mainNode.Define(
+        "jet_Zll_probe_PartonTruthLabelID_NOSYS",
+        [](const ROOT::VecOps::RVec<int>& partonIds,
+           const std::vector<int>& flavours, int index, bool selected) {
+          if (!selected) return -999;
+          if (index < 0 || partonIds.size() != flavours.size() ||
+              static_cast<std::size_t>(index) >= partonIds.size()) {
+            throw std::runtime_error(
+                "Selected Zll q/g probe PartonTruthLabelID and TruthFlavour vectors are misaligned");
+          }
+          return partonIds.at(static_cast<std::size_t>(index));
+        },
+        {"jet_PartonTruthLabelID", "jet_truth_flavour_NOSYS",
+         "jet_Zll_probe_index_NOSYS", "Zll_pass_calibration_NOSYS"});
+  } else if (partonType.find("vector<int>") != std::string::npos) {
+    mainNode = mainNode.Define(
+        "jet_Zll_probe_PartonTruthLabelID_NOSYS",
+        [](const std::vector<int>& partonIds,
+           const std::vector<int>& flavours, int index, bool selected) {
+          if (!selected) return -999;
+          if (index < 0 || partonIds.size() != flavours.size() ||
+              static_cast<std::size_t>(index) >= partonIds.size()) {
+            throw std::runtime_error(
+                "Selected Zll q/g probe PartonTruthLabelID and TruthFlavour vectors are misaligned");
+          }
+          return partonIds.at(static_cast<std::size_t>(index));
+        },
+        {"jet_PartonTruthLabelID", "jet_truth_flavour_NOSYS",
+         "jet_Zll_probe_index_NOSYS", "Zll_pass_calibration_NOSYS"});
+  } else {
+    const std::string message = partonType.empty()
+        ? "Zll q/g truth-summary input is missing required branch jet_PartonTruthLabelID"
+        : "Zll q/g truth-summary requires integer jet_PartonTruthLabelID; observed type: " + partonType;
+    mainNode = mainNode.Define(
+        "jet_Zll_probe_PartonTruthLabelID_NOSYS",
+        [message]() -> int { throw std::runtime_error(message); },
+        std::vector<std::string>{});
+  }
   
   return mainNode;
 }

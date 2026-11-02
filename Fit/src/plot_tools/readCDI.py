@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import config_tools.effmc_utils as effmc_utils
 from messages import info
 import math

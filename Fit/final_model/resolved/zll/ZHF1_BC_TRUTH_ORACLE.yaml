@@ -1,0 +1,1129 @@
+fit:
+  name: ZHF1_bcTruthContribution
+  topology: zll
+  target: alt_mc
+  nominal_sources:
+    zll_nominal: Zll_Z_jets_Sherpa
+    zll_alternative: Zll_Z_jets_MadGraph
+  observed_sample_groups:
+    ttbar_sl: ''
+    zll: Zll_VBS,Zll_W_jets_Sherpa,Zll_ttbar,Zll_ZZ,Zll_WZ,Zll_single_top
+paths:
+  settings_file: /home/leet/FF/sim_cali_test/Fit/final_model/settings/zll/ZHF1_BC_TRUTH_ORACLE.ini
+  postprocess_root: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_rawgn2
+  merged_histograms: /data/leet/FFTutorial/sim_cali_postprocess_1_10/all
+  split_histograms: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_rawgn2/splitByPt
+  output_root: /home/leet/FF/campaign_outputs/sim_cali_fit_1_10/2026-10-03-forward-closure-status/ZHF1_bcTruthContribution/trex
+  generated_config: /home/leet/FF/campaign_outputs/sim_cali_fit_1_10/2026-10-03-forward-closure-status/ZHF1_bcTruthContribution/trex/configs/config_SIM_CAL_GN2v01_PCBT_HyPER_ZHF1_bcTruthContribution.config
+samples:
+  source_stems:
+    zll_nominal: Zll_Z_jets_Sherpa
+    zll_alternative: Zll_Z_jets_MadGraph
+  observed_groups:
+    ttbar_sl: ''
+    zll: Zll_VBS,Zll_W_jets_Sherpa,Zll_ttbar,Zll_ZZ,Zll_WZ,Zll_single_top
+  resolved_files:
+    zll:
+      observed:
+        Zll_Z_jets_MadGraph:
+          merged: /data/leet/FFTutorial/sim_cali_postprocess_1_10/all/Zll_Z_jets_MadGraph_run3.root
+          merged_exists: true
+          splitByPt: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_rawgn2/splitByPt/Zll_Z_jets_MadGraph_run3.root
+          splitByPt_exists: true
+        Zll_VBS:
+          merged: /data/leet/FFTutorial/sim_cali_postprocess_1_10/all/Zll_VBS_run3.root
+          merged_exists: true
+          splitByPt: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_rawgn2/splitByPt/Zll_VBS_run3.root
+          splitByPt_exists: true
+        Zll_W_jets_Sherpa:
+          merged: /data/leet/FFTutorial/sim_cali_postprocess_1_10/all/Zll_W_jets_Sherpa_run3.root
+          merged_exists: true
+          splitByPt: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_rawgn2/splitByPt/Zll_W_jets_Sherpa_run3.root
+          splitByPt_exists: true
+        Zll_ttbar:
+          merged: /data/leet/FFTutorial/sim_cali_postprocess_1_10/all/Zll_ttbar_run3.root
+          merged_exists: true
+          splitByPt: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_rawgn2/splitByPt/Zll_ttbar_run3.root
+          splitByPt_exists: true
+        Zll_ZZ:
+          merged: /data/leet/FFTutorial/sim_cali_postprocess_1_10/all/Zll_ZZ_run3.root
+          merged_exists: true
+          splitByPt: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_rawgn2/splitByPt/Zll_ZZ_run3.root
+          splitByPt_exists: true
+        Zll_WZ:
+          merged: /data/leet/FFTutorial/sim_cali_postprocess_1_10/all/Zll_WZ_run3.root
+          merged_exists: true
+          splitByPt: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_rawgn2/splitByPt/Zll_WZ_run3.root
+          splitByPt_exists: true
+        Zll_single_top:
+          merged: /data/leet/FFTutorial/sim_cali_postprocess_1_10/all/Zll_single_top_run3.root
+          merged_exists: true
+          splitByPt: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_rawgn2/splitByPt/Zll_single_top_run3.root
+          splitByPt_exists: true
+      nominal_prediction:
+        Zll_Z_jets_Sherpa:
+          merged: /data/leet/FFTutorial/sim_cali_postprocess_1_10/all/Zll_Z_jets_Sherpa_run3.root
+          merged_exists: true
+          splitByPt: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_rawgn2/splitByPt/Zll_Z_jets_Sherpa_run3.root
+          splitByPt_exists: true
+        Zll_VBS:
+          merged: /data/leet/FFTutorial/sim_cali_postprocess_1_10/all/Zll_VBS_run3.root
+          merged_exists: true
+          splitByPt: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_rawgn2/splitByPt/Zll_VBS_run3.root
+          splitByPt_exists: true
+        Zll_W_jets_Sherpa:
+          merged: /data/leet/FFTutorial/sim_cali_postprocess_1_10/all/Zll_W_jets_Sherpa_run3.root
+          merged_exists: true
+          splitByPt: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_rawgn2/splitByPt/Zll_W_jets_Sherpa_run3.root
+          splitByPt_exists: true
+        Zll_ttbar:
+          merged: /data/leet/FFTutorial/sim_cali_postprocess_1_10/all/Zll_ttbar_run3.root
+          merged_exists: true
+          splitByPt: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_rawgn2/splitByPt/Zll_ttbar_run3.root
+          splitByPt_exists: true
+        Zll_ZZ:
+          merged: /data/leet/FFTutorial/sim_cali_postprocess_1_10/all/Zll_ZZ_run3.root
+          merged_exists: true
+          splitByPt: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_rawgn2/splitByPt/Zll_ZZ_run3.root
+          splitByPt_exists: true
+        Zll_WZ:
+          merged: /data/leet/FFTutorial/sim_cali_postprocess_1_10/all/Zll_WZ_run3.root
+          merged_exists: true
+          splitByPt: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_rawgn2/splitByPt/Zll_WZ_run3.root
+          splitByPt_exists: true
+        Zll_single_top:
+          merged: /data/leet/FFTutorial/sim_cali_postprocess_1_10/all/Zll_single_top_run3.root
+          merged_exists: true
+          splitByPt: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_rawgn2/splitByPt/Zll_single_top_run3.root
+          splitByPt_exists: true
+      nominal_source:
+        Zll_Z_jets_Sherpa:
+          merged: /data/leet/FFTutorial/sim_cali_postprocess_1_10/all/Zll_Z_jets_Sherpa_run3.root
+          merged_exists: true
+          splitByPt: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_rawgn2/splitByPt/Zll_Z_jets_Sherpa_run3.root
+          splitByPt_exists: true
+      alternative_source:
+        Zll_Z_jets_MadGraph:
+          merged: /data/leet/FFTutorial/sim_cali_postprocess_1_10/all/Zll_Z_jets_MadGraph_run3.root
+          merged_exists: true
+          splitByPt: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_rawgn2/splitByPt/Zll_Z_jets_MadGraph_run3.root
+          splitByPt_exists: true
+physical_taggers:
+  ttbar: null
+  zll: GN2v01
+physical_scale_factors:
+  b:
+    policy: truth
+    working_points:
+    - '90'
+    - '85'
+    - '77'
+    - '70'
+    - '65'
+    pT_grid:
+    - - 20
+      - 50
+    - - 50
+      - 100
+    - - 100
+      - 150
+    - - 150
+      - 300
+  c:
+    policy: truth
+    working_points:
+    - '90'
+    - '85'
+    - '77'
+    - '70'
+    - '65'
+    pT_grid:
+    - - 20
+      - 50
+    - - 50
+      - 100
+    - - 100
+      - 150
+    - - 150
+      - 300
+  l:
+    policy: float
+    working_points:
+    - '90'
+    - '85'
+    - '77'
+    - '70'
+    - '65'
+    pT_grid:
+    - - 20
+      - 50
+    - - 50
+      - 100
+    - - 100
+      - 150
+    - - 150
+      - 300
+pcbt_intervals:
+- interval: 100-90
+  display: PCBT 100–90
+- interval: 90-85
+  display: PCBT 90–85
+- interval: 85-77
+  display: PCBT 85–77
+- interval: 77-70
+  display: PCBT 77–70
+- interval: 70-65
+  display: PCBT 70–65
+- interval: 65-0
+  display: PCBT 65–0
+active_partitions:
+- topology: Zll
+  variable: CvsLight
+  threshold: 0.9
+  parents:
+  - 70-65
+zll:
+  tagger: GN2v01
+  rate_model: per_flavour_pt
+  composition_model: fixed
+  light_pcbt65_policy: float
+  rates:
+    l:
+      policy: float
+      pT_edges_GeV:
+      - 20
+      - 50
+      - 100
+      - 150
+      - 300
+    c:
+      policy: truth
+      pT_edges_GeV:
+      - 20
+      - 50
+      - 100
+      - 150
+      - 300
+    b:
+      policy: truth
+      pT_edges_GeV:
+      - 20
+      - 50
+      - 100
+      - 150
+      - 300
+  composition: {}
+  cvs_light_partition:
+    enabled: true
+    parent_intervals:
+    - 70-65
+    threshold: 0.9
+    invalid: separate
+  source_truth: SF_truth = epsilon_alternative / epsilon_nominal; efficiencies are
+    selected truth-flavour yields divided by their truth-flavour parent yields in
+    the same PCBT and pT coordinate
+active_parameters:
+- name: Norm_Zll_l_20_50
+  display_name: Norm_Zll_l_20_50
+  owner: nominal_Zll
+  kind: Norm_Zll_l
+  pT:
+  - 20
+  - 50
+  flavour_children:
+  - - l
+    - - 20
+      - 50
+  policy: float
+- name: Norm_Zll_l_50_100
+  display_name: Norm_Zll_l_50_100
+  owner: nominal_Zll
+  kind: Norm_Zll_l
+  pT:
+  - 50
+  - 100
+  flavour_children:
+  - - l
+    - - 50
+      - 100
+  policy: float
+- name: Norm_Zll_l_100_150
+  display_name: Norm_Zll_l_100_150
+  owner: nominal_Zll
+  kind: Norm_Zll_l
+  pT:
+  - 100
+  - 150
+  flavour_children:
+  - - l
+    - - 100
+      - 150
+  policy: float
+- name: Norm_Zll_l_150_300
+  display_name: Norm_Zll_l_150_300
+  owner: nominal_Zll
+  kind: Norm_Zll_l
+  pT:
+  - 150
+  - 300
+  flavour_children:
+  - - l
+    - - 150
+      - 300
+  policy: float
+- name: Norm_Zll_c_20_50
+  display_name: Norm_Zll_c_20_50
+  owner: nominal_Zll
+  kind: Norm_Zll_c
+  pT:
+  - 20
+  - 50
+  flavour_children:
+  - - c
+    - - 20
+      - 50
+  policy: truth
+- name: Norm_Zll_c_50_100
+  display_name: Norm_Zll_c_50_100
+  owner: nominal_Zll
+  kind: Norm_Zll_c
+  pT:
+  - 50
+  - 100
+  flavour_children:
+  - - c
+    - - 50
+      - 100
+  policy: truth
+- name: Norm_Zll_c_100_150
+  display_name: Norm_Zll_c_100_150
+  owner: nominal_Zll
+  kind: Norm_Zll_c
+  pT:
+  - 100
+  - 150
+  flavour_children:
+  - - c
+    - - 100
+      - 150
+  policy: truth
+- name: Norm_Zll_c_150_300
+  display_name: Norm_Zll_c_150_300
+  owner: nominal_Zll
+  kind: Norm_Zll_c
+  pT:
+  - 150
+  - 300
+  flavour_children:
+  - - c
+    - - 150
+      - 300
+  policy: truth
+- name: Norm_Zll_b_20_50
+  display_name: Norm_Zll_b_20_50
+  owner: nominal_Zll
+  kind: Norm_Zll_b
+  pT:
+  - 20
+  - 50
+  flavour_children:
+  - - b
+    - - 20
+      - 50
+  policy: truth
+- name: Norm_Zll_b_50_100
+  display_name: Norm_Zll_b_50_100
+  owner: nominal_Zll
+  kind: Norm_Zll_b
+  pT:
+  - 50
+  - 100
+  flavour_children:
+  - - b
+    - - 50
+      - 100
+  policy: truth
+- name: Norm_Zll_b_100_150
+  display_name: Norm_Zll_b_100_150
+  owner: nominal_Zll
+  kind: Norm_Zll_b
+  pT:
+  - 100
+  - 150
+  flavour_children:
+  - - b
+    - - 100
+      - 150
+  policy: truth
+- name: Norm_Zll_b_150_300
+  display_name: Norm_Zll_b_150_300
+  owner: nominal_Zll
+  kind: Norm_Zll_b
+  pT:
+  - 150
+  - 300
+  flavour_children:
+  - - b
+    - - 150
+      - 300
+  policy: truth
+generated_norm_factors:
+- SFb_pcbt90_20_50
+- SFb_pcbt85_20_50
+- SFb_pcbt77_20_50
+- SFb_pcbt70_20_50
+- SFb_pcbt65_20_50
+- SFc_pcbt90_20_50
+- SFc_pcbt85_20_50
+- SFc_pcbt77_20_50
+- SFc_pcbt70_20_50
+- SFc_pcbt65_20_50
+- SFl_pcbt90_20_50
+- SFl_pcbt85_20_50
+- SFl_pcbt77_20_50
+- SFl_pcbt70_20_50
+- SFl_pcbt65_20_50
+- SFb_pcbt90_50_100
+- SFb_pcbt85_50_100
+- SFb_pcbt77_50_100
+- SFb_pcbt70_50_100
+- SFb_pcbt65_50_100
+- SFc_pcbt90_50_100
+- SFc_pcbt85_50_100
+- SFc_pcbt77_50_100
+- SFc_pcbt70_50_100
+- SFc_pcbt65_50_100
+- SFl_pcbt90_50_100
+- SFl_pcbt85_50_100
+- SFl_pcbt77_50_100
+- SFl_pcbt70_50_100
+- SFl_pcbt65_50_100
+- SFb_pcbt90_100_150
+- SFb_pcbt85_100_150
+- SFb_pcbt77_100_150
+- SFb_pcbt70_100_150
+- SFb_pcbt65_100_150
+- SFc_pcbt90_100_150
+- SFc_pcbt85_100_150
+- SFc_pcbt77_100_150
+- SFc_pcbt70_100_150
+- SFc_pcbt65_100_150
+- SFl_pcbt90_100_150
+- SFl_pcbt85_100_150
+- SFl_pcbt77_100_150
+- SFl_pcbt70_100_150
+- SFl_pcbt65_100_150
+- SFb_pcbt90_150_300
+- SFb_pcbt85_150_300
+- SFb_pcbt77_150_300
+- SFb_pcbt70_150_300
+- SFb_pcbt65_150_300
+- SFc_pcbt90_150_300
+- SFc_pcbt85_150_300
+- SFc_pcbt77_150_300
+- SFc_pcbt70_150_300
+- SFc_pcbt65_150_300
+- SFl_pcbt90_150_300
+- SFl_pcbt85_150_300
+- SFl_pcbt77_150_300
+- SFl_pcbt70_150_300
+- SFl_pcbt65_150_300
+- AntiSFb_20_50
+- AntiSFc_20_50
+- AntiSFl_20_50
+- AntiSFb_50_100
+- AntiSFc_50_100
+- AntiSFl_50_100
+- AntiSFb_100_150
+- AntiSFc_100_150
+- AntiSFl_100_150
+- AntiSFb_150_300
+- AntiSFc_150_300
+- AntiSFl_150_300
+- Norm_Zll_l_20_50
+- Norm_Zll_l_50_100
+- Norm_Zll_l_100_150
+- Norm_Zll_l_150_300
+- Norm_Zll_c_20_50
+- Norm_Zll_c_50_100
+- Norm_Zll_c_100_150
+- Norm_Zll_c_150_300
+- Norm_Zll_b_20_50
+- Norm_Zll_b_50_100
+- Norm_Zll_b_100_150
+- Norm_Zll_b_150_300
+generated_norm_factor_records:
+- name: SFb_pcbt90_20_50
+  nominal: '0.976367'
+  min: '0.5'
+  max: '5.0'
+  samples: &id001
+  - Zll_b_jets_pass_pcbt90_20_50
+  constant: 'TRUE'
+- name: SFb_pcbt85_20_50
+  nominal: '1.00459'
+  min: '0.5'
+  max: '5.0'
+  samples: &id002
+  - Zll_b_jets_pass_pcbt85_20_50
+  constant: 'TRUE'
+- name: SFb_pcbt77_20_50
+  nominal: '1.02497'
+  min: '0.5'
+  max: '5.0'
+  samples: &id003
+  - Zll_b_jets_pass_pcbt77_20_50
+  constant: 'TRUE'
+- name: SFb_pcbt70_20_50
+  nominal: '1.03358'
+  min: '0.5'
+  max: '5.0'
+  samples: &id004
+  - Zll_b_jets_pass_pcbt70_20_50_C_low_t0p90
+  - Zll_b_jets_pass_pcbt70_20_50_C_high_t0p90
+  constant: 'TRUE'
+- name: SFb_pcbt65_20_50
+  nominal: '1.01469'
+  min: '0.5'
+  max: '5.0'
+  samples: &id005
+  - Zll_b_jets_pass_pcbt65_GN2lt3p5_20_50
+  - Zll_b_jets_pass_pcbt65_GN2ge3p5_20_50
+  constant: 'TRUE'
+- name: SFc_pcbt90_20_50
+  nominal: '1.03553'
+  min: '0.5'
+  max: '5.0'
+  samples: &id006
+  - Zll_c_jets_pass_pcbt90_20_50
+  constant: 'TRUE'
+- name: SFc_pcbt85_20_50
+  nominal: '1.06359'
+  min: '0.5'
+  max: '5.0'
+  samples: &id007
+  - Zll_c_jets_pass_pcbt85_20_50
+  constant: 'TRUE'
+- name: SFc_pcbt77_20_50
+  nominal: '1.06512'
+  min: '0.5'
+  max: '5.0'
+  samples: &id008
+  - Zll_c_jets_pass_pcbt77_20_50
+  constant: 'TRUE'
+- name: SFc_pcbt70_20_50
+  nominal: '1.15862'
+  min: '0.5'
+  max: '5.0'
+  samples: &id009
+  - Zll_c_jets_pass_pcbt70_20_50_C_low_t0p90
+  - Zll_c_jets_pass_pcbt70_20_50_C_high_t0p90
+  constant: 'TRUE'
+- name: SFc_pcbt65_20_50
+  nominal: '1.10993'
+  min: '0.5'
+  max: '5.0'
+  samples: &id010
+  - Zll_c_jets_pass_pcbt65_GN2lt3p5_20_50
+  - Zll_c_jets_pass_pcbt65_GN2ge3p5_20_50
+  constant: 'TRUE'
+- name: SFl_pcbt90_20_50
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id011
+  - Zll_light_jets_pass_pcbt90_20_50
+- name: SFl_pcbt85_20_50
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id012
+  - Zll_light_jets_pass_pcbt85_20_50
+- name: SFl_pcbt77_20_50
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id013
+  - Zll_light_jets_pass_pcbt77_20_50
+- name: SFl_pcbt70_20_50
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id014
+  - Zll_light_jets_pass_pcbt70_20_50_C_low_t0p90
+  - Zll_light_jets_pass_pcbt70_20_50_C_high_t0p90
+- name: SFl_pcbt65_20_50
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id015
+  - Zll_light_jets_pass_pcbt65_GN2lt3p5_20_50
+  - Zll_light_jets_pass_pcbt65_GN2ge3p5_20_50
+- name: SFb_pcbt90_50_100
+  nominal: '0.979454'
+  min: '0.5'
+  max: '5.0'
+  samples: &id016
+  - Zll_b_jets_pass_pcbt90_50_100
+  constant: 'TRUE'
+- name: SFb_pcbt85_50_100
+  nominal: '0.997749'
+  min: '0.5'
+  max: '5.0'
+  samples: &id017
+  - Zll_b_jets_pass_pcbt85_50_100
+  constant: 'TRUE'
+- name: SFb_pcbt77_50_100
+  nominal: '1.00494'
+  min: '0.5'
+  max: '5.0'
+  samples: &id018
+  - Zll_b_jets_pass_pcbt77_50_100
+  constant: 'TRUE'
+- name: SFb_pcbt70_50_100
+  nominal: '1.02758'
+  min: '0.5'
+  max: '5.0'
+  samples: &id019
+  - Zll_b_jets_pass_pcbt70_50_100_C_low_t0p90
+  - Zll_b_jets_pass_pcbt70_50_100_C_high_t0p90
+  constant: 'TRUE'
+- name: SFb_pcbt65_50_100
+  nominal: '1.01295'
+  min: '0.5'
+  max: '5.0'
+  samples: &id020
+  - Zll_b_jets_pass_pcbt65_GN2lt3p5_50_100
+  - Zll_b_jets_pass_pcbt65_GN2ge3p5_50_100
+  constant: 'TRUE'
+- name: SFc_pcbt90_50_100
+  nominal: '1.04285'
+  min: '0.5'
+  max: '5.0'
+  samples: &id021
+  - Zll_c_jets_pass_pcbt90_50_100
+  constant: 'TRUE'
+- name: SFc_pcbt85_50_100
+  nominal: '1.04866'
+  min: '0.5'
+  max: '5.0'
+  samples: &id022
+  - Zll_c_jets_pass_pcbt85_50_100
+  constant: 'TRUE'
+- name: SFc_pcbt77_50_100
+  nominal: '1.0696'
+  min: '0.5'
+  max: '5.0'
+  samples: &id023
+  - Zll_c_jets_pass_pcbt77_50_100
+  constant: 'TRUE'
+- name: SFc_pcbt70_50_100
+  nominal: '1.08152'
+  min: '0.5'
+  max: '5.0'
+  samples: &id024
+  - Zll_c_jets_pass_pcbt70_50_100_C_low_t0p90
+  - Zll_c_jets_pass_pcbt70_50_100_C_high_t0p90
+  constant: 'TRUE'
+- name: SFc_pcbt65_50_100
+  nominal: '1.08807'
+  min: '0.5'
+  max: '5.0'
+  samples: &id025
+  - Zll_c_jets_pass_pcbt65_GN2lt3p5_50_100
+  - Zll_c_jets_pass_pcbt65_GN2ge3p5_50_100
+  constant: 'TRUE'
+- name: SFl_pcbt90_50_100
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id026
+  - Zll_light_jets_pass_pcbt90_50_100
+- name: SFl_pcbt85_50_100
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id027
+  - Zll_light_jets_pass_pcbt85_50_100
+- name: SFl_pcbt77_50_100
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id028
+  - Zll_light_jets_pass_pcbt77_50_100
+- name: SFl_pcbt70_50_100
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id029
+  - Zll_light_jets_pass_pcbt70_50_100_C_low_t0p90
+  - Zll_light_jets_pass_pcbt70_50_100_C_high_t0p90
+- name: SFl_pcbt65_50_100
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id030
+  - Zll_light_jets_pass_pcbt65_GN2lt3p5_50_100
+  - Zll_light_jets_pass_pcbt65_GN2ge3p5_50_100
+- name: SFb_pcbt90_100_150
+  nominal: '0.98575'
+  min: '0.5'
+  max: '5.0'
+  samples: &id031
+  - Zll_b_jets_pass_pcbt90_100_150
+  constant: 'TRUE'
+- name: SFb_pcbt85_100_150
+  nominal: '1.01744'
+  min: '0.5'
+  max: '5.0'
+  samples: &id032
+  - Zll_b_jets_pass_pcbt85_100_150
+  constant: 'TRUE'
+- name: SFb_pcbt77_100_150
+  nominal: '1.01004'
+  min: '0.5'
+  max: '5.0'
+  samples: &id033
+  - Zll_b_jets_pass_pcbt77_100_150
+  constant: 'TRUE'
+- name: SFb_pcbt70_100_150
+  nominal: '1.01649'
+  min: '0.5'
+  max: '5.0'
+  samples: &id034
+  - Zll_b_jets_pass_pcbt70_100_150_C_low_t0p90
+  - Zll_b_jets_pass_pcbt70_100_150_C_high_t0p90
+  constant: 'TRUE'
+- name: SFb_pcbt65_100_150
+  nominal: '1.00931'
+  min: '0.5'
+  max: '5.0'
+  samples: &id035
+  - Zll_b_jets_pass_pcbt65_GN2lt3p5_100_150
+  - Zll_b_jets_pass_pcbt65_GN2ge3p5_100_150
+  constant: 'TRUE'
+- name: SFc_pcbt90_100_150
+  nominal: '1.03907'
+  min: '0.5'
+  max: '5.0'
+  samples: &id036
+  - Zll_c_jets_pass_pcbt90_100_150
+  constant: 'TRUE'
+- name: SFc_pcbt85_100_150
+  nominal: '1.05883'
+  min: '0.5'
+  max: '5.0'
+  samples: &id037
+  - Zll_c_jets_pass_pcbt85_100_150
+  constant: 'TRUE'
+- name: SFc_pcbt77_100_150
+  nominal: '1.06657'
+  min: '0.5'
+  max: '5.0'
+  samples: &id038
+  - Zll_c_jets_pass_pcbt77_100_150
+  constant: 'TRUE'
+- name: SFc_pcbt70_100_150
+  nominal: '1.04633'
+  min: '0.5'
+  max: '5.0'
+  samples: &id039
+  - Zll_c_jets_pass_pcbt70_100_150_C_low_t0p90
+  - Zll_c_jets_pass_pcbt70_100_150_C_high_t0p90
+  constant: 'TRUE'
+- name: SFc_pcbt65_100_150
+  nominal: '1.08186'
+  min: '0.5'
+  max: '5.0'
+  samples: &id040
+  - Zll_c_jets_pass_pcbt65_GN2lt3p5_100_150
+  - Zll_c_jets_pass_pcbt65_GN2ge3p5_100_150
+  constant: 'TRUE'
+- name: SFl_pcbt90_100_150
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id041
+  - Zll_light_jets_pass_pcbt90_100_150
+- name: SFl_pcbt85_100_150
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id042
+  - Zll_light_jets_pass_pcbt85_100_150
+- name: SFl_pcbt77_100_150
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id043
+  - Zll_light_jets_pass_pcbt77_100_150
+- name: SFl_pcbt70_100_150
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id044
+  - Zll_light_jets_pass_pcbt70_100_150_C_low_t0p90
+  - Zll_light_jets_pass_pcbt70_100_150_C_high_t0p90
+- name: SFl_pcbt65_100_150
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id045
+  - Zll_light_jets_pass_pcbt65_GN2lt3p5_100_150
+  - Zll_light_jets_pass_pcbt65_GN2ge3p5_100_150
+- name: SFb_pcbt90_150_300
+  nominal: '1.00899'
+  min: '0.5'
+  max: '5.0'
+  samples: &id046
+  - Zll_b_jets_pass_pcbt90_150_300
+  constant: 'TRUE'
+- name: SFb_pcbt85_150_300
+  nominal: '1.00763'
+  min: '0.5'
+  max: '5.0'
+  samples: &id047
+  - Zll_b_jets_pass_pcbt85_150_300
+  constant: 'TRUE'
+- name: SFb_pcbt77_150_300
+  nominal: '1.01185'
+  min: '0.5'
+  max: '5.0'
+  samples: &id048
+  - Zll_b_jets_pass_pcbt77_150_300
+  constant: 'TRUE'
+- name: SFb_pcbt70_150_300
+  nominal: '1.02029'
+  min: '0.5'
+  max: '5.0'
+  samples: &id049
+  - Zll_b_jets_pass_pcbt70_150_300_C_low_t0p90
+  - Zll_b_jets_pass_pcbt70_150_300_C_high_t0p90
+  constant: 'TRUE'
+- name: SFb_pcbt65_150_300
+  nominal: '1.00661'
+  min: '0.5'
+  max: '5.0'
+  samples: &id050
+  - Zll_b_jets_pass_pcbt65_GN2lt3p5_150_300
+  - Zll_b_jets_pass_pcbt65_GN2ge3p5_150_300
+  constant: 'TRUE'
+- name: SFc_pcbt90_150_300
+  nominal: '1.02702'
+  min: '0.5'
+  max: '5.0'
+  samples: &id051
+  - Zll_c_jets_pass_pcbt90_150_300
+  constant: 'TRUE'
+- name: SFc_pcbt85_150_300
+  nominal: '1.04921'
+  min: '0.5'
+  max: '5.0'
+  samples: &id052
+  - Zll_c_jets_pass_pcbt85_150_300
+  constant: 'TRUE'
+- name: SFc_pcbt77_150_300
+  nominal: '1.08609'
+  min: '0.5'
+  max: '5.0'
+  samples: &id053
+  - Zll_c_jets_pass_pcbt77_150_300
+  constant: 'TRUE'
+- name: SFc_pcbt70_150_300
+  nominal: '1.08345'
+  min: '0.5'
+  max: '5.0'
+  samples: &id054
+  - Zll_c_jets_pass_pcbt70_150_300_C_low_t0p90
+  - Zll_c_jets_pass_pcbt70_150_300_C_high_t0p90
+  constant: 'TRUE'
+- name: SFc_pcbt65_150_300
+  nominal: '1.12267'
+  min: '0.5'
+  max: '5.0'
+  samples: &id055
+  - Zll_c_jets_pass_pcbt65_GN2lt3p5_150_300
+  - Zll_c_jets_pass_pcbt65_GN2ge3p5_150_300
+  constant: 'TRUE'
+- name: SFl_pcbt90_150_300
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id056
+  - Zll_light_jets_pass_pcbt90_150_300
+- name: SFl_pcbt85_150_300
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id057
+  - Zll_light_jets_pass_pcbt85_150_300
+- name: SFl_pcbt77_150_300
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id058
+  - Zll_light_jets_pass_pcbt77_150_300
+- name: SFl_pcbt70_150_300
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id059
+  - Zll_light_jets_pass_pcbt70_150_300_C_low_t0p90
+  - Zll_light_jets_pass_pcbt70_150_300_C_high_t0p90
+- name: SFl_pcbt65_150_300
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples: &id060
+  - Zll_light_jets_pass_pcbt65_GN2lt3p5_150_300
+  - Zll_light_jets_pass_pcbt65_GN2ge3p5_150_300
+- &id061
+  name: AntiSFb_20_50
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples:
+  - Zll_b_jets_fail_20_50
+  expression: (1-(SFb_pcbt90_20_50*0.0581490592118)-(SFb_pcbt85_20_50*0.0936349871937)-(SFb_pcbt77_20_50*0.0787744303012)-(SFb_pcbt70_20_50*0.0536965224242)-(SFb_pcbt65_20_50*0.593301062866))/(0.122443938003):SFb_pcbt90_20_50,SFb_pcbt85_20_50,SFb_pcbt77_20_50,SFb_pcbt70_20_50,SFb_pcbt65_20_50
+- &id062
+  name: AntiSFc_20_50
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples:
+  - Zll_c_jets_fail_20_50
+  expression: (1-(SFc_pcbt90_20_50*0.160496251171)-(SFc_pcbt85_20_50*0.124318834526)-(SFc_pcbt77_20_50*0.0401349773691)-(SFc_pcbt70_20_50*0.011429270487)-(SFc_pcbt65_20_50*0.00930291026935))/(0.654317756178):SFc_pcbt90_20_50,SFc_pcbt85_20_50,SFc_pcbt77_20_50,SFc_pcbt70_20_50,SFc_pcbt65_20_50
+- &id063
+  name: AntiSFl_20_50
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples:
+  - Zll_light_jets_fail_20_50
+  expression: (1-(SFl_pcbt90_20_50*0.0261063645535)-(SFl_pcbt85_20_50*0.00966785648006)-(SFl_pcbt77_20_50*0.00175622641829)-(SFl_pcbt70_20_50*0.000364859185313)-(SFl_pcbt65_20_50*0.000241159349366))/(0.961863534013):SFl_pcbt90_20_50,SFl_pcbt85_20_50,SFl_pcbt77_20_50,SFl_pcbt70_20_50,SFl_pcbt65_20_50
+- &id064
+  name: AntiSFb_50_100
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples:
+  - Zll_b_jets_fail_50_100
+  expression: (1-(SFb_pcbt90_50_100*0.0458887579102)-(SFb_pcbt85_50_100*0.0698615634496)-(SFb_pcbt77_50_100*0.0628367498201)-(SFb_pcbt70_50_100*0.0455832651599)-(SFb_pcbt65_50_100*0.677369885945))/(0.0984597777156):SFb_pcbt90_50_100,SFb_pcbt85_50_100,SFb_pcbt77_50_100,SFb_pcbt70_50_100,SFb_pcbt65_50_100
+- &id065
+  name: AntiSFc_50_100
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples:
+  - Zll_c_jets_fail_50_100
+  expression: (1-(SFc_pcbt90_50_100*0.14507926067)-(SFc_pcbt85_50_100*0.0996632303256)-(SFc_pcbt77_50_100*0.0331083564633)-(SFc_pcbt70_50_100*0.0104716593878)-(SFc_pcbt65_50_100*0.00976125601058))/(0.701916237143):SFc_pcbt90_50_100,SFc_pcbt85_50_100,SFc_pcbt77_50_100,SFc_pcbt70_50_100,SFc_pcbt65_50_100
+- &id066
+  name: AntiSFl_50_100
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples:
+  - Zll_light_jets_fail_50_100
+  expression: (1-(SFl_pcbt90_50_100*0.0176891560433)-(SFl_pcbt85_50_100*0.00645225124197)-(SFl_pcbt77_50_100*0.00133450151244)-(SFl_pcbt70_50_100*0.000314409990753)-(SFl_pcbt65_50_100*0.000214554211396))/(0.973995127):SFl_pcbt90_50_100,SFl_pcbt85_50_100,SFl_pcbt77_50_100,SFl_pcbt70_50_100,SFl_pcbt65_50_100
+- &id067
+  name: AntiSFb_100_150
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples:
+  - Zll_b_jets_fail_100_150
+  expression: (1-(SFb_pcbt90_100_150*0.0401442924847)-(SFb_pcbt85_100_150*0.0609618880402)-(SFb_pcbt77_100_150*0.0565065098183)-(SFb_pcbt70_100_150*0.0437273570787)-(SFb_pcbt65_100_150*0.708615155191))/(0.0900447973872):SFb_pcbt90_100_150,SFb_pcbt85_100_150,SFb_pcbt77_100_150,SFb_pcbt70_100_150,SFb_pcbt65_100_150
+- &id068
+  name: AntiSFc_100_150
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples:
+  - Zll_c_jets_fail_100_150
+  expression: (1-(SFc_pcbt90_100_150*0.132092184713)-(SFc_pcbt85_100_150*0.0874401399551)-(SFc_pcbt77_100_150*0.0300402913813)-(SFc_pcbt70_100_150*0.00994714873808)-(SFc_pcbt65_100_150*0.00949027309814))/(0.730989962114):SFc_pcbt90_100_150,SFc_pcbt85_100_150,SFc_pcbt77_100_150,SFc_pcbt70_100_150,SFc_pcbt65_100_150
+- &id069
+  name: AntiSFl_100_150
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples:
+  - Zll_light_jets_fail_100_150
+  expression: (1-(SFl_pcbt90_100_150*0.0145448334267)-(SFl_pcbt85_100_150*0.00558865827139)-(SFl_pcbt77_100_150*0.00126070032434)-(SFl_pcbt70_100_150*0.000345928592083)-(SFl_pcbt65_100_150*0.000284821401912))/(0.977975057984):SFl_pcbt90_100_150,SFl_pcbt85_100_150,SFl_pcbt77_100_150,SFl_pcbt70_100_150,SFl_pcbt65_100_150
+- &id070
+  name: AntiSFb_150_300
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples:
+  - Zll_b_jets_fail_150_300
+  expression: (1-(SFb_pcbt90_150_300*0.0393295529498)-(SFb_pcbt85_150_300*0.0607842406547)-(SFb_pcbt77_150_300*0.0582812175287)-(SFb_pcbt70_150_300*0.0456048815561)-(SFb_pcbt65_150_300*0.70455910436))/(0.0914410029506):SFb_pcbt90_150_300,SFb_pcbt85_150_300,SFb_pcbt77_150_300,SFb_pcbt70_150_300,SFb_pcbt65_150_300
+- &id071
+  name: AntiSFc_150_300
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples:
+  - Zll_c_jets_fail_150_300
+  expression: (1-(SFc_pcbt90_150_300*0.131156531825)-(SFc_pcbt85_150_300*0.0861816171676)-(SFc_pcbt77_150_300*0.0290166784987)-(SFc_pcbt70_150_300*0.00969983890207)-(SFc_pcbt65_150_300*0.00960551148302))/(0.734339822123):SFc_pcbt90_150_300,SFc_pcbt85_150_300,SFc_pcbt77_150_300,SFc_pcbt70_150_300,SFc_pcbt65_150_300
+- &id072
+  name: AntiSFl_150_300
+  nominal: '1'
+  min: '0.5'
+  max: '5.0'
+  samples:
+  - Zll_light_jets_fail_150_300
+  expression: (1-(SFl_pcbt90_150_300*0.0150173511111)-(SFl_pcbt85_150_300*0.00600820216737)-(SFl_pcbt77_150_300*0.00154505354257)-(SFl_pcbt70_150_300*0.000465606930735)-(SFl_pcbt65_150_300*0.000460714247064))/(0.976503072001):SFl_pcbt90_150_300,SFl_pcbt85_150_300,SFl_pcbt77_150_300,SFl_pcbt70_150_300,SFl_pcbt65_150_300
+- name: Norm_Zll_l_20_50
+  nominal: '1.0'
+  min: '0.3'
+  max: '2.0'
+  samples:
+  - Zll_light_jets*_20_50*
+- name: Norm_Zll_l_50_100
+  nominal: '1.0'
+  min: '0.3'
+  max: '2.0'
+  samples:
+  - Zll_light_jets*_50_100*
+- name: Norm_Zll_l_100_150
+  nominal: '1.0'
+  min: '0.3'
+  max: '2.0'
+  samples:
+  - Zll_light_jets*_100_150*
+- name: Norm_Zll_l_150_300
+  nominal: '1.0'
+  min: '0.3'
+  max: '2.0'
+  samples:
+  - Zll_light_jets*_150_300*
+- name: Norm_Zll_c_20_50
+  nominal: '0.959552774797349'
+  min: '0.3'
+  max: '2.0'
+  samples:
+  - Zll_c_jets*_20_50*
+  constant: 'TRUE'
+- name: Norm_Zll_c_50_100
+  nominal: '1.03753907749191'
+  min: '0.3'
+  max: '2.0'
+  samples:
+  - Zll_c_jets*_50_100*
+  constant: 'TRUE'
+- name: Norm_Zll_c_100_150
+  nominal: '1.0765365326417806'
+  min: '0.3'
+  max: '2.0'
+  samples:
+  - Zll_c_jets*_100_150*
+  constant: 'TRUE'
+- name: Norm_Zll_c_150_300
+  nominal: '1.1438866361245343'
+  min: '0.3'
+  max: '2.0'
+  samples:
+  - Zll_c_jets*_150_300*
+  constant: 'TRUE'
+- name: Norm_Zll_b_20_50
+  nominal: '1.1068542973034923'
+  min: '0.3'
+  max: '2.0'
+  samples:
+  - Zll_b_jets*_20_50*
+  constant: 'TRUE'
+- name: Norm_Zll_b_50_100
+  nominal: '1.1336724333799364'
+  min: '0.3'
+  max: '2.0'
+  samples:
+  - Zll_b_jets*_50_100*
+  constant: 'TRUE'
+- name: Norm_Zll_b_100_150
+  nominal: '1.1671449414131314'
+  min: '0.3'
+  max: '2.0'
+  samples:
+  - Zll_b_jets*_100_150*
+  constant: 'TRUE'
+- name: Norm_Zll_b_150_300
+  nominal: '1.1981006009513409'
+  min: '0.3'
+  max: '2.0'
+  samples:
+  - Zll_b_jets*_150_300*
+  constant: 'TRUE'
+scale_factor_attachment_map:
+  SFb_pcbt90_20_50: *id001
+  SFb_pcbt85_20_50: *id002
+  SFb_pcbt77_20_50: *id003
+  SFb_pcbt70_20_50: *id004
+  SFb_pcbt65_20_50: *id005
+  SFc_pcbt90_20_50: *id006
+  SFc_pcbt85_20_50: *id007
+  SFc_pcbt77_20_50: *id008
+  SFc_pcbt70_20_50: *id009
+  SFc_pcbt65_20_50: *id010
+  SFl_pcbt90_20_50: *id011
+  SFl_pcbt85_20_50: *id012
+  SFl_pcbt77_20_50: *id013
+  SFl_pcbt70_20_50: *id014
+  SFl_pcbt65_20_50: *id015
+  SFb_pcbt90_50_100: *id016
+  SFb_pcbt85_50_100: *id017
+  SFb_pcbt77_50_100: *id018
+  SFb_pcbt70_50_100: *id019
+  SFb_pcbt65_50_100: *id020
+  SFc_pcbt90_50_100: *id021
+  SFc_pcbt85_50_100: *id022
+  SFc_pcbt77_50_100: *id023
+  SFc_pcbt70_50_100: *id024
+  SFc_pcbt65_50_100: *id025
+  SFl_pcbt90_50_100: *id026
+  SFl_pcbt85_50_100: *id027
+  SFl_pcbt77_50_100: *id028
+  SFl_pcbt70_50_100: *id029
+  SFl_pcbt65_50_100: *id030
+  SFb_pcbt90_100_150: *id031
+  SFb_pcbt85_100_150: *id032
+  SFb_pcbt77_100_150: *id033
+  SFb_pcbt70_100_150: *id034
+  SFb_pcbt65_100_150: *id035
+  SFc_pcbt90_100_150: *id036
+  SFc_pcbt85_100_150: *id037
+  SFc_pcbt77_100_150: *id038
+  SFc_pcbt70_100_150: *id039
+  SFc_pcbt65_100_150: *id040
+  SFl_pcbt90_100_150: *id041
+  SFl_pcbt85_100_150: *id042
+  SFl_pcbt77_100_150: *id043
+  SFl_pcbt70_100_150: *id044
+  SFl_pcbt65_100_150: *id045
+  SFb_pcbt90_150_300: *id046
+  SFb_pcbt85_150_300: *id047
+  SFb_pcbt77_150_300: *id048
+  SFb_pcbt70_150_300: *id049
+  SFb_pcbt65_150_300: *id050
+  SFc_pcbt90_150_300: *id051
+  SFc_pcbt85_150_300: *id052
+  SFc_pcbt77_150_300: *id053
+  SFc_pcbt70_150_300: *id054
+  SFc_pcbt65_150_300: *id055
+  SFl_pcbt90_150_300: *id056
+  SFl_pcbt85_150_300: *id057
+  SFl_pcbt77_150_300: *id058
+  SFl_pcbt70_150_300: *id059
+  SFl_pcbt65_150_300: *id060
+antisf_definitions:
+- *id061
+- *id062
+- *id063
+- *id064
+- *id065
+- *id066
+- *id067
+- *id068
+- *id069
+- *id070
+- *id071
+- *id072

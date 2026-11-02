@@ -1,0 +1,21 @@
+generator,pt_low_GeV,pt_high_GeV,abs_eta_low,abs_eta_high,first_stage_gt2sigma,ratio,ratio_error,pull_from_unity,stage_order
+HerwigSL,20.0,40.0,0.0,1.5,none,,,,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+HerwigSL,20.0,40.0,1.5,2.5,none,,,,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+HerwigSL,40.0,60.0,0.0,1.5,none,,,,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+HerwigSL,40.0,60.0,1.5,2.5,none,,,,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+HerwigSL,60.0,140.0,0.0,1.5,final_selected,0.8992749744757204,0.04737136718793637,-2.126284958689779,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+HerwigSL,60.0,140.0,1.5,2.5,none,,,,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+HerwigSL,140.0,400.0,0.0,1.5,none,,,,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+HerwigSL,140.0,400.0,1.5,2.5,none,,,,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+HerwigSL,400.0,inf,0.0,1.5,none,,,,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+HerwigSL,400.0,inf,1.5,2.5,none,,,,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+SherpaSL,20.0,40.0,0.0,1.5,reconstructed,0.7698824408746172,0.02378963640958995,-9.673017071947305,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+SherpaSL,20.0,40.0,1.5,2.5,reconstructed,0.7163947541955579,0.04687870483130285,-6.049767092009486,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+SherpaSL,40.0,60.0,0.0,1.5,reconstructed,0.8734330464338982,0.013327090677122375,-9.496967990423437,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+SherpaSL,40.0,60.0,1.5,2.5,reconstructed,0.8461296759100321,0.030418394476199217,-5.058463036580163,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+SherpaSL,60.0,140.0,0.0,1.5,reconstructed,0.9472631638902639,0.006802580814500877,-7.752474766241429,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+SherpaSL,60.0,140.0,1.5,2.5,reconstructed,0.9392921436089787,0.014855779017983994,-4.086480844762838,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+SherpaSL,140.0,400.0,0.0,1.5,none,,,,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+SherpaSL,140.0,400.0,1.5,2.5,reconstructed,0.9885719254183081,0.005625483448916216,-2.031483104602079,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+SherpaSL,400.0,inf,0.0,1.5,pretag_selected,0.3612711046853533,0.1574473364661081,-4.056778029091261,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected
+SherpaSL,400.0,inf,1.5,2.5,none,,,,reconstructed -> unique_match -> pretag_selected -> correct_assignment -> final_selected

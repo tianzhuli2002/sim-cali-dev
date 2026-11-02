@@ -1,0 +1,5 @@
+dataset_number/I:physics_short/C:crossSection_pb/D:genFiltEff/D:kFactor/D:relUncertUP/D:relUncertDOWN/D:generator_name/C:etag/C
+410470		PhPy8EG_A14_ttbar_hdamp258p75_nonallhad		729.77		5.44E-01		1.1426887924		0.0		0.0		Powheg+Pythia8(v8.230)+EvtGen(v1.6.0)		e6337
+600666		PhH7EG_H7UE_tt_hdamp258p75_721_singlelep		730.1		4.3846E-01		1.14217		0.0		0.0		Powheg+Herwig7(v.7.2.1p3)+EvtGen(v.1.7.0)		e8312
+700661		Sh_2212_ttbar_SingleLeptonM_maxHTavrgTopPT		170.68		1.000000E+00		1.0713813097		0.0		0.0		Sherpa(v.2.2.12.bbba1f7)		e8461
+700662		Sh_2212_ttbar_SingleLeptonP_maxHTavrgTopPT		170.63		1.000000E+00		1.0713813097		0.0		0.0		Sherpa(v.2.2.12.bbba1f7)		e8461

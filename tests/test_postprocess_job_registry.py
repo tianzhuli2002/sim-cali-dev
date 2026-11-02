@@ -6,14 +6,16 @@ import importlib
 import unittest
 
 from postprocess_jobs import (
-    DIAGNOSTIC_JOBS,
     PRODUCTION_JOBS,
     resolve_diagnostic_job,
     resolve_production_job,
 )
 
 
+from postprocess_diagnostic_jobs import DIAGNOSTIC_JOBS
+
 PRODUCTION_EXPECTED = {
+    "map-templates": (None, "Preserve explicit Zll flavour/pT/PCBT yields and conditional templates; atomic output.", {"zll"}),
     "merge": (
         "merge",
         "Read configured FastFrames shards; write all/ ROOT files; modifies ROOT; no truth required.",

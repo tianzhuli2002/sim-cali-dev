@@ -1,0 +1,64 @@
+{
+  "inventory": [
+    {
+      "file": "/data/leet/FFTutorial/sim_cali_postprocess_16_10/all/Zll_Z_jets_SherpaShape_MadGraphYield_run3.root",
+      "exists": true,
+      "joint_parents": []
+    },
+    {
+      "file": "/data/leet/FFTutorial/sim_cali_postprocess_16_10/all/Zll_VBS_run3.root",
+      "exists": true,
+      "joint_parents": []
+    },
+    {
+      "file": "/data/leet/FFTutorial/sim_cali_postprocess_16_10/all/Zll_W_jets_Sherpa_run3.root",
+      "exists": true,
+      "joint_parents": []
+    },
+    {
+      "file": "/data/leet/FFTutorial/sim_cali_postprocess_16_10/all/Zll_ttbar_run3.root",
+      "exists": true,
+      "joint_parents": []
+    },
+    {
+      "file": "/data/leet/FFTutorial/sim_cali_postprocess_16_10/all/Zll_ZZ_run3.root",
+      "exists": true,
+      "joint_parents": []
+    },
+    {
+      "file": "/data/leet/FFTutorial/sim_cali_postprocess_16_10/all/Zll_WZ_run3.root",
+      "exists": true,
+      "joint_parents": []
+    },
+    {
+      "file": "/data/leet/FFTutorial/sim_cali_postprocess_16_10/all/Zll_single_top_run3.root",
+      "exists": true,
+      "joint_parents": []
+    },
+    {
+      "file": "/data/leet/FFTutorial/sim_cali_postprocess_16_10/all/Zll_Z_jets_Sherpa_run3.root",
+      "exists": true,
+      "joint_parents": []
+    },
+    {
+      "file": "/data/leet/FFTutorial/sim_cali_postprocess_16_10/all/Zll_Z_jets_MadGraph_run3.root",
+      "exists": true,
+      "joint_parents": []
+    },
+    {
+      "file": "/data/leet/FFTutorial/sim_cali_postprocess_16_10/all/Zll_data_run3.root",
+      "exists": true,
+      "joint_parents": []
+    }
+  ],
+  "signed_parent": {
+    "file": "/data/leet/FFTutorial/sim_cali_postprocess_16_10/splitByPt/Zll_W_jets_Sherpa_run3.root",
+    "histogram": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_l/jet1_SV_mass_pt60to140_Zll_basic_final_GN2Flip_passPCBTWP65_l",
+    "sumw": -2.7019204554635885,
+    "sumw2": 7.300374147652565,
+    "neff": 1.0,
+    "positive_bin_sum": 0,
+    "negative_bin_sum": -2.7019204554635885,
+    "note": "Signed BIN sums are not positive/negative EVENT sums. Aggregation erased event signs and cancellations; neither counts nor event origin can be reconstructed uniquely."
+  }
+}

@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import shlex
 import subprocess
+import sys
 from pathlib import Path
 
 from config_tools import arguments_utils
@@ -29,11 +30,11 @@ def _cmd_text(cmd: list[str]) -> str:
     return " ".join(shlex.quote(str(part)) for part in cmd)
 
 
-def _run(cmd: list[str], *, dry_run: bool) -> None:
+def _run(cmd: list[str], *, dry_run: bool, cwd: Path | None = None) -> None:
     print(_cmd_text(cmd))
     if dry_run:
         return
-    subprocess.run(cmd, check=False)
+    subprocess.run(cmd, check=True, cwd=cwd)
 
 
 def _resolve_trex_wrapper(value: str | None) -> Path:
@@ -77,7 +78,7 @@ def _source_pairs(args) -> list[tuple[str, Path, Path, Path, Path]]:
             pairs.append(
                 (
                     topology,
-                    resolve_source_path(input_dir_for_args(args), regime.nominal_source, args.isRun2),
+                    resolve_source_path(input_dir_for_args(args), getattr(args, "sample_owners", {}).get("zll_yields", regime.nominal_source) if topology == "zll" else regime.nominal_source, args.isRun2),
                     resolve_source_path(input_dir_for_args(args), regime.alternative_source, args.isRun2),
                     resolve_source_path(split_dir_for_args(args), regime.nominal_source, args.isRun2),
                     resolve_source_path(split_dir_for_args(args), regime.alternative_source, args.isRun2),
@@ -94,21 +95,6 @@ def _missing_source_files(source_pairs) -> list[Path]:
         for path in (nominal_merged, alternative_merged, nominal_split, alternative_split)
         if not path.is_file()
     ]
-
-
-# def _require_clean_output(output_dir: Path) -> None:
-#     stale = [
-#         path
-#         for name in ("Histograms", "RooStats", "Fits")
-#         for path in [output_dir / name]
-#         if path.exists()
-#     ]
-#     if stale:
-#         raise RuntimeError(
-#             "Refusing to reuse a stale alt-MC output workspace. Remove the exact "
-#             "settings-derived output directories before rerunning:\n  "
-#             + "\n  ".join(str(path) for path in stale)
-#         )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -148,10 +134,14 @@ def main() -> int:
     roostats_dir = resolve_roostats_dir(settings_args)
     workspace = resolve_workspace_file(settings_args)
 
-    genconfig_cmd = ["genconfig", "--settings", str(settings)]
+    genconfig_cmd = [
+        sys.executable, "-m", "config_tools.generate_config", "--settings", str(settings)
+    ]
     trex_h_cmd = _trex_stage_command(trex_wrapper, generated_config, "h")
     pseudodata_cmd = [
-        "trexpseudodata",
+        sys.executable,
+        "-m",
+        "root_tools.trex_pseudodata",
         "--histograms-dir",
         str(histograms_dir),
         "--config",
@@ -162,7 +152,9 @@ def main() -> int:
     trex_w_cmd = _trex_stage_command(trex_wrapper, generated_config, "w")
     trex_f_cmd = _trex_stage_command(trex_wrapper, generated_config, "f")
     validation_cmd = [
-        "trexpseudodata",
+        sys.executable,
+        "-m",
+        "root_tools.trex_pseudodata",
         "--validate-only",
         "--validate-xml",
         str(roostats_dir),
@@ -200,31 +192,63 @@ def main() -> int:
             print("trex-fit f command")
             _run(trex_f_cmd, dry_run=True)
         if args.fit_plot:
-            _run(["plotsf", "--settings", str(settings)], dry_run=True)
+            _run([
+                sys.executable, "-m", "plot_tools.all_in_one_scale_factor",
+                "--settings", str(settings),
+            ], dry_run=True)
         return 0
 
     if args.debug:
         print(f"INFO: generated_config={generated_config}")
         print(f"INFO: histograms_dir={histograms_dir}")
 
-    # _require_clean_output(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
     _run(genconfig_cmd, dry_run=False)
     generated_config = resolve_generated_config(settings_args)
     if not generated_config.is_file():
         raise RuntimeError(f"genconfig completed but generated config is missing: {generated_config}")
-    _run(trex_h_cmd, dry_run=False)
+    _run(trex_h_cmd, dry_run=False, cwd=output_dir)
     histograms_dir = resolve_histograms_dir(settings_args, must_exist=True)
-    pseudodata_cmd[2] = str(histograms_dir)
-    _run(pseudodata_cmd, dry_run=False)
+    pseudodata_cmd[pseudodata_cmd.index("--histograms-dir") + 1] = str(histograms_dir)
+    _run(pseudodata_cmd, dry_run=False, cwd=output_dir)
     if args.run_wf or args.fit_plot:
-        _run(trex_w_cmd, dry_run=False)
-        _run(validation_cmd, dry_run=False)
-        _run(trex_f_cmd, dry_run=False)
+        _run(trex_w_cmd, dry_run=False, cwd=output_dir)
+        _run(validation_cmd, dry_run=False, cwd=output_dir)
+        _run(trex_f_cmd, dry_run=False, cwd=output_dir)
     if args.fit_plot:
-        _run(["plotsf", "--settings", str(settings)], dry_run=False)
+        _run([
+            sys.executable, "-m", "plot_tools.all_in_one_scale_factor",
+            "--settings", str(settings),
+        ], dry_run=False)
     return 0
     
 
+
+
+
+
+def run_closure(settings, config, *, fit=False, plot=False, pseudodata_mode="round"):
+    """Target-aware execution shared by the normal generator and closure diagnostics."""
+    if settings.fit_target != "alt_mc":
+        raise ValueError("Closure preparation requires target=alt_mc")
+    missing = _missing_source_files(_source_pairs(settings))
+    if missing:
+        raise FileNotFoundError("Configured closure inputs missing: " + ", ".join(map(str, missing)))
+    wrapper = _resolve_trex_wrapper(None)
+    output = resolve_trex_output_dir(settings)
+    output.mkdir(parents=True, exist_ok=True)
+    _run(_trex_stage_command(wrapper, Path(config), "h"), dry_run=False, cwd=output)
+    _run([sys.executable, "-m", "root_tools.trex_pseudodata", "--histograms-dir",
+          str(resolve_histograms_dir(settings, must_exist=True)), "--config", str(config),
+          "--mode", pseudodata_mode], dry_run=False, cwd=output)
+    if fit:
+        _run(_trex_stage_command(wrapper, Path(config), "w"), dry_run=False, cwd=output)
+        _run([sys.executable, "-m", "root_tools.trex_pseudodata", "--validate-only",
+              "--validate-xml", str(resolve_roostats_dir(settings)), "--xml-base-dir", str(FIT_DIR),
+              "--workspace", str(resolve_workspace_file(settings))], dry_run=False, cwd=output)
+        _run(_trex_stage_command(wrapper, Path(config), "f"), dry_run=False, cwd=output)
+    if plot:
+        _run([sys.executable, "-m", "workflow_tools.plot_diagnostics", "--settings", settings.settings_file], dry_run=False, cwd=FIT_DIR)
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -1,0 +1,1148 @@
+{
+  "files": [
+    "/data/leet/FFTutorial/sim_cali_postprocess_16_10/splitByPt/Zll_VBS_run3.root",
+    "/data/leet/FFTutorial/sim_cali_postprocess_16_10/splitByPt/Zll_W_jets_Sherpa_run3.root",
+    "/data/leet/FFTutorial/sim_cali_postprocess_16_10/splitByPt/Zll_ttbar_run3.root",
+    "/data/leet/FFTutorial/sim_cali_postprocess_16_10/splitByPt/Zll_ZZ_run3.root",
+    "/data/leet/FFTutorial/sim_cali_postprocess_16_10/splitByPt/Zll_WZ_run3.root",
+    "/data/leet/FFTutorial/sim_cali_postprocess_16_10/splitByPt/Zll_single_top_run3.root"
+  ],
+  "histograms": 1520,
+  "negative_histograms": [
+    {
+      "path": "pTSplits/ZllCalibrationJoint65/jet1_SV_mass_pt20to40_RAW_LOW_C_HIGH_l",
+      "sumw": 0.600220822110871,
+      "min_bin": -0.0018804438474432053
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_c/jet1_SV_mass_pt20to40_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP100_c",
+      "sumw": 243.57332506420352,
+      "min_bin": -0.0007168915067345114
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_c/jet1_SV_mass_pt20to40_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP100_c",
+      "sumw": 1163.2439014105623,
+      "min_bin": -0.0007162501746706645
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_c/jet1_SV_mass_pt20to40_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP100_c",
+      "sumw": 1163.2439014105623,
+      "min_bin": -0.0007162501746706645
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_c/jet1_SV_mass_pt20to40_Zll_basic_final_GN2Flip_passPCBTWP100_c",
+      "sumw": 1406.8172264747661,
+      "min_bin": -0.0007162501746706645
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_l/jet1_SV_mass_pt20to40_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP100_l",
+      "sumw": 18.54615780069391,
+      "min_bin": -0.0020022141024292005
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_l/jet1_SV_mass_pt20to40_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP100_l",
+      "sumw": 14345.861970508531,
+      "min_bin": -0.00932739131548154
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_l/jet1_SV_mass_pt20to40_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP100_l",
+      "sumw": 14345.861970508531,
+      "min_bin": -0.00932739131548154
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_l/jet1_SV_mass_pt20to40_Zll_basic_final_GN2Flip_passPCBTWP100_l",
+      "sumw": 14364.408128309226,
+      "min_bin": -0.00932739131548154
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_l/jet1_SV_mass_pt20to50_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP100_l",
+      "sumw": 22823.834001632593,
+      "min_bin": -0.0004012404714471678
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_l/jet1_SV_mass_pt20to50_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP100_l",
+      "sumw": 22823.834001632593,
+      "min_bin": -0.0004012404714471678
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP100_l/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP100_l",
+      "sumw": 22857.697107501917,
+      "min_bin": -0.0004012404714471678
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_c/jet1_SV_mass_pt20to40_Zll_basic_final_GN2Flip_passPCBTWP65_c",
+      "sumw": 1.5464483821213981,
+      "min_bin": -0.015456726595748569
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_c/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP65_c",
+      "sumw": 2.9982416276949335,
+      "min_bin": -0.004590805030644113
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_l/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP65_l",
+      "sumw": -0.3106028123065266,
+      "min_bin": -0.8422460646395358
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_l/jet1_SV_mass_pt20to40_Zll_basic_final_GN2Flip_passPCBTWP65_l",
+      "sumw": 5.739494125316244,
+      "min_bin": -0.00027186999045654956
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_l/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP65_l",
+      "sumw": 7.999980060135304,
+      "min_bin": -0.0002462880933032876
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_l/jet1_SV_mass_pt40to60_Zll_basic_final_GN2Flip_passPCBTWP65_l",
+      "sumw": 4.011340384711295,
+      "min_bin": -0.0038269899682021468
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_c/jet1_SV_mass_pt140to400_GN2ge3p5_pcbt65_raw_gn2_Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_c",
+      "sumw": 0.1849664936264188,
+      "min_bin": -0.00088068184858648
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_c/jet1_SV_mass_pt150to300_GN2ge3p5_pcbt65_raw_gn2_Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_c",
+      "sumw": 0.11142036767711568,
+      "min_bin": -0.002605999701768207
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_c/jet1_SV_mass_pt20to40_GN2ge3p5_pcbt65_raw_gn2_Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_c",
+      "sumw": 0.06409300714316117,
+      "min_bin": -0.016579112949060063
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_c/jet1_SV_mass_pt20to50_GN2ge3p5_pcbt65_raw_gn2_Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_c",
+      "sumw": 0.12928704486374595,
+      "min_bin": -0.016579112949060063
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_c/jet1_SV_mass_pt40to60_GN2ge3p5_pcbt65_raw_gn2_Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_c",
+      "sumw": 0.10083865494266195,
+      "min_bin": -0.0015982681720790987
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l/jet1_SV_mass_pt100to150_GN2ge3p5_pcbt65_raw_gn2_Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l",
+      "sumw": 0.05316701186380426,
+      "min_bin": -0.00011550399485870609
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l/jet1_SV_mass_pt100to150_GN2lt3p5_pcbt65_raw_gn2_Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l",
+      "sumw": -0.3637698241703308,
+      "min_bin": -0.8579815450745231
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l/jet1_SV_mass_pt140to400_GN2ge3p5_pcbt65_raw_gn2_Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l",
+      "sumw": 0.1311175808426846,
+      "min_bin": -0.001720267698649559
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l/jet1_SV_mass_pt150to300_GN2ge3p5_pcbt65_raw_gn2_Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l",
+      "sumw": 0.08944538240535702,
+      "min_bin": -0.0021826464757370937
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l/jet1_SV_mass_pt20to40_GN2ge3p5_pcbt65_raw_gn2_Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l",
+      "sumw": 0.1409310744576371,
+      "min_bin": -0.0007711685726663315
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l/jet1_SV_mass_pt20to40_GN2lt3p5_pcbt65_raw_gn2_Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l",
+      "sumw": 5.598563050858605,
+      "min_bin": -0.0002462880933032876
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l/jet1_SV_mass_pt20to50_GN2ge3p5_pcbt65_raw_gn2_Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l",
+      "sumw": 0.1469711751808288,
+      "min_bin": -0.0007711685726663315
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l/jet1_SV_mass_pt20to50_GN2lt3p5_pcbt65_raw_gn2_Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l",
+      "sumw": 7.853008884954476,
+      "min_bin": -0.0002462880933032876
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l/jet1_SV_mass_pt40to60_GN2ge3p5_pcbt65_raw_gn2_Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l",
+      "sumw": 0.024797346272885535,
+      "min_bin": -0.0008163951050470762
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l/jet1_SV_mass_pt40to60_GN2lt3p5_pcbt65_raw_gn2_Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l",
+      "sumw": 3.9865430384384086,
+      "min_bin": -0.0038269899682021468
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l/jet1_SV_mass_pt50to100_GN2ge3p5_pcbt65_raw_gn2_Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l",
+      "sumw": 0.05858581590328557,
+      "min_bin": -0.0014049816295290994
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l/jet1_SV_mass_pt60to140_GN2ge3p5_pcbt65_raw_gn2_Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l",
+      "sumw": 0.09208814949925496,
+      "min_bin": -0.0014049816295290994
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt100to150_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "sumw": 1.0409961374143144,
+      "min_bin": -0.0031322488260732586
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt100to150_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "sumw": 1.0409961374143144,
+      "min_bin": -0.0031322488260732586
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt140to400_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "sumw": 1.1888292893778216,
+      "min_bin": -0.001357301953791072
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt140to400_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "sumw": 1.1888292893778216,
+      "min_bin": -0.001357301953791072
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt150to300_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "sumw": 0.9021369290707674,
+      "min_bin": -0.006065697932476381
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt150to300_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "sumw": 0.9021369290707674,
+      "min_bin": -0.006065697932476381
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt20to40_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "sumw": 1.6168129791202146,
+      "min_bin": -0.009130877901196079
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt20to40_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "sumw": 1.6168129791202146,
+      "min_bin": -0.009130877901196079
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt20to50_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "sumw": 1.9802882456126703,
+      "min_bin": -0.00021185532644184344
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt40to60_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "sumw": 1.9379072776447452,
+      "min_bin": -0.0064527622071963164
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt40to60_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "sumw": 1.9910128083367717,
+      "min_bin": -0.00022593138200278982
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt40to60_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "sumw": 1.9910128083367717,
+      "min_bin": -0.00022593138200278982
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt40to60_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "sumw": 3.9289200859815177,
+      "min_bin": -0.0038511714250090544
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt50to100_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "sumw": 4.704063253859471,
+      "min_bin": -8.824692373725205e-05
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt50to100_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "sumw": 3.4983997100367987,
+      "min_bin": -0.0004309324570260061
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_c/jet1_SV_mass_pt50to100_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_c",
+      "sumw": 3.4983997100367987,
+      "min_bin": -0.0004309324570260061
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt100to150_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 0.07633256696101928,
+      "min_bin": -0.00030136501844847923
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt100to150_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 4.4244762123066455,
+      "min_bin": -0.005926222906387702
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt100to150_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 4.4244762123066455,
+      "min_bin": -0.005926222906387702
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 4.500808779267665,
+      "min_bin": -0.005926222906387702
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt140to400_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 0.22849343330734037,
+      "min_bin": -0.0007409100681663784
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt150to300_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 0.1443602409900564,
+      "min_bin": -0.0044211110758326415
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt20to40_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 0.1444022424114575,
+      "min_bin": -0.0026299625248921783
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt20to40_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 10.853683743231386,
+      "min_bin": -0.01164617418519238
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt20to40_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 10.853683743231386,
+      "min_bin": -0.01164617418519238
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt20to40_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 10.998085985642842,
+      "min_bin": -0.01164617418519238
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt20to50_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 14.509000823591789,
+      "min_bin": -0.035245407613020203
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt20to50_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 14.509000823591789,
+      "min_bin": -0.035245407613020203
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 14.68143499927604,
+      "min_bin": -0.035245407613020203
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt40to60_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 6.881160508202102,
+      "min_bin": -0.02667806961151277
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt40to60_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 6.881160508202102,
+      "min_bin": -0.02667806961151277
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt40to60_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 6.917072992527271,
+      "min_bin": -0.02667806961151277
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt50to100_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 11.630213289937732,
+      "min_bin": -0.0009658804083189999
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt50to100_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 11.630213289937732,
+      "min_bin": -0.0009658804083189999
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt50to100_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 11.725712649991594,
+      "min_bin": -0.0003736574291681847
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt60to140_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 12.13592030694231,
+      "min_bin": -0.00979419083034587
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt60to140_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 12.13592030694231,
+      "min_bin": -0.00979419083034587
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP70_l/jet1_SV_mass_pt60to140_Zll_basic_final_GN2Flip_passPCBTWP70_l",
+      "sumw": 12.255573822108202,
+      "min_bin": -0.00979419083034587
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt100to150_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "sumw": 6.107194428981602,
+      "min_bin": -0.008816936318752699
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt100to150_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "sumw": 6.107194428981602,
+      "min_bin": -0.008816936318752699
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt20to40_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "sumw": 5.49710016154648,
+      "min_bin": -0.004645889929226492
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt20to40_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "sumw": 7.554837847703514,
+      "min_bin": -0.000854456262776377
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt20to40_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "sumw": 7.554837847703514,
+      "min_bin": -0.000854456262776377
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt20to40_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "sumw": 13.051938009249993,
+      "min_bin": -0.004645889929226492
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt20to50_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "sumw": 10.422049854267723,
+      "min_bin": -0.002902674196132057
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt20to50_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "sumw": 12.33643780403467,
+      "min_bin": -0.001990602591697724
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt20to50_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "sumw": 12.33643780403467,
+      "min_bin": -0.001990602591697724
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "sumw": 22.758487658302396,
+      "min_bin": -0.0025429914591389106
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt40to60_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "sumw": 9.808062282044085,
+      "min_bin": -0.0012768322930687805
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt40to60_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "sumw": 9.037345219988206,
+      "min_bin": -0.00717059312552586
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt40to60_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "sumw": 9.037345219988206,
+      "min_bin": -0.00717059312552586
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt40to60_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "sumw": 18.845407502032298,
+      "min_bin": -0.0012768322930687805
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt50to100_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "sumw": 15.683450322492014,
+      "min_bin": -0.005083956630337274
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt50to100_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "sumw": 15.683450322492014,
+      "min_bin": -0.005083956630337274
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt60to140_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "sumw": 16.895930949438387,
+      "min_bin": -0.0007525481306409125
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_c/jet1_SV_mass_pt60to140_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_c",
+      "sumw": 16.895930949438387,
+      "min_bin": -0.0007525481306409125
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_l/jet1_SV_mass_pt150to300_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_l",
+      "sumw": 0.2968850644296426,
+      "min_bin": -0.005072038074547858
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_l/jet1_SV_mass_pt20to40_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_l",
+      "sumw": 0.5036622047063845,
+      "min_bin": -0.0010132162154831348
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_l/jet1_SV_mass_pt20to50_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_l",
+      "sumw": 0.648894538367472,
+      "min_bin": -0.00241980499296899
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_l/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP77_l",
+      "sumw": 67.42847169556251,
+      "min_bin": -0.0022731025995141774
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_l/jet1_SV_mass_pt40to60_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_l",
+      "sumw": 0.31590567624671806,
+      "min_bin": -0.00241980499296899
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_l/jet1_SV_mass_pt40to60_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_l",
+      "sumw": 31.84899044244778,
+      "min_bin": -0.00022563334690578945
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_l/jet1_SV_mass_pt40to60_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP77_l",
+      "sumw": 31.84899044244778,
+      "min_bin": -0.00022563334690578945
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP77_l/jet1_SV_mass_pt40to60_Zll_basic_final_GN2Flip_passPCBTWP77_l",
+      "sumw": 32.164896118694486,
+      "min_bin": -0.0022731025995141774
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_c/jet1_SV_mass_pt20to40_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP85_c",
+      "sumw": 24.3116668526401,
+      "min_bin": -0.0004998923644307498
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_c/jet1_SV_mass_pt20to40_Zll_basic_final_GN2Flip_passPCBTWP85_c",
+      "sumw": 63.89915071136622,
+      "min_bin": -0.0004998923644307498
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_c/jet1_SV_mass_pt20to50_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP85_c",
+      "sumw": 59.197828778836694,
+      "min_bin": -0.012376248552713935
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_c/jet1_SV_mass_pt20to50_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP85_c",
+      "sumw": 59.197828778836694,
+      "min_bin": -0.012376248552713935
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_c/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP85_c",
+      "sumw": 103.07110268064456,
+      "min_bin": -0.007820832463626196
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_c/jet1_SV_mass_pt40to60_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP85_c",
+      "sumw": 40.94031858345498,
+      "min_bin": -0.008228822947449088
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_c/jet1_SV_mass_pt40to60_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP85_c",
+      "sumw": 40.94031858345498,
+      "min_bin": -0.008228822947449088
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_l/jet1_SV_mass_pt20to50_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP85_l",
+      "sumw": 1.8901156378991226,
+      "min_bin": -0.002840956860790827
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_l/jet1_SV_mass_pt40to60_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP85_l",
+      "sumw": 1.2618525201496718,
+      "min_bin": -0.002840956860790827
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_l/jet1_SV_mass_pt50to100_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP85_l",
+      "sumw": 2.2865256980939277,
+      "min_bin": -0.0015430611770315683
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP85_l/jet1_SV_mass_pt60to140_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP85_l",
+      "sumw": 2.6015824242046746,
+      "min_bin": -0.00045047056084044295
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_c/jet1_SV_mass_pt20to40_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP90_c",
+      "sumw": 47.87723908344017,
+      "min_bin": -0.012620006108937865
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_c/jet1_SV_mass_pt20to40_Zll_basic_final_GN2Flip_passPCBTWP90_c",
+      "sumw": 128.24975513509094,
+      "min_bin": -0.01225748681128652
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_c/jet1_SV_mass_pt20to50_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP90_c",
+      "sumw": 93.41574653082075,
+      "min_bin": -0.005221635090875041
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP90_c",
+      "sumw": 227.12403120923312,
+      "min_bin": -0.005221635090875041
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_c/jet1_SV_mass_pt40to60_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP90_c",
+      "sumw": 107.44736416913133,
+      "min_bin": -0.018254441332056965
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_c/jet1_SV_mass_pt40to60_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP90_c",
+      "sumw": 107.44736416913133,
+      "min_bin": -0.018254441332056965
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_l/jet1_SV_mass_pt20to40_C_high_t0p90_Zll_basic_final_GN2Flip_passPCBTWP90_l",
+      "sumw": 2.1153625184738623,
+      "min_bin": -0.0009420223232311253
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_l/jet1_SV_mass_pt20to50_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP90_l",
+      "sumw": 848.835217061591,
+      "min_bin": -0.00922268723691917
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_l/jet1_SV_mass_pt20to50_C_rest_t0p90_Zll_basic_final_GN2Flip_passPCBTWP90_l",
+      "sumw": 848.835217061591,
+      "min_bin": -0.00922268723691917
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_GN2Flip_passPCBTWP90_l",
+      "sumw": 852.2232337229543,
+      "min_bin": -0.009019323021696495
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP100/jet1_SV_mass_pt40to60_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP100",
+      "sumw": 462.70040219975346,
+      "min_bin": -0.005848311377461876
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP100_b/jet1_SV_mass_pt20to50_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP100_b",
+      "sumw": 62.428011448430475,
+      "min_bin": -0.007583672813100645
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP100_b/jet1_SV_mass_pt20to50_Zll_basic_final_GN2v01_passPCBTWP100_b",
+      "sumw": 1506.950011394418,
+      "min_bin": -0.007583672813100645
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP100_b/jet1_SV_mass_pt40to60_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP100_b",
+      "sumw": 98.1787782598426,
+      "min_bin": -0.007324519615613888
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP100_b/jet1_SV_mass_pt40to60_Zll_basic_final_GN2v01_passPCBTWP100_b",
+      "sumw": 1553.7022921586045,
+      "min_bin": -0.006682490123168368
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP100_c/jet1_SV_mass_pt20to40_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP100_c",
+      "sumw": 953.6000788004303,
+      "min_bin": -0.014836086671736482
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP100_c/jet1_SV_mass_pt20to40_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP100_c",
+      "sumw": 953.6000788004303,
+      "min_bin": -0.014836086671736482
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP100_c/jet1_SV_mass_pt40to60_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP100_c",
+      "sumw": 350.58060572560055,
+      "min_bin": -0.007235034586608447
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP100_c/jet1_SV_mass_pt40to60_Zll_basic_final_GN2v01_passPCBTWP100_c",
+      "sumw": 2240.3916218899303,
+      "min_bin": -0.004196998293738822
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP100_l/jet1_SV_mass_pt50to100_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP100_l",
+      "sumw": 42.73454509228277,
+      "min_bin": -0.0013180350222799955
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP65_c/jet1_SV_mass_pt20to40_Zll_basic_final_GN2v01_passPCBTWP65_c",
+      "sumw": 16.030575942046056,
+      "min_bin": -0.003409513142335125
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP65_c/jet1_SV_mass_pt20to50_Zll_basic_final_GN2v01_passPCBTWP65_c",
+      "sumw": 29.647476778137055,
+      "min_bin": -0.0010473427590190585
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP65_c/jet1_SV_mass_pt40to60_Zll_basic_final_GN2v01_passPCBTWP65_c",
+      "sumw": 30.230584633364003,
+      "min_bin": -0.008799797575881462
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP65_pcbt65_raw_gn2_c/jet1_SV_mass_pt20to40_GN2ge3p5_pcbt65_raw_gn2_Zll_basic_final_GN2v01_passPCBTWP65_pcbt65_raw_gn2_c",
+      "sumw": 6.720997567359711,
+      "min_bin": -0.0037819518344121648
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP65_pcbt65_raw_gn2_c/jet1_SV_mass_pt20to50_GN2ge3p5_pcbt65_raw_gn2_Zll_basic_final_GN2v01_passPCBTWP65_pcbt65_raw_gn2_c",
+      "sumw": 12.99103140227893,
+      "min_bin": -0.002122441750572056
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP65_pcbt65_raw_gn2_c/jet1_SV_mass_pt40to60_GN2ge3p5_pcbt65_raw_gn2_Zll_basic_final_GN2v01_passPCBTWP65_pcbt65_raw_gn2_c",
+      "sumw": 13.819286462170952,
+      "min_bin": -0.01771775325931491
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP65_pcbt65_raw_gn2_l/jet1_SV_mass_pt40to60_GN2ge3p5_pcbt65_raw_gn2_Zll_basic_final_GN2v01_passPCBTWP65_pcbt65_raw_gn2_l",
+      "sumw": 1.8441424702559712,
+      "min_bin": -0.0014894601102968322
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP70_c/jet1_SV_mass_pt20to50_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP70_c",
+      "sumw": 24.63824131116666,
+      "min_bin": -0.05024203276075517
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP70_c/jet1_SV_mass_pt20to50_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP70_c",
+      "sumw": 11.712936343058988,
+      "min_bin": -0.003440689954634702
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP70_c/jet1_SV_mass_pt20to50_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP70_c",
+      "sumw": 11.712936343058988,
+      "min_bin": -0.003440689954634702
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP70_c/jet1_SV_mass_pt20to50_Zll_basic_final_GN2v01_passPCBTWP70_c",
+      "sumw": 36.35117765422566,
+      "min_bin": -0.048239479739232004
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP70_c/jet1_SV_mass_pt40to60_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP70_c",
+      "sumw": 26.24303805675062,
+      "min_bin": -0.019524326145062516
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP70_c/jet1_SV_mass_pt40to60_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP70_c",
+      "sumw": 8.814375041307706,
+      "min_bin": -0.01684536740556219
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP70_c/jet1_SV_mass_pt40to60_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP70_c",
+      "sumw": 8.814375041307706,
+      "min_bin": -0.01684536740556219
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP70_c/jet1_SV_mass_pt40to60_Zll_basic_final_GN2v01_passPCBTWP70_c",
+      "sumw": 35.057413098058326,
+      "min_bin": -0.03636969355062471
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP70_l/jet1_SV_mass_pt100to150_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP70_l",
+      "sumw": 0.9787451981274342,
+      "min_bin": -0.009943336177089444
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP70_l/jet1_SV_mass_pt20to40_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP70_l",
+      "sumw": 1.134303872332884,
+      "min_bin": -0.005239804201347126
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP70_l/jet1_SV_mass_pt20to50_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP70_l",
+      "sumw": 1.553233991292966,
+      "min_bin": -0.005135273328414455
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP70_l/jet1_SV_mass_pt40to60_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP70_l",
+      "sumw": 1.1762937979035712,
+      "min_bin": -0.0028679972711625873
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP70_l/jet1_SV_mass_pt40to60_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP70_l",
+      "sumw": 7.06903411356756,
+      "min_bin": -0.0006426371002630834
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP70_l/jet1_SV_mass_pt40to60_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP70_l",
+      "sumw": 7.06903411356756,
+      "min_bin": -0.0006426371002630834
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP70_l/jet1_SV_mass_pt40to60_Zll_basic_final_GN2v01_passPCBTWP70_l",
+      "sumw": 8.245327911471131,
+      "min_bin": -0.0006426371002630834
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP70_l/jet1_SV_mass_pt50to100_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP70_l",
+      "sumw": 2.677629142623791,
+      "min_bin": -0.00026302703754252854
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP70_l/jet1_SV_mass_pt60to140_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP70_l",
+      "sumw": 2.807876238304049,
+      "min_bin": -0.00026302703754252854
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77/jet1_SV_mass_pt20to40_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP77",
+      "sumw": 383.4398618713722,
+      "min_bin": -0.0015391219129372807
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77/jet1_SV_mass_pt20to40_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP77",
+      "sumw": 383.4398618713722,
+      "min_bin": -0.0015391219129372807
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77/jet1_SV_mass_pt20to50_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP77",
+      "sumw": 646.4731202254471,
+      "min_bin": -0.0015391219129372807
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77/jet1_SV_mass_pt20to50_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP77",
+      "sumw": 646.4731202254471,
+      "min_bin": -0.0015391219129372807
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77_b/jet1_SV_mass_pt20to40_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP77_b",
+      "sumw": 296.8276618429766,
+      "min_bin": -0.0015391219129372807
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77_b/jet1_SV_mass_pt20to40_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP77_b",
+      "sumw": 296.8276618429766,
+      "min_bin": -0.0015391219129372807
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77_b/jet1_SV_mass_pt20to50_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP77_b",
+      "sumw": 525.2228130494635,
+      "min_bin": -0.0015391219129372807
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77_b/jet1_SV_mass_pt20to50_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP77_b",
+      "sumw": 525.2228130494635,
+      "min_bin": -0.0015391219129372807
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77_c/jet1_SV_mass_pt20to40_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP77_c",
+      "sumw": 32.008471120289094,
+      "min_bin": -0.0035407798708082267
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77_c/jet1_SV_mass_pt20to40_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP77_c",
+      "sumw": 32.008471120289094,
+      "min_bin": -0.0035407798708082267
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77_c/jet1_SV_mass_pt20to50_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP77_c",
+      "sumw": 76.24572121028801,
+      "min_bin": -0.0009975004958001766
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77_c/jet1_SV_mass_pt20to50_Zll_basic_final_GN2v01_passPCBTWP77_c",
+      "sumw": 126.7434048659645,
+      "min_bin": -0.0009975004958001766
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77_l/jet1_SV_mass_pt100to150_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP77_l",
+      "sumw": 3.6142625369529013,
+      "min_bin": -0.0018238930216557673
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77_l/jet1_SV_mass_pt140to400_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP77_l",
+      "sumw": 5.511273079369042,
+      "min_bin": -0.009659282395389126
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77_l/jet1_SV_mass_pt150to300_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP77_l",
+      "sumw": 3.610021419686229,
+      "min_bin": -0.010335206466383756
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77_l/jet1_SV_mass_pt20to40_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP77_l",
+      "sumw": 54.60372890810669,
+      "min_bin": -0.00014986710797921672
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77_l/jet1_SV_mass_pt20to40_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP77_l",
+      "sumw": 54.60372890810669,
+      "min_bin": -0.00014986710797921672
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77_l/jet1_SV_mass_pt20to40_Zll_basic_final_GN2v01_passPCBTWP77_l",
+      "sumw": 58.157115637880864,
+      "min_bin": -0.00014986710797921672
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP77_l/jet1_SV_mass_pt20to50_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP77_l",
+      "sumw": 5.665187798669165,
+      "min_bin": -0.002681181461383809
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85/jet1_SV_mass_pt20to40_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP85",
+      "sumw": 860.1765986965038,
+      "min_bin": -0.05219564345749014
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85/jet1_SV_mass_pt20to40_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP85",
+      "sumw": 860.1765986965038,
+      "min_bin": -0.05219564345749014
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85/jet1_SV_mass_pt20to50_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP85",
+      "sumw": 1369.4985270834343,
+      "min_bin": -0.016374328875534926
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85/jet1_SV_mass_pt20to50_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP85",
+      "sumw": 1369.4985270834343,
+      "min_bin": -0.016374328875534926
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_b/jet1_SV_mass_pt20to40_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP85_b",
+      "sumw": 449.83249438208856,
+      "min_bin": -0.04340267077379711
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_b/jet1_SV_mass_pt20to40_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP85_b",
+      "sumw": 449.83249438208856,
+      "min_bin": -0.04340267077379711
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_b/jet1_SV_mass_pt20to40_Zll_basic_final_GN2v01_passPCBTWP85_b",
+      "sumw": 672.0619507096577,
+      "min_bin": -0.007030812608803106
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_b/jet1_SV_mass_pt20to50_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP85_b",
+      "sumw": 793.6875452088532,
+      "min_bin": -0.03306664698601353
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_b/jet1_SV_mass_pt20to50_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP85_b",
+      "sumw": 793.6875452088532,
+      "min_bin": -0.03306664698601353
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_c/jet1_SV_mass_pt20to40_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP85_c",
+      "sumw": 120.37711395826162,
+      "min_bin": -0.0013758656153644612
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_c/jet1_SV_mass_pt20to40_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP85_c",
+      "sumw": 120.37711395826162,
+      "min_bin": -0.0013758656153644612
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_c/jet1_SV_mass_pt20to40_Zll_basic_final_GN2v01_passPCBTWP85_c",
+      "sumw": 213.66474685788933,
+      "min_bin": -0.0013758656153644612
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_c/jet1_SV_mass_pt20to50_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP85_c",
+      "sumw": 181.32559346786357,
+      "min_bin": -0.0010567196967055533
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_c/jet1_SV_mass_pt20to50_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP85_c",
+      "sumw": 197.79032767666044,
+      "min_bin": -0.0013758656153644612
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_c/jet1_SV_mass_pt20to50_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP85_c",
+      "sumw": 197.79032767666044,
+      "min_bin": -0.0013758656153644612
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_c/jet1_SV_mass_pt20to50_Zll_basic_final_GN2v01_passPCBTWP85_c",
+      "sumw": 379.115921144524,
+      "min_bin": -0.0010567196967055533
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_c/jet1_SV_mass_pt40to60_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP85_c",
+      "sumw": 198.45157550763693,
+      "min_bin": -0.0015275165254432278
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_l/jet1_SV_mass_pt100to150_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP85_l",
+      "sumw": 9.176497253095178,
+      "min_bin": -0.0034978105838709144
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_l/jet1_SV_mass_pt20to40_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP85_l",
+      "sumw": 6.714762819333795,
+      "min_bin": -0.0006574994441876709
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_l/jet1_SV_mass_pt20to40_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP85_l",
+      "sumw": 289.96699035615364,
+      "min_bin": -0.017740191417941243
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_l/jet1_SV_mass_pt20to40_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP85_l",
+      "sumw": 289.96699035615364,
+      "min_bin": -0.017740191417941243
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_l/jet1_SV_mass_pt20to40_Zll_basic_final_GN2v01_passPCBTWP85_l",
+      "sumw": 296.6817531754873,
+      "min_bin": -0.017740191417941243
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_l/jet1_SV_mass_pt20to50_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP85_l",
+      "sumw": 11.112375515753074,
+      "min_bin": -0.0004208245434449529
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_l/jet1_SV_mass_pt20to50_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP85_l",
+      "sumw": 378.0206541979205,
+      "min_bin": -0.006248154954140137
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_l/jet1_SV_mass_pt20to50_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP85_l",
+      "sumw": 378.0206541979205,
+      "min_bin": -0.006248154954140137
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP85_l/jet1_SV_mass_pt20to50_Zll_basic_final_GN2v01_passPCBTWP85_l",
+      "sumw": 389.13302971367375,
+      "min_bin": -0.005837156014791725
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90/jet1_SV_mass_pt20to40_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP90",
+      "sumw": 168.30594236130713,
+      "min_bin": -0.002309099206550965
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90/jet1_SV_mass_pt20to40_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP90",
+      "sumw": 1131.0444703819371,
+      "min_bin": -0.0012188120828447789
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90/jet1_SV_mass_pt20to40_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP90",
+      "sumw": 1131.0444703819371,
+      "min_bin": -0.0012188120828447789
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90/jet1_SV_mass_pt20to40_Zll_basic_final_GN2v01_passPCBTWP90",
+      "sumw": 1299.350412743245,
+      "min_bin": -0.002309099206550965
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90/jet1_SV_mass_pt20to50_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP90",
+      "sumw": 1775.1417812904901,
+      "min_bin": -0.0017849944172923355
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90/jet1_SV_mass_pt20to50_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP90",
+      "sumw": 1775.1417812904901,
+      "min_bin": -0.0017849944172923355
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_b/jet1_SV_mass_pt20to40_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP90_b",
+      "sumw": 329.59404825722,
+      "min_bin": -0.030475165987436104
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_b/jet1_SV_mass_pt20to40_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP90_b",
+      "sumw": 329.59404825722,
+      "min_bin": -0.030475165987436104
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_b/jet1_SV_mass_pt20to40_Zll_basic_final_GN2v01_passPCBTWP90_b",
+      "sumw": 403.60057375926374,
+      "min_bin": -0.02729092039551584
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_b/jet1_SV_mass_pt20to50_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP90_b",
+      "sumw": 172.78702172830089,
+      "min_bin": -0.0005969839576422821
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_b/jet1_SV_mass_pt20to50_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP90_b",
+      "sumw": 603.7069856116541,
+      "min_bin": -0.004780456465346401
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_b/jet1_SV_mass_pt20to50_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP90_b",
+      "sumw": 603.7069856116541,
+      "min_bin": -0.004780456465346401
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_b/jet1_SV_mass_pt20to50_Zll_basic_final_GN2v01_passPCBTWP90_b",
+      "sumw": 776.4940073399553,
+      "min_bin": -0.00030356138635991535
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_c/jet1_SV_mass_pt20to40_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP90_c",
+      "sumw": 88.52463059858698,
+      "min_bin": -0.002309099206550965
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_c/jet1_SV_mass_pt20to40_Zll_basic_final_GN2v01_passPCBTWP90_c",
+      "sumw": 264.490576843107,
+      "min_bin": -0.002309099206550965
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_c/jet1_SV_mass_pt20to50_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP90_c",
+      "sumw": 191.9029145425028,
+      "min_bin": -0.0004960121459397122
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_c/jet1_SV_mass_pt20to50_Zll_basic_final_GN2v01_passPCBTWP90_c",
+      "sumw": 493.6751508996637,
+      "min_bin": -0.0004960121459397122
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_l/jet1_SV_mass_pt20to40_C_high_t0p90_Zll_basic_final_GN2v01_passPCBTWP90_l",
+      "sumw": 5.774786260676551,
+      "min_bin": -0.0004799857565188118
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_l/jet1_SV_mass_pt20to40_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP90_l",
+      "sumw": 625.4844758801976,
+      "min_bin": -0.0012188120828447789
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_l/jet1_SV_mass_pt20to40_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP90_l",
+      "sumw": 625.4844758801976,
+      "min_bin": -0.0012188120828447789
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_l/jet1_SV_mass_pt20to40_Zll_basic_final_GN2v01_passPCBTWP90_l",
+      "sumw": 631.2592621408745,
+      "min_bin": -0.0012188120828447789
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_l/jet1_SV_mass_pt20to50_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP90_l",
+      "sumw": 869.6625593216756,
+      "min_bin": -0.0011330166967839417
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_l/jet1_SV_mass_pt20to50_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP90_l",
+      "sumw": 869.6625593216756,
+      "min_bin": -0.0011330166967839417
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_l/jet1_SV_mass_pt20to50_Zll_basic_final_GN2v01_passPCBTWP90_l",
+      "sumw": 879.9909443465262,
+      "min_bin": -0.0011330166967839417
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_l/jet1_SV_mass_pt40to60_C_low_t0p90_Zll_basic_final_GN2v01_passPCBTWP90_l",
+      "sumw": 460.0272668735049,
+      "min_bin": -0.000314509692329236
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_l/jet1_SV_mass_pt40to60_C_rest_t0p90_Zll_basic_final_GN2v01_passPCBTWP90_l",
+      "sumw": 460.0272668735049,
+      "min_bin": -0.000314509692329236
+    },
+    {
+      "path": "pTSplits/Zll_basic_final_GN2v01_passPCBTWP90_l/jet1_SV_mass_pt40to60_Zll_basic_final_GN2v01_passPCBTWP90_l",
+      "sumw": 470.7064392023192,
+      "min_bin": -0.000314509692329236
+    }
+  ],
+  "negative_integrated_parents": [
+    "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_l/jet1_SV_mass_pt100to150_Zll_basic_final_GN2Flip_passPCBTWP65_l",
+    "pTSplits/Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l/jet1_SV_mass_pt100to150_GN2lt3p5_pcbt65_raw_gn2_Zll_basic_final_GN2Flip_passPCBTWP65_pcbt65_raw_gn2_l"
+  ],
+  "scope": "Exact fixed-background sum used by current shared-flavour Sample. No file rewritten, no component clipped. Archived input provenance not validated here."
+}

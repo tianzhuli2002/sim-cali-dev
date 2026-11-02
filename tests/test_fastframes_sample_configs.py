@@ -14,6 +14,7 @@ from sample_naming import (
     TTBAR_STEMS,
     UNUSED_VALIDATION_STEMS,
     ZLL_STEMS,
+    is_mapped_primary_stem,
 )
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Fit" / "src"))
@@ -38,6 +39,11 @@ ACTIVE_SETTINGS = tuple(
 )
 
 CAMPAIGN_FROM_TAG = {"r13144": "mc20a", "r13145": "mc20d", "r13167": "mc20e"}
+CAMPAIGN_FROM_SIMULATION_TAG = {
+    "4159": "mc23a",
+    "4162": "mc23d",
+    "4369": "mc23e",
+}
 YEAR_FROM_CAMPAIGN = {"mc20a": "2016", "mc20d": "2017", "mc20e": "2018"}
 VALID_SIMULATION_TYPES = {"data", "fullsim", "fastsim"}
 
@@ -59,17 +65,57 @@ def pair_map(config: dict) -> dict[tuple[int, str], str]:
     return result
 
 
-def supplied_datasets() -> list[tuple[str, int | None, str | None, str]]:
+def supplied_datasets(
+    active_maps: dict[Path, dict[tuple[int, str], str]],
+) -> list[tuple[str, int | None, str | None, str]]:
     result = []
+    # datasets.txt also contains diagnostic productions. Restrict this coverage
+    # check to exact DSID/campaign pairs used by the active FastFrames configs.
+    active_pairs = {
+        "ttbar": set(active_maps[TTBAR]),
+        "zll": set(active_maps[ZLL]),
+    }
+    active_dsids = {
+        dsid for pairs in active_pairs.values() for dsid, _ in pairs
+    }
     for dataset in DATASETS.read_text().splitlines():
         if "periodAllYear" in dataset:
             year = re.search(r"grp(1[5-8])_", dataset).group(1)
             result.append((dataset, None, None, f"20{year}"))
             continue
         dsid = int(re.search(r"user\.leet\.(\d+)\.", dataset).group(1))
-        tag = re.search(r"_(r13144|r13145|r13167)(?:_|\.)", dataset).group(1)
-        campaign = CAMPAIGN_FROM_TAG[tag]
-        channel = "ttbar" if "CNF_1LS_X" in dataset else "zll"
+        if dsid not in active_dsids:
+            continue
+        release = re.search(r"_(r\d+)(?:_|\.)", dataset)
+        simulation = re.search(r"_s(\d+)_r\d+", dataset)
+        campaign = (
+            CAMPAIGN_FROM_TAG.get(release.group(1))
+            if release
+            else None
+        )
+        if campaign is None and simulation:
+            campaign = CAMPAIGN_FROM_SIMULATION_TAG.get(simulation.group(1))
+        if campaign is None:
+            raise AssertionError(
+                f"Cannot resolve campaign tags for active dataset: {dataset}"
+            )
+        available_channels = [
+            channel
+            for channel, pairs in active_pairs.items()
+            if (dsid, campaign) in pairs
+        ]
+        if not available_channels:
+            continue
+        if len(available_channels) == 1:
+            channel = available_channels[0]
+        elif "CNF_1LS_X" in dataset:
+            channel = "ttbar"
+        elif any(token in dataset for token in ("CNF_2LOSZ_", "TtNT_2L_2Lsys")):
+            channel = "zll"
+        else:
+            raise AssertionError(
+                f"Cannot resolve active dataset channel: {dataset}"
+            )
         result.append((dataset, dsid, campaign, channel))
     return result
 
@@ -106,7 +152,7 @@ class FastFramesSampleConfigTest(unittest.TestCase):
                 "set SIM_CALI_DATASETS to validate it"
             )
         seen = Counter()
-        for dataset, dsid, campaign, channel in supplied_datasets():
+        for dataset, dsid, campaign, channel in supplied_datasets(self.maps):
             if dsid is None:
                 expected = "Zll_data_" + channel
                 self.assertIn(expected, {s["name"] for s in self.configs[ZLL]["samples"]})
@@ -151,7 +197,7 @@ class FastFramesSampleConfigTest(unittest.TestCase):
                 self.assertTrue(any("PMGxsecDB_mc16.txt" in item for item in campaign_files[campaign]))
 
     def test_postprocess_uses_exact_canonical_inputs(self) -> None:
-        merge = load(POSTPROCESS)["jobs"]["merge"]
+        merge = load(POSTPROCESS)["samples"]
         for channel in ("ttbar", "zll"):
             all_inputs = []
             for output, spec in merge[channel]["outputs"].items():
@@ -164,7 +210,7 @@ class FastFramesSampleConfigTest(unittest.TestCase):
             name for spec in merge["zll"]["outputs"].values() for name in spec["inputs"]
         }
         if DATASETS.is_file():
-            for dataset, dsid, campaign, channel in supplied_datasets():
+            for dataset, dsid, campaign, channel in supplied_datasets(self.maps):
                 if channel != "zll" or dsid is None or campaign not in {"mc23a", "mc23d", "mc23e"}:
                     continue
                 expected = self.maps[ZLL][(dsid, campaign)] + ".root"
@@ -199,7 +245,16 @@ class FastFramesSampleConfigTest(unittest.TestCase):
                 for sample in self.configs[path]["samples"]
                 if component_is_active(sample["name"])
             }
-            self.assertFalse(set(input_counts) - active_outputs, channel)
+            separately_sourced_outputs = {
+                output
+                for output, spec in merge[channel]["outputs"].items()
+                if "source_dir" in spec and output not in active_outputs
+            }
+            self.assertEqual(
+                set(input_counts) - active_outputs,
+                separately_sourced_outputs,
+                channel,
+            )
 
         active_text = "\n".join(path.read_text() for path in (TTBAR, ZLL, POSTPROCESS))
         self.assertNotRegex(active_text, r"ZjetsCalib\.")
@@ -216,7 +271,14 @@ class FastFramesSampleConfigTest(unittest.TestCase):
             sources = args.sample_sources
             for value in (*groups.values(), *sources.values()):
                 for token in (item.strip() for item in value.split(",") if item.strip()):
-                    self.assertIn(token, allowed, f"{path.name}: {token}")
+                    is_mapped_source = any(
+                        is_mapped_primary_stem(token, topology)
+                        for topology in ("ttbar", "zll")
+                    )
+                    self.assertTrue(
+                        token in allowed or is_mapped_source,
+                        f"{path.name}: {token}",
+                    )
             model = resolve_fit_model(args)
             self.assertEqual(model.calibration_profile, args.calibration_profile)
 

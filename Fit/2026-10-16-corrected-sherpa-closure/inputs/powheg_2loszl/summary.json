@@ -1,0 +1,104 @@
+{
+  "replica_command": "rucio list-file-replicas --pfns --protocols root --domain wan",
+  "selected_host_preference": [
+    "ftp1.ndgf.org:1094",
+    "xrootd.esc.qmul.ac.uk:1094",
+    "fax.mwt2.org:1094",
+    "xrootd.lcg.triumf.ca:1094",
+    "eosatlas.cern.ch:1094",
+    "xrootd.echo.stfc.ac.uk:1094",
+    "griddc03.ft.uam.es:1094",
+    "atlas.dcache.nikhef.nl:1094",
+    "meitner.tier2.hep.manchester.ac.uk:1094",
+    "atlasdcache-kit.gridka.de:1094",
+    "xrootd.aglt2.org:1094"
+  ],
+  "selected_pfn_policy": "strip FAX wrapper from the first preferred available host",
+  "datasets": [
+    {
+      "did": "user.leet:user.leet.601189.PhPy8EG_AZNLO_Zee.DAOD_PHYS.e8514_s4159_r15530_p7266.CNF_2LOSZ_L_6759322_output",
+      "dsid": "601189",
+      "channel": "ee",
+      "campaign": "mc23a",
+      "files": 1806,
+      "catalog_event_count": 13403219,
+      "replicas": 4303,
+      "approx_gb_from_rounded_rucio_sizes": 171.974
+    },
+    {
+      "did": "user.leet:user.leet.601189.PhPy8EG_AZNLO_Zee.DAOD_PHYS.e8514_s4162_r15540_p7266.CNF_2LOSZ_L_6759322_output",
+      "dsid": "601189",
+      "channel": "ee",
+      "campaign": "mc23d",
+      "files": 391,
+      "catalog_event_count": 5521878,
+      "replicas": 1083,
+      "approx_gb_from_rounded_rucio_sizes": 70.068
+    },
+    {
+      "did": "user.leet:user.leet.601189.PhPy8EG_AZNLO_Zee.DAOD_PHYS.e8514_s4369_r16083_p7266.CNF_2LOSZ_L_6759322_output",
+      "dsid": "601189",
+      "channel": "ee",
+      "campaign": "mc23e",
+      "files": 970,
+      "catalog_event_count": 13552284,
+      "replicas": 2708,
+      "approx_gb_from_rounded_rucio_sizes": 172.782
+    },
+    {
+      "did": "user.leet:user.leet.601190.PhPy8EG_AZNLO_Zmumu.DAOD_PHYS.e8514_s4159_r15530_p7266.CNF_2LOSZ_L_6759322_output",
+      "dsid": "601190",
+      "channel": "mumu",
+      "campaign": "mc23a",
+      "files": 915,
+      "catalog_event_count": 22565325,
+      "replicas": 2145,
+      "approx_gb_from_rounded_rucio_sizes": 280.745
+    },
+    {
+      "did": "user.leet:user.leet.601190.PhPy8EG_AZNLO_Zmumu.DAOD_PHYS.e8514_s4162_r15540_p7266.CNF_2LOSZ_L_6759322_output",
+      "dsid": "601190",
+      "channel": "mumu",
+      "campaign": "mc23d",
+      "files": 942,
+      "catalog_event_count": 22282389,
+      "replicas": 2611,
+      "approx_gb_from_rounded_rucio_sizes": 277.181
+    },
+    {
+      "did": "user.leet:user.leet.601190.PhPy8EG_AZNLO_Zmumu.DAOD_PHYS.e8514_s4369_r16083_p7266.CNF_2LOSZ_L_6759322_output",
+      "dsid": "601190",
+      "channel": "mumu",
+      "campaign": "mc23e",
+      "files": 1066,
+      "catalog_event_count": 22895378,
+      "replicas": 2691,
+      "approx_gb_from_rounded_rucio_sizes": 285.618
+    }
+  ],
+  "total_files": 6090,
+  "catalog_event_count": 100220473,
+  "approx_gb_from_rounded_rucio_sizes": 1258.367,
+  "selected_hosts": {
+    "ftp1.ndgf.org:1094": 2238,
+    "xrootd.esc.qmul.ac.uk:1094": 2722,
+    "eosatlas.cern.ch:1094": 379,
+    "xrootd.echo.stfc.ac.uk:1094": 83,
+    "meitner.tier2.hep.manchester.ac.uk:1094": 288,
+    "cephc04.gla.scotgrid.ac.uk:1094": 4,
+    "atlasdcache-kit.gridka.de:1094": 88,
+    "gridftp.atlas-swt2.org:1094": 18,
+    "dcache-atlas-xrootd-wan.desy.de:1094": 13,
+    "xrootd.lcg.triumf.ca:1094": 104,
+    "ccxrootdatlas.in2p3.fr:1094": 22,
+    "griddc03.ft.uam.es:1094": 89,
+    "eos.grif.fr:1094": 6,
+    "atlas.dcache.nikhef.nl:1094": 4,
+    "fax.mwt2.org:1094": 19,
+    "lcg-dp3.sfu.computecanada.ca:1094": 2,
+    "xrootd.aglt2.org:1094": 7,
+    "xrootd-atlas.cr.cnaf.infn.it:1094": 2,
+    "lcg-lrz-rootd.grid.lrz.de:1094": 1,
+    "xrootd-at1-door.pic.es:1094": 1
+  }
+}

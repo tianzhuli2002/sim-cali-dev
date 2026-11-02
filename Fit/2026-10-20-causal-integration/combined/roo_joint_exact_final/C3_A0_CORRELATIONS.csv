@@ -1,0 +1,4 @@
+parameter_pair,max_abs_correlation,signed_correlation,coordinate_a,coordinate_b
+SFb-SFc,0.743768123792813,-0.743768123792813,SFb_pcbt70_40_60,SFc_pcbt70_40_60
+SFb-SFl,0.5032572431799462,-0.5032572431799462,SFb_pcbt90_20_40,SFl_pcbt90_20_40
+SFc-SFl,0.49025255031867593,-0.49025255031867593,SFc_pcbt65_20_40,SFl_pcbt65_20_40

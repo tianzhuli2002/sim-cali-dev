@@ -75,12 +75,12 @@ def resolve_wprobe_tagging_identity(args, sample_name: str) -> WProbeTaggingIden
 def wprobe_tagging_factor_keys(args, identity: WProbeTaggingIdentity) -> tuple[str, ...]:
     """Return canonical SF/AntiSF identities for the two physical probes."""
     factors = []
-    for flavour, wp, pt in (
+    for role, (flavour, wp, pt) in enumerate((
         (identity.pair[0], identity.w1_wp, identity.w1_pt),
         (identity.pair[1], identity.w2_wp, identity.w2_pt),
-    ):
+    ), start=1):
         if wp == "100":
-            factors.append(("AntiSF", flavour, None, pt))
+            factors.append((f"AntiSF_w{role}", flavour, None, pt))
         else:
             factors.append(("SF", flavour, wp, pt))
     return tuple(f"{kind}:{flavour}:{wp or '100'}:{pt[0]}:{pt[1]}" for kind, flavour, wp, pt in factors)
@@ -118,6 +118,11 @@ def pt_binned_samples_list(
         else:
             if "pass" in samp:
                 samp = samp.replace("pass", f"pass_pcbt{wp}")
+                if (not samp.startswith("Zll_") and region_splits.tagged_mlb_active(args, wp, (bin_lo, bin_hi))):
+                    filled_sample_list = rendering._merge_samples_value(filled_sample_list, ", ".join(
+                        region_splits.tagged_mlb_sample(jet_flavour, wp, child, (bin_lo, bin_hi))
+                        for child in region_splits.ELECTRON_MLB_FOUR_BIN_SCHEME.bins))
+                    continue
                 score_samples = _electron_score_sf_samples(
                     args, samp, jet_flavour, bin_lo, bin_hi, wp
                 )
@@ -174,7 +179,14 @@ def _expand_electron_wmax_categories(args, samples_value) -> str:
         if not token:
             continue
         if re.match(r"^(b|c|light)_jets_(pass_pcbt\d+|fail)(?:_|$)", token):
-            expanded.extend(f"{token}_{category.token}" for category in categories)
+            score = region_splits.blep_score_split(args)
+            scope = score.wmax_categories if score else ()
+            if scope and "_CvsB_" in token:
+                expanded.extend(f"{token}_{category.token}" for category in categories if category.token in scope)
+                parent = re.sub(r"_CvsB_.+?_(\d+_\d+)$", r"_\1", token)
+                expanded.extend(f"{parent}_{category.token}" for category in categories if category.token not in scope)
+            else:
+                expanded.extend(f"{token}_{category.token}" for category in categories)
         else:
             expanded.append(token)
     return ", ".join(rendering._dedupe_preserve_order(expanded))
@@ -302,6 +314,11 @@ def _drop_embedded_zll_split_parent_tokens(args, samples_value: str) -> str:
         split_wps.add("65")
         split_pt_bins["65"] = raw.pt_bins
 
+    hier3 = region_splits.zll_hier3_split(args)
+    if hier3:
+        split_wps.add("65")
+        split_pt_bins["65"] = hier3.pt_bins
+
     if not split_wps:
         return samples_value
 
@@ -311,7 +328,7 @@ def _drop_embedded_zll_split_parent_tokens(args, samples_value: str) -> str:
             continue
 
         match = re.match(
-            r"^Zll_(?P<flavour>b|c|light|data)_jets_"
+            r"^Zll_(?:(?:source|background)_)?(?P<flavour>b|c|light|data)_jets_"
             r"(?:(?P<fail>fail)|pass_pcbt(?P<wp>\d+))_"
             r"(?P<lo>\d+)_(?P<hi>\d+)$",
             token,
@@ -464,10 +481,34 @@ def zll_split_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi, wp=
     if which_sf == "SF" and raw and str(wp) == "65" and (
         not raw.pt_bins or target_pt in raw.pt_bins
     ):
-        samples.extend(
+        children = [
             region_splits.zll_raw_gn2_sample_name(args, jet_flavour, category, target_pt)
             for category in region_splits.zll_raw_gn2_categories(args)
-        )
+        ]
+        if args.zll_norms.composition_model == "total_preserving_heavy_ratios":
+            samples.extend(
+                region_splits.zll_component_sample_name(name, component)
+                for name in children for component in ("source", "background")
+            )
+        else:
+            samples.extend(children)
+    hier3 = region_splits.zll_hier3_split(args)
+    if which_sf == "SF" and hier3 and str(wp) == "65" and (
+        not hier3.pt_bins or target_pt in hier3.pt_bins
+    ):
+        children = [
+            region_splits.zll_hier3_sample_name(
+                jet_flavour, category, target_pt
+            )
+            for category in region_splits.zll_hier3_categories(args)
+        ]
+        if args.zll_norms.composition_model == "total_preserving_heavy_ratios":
+            samples.extend(
+                region_splits.zll_component_sample_name(name, component)
+                for name in children for component in ("source", "background")
+            )
+        else:
+            samples.extend(children)
     score = args.zll_score_split
     if score and (not score.pt_bins or target_pt in score.pt_bins):
         for parent in score.parents:
@@ -484,12 +525,19 @@ def zll_split_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi, wp=
                 )
             )
             if attaches:
-                samples.extend(
+                children = [
                     region_splits.zll_score_sample_name(
                         jet_flavour, parent, category, target_pt
                     )
                     for category in region_splits.zll_score_categories(args)
-                )
+                ]
+                if args.zll_norms.composition_model == "total_preserving_heavy_ratios":
+                    samples.extend(
+                        region_splits.zll_component_sample_name(name, component)
+                        for name in children for component in ("source", "background")
+                    )
+                else:
+                    samples.extend(children)
     return ", ".join(rendering._dedupe_preserve_order(samples))
 
 

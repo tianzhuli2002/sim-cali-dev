@@ -1,0 +1,18 @@
+{
+  "git_head": "fcfc009defc73df2b805d4967b76243665acec38",
+  "mc_cluster": 4059853,
+  "signed_weight_cluster": 4059854,
+  "mc_jobs": 705,
+  "signed_jobs": 27,
+  "source_config": "FastFramesConfig/ZllCalibration.yml",
+  "ownership": "Fresh MC joint parents only; no master publication or data support claim",
+  "files": {
+    "z_joint_production/joint_mc.yml": "3cac067512b9790103f7e55ffc2395a081185667844c4d13dbd3cb52c258ee83",
+    "z_joint_production/run.sh": "07e7deb1ad95fd0b8ff9a7d0e648b4a66f05440f201db1f8c4bd3acc8c5c6ccc",
+    "z_joint_production/jobs.txt": "cf7d53024129245c07574aeb411307ea1e794e9357231fecf649ad31bdc43cf6",
+    "z_joint_production/submit.sub": "7717cbac85b56695d7af3335054db3ab80a5dd2b621757eb5a4d804789eafa32",
+    "z_joint_production/signed_wjets.yml": "e2ab90dd05733ca66867f29078a7ef58b69bec6226ba6f702f37dc14e9586950",
+    "z_joint_production/run_signed.sh": "898f9b5916a5e03003bae22e0057c616d249a2903444544233a354baa6eb5056",
+    "z_joint_production/signed_submit.sub": "02e417f4a864e85bdd733f7bfcc7d99c857c66f4a10dbf7dd01db494bbb375b4"
+  }
+}

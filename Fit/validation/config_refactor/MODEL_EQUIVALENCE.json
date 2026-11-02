@@ -1,0 +1,103 @@
+[
+  {
+    "setting": "settings_ttbar_sl.ini",
+    "status": "PASS",
+    "regions": 436,
+    "samples": 4144,
+    "norm_factors": 184,
+    "validation_input_root": "/data/leet/FFTutorial/sim_cali_postprocess_16_10"
+  },
+  {
+    "setting": "settings_zll.ini",
+    "status": "PASS",
+    "regions": 24,
+    "samples": 96,
+    "norm_factors": 84,
+    "validation_input_root": "/data/leet/FFTutorial/sim_cali_postprocess_16_10"
+  },
+  {
+    "setting": "settings_combined.ini",
+    "status": "PASS",
+    "regions": 460,
+    "samples": 4240,
+    "norm_factors": 196,
+    "validation_input_root": "/data/leet/FFTutorial/sim_cali_postprocess_16_10"
+  },
+  {
+    "setting": "settings_ttbar_sl_alt_base.ini",
+    "status": "PASS",
+    "regions": 436,
+    "samples": 4144,
+    "norm_factors": 186,
+    "validation_input_root": "/data/leet/FFTutorial/sim_cali_postprocess_16_10"
+  },
+  {
+    "setting": "settings_ttbar_sl_alt_charm_factorised.ini",
+    "status": "PASS",
+    "regions": 396,
+    "samples": 3744,
+    "norm_factors": 190,
+    "validation_input_root": "/data/leet/FFTutorial/sim_cali_postprocess_5_9"
+  },
+  {
+    "setting": "settings_combined_alt.ini",
+    "status": "PASS",
+    "regions": 464,
+    "samples": 4136,
+    "norm_factors": 199,
+    "validation_input_root": "/data/leet/FFTutorial/sim_cali_postprocess_5_9"
+  },
+  {
+    "setting": "settings_zll_alt.ini",
+    "status": "PASS",
+    "regions": 24,
+    "samples": 96,
+    "norm_factors": 84,
+    "validation_input_root": "/data/leet/FFTutorial/sim_cali_postprocess_5_9"
+  },
+  {
+    "setting": "settings_zll_alt_cvslight.ini",
+    "status": "INPUT_UNAVAILABLE",
+    "reason": "Missing fitted histogram: file=/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_Z_jets_Sherpa_run3.root, path=pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_b/jet1_SV_mass_pt20to50_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP90_b"
+  },
+  {
+    "setting": "settings_zll_factorised.ini",
+    "status": "PASS",
+    "regions": 24,
+    "samples": 96,
+    "norm_factors": 81,
+    "validation_input_root": "/data/leet/FFTutorial/sim_cali_postprocess_16_10"
+  },
+  {
+    "setting": "settings_zll_alt_factorised.ini",
+    "status": "PASS",
+    "regions": 24,
+    "samples": 96,
+    "norm_factors": 81,
+    "validation_input_root": "/data/leet/FFTutorial/sim_cali_postprocess_16_10"
+  },
+  {
+    "setting": "settings_zll_alt_factorised_cvslight_90.ini",
+    "status": "PASS",
+    "regions": 32,
+    "samples": 128,
+    "norm_factors": 81,
+    "validation_input_root": "/data/leet/FFTutorial/sim_cali_postprocess_5_9"
+  },
+  {
+    "setting": "tt_hw_bnf3.ini",
+    "status": "PASS",
+    "regions": 456,
+    "samples": 4332,
+    "norm_factors": 209,
+    "validation_input_root": "/data/leet/FFTutorial/sim_cali_postprocess_16_10"
+  },
+  {
+    "setting": "tt_sh_bnf3.ini",
+    "status": "PASS",
+    "regions": 456,
+    "samples": 7980,
+    "norm_factors": 209,
+    "validation_input_root": "/data/leet/FFTutorial/sim_cali_postprocess_16_10"
+  }
+]

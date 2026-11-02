@@ -1,0 +1,6 @@
+601189 mc23a fullsim root://192.170.240.18:1094//root://ftp1.ndgf.org:1094//atlas/disk/atlasscratchdisk/rucio/user/leet/2f/ee/user.leet.53045119._002223.output.root
+601189 mc23d fullsim root://192.170.240.18:1094//root://xrootd.esc.qmul.ac.uk:1094//atlas/atlaslocalgroupdisk/rucio/user/leet/39/77/user.leet.53045116._000138.output.root
+601189 mc23e fullsim root://192.170.240.18:1094//root://xrootd.esc.qmul.ac.uk:1094//atlas/atlaslocalgroupdisk/rucio/user/leet/52/f3/user.leet.53045124._000867.output.root
+601190 mc23a fullsim root://192.170.240.18:1094//root://xrootd.esc.qmul.ac.uk:1094//atlas/atlaslocalgroupdisk/rucio/user/leet/0b/cb/user.leet.53045121._000736.output.root
+601190 mc23d fullsim root://192.170.240.18:1094//root://xrootd.esc.qmul.ac.uk:1094//atlas/atlaslocalgroupdisk/rucio/user/leet/57/56/user.leet.53045118._000756.output.root
+601190 mc23e fullsim root://192.170.240.18:1094//root://ftp1.ndgf.org:1094//atlas/disk/atlasscratchdisk/rucio/user/leet/13/2b/user.leet.53045127._001119.output.root

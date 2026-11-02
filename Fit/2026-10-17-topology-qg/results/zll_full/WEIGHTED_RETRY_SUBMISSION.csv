@@ -1,0 +1,5 @@
+generator,attempt,cluster_id,submitted_jobs,completed_jobs,active_jobs,failed_jobs,indices,exit_code,result,staging_output
+sherpa,1,3643622,18,18,0,18,"1,13,25,30,36,38,43,65,86,113,132,134,137,160,161,174,175,182",1,failed before ATLAS setup completed: strict shell unset-variable exit,/data/leet/FF/campaign_outputs/topology_qg_17_10/histograms_weighted_recovery_20261018_sherpa
+madgraph,1,3643623,1,1,0,1,98,1,failed before ATLAS setup completed: strict shell unset-variable exit,/data/leet/FF/campaign_outputs/topology_qg_17_10/histograms_weighted_recovery_20261018_madgraph
+sherpa,2,3643624,18,18,0,0,"1,13,25,30,36,38,43,65,86,113,132,134,137,160,161,174,175,182",,"all 18 validated, published, and included in 200-shard merge",/data/leet/FF/campaign_outputs/topology_qg_17_10/histograms_weighted_recovery_20261018_sherpa
+madgraph,2,3643625,1,1,0,0,98,0,valid output published and generator merged,/data/leet/FF/campaign_outputs/topology_qg_17_10/histograms_weighted_recovery_20261018_madgraph

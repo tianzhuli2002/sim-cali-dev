@@ -5,20 +5,17 @@ import os
 from pathlib import Path
 import re
 
+from sample_naming import (
+    TTBAR_FIT_BACKGROUND_STEMS,
+    fit_primary_source_stems,
+    is_mapped_primary_stem,
+)
+
 
 TTBAR_SL_NOMINAL = "ttbar_nonallhad"
 ZLL_ZJETS_NOMINAL = "Zll_Z_jets_Sherpa"
-TTBAR_PRIMARY_SOURCES = (
-    "ttbar_nonallhad",
-    "ttbar_nonallhad_Herwig",
-    "ttbar_nonallhad_Sherpa",
-)
-ZLL_PRIMARY_SOURCES = (
-    "Zll_Z_jets_Sherpa",
-    "Zll_Z_jets_MadGraph",
-)
-from sample_naming import TTBAR_FIT_BACKGROUND_STEMS, is_mapped_primary_stem
-
+TTBAR_PRIMARY_SOURCES = fit_primary_source_stems("ttbar")
+ZLL_PRIMARY_SOURCES = fit_primary_source_stems("zll")
 TTBAR_SL_BACKGROUNDS = TTBAR_FIT_BACKGROUND_STEMS
 ZLL_BACKGROUNDS = (
     "Zll_VBS",
@@ -163,16 +160,16 @@ def _data(tokens, role):
     return tuple(info.base for info in sample_infos(",".join(tokens)) if info.role == role)
 
 
-def resolve_fit_model(args):
-    fit_target = getattr(args, "fit_target", "data")
+def resolve_fit_model(args=None, *, fit_target=None, calibration_profile=None, sample_groups=None, sample_sources=None):
+    fit_target = fit_target if fit_target is not None else getattr(args, "fit_target", "data")
     if fit_target not in {"data", "alt_mc", "asimov"}:
         raise ValueError("fit.target must be one of ['alt_mc', 'asimov', 'data']")
-    ttbar_tokens = sample_tokens(getattr(args, "sample_groups", {}).get("ttbar_sl", ""))
-    zll_tokens = sample_tokens(getattr(args, "sample_groups", {}).get("zll", ""))
-    profile = getattr(args, "calibration_profile", "")
+    ttbar_tokens = sample_tokens((sample_groups if sample_groups is not None else getattr(args, "sample_groups", {})).get("ttbar_sl", ""))
+    zll_tokens = sample_tokens((sample_groups if sample_groups is not None else getattr(args, "sample_groups", {})).get("zll", ""))
+    profile = calibration_profile if calibration_profile is not None else getattr(args, "calibration_profile", "")
     enabled_ttbar = profile in {"ttbar_sl", "combined"}
     enabled_zll = profile in {"zll", "combined"}
-    sources = getattr(args, "sample_sources", {})
+    sources = sample_sources if sample_sources is not None else getattr(args, "sample_sources", {})
 
     def validate_tokens(topology, tokens, allowed_roles):
         duplicates = sorted({token for token in tokens if tokens.count(token) > 1})
@@ -296,7 +293,8 @@ def config_output_dir(args):
 
 def config_path(args, wp):
     from config_tools.fit_paths import fit_tag
-    return os.path.join(config_output_dir(args), f"config_{fit_tag(args)}.config")
+    from .fit_paths import resolve_generated_config
+    return str(resolve_generated_config(args))
 
 
 def fit_tag(args, fit_name=None):
@@ -307,9 +305,12 @@ def fit_tag(args, fit_name=None):
 
 
 def fit_output_dir(args, fit_name=None):
-    return os.path.join(args.fit_dir, fit_tag(args, fit_name))
+    from .fit_paths import resolve_trex_output_dir
+    fit_tag(args, fit_name)
+    return str(resolve_trex_output_dir(args))
 
 
 def fit_results_path(args, fit_name=None):
-    tag = fit_tag(args, fit_name)
-    return os.path.join(args.fit_dir, tag, "Fits", f"{tag}.txt")
+    from .fit_paths import resolve_fit_result_file
+    fit_tag(args, fit_name)
+    return str(resolve_fit_result_file(args))

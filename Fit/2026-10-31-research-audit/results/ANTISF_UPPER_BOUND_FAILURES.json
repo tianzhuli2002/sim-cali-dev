@@ -1,0 +1,308 @@
+[
+  {
+    "population": "blep",
+    "flavour": "b",
+    "low": 20,
+    "high": 40,
+    "probabilities": [
+      0.12482813307405578,
+      0.06352845844223826,
+      0.10674465325354239,
+      0.08921899597610912,
+      0.05897895040551753,
+      0.5567008088485369
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.43227396235350013,
+    "min_anti_configured_bounds": -13.022029255324005,
+    "max_anti_configured_bounds": 7.309913164895803
+  },
+  {
+    "population": "blep",
+    "flavour": "b",
+    "low": 40,
+    "high": 60,
+    "probabilities": [
+      0.0967942537018753,
+      0.05090630836652624,
+      0.08049820044284658,
+      0.07010528457001529,
+      0.050398320408665244,
+      0.6512976325100714
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.26216645661614446,
+    "min_anti_configured_bounds": -17.66238359727394,
+    "max_anti_configured_bounds": 9.39807261877327
+  },
+  {
+    "population": "blep",
+    "flavour": "b",
+    "low": 60,
+    "high": 140,
+    "probabilities": [
+      0.08370667087044484,
+      0.04339771344004372,
+      0.06720952772971937,
+      0.06096866828315889,
+      0.045494817291885384,
+      0.6992226023847478
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.10233068575168773,
+    "min_anti_configured_bounds": -20.892958341342425,
+    "max_anti_configured_bounds": 10.851831253604091
+  },
+  {
+    "population": "blep",
+    "flavour": "b",
+    "low": 140,
+    "high": 400,
+    "probabilities": [
+      0.07308673408894842,
+      0.03834029830419619,
+      0.0606188262885276,
+      0.058107100569154725,
+      0.04585255963450582,
+      0.7239944811146672
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.03175398963335501,
+    "min_anti_configured_bounds": -24.36474717239313,
+    "max_anti_configured_bounds": 12.41413622757691
+  },
+  {
+    "population": "blep",
+    "flavour": "c",
+    "low": 20,
+    "high": 40,
+    "probabilities": [
+      0.6285277650694663,
+      0.15902767289512304,
+      0.13948780841060576,
+      0.047530225895906116,
+      0.014797430659739787,
+      0.010629097069158972
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9482981488424924,
+    "min_anti_configured_bounds": -0.1820392210978227,
+    "max_anti_configured_bounds": 1.5319176494940205
+  },
+  {
+    "population": "blep",
+    "flavour": "c",
+    "low": 40,
+    "high": 60,
+    "probabilities": [
+      0.6500728525687519,
+      0.159675194322123,
+      0.12130146578202891,
+      0.03874285482233274,
+      0.01807009071952802,
+      0.012137541785235349
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9584652547562379,
+    "min_anti_configured_bounds": -0.07657825134065147,
+    "max_anti_configured_bounds": 1.4844602131032931
+  },
+  {
+    "population": "w1",
+    "flavour": "b",
+    "low": 20,
+    "high": 40,
+    "probabilities": [
+      0.12437230895818734,
+      0.061537530042265996,
+      0.09988912335365727,
+      0.08617647364185066,
+      0.0488871785381625,
+      0.5791373854658763
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.43091696888958264,
+    "min_anti_configured_bounds": -13.080749941471131,
+    "max_anti_configured_bounds": 7.336337473662008
+  },
+  {
+    "population": "w1",
+    "flavour": "b",
+    "low": 40,
+    "high": 60,
+    "probabilities": [
+      0.10420987401506882,
+      0.052671356077123754,
+      0.0788954493773386,
+      0.07004419034320707,
+      0.05042104463571283,
+      0.6437580855515489
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.34289874201213655,
+    "min_anti_configured_bounds": -16.192039323555836,
+    "max_anti_configured_bounds": 8.736417695600126
+  },
+  {
+    "population": "w1",
+    "flavour": "b",
+    "low": 60,
+    "high": 140,
+    "probabilities": [
+      0.10247512328259799,
+      0.04550128501127982,
+      0.07046156690992599,
+      0.06200630249105232,
+      0.04635421291434571,
+      0.6732015093907983
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.2829114856764053,
+    "min_anti_configured_bounds": -16.51693187511036,
+    "max_anti_configured_bounds": 8.88261934379966
+  },
+  {
+    "population": "w1",
+    "flavour": "b",
+    "low": 140,
+    "high": 400,
+    "probabilities": [
+      0.10637232542591327,
+      0.04491066433602853,
+      0.06952351118601555,
+      0.061501642269115524,
+      0.04899571749261934,
+      0.6686961392903077
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.31561558390806677,
+    "min_anti_configured_bounds": -15.801882839282007,
+    "max_anti_configured_bounds": 8.560847277676904
+  },
+  {
+    "population": "w1",
+    "flavour": "c",
+    "low": 20,
+    "high": 40,
+    "probabilities": [
+      0.6309387406950182,
+      0.17494255224941502,
+      0.13296448556024093,
+      0.04072918192286817,
+      0.011308819499910827,
+      0.00911622007254699
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9545168700281074,
+    "min_anti_configured_bounds": -0.16987984886912513,
+    "max_anti_configured_bounds": 1.5264459319911061
+  },
+  {
+    "population": "w2",
+    "flavour": "b",
+    "low": 20,
+    "high": 40,
+    "probabilities": [
+      0.14746348956600022,
+      0.06729484531772455,
+      0.11148335610587394,
+      0.09441488562800933,
+      0.056812747334516224,
+      0.5225306760478756
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.6496050338327035,
+    "min_anti_configured_bounds": -10.562679181716094,
+    "max_anti_configured_bounds": 6.203205631772243
+  },
+  {
+    "population": "w2",
+    "flavour": "b",
+    "low": 40,
+    "high": 60,
+    "probabilities": [
+      0.1129706204925355,
+      0.0547180095169597,
+      0.08056963249171696,
+      0.07200033681502883,
+      0.0503383925139725,
+      0.6294030081697866
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.4212532807847612,
+    "min_anti_configured_bounds": -14.703717933744988,
+    "max_anti_configured_bounds": 8.066673070185244
+  },
+  {
+    "population": "w2",
+    "flavour": "b",
+    "low": 60,
+    "high": 140,
+    "probabilities": [
+      0.1201911147580818,
+      0.048911583308963634,
+      0.07077992516056206,
+      0.06885891274382859,
+      0.04739982106627617,
+      0.6438586429622878
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.44005093301948917,
+    "min_anti_configured_bounds": -13.64016515717954,
+    "max_anti_configured_bounds": 7.588074320730792
+  },
+  {
+    "population": "w2",
+    "flavour": "b",
+    "low": 140,
+    "high": 400,
+    "probabilities": [
+      0.12852832919857554,
+      0.05002623206813076,
+      0.056474756408482575,
+      0.06153438136429293,
+      0.04689277279156896,
+      0.6565435281689493
+    ],
+    "max_closure_error": 0.0,
+    "min_anti_10percent": 0.39880726792213517,
+    "min_anti_configured_bounds": -12.56077179615407,
+    "max_anti_configured_bounds": 7.102347308269332
+  },
+  {
+    "population": "w2",
+    "flavour": "c",
+    "low": 20,
+    "high": 40,
+    "probabilities": [
+      0.6177076580807197,
+      0.1703195515394668,
+      0.1437893646953866,
+      0.046359914647528616,
+      0.012739713645642735,
+      0.00908379739125558
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9613651112104654,
+    "min_anti_configured_bounds": -0.23777756975557487,
+    "max_anti_configured_bounds": 1.5569999063900086
+  },
+  {
+    "population": "w2",
+    "flavour": "c",
+    "low": 40,
+    "high": 60,
+    "probabilities": [
+      0.6646348862414552,
+      0.1627282960946281,
+      0.1151668602404178,
+      0.03730027826431709,
+      0.011023466294012586,
+      0.009146212865169217
+    ],
+    "max_closure_error": 2.220446049250313e-16,
+    "min_anti_10percent": 0.9587432473798205,
+    "min_anti_configured_bounds": -0.009170961985013836,
+    "max_anti_configured_bounds": 1.4541269328932565
+  }
+]

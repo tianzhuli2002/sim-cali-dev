@@ -1,0 +1,14 @@
+product,quantity,value,status
+histogram,truth_pt_eta_matched_reco_sparse_class,THnSparseT<TArrayD>,PASS
+histogram,truth_pt_eta_matched_reco_sparse_dimensions,3,PASS
+histogram,truth_pt_eta_matched_reco_sparse_entries,2000.0,PASS
+histogram,parent_event_hist_entries,2000.0,PASS
+histogram,ElectronCalibrationBlepPreTagOriginParent_entries,0.0,PASS
+histogram,ElectronCalibrationBlepSelectedOriginParent_entries,0.0,PASS
+ntuple,entries,50,PASS
+ntuple,required_event_link_branches_present,8/8,PASS
+ntuple,missing_required_event_link_branches,none,PASS
+ntuple,finite_truth_pt_eta_entries,50/50,PASS
+ntuple,stage_and_control_branches_missing,W1_indexHyPER_NOSYS;W2_indexHyPER_NOSYS;W_HyPER_mjj_NOSYS;jet_GN2v01_Continuous_quantile_int_NOSYS;jet_SVMass_NOSYS;jet_bLep_HyPER_m_lb_NOSYS;jet_truth_flavour_NOSYS;parton_truth_origin_indices_NOSYS,GAP
+ntuple,bLep_and_truth_match_indices_in_raw_jet_vector_range_or_unmatched,50/50,PASS
+raw_input,first_unique_b_match_without_index_in_first_2000,entry=64;eventNumber=445924679;side=1;index=-1;count=1,FAIL

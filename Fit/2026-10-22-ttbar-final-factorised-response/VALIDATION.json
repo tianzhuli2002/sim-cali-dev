@@ -1,0 +1,39 @@
+{
+  "likelihood_bins": 868,
+  "baseline_status": 0,
+  "baseline_covQual": 3,
+  "historical_settings": 28,
+  "historical_status_counts": {
+    "EXACT_HISTORICAL_HERWIG": 19,
+    "NO_EXACT_OUTPUT_AT_CONFIGURED_PATH": 8,
+    "EXACT_OCTOBER_REUSED": 4,
+    "EXACT_UNCORRECTED_SHERPA": 1
+  },
+  "source_composition_means": {
+    "herwig": 0.05536229184378111,
+    "sherpa": -0.034890233238251474
+  },
+  "source_composition_errors_fixed_weights": {
+    "herwig": 0.0018936060699340936,
+    "sherpa": 0.004629945564630695
+  },
+  "source_coverage": [
+    {
+      "metric": "herwig",
+      "supported_primary_yield": 591319.4830526735,
+      "total_auxiliary_primary_yield": 595128.9190886753,
+      "supported_fraction": 0.9935989734092654,
+      "max_C2_relative_conservation_error": 2.772879757909077e-17
+    },
+    {
+      "metric": "sherpa",
+      "supported_primary_yield": 531091.8615555606,
+      "total_auxiliary_primary_yield": 534541.9155133703,
+      "supported_fraction": 0.9935457746947752,
+      "max_C2_relative_conservation_error": 7.458524780563416e-17
+    }
+  ],
+  "new_exact_fits": 0,
+  "decision": "freeze BNF3; generator alternatives external",
+  "validation": "finite nontrivial scores, source conservation, >99% supported auxiliary yield, positive projected totals; three plots"
+}

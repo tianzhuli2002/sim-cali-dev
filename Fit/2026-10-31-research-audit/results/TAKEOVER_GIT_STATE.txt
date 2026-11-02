@@ -1,0 +1,206 @@
+ M Calibrator/SelectionCuts.h
+ M Calibrator/Variables.h
+ M FastFramesConfig/TtbarSingleLeptonCalibration.yml
+ M FastFramesConfig/ZllCalibration.yml
+ M Fit/README.md
+ M Fit/condor_submit.sh
+ M Fit/pyproject.toml
+ M Fit/settings_combined.ini
+ M Fit/settings_combined_alt.ini
+ M Fit/settings_ttbar_sl.ini
+ D Fit/settings_ttbar_sl_alt_WAnti90_NFb2bin_NFc2bin_charm_factorised.ini
+ D Fit/settings_ttbar_sl_alt_WAnti90_NFb2bin_NFc3bin_charm_factorised.ini
+ D Fit/settings_ttbar_sl_alt_WAnti90_NFb2bin_charm_factorised_exact1cll.ini
+ D Fit/settings_ttbar_sl_alt_WAnti90_NFb2bin_charm_factorised_g10.ini
+ D Fit/settings_ttbar_sl_alt_WAnti90_NFb2bin_mergeNFlcl.ini
+ M Fit/settings_ttbar_sl_alt_base.ini
+ D Fit/settings_ttbar_sl_alt_base_indep_NFlcl.ini
+ M Fit/settings_ttbar_sl_alt_charm_factorised.ini
+ D Fit/settings_ttbar_sl_alt_charm_factorised_Db.ini
+ D Fit/settings_ttbar_sl_data_WAnti90_NFb2bin_charm_factorised.ini
+ D Fit/settings_ttbar_sl_data_charm_factorised.ini
+ M Fit/settings_zll.ini
+ M Fit/settings_zll_alt.ini
+ D Fit/settings_zll_alt_base.ini
+ M Fit/settings_zll_alt_cvslight.ini
+ D Fit/settings_zll_alt_cvslight_direct.ini
+ D Fit/settings_zll_alt_cvslight_floatSFb_fixSFc.ini
+ D "Fit/settings_zll_alt_factorised copy.ini"
+ M Fit/settings_zll_alt_factorised.ini
+ M Fit/settings_zll_alt_factorised_cvslight_90.ini
+ D Fit/settings_zll_alt_factorised_cvslight_908577.ini
+ D Fit/settings_zll_alt_floatSFb_fixSFc.ini
+ D Fit/settings_zll_data_cvslight.ini
+ D Fit/settings_zll_data_cvslight_floatSFb_fixSFc.ini
+ D Fit/settings_zll_data_factorised_cvslight_908577.ini
+ M Fit/settings_zll_factorised.ini
+ M Fit/setup.sh
+ M Fit/src/config_tools/antisf_policy.py
+ M Fit/src/config_tools/arguments_utils.py
+ M Fit/src/config_tools/blep_model.py
+ M Fit/src/config_tools/d1c_migration.py
+ M Fit/src/config_tools/effmc_utils.py
+ M Fit/src/config_tools/fit_model.py
+ M Fit/src/config_tools/fit_paths.py
+ M Fit/src/config_tools/fit_settings.py
+ M Fit/src/config_tools/fit_yield_contract.py
+ M Fit/src/config_tools/generate_config.py
+ M Fit/src/config_tools/histonames.py
+ M Fit/src/config_tools/line_filler.py
+ M Fit/src/config_tools/normfactor_policy.py
+ M Fit/src/config_tools/normfactor_renderer.py
+ M Fit/src/config_tools/normfactor_semantics.py
+ M Fit/src/config_tools/parameter_policy.py
+ M Fit/src/config_tools/region_renderer.py
+ M Fit/src/config_tools/region_splits.py
+ M Fit/src/config_tools/resolved_settings.py
+ M Fit/src/config_tools/sample_renderer.py
+ M Fit/src/config_tools/samples_utils.py
+ M Fit/src/config_tools/sf_samples.py
+ M Fit/src/config_tools/trex_model.py
+ M Fit/src/config_tools/truth_reference.py
+ M Fit/src/config_tools/wprobe_model.py
+ M Fit/src/config_tools/zll_model.py
+ M Fit/src/plot_tools/all_in_one_scale_factor.py
+ M Fit/src/plot_tools/correlation.py
+ M Fit/src/plot_tools/normfactor_truth.py
+ M Fit/src/plot_tools/readCDI.py
+ M Fit/src/plot_tools/sf_plot_style.py
+ M Fit/src/root_tools/map_histo.py
+ M Fit/src/workflow_tools/genconfig_alt.py
+ M Fit/trex-fit.sh
+ M Postprocess/README.md
+ M Postprocess/compact_projection.py
+ M Postprocess/configs/postprocess.yml
+ D Postprocess/configs/postprocess_16_9.yml
+ D Postprocess/configs/postprocess_ttbar_sherpa.yml
+ D Postprocess/configs/presentation_score_study/zll_c_vs_light_GN2Flip.yml
+ D Postprocess/configs/presentation_score_study/zll_c_vs_light_GN2v01.yml
+ M Postprocess/configs/score_study_run3.yml
+ D Postprocess/configs/sherpa_closure_c90_08.yml
+ D Postprocess/configs/sherpa_closure_discrimination_22_9.yml
+ D Postprocess/configs/tagged_mlb_lowpt.yml
+ D Postprocess/configs/ttbar_wprobe_primitives.yml
+ M Postprocess/diagnostics/tagger_process_sf.py
+ M Postprocess/hadd_setup.sh
+ M Postprocess/postprocess_context.py
+ M Postprocess/postprocess_jobs.py
+ M Postprocess/postprocess_production.py
+ M Postprocess/postprocess_split.py
+ M Postprocess/postprocess_validation.py
+ M Postprocess/projection_core.py
+ M Postprocess/runDiagnostics.py
+ M Postprocess/runPostprocessing.py
+ M Postprocess/ttbar_projection.py
+ M Postprocess/zll_projection.py
+ M README.md
+ M Root/SelectionCuts.cc
+ M Root/TtbarSingleLeptonCalibrationFrame.cc
+ M Root/Variables.cc
+ M Root/ZllCalibrationFrame.cc
+ M sample_naming.py
+ M selection_catalogue.py
+ M tests/test_blep_score_fit_contract.py
+ M tests/test_blep_selected_score_routing.py
+ M tests/test_blep_wmax_projection.py
+ M tests/test_blep_wmax_transfer.py
+ M tests/test_d1c_migration.py
+ M tests/test_fastframes_sample_configs.py
+ M tests/test_fit_background_inventory.py
+ M tests/test_fit_interface.py
+ M tests/test_muon_tag_side_fit_routing.py
+ M tests/test_normalisation_policies.py
+ M tests/test_postprocess_config_alignment.py
+ M tests/test_postprocess_job_registry.py
+ M tests/test_postprocess_split_optimisation.py
+ M tests/test_projection_harness.py
+ M tests/test_semantic_settings_interface.py
+ M tests/test_sf_plot_interface.py
+ M tests/test_tagged_mlb.py
+ M tests/test_trex_model_contract.py
+ M tests/test_wprobe_candidates.py
+ M tests/test_wprobe_model_ladder.py
+ M tests/test_wprobe_physical_attachments.py
+ M tests/test_wprobe_total_preserving.py
+ M tests/test_zll_65_policy.py
+ M tests/test_zll_score_parent_contract.py
+ M tests/test_zll_symmetric_contract.py
+ M tests/test_zll_total_preserving.py
+ M tools/generate_synthetic_ttbar_parents.py
+?? CONFIG_AND_WORKFLOW_REFACTOR_REPORT.md
+?? FastFramesConfig/TtbarBlepStageStudy.yml
+?? Fit/20-9-Presentation/audit/
+?? Fit/20-9-Presentation/audit_bundle_inventory.json
+?? Fit/20-9-Presentation/audit_manifest.json
+?? Fit/20-9-Presentation/diagnostics/
+?? Fit/20-9-Presentation/inputs/
+?? Fit/20-9-Presentation/logs/
+?? Fit/20-9-Presentation/plots/
+?? Fit/20-9-Presentation/presentation_plots/
+?? Fit/20-9-Presentation/settings/alt_mc/combined_alt_mc_floatSFl_g10.ini
+?? Fit/20-9-Presentation/settings/alt_mc/combined_alt_mc_floatSFl_g10_new.ini
+?? Fit/20-9-Presentation/settings/alt_mc/sherpa_closure_discrimination_22_9/C90_08.ini
+?? Fit/20-9-Presentation/settings/alt_mc/sherpa_closure_discrimination_22_9/diagnostic_profiles/
+?? Fit/20-9-Presentation/settings/alt_mc/ttbar_sherpa_complement.ini
+?? "Fit/20-9-Presentation/settings/alt_mc/zll_direct_cvslight_only copy.ini"
+?? Fit/20-9-Presentation/settings/alt_mc/zll_direct_new_optimal.ini
+?? Fit/20-9-Presentation/settings/alt_mc/zll_direct_optimal_pythia2sherpa.ini
+?? Fit/20-9-Presentation/settings/combined_alt_mc_floatSFl_g10.ini
+?? Fit/20-9-Presentation/settings/data/combined_alt_mc.ini
+?? Fit/2026-10-16-corrected-sherpa-closure/
+?? Fit/2026-10-16-new-ntuples-topology/
+?? Fit/2026-10-17-topology-qg/
+?? Fit/2026-10-18-causal-likelihood-design/
+?? Fit/2026-10-18-causal-physics-next/
+?? Fit/2026-10-19-calibration-design-audit/
+?? Fit/2026-10-19-causal-completion/
+?? Fit/2026-10-19-flavour-origin/
+?? Fit/2026-10-20-causal-integration/
+?? Fit/2026-10-22-architecture-audit/
+?? Fit/2026-10-22-final-mcmc-closure/
+?? Fit/2026-10-22-final-simultaneous-validation/
+?? Fit/2026-10-22-ttbar-final-factorised-response/
+?? Fit/2026-10-31-research-audit/
+?? Fit/CONFIGURATION_DESIGN.md
+?? Fit/SETTINGS.md
+?? Fit/final_model/
+?? Fit/reference/
+?? Fit/settings/examples/
+?? Fit/settings/fullstat_run3/experimental/
+?? Fit/settings/legacy/pre_canonical/
+?? Fit/settings/ttbar_herwig_validation.ini
+?? Fit/settings/ttbar_sherpa_validation.ini
+?? Fit/src/config_tools/legacy_config.py
+?? Fit/src/config_tools/legacy_settings.py
+?? Fit/src/config_tools/model_artifact.py
+?? Fit/src/config_tools/source_model.py
+?? Fit/ttbar/
+?? Fit/validation/
+?? Postprocess/MASTER_INPUTS.md
+?? Postprocess/MASTER_INPUT_VALIDATION.md
+?? Postprocess/configs/archive/
+?? Postprocess/configs/diagnostics.yml
+?? Postprocess/diagnostics/convergence_2_10/
+?? Postprocess/diagnostics/muon_tag_side_2_10/
+?? Postprocess/diagnostics/ttbar_model_2_10/
+?? Postprocess/diagnostics/wprobe_fullstat_1_10/
+?? Postprocess/diagnostics/zll_tight_wp_2_10/
+?? Postprocess/mapped_templates.py
+?? Postprocess/postprocess_diagnostic_jobs.py
+?? Postprocess/postprocess_legacy.py
+?? Postprocess/prepare_master_release.py
+?? Postprocess/publish_master_inputs.py
+?? Postprocess/zll_hier3_projection.py
+?? Postprocess/zll_shape_binning.py
+?? template_mapping.py
+?? tests/test_canonical_configuration.py
+?? tests/test_mapped_templates.py
+?? tests/test_prepare_master_release.py
+?? tests/test_publish_master_inputs.py
+?? tests/test_source_registry.py
+?? tests/test_zero_invalid_category_policy.py
+?? tests/test_zll_shape_binning.py
+?? ttbar_four_fit_truth_sf_20_40.csv
+?? ttbar_four_fit_truth_sf_all_pt.csv
+
+fcfc009defc73df2b805d4967b76243665acec38

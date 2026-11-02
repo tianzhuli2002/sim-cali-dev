@@ -1,0 +1,40 @@
+{
+  "selection": "Muon basic, transverse mass, pT, MET, HyPER; selected bLep rank >=3 (WP85) and bHad rank >=4 (WP77)",
+  "truth_state": "after-FSR hadronic-W daughter truth matches; ambiguous or malformed stays unknown",
+  "pair_flavour": "ordered selected W1/W2 reconstructed jets: abs(truth flavour) 5=b, 4=c, other=light; invalid pair index unknown_pair",
+  "pair_pt": "separate reconstructed W1/W2 pT cells [20,40),[40,60),[60,140),[140,400) GeV; outside/unavailable explicit",
+  "quality": "mjj and max HyPER score, direct M state including unknown",
+  "truth_kinematic_limit": "reduced tree has no truth W daughter pT/eta, W pT, or daughter deltaR",
+  "samples": {
+    "PythiaSL": {
+      "source": "PythiaSL",
+      "file": "/data/leet/FF/sim_cali_test/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/PythiaSL/ntuples/ttbar_blep_stage_PythiaSL_601229_mc23e_fullsim.root",
+      "entries_scanned": 200000,
+      "base_muon_selection": 49098,
+      "selected_parent": 9724,
+      "expected_selected_parent": 2418268,
+      "full_provenance_closure": "PREFIX_ONLY",
+      "elapsed_s": 43.04565143585205
+    },
+    "HerwigSL": {
+      "source": "HerwigSL",
+      "file": "/data/leet/FF/sim_cali_test/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/HerwigSL/ntuples/ttbar_blep_stage_HerwigSL_601414_mc23e_fullsim.root",
+      "entries_scanned": 200000,
+      "base_muon_selection": 47860,
+      "selected_parent": 8596,
+      "expected_selected_parent": 1007472,
+      "full_provenance_closure": "PREFIX_ONLY",
+      "elapsed_s": 40.110034227371216
+    },
+    "SherpaSL": {
+      "source": "SherpaSL",
+      "file": "/data/leet/FF/sim_cali_test/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/SherpaSL/ntuples/ttbar_blep_stage_SherpaSL_700809_mc23e_fullsim.root",
+      "entries_scanned": 200000,
+      "base_muon_selection": 35224,
+      "selected_parent": 6392,
+      "expected_selected_parent": 1839210,
+      "full_provenance_closure": "PREFIX_ONLY",
+      "elapsed_s": 51.38477945327759
+    }
+  }
+}

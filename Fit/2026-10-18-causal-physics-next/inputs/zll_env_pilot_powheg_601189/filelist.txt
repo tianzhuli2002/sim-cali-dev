@@ -1,0 +1,1 @@
+601189 mc23a fullsim root://ftp1.ndgf.org:1094//atlas/disk/atlasscratchdisk/rucio/user/leet/2f/ee/user.leet.53045119._002223.output.root

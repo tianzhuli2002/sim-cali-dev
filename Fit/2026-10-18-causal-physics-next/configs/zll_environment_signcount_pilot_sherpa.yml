@@ -1,0 +1,196 @@
+general:
+  debug_level: INFO
+  input_filelist_path: /home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/inputs/zll_env_pilot_sherpa_700786/filelist.txt
+  input_sumweights_path: /home/leet/FF/metadata_sim_cali_Z_jets_2_8/sum_of_weights.txt
+  output_path_histograms: /home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/inputs/zll_env_signcount_pilot_sherpa_700786_output
+  output_path_ntuples: /data/leet/FFTutorial/output_ntuples_calibration_Zll_2_8
+  default_sumweights: NOSYS
+  default_event_weights: weight_mc_NOSYS * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS
+    * weight_leptonSF_tight_NOSYS * globalTriggerEffSF_NOSYS
+  default_reco_tree_name: reco
+  xsection_files:
+  - files:
+    - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc16.txt
+    campaigns:
+    - mc20a
+    - mc20d
+    - mc20e
+  - files:
+    - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc23.txt
+    campaigns:
+    - mc23a
+    - mc23d
+    - mc23e
+  luminosity:
+    mc20a: 36646.74
+    mc20d: 44630.6
+    mc20e: 58791.6
+    mc23a: 29294.4
+    mc23d: 26661.0
+    mc23e: 107900.0
+  custom_frame_name: Calibrator
+  custom_options:
+    class_name: ZllCalibrationFrame
+  automatic_systematics: false
+  nominal_only: true
+  use_region_subfolders: true
+  create_tlorentz_vectors_for:
+  - jet
+  - el
+  - mu
+  number_of_cpus: 1
+  split_processing_per_unique_samples: true
+  skip_empty_files: true
+regions:
+- name: ZllCalibrationGN2NominalPtTruth
+  selection: Zll_pass_calibration_NOSYS && Common_isMC_NOSYS
+  variables: &id001
+  - name: jet1_SV_mass
+    title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
+    definition: jet_Zll_probe_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+  - name: jet1_pt
+    title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
+    definition: jet_Zll_probe_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_Zll_probe_GN2_pcbt_rank
+    title: Zll probe nominal GN2v01 PCBT interval;nominal GN2v01 PCBT interval rank;Events
+    definition: jet_Zll_probe_GN2_pcbt_rank
+    type: int
+    binning:
+      min: 0.5
+      max: 6.5
+      number_of_bins: 6
+  - name: jet_Zll_probe_GN2_c_vs_light
+    title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
+    definition: jet_Zll_probe_GN2_c_vs_light
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 50
+  - name: jet_Zll_probe_GN2_probability_status
+    title: Zll probe GN2 probability status;status code;Events
+    definition: jet_Zll_probe_GN2_probability_status
+    type: int
+    binning:
+      min: -0.5
+      max: 5.5
+      number_of_bins: 6
+  - name: jet_Zll_probe_fit_flavour
+    title: Zll probe fit flavour;0=light,1=charm,2=bottom;Events
+    definition: jet_Zll_probe_fit_flavour
+    type: int
+    binning:
+      min: -0.5
+      max: 2.5
+      number_of_bins: 3
+  - name: zll_env_zpt
+    title: Z boson transverse momentum [GeV]
+    definition: ZPt_NOSYS
+    type: double
+    binning:
+      min: 0
+      max: 500
+      number_of_bins: 100
+  - name: zll_env_njets
+    title: Selected jet multiplicity
+    definition: nJets_good_NOSYS
+    type: int
+    binning:
+      min: 0
+      max: 12
+      number_of_bins: 12
+  - name: zll_env_weight_sign
+    title: Full nominal event weight sign;sign;Events
+    definition: '((weight_mc_NOSYS * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS
+      * weight_leptonSF_tight_NOSYS * globalTriggerEffSF_NOSYS) > 0.) ? 1. : (((weight_mc_NOSYS
+      * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS * weight_leptonSF_tight_NOSYS
+      * globalTriggerEffSF_NOSYS) < 0.) ? -1. : 0.)'
+    type: double
+    binning:
+      min: -1.5
+      max: 1.5
+      number_of_bins: 3
+  histograms_nd:
+  - variables:
+    - jet1_SV_mass
+    - jet1_pt
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_c_vs_light
+    - jet_Zll_probe_GN2_probability_status
+    - jet_Zll_probe_fit_flavour
+    - zll_env_zpt
+    - zll_env_njets
+  - variables: &id002
+    - jet1_SV_mass
+    - jet1_pt
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_c_vs_light
+    - jet_Zll_probe_GN2_probability_status
+    - jet_Zll_probe_fit_flavour
+    - zll_env_zpt
+    - zll_env_njets
+    - zll_env_weight_sign
+  weight_suffix: weight_mc_NOSYS * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS *
+    weight_leptonSF_tight_NOSYS * globalTriggerEffSF_NOSYS
+- name: ZllCalibrationGN2NominalPtTruthWeightCounts
+  selection: Zll_pass_calibration_NOSYS && Common_isMC_NOSYS
+  variables: *id001
+  histograms_nd:
+  - variables: *id002
+  weight_suffix: 1.0 / weight_total_NOSYS
+samples:
+- name: Zll_Z_jets_Sherpa_2022
+  dsids:
+  - 700795
+  - 700796
+  - 700797
+  - 700786
+  - 700787
+  - 700788
+  - 700789
+  - 700790
+  - 700791
+  - 700792
+  - 700793
+  - 700794
+  campaigns:
+  - mc23a
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81
+    && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
+    && (ZPt_NOSYS>50)
+  event_weights: '1.'

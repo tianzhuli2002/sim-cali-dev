@@ -1,0 +1,4 @@
+period,topology,generator,dsid,campaign,ntuple_root,sample_provenance_key,source_provenance
+Run3,ttbar,pp8,601229,mc23a,/data/leet/FF/campaign_outputs/topology_qg_17_10/smoke/pp8/ntuples/ttbar_qg_pp8_smoke_601229_mc23a_fullsim.root,ttbar_1ls_mcmc_7d7cf1c_pp8_601229_mc23a,"CNF_1LS_MCMC_7d7cf1c; source file user.leet.53115227._000010.output.root; DSID 601229, mc23a"
+Run3,ttbar,herwig,601414,mc23a,/data/leet/FF/campaign_outputs/topology_qg_17_10/smoke/herwig/ntuples/ttbar_qg_herwig_smoke_601414_mc23a_fullsim.root,ttbar_1ls_mcmc_7d7cf1c_herwig_601414_mc23a,"CNF_1LS_MCMC_7d7cf1c; source file user.leet.53115238._000002.output.root; DSID 601414, mc23a"
+Run3,ttbar,sherpa,700809,mc23a,/data/leet/FF/campaign_outputs/topology_qg_17_10/smoke/sherpa/ntuples/ttbar_qg_sherpa_smoke_700809_mc23a_fullsim.root,ttbar_1ls_mcmc_7d7cf1c_sherpa_700809_mc23a,"CNF_1LS_MCMC_7d7cf1c; source file user.leet.53115256._000001.output.root; DSID 700809, mc23a"

@@ -1,0 +1,18 @@
+{
+  "file": "/home/leet/FF/sim_cali_test/Fit/2026-10-31-research-audit/z_joint_production/histograms/Zll_Z_jets_Sherpa_2022_Njobs_1000_jobIndex_0.root",
+  "entries": 107912.0,
+  "occupied_bins": 58773,
+  "dimensions": 7,
+  "axes": [
+    "SV mass jet1 [MeV]",
+    "p_{T} jet1 [GeV]",
+    "nominal GN2v01 PCBT interval rank",
+    "GN2v01 raw b-discriminant",
+    "c vs light",
+    "status code",
+    "0=light,1=charm,2=bottom"
+  ],
+  "sumw": 2253.2410894200134,
+  "sumw2": 511.5971857641033,
+  "negative_occupied_cells": 8130
+}

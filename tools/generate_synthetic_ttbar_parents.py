@@ -38,6 +38,7 @@ TRUTH_ONLY_REGIONS = {
 # as the rich parent so the split-child closure oracle is meaningful.
 SYNTHETIC_RAW_PAIRS = (
     (6, 1), (1, 6), (6, 2), (2, 6),
+    (6, 3), (3, 6), (6, 4), (4, 6),
     (1, 2), (1, 1), (2, 1),
 )
 SYNTHETIC_SCORE_VALUES = ((0.2375, 0.2375), (0.2375, 0.7375),

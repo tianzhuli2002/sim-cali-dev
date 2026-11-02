@@ -1,0 +1,74 @@
+{
+  "source_cluster": 3570464,
+  "history_exit0_jobs": 44,
+  "valid_root_shards": 42,
+  "invalid_root_shards": [
+    {
+      "index": 54,
+      "path": "/data/leet/FFTutorial/output_histograms_sim_cali_Zll_Powheg_16_10/Zll_Z_jets_Powheg_Pythia_run3_Njobs_200_jobIndex_54.root",
+      "size_bytes": 63,
+      "valid": false,
+      "error": "Failed to open file /data/leet/FFTutorial/output_histograms_sim_cali_Zll_Powheg_16_10/Zll_Z_jets_Powheg_Pythia_run3_Njobs_200_jobIndex_54.root",
+      "stderr": "Credentials couldn't be loaded [/home/leet/.globus/userkey.pem, /home/leet/.globus/usercert.pem]: Error decrypting private key: the password is incorrect or the PEM data is corrupted.\nNo credentials found!\nSysError in <TFile::WriteBuffer>: error writing to file /data/leet/FFTutorial/output_histograms_sim_cali_Zll_Powheg_16_10/Zll_Z_jets_Powheg_Pythia_run3_Njobs_200_jobIndex_54.root (-1) Disk quota exceeded\n"
+    },
+    {
+      "index": 64,
+      "path": "/data/leet/FFTutorial/output_histograms_sim_cali_Zll_Powheg_16_10/Zll_Z_jets_Powheg_Pythia_run3_Njobs_200_jobIndex_64.root",
+      "size_bytes": 0,
+      "valid": false,
+      "error": "Failed to open file /data/leet/FFTutorial/output_histograms_sim_cali_Zll_Powheg_16_10/Zll_Z_jets_Powheg_Pythia_run3_Njobs_200_jobIndex_64.root",
+      "stderr": "Credentials couldn't be loaded [/home/leet/.globus/userkey.pem, /home/leet/.globus/usercert.pem]: Error decrypting private key: the password is incorrect or the PEM data is corrupted.\nNo credentials found!\nSysError in <TFile::WriteBuffer>: error writing to file /data/leet/FFTutorial/output_histograms_sim_cali_Zll_Powheg_16_10/Zll_Z_jets_Powheg_Pythia_run3_Njobs_200_jobIndex_64.root (-1) Disk quota exceeded\n"
+    }
+  ],
+  "nonzero_exit_jobs": [
+    {
+      "index": 22,
+      "exit_code": 134
+    }
+  ],
+  "valid_shards_copied_to": "/home/leet/FF/output_histograms_sim_cali_Zll_Powheg_16_10",
+  "copied_indices": [
+    0,
+    3,
+    4,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    15,
+    16,
+    17,
+    18,
+    19,
+    23,
+    26,
+    28,
+    29,
+    32,
+    33,
+    40,
+    42,
+    45,
+    46,
+    47,
+    48,
+    50,
+    51,
+    52,
+    55,
+    61,
+    66,
+    68,
+    70,
+    73,
+    76,
+    85,
+    88,
+    94,
+    104,
+    106,
+    107
+  ]
+}

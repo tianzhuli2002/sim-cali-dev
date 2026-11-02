@@ -1,0 +1,261 @@
+general:
+  debug_level: INFO
+  input_filelist_path: /home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/tag_mapping_smoke/filelist.txt
+  input_sumweights_path: /home/leet/FF/metadata_sim_cali_10_6/sum_of_weights.txt
+  output_path_histograms: /home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/tag_mapping_smoke/histograms
+  output_path_ntuples: /home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/tag_mapping_smoke/ntuples
+  default_sumweights: NOSYS
+  default_event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot * weight_leptonSF_tight_NOSYS
+  default_reco_tree_name: reco
+  xsection_files:
+  - campaigns: [mc20a, mc20d, mc20e]
+    files: [/cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc16.txt]
+  - campaigns: [mc23a, mc23d, mc23e]
+    files: [/cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc23.txt]
+  luminosity:
+    mc20a: 36646.74
+    mc20d: 44630.6
+    mc20e: 58791.6
+    mc23a: 29049.3
+    mc23d: 27766.7
+    mc23e: 109400.0
+  custom_frame_name: Calibrator
+  automatic_systematics: false
+  nominal_only: true
+  create_tlorentz_vectors_for: [jet, el, mu]
+  number_of_cpus: 8
+  split_processing_per_unique_samples: true
+  use_region_subfolders: true
+  custom_options:
+    class_name: TtbarSingleLeptonCalibrationFrame
+
+regions:
+- name: TtbarSemileptonicTruthStageParent
+  selection: Common_isMC_NOSYS
+  variables:
+  - name: parent_mc_event
+    title: MC parent event counter;MC parent event;Events
+    definition: Common_isMC_NOSYS
+    type: bool
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5]
+  - name: leptonic_b_matched_jet_pt
+    title: Reco jet pT uniquely matched to the leptonic-top b;matched jet pT [GeV];Events
+    definition: parton_truth_lep_b_matched_jet_pt_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1.5, -0.5, 0, 20, 40, 60, 140, 400, 1000]
+  - name: leptonic_b_truth_pt
+    title: After-FSR truth leptonic-top b pT;truth b pT [GeV];Events
+    definition: parton_truth_lep_b_pt_NOSYS
+    type: float
+    binning:
+      bin_edges: [0, 20, 40, 60, 140, 400, 1000]
+  - name: leptonic_b_truth_eta
+    title: After-FSR truth leptonic-top b eta;truth b eta;Events
+    definition: parton_truth_lep_b_eta_NOSYS
+    type: float
+    binning:
+      bin_edges: [-5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 5]
+  histograms_nd:
+  - variables: [parent_mc_event, leptonic_b_matched_jet_pt]
+  - variables: [leptonic_b_truth_pt, leptonic_b_truth_eta, leptonic_b_matched_jet_pt]
+
+- name: ElectronCalibrationBlepPreTagOriginParent
+  selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Electron_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Common_isMC_NOSYS
+  variables:
+  - name: leptonic_b_matched_jet_pt
+    title: Reco jet pT uniquely matched to the leptonic-top b;matched jet pT [GeV];Events
+    definition: parton_truth_lep_b_matched_jet_pt_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1.5, -0.5, 0, 20, 40, 60, 140, 400, 1000]
+  - name: leptonic_b_truth_pt
+    title: After-FSR truth leptonic-top b pT;truth b pT [GeV];Events
+    definition: parton_truth_lep_b_pt_NOSYS
+    type: float
+    binning:
+      bin_edges: [0, 20, 40, 60, 140, 400, 1000]
+  - name: leptonic_b_truth_eta
+    title: After-FSR truth leptonic-top b eta;truth b eta;Events
+    definition: parton_truth_lep_b_eta_NOSYS
+    type: float
+    binning:
+      bin_edges: [-5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 5]
+  - name: blep_candidate_pt
+    title: HyPER bLep candidate pT;pT(bLep) [GeV];Events
+    definition: jet_bLep_HyPER_pt_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1.5, -0.5, 0, 20, 40, 60, 140, 400, 1000]
+  - name: blep_top_origin
+    title: HyPER bLep candidate top-parton origin;origin code;Events
+    definition: jet_bLep_top_origin_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5]
+  - name: blep_top_origin_reason
+    title: HyPER bLep origin classification reason;reason code;Events
+    definition: jet_bLep_top_origin_reason_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5]
+  - name: blep_fit_flavour
+    title: HyPER bLep candidate fit flavour;light, charm, bottom;Events
+    definition: jet_bLep_HyPER_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges: [-1.5, -0.5, 0.5, 1.5, 2.5]
+  histograms_nd:
+  - variables: [leptonic_b_matched_jet_pt, blep_candidate_pt, blep_top_origin, blep_top_origin_reason, blep_fit_flavour]
+  - variables: [leptonic_b_truth_pt, leptonic_b_matched_jet_pt]
+
+- name: ElectronCalibrationBlepSelectedOriginParent
+  selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Electron_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS && Common_isMC_NOSYS
+  variables:
+  - name: leptonic_b_matched_jet_pt
+    title: Reco jet pT uniquely matched to the leptonic-top b;matched jet pT [GeV];Events
+    definition: parton_truth_lep_b_matched_jet_pt_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1.5, -0.5, 0, 20, 40, 60, 140, 400, 1000]
+  - name: leptonic_b_truth_pt
+    title: After-FSR truth leptonic-top b pT;truth b pT [GeV];Events
+    definition: parton_truth_lep_b_pt_NOSYS
+    type: float
+    binning:
+      bin_edges: [0, 20, 40, 60, 140, 400, 1000]
+  - name: leptonic_b_truth_eta
+    title: After-FSR truth leptonic-top b eta;truth b eta;Events
+    definition: parton_truth_lep_b_eta_NOSYS
+    type: float
+    binning:
+      bin_edges: [-5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 5]
+  - name: blep_candidate_pt
+    title: HyPER bLep candidate pT;pT(bLep) [GeV];Events
+    definition: jet_bLep_HyPER_pt_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1.5, -0.5, 0, 20, 40, 60, 140, 400, 1000]
+  - name: blep_top_origin
+    title: HyPER bLep candidate top-parton origin;origin code;Events
+    definition: jet_bLep_top_origin_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5]
+  - name: blep_top_origin_reason
+    title: HyPER bLep origin classification reason;reason code;Events
+    definition: jet_bLep_top_origin_reason_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5]
+  - name: blep_fit_flavour
+    title: HyPER bLep candidate fit flavour;light, charm, bottom;Events
+    definition: jet_bLep_HyPER_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges: [-1.5, -0.5, 0.5, 1.5, 2.5]
+  histograms_nd:
+  - variables: [leptonic_b_matched_jet_pt, blep_candidate_pt, blep_top_origin, blep_top_origin_reason, blep_fit_flavour]
+  - variables: [leptonic_b_truth_pt, leptonic_b_matched_jet_pt]
+
+samples:
+- name: ttbar_blep_stage_PythiaSL
+  dsids: [601229]
+  campaigns: [mc23a, mc23d, mc23e]
+  simulation_type: fullsim
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+- name: ttbar_blep_stage_HerwigSL
+  dsids: [601414]
+  campaigns: [mc23a, mc23d, mc23e]
+  simulation_type: fullsim
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+- name: ttbar_blep_stage_SherpaSL
+  dsids: [700809]
+  campaigns: [mc23a, mc23d, mc23e]
+  simulation_type: fullsim
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+
+ntuples:
+  selection: Common_isMC_NOSYS
+  branches:
+  - runNumber
+  - eventNumber
+  - mcChannelNumber
+  - weight_total_NOSYS
+  - weight_total_squared_NOSYS
+  - nJets_good_NOSYS
+  - parton_truth_lep_b_side_NOSYS
+  - parton_truth_lep_b_pt_NOSYS
+  - parton_truth_lep_b_eta_NOSYS
+  - parton_truth_lep_b_index_NOSYS
+  - parton_truth_lep_b_match_index_NOSYS
+  - parton_truth_match_counts_NOSYS
+  - parton_truth_origin_indices_NOSYS
+  - parton_truth_down_index_NOSYS
+  - parton_truth_up_index_NOSYS
+  - parton_truth_had_b_index_NOSYS
+  - parton_hadronic_top_side_NOSYS
+  - parton_truth_lep_b_matched_jet_pt_NOSYS
+  - wprobe_top_side_match_state_NOSYS
+  - wprobe_nonunique_truth_match_NOSYS
+  - wprobe_ambiguity_reason_NOSYS
+  - wprobe_W_daughter_match_count_NOSYS
+  - wprobe_leptonic_top_b_in_W_NOSYS
+  - wprobe_hadronic_top_b_in_W_NOSYS
+  - wprobe_additional_b_in_W_NOSYS
+  - wprobe_additional_c_in_W_NOSYS
+  - wprobe_primary_origin_NOSYS
+  - W1_indexHyPER_NOSYS
+  - W2_indexHyPER_NOSYS
+  - bHad_indexHyPER_NOSYS
+  - top_reconstruction_mechanism_NOSYS
+  - jet_truth_flavour_NOSYS
+  - jet_GN2v01_Continuous_quantile_int_NOSYS
+  - jet_bLep_HyPER_pt_NOSYS
+  - jet_bLep_HyPER_SVMass_NOSYS
+  - jet_bLep_HyPER_m_lb_NOSYS
+  - jet_W1_HyPER_Flavour_NOSYS
+  - jet_W2_HyPER_Flavour_NOSYS
+  - jet_W1_HyPER_SVMass_NOSYS
+  - jet_W2_HyPER_SVMass_NOSYS
+  - jet_W1_HyPER_SV_mass_NOSYS
+  - jet_W2_HyPER_SV_mass_NOSYS
+  - W_HyPER_mjj_NOSYS
+  - W_HyPER_sv_state_NOSYS
+  - probe_W_max_HyPER_score_NOSYS
+  - probe_W_mean_HyPER_score_NOSYS
+  - TopHad_HyPER_mbjj_NOSYS
+  - TopHad_HyPER_role_swap_delta_chi2_NOSYS
+  - jet_pt_NOSYS
+  - jet_eta
+  - jet_phi
+  - jet_e_NOSYS
+  - el_pt_NOSYS
+  - el_eta
+  - el_phi
+  - mu_pt_NOSYS
+  - mu_eta
+  - mu_phi
+  - met_met_NOSYS
+  - met_phi_NOSYS
+  - Ttbar_MC_Wdecay1_afterFSR_from_t_pdgId
+  - Ttbar_MC_Wdecay2_afterFSR_from_t_pdgId
+  - Ttbar_MC_Wdecay1_afterFSR_from_tbar_pdgId
+  - Ttbar_MC_Wdecay2_afterFSR_from_tbar_pdgId
+  - bLep_indexHyPER_NOSYS
+  - jet_bLep_HyPER_Flavour_NOSYS
+  - jet_bLep_HyPER_fit_flavour_NOSYS
+  - jet_bLep_top_origin_NOSYS
+  - Electron_pass_basic_NOSYS
+  - Electron_pass_transverseMass_NOSYS
+  - Electron_pass_pt_NOSYS
+  - Electron_pass_bhadtag_HyPER_NOSYS
+  - Muon_pass_basic_NOSYS
+  - Muon_pass_transverseMass_NOSYS
+  - Muon_pass_pt_NOSYS
+  - Muon_pass_bhadtag_HyPER_NOSYS
+  - Muon_pass_bleptag85_HyPER_NOSYS
+  - Muon_pass_bhadtag77_HyPER_NOSYS
+  - Common_pass_met_NOSYS
+  - Common_pass_hyper_NOSYS

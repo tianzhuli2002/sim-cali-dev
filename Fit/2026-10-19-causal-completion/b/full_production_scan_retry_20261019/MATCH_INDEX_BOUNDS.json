@@ -1,0 +1,33 @@
+{
+  "input_directory": "/data/leet/FF/sim_cali_test/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e",
+  "sources": {
+    "PythiaSL": {
+      "input": "/data/leet/FF/sim_cali_test/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/PythiaSL/ntuples/ttbar_blep_stage_PythiaSL_601229_mc23e_fullsim.root",
+      "entries": 49607739,
+      "fiducial_truth_events": 43082155,
+      "unique_match_candidates": 40297248,
+      "positive_unique_indices_out_of_bounds": 0,
+      "out_of_bounds_sumw": 0.0,
+      "out_of_bounds_sumw2": 0.0
+    },
+    "HerwigSL": {
+      "input": "/data/leet/FF/sim_cali_test/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/HerwigSL/ntuples/ttbar_blep_stage_HerwigSL_601414_mc23e_fullsim.root",
+      "entries": 23236577,
+      "fiducial_truth_events": 20215954,
+      "unique_match_candidates": 18857831,
+      "positive_unique_indices_out_of_bounds": 0,
+      "out_of_bounds_sumw": 0.0,
+      "out_of_bounds_sumw2": 0.0
+    },
+    "SherpaSL": {
+      "input": "/data/leet/FF/sim_cali_test/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/SherpaSL/ntuples/ttbar_blep_stage_SherpaSL_700809_mc23e_fullsim.root",
+      "entries": 56455667,
+      "fiducial_truth_events": 52251662,
+      "unique_match_candidates": 45617739,
+      "positive_unique_indices_out_of_bounds": 0,
+      "out_of_bounds_sumw": 0.0,
+      "out_of_bounds_sumw2": 0.0
+    }
+  },
+  "status": "PASS"
+}

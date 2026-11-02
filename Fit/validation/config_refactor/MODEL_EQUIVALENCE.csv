@@ -1,0 +1,14 @@
+setting,status,regions,samples,norm_factors,validation_input_root,reason
+settings_ttbar_sl.ini,PASS,436,4144,184,/data/leet/FFTutorial/sim_cali_postprocess_16_10,
+settings_zll.ini,PASS,24,96,84,/data/leet/FFTutorial/sim_cali_postprocess_16_10,
+settings_combined.ini,PASS,460,4240,196,/data/leet/FFTutorial/sim_cali_postprocess_16_10,
+settings_ttbar_sl_alt_base.ini,PASS,436,4144,186,/data/leet/FFTutorial/sim_cali_postprocess_16_10,
+settings_ttbar_sl_alt_charm_factorised.ini,PASS,396,3744,190,/data/leet/FFTutorial/sim_cali_postprocess_5_9,
+settings_combined_alt.ini,PASS,464,4136,199,/data/leet/FFTutorial/sim_cali_postprocess_5_9,
+settings_zll_alt.ini,PASS,24,96,84,/data/leet/FFTutorial/sim_cali_postprocess_5_9,
+settings_zll_alt_cvslight.ini,INPUT_UNAVAILABLE,,,,,"Missing fitted histogram: file=/data/leet/FFTutorial/sim_cali_postprocess_5_9/splitByPt/Zll_Z_jets_Sherpa_run3.root, path=pTSplits/Zll_basic_final_GN2Flip_passPCBTWP90_b/jet1_SV_mass_pt20to50_C_low_t0p90_Zll_basic_final_GN2Flip_passPCBTWP90_b"
+settings_zll_factorised.ini,PASS,24,96,81,/data/leet/FFTutorial/sim_cali_postprocess_16_10,
+settings_zll_alt_factorised.ini,PASS,24,96,81,/data/leet/FFTutorial/sim_cali_postprocess_16_10,
+settings_zll_alt_factorised_cvslight_90.ini,PASS,32,128,81,/data/leet/FFTutorial/sim_cali_postprocess_5_9,
+tt_hw_bnf3.ini,PASS,456,4332,209,/data/leet/FFTutorial/sim_cali_postprocess_16_10,
+tt_sh_bnf3.ini,PASS,456,7980,209,/data/leet/FFTutorial/sim_cali_postprocess_16_10,

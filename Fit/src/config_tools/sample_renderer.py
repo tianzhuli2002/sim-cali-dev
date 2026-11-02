@@ -7,6 +7,7 @@ import re
 from config_tools import region_splits
 from config_tools import line_filler as rendering
 from config_tools import histonames
+from config_tools import samples_utils
 
 
 _FLAVOUR_STYLE = {
@@ -52,14 +53,18 @@ def _blep_templates():
     return templates
 
 
-def _wprobe_templates():
+def _wprobe_templates(tag_side_selection=None):
     templates = []
+    prefix = (
+        f"muonTagSide/{tag_side_selection}/"
+        if tag_side_selection else ""
+    )
     for pair, (colour, group) in _PAIR_STYLE.items():
         record = {
             "Sample": f"clenh_2B_{pair}", "Type": "BACKGROUND",
             "HistoFiles": "{MCsamples}", "Title": pair,
             "HistoNames": (
-                f"pTSplits/Muon_basic_final_{{RECOALG}}_B_2bTWP{{WP}}_{pair}/"
+                f"{prefix}pTSplits/Muon_basic_final_{{RECOALG}}_B_2bTWP{{WP}}_{pair}/"
                 f"jet_bLep_SV_mass_Muon_basic_final_{{RECOALG}}_B_2bTWP{{WP}}_{pair}"
             ),
             "FillColor": colour, "LineColor": colour, "Regions": "CL_ENHANCED_2B",
@@ -71,7 +76,7 @@ def _wprobe_templates():
         "Sample": "clenh_2B_data", "Type": "DATA", "HistoFiles": "{data}",
         "Title": "data",
         "HistoNames": (
-            "pTSplits/Muon_basic_final_{RECOALG}_B_2bTWP{WP}/"
+            f"{prefix}pTSplits/Muon_basic_final_{{RECOALG}}_B_2bTWP{{WP}}/"
             "jet_bLep_SV_mass_Muon_basic_final_{RECOALG}_B_2bTWP{WP}"
         ),
         "Regions": "CL_ENHANCED_2B",
@@ -118,7 +123,7 @@ def build_samples(args):
                 built = b_enhanced_sample_filler(args, pt, template, "90")
                 samples.extend(built if isinstance(built, list) else [built])
         for pt_pair in itertools.combinations_with_replacement(args.jet_pt.keys(), 2):
-            for template in _wprobe_templates():
+            for template in _wprobe_templates(args.wprobe_norms.tag_side_selection):
                 samples.extend(cl_enhanced_sample_filler(
                     args, args.jet_pt, pt_pair, template, "90"
                 ))
@@ -128,7 +133,8 @@ def build_samples(args):
                 built = zll_enhanced_sample_filler(args, pt, template, "90")
                 samples.extend(built if isinstance(built, list) else [built])
     samples.extend(split_sample_blocks(args))
-    return samples
+    from .blep_model import process_owned_samples
+    return process_owned_samples(args, samples)
 
 
 def b_enhanced_sample_filler(args, pTbin, samp_dic, wp):
@@ -159,7 +165,9 @@ def b_enhanced_sample_filler(args, pTbin, samp_dic, wp):
 
     samp_list = []
     for wpi in wps:
-        if region_splits.blep_score_parent_replaced(args, str(wpi)):
+        if region_splits.tagged_mlb_active(args, wpi, pTbin):
+            continue
+        if region_splits.blep_score_parent_replaced(args, str(wpi)) and not args.blep_score_split.wmax_categories:
             continue
         filled_samp_pcbt = filled_samp.copy()
         filled_samp_pcbt["Sample"] = filled_samp_pcbt["Sample"].replace("pass", f"pass_pcbt{wpi}")
@@ -178,6 +186,8 @@ def _partition_b_enhanced_samples(args, sample: dict) -> list[dict]:
         return [sample]
     output = []
     for category in categories:
+        if not region_splits.blep_partition_keeps_region(args, sample["Regions"], category):
+            continue
         child = sample.copy()
         child["Sample"] = f"{child['Sample']}_{category.token}"
         child["Regions"] = region_splits.category_logical_region(child["Regions"], category)
@@ -212,11 +222,13 @@ def zll_enhanced_sample_filler(args, pTbin, samp_dic, wp):
         histo_name = rendering._fail_histoname_to_untagged_pass(histo_name)
         filled_samp["HistoNames"] = rendering.fill_line_PCBT(histo_name, args, fail_wp)
         filled_samp["HistoFiles"] = rendering.fill_line(samp_dic["HistoFiles"], args, fail_wp)
-        return filled_samp
+        return _zll_source_background_samples(args, filled_samp)
 
     samp_list = []
     for wpi in wps:
         wpi = str(wpi)
+        if region_splits.zll_hier3_parent_replaced(args, wpi, tuple(pTbin)):
+            continue
         if region_splits.zll_score_parent_replaced(args, f"PCBT{wpi}", tuple(pTbin)):
             continue
         if region_splits.zll_raw_gn2_parent_replaced(args, wpi, tuple(pTbin)):
@@ -229,8 +241,33 @@ def zll_enhanced_sample_filler(args, pTbin, samp_dic, wp):
         filled_samp_pcbt["HistoNames"] = rendering.fill_line(filled_samp_pcbt["HistoNames"], args, wpi)
         filled_samp_pcbt["HistoNames"] = rendering.fill_line_PCBT(filled_samp_pcbt["HistoNames"], args)
         filled_samp_pcbt["HistoFiles"] = rendering.fill_line(samp_dic["HistoFiles"], args, wpi)
-        samp_list.append(filled_samp_pcbt)
+        samp_list.extend(_zll_source_background_samples(args, filled_samp_pcbt))
     return samp_list
+
+
+def _zll_source_background_samples(args, sample):
+    """Separate primary Z+jets from fixed backgrounds for composition trials."""
+    if (
+        getattr(args, "zll_norms", None) is None
+        or args.zll_norms.composition_model != "total_preserving_heavy_ratios"
+        or str(sample.get("Type", "")).upper() == "DATA"
+    ):
+        return [sample]
+    name = str(sample.get("Sample", ""))
+    if not name.startswith("Zll_"):
+        raise RuntimeError(f"Unexpected Zll sample name for source split: {name}")
+    source = dict(sample)
+    source["Sample"] = "Zll_source_" + name[len("Zll_"):]
+    source["HistoFiles"] = samples_utils.zll_prediction_zjets_samples(args)
+    background_samples = samples_utils.zll_prediction_background_samples(args)
+    if not background_samples:
+        raise RuntimeError("Total-preserving Zll composition requires nominal backgrounds")
+    background = dict(sample)
+    background["Sample"] = "Zll_background_" + name[len("Zll_"):]
+    background["Type"] = "BACKGROUND"
+    background["HistoFiles"] = background_samples
+    background["Title"] = "background " + str(sample.get("Title", name))
+    return [source, background]
 
 
 def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, wp):
@@ -346,6 +383,20 @@ def split_sample_blocks(args):
                     "Regions": region_name,
             }
             samples.extend(_partition_b_enhanced_samples(args, data_record))
+
+    for pt in getattr(args, "tagged_mlb_pt_bins", ()):
+        for wp in args.tagged_mlb_parents:
+            for split_bin in region_splits.ELECTRON_MLB_FOUR_BIN_SCHEME.bins:
+                for flavour, (sample_flavour, title, color) in {**flavour_meta, "data": ("data", "data", 1)}.items():
+                    samples.extend(_partition_b_enhanced_samples(args, {
+                        "Sample": region_splits.tagged_mlb_sample(sample_flavour, wp, split_bin, pt),
+                        "Type": "DATA" if flavour == "data" else ("SIGNAL" if flavour == "b" else "BACKGROUND"),
+                        "HistoFiles": rendering.fill_line("{data}" if flavour == "data" else "{MCsamples}", args),
+                        "Title": f"{title} PCBT{wp} {split_bin.label}",
+                        "HistoNames": region_splits.tagged_mlb_histoname(args, wp, split_bin, None if flavour == "data" else flavour, pt),
+                        "FillColor": color, "LineColor": color,
+                        "Regions": region_splits.tagged_mlb_region(wp, split_bin, pt),
+                    }))
 
     blep_score = region_splits.blep_score_split(args)
     if blep_score:
@@ -477,7 +528,7 @@ def zll_split_sample_blocks(args):
                 for category in region_splits.zll_score_categories(args):
                     region_name = region_splits.zll_score_region_name(parent, category, pt)
                     for flavour in region_splits.ZLL_FLAVOURS:
-                        samples.append({
+                        samples.extend(_zll_source_background_samples(args, {
                             "Sample": region_splits.zll_score_sample_name(flavour, parent, category, pt),
                             "Type": "SIGNAL" if flavour == "l" else "BACKGROUND",
                             "HistoFiles": rendering.fill_line("{Zll_MCsamples}", args),
@@ -486,7 +537,7 @@ def zll_split_sample_blocks(args):
                             "FillColor": colour[flavour],
                             "LineColor": colour[flavour],
                             "Regions": region_name,
-                        })
+                        }))
                     samples.append({
                         "Sample": region_splits.zll_score_sample_name("data", parent, category, pt),
                         "Type": "DATA",
@@ -506,7 +557,7 @@ def zll_split_sample_blocks(args):
             for category in region_splits.zll_raw_gn2_categories(args):
                 logical_region = region_splits.zll_raw_gn2_trex_region_name(category, pt)
                 for flavour in region_splits.ZLL_FLAVOURS:
-                    samples.append({
+                    samples.extend(_zll_source_background_samples(args, {
                         "Sample": region_splits.zll_raw_gn2_sample_name(args, flavour, category, pt),
                         "Type": "SIGNAL" if flavour == "l" else "BACKGROUND",
                         "HistoFiles": rendering.fill_line("{Zll_MCsamples}", args),
@@ -514,13 +565,39 @@ def zll_split_sample_blocks(args):
                         "HistoNames": region_splits.zll_raw_gn2_histoname(args, category, flavour, pt),
                         "FillColor": colour[flavour], "LineColor": colour[flavour],
                         "Regions": logical_region,
-                    })
+                    }))
                 samples.append({
                     "Sample": region_splits.zll_raw_gn2_sample_name(args, "data", category, pt),
                     "Type": "DATA",
                     "HistoFiles": rendering.fill_line("{Zll_data}", args),
                     "Title": "data",
                     "HistoNames": region_splits.zll_raw_gn2_histoname(args, category, None, pt),
+                    "Regions": logical_region,
+                })
+
+    hier3 = region_splits.zll_hier3_split(args)
+    if hier3:
+        pts = hier3.pt_bins or tuple(tuple(v) for v in args.jet_pt.values())
+        for pt in pts:
+            for category in region_splits.zll_hier3_categories(args):
+                logical_region = region_splits.zll_hier3_trex_region_name(category, pt)
+                for flavour in region_splits.ZLL_FLAVOURS:
+                    samples.extend(_zll_source_background_samples(args, {
+                        "Sample": region_splits.zll_hier3_sample_name(flavour, category, pt),
+                        "Type": "SIGNAL" if flavour == "l" else "BACKGROUND",
+                        "HistoFiles": rendering.fill_line("{Zll_MCsamples}", args),
+                        "Title": f"{title[flavour]} PCBT65 HIER3 {category} [{pt[0]}-{pt[1]}] GeV",
+                        "HistoNames": region_splits.zll_hier3_histoname(category, flavour, pt),
+                        "FillColor": colour[flavour],
+                        "LineColor": colour[flavour],
+                        "Regions": logical_region,
+                    }))
+                samples.append({
+                    "Sample": region_splits.zll_hier3_sample_name("data", category, pt),
+                    "Type": "DATA",
+                    "HistoFiles": rendering.fill_line("{Zll_data}", args),
+                    "Title": "data",
+                    "HistoNames": region_splits.zll_hier3_histoname(category, None, pt),
                     "Regions": logical_region,
                 })
 

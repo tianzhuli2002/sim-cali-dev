@@ -1,0 +1,341 @@
+model_name,git_branch,git_HEAD,git_status_short_snapshot,settings_path,settings_sha256,generated_config_path,generated_config_sha256,input_manifest,fit_root_path,fit_root_size_bytes,fit_root_mtime_ns,timestamp_utc
+K1_REFERENCE,refactor/p2-full-architecture,fcfc009defc73df2b805d4967b76243665acec38," M Calibrator/Variables.h
+ M FastFramesConfig/TtbarSingleLeptonCalibration.yml
+ M Fit/README.md
+ M Fit/condor_submit.sh
+ M Fit/setup.sh
+ M Fit/src/config_tools/antisf_policy.py
+ M Fit/src/config_tools/arguments_utils.py
+ M Fit/src/config_tools/blep_model.py
+ M Fit/src/config_tools/effmc_utils.py
+ M Fit/src/config_tools/fit_settings.py
+ M Fit/src/config_tools/fit_yield_contract.py
+ M Fit/src/config_tools/generate_config.py
+ M Fit/src/config_tools/histonames.py
+ M Fit/src/config_tools/normfactor_policy.py
+ M Fit/src/config_tools/normfactor_renderer.py
+ M Fit/src/config_tools/normfactor_semantics.py
+ M Fit/src/config_tools/parameter_policy.py
+ M Fit/src/config_tools/region_renderer.py
+ M Fit/src/config_tools/region_splits.py
+ M Fit/src/config_tools/sample_renderer.py
+ M Fit/src/config_tools/sf_samples.py
+ M Fit/src/config_tools/trex_model.py
+ M Fit/src/config_tools/truth_reference.py
+ M Fit/src/config_tools/wprobe_model.py
+ M Fit/src/config_tools/zll_model.py
+ M Fit/src/plot_tools/correlation.py
+ M Fit/src/plot_tools/normfactor_truth.py
+ M Fit/src/plot_tools/readCDI.py
+ M Fit/src/plot_tools/sf_plot_style.py
+ M Fit/src/workflow_tools/genconfig_alt.py
+ M Fit/trex-fit.sh
+ M Postprocess/README.md
+ M Postprocess/compact_projection.py
+ M Postprocess/configs/postprocess.yml
+ M Postprocess/hadd_setup.sh
+ M Postprocess/postprocess_context.py
+ M Postprocess/postprocess_split.py
+ M Postprocess/postprocess_validation.py
+ M Postprocess/projection_core.py
+ M Postprocess/ttbar_projection.py
+ M Root/TtbarSingleLeptonCalibrationFrame.cc
+ M Root/Variables.cc
+ M sample_naming.py
+ M selection_catalogue.py
+ M tests/test_fit_interface.py
+ M tests/test_postprocess_split_optimisation.py
+ M tests/test_projection_harness.py
+ M tests/test_trex_model_contract.py
+ M tests/test_zll_65_policy.py
+ M tools/generate_synthetic_ttbar_parents.py
+?? Fit/20-9-Presentation/audit/
+?? Fit/20-9-Presentation/audit_bundle_inventory.json
+?? Fit/20-9-Presentation/audit_manifest.json
+?? Fit/20-9-Presentation/diagnostics/
+?? Fit/20-9-Presentation/inputs/
+?? Fit/20-9-Presentation/logs/
+?? Fit/20-9-Presentation/plots/
+?? Fit/20-9-Presentation/presentation_plots/
+?? Fit/20-9-Presentation/settings/alt_mc/combined_alt_mc_floatSFl_g10.ini
+?? Fit/20-9-Presentation/settings/alt_mc/combined_alt_mc_floatSFl_g10_new.ini
+?? Fit/20-9-Presentation/settings/alt_mc/sherpa_closure_discrimination_22_9/C90_08.ini
+?? Fit/20-9-Presentation/settings/alt_mc/sherpa_closure_discrimination_22_9/diagnostic_profiles/
+?? Fit/20-9-Presentation/settings/alt_mc/ttbar_sherpa_complement.ini
+?? ""Fit/20-9-Presentation/settings/alt_mc/zll_direct_cvslight_only copy.ini""
+?? Fit/20-9-Presentation/settings/alt_mc/zll_direct_optimal_pythia2sherpa.ini
+?? Fit/20-9-Presentation/settings/combined_alt_mc_floatSFl_g10.ini
+?? Fit/2026-10-01-fit-campaign/
+?? Fit/2026-10-01-wprobe-information-campaign/
+?? Fit/2026-10-02-convergence-campaign/
+?? Fit/2026-10-02-ttbar-model-campaign/
+?? Fit/2026-10-02-zll-tight-campaign/
+?? Fit/2026-10-03-forward-closure-status/
+?? Fit/2026-10-04-c65-causal-shape-campaign/
+?? Fit/2026-10-04-c65-resolution-campaign/
+?? Fit/final_model/
+?? Fit/settings/examples/
+?? Fit/settings/fullstat_run3/experimental/
+?? Postprocess/diagnostics/convergence_2_10/
+?? Postprocess/diagnostics/muon_tag_side_2_10/
+?? Postprocess/diagnostics/ttbar_model_2_10/
+?? Postprocess/diagnostics/wprobe_fullstat_1_10/
+?? Postprocess/diagnostics/zll_tight_wp_2_10/
+?? ttbar_four_fit_truth_sf_20_40.csv
+?? ttbar_four_fit_truth_sf_all_pt.csv
+",/home/leet/FF/sim_cali_test/Fit/final_model/settings/ttbar/K1_REFERENCE.ini,9ab65bd6107634a26beafa84143d4c0651954011190a03e4ff5f3d8bd1bcff52,/home/leet/FF/sim_cali_test/Fit/final_model/configs/ttbar/K1_REFERENCE.config,a69e058da31b11e82bbd6c0212a29d18a133aafd776ea8b371aec0f61e32f1db,manifests/INPUTS.csv,/home/leet/FF/campaign_outputs/sim_cali_fit_1_10/2026-10-04-c65-causal-shape-campaign/K1_REFERENCE/trex/SIM_CAL_GN2v01_PCBT_HyPER_K1_REFERENCE/Fits/SIM_CAL_GN2v01_PCBT_HyPER_K1_REFERENCE.root,6312805,1791119205935854058,2026-10-05T01:05:55+00:00
+Z3_REFERENCE,refactor/p2-full-architecture,fcfc009defc73df2b805d4967b76243665acec38," M Calibrator/Variables.h
+ M FastFramesConfig/TtbarSingleLeptonCalibration.yml
+ M Fit/README.md
+ M Fit/condor_submit.sh
+ M Fit/setup.sh
+ M Fit/src/config_tools/antisf_policy.py
+ M Fit/src/config_tools/arguments_utils.py
+ M Fit/src/config_tools/blep_model.py
+ M Fit/src/config_tools/effmc_utils.py
+ M Fit/src/config_tools/fit_settings.py
+ M Fit/src/config_tools/fit_yield_contract.py
+ M Fit/src/config_tools/generate_config.py
+ M Fit/src/config_tools/histonames.py
+ M Fit/src/config_tools/normfactor_policy.py
+ M Fit/src/config_tools/normfactor_renderer.py
+ M Fit/src/config_tools/normfactor_semantics.py
+ M Fit/src/config_tools/parameter_policy.py
+ M Fit/src/config_tools/region_renderer.py
+ M Fit/src/config_tools/region_splits.py
+ M Fit/src/config_tools/sample_renderer.py
+ M Fit/src/config_tools/sf_samples.py
+ M Fit/src/config_tools/trex_model.py
+ M Fit/src/config_tools/truth_reference.py
+ M Fit/src/config_tools/wprobe_model.py
+ M Fit/src/config_tools/zll_model.py
+ M Fit/src/plot_tools/correlation.py
+ M Fit/src/plot_tools/normfactor_truth.py
+ M Fit/src/plot_tools/readCDI.py
+ M Fit/src/plot_tools/sf_plot_style.py
+ M Fit/src/workflow_tools/genconfig_alt.py
+ M Fit/trex-fit.sh
+ M Postprocess/README.md
+ M Postprocess/compact_projection.py
+ M Postprocess/configs/postprocess.yml
+ M Postprocess/hadd_setup.sh
+ M Postprocess/postprocess_context.py
+ M Postprocess/postprocess_split.py
+ M Postprocess/postprocess_validation.py
+ M Postprocess/projection_core.py
+ M Postprocess/ttbar_projection.py
+ M Root/TtbarSingleLeptonCalibrationFrame.cc
+ M Root/Variables.cc
+ M sample_naming.py
+ M selection_catalogue.py
+ M tests/test_fit_interface.py
+ M tests/test_postprocess_split_optimisation.py
+ M tests/test_projection_harness.py
+ M tests/test_trex_model_contract.py
+ M tests/test_zll_65_policy.py
+ M tools/generate_synthetic_ttbar_parents.py
+?? Fit/20-9-Presentation/audit/
+?? Fit/20-9-Presentation/audit_bundle_inventory.json
+?? Fit/20-9-Presentation/audit_manifest.json
+?? Fit/20-9-Presentation/diagnostics/
+?? Fit/20-9-Presentation/inputs/
+?? Fit/20-9-Presentation/logs/
+?? Fit/20-9-Presentation/plots/
+?? Fit/20-9-Presentation/presentation_plots/
+?? Fit/20-9-Presentation/settings/alt_mc/combined_alt_mc_floatSFl_g10.ini
+?? Fit/20-9-Presentation/settings/alt_mc/combined_alt_mc_floatSFl_g10_new.ini
+?? Fit/20-9-Presentation/settings/alt_mc/sherpa_closure_discrimination_22_9/C90_08.ini
+?? Fit/20-9-Presentation/settings/alt_mc/sherpa_closure_discrimination_22_9/diagnostic_profiles/
+?? Fit/20-9-Presentation/settings/alt_mc/ttbar_sherpa_complement.ini
+?? ""Fit/20-9-Presentation/settings/alt_mc/zll_direct_cvslight_only copy.ini""
+?? Fit/20-9-Presentation/settings/alt_mc/zll_direct_optimal_pythia2sherpa.ini
+?? Fit/20-9-Presentation/settings/combined_alt_mc_floatSFl_g10.ini
+?? Fit/2026-10-01-fit-campaign/
+?? Fit/2026-10-01-wprobe-information-campaign/
+?? Fit/2026-10-02-convergence-campaign/
+?? Fit/2026-10-02-ttbar-model-campaign/
+?? Fit/2026-10-02-zll-tight-campaign/
+?? Fit/2026-10-03-forward-closure-status/
+?? Fit/2026-10-04-c65-causal-shape-campaign/
+?? Fit/2026-10-04-c65-resolution-campaign/
+?? Fit/final_model/
+?? Fit/settings/examples/
+?? Fit/settings/fullstat_run3/experimental/
+?? Postprocess/diagnostics/convergence_2_10/
+?? Postprocess/diagnostics/muon_tag_side_2_10/
+?? Postprocess/diagnostics/ttbar_model_2_10/
+?? Postprocess/diagnostics/wprobe_fullstat_1_10/
+?? Postprocess/diagnostics/zll_tight_wp_2_10/
+?? ttbar_four_fit_truth_sf_20_40.csv
+?? ttbar_four_fit_truth_sf_all_pt.csv
+",/home/leet/FF/sim_cali_test/Fit/final_model/settings/zll/Z3_REFERENCE.ini,b4993e98214a3811ca11243e9401228dadc16d728eedb5b5df025ed3a8e77722,/home/leet/FF/sim_cali_test/Fit/final_model/configs/zll/Z3_REFERENCE.config,80cb6c7354a9d48495e6e92549d6793d2ebf36ce47a749bc64f705fe1a08645c,manifests/INPUTS.csv,/data/leet/FFTutorial/sim_cali_fit_1_10/2026-10-02-zll-tight-campaign/Z3_CvsLight70to65_rawGN2_65/SIM_CAL_GN2v01_PCBT_HyPER_Z3_CvsLight70to65_rawGN2_65/Fits/SIM_CAL_GN2v01_PCBT_HyPER_Z3_CvsLight70to65_rawGN2_65.root,41978,1791003979658090816,2026-10-05T01:05:55+00:00
+ZHF1_BC_TRUTH_ORACLE,refactor/p2-full-architecture,fcfc009defc73df2b805d4967b76243665acec38," M Calibrator/Variables.h
+ M FastFramesConfig/TtbarSingleLeptonCalibration.yml
+ M Fit/README.md
+ M Fit/condor_submit.sh
+ M Fit/setup.sh
+ M Fit/src/config_tools/antisf_policy.py
+ M Fit/src/config_tools/arguments_utils.py
+ M Fit/src/config_tools/blep_model.py
+ M Fit/src/config_tools/effmc_utils.py
+ M Fit/src/config_tools/fit_settings.py
+ M Fit/src/config_tools/fit_yield_contract.py
+ M Fit/src/config_tools/generate_config.py
+ M Fit/src/config_tools/histonames.py
+ M Fit/src/config_tools/normfactor_policy.py
+ M Fit/src/config_tools/normfactor_renderer.py
+ M Fit/src/config_tools/normfactor_semantics.py
+ M Fit/src/config_tools/parameter_policy.py
+ M Fit/src/config_tools/region_renderer.py
+ M Fit/src/config_tools/region_splits.py
+ M Fit/src/config_tools/sample_renderer.py
+ M Fit/src/config_tools/sf_samples.py
+ M Fit/src/config_tools/trex_model.py
+ M Fit/src/config_tools/truth_reference.py
+ M Fit/src/config_tools/wprobe_model.py
+ M Fit/src/config_tools/zll_model.py
+ M Fit/src/plot_tools/correlation.py
+ M Fit/src/plot_tools/normfactor_truth.py
+ M Fit/src/plot_tools/readCDI.py
+ M Fit/src/plot_tools/sf_plot_style.py
+ M Fit/src/workflow_tools/genconfig_alt.py
+ M Fit/trex-fit.sh
+ M Postprocess/README.md
+ M Postprocess/compact_projection.py
+ M Postprocess/configs/postprocess.yml
+ M Postprocess/hadd_setup.sh
+ M Postprocess/postprocess_context.py
+ M Postprocess/postprocess_split.py
+ M Postprocess/postprocess_validation.py
+ M Postprocess/projection_core.py
+ M Postprocess/ttbar_projection.py
+ M Root/TtbarSingleLeptonCalibrationFrame.cc
+ M Root/Variables.cc
+ M sample_naming.py
+ M selection_catalogue.py
+ M tests/test_fit_interface.py
+ M tests/test_postprocess_split_optimisation.py
+ M tests/test_projection_harness.py
+ M tests/test_trex_model_contract.py
+ M tests/test_zll_65_policy.py
+ M tools/generate_synthetic_ttbar_parents.py
+?? Fit/20-9-Presentation/audit/
+?? Fit/20-9-Presentation/audit_bundle_inventory.json
+?? Fit/20-9-Presentation/audit_manifest.json
+?? Fit/20-9-Presentation/diagnostics/
+?? Fit/20-9-Presentation/inputs/
+?? Fit/20-9-Presentation/logs/
+?? Fit/20-9-Presentation/plots/
+?? Fit/20-9-Presentation/presentation_plots/
+?? Fit/20-9-Presentation/settings/alt_mc/combined_alt_mc_floatSFl_g10.ini
+?? Fit/20-9-Presentation/settings/alt_mc/combined_alt_mc_floatSFl_g10_new.ini
+?? Fit/20-9-Presentation/settings/alt_mc/sherpa_closure_discrimination_22_9/C90_08.ini
+?? Fit/20-9-Presentation/settings/alt_mc/sherpa_closure_discrimination_22_9/diagnostic_profiles/
+?? Fit/20-9-Presentation/settings/alt_mc/ttbar_sherpa_complement.ini
+?? ""Fit/20-9-Presentation/settings/alt_mc/zll_direct_cvslight_only copy.ini""
+?? Fit/20-9-Presentation/settings/alt_mc/zll_direct_optimal_pythia2sherpa.ini
+?? Fit/20-9-Presentation/settings/combined_alt_mc_floatSFl_g10.ini
+?? Fit/2026-10-01-fit-campaign/
+?? Fit/2026-10-01-wprobe-information-campaign/
+?? Fit/2026-10-02-convergence-campaign/
+?? Fit/2026-10-02-ttbar-model-campaign/
+?? Fit/2026-10-02-zll-tight-campaign/
+?? Fit/2026-10-03-forward-closure-status/
+?? Fit/2026-10-04-c65-causal-shape-campaign/
+?? Fit/2026-10-04-c65-resolution-campaign/
+?? Fit/final_model/
+?? Fit/settings/examples/
+?? Fit/settings/fullstat_run3/experimental/
+?? Postprocess/diagnostics/convergence_2_10/
+?? Postprocess/diagnostics/muon_tag_side_2_10/
+?? Postprocess/diagnostics/ttbar_model_2_10/
+?? Postprocess/diagnostics/wprobe_fullstat_1_10/
+?? Postprocess/diagnostics/zll_tight_wp_2_10/
+?? ttbar_four_fit_truth_sf_20_40.csv
+?? ttbar_four_fit_truth_sf_all_pt.csv
+",/home/leet/FF/sim_cali_test/Fit/final_model/settings/zll/ZHF1_BC_TRUTH_ORACLE.ini,ec8a6973ce5932af267ad2c41e497f02883ff82e0a1a73a2cee31a261a195206,/home/leet/FF/sim_cali_test/Fit/final_model/configs/zll/ZHF1_BC_TRUTH_ORACLE.config,afeef2ba7c1a3b42c859f694981a1b98e0aefc2d8573d658b1cba90736011b78,manifests/INPUTS.csv,/home/leet/FF/campaign_outputs/sim_cali_fit_1_10/2026-10-03-forward-closure-status/ZHF1_bcTruthContribution/trex/SIM_CAL_GN2v01_PCBT_HyPER_ZHF1_bcTruthContribution/Fits/SIM_CAL_GN2v01_PCBT_HyPER_ZHF1_bcTruthContribution.root,36045,1791026152057009254,2026-10-05T01:05:55+00:00
+TTBAR_C65_SHAPE_A1,refactor/p2-full-architecture,fcfc009defc73df2b805d4967b76243665acec38," M Calibrator/Variables.h
+ M FastFramesConfig/TtbarSingleLeptonCalibration.yml
+ M Fit/README.md
+ M Fit/condor_submit.sh
+ M Fit/setup.sh
+ M Fit/src/config_tools/antisf_policy.py
+ M Fit/src/config_tools/arguments_utils.py
+ M Fit/src/config_tools/blep_model.py
+ M Fit/src/config_tools/effmc_utils.py
+ M Fit/src/config_tools/fit_settings.py
+ M Fit/src/config_tools/fit_yield_contract.py
+ M Fit/src/config_tools/generate_config.py
+ M Fit/src/config_tools/histonames.py
+ M Fit/src/config_tools/normfactor_policy.py
+ M Fit/src/config_tools/normfactor_renderer.py
+ M Fit/src/config_tools/normfactor_semantics.py
+ M Fit/src/config_tools/parameter_policy.py
+ M Fit/src/config_tools/region_renderer.py
+ M Fit/src/config_tools/region_splits.py
+ M Fit/src/config_tools/sample_renderer.py
+ M Fit/src/config_tools/sf_samples.py
+ M Fit/src/config_tools/trex_model.py
+ M Fit/src/config_tools/truth_reference.py
+ M Fit/src/config_tools/wprobe_model.py
+ M Fit/src/config_tools/zll_model.py
+ M Fit/src/plot_tools/correlation.py
+ M Fit/src/plot_tools/normfactor_truth.py
+ M Fit/src/plot_tools/readCDI.py
+ M Fit/src/plot_tools/sf_plot_style.py
+ M Fit/src/workflow_tools/genconfig_alt.py
+ M Fit/trex-fit.sh
+ M Postprocess/README.md
+ M Postprocess/compact_projection.py
+ M Postprocess/configs/postprocess.yml
+ M Postprocess/hadd_setup.sh
+ M Postprocess/postprocess_context.py
+ M Postprocess/postprocess_split.py
+ M Postprocess/postprocess_validation.py
+ M Postprocess/projection_core.py
+ M Postprocess/ttbar_projection.py
+ M Root/TtbarSingleLeptonCalibrationFrame.cc
+ M Root/Variables.cc
+ M sample_naming.py
+ M selection_catalogue.py
+ M tests/test_fit_interface.py
+ M tests/test_postprocess_split_optimisation.py
+ M tests/test_projection_harness.py
+ M tests/test_trex_model_contract.py
+ M tests/test_zll_65_policy.py
+ M tools/generate_synthetic_ttbar_parents.py
+?? Fit/20-9-Presentation/audit/
+?? Fit/20-9-Presentation/audit_bundle_inventory.json
+?? Fit/20-9-Presentation/audit_manifest.json
+?? Fit/20-9-Presentation/diagnostics/
+?? Fit/20-9-Presentation/inputs/
+?? Fit/20-9-Presentation/logs/
+?? Fit/20-9-Presentation/plots/
+?? Fit/20-9-Presentation/presentation_plots/
+?? Fit/20-9-Presentation/settings/alt_mc/combined_alt_mc_floatSFl_g10.ini
+?? Fit/20-9-Presentation/settings/alt_mc/combined_alt_mc_floatSFl_g10_new.ini
+?? Fit/20-9-Presentation/settings/alt_mc/sherpa_closure_discrimination_22_9/C90_08.ini
+?? Fit/20-9-Presentation/settings/alt_mc/sherpa_closure_discrimination_22_9/diagnostic_profiles/
+?? Fit/20-9-Presentation/settings/alt_mc/ttbar_sherpa_complement.ini
+?? ""Fit/20-9-Presentation/settings/alt_mc/zll_direct_cvslight_only copy.ini""
+?? Fit/20-9-Presentation/settings/alt_mc/zll_direct_optimal_pythia2sherpa.ini
+?? Fit/20-9-Presentation/settings/combined_alt_mc_floatSFl_g10.ini
+?? Fit/2026-10-01-fit-campaign/
+?? Fit/2026-10-01-wprobe-information-campaign/
+?? Fit/2026-10-02-convergence-campaign/
+?? Fit/2026-10-02-ttbar-model-campaign/
+?? Fit/2026-10-02-zll-tight-campaign/
+?? Fit/2026-10-03-forward-closure-status/
+?? Fit/2026-10-04-c65-causal-shape-campaign/
+?? Fit/2026-10-04-c65-resolution-campaign/
+?? Fit/final_model/
+?? Fit/settings/examples/
+?? Fit/settings/fullstat_run3/experimental/
+?? Postprocess/diagnostics/convergence_2_10/
+?? Postprocess/diagnostics/muon_tag_side_2_10/
+?? Postprocess/diagnostics/ttbar_model_2_10/
+?? Postprocess/diagnostics/wprobe_fullstat_1_10/
+?? Postprocess/diagnostics/zll_tight_wp_2_10/
+?? ttbar_four_fit_truth_sf_20_40.csv
+?? ttbar_four_fit_truth_sf_all_pt.csv
+",/home/leet/FF/sim_cali_test/Fit/2026-10-04-c65-resolution-campaign/settings/candidates/TTBAR_C65_SHAPE_A1.ini,f63392edb550c4b6d90f232fc9b8206d15366c85dccef90b3a47f8c55a28c244,/home/leet/FF/sim_cali_test/Fit/2026-10-04-c65-resolution-campaign/configs/TTBAR_C65_SHAPE_A1.config,14b36561fa963a7202797bdbd07dca3693036f6e13926c868d48784d7cb36c03,manifests/INPUTS.csv,/home/leet/FF/campaign_outputs/sim_cali_fit_1_10/2026-10-04-c65-resolution-campaign/TTBAR_C65_SHAPE_A1/trex/SIM_CAL_GN2v01_PCBT_HyPER_TTBAR_C65_SHAPE_A1/Fits/SIM_CAL_GN2v01_PCBT_HyPER_TTBAR_C65_SHAPE_A1.root,6374911,1791159460583780117,2026-10-05T01:05:55+00:00

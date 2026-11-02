@@ -86,7 +86,9 @@ def b_enhanced_region_filler(args, pTbin, reg_dic, wps):
 
     reg_list = []
     for wp in wps:
-        if region_splits.blep_score_parent_replaced(args, str(wp)):
+        if region_splits.tagged_mlb_active(args, wp, pTbin):
+            continue
+        if region_splits.blep_score_parent_replaced(args, str(wp)) and not args.blep_score_split.wmax_categories:
             continue
         filled_reg_pcbt = filled_reg.copy()
         filled_reg_pcbt["Region"] = rendering.fill_line_PCBT(
@@ -108,6 +110,8 @@ def _partition_b_enhanced_regions(args, region: dict) -> list[dict]:
         return [region]
     output = []
     for category in categories:
+        if not region_splits.blep_partition_keeps_region(args, region["Region"], category):
+            continue
         child = region.copy()
         child["Region"] = region_splits.category_logical_region(child["Region"], category)
         child["Label"] = f"{child['Label']} — {category.label}"
@@ -137,6 +141,8 @@ def zll_enhanced_region_filler(args, pTbin, reg_dic, wps):
     reg_list = []
     for wp in wps:
         wp = str(wp)
+        if region_splits.zll_hier3_parent_replaced(args, wp, tuple(pTbin)):
+            continue
         if region_splits.zll_score_parent_replaced(args, f"PCBT{wp}", tuple(pTbin)):
             continue
         if region_splits.zll_raw_gn2_parent_replaced(args, wp, tuple(pTbin)):
@@ -230,6 +236,19 @@ def split_region_blocks(args):
                         "Binning": "-1000,0,3000,6000",
                         "DataType": data_type,
                     })
+        hier3 = region_splits.zll_hier3_split(args)
+        if hier3:
+            pts = hier3.pt_bins or tuple(tuple(v) for v in args.jet_pt.values())
+            for pt in pts:
+                for category in region_splits.zll_hier3_categories(args):
+                    regions.append({
+                        "Region": region_splits.zll_hier3_trex_region_name(category, pt),
+                        "Type": "SIGNAL",
+                        "Label": f"Zll PCBT65 HIER3 {category}, [{pt[0]}-{pt[1]}] GeV",
+                        "VariableTitle": "SV Mass [a.u.]",
+                        "Binning": "-1000,0,3000,6000",
+                        "DataType": data_type,
+                    })
     if args.fit_model.ttbar_sl.enabled:
         score_split = getattr(
             args, "wprobe_score_split", getattr(args, "wprobe_d1c_split", None)
@@ -296,6 +315,16 @@ def split_region_blocks(args):
                             "Binning": "-1000,0,2000,6000",
                             "DataType": data_type,
                         }))
+
+    if args.fit_model.ttbar_sl.enabled:
+        for pt in getattr(args, "tagged_mlb_pt_bins", ()):
+            for wp in args.tagged_mlb_parents:
+                for split_bin in region_splits.ELECTRON_MLB_FOUR_BIN_SCHEME.bins:
+                    regions.extend(_partition_b_enhanced_regions(args, {
+                        "Region": region_splits.tagged_mlb_region(wp, split_bin, pt),
+                        "Type": "SIGNAL", "Label": f"b-enh. PCBT{wp} {split_bin.label}, [{pt[0]}-{pt[1]}] GeV",
+                        "VariableTitle": "SV Mass [a.u.]", "Binning": "-1000,0,2000,6000", "DataType": data_type,
+                    }))
 
     seen_muon_regions = set()
     if args.fit_model.ttbar_sl.enabled:

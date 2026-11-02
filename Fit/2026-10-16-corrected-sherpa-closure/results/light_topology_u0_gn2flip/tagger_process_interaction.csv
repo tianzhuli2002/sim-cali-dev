@@ -1,0 +1,2 @@
+process,probe,physical_tagger_pair,status,reason
+ttbar,bLep/W,GN2Flip/GN2v01,unsupported,ttbar rich truth parent exposes only the maintained GN2v01 rank axis

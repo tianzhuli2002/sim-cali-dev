@@ -1,0 +1,13 @@
+topology,generator,dsid,campaign,did,is_open,child_count,availability,updated_at
+ttbar,pp8,601229,mc23a,user.leet:user.leet.601229.PhPy8EG.DAOD_PHYS.e8514_s4159_r15530_p7017.CNF_1LS_MCMC_7d7cf1c_output,True,5,AVAILABLE,2026-10-17 10:37:02
+ttbar,pp8,601229,mc23d,user.leet:user.leet.601229.PhPy8EG.DAOD_PHYS.e8514_s4162_r15540_p7017.CNF_1LS_MCMC_7d7cf1c_output,True,1,AVAILABLE,2026-10-17 07:03:36
+ttbar,pp8,601229,mc23e,user.leet:user.leet.601229.PhPy8EG.DAOD_PHYS.e8514_s4369_r16083_p7017.CNF_1LS_MCMC_7d7cf1c_output,True,4,AVAILABLE,2026-10-17 11:15:01
+ttbar,herwig,601414,mc23a,user.leet:user.leet.601414.PhH7EG.DAOD_PHYS.e8514_s4159_r15530_p7017.CNF_1LS_MCMC_7d7cf1c_output,True,2,AVAILABLE,2026-10-17 07:38:06
+ttbar,herwig,601414,mc23d,user.leet:user.leet.601414.PhH7EG.DAOD_PHYS.e8514_s4162_r15540_p7017.CNF_1LS_MCMC_7d7cf1c_output,True,2,AVAILABLE,2026-10-17 07:34:34
+ttbar,herwig,601414,mc23e,user.leet:user.leet.601414.PhH7EG.DAOD_PHYS.e8514_s4369_r16083_p7017.CNF_1LS_MCMC_7d7cf1c_output,True,2,AVAILABLE,2026-10-17 09:05:59
+ttbar,sherpa,700809,mc23a,user.leet:user.leet.700809.Sh.DAOD_PHYS.e8562_s4159_r15530_p7017.CNF_1LS_MCMC_7d7cf1c_output,True,2,AVAILABLE,2026-10-17 10:40:31
+ttbar,sherpa,700809,mc23d,user.leet:user.leet.700809.Sh.DAOD_PHYS.e8562_s4162_r15540_p7017.CNF_1LS_MCMC_7d7cf1c_output,True,2,AVAILABLE,2026-10-17 10:40:54
+ttbar,sherpa,700809,mc23e,user.leet:user.leet.700809.Sh.DAOD_PHYS.e8562_s4369_r16083_p7017.CNF_1LS_MCMC_7d7cf1c_output,True,5,AVAILABLE,2026-10-17 09:06:57
+ttbar,sherpa,700810,mc23a,user.leet:user.leet.700810.Sh.DAOD_PHYS.e8562_s4159_r15530_p7017.CNF_1LS_MCMC_7d7cf1c_output,True,2,AVAILABLE,2026-10-17 10:38:26
+ttbar,sherpa,700810,mc23d,user.leet:user.leet.700810.Sh.DAOD_PHYS.e8562_s4162_r15540_p7017.CNF_1LS_MCMC_7d7cf1c_output,True,2,AVAILABLE,2026-10-17 07:38:29
+ttbar,sherpa,700810,mc23e,user.leet:user.leet.700810.Sh.DAOD_PHYS.e8562_s4369_r16083_p7017.CNF_1LS_MCMC_7d7cf1c_output,True,5,AVAILABLE,2026-10-17 15:48:02

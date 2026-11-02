@@ -67,6 +67,11 @@ namespace MuonSelection {
         const bool& mu50
     );
     bool basic(const char& nTupleFlag, int numberOfMuons, int numberOfJets,bool triggered, bool triggerMatched);
+    // Diagnostic control selection: preserve every basic requirement while
+    // changing only the canonical 4/5-jet window to nJets >= 5.
+    bool basicRelaxedHighMult(const char& nTupleFlag, int numberOfMuons,
+                              int numberOfJets, bool triggered,
+                              bool triggerMatched);
 
     bool muonPt(const std::vector<float>& ptVec,const std::vector<std::size_t>& ptIndex);
 

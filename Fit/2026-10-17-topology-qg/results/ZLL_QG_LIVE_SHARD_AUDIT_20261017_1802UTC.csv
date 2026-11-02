@@ -1,0 +1,5 @@
+inventory_snapshot_utc,strict_audit_completed_utc,generator,weighted_shards,unit_weight_shards,matched_pairs,weighted_only_indices,count_only_indices,zero_byte_files,cumulative_strict_pairs_passed,new_pairs_audited,raw_probe_entries
+2026-10-17 18:02,2026-10-17 18:02,powheg,200,200,200,,,0,200,0,25052013
+2026-10-17 18:02,2026-10-17 18:02,madgraph,198,197,196,128;139,105,0,196,0,104327658
+2026-10-17 18:02,2026-10-17 18:02,sherpa,37,26,19,7;14;22;52;55;64;71;81;84;106;107;114;164;177;179;185;193;197,48;59;61;70;117;154;186,0,19,1,32727808
+2026-10-17 18:02,2026-10-17 18:02,TOTAL,435,423,415,,,0,415,1,162107479

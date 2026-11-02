@@ -1,0 +1,4 @@
+audit_utc,generator,expected_shards,complete,active,missing,active_count_jobs,live_zll_ads,active_weighted_args
+20261018_021523UTC,powheg,200,200,0,0,2,3,Zll_QG_Sherpa 200 178
+20261018_021523UTC,sherpa,200,200,0,0,2,3,Zll_QG_Sherpa 200 178
+20261018_021523UTC,madgraph,200,200,0,0,2,3,Zll_QG_Sherpa 200 178

@@ -1,0 +1,38 @@
+output_root: /home/leet/FF/campaign_outputs/sim_cali_postprocess_zll_cvslight_70to65
+execution:
+  hadd_jobs: 1
+  request_memory: 16GB
+  condor_jobs_dir: /home/leet/hadd_jobs/zll_cvslight_70to65
+  condor_logs_dir: /home/leet/hadd_logs/zll_cvslight_70to65
+  hadd_setup: ../../hadd_setup.sh
+binning:
+  zll_common_pt: [20, 40, 60, 140, 400]
+  zll_native_pt: [20, 50, 100, 150, 300]
+jobs:
+  split:
+    zll:
+      input_dir: all
+      output_dir: splitByPt
+      files:
+        - Zll_VBS_run3.root
+        - Zll_WZ_run3.root
+        - Zll_W_jets_Sherpa_run3.root
+        - Zll_ZZ_run3.root
+        - Zll_Z_jets_MadGraph_run3.root
+        - Zll_Z_jets_Sherpa_run3.root
+        - Zll_data_run3.root
+        - Zll_single_top_run3.root
+        - Zll_ttbar_run3.root
+      data_files:
+        - Zll_data_run3.root
+      score_splits:
+        c_vs_light:
+          parents: [70-65]
+          variants:
+            - name: binary_t0p90
+              parents: [70-65]
+              mode: binary
+              edges: [0.90]
+          pt_schemes: [native]
+      pt_schemes:
+        native: zll_native_pt

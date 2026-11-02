@@ -1,0 +1,3 @@
+generator,composition_norm2,conditional_including_PCBT_norm2,cross_term,total_norm2,composition_additive_fraction,conditional_additive_fraction,definition
+herwig,24.59947341063085,342.8898080716759,21.35508173130208,388.84436321360886,0.09072270968449844,0.9092772903155016,fixed lcl total; conditional includes PCBT; not all admissible as C2
+sherpa,17.353858012407354,189.48659887483078,72.57541381820103,279.41587070543915,0.19197751647420533,0.8080224835257946,fixed lcl total; conditional includes PCBT; not all admissible as C2

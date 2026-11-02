@@ -34,7 +34,8 @@ def _check_outputs(
         if stage == "merged"
         else context.split_output_dir(topology)
     )
-    expected = context.merge_output_names(topology)
+    expected = (context.merge_output_names(topology) if stage == "merged"
+                else context.split_files(topology))
     temporary = sorted(directory.glob(".*.tmp*")) if directory.is_dir() else []
     plan = {
         "stage": stage,
@@ -126,7 +127,7 @@ def _check_outputs(
     else:
         from postprocess_split import validate_split_output
 
-        source_directory = context.merged_dir_for(topology)
+        source_directory = context.split_input_dir(topology)
         schemes = context.split_schemes(topology)
 
         actual_workers = min(options.workers, len(expected))
@@ -154,6 +155,12 @@ def _check_outputs(
                 context.split_wprobe_score_splits(topology),
                 context.split_zll_raw_gn2_splits(topology),
                 context.split_blep_score_splits(topology),
+                context.split_settings(topology).get("tagged_mlb"),
+                tuple(context.split_settings(topology).get("wprobe_auxiliary", ())),
+                tuple(tuple(str(wp) for wp in entry) for entry in context.split_settings(topology).get("blep_wmax_partitions", ())),
+                tuple(context.split_settings(topology).get("wprobe_candidate_splits", ())),
+                context.split_settings(topology).get("muon_tag_side"),
+                context.split_settings(topology).get("joint_hier3"),
             )
             return name, report
 

@@ -14,7 +14,7 @@ for import_root in (ROOT, FIT_SRC):
     if str(import_root) not in sys.path:
         sys.path.insert(0, str(import_root))
 
-from config_tools import arguments_utils, sample_renderer
+from config_tools import legacy_settings as arguments_utils, sample_renderer
 
 
 SOURCE = ROOT / "Fit/2026-10-02-ttbar-model-campaign/settings/W00_baseline_sharedW.ini"

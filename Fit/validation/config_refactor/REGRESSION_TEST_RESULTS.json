@@ -1,0 +1,66 @@
+{
+  "tests": 301,
+  "excluded": [
+    "test_wprobe_candidates.CandidateTests.test_children_inherit_every_parent_factor_and_disabled_is_identical"
+  ],
+  "failures": [],
+  "errors": [
+    {
+      "test": "test_postprocess_uses_exact_canonical_inputs (test_fastframes_sample_configs.FastFramesSampleConfigTest)",
+      "error": "Traceback (most recent call last):\n  File \"/home/leet/FF/sim_cali_test/tests/test_fastframes_sample_configs.py\", line 167, in test_postprocess_uses_exact_canonical_inputs\n    for dataset, dsid, campaign, channel in supplied_datasets():\n  File \"/home/leet/FF/sim_cali_test/tests/test_fastframes_sample_configs.py\", line 70, in supplied_datasets\n    tag = re.search(r\"_(r13144|r13145|r13167)(?:_|\\.)\", dataset).group(1)\nAttributeError: 'NoneType' object has no attribute 'group'\n"
+    },
+    {
+      "test": "test_supplied_dataset_coverage (test_fastframes_sample_configs.FastFramesSampleConfigTest)",
+      "error": "Traceback (most recent call last):\n  File \"/home/leet/FF/sim_cali_test/tests/test_fastframes_sample_configs.py\", line 109, in test_supplied_dataset_coverage\n    for dataset, dsid, campaign, channel in supplied_datasets():\n  File \"/home/leet/FF/sim_cali_test/tests/test_fastframes_sample_configs.py\", line 70, in supplied_datasets\n    tag = re.search(r\"_(r13144|r13145|r13167)(?:_|\\.)\", dataset).group(1)\nAttributeError: 'NoneType' object has no attribute 'group'\n"
+    },
+    {
+      "test": "test_selected_wprobe_histograms_route_to_exact_tag_side_tree (test_muon_tag_side_fit_routing.MuonTagSideFitRoutingTests)",
+      "error": "Traceback (most recent call last):\n  File \"/home/leet/FF/sim_cali_test/tests/test_muon_tag_side_fit_routing.py\", line 41, in test_selected_wprobe_histograms_route_to_exact_tag_side_tree\n    self._settings(\"both77\").write(stream)\n  File \"/home/leet/FF/sim_cali_test/tests/test_muon_tag_side_fit_routing.py\", line 34, in _settings\n    config[\"ttbar.wprobe\"][\"tag_side_selection\"] = selection\n  File \"/cvmfs/atlas.cern.ch/repo/sw/software/0.8/StatAnalysis/0.8.0/InstallArea/x86_64-el9-gcc14-opt/lib/python3.10/configparser.py\", line 964, in __getitem__\n    raise KeyError(key)\nKeyError: 'ttbar.wprobe'\n"
+    },
+    {
+      "test": "test_unknown_tag_side_selection_fails_during_settings_parse (test_muon_tag_side_fit_routing.MuonTagSideFitRoutingTests)",
+      "error": "Traceback (most recent call last):\n  File \"/home/leet/FF/sim_cali_test/tests/test_muon_tag_side_fit_routing.py\", line 65, in test_unknown_tag_side_selection_fails_during_settings_parse\n    self._settings(\"both78\").write(stream)\n  File \"/home/leet/FF/sim_cali_test/tests/test_muon_tag_side_fit_routing.py\", line 34, in _settings\n    config[\"ttbar.wprobe\"][\"tag_side_selection\"] = selection\n  File \"/cvmfs/atlas.cern.ch/repo/sw/software/0.8/StatAnalysis/0.8.0/InstallArea/x86_64-el9-gcc14-opt/lib/python3.10/configparser.py\", line 964, in __getitem__\n    raise KeyError(key)\nKeyError: 'ttbar.wprobe'\n"
+    },
+    {
+      "test": "test_k1_closure_profile_can_disable_optional_raw_gn2_children (test_postprocess_config_alignment.PostprocessConfigAlignmentTests)",
+      "error": "Traceback (most recent call last):\n  File \"/home/leet/FF/sim_cali_test/tests/test_postprocess_config_alignment.py\", line 46, in test_k1_closure_profile_can_disable_optional_raw_gn2_children\n    context = load_context(path)\n  File \"/home/leet/FF/sim_cali_test/Postprocess/postprocess_legacy.py\", line 10, in load_context\n    with path.open() as f:\n  File \"/cvmfs/atlas.cern.ch/repo/sw/software/0.8/StatAnalysis/0.8.0/InstallArea/x86_64-el9-gcc14-opt/lib/python3.10/pathlib.py\", line 1119, in open\n    return self._accessor.open(self, mode, buffering, encoding, errors,\nFileNotFoundError: [Errno 2] No such file or directory: '/home/leet/FF/sim_cali_test/Fit/2026-10-07-fit-convergence/closure_cause_audit/corrected_sherpa/postprocess_hybrid_k1_2026-10-15.yml'\n"
+    },
+    {
+      "test": "setUpClass (test_postprocess_split_optimisation.TtbarSelectionTests)",
+      "error": "Traceback (most recent call last):\n  File \"/home/leet/FF/sim_cali_test/tests/test_postprocess_split_optimisation.py\", line 436, in setUpClass\n    cls.report = project_compact_parents(\n  File \"/home/leet/FF/sim_cali_test/Postprocess/compact_projection.py\", line 133, in project_compact_parents\n    auxiliary = _ttbar_w_auxiliary(\n  File \"/home/leet/FF/sim_cali_test/Postprocess/ttbar_projection.py\", line 479, in _ttbar_w_auxiliary\n    parent = _read_parent(source, region, variables)\n  File \"/home/leet/FF/sim_cali_test/Postprocess/projection_core.py\", line 17, in _read_parent\n    raise RuntimeError(f\"Missing exact compact parent {path}\")\nRuntimeError: Missing exact compact parent NOSYS/MuonCalibrationRawGN2TruthParent/hist_nd_average_SV_mass_Wjets_HyPER_vs_jet_W1_HyPER_pt_vs_jet_W2_HyPER_pt_vs_jet_W1_HyPER_PCBT_rank_vs_jet_W2_HyPER_PCBT_rank_vs_probe_W1_HyPER_GN2_vs_probe_W2_HyPER_GN2_vs_probe_W1_HyPER_GN2_c_vs_light_vs_probe_W2_HyPER_GN2_c_vs_light_vs_probe_W1_HyPER_GN2_probability_status_vs_probe_W2_HyPER_GN2_probability_status_vs_probe_W_D1c_vs_probe_W_exact1c_vs_probe_W_exact1c_vs_ll_vs_probe_W_D1c_status_vs_jet_W_HyPER_ordered_fit_flavour_MuonCalibrationRawGN2TruthParent\n"
+    },
+    {
+      "test": "test_direct_common_pt_grid_has_exact_edges_and_closure (test_postprocess_split_optimisation.ZllProjectionTests)",
+      "error": "Traceback (most recent call last):\n  File \"/home/leet/FF/sim_cali_test/tests/test_postprocess_split_optimisation.py\", line 310, in test_direct_common_pt_grid_has_exact_edges_and_closure\n    _assert_equal(\n  File \"/home/leet/FF/sim_cali_test/Postprocess/projection_core.py\", line 234, in _assert_equal\n    raise RuntimeError(\nRuntimeError: direct common closure 20-40: Sumw mismatch in cell 1: 35.23537 != 56.667730000000006\n"
+    },
+    {
+      "test": "test_direct_score_children_close_and_include_score_one (test_postprocess_split_optimisation.ZllProjectionTests)",
+      "error": "Traceback (most recent call last):\n  File \"/home/leet/FF/sim_cali_test/tests/test_postprocess_split_optimisation.py\", line 176, in test_direct_score_children_close_and_include_score_one\n    report = project_compact_parents(\n  File \"/home/leet/FF/sim_cali_test/Postprocess/compact_projection.py\", line 171, in project_compact_parents\n    else _zll(\n  File \"/home/leet/FF/sim_cali_test/Postprocess/zll_projection.py\", line 671, in _zll\n    score_written += _write_zll_score_children_from_reduced(\n  File \"/home/leet/FF/sim_cali_test/Postprocess/zll_projection.py\", line 556, in _write_zll_score_children_from_reduced\n    _assert_exact_zero(\n  File \"/home/leet/FF/sim_cali_test/Postprocess/projection_core.py\", line 211, in _assert_exact_zero\n    _assert_exact_zero_snapshot(_snapshot(histogram), context)\n  File \"/home/leet/FF/sim_cali_test/Postprocess/projection_core.py\", line 203, in _assert_exact_zero_snapshot\n    raise RuntimeError(\nRuntimeError: Zll GN2Flip c-vs-light PCBT100 pT=20-40 invalid status: invalid category has non-zero support in cell 1: SumW=1.2255, SumW2=0.9961742500000001\n"
+    },
+    {
+      "test": "test_shared_parent_acceptance_matrix_for_both_taggers_and_auxiliaries (test_postprocess_split_optimisation.ZllProjectionTests)",
+      "error": "Traceback (most recent call last):\n  File \"/home/leet/FF/sim_cali_test/tests/test_postprocess_split_optimisation.py\", line 242, in test_shared_parent_acceptance_matrix_for_both_taggers_and_auxiliaries\n    closure = validate_compact_output(\n  File \"/home/leet/FF/sim_cali_test/Postprocess/compact_projection.py\", line 1186, in validate_compact_output\n    result[\"closure_checks\"] += _validate_zll_raw_gn2_children(\n  File \"/home/leet/FF/sim_cali_test/Postprocess/compact_projection.py\", line 1109, in _validate_zll_raw_gn2_children\n    _assert_equal(\n  File \"/home/leet/FF/sim_cali_test/Postprocess/projection_core.py\", line 234, in _assert_equal\n    raise RuntimeError(\nRuntimeError: Zll GN2v01 raw-GN2 parent closure 65-0 common: Sumw mismatch in cell 1: 9.681550000000001 != 6.05793\n"
+    },
+    {
+      "test": "setUpClass (test_projection_harness.TtbarProjectionContractTests)",
+      "error": "Traceback (most recent call last):\n  File \"/home/leet/FF/sim_cali_test/tests/test_projection_harness.py\", line 208, in setUpClass\n    cls.report = project_compact_parents(\n  File \"/home/leet/FF/sim_cali_test/Postprocess/compact_projection.py\", line 133, in project_compact_parents\n    auxiliary = _ttbar_w_auxiliary(\n  File \"/home/leet/FF/sim_cali_test/Postprocess/ttbar_projection.py\", line 479, in _ttbar_w_auxiliary\n    parent = _read_parent(source, region, variables)\n  File \"/home/leet/FF/sim_cali_test/Postprocess/projection_core.py\", line 17, in _read_parent\n    raise RuntimeError(f\"Missing exact compact parent {path}\")\nRuntimeError: Missing exact compact parent NOSYS/MuonCalibrationRawGN2TruthParent/hist_nd_average_SV_mass_Wjets_HyPER_vs_jet_W1_HyPER_pt_vs_jet_W2_HyPER_pt_vs_jet_W1_HyPER_PCBT_rank_vs_jet_W2_HyPER_PCBT_rank_vs_probe_W1_HyPER_GN2_vs_probe_W2_HyPER_GN2_vs_probe_W1_HyPER_GN2_c_vs_light_vs_probe_W2_HyPER_GN2_c_vs_light_vs_probe_W1_HyPER_GN2_probability_status_vs_probe_W2_HyPER_GN2_probability_status_vs_probe_W_D1c_vs_probe_W_exact1c_vs_probe_W_exact1c_vs_ll_vs_probe_W_D1c_status_vs_jet_W_HyPER_ordered_fit_flavour_MuonCalibrationRawGN2TruthParent\n"
+    },
+    {
+      "test": "test_campaign_reference_b_l_ep_matches_validated_b1_submodel (test_semantic_settings_interface.SemanticSettingsInterfaceTests)",
+      "error": "Traceback (most recent call last):\n  File \"/home/leet/FF/sim_cali_test/tests/test_semantic_settings_interface.py\", line 176, in test_campaign_reference_b_l_ep_matches_validated_b1_submodel\n    reference = parse(CAMPAIGN / \"settings/alt_mc/ttbar/TT_A01_comp_sharedW_ref.ini\")\n  File \"/home/leet/FF/sim_cali_test/tests/test_semantic_settings_interface.py\", line 32, in parse\n    return arguments_utils.args_from_config(argparse.Namespace(\n  File \"/home/leet/FF/sim_cali_test/Fit/src/config_tools/legacy_settings.py\", line 166, in args_from_config\n    raise FileNotFoundError(f\"Could not read settings file: {settings_file}\")\nFileNotFoundError: Could not read settings file: /home/leet/FF/sim_cali_test/Fit/2026-10-01-fit-campaign/settings/alt_mc/ttbar/TT_A01_comp_sharedW_ref.ini\n"
+    },
+    {
+      "test": "test_global_tagger_is_rejected_and_combined_tagger_is_direct (test_semantic_settings_interface.SemanticSettingsInterfaceTests)",
+      "error": "Traceback (most recent call last):\n  File \"/home/leet/FF/sim_cali_test/tests/test_semantic_settings_interface.py\", line 200, in test_global_tagger_is_rejected_and_combined_tagger_is_direct\n    combined = (CAMPAIGN / \"settings/alt_mc/combined/CB_A00_direct_ref.ini\").read_text(encoding=\"utf-8\")\n  File \"/cvmfs/atlas.cern.ch/repo/sw/software/0.8/StatAnalysis/0.8.0/InstallArea/x86_64-el9-gcc14-opt/lib/python3.10/pathlib.py\", line 1134, in read_text\n    with self.open(mode='r', encoding=encoding, errors=errors) as f:\n  File \"/cvmfs/atlas.cern.ch/repo/sw/software/0.8/StatAnalysis/0.8.0/InstallArea/x86_64-el9-gcc14-opt/lib/python3.10/pathlib.py\", line 1119, in open\n    return self._accessor.open(self, mode, buffering, encoding, errors,\nFileNotFoundError: [Errno 2] No such file or directory: '/home/leet/FF/sim_cali_test/Fit/2026-10-01-fit-campaign/settings/alt_mc/combined/CB_A00_direct_ref.ini'\n"
+    },
+    {
+      "test": "test_resolved_snapshot_records_absolute_inputs_and_normfactor_attachments (test_semantic_settings_interface.SemanticSettingsInterfaceTests)",
+      "error": "Traceback (most recent call last):\n  File \"/home/leet/FF/sim_cali_test/tests/test_semantic_settings_interface.py\", line 224, in test_resolved_snapshot_records_absolute_inputs_and_normfactor_attachments\n    args = parse(CAMPAIGN / \"settings/alt_mc/ttbar/TT_A01_comp_sharedW_ref.ini\")\n  File \"/home/leet/FF/sim_cali_test/tests/test_semantic_settings_interface.py\", line 32, in parse\n    return arguments_utils.args_from_config(argparse.Namespace(\n  File \"/home/leet/FF/sim_cali_test/Fit/src/config_tools/legacy_settings.py\", line 166, in args_from_config\n    raise FileNotFoundError(f\"Could not read settings file: {settings_file}\")\nFileNotFoundError: Could not read settings file: /home/leet/FF/sim_cali_test/Fit/2026-10-01-fit-campaign/settings/alt_mc/ttbar/TT_A01_comp_sharedW_ref.ini\n"
+    },
+    {
+      "test": "test_total_preserving_settings_parse_with_one_global_ratio_per_flavour (test_zll_total_preserving.ZllTotalPreservingTests)",
+      "error": "Traceback (most recent call last):\n  File \"/home/leet/FF/sim_cali_test/tests/test_zll_total_preserving.py\", line 35, in test_total_preserving_settings_parse_with_one_global_ratio_per_flavour\n    config[\"normalisation.zll\"][\"model\"] = \"total_preserving_heavy_composition\"\n  File \"/cvmfs/atlas.cern.ch/repo/sw/software/0.8/StatAnalysis/0.8.0/InstallArea/x86_64-el9-gcc14-opt/lib/python3.10/configparser.py\", line 964, in __getitem__\n    raise KeyError(key)\nKeyError: 'normalisation.zll'\n"
+    }
+  ],
+  "skipped": []
+}

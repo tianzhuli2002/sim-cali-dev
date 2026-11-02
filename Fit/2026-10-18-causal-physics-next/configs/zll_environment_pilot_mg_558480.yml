@@ -1,0 +1,271 @@
+general:
+  debug_level: INFO
+  input_filelist_path: /home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/inputs/zll_env_pilot_mg_558480/filelist.txt
+  input_sumweights_path: /home/leet/FF/metadata_sim_cali_Z_jets_2_8/sum_of_weights.txt
+  output_path_histograms: /home/leet/FF/sim_cali_test/Fit/2026-10-18-causal-physics-next/inputs/zll_env_pilot_mg_558480_minimal_output
+  output_path_ntuples: /data/leet/FFTutorial/output_ntuples_calibration_Zll_2_8
+  default_sumweights: NOSYS
+  default_event_weights: weight_mc_NOSYS * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS
+    * weight_leptonSF_tight_NOSYS * globalTriggerEffSF_NOSYS
+  default_reco_tree_name: reco
+  xsection_files:
+  - files:
+    - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc16.txt
+    campaigns:
+    - mc20a
+    - mc20d
+    - mc20e
+  - files:
+    - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc23.txt
+    campaigns:
+    - mc23a
+    - mc23d
+    - mc23e
+  luminosity:
+    mc20a: 36646.74
+    mc20d: 44630.6
+    mc20e: 58791.6
+    mc23a: 29294.4
+    mc23d: 26661.0
+    mc23e: 107900.0
+  custom_frame_name: Calibrator
+  custom_options:
+    class_name: ZllCalibrationFrame
+  automatic_systematics: false
+  nominal_only: true
+  use_region_subfolders: true
+  create_tlorentz_vectors_for:
+  - jet
+  - el
+  - mu
+  number_of_cpus: 1
+  split_processing_per_unique_samples: true
+  skip_empty_files: true
+regions:
+- name: ZllCalibrationControlDiagnostics
+  selection: Zll_pass_calibration_NOSYS
+  variables:
+  - name: zll_control_mll
+    title: Dilepton invariant mass;m_{ll} [GeV];Events
+    definition: ZMass_NOSYS
+    type: double
+    binning:
+      min: 70
+      max: 110
+      number_of_bins: 80
+  - name: zll_control_zpt
+    title: Z boson transverse momentum;p_{T}(Z) [GeV];Events
+    definition: ZPt_NOSYS
+    type: double
+    binning:
+      min: 0
+      max: 500
+      number_of_bins: 100
+  - name: zll_control_lepton1_pt
+    title: Leading selected lepton transverse momentum;p_{T}(l_{1}) [GeV];Events
+    definition: Lepton1Pt_NOSYS
+    type: double
+    binning:
+      min: 0
+      max: 500
+      number_of_bins: 100
+  - name: zll_control_lepton2_pt
+    title: Subleading selected lepton transverse momentum;p_{T}(l_{2}) [GeV];Events
+    definition: Lepton2Pt_NOSYS
+    type: double
+    binning:
+      min: 0
+      max: 500
+      number_of_bins: 100
+  - name: zll_control_lepton1_eta
+    title: Leading selected lepton pseudorapidity;#eta(l_{1});Events
+    definition: Lepton1Eta_NOSYS
+    type: double
+    binning:
+      min: -3
+      max: 3
+      number_of_bins: 60
+  - name: zll_control_lepton2_eta
+    title: Subleading selected lepton pseudorapidity;#eta(l_{2});Events
+    definition: Lepton2Eta_NOSYS
+    type: double
+    binning:
+      min: -3
+      max: 3
+      number_of_bins: 60
+  - name: zll_control_probe_pt
+    title: Calibration probe transverse momentum;p_{T}(probe) [GeV];Events
+    definition: jet_Zll_probe_pt_NOSYS
+    type: float
+    binning:
+      min: 0
+      max: 500
+      number_of_bins: 100
+  - name: zll_control_probe_abs_eta
+    title: Calibration probe absolute pseudorapidity;|#eta|(probe);Events
+    definition: jet_Zll_probe_abs_eta_NOSYS
+    type: float
+    binning:
+      min: 0
+      max: 2.5
+      number_of_bins: 50
+  - name: zll_control_njets
+    title: Selected jet multiplicity;N_{jets};Events
+    definition: nJets_good_NOSYS
+    type: int
+    binning:
+      min: 0
+      max: 12
+      number_of_bins: 12
+  - name: zll_control_probe_sv_mass
+    title: Calibration probe secondary-vertex mass;SV mass [MeV];Events
+    definition: jet_Zll_probe_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1500
+      - 2000
+      - 2500
+      - 3000
+      - 4000
+      - 5000
+      - 6000
+  - name: zll_control_pcbt_rank
+    title: GN2Flip exclusive PCBT interval;PCBT interval rank;Events
+    definition: jet_Zll_probe_GN2Flip_pcbt_rank
+    type: int
+    binning:
+      min: 0.5
+      max: 6.5
+      number_of_bins: 6
+  - name: zll_control_channel
+    title: Same-flavour channel;0=ee, 1=#mu#mu;Events
+    definition: Zll_selected_channel_NOSYS
+    type: int
+    binning:
+      min: -0.5
+      max: 1.5
+      number_of_bins: 2
+  - name: zll_control_tight_category
+    title: Tightness of selected loose leptons;0=both tight, 1=one tight, 2=both loose;Events
+    definition: Zll_selected_tight_category_NOSYS
+    type: int
+    binning:
+      min: -0.5
+      max: 2.5
+      number_of_bins: 3
+  - name: zll_control_probe_identity
+    title: Canonical/independent accepted-probe identity;1=identical;Events
+    definition: Zll_probe_index_matches_leading_NOSYS
+    type: int
+    binning:
+      min: -0.5
+      max: 1.5
+      number_of_bins: 2
+  - name: zll_control_trigger_match
+    title: Input trigger-match audit;1=matched, -1=unavailable;Events
+    definition: Zll_trigger_match_audit_NOSYS
+    type: int
+    binning:
+      min: -1.5
+      max: 1.5
+      number_of_bins: 3
+  - name: zll_control_trigger_available
+    title: Trigger-match branch availability;1=available, 0=unavailable;Events
+    definition: Zll_trigger_match_available_NOSYS
+    type: int
+    binning:
+      min: -0.5
+      max: 1.5
+      number_of_bins: 2
+  histograms_2d:
+  - x: zll_control_mll
+    y: zll_control_tight_category
+  - x: zll_control_zpt
+    y: zll_control_tight_category
+  - x: zll_control_probe_pt
+    y: zll_control_tight_category
+  - x: zll_control_pcbt_rank
+    y: zll_control_tight_category
+  - x: zll_control_mll
+    y: zll_control_channel
+  - x: zll_control_probe_pt
+    y: zll_control_pcbt_rank
+  histograms_nd:
+  - variables:
+    - zll_control_mll
+  - variables:
+    - zll_control_zpt
+  - variables:
+    - zll_control_lepton1_pt
+  - variables:
+    - zll_control_lepton2_pt
+  - variables:
+    - zll_control_lepton1_eta
+  - variables:
+    - zll_control_lepton2_eta
+  - variables:
+    - zll_control_probe_pt
+  - variables:
+    - zll_control_probe_abs_eta
+  - variables:
+    - zll_control_njets
+  - variables:
+    - zll_control_probe_sv_mass
+  - variables:
+    - zll_control_pcbt_rank
+  - variables:
+    - zll_control_channel
+  - variables:
+    - zll_control_tight_category
+  - variables:
+    - zll_control_probe_identity
+  - variables:
+    - zll_control_trigger_match
+  - variables:
+    - zll_control_trigger_available
+samples:
+- name: Zll_Z_jets_MadGraph_2022
+  dsids:
+  - 558480
+  - 558481
+  - 558482
+  - 558483
+  - 558484
+  - 558485
+  - 558486
+  - 558487
+  - 558488
+  - 558489
+  - 558490
+  - 558491
+  - 558492
+  - 558493
+  - 558494
+  - 558495
+  - 558496
+  - 558497
+  - 558498
+  - 558499
+  - 558500
+  - 558501
+  - 558502
+  - 558503
+  - 558504
+  - 558505
+  - 558506
+  - 558507
+  - 558508
+  - 558509
+  campaigns:
+  - mc23a
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81
+    && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
+    && (ZPt_NOSYS>50)

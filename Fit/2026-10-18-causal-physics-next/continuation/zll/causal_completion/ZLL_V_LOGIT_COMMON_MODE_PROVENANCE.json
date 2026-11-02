@@ -1,0 +1,17 @@
+{
+  "source_lineage": "ZLL_JOINT_RESPONSE_PROVENANCE.json SHA-256 inputs reverified before use",
+  "coordinates": 120,
+  "source_residual_variance": "alternative plus Sherpa delta-method logit Sumw2; pooled diagonal covariance averages MG and Powheg residual variances",
+  "mode": "rank-one SVD in pooled whitened usable-SV logit residual space",
+  "amplitudes": {
+    "MadGraph": 35.55614251919609,
+    "Powheg": 31.67627919087734
+  },
+  "same_positive_ray": true,
+  "one_mode_fraction": 0.9353982760760085,
+  "source_cosine": 0.8693886712647312,
+  "SF_influence_correction_cosine": 0.8725860720492868,
+  "SF_influence_correction_one_mode_fraction": 0.9408056421364338,
+  "exact_fit": false,
+  "decision": "source-level bounded common V candidate only; exact fit/injection deferred to no-harm and data-identifiability gates"
+}

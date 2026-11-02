@@ -1,0 +1,98 @@
+{
+  "method": "FastFrames SumWeightsGetter CutBookkeeper_*.NOSYS bin-2 semantics; only the consumed NOSYS histogram object is read",
+  "official_reference": "/home/leet/FF/sim_cali_test/Fit/2026-10-16-corrected-sherpa-closure/inputs/powheg_2loszl/official_schema_subset.sumweights.txt",
+  "input_file_count": 6090,
+  "catalog_event_count": 100220473,
+  "workers": 8,
+  "max_replica_attempts": 3,
+  "groups": [
+    {
+      "dsid": "601189",
+      "campaign": "mc23a",
+      "data_type": "fullsim",
+      "files": 1806,
+      "catalog_events": 13403219,
+      "cutbookkeeper_variations": 474,
+      "NOSYS": 498788774848.0,
+      "replica_retries": 0
+    },
+    {
+      "dsid": "601189",
+      "campaign": "mc23d",
+      "data_type": "fullsim",
+      "files": 391,
+      "catalog_events": 5521878,
+      "cutbookkeeper_variations": 474,
+      "NOSYS": 199446700832.0,
+      "replica_retries": 0
+    },
+    {
+      "dsid": "601189",
+      "campaign": "mc23e",
+      "data_type": "fullsim",
+      "files": 970,
+      "catalog_events": 13552284,
+      "cutbookkeeper_variations": 474,
+      "NOSYS": 496170708904.0,
+      "replica_retries": 0
+    },
+    {
+      "dsid": "601190",
+      "campaign": "mc23a",
+      "data_type": "fullsim",
+      "files": 915,
+      "catalog_events": 22565325,
+      "cutbookkeeper_variations": 474,
+      "NOSYS": 498494275264.0,
+      "replica_retries": 0
+    },
+    {
+      "dsid": "601190",
+      "campaign": "mc23d",
+      "data_type": "fullsim",
+      "files": 942,
+      "catalog_events": 22282389,
+      "cutbookkeeper_variations": 474,
+      "NOSYS": 498630007096.0,
+      "replica_retries": 0
+    },
+    {
+      "dsid": "601190",
+      "campaign": "mc23e",
+      "data_type": "fullsim",
+      "files": 1066,
+      "catalog_events": 22895378,
+      "cutbookkeeper_variations": 474,
+      "NOSYS": 498489025380.0,
+      "replica_retries": 0
+    }
+  ],
+  "sumweights_file": "/home/leet/FF/sim_cali_test/Fit/2026-10-16-corrected-sherpa-closure/inputs/powheg_2loszl/sum_of_weights.txt",
+  "per_file_audit": "/home/leet/FF/sim_cali_test/Fit/2026-10-16-corrected-sherpa-closure/results/POWHEG_NOSYS_PER_FILE.csv",
+  "successful_hosts": {
+    "ftp1.ndgf.org:1094": 2238,
+    "xrootd.esc.qmul.ac.uk:1094": 2722,
+    "eosatlas.cern.ch:1094": 379,
+    "xrootd.echo.stfc.ac.uk:1094": 83,
+    "meitner.tier2.hep.manchester.ac.uk:1094": 288,
+    "cephc04.gla.scotgrid.ac.uk:1094": 4,
+    "atlasdcache-kit.gridka.de:1094": 88,
+    "gridftp.atlas-swt2.org:1094": 18,
+    "dcache-atlas-xrootd-wan.desy.de:1094": 13,
+    "xrootd.lcg.triumf.ca:1094": 104,
+    "ccxrootdatlas.in2p3.fr:1094": 22,
+    "griddc03.ft.uam.es:1094": 89,
+    "eos.grif.fr:1094": 6,
+    "atlas.dcache.nikhef.nl:1094": 4,
+    "fax.mwt2.org:1094": 19,
+    "lcg-dp3.sfu.computecanada.ca:1094": 2,
+    "xrootd.aglt2.org:1094": 7,
+    "xrootd-atlas.cr.cnaf.infn.it:1094": 2,
+    "lcg-lrz-rootd.grid.lrz.de:1094": 1,
+    "xrootd-at1-door.pic.es:1094": 1
+  },
+  "observed_root_close_socket_timeouts": {
+    "count": 7,
+    "note": "TNetXNGFile::Close warnings occurred after NOSYS bin content was read and the file passed the zombie check; none corresponded to a recorded read failure."
+  }
+}

@@ -1,0 +1,9 @@
+mode,sample,wall_seconds,cumulative_child_peak_rss_kb,file_bytes
+baseline,ttbar_nonallhad_Sherpa_2022,10.313006004784256,807572,377221
+baseline,ttbar_nonallhad_2023,10.236354489810765,819108,394390
+baseline,ttbar_nonallhad_Herwig_2023,10.01900346390903,819108,389378
+baseline,data_2022,5.673625905998051,819108,103662
+pretag,ttbar_nonallhad_Sherpa_2022,12.347216420806944,892956,586688
+pretag,ttbar_nonallhad_2023,12.448145925998688,893248,625507
+pretag,ttbar_nonallhad_Herwig_2023,12.27176283299923,893248,624706
+pretag,data_2022,6.935156336054206,893248,156274

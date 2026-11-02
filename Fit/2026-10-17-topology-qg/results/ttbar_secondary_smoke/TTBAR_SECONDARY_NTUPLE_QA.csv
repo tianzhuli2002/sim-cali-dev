@@ -1,0 +1,4 @@
+topology,generator,source_ntuple,input_events,event_sumw,event_sumw2,selected_fiducial_jets,selected_truth_light_jets,selected_w_probes,unresolved_top_association_jets
+ttbar,pp8,/data/leet/FF/campaign_outputs/topology_qg_17_10/smoke/pp8/ntuples/ttbar_qg_pp8_smoke_601229_mc23a_fullsim.root,2936,114056.77923121308,5080104.598804762,12903,5645,5872,0
+ttbar,sherpa,/data/leet/FF/campaign_outputs/topology_qg_17_10/smoke/sherpa/ntuples/ttbar_qg_sherpa_smoke_700809_mc23a_fullsim.root,908,45677.318304253095,50304259.238840595,4157,1865,1816,8
+ttbar,herwig,/data/leet/FF/campaign_outputs/topology_qg_17_10/smoke/herwig/ntuples/ttbar_qg_herwig_smoke_601414_mc23a_fullsim.root,894,102204.00159831553,13681361.527262893,3933,1717,1788,0

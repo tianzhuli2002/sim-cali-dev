@@ -1,0 +1,4 @@
+generator,expected_shards,valid_weighted_shards,active_weighted_shards,missing_or_invalid_shards,missing_indices,count_files_present_informational,count_qa_validated,matching_active_zll_condor_ads,audit_utc
+powheg,200,200,0,0,,200,no,0,20261018_014620UTC
+sherpa,200,182,0,18,1;13;25;30;36;38;43;65;86;113;132;134;137;160;161;174;175;182,181,no,0,20261018_014620UTC
+madgraph,200,199,0,1,98,200,no,0,20261018_014620UTC

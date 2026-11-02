@@ -1,0 +1,7 @@
+generator,template_scope,fit_template_bin_count,min_Neff_all_fit_bins,min_Neff_WP90_85_and_85_77_all_pT,min_Neff_WP90_85_and_85_77_pT60_140,cells_Neff_lt_5,cells_Neff_lt_10,cells_Neff_lt_20,cells_Neff_lt_50,raw_event_count,root_entries_are_raw_count
+Sherpa,alternative Z+jets only,468,0,0,58.884868141205217,19,26,46,65,unavailable from projected weighted histograms,no; representative GetEntries values are non-integral
+MadGraph,alternative Z+jets only,468,0,0,38.095423004782297,26,39,62,98,unavailable from projected weighted histograms,no; representative GetEntries values are non-integral
+Powheg,alternative Z+jets only,468,0,1,12.522766290597978,25,42,75,115,unavailable from projected weighted histograms,no; representative GetEntries values are non-integral
+Sherpa,configured alternative plus common backgrounds,468,0.013471335614703877,0.14364774654377943,60.570025322425352,19,25,44,63,unavailable from projected weighted histograms,no; representative GetEntries values are non-integral
+MadGraph,configured alternative plus common backgrounds,468,1,1,39.201660015241416,25,39,61,97,unavailable from projected weighted histograms,no; representative GetEntries values are non-integral
+Powheg,configured alternative plus common backgrounds,468,0.87881265018783605,1.002459163632208,13.021425958414641,23,41,65,107,unavailable from projected weighted histograms,no; representative GetEntries values are non-integral

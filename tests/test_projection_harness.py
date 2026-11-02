@@ -228,17 +228,17 @@ class TtbarProjectionContractTests(unittest.TestCase):
             self.report,
             {
                 "w_core": 3600,
-                "w_raw_gn2": 400,
-                "w_score": 2600,
+                "w_raw_gn2": 1600,
+                "w_score": 900,
                 "electron": 288,
-                "electron_score": 192,
+                "electron_score": 432,
                 "w_efficiency_inputs": 36,
             },
         )
         root_file = ROOT.TFile.Open(str(self.output), "READ")
         try:
             paths = _histogram_paths(root_file)
-            self.assertEqual(len(paths), 7116)
+            self.assertEqual(len(paths), 6856)
             representative_paths = (
                 "pTSplits/Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP100/"
                 "jet_bLep_SV_mass_ptW1_20to40_ptW2_20to40_"
@@ -247,15 +247,15 @@ class TtbarProjectionContractTests(unittest.TestCase):
                 "jet_bLep_SV_mass_pt20to40_mLB_0to60_"
                 "Electron_basic_final_HyPER_B_WAnti90_passPCBTWP100_l",
                 "pTSplits/Electron_basic_final_HyPER_B_WAnti90_passPCBTWP100_"
-                "CvsB_low_t0p50_b/jet_bLep_SV_mass_pt20to40_mLB_0to60_"
-                "CvsB_low_t0p50_Electron_basic_final_HyPER_B_WAnti90_"
-                "passPCBTWP100_CvsB_low_t0p50_b",
+                "CvsB_low_t0p80_b/jet_bLep_SV_mass_pt20to40_mLB_0to60_"
+                "CvsB_low_t0p80_Electron_basic_final_HyPER_B_WAnti90_"
+                "passPCBTWP100_CvsB_low_t0p80_b",
                 "pTSplits/Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100/"
                 "average_SV_mass_Wjets_HyPER_ptW1_20to40_ptW2_20to40_"
                 "GN2_lt6_Muon_basic_final_HyPER_B_PCBTWP65_PCBTWP100",
                 "pTSplits/Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP100/"
                 "average_SV_mass_Wjets_HyPER_ptW1_140to400_ptW2_140to400_"
-                "D1c_low_t0p70_Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP100",
+                "Exact1cVsLl_low_t0p80_Muon_basic_final_HyPER_B_PCBTWP100_PCBTWP100",
                 "pTSplits/efficiencyInputs/WProbe_W1_passPCBTWP100_l/"
                 "jet_W1_HyPER_pt_WProbe_W1_passPCBTWP100_l",
             )

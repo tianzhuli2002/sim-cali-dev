@@ -1,0 +1,8 @@
+{
+  "samples_with_sv_systematic": 1140,
+  "nominal_total": 578600.4042034844,
+  "down_total": 544716.3973707082,
+  "up_total": 599824.8459975474,
+  "down_minus_nominal_fraction": -0.058562017217084046,
+  "samples_down_not_nominal": 648
+}

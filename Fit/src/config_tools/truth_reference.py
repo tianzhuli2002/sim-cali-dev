@@ -12,7 +12,10 @@ import math
 
 import config_tools.effmc_utils as effmc_utils
 import config_tools.samples_utils as samples_utils
+from config_tools.fit_yield_contract import physical_reference_sample_blocks
 from config_tools.parameter_policy import dedupe_preserve_order
+from config_tools.fit_model import resolved_source_stem
+from sample_naming import SOURCE_REGISTRY
 
 
 TRUTH_REFERENCE_LABELS = {
@@ -85,6 +88,98 @@ def source_samples(args, regime: str | None = None, source_kind: str = "nominal"
     )
 
 
+def _ttbar_truth_source_plans(args):
+    """Return fit-affected nominal/alternative source components.
+
+    Ordinary ttbar samples are returned unchanged. For the explicitly routed
+    corrected-Sherpa source, the fitted response acts on Sherpa SL while the
+    Py8 DL component is fixed. Its truth reference therefore compares Sherpa
+    SL to the matching Py8 SL component (inclusive Py8 minus the fixed Py8 DL).
+    The negative coefficient denotes subtraction of that known subset; Sumw2
+    is subtracted as for the event-level disjoint component construction.
+    """
+    nominal = source_samples(args, "ttbar_sl", "nominal")
+    alternative = source_samples(args, "ttbar_sl", "alt")
+    owners = getattr(args, "sample_owners", {})
+    if not owners:
+        return [(sample, 1.0) for sample in nominal], [(sample, 1.0) for sample in alternative], "ttbar SL configured source population"
+    if not {"ttbar_calibrated", "ttbar_fixed"} <= set(owners):
+        raise RuntimeError("Corrected ttbar truth routing requires both ttbar_calibrated and ttbar_fixed owners")
+
+    model = samples_utils._fit_model(args)
+    nominal_base = samples_utils.strip_run_tag(model.ttbar_sl.nominal_source)
+    alternative_base = samples_utils.strip_run_tag(model.ttbar_sl.alternative_source)
+    composite = SOURCE_REGISTRY.get(nominal_base)
+    if composite is None or len(composite.components) != 2:
+        raise RuntimeError(f"Explicit ttbar source owners require a two-component registered source, got {nominal_base!r}")
+    calibrated_base, fixed_base = composite.components
+    if (samples_utils.strip_run_tag(owners["ttbar_calibrated"]) != calibrated_base
+            or samples_utils.strip_run_tag(owners["ttbar_fixed"]) != fixed_base):
+        raise RuntimeError(
+            f"Corrected ttbar truth owners do not match {nominal_base}: "
+            f"expected {(calibrated_base, fixed_base)}, got "
+            f"{(owners['ttbar_calibrated'], owners['ttbar_fixed'])}"
+        )
+    if nominal_base not in [samples_utils.strip_run_tag(sample) for sample in nominal]:
+        raise RuntimeError(f"Nominal ttbar truth source list omits its primary source {nominal_base}")
+    if alternative_base not in [samples_utils.strip_run_tag(sample) for sample in alternative]:
+        raise RuntimeError(f"Alternative ttbar truth source list omits its primary source {alternative_base}")
+
+    calibrated = resolved_source_stem(owners["ttbar_calibrated"], args.isRun2)
+    fixed = resolved_source_stem(owners["ttbar_fixed"], args.isRun2)
+    nominal_plan = [
+        (calibrated if samples_utils.strip_run_tag(sample) == nominal_base else sample, 1.0)
+        for sample in nominal
+    ]
+
+    alternative_info = SOURCE_REGISTRY.get(alternative_base)
+    fixed_info = SOURCE_REGISTRY.get(fixed_base)
+    if (alternative_info is None or fixed_info is None
+            or alternative_info.topology != "ttbar"
+            or "inclusive non-allhad SL+DL process" not in alternative_info.process_semantics
+            or alternative_info.generator != fixed_info.generator):
+        raise RuntimeError(
+            "Cannot form a fit-affected corrected-Sherpa truth reference: "
+            f"alternative={alternative_base!r}, fixed component={fixed_base!r}; "
+            "the alternative must be the matching inclusive SL+DL generator"
+        )
+    raise RuntimeError(
+        "Cannot compute fit-affected corrected-Sherpa truth from the configured "
+        f"inclusive alternative {alternative_base!r}: subtracting fixed component "
+        f"{fixed_base!r} requires event-level split provenance and SumW/SumW2 "
+        "closure proving it is an exact subset with identical weights. No such "
+        "proof is registered for this source. The inclusive alternative truth is "
+        "a separate reported quantity and must not be used as the truth of the "
+        "Sherpa-SL-only fitted response."
+    )
+
+
+def _sum_ttbar_truth_yields(args, plan, flavour, wp, bin_lo, bin_hi, scope, sample_blocks=None):
+    total = [0.0, 0.0, 0.0, 0.0]
+    for source, coefficient in plan:
+        point = effmc_utils.ttbar_scope_pass_fail_yields(
+            flavour, args, wp, bin_lo, bin_hi, scope=scope,
+            sample_names=[source], sample_blocks=sample_blocks,
+        )
+        total = [value + coefficient * addition for value, addition in zip(total, point)]
+    for index in (2, 3):
+        if total[index] < 0.0:
+            raise RuntimeError(
+                f"Negative corrected-Sherpa truth Sumw2 after component subtraction: "
+                f"flavour={flavour}, WP={wp}, pT=[{bin_lo},{bin_hi}), "
+                f"component={index}, value={total[index]}"
+            )
+    return tuple(total)
+
+
+def _efficiency_from_yields(yields, context):
+    efficiency, error = effmc_utils.weighted_efficiency(*yields)
+    efficiency, error = float(efficiency), abs(float(error))
+    if efficiency <= 0.0 or not math.isfinite(efficiency) or not math.isfinite(error):
+        raise RuntimeError(f"Invalid truth efficiency for {context}: {efficiency} +/- {error}")
+    return efficiency, error
+
+
 def truth_sf_pcbt(
     args,
     flavour: str,
@@ -96,6 +191,7 @@ def truth_sf_pcbt(
 ) -> TruthSFPoint:
     """Return the canonical alt/nominal PCBT truth-SF point."""
 
+    sample_blocks = physical_reference_sample_blocks(args, sample_blocks)
     regime = source_regime(args)
 
     nominal_samples = source_samples(
@@ -124,35 +220,47 @@ def truth_sf_pcbt(
         )
 
     try:
-        (
-            nominal_efficiency,
-            nominal_error,
-        ) = effmc_utils.get_mc_eff_pt_sim(
-            flavour,
-            args,
-            wp,
-            bin_lo,
-            bin_hi,
-            sample_names=dedupe_preserve_order(nominal_samples),
-            truth_scope=scope,
-            canonical_truth=True,
-            sample_blocks=sample_blocks,
-        )
+        response_population = regime
+        if regime == "ttbar_sl" and getattr(args, "sample_owners", {}):
+            nominal_plan, alternative_plan, response_population = _ttbar_truth_source_plans(args)
+            nominal_efficiency, nominal_error = _efficiency_from_yields(
+                _sum_ttbar_truth_yields(args, nominal_plan, flavour, wp, bin_lo, bin_hi, scope, sample_blocks),
+                f"{response_population}/nominal/{flavour}/WP{wp}/[{bin_lo},{bin_hi})",
+            )
+            alternative_efficiency, alternative_error = _efficiency_from_yields(
+                _sum_ttbar_truth_yields(args, alternative_plan, flavour, wp, bin_lo, bin_hi, scope, sample_blocks),
+                f"{response_population}/alternative/{flavour}/WP{wp}/[{bin_lo},{bin_hi})",
+            )
+        else:
+            (
+                nominal_efficiency,
+                nominal_error,
+            ) = effmc_utils.get_mc_eff_pt_sim(
+                flavour,
+                args,
+                wp,
+                bin_lo,
+                bin_hi,
+                sample_names=dedupe_preserve_order(nominal_samples),
+                truth_scope=scope,
+                canonical_truth=True,
+                sample_blocks=sample_blocks,
+            )
 
-        (
-            alternative_efficiency,
-            alternative_error,
-        ) = effmc_utils.get_mc_eff_pt_sim(
-            flavour,
-            args,
-            wp,
-            bin_lo,
-            bin_hi,
-            sample_names=dedupe_preserve_order(alternative_samples),
-            truth_scope=scope,
-            canonical_truth=True,
-            sample_blocks=sample_blocks,
-        )
+            (
+                alternative_efficiency,
+                alternative_error,
+            ) = effmc_utils.get_mc_eff_pt_sim(
+                flavour,
+                args,
+                wp,
+                bin_lo,
+                bin_hi,
+                sample_names=dedupe_preserve_order(alternative_samples),
+                truth_scope=scope,
+                canonical_truth=True,
+                sample_blocks=sample_blocks,
+            )
 
         nominal_efficiency = float(
             nominal_efficiency
@@ -213,7 +321,7 @@ def truth_sf_pcbt(
             "INFO: Truth SF for "
             f"SF_{flavour} WP={wp} "
             f"pT=[{bin_lo},{bin_hi}] "
-            f"source={regime}: "
+            f"source={response_population}: "
             f"scope={scope}: "
             f"eff_nom="
             f"{nominal_efficiency:.6f}"
@@ -230,7 +338,7 @@ def truth_sf_pcbt(
             wp=str(wp),
             bin_lo=int(bin_lo),
             bin_hi=int(bin_hi),
-            source=regime,
+            source=response_population,
             eff_nom=nominal_efficiency,
             eff_nom_error=nominal_error,
             eff_alt=alternative_efficiency,
@@ -302,17 +410,62 @@ def truth_sf_union_pcbt(
     scope: str = "global_ttbar",
     sample_blocks=None,
 ) -> TruthSFPoint:
-    """Return the exact truth SF for a union of canonical PCBT intervals.
+    """Return an explicitly inclusive truth SF for selected PCBT intervals.
 
-    The numerator is formed by summing the selected physical interval yields
-    first; the denominator is the complete canonical PCBT population.  This
-    is the reference for a genuinely shared SF parameter, and is deliberately
-    not an arithmetic average of the individual interval ratios.
+    This is a reported inclusive reference. Do not substitute it for an
+    exclusive SF unless the fitted parameter acts on this union. The numerator
+    is formed by summing selected physical interval yields first; the
+    denominator is the complete canonical PCBT population.
     """
     intervals = tuple(dict.fromkeys(str(wp) for wp in wps))
     if not intervals:
         raise ValueError("truth_sf_union_pcbt requires at least one PCBT interval")
     regime = source_regime(args)
+
+    if regime == "ttbar_sl" and getattr(args, "sample_owners", {}):
+        nominal_plan, alternative_plan, response_population = _ttbar_truth_source_plans(args)
+
+        def union_yields(plan):
+            first = intervals[0]
+            reference = _sum_ttbar_truth_yields(
+                args, plan, flavour, first, bin_lo, bin_hi, scope, sample_blocks
+            )
+            pass_sumw = pass_sumw2 = 0.0
+            for wp in intervals:
+                point = _sum_ttbar_truth_yields(
+                    args, plan, flavour, wp, bin_lo, bin_hi, scope, sample_blocks
+                )
+                pass_sumw += point[0]
+                pass_sumw2 += point[2]
+            return (
+                pass_sumw,
+                reference[0] + reference[1] - pass_sumw,
+                pass_sumw2,
+                reference[2] + reference[3] - pass_sumw2,
+            )
+
+        nominal = union_yields(nominal_plan)
+        alternative = union_yields(alternative_plan)
+        nominal_eff, nominal_error = effmc_utils.weighted_efficiency(*nominal)
+        alternative_eff, alternative_error = effmc_utils.weighted_efficiency(*alternative)
+        if nominal_eff <= 0.0:
+            raise ZeroDivisionError(
+                f"Nominal corrected-Sherpa union efficiency is <= 0 for "
+                f"flavour={flavour}, WPs={intervals}, pT=[{bin_lo},{bin_hi})"
+            )
+        ratio = alternative_eff / nominal_eff
+        ratio_error = math.sqrt(
+            (alternative_error / nominal_eff) ** 2
+            + (alternative_eff * nominal_error / nominal_eff**2) ** 2
+        )
+        return TruthSFPoint(
+            flavour=str(flavour), wp="+".join(intervals),
+            bin_lo=int(bin_lo), bin_hi=int(bin_hi),
+            source=response_population + " (inclusive union)",
+            eff_nom=nominal_eff, eff_nom_error=nominal_error,
+            eff_alt=alternative_eff, eff_alt_error=alternative_error,
+            ratio=ratio, ratio_error=ratio_error,
+        )
 
     def source_point(sample: str) -> tuple[float, float, float, float]:
         sample_regime = effmc_utils._sample_regime(args, sample)
@@ -419,19 +572,17 @@ def ttbar_truth_sf_point(
     sample_blocks=None,
 ) -> dict:
     """Return a complete scoped ttbar truth-SF point with Sumw2 provenance."""
+    sample_blocks = physical_reference_sample_blocks(args, sample_blocks)
     if source_regime(args) != "ttbar_sl":
         raise ValueError("Scoped ttbar truth points require calibration profile 'ttbar_sl'")
     nominal_samples = dedupe_preserve_order(source_samples(args, "ttbar_sl", "nominal"))
     alternative_samples = dedupe_preserve_order(source_samples(args, "ttbar_sl", "alt"))
-    nominal = effmc_utils.ttbar_scope_pass_fail_yields(
-        flavour, args, wp, bin_lo, bin_hi,
-        scope=scope, sample_names=nominal_samples,
-        sample_blocks=sample_blocks,
+    nominal_plan, alternative_plan, response_population = _ttbar_truth_source_plans(args)
+    nominal = _sum_ttbar_truth_yields(
+        args, nominal_plan, flavour, wp, bin_lo, bin_hi, scope, sample_blocks
     )
-    alternative = effmc_utils.ttbar_scope_pass_fail_yields(
-        flavour, args, wp, bin_lo, bin_hi,
-        scope=scope, sample_names=alternative_samples,
-        sample_blocks=sample_blocks,
+    alternative = _sum_ttbar_truth_yields(
+        args, alternative_plan, flavour, wp, bin_lo, bin_hi, scope, sample_blocks
     )
     nominal_efficiency, nominal_uncertainty = effmc_utils.weighted_efficiency(*nominal)
     alternative_efficiency, alternative_uncertainty = effmc_utils.weighted_efficiency(*alternative)
@@ -450,8 +601,8 @@ def ttbar_truth_sf_point(
         "electron_blep": ("electron_bLep",),
     }[scope]
     sources = []
-    for kind, samples in (("nominal", nominal_samples), ("alternative", alternative_samples)):
-        for sample in samples:
+    for kind, plan in (("nominal", nominal_plan), ("alternative", alternative_plan)):
+        for sample, coefficient in plan:
             for population in populations:
                 source = (
                     "fitted electron pTSplits"
@@ -459,11 +610,12 @@ def ttbar_truth_sf_point(
                     else "pTSplits/efficiencyInputs W1/W2 marginal"
                 )
                 sources.append(
-                    f"{kind}:splitByPt/{sample}.root::{source}::"
+                    f"{kind}:{coefficient:+g}:splitByPt/{sample}.root::{source}::"
                     f"WP{wp}:{flavour}:pt{bin_lo}to{bin_hi}"
                 )
     return {
         "scope": scope,
+        "response_population": response_population,
         "flavour": flavour,
         "pcbt_interval": str(wp),
         "pt_interval": f"[{bin_lo},{bin_hi})",

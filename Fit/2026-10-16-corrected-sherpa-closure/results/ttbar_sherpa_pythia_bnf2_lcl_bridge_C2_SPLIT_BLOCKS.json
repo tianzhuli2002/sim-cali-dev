@@ -1,0 +1,14 @@
+{
+  "source_config": "/data/leet/FF/campaign_outputs/sim_cali_fit_16_10/ttbar_sherpa_pythia_bnf2_lcl_bridge/trex/configs/config_SIM_CAL_GN2v01_PCBT_HyPER_ttbar_sherpa_pythia_bnf2_lcl_bridge.config",
+  "source_sha256": "33029e92cbea5cfcf06750b3751c567750fc3455aecb3bf21f86bfa5eda1466f",
+  "output_config": "/data/leet/FF/campaign_outputs/sim_cali_fit_16_10/ttbar_sherpa_pythia_bnf2_lcl_bridge/trex/configs/config_SIM_CAL_GN2v01_PCBT_HyPER_ttbar_sherpa_pythia_bnf2_lcl_bridge_C2_SPLIT.config",
+  "output_sha256": "8a25fe4d6a04a6c1246029eeed34fd855567d53f9ddae8952d97f92eeaae7908",
+  "job_name": "SIM_CAL_GN2v01_PCBT_HyPER_ttbar_sherpa_pythia_bnf2_lcl_bridge_C2_SPLIT",
+  "output_dir": "/data/leet/FF/campaign_outputs/sim_cali_fit_16_10/ttbar_sherpa_pythia_bnf2_lcl_bridge/trex",
+  "merged_blocks_split": 3648,
+  "calibrated_source": "ttbar_nonallhad_SherpaSL_run3",
+  "fixed_background_source": "ttbar_dilep_PPy8_fixed_run3",
+  "fixed_background_factor_matches": [],
+  "fit_evaluation_num_cpu": 1,
+  "block_audit_csv": "/home/leet/FF/sim_cali_test/Fit/2026-10-16-corrected-sherpa-closure/results/ttbar_sherpa_pythia_bnf2_lcl_bridge_C2_SPLIT_BLOCKS.csv"
+}

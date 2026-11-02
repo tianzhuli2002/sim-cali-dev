@@ -189,6 +189,27 @@ def _snapshot(histogram) -> tuple[tuple[float, ...], tuple[float, ...]]:
         tuple(float(histogram.GetBinError(cell)) ** 2 for cell in range(histogram.GetNcells())),
     )
 
+
+def _assert_exact_zero_snapshot(snapshot, context: str) -> None:
+    """Fail unless every projected SumW and SumW2 cell is exactly zero."""
+    contents, errors2 = snapshot
+    if len(contents) != len(errors2):
+        raise RuntimeError(
+            f"{context}: invalid category snapshot has {len(contents)} SumW cells "
+            f"and {len(errors2)} SumW2 cells"
+        )
+    for cell, (value, error2) in enumerate(zip(contents, errors2)):
+        if value != 0.0 or error2 != 0.0:
+            raise RuntimeError(
+                f"{context}: invalid category has non-zero support in cell {cell}: "
+                f"SumW={value!r}, SumW2={error2!r}"
+            )
+
+
+def _assert_exact_zero(histogram, context: str) -> None:
+    """Fail unless every projected SumW and SumW2 cell is exactly zero."""
+    _assert_exact_zero_snapshot(_snapshot(histogram), context)
+
 def _sum_snapshots(items):
     if not items:
         raise RuntimeError("Cannot validate an empty histogram partition")
@@ -225,6 +246,28 @@ def _output_snapshot(output, region: str, name: str):
     histogram.Delete()
     return result
 
+def validate_saved_projection(output, region, name, expected):
+    """Check exact observable edges and weighted contents, including flows."""
+    import math
+    path = f"pTSplits/{region}/{name}"
+    saved = output.Get(path)
+    if not saved or not saved.InheritsFrom("TH1") or saved.GetDimension() != 1:
+        raise RuntimeError(f"Missing exact one-dimensional fit histogram {path}")
+    try:
+        if saved.GetSumw2N() <= 0:
+            raise RuntimeError(f"Missing Sumw2 storage in {path}")
+        edges = lambda h: tuple(h.GetXaxis().GetBinLowEdge(i) for i in range(1, h.GetNbinsX()+2))
+        if edges(saved) != edges(expected):
+            raise RuntimeError(f"Observable bin edges differ in {path}")
+        reference, observed = _snapshot(expected), _snapshot(saved)
+        if any(not math.isfinite(value) for point in (reference, observed)
+               for vector in point for value in vector):
+            raise RuntimeError(f"Nonfinite contents or Sumw2 in {path}")
+        _assert_equal(reference, observed, path)
+    finally:
+        saved.Delete()
+
+
 def _projected_snapshot(parent):
     histogram = parent.Projection(0)
     try:
@@ -240,4 +283,3 @@ def _validate_flavours(output, inclusive_region: str, inclusive_name: str,
         region = f"{inclusive_region}_{flavour}"
         parts.append(_output_snapshot(output, region, f"{inclusive_name}_{flavour}"))
     _assert_equal(inclusive, _sum_snapshots(parts), f"flavour closure for {inclusive_name}")
-

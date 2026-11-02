@@ -9,6 +9,7 @@ from projection_core import (
     _reset,
     _value,
     _value_bin,
+    _assert_exact_zero,
     _write_histogram,
 )
 from selection_catalogue import (
@@ -161,6 +162,38 @@ DIRECT_COMMON_ZLL_AXIS = {
     "score": 3,
     "status": 4,
     "flavour": 5,
+}
+
+# Sufficient MC parent for the nominal-GN2 65-0 HIER3 partition.  Keeping raw
+# GN2 and CvsLight together is required to form the disjoint joint categories.
+JOINT_ZLL_TRUTH_PARENT = "ZllCalibrationGN2NominalPtJointTruth"
+JOINT_ZLL_TRUTH_VARIABLES = (
+    "jet1_SV_mass",
+    "jet1_pt",
+    "jet_Zll_probe_GN2_pcbt_rank",
+    "jet_Zll_probe_GN2_b_discriminant",
+    "jet_Zll_probe_GN2_c_vs_light",
+    "jet_Zll_probe_GN2_probability_status",
+    "jet_Zll_probe_fit_flavour",
+)
+JOINT_ZLL_RECO_PARENT = "ZllCalibrationGN2NominalPtJointReco"
+JOINT_ZLL_RECO_VARIABLES = JOINT_ZLL_TRUTH_VARIABLES[:-1]
+JOINT_ZLL_RECO_AXIS = {
+    "sv": 0,
+    "pt": 1,
+    "rank": 2,
+    "raw_b": 3,
+    "score": 4,
+    "status": 5,
+}
+JOINT_ZLL_AXIS = {
+    "sv": 0,
+    "pt": 1,
+    "rank": 2,
+    "raw_b": 3,
+    "score": 4,
+    "status": 5,
+    "flavour": 6,
 }
 
 def _zll_reduced_parent(parent, low: float, high: float, is_data: bool):
@@ -438,7 +471,11 @@ def _write_zll_raw_children_from_reduced(
     for split in raw_splits:
         if scheme_name not in getattr(split, "pt_schemes", ("native", "common")):
             continue
-        categories = ("low", "high", "invalid") if split.invalid == "separate" else ("low", "high")
+        categories = (
+            ("low", "high", "invalid")
+            if split.invalid in {"separate", "omit_if_zero"}
+            else ("low", "high")
+        )
         parent_labels = zll_pcbt_interval_labels(split.parents)
         for parent_label in parent_labels:
             interval = next(item for item in ZLL_PCBT_INTERVALS if item.label == parent_label)
@@ -453,6 +490,14 @@ def _write_zll_raw_children_from_reduced(
                         reduced, axes, interval.rank, flavour_code,
                         category, split.threshold, is_data,
                     )
+                    if category == "invalid" and split.invalid == "omit_if_zero":
+                        _assert_exact_zero(
+                            projected,
+                            f"Zll {physical_tagger} raw-GN2 PCBT65 "
+                            f"pT={low:g}-{high:g} invalid status",
+                        )
+                        projected.Delete()
+                        continue
                     name = (
                         f"jet1_SV_mass_pt{low:g}to{high:g}_"
                         f"{_zll_raw_gn2_category_token(category, split.threshold)}_"
@@ -514,6 +559,18 @@ def _write_zll_score_children_from_reduced(
                             variant,
                             is_data,
                         )
+                        if (
+                            "_invalid_" in f"_{category_token}_"
+                            and variant.invalid == "omit_if_zero"
+                        ):
+                            _assert_exact_zero(
+                                projected,
+                                f"Zll {physical_tagger} c-vs-light "
+                                f"PCBT{interval.pass_wp} pT={low:g}-{high:g} "
+                                "invalid status",
+                            )
+                            projected.Delete()
+                            continue
                         name = (
                             f"jet1_SV_mass_pt{low:g}to{high:g}_"
                             f"{category_token}_{child}"
@@ -667,7 +724,7 @@ def _direct_zll(
     score_projections=(),
     raw_gn2_splits=(),
 ) -> dict[str, int]:
-    """Project direct nominal-GN2v01 Zll templates from the shared parent."""
+    """Project direct nominal-GN2v01 Zll templates from its rank-only parent."""
     native = [scheme for scheme in schemes if scheme.name == "native"]
     if not native:
         return {
@@ -688,8 +745,8 @@ def _direct_zll(
 
     parent = _read_parent(
         source,
-        SHARED_ZLL_RECO_PARENT if is_data else SHARED_ZLL_TRUTH_PARENT,
-        SHARED_ZLL_VARIABLES if is_data else SHARED_ZLL_TRUTH_VARIABLES,
+        DIRECT_COMMON_ZLL_RECO_PARENT if is_data else DIRECT_COMMON_ZLL_TRUTH_PARENT,
+        DIRECT_COMMON_ZLL_VARIABLES if is_data else DIRECT_COMMON_ZLL_TRUTH_VARIABLES,
     )
     raw_parent = None
     if raw_gn2_splits:
@@ -704,8 +761,8 @@ def _direct_zll(
     sparse_projections = 0
     try:
         for interval_index, (low, high) in enumerate(native_intervals, start=1):
-            reduced, axes = _shared_zll_reduced_parent(
-                parent, low, high, is_data, "GN2v01"
+            reduced, axes = _direct_zll_common_reduced_parent(
+                parent, low, high, is_data
             )
             sparse_projections += 1
             try:
@@ -781,8 +838,9 @@ def _direct_zll_common(
 ) -> dict[str, int]:
     """Project direct nominal-GN2 templates on the configured common pT grid.
 
-    The common grid is projected from the same continuous-pT shared parent as
-    the native grid; native mSV histograms are never algebraically re-split.
+    This parent retains the physical nominal rank and auxiliary CvsLight score
+    without requiring a GN2Flip rank, so nominal-only samples use the same
+    exact [low, high) projection contract as samples with Flip inputs.
     """
     common = [scheme for scheme in schemes if scheme.name == "common"]
     if not common:
@@ -797,8 +855,8 @@ def _direct_zll_common(
     common = common[0]
     parent = _read_parent(
         source,
-        SHARED_ZLL_RECO_PARENT if is_data else SHARED_ZLL_TRUTH_PARENT,
-        SHARED_ZLL_VARIABLES if is_data else SHARED_ZLL_TRUTH_VARIABLES,
+        DIRECT_COMMON_ZLL_RECO_PARENT if is_data else DIRECT_COMMON_ZLL_TRUTH_PARENT,
+        DIRECT_COMMON_ZLL_VARIABLES if is_data else DIRECT_COMMON_ZLL_TRUTH_VARIABLES,
     )
     raw_parent = None
     if raw_gn2_splits:
@@ -813,8 +871,8 @@ def _direct_zll_common(
     sparse_projections = 0
     try:
         for low, high in zip(common.edges, common.edges[1:]):
-            reduced, axes = _shared_zll_reduced_parent(
-                parent, low, high, is_data, "GN2v01"
+            reduced, axes = _direct_zll_common_reduced_parent(
+                parent, low, high, is_data
             )
             sparse_projections += 1
             try:

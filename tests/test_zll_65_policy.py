@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+import warnings
 from types import SimpleNamespace
 
 REPO = Path(__file__).resolve().parents[1]
@@ -14,7 +15,7 @@ for path in (REPO, REPO / "Fit" / "src"):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from config_tools import arguments_utils, parameter_policy  # noqa: E402
+from config_tools import legacy_settings as arguments_utils, parameter_policy  # noqa: E402
 from plot_tools.sf_points import effective_pcbt_wp_for_sf_lookup  # noqa: E402
 
 
@@ -39,7 +40,7 @@ class ZllLight65PolicyTests(unittest.TestCase):
         )
 
     def test_parameter_policy_semantics(self):
-        free = self._args("free")
+        free = self._args("float")
         self.assertEqual(parameter_policy.pcbt_wp_for_sf_param(free, "l", "65"), "65")
         self.assertEqual(parameter_policy.sf_setting_for_parameter(free, "l", "65").mode, "float")
 
@@ -47,14 +48,14 @@ class ZllLight65PolicyTests(unittest.TestCase):
         self.assertEqual(parameter_policy.pcbt_wp_for_sf_param(tied, "l", "65"), "70")
         self.assertEqual(parameter_policy.sf_setting_for_parameter(tied, "l", "65").mode, "float")
 
-        fixed = self._args("fixed_one")
+        fixed = self._args("fixed:1")
         setting = parameter_policy.sf_setting_for_parameter(fixed, "l", "65")
         self.assertEqual((setting.mode, setting.fixed_value), ("fixed", 1.0))
 
         truth = self._args("truth")
         self.assertEqual(parameter_policy.sf_setting_for_parameter(truth, "l", "65").mode, "truth")
 
-        gaussian = self._args("gaussian_one:10%")
+        gaussian = self._args("gaussian:10%")
         setting = parameter_policy.sf_setting_for_parameter(gaussian, "l", "65")
         self.assertEqual((setting.mode, setting.sigma_relative), ("gaussian", 0.10))
 
@@ -69,7 +70,7 @@ class ZllLight65PolicyTests(unittest.TestCase):
 
     def test_plot_lookup_uses_the_shared_parameter_for_tied_65(self):
         tied = self._args("tie_to_70")
-        free = self._args("free")
+        free = self._args("float")
         self.assertEqual(
             effective_pcbt_wp_for_sf_lookup(tied, "l", "65"), "70"
         )
@@ -77,8 +78,18 @@ class ZllLight65PolicyTests(unittest.TestCase):
             effective_pcbt_wp_for_sf_lookup(free, "l", "65"), "65"
         )
 
-    def test_settings_parser_preserves_free_and_accepts_explicit_policies(self):
-        for policy in ("free", "tie_to_70", "fixed_one", "truth", "gaussian_one:10%"):
+    def test_settings_parser_uses_canonical_policies_and_keeps_legacy_spelling(self):
+        cases = {
+            "float": "float",
+            "tie_to_70": "tie_to_70",
+            "fixed:1": "fixed:1",
+            "truth": "truth",
+            "gaussian:10%": "gaussian:10%",
+            "free": "float",
+            "fixed_one": "fixed:1",
+            "gaussian_one:10%": "gaussian:10%",
+        }
+        for policy, expected in cases.items():
             with self.subTest(policy=policy), tempfile.TemporaryDirectory() as directory:
                 config = configparser.ConfigParser(interpolation=None)
                 config.read(BASE)
@@ -88,7 +99,10 @@ class ZllLight65PolicyTests(unittest.TestCase):
                 path = Path(directory) / "policy.ini"
                 with path.open("w") as handle:
                     config.write(handle)
-                self.assertEqual(parse(path).zll_light_65_policy, policy)
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore", FutureWarning)
+                    args = parse(path)
+                self.assertEqual(args.zll_light_65_policy, expected)
 
     def test_gn2flip_is_unchanged_without_explicit_policy(self):
         config = configparser.ConfigParser(interpolation=None)
@@ -101,7 +115,23 @@ class ZllLight65PolicyTests(unittest.TestCase):
             with path.open("w") as handle:
                 config.write(handle)
             args = parse(path)
-            self.assertEqual(args.zll_light_65_policy, "free")
+            self.assertEqual(args.zll_light_65_policy, "float")
+
+    def test_zll_empty_region_omissions_are_explicit(self):
+        config = configparser.ConfigParser(interpolation=None)
+        config.read(BASE)
+        names = ("empty_raw_gn2_low", "empty_raw_gn2_high")
+        config["zll"]["omit_regions"] = ", ".join(names)
+        with tempfile.TemporaryDirectory() as directory:
+            config["fit"]["name"] = "zll_empty_region_omission"
+            config["paths"]["output_root"] = str(Path(directory) / "output")
+            path = Path(directory) / "omission.ini"
+            with path.open("w") as handle:
+                config.write(handle)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", FutureWarning)
+                args = parse(path)
+        self.assertEqual(args.omitted_regions, names)
 
 
 if __name__ == "__main__":

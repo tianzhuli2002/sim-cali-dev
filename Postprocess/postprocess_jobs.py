@@ -4,22 +4,12 @@ from dataclasses import dataclass
 from typing import Callable
 
 from postprocess_context import ConfigError, PostprocessContext
-from postprocess_diagnostics import (
-    _alt_nom,
-    _b_enhanced_diagnostics,
-    _flavour_fractions,
-    _flavour_yields,
-    _per_flavour,
-    _probe_diagnostics,
-    _probe_score_plots,
-    _score_study,
-    _sv_mass,
-)
 from postprocess_production import (
     _merge,
     _pt_split,
 )
 from postprocess_validation import _check_outputs
+from mapped_templates import run_mapping
 
 
 @dataclass(frozen=True)
@@ -54,22 +44,12 @@ class RunOptions:
 
 
 PRODUCTION_JOBS = {spec.name: spec for spec in (
+    JobSpec("map-templates", None, "Preserve explicit Zll flavour/pT/PCBT yields and conditional templates; atomic output.", frozenset({"zll"}), run_mapping),
     JobSpec("merge", "merge", "Read configured FastFrames shards; write all/ ROOT files; modifies ROOT; no truth required.", frozenset({"ttbar", "zll"}), _merge),
     JobSpec("make-inputs", "split", "Read all/; atomically write splitByPt/ ROOT files; modifies ROOT; no truth required.", frozenset({"ttbar", "zll"}), _pt_split),
     JobSpec("check", None, "Read all/ or splitByPt/; validate only; no ROOT modification; truth not required.", frozenset({"ttbar", "zll"}), _check_outputs),
 ) }
 
-DIAGNOSTIC_JOBS = {spec.name: spec for spec in (
-    JobSpec("flavour-fractions", "flavour_fractions", "Read all/; write diagnostics tables/plots; no ROOT modification; truth required.", frozenset({"ttbar", "zll"}), _flavour_fractions),
-    JobSpec("sv-mass", "sv_mass", "Read all/; write diagnostics plots; no ROOT modification; truth required.", frozenset({"ttbar", "zll"}), _sv_mass),
-    JobSpec("per-flavour-plots", "per_flavour", "Read all/; write per-flavour plots; no ROOT modification; truth required.", frozenset({"ttbar", "zll"}), _per_flavour),
-    JobSpec("alt-nom", "alt_nom_plots", "Read all/; write nominal/alternative plots; no ROOT modification; truth required.", frozenset({"ttbar", "zll"}), _alt_nom),
-    JobSpec("flavour-yields", "flavour_yields", "Read all/; write Zll flavour-yield plots; no ROOT modification; truth required.", frozenset({"zll"}), _flavour_yields),
-    JobSpec("b-enh-diagnostics", "b_enhanced_diagnostics", "Produce b-enhanced selection, flavour-composition, generator-modelling and continuous W anti-tag score diagnostics.", frozenset({"ttbar"}), _b_enhanced_diagnostics),
-    JobSpec("probe-diagnostics", "probe_diagnostics", "Project compact GN2 diagnostic parents and exact selection/score partitions.", frozenset({"ttbar", "zll"}), _probe_diagnostics),
-    JobSpec("probe-score-plots", "probe_diagnostics", "Render compact TREx-like probe score composition and threshold-selection plots.", frozenset({"ttbar", "zll"}), _probe_score_plots),
-    JobSpec("score-study", "probe_diagnostics", "Read compact parents once per sample and write charm/light score-study plots and tables; never modifies ROOT inputs.", frozenset({"ttbar", "zll"}), _score_study),
-)}
 TOPOLOGIES = {"ttbar", "zll"}
 
 
@@ -84,6 +64,7 @@ def resolve_production_job(value: str) -> JobSpec:
 
 
 def resolve_diagnostic_job(value: str) -> JobSpec:
+    from postprocess_diagnostic_jobs import DIAGNOSTIC_JOBS
     return _resolve_job(value, DIAGNOSTIC_JOBS, "Postprocess diagnostic")
 
 

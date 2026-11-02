@@ -16,7 +16,7 @@ source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh
 # Pin the coherent release used by the nominal-pipeline validation.  Failing
 # asetup must stop here: continuing would leave a misleading partially
 # configured shell with neither ROOT nor TRExFitter available.
-asetup StatAnalysis,0.7,2026-08-27T2301 || return 1 2>/dev/null || exit 1
+asetup StatAnalysis,0.8.0 || return 1 2>/dev/null || exit 1
 
 # Optional: update submodules only when explicitly requested.
 # Running this by default can reset `comb_CDI` to the commit pinned by the parent repo.

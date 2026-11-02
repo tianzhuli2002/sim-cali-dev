@@ -1,0 +1,2 @@
+generator,n_coordinates,weighted_cosine_source_correction_proxy_vs_conditional_SV,source_correction_projection_scale_on_conditional_SV,weighted_residual_fraction_after_projection,weight,interpretation
+HerwigSL,20,0.9682952282665331,1.065325409631108,0.24980862858648925,inverse baseline fit SFc error squared (diagonal only),"inverse-source SF correction proxy aligned to conditional-SV fit displacement; proxy-only, exact covariance/Jacobian unavailable"

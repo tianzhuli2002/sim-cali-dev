@@ -12,9 +12,9 @@ REPO_ROOT = BASE_DIR.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from postprocess_diagnostic_jobs import DIAGNOSTIC_JOBS
 from postprocess_context import ConfigError, load_context
 from postprocess_jobs import (
-    DIAGNOSTIC_JOBS,
     RunOptions,
     print_jobs,
     resolve_diagnostic_job,
@@ -23,7 +23,7 @@ from postprocess_jobs import (
 from selection_catalogue import ZLL_PCBT_BY_LABEL, ZLL_PHYSICAL_TAGGERS
 
 
-DEFAULT_CONFIG = BASE_DIR / "configs" / "postprocess.yml"
+DEFAULT_CONFIG = BASE_DIR / "configs" / "diagnostics.yml"
 
 
 def build_parser() -> argparse.ArgumentParser:

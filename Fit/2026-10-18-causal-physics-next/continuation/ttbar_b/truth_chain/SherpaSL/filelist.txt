@@ -1,0 +1,1 @@
+700809  mc23e   fullsim /data/leet/ntuples/ttbar_sherpa_sim_cali/user.leet.700809.Sh.DAOD_PHYS.e8562_s4369_r16083_p7266.CNF_1LS_X_c349185_output/user.leet.51596974._000425.output.root

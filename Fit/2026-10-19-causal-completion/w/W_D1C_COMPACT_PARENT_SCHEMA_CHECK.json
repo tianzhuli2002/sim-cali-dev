@@ -1,0 +1,759 @@
+{
+  "compact_parent_directory": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all",
+  "d1c_definition": "D1c=max(W1,W2) CvsLight score (probe_W_D1c_NOSYS)",
+  "d1c_is_distinct_from_max_hyper_score": true,
+  "direct_hard_W_M_x_D1c_joint_product_available": false,
+  "compact_files": [
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/data_run3.root",
+      "d1c_score_class": "TH1D",
+      "d1c_score_bins": 42,
+      "d1c_score_axis_title": "D1c",
+      "d1c_parent_class": "THnSparseT<TArrayD>",
+      "d1c_parent_dimensions": 13,
+      "d1c_parent_entries": 574480.0,
+      "d1c_parent_axes": [
+        {
+          "index": 0,
+          "title": "N_{jets}",
+          "bins": 13,
+          "low": -0.5,
+          "high": 12.5
+        },
+        {
+          "index": 1,
+          "title": "matched W daughters",
+          "bins": 3,
+          "low": -0.5,
+          "high": 2.5
+        },
+        {
+          "index": 2,
+          "title": "ambiguity reason",
+          "bins": 12,
+          "low": -0.5,
+          "high": 11.5
+        },
+        {
+          "index": 3,
+          "title": "p_{T}(W1) [GeV]",
+          "bins": 4,
+          "low": 20.0,
+          "high": 400.0
+        },
+        {
+          "index": 4,
+          "title": "p_{T}(W2) [GeV]",
+          "bins": 4,
+          "low": 20.0,
+          "high": 400.0
+        },
+        {
+          "index": 5,
+          "title": "W1 PCBT rank",
+          "bins": 8,
+          "low": -1.5,
+          "high": 6.5
+        },
+        {
+          "index": 6,
+          "title": "W2 PCBT rank",
+          "bins": 8,
+          "low": -1.5,
+          "high": 6.5
+        },
+        {
+          "index": 7,
+          "title": "p_{c}/(p_{c}+p_{light})",
+          "bins": 40,
+          "low": 0.0,
+          "high": 1.0
+        },
+        {
+          "index": 8,
+          "title": "p_{c}/(p_{c}+p_{light})",
+          "bins": 40,
+          "low": 0.0,
+          "high": 1.0
+        },
+        {
+          "index": 9,
+          "title": "status code",
+          "bins": 6,
+          "low": -0.5,
+          "high": 5.5
+        },
+        {
+          "index": 10,
+          "title": "status code",
+          "bins": 6,
+          "low": -0.5,
+          "high": 5.5
+        },
+        {
+          "index": 11,
+          "title": "D1c",
+          "bins": 42,
+          "low": -1.5,
+          "high": 1.0
+        },
+        {
+          "index": 12,
+          "title": "0=both valid,1=W2 only,2=W1 only,3=neither",
+          "bins": 4,
+          "low": -0.5,
+          "high": 3.5
+        }
+      ],
+      "tested_max_score_mjj_split_key_matches": []
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/ttbar_nonallhad_run3.root",
+      "d1c_score_class": "TH1D",
+      "d1c_score_bins": 42,
+      "d1c_score_axis_title": "D1c",
+      "d1c_parent_class": "THnSparseT<TArrayD>",
+      "d1c_parent_dimensions": 13,
+      "d1c_parent_entries": 8300591.0,
+      "d1c_parent_axes": [
+        {
+          "index": 0,
+          "title": "N_{jets}",
+          "bins": 13,
+          "low": -0.5,
+          "high": 12.5
+        },
+        {
+          "index": 1,
+          "title": "matched W daughters",
+          "bins": 3,
+          "low": -0.5,
+          "high": 2.5
+        },
+        {
+          "index": 2,
+          "title": "ambiguity reason",
+          "bins": 12,
+          "low": -0.5,
+          "high": 11.5
+        },
+        {
+          "index": 3,
+          "title": "p_{T}(W1) [GeV]",
+          "bins": 4,
+          "low": 20.0,
+          "high": 400.0
+        },
+        {
+          "index": 4,
+          "title": "p_{T}(W2) [GeV]",
+          "bins": 4,
+          "low": 20.0,
+          "high": 400.0
+        },
+        {
+          "index": 5,
+          "title": "W1 PCBT rank",
+          "bins": 8,
+          "low": -1.5,
+          "high": 6.5
+        },
+        {
+          "index": 6,
+          "title": "W2 PCBT rank",
+          "bins": 8,
+          "low": -1.5,
+          "high": 6.5
+        },
+        {
+          "index": 7,
+          "title": "p_{c}/(p_{c}+p_{light})",
+          "bins": 40,
+          "low": 0.0,
+          "high": 1.0
+        },
+        {
+          "index": 8,
+          "title": "p_{c}/(p_{c}+p_{light})",
+          "bins": 40,
+          "low": 0.0,
+          "high": 1.0
+        },
+        {
+          "index": 9,
+          "title": "status code",
+          "bins": 6,
+          "low": -0.5,
+          "high": 5.5
+        },
+        {
+          "index": 10,
+          "title": "status code",
+          "bins": 6,
+          "low": -0.5,
+          "high": 5.5
+        },
+        {
+          "index": 11,
+          "title": "D1c",
+          "bins": 42,
+          "low": -1.5,
+          "high": 1.0
+        },
+        {
+          "index": 12,
+          "title": "0=both valid,1=W2 only,2=W1 only,3=neither",
+          "bins": 4,
+          "low": -0.5,
+          "high": 3.5
+        }
+      ],
+      "tested_max_score_mjj_split_key_matches": []
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/ttbar_nonallhad_Herwig_run3.root",
+      "d1c_score_class": "TH1D",
+      "d1c_score_bins": 42,
+      "d1c_score_axis_title": "D1c",
+      "d1c_parent_class": "THnSparseT<TArrayD>",
+      "d1c_parent_dimensions": 13,
+      "d1c_parent_entries": 4478716.0,
+      "d1c_parent_axes": [
+        {
+          "index": 0,
+          "title": "N_{jets}",
+          "bins": 13,
+          "low": -0.5,
+          "high": 12.5
+        },
+        {
+          "index": 1,
+          "title": "matched W daughters",
+          "bins": 3,
+          "low": -0.5,
+          "high": 2.5
+        },
+        {
+          "index": 2,
+          "title": "ambiguity reason",
+          "bins": 12,
+          "low": -0.5,
+          "high": 11.5
+        },
+        {
+          "index": 3,
+          "title": "p_{T}(W1) [GeV]",
+          "bins": 4,
+          "low": 20.0,
+          "high": 400.0
+        },
+        {
+          "index": 4,
+          "title": "p_{T}(W2) [GeV]",
+          "bins": 4,
+          "low": 20.0,
+          "high": 400.0
+        },
+        {
+          "index": 5,
+          "title": "W1 PCBT rank",
+          "bins": 8,
+          "low": -1.5,
+          "high": 6.5
+        },
+        {
+          "index": 6,
+          "title": "W2 PCBT rank",
+          "bins": 8,
+          "low": -1.5,
+          "high": 6.5
+        },
+        {
+          "index": 7,
+          "title": "p_{c}/(p_{c}+p_{light})",
+          "bins": 40,
+          "low": 0.0,
+          "high": 1.0
+        },
+        {
+          "index": 8,
+          "title": "p_{c}/(p_{c}+p_{light})",
+          "bins": 40,
+          "low": 0.0,
+          "high": 1.0
+        },
+        {
+          "index": 9,
+          "title": "status code",
+          "bins": 6,
+          "low": -0.5,
+          "high": 5.5
+        },
+        {
+          "index": 10,
+          "title": "status code",
+          "bins": 6,
+          "low": -0.5,
+          "high": 5.5
+        },
+        {
+          "index": 11,
+          "title": "D1c",
+          "bins": 42,
+          "low": -1.5,
+          "high": 1.0
+        },
+        {
+          "index": 12,
+          "title": "0=both valid,1=W2 only,2=W1 only,3=neither",
+          "bins": 4,
+          "low": -0.5,
+          "high": 3.5
+        }
+      ],
+      "tested_max_score_mjj_split_key_matches": []
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/W_jets_Sherpa_run3.root",
+      "d1c_score_class": "TH1D",
+      "d1c_score_bins": 42,
+      "d1c_score_axis_title": "D1c",
+      "d1c_parent_class": "THnSparseT<TArrayD>",
+      "d1c_parent_dimensions": 13,
+      "d1c_parent_entries": 58238.0,
+      "d1c_parent_axes": [
+        {
+          "index": 0,
+          "title": "N_{jets}",
+          "bins": 13,
+          "low": -0.5,
+          "high": 12.5
+        },
+        {
+          "index": 1,
+          "title": "matched W daughters",
+          "bins": 3,
+          "low": -0.5,
+          "high": 2.5
+        },
+        {
+          "index": 2,
+          "title": "ambiguity reason",
+          "bins": 12,
+          "low": -0.5,
+          "high": 11.5
+        },
+        {
+          "index": 3,
+          "title": "p_{T}(W1) [GeV]",
+          "bins": 4,
+          "low": 20.0,
+          "high": 400.0
+        },
+        {
+          "index": 4,
+          "title": "p_{T}(W2) [GeV]",
+          "bins": 4,
+          "low": 20.0,
+          "high": 400.0
+        },
+        {
+          "index": 5,
+          "title": "W1 PCBT rank",
+          "bins": 8,
+          "low": -1.5,
+          "high": 6.5
+        },
+        {
+          "index": 6,
+          "title": "W2 PCBT rank",
+          "bins": 8,
+          "low": -1.5,
+          "high": 6.5
+        },
+        {
+          "index": 7,
+          "title": "p_{c}/(p_{c}+p_{light})",
+          "bins": 40,
+          "low": 0.0,
+          "high": 1.0
+        },
+        {
+          "index": 8,
+          "title": "p_{c}/(p_{c}+p_{light})",
+          "bins": 40,
+          "low": 0.0,
+          "high": 1.0
+        },
+        {
+          "index": 9,
+          "title": "status code",
+          "bins": 6,
+          "low": -0.5,
+          "high": 5.5
+        },
+        {
+          "index": 10,
+          "title": "status code",
+          "bins": 6,
+          "low": -0.5,
+          "high": 5.5
+        },
+        {
+          "index": 11,
+          "title": "D1c",
+          "bins": 42,
+          "low": -1.5,
+          "high": 1.0
+        },
+        {
+          "index": 12,
+          "title": "0=both valid,1=W2 only,2=W1 only,3=neither",
+          "bins": 4,
+          "low": -0.5,
+          "high": 3.5
+        }
+      ],
+      "tested_max_score_mjj_split_key_matches": []
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/Z_jets_Sherpa_run3.root",
+      "d1c_score_class": "TH1D",
+      "d1c_score_bins": 42,
+      "d1c_score_axis_title": "D1c",
+      "d1c_parent_class": "THnSparseT<TArrayD>",
+      "d1c_parent_dimensions": 13,
+      "d1c_parent_entries": 132765.0,
+      "d1c_parent_axes": [
+        {
+          "index": 0,
+          "title": "N_{jets}",
+          "bins": 13,
+          "low": -0.5,
+          "high": 12.5
+        },
+        {
+          "index": 1,
+          "title": "matched W daughters",
+          "bins": 3,
+          "low": -0.5,
+          "high": 2.5
+        },
+        {
+          "index": 2,
+          "title": "ambiguity reason",
+          "bins": 12,
+          "low": -0.5,
+          "high": 11.5
+        },
+        {
+          "index": 3,
+          "title": "p_{T}(W1) [GeV]",
+          "bins": 4,
+          "low": 20.0,
+          "high": 400.0
+        },
+        {
+          "index": 4,
+          "title": "p_{T}(W2) [GeV]",
+          "bins": 4,
+          "low": 20.0,
+          "high": 400.0
+        },
+        {
+          "index": 5,
+          "title": "W1 PCBT rank",
+          "bins": 8,
+          "low": -1.5,
+          "high": 6.5
+        },
+        {
+          "index": 6,
+          "title": "W2 PCBT rank",
+          "bins": 8,
+          "low": -1.5,
+          "high": 6.5
+        },
+        {
+          "index": 7,
+          "title": "p_{c}/(p_{c}+p_{light})",
+          "bins": 40,
+          "low": 0.0,
+          "high": 1.0
+        },
+        {
+          "index": 8,
+          "title": "p_{c}/(p_{c}+p_{light})",
+          "bins": 40,
+          "low": 0.0,
+          "high": 1.0
+        },
+        {
+          "index": 9,
+          "title": "status code",
+          "bins": 6,
+          "low": -0.5,
+          "high": 5.5
+        },
+        {
+          "index": 10,
+          "title": "status code",
+          "bins": 6,
+          "low": -0.5,
+          "high": 5.5
+        },
+        {
+          "index": 11,
+          "title": "D1c",
+          "bins": 42,
+          "low": -1.5,
+          "high": 1.0
+        },
+        {
+          "index": 12,
+          "title": "0=both valid,1=W2 only,2=W1 only,3=neither",
+          "bins": 4,
+          "low": -0.5,
+          "high": 3.5
+        }
+      ],
+      "tested_max_score_mjj_split_key_matches": []
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/single_top_run3.root",
+      "d1c_score_class": "TH1D",
+      "d1c_score_bins": 42,
+      "d1c_score_axis_title": "D1c",
+      "d1c_parent_class": "THnSparseT<TArrayD>",
+      "d1c_parent_dimensions": 13,
+      "d1c_parent_entries": 285599.0,
+      "d1c_parent_axes": [
+        {
+          "index": 0,
+          "title": "N_{jets}",
+          "bins": 13,
+          "low": -0.5,
+          "high": 12.5
+        },
+        {
+          "index": 1,
+          "title": "matched W daughters",
+          "bins": 3,
+          "low": -0.5,
+          "high": 2.5
+        },
+        {
+          "index": 2,
+          "title": "ambiguity reason",
+          "bins": 12,
+          "low": -0.5,
+          "high": 11.5
+        },
+        {
+          "index": 3,
+          "title": "p_{T}(W1) [GeV]",
+          "bins": 4,
+          "low": 20.0,
+          "high": 400.0
+        },
+        {
+          "index": 4,
+          "title": "p_{T}(W2) [GeV]",
+          "bins": 4,
+          "low": 20.0,
+          "high": 400.0
+        },
+        {
+          "index": 5,
+          "title": "W1 PCBT rank",
+          "bins": 8,
+          "low": -1.5,
+          "high": 6.5
+        },
+        {
+          "index": 6,
+          "title": "W2 PCBT rank",
+          "bins": 8,
+          "low": -1.5,
+          "high": 6.5
+        },
+        {
+          "index": 7,
+          "title": "p_{c}/(p_{c}+p_{light})",
+          "bins": 40,
+          "low": 0.0,
+          "high": 1.0
+        },
+        {
+          "index": 8,
+          "title": "p_{c}/(p_{c}+p_{light})",
+          "bins": 40,
+          "low": 0.0,
+          "high": 1.0
+        },
+        {
+          "index": 9,
+          "title": "status code",
+          "bins": 6,
+          "low": -0.5,
+          "high": 5.5
+        },
+        {
+          "index": 10,
+          "title": "status code",
+          "bins": 6,
+          "low": -0.5,
+          "high": 5.5
+        },
+        {
+          "index": 11,
+          "title": "D1c",
+          "bins": 42,
+          "low": -1.5,
+          "high": 1.0
+        },
+        {
+          "index": 12,
+          "title": "0=both valid,1=W2 only,2=W1 only,3=neither",
+          "bins": 4,
+          "low": -0.5,
+          "high": 3.5
+        }
+      ],
+      "tested_max_score_mjj_split_key_matches": []
+    },
+    {
+      "path": "/data/leet/FFTutorial/sim_cali_postprocess_5_9/all/diboson_run3.root",
+      "d1c_score_class": "TH1D",
+      "d1c_score_bins": 42,
+      "d1c_score_axis_title": "D1c",
+      "d1c_parent_class": "THnSparseT<TArrayD>",
+      "d1c_parent_dimensions": 13,
+      "d1c_parent_entries": 250202.0,
+      "d1c_parent_axes": [
+        {
+          "index": 0,
+          "title": "N_{jets}",
+          "bins": 13,
+          "low": -0.5,
+          "high": 12.5
+        },
+        {
+          "index": 1,
+          "title": "matched W daughters",
+          "bins": 3,
+          "low": -0.5,
+          "high": 2.5
+        },
+        {
+          "index": 2,
+          "title": "ambiguity reason",
+          "bins": 12,
+          "low": -0.5,
+          "high": 11.5
+        },
+        {
+          "index": 3,
+          "title": "p_{T}(W1) [GeV]",
+          "bins": 4,
+          "low": 20.0,
+          "high": 400.0
+        },
+        {
+          "index": 4,
+          "title": "p_{T}(W2) [GeV]",
+          "bins": 4,
+          "low": 20.0,
+          "high": 400.0
+        },
+        {
+          "index": 5,
+          "title": "W1 PCBT rank",
+          "bins": 8,
+          "low": -1.5,
+          "high": 6.5
+        },
+        {
+          "index": 6,
+          "title": "W2 PCBT rank",
+          "bins": 8,
+          "low": -1.5,
+          "high": 6.5
+        },
+        {
+          "index": 7,
+          "title": "p_{c}/(p_{c}+p_{light})",
+          "bins": 40,
+          "low": 0.0,
+          "high": 1.0
+        },
+        {
+          "index": 8,
+          "title": "p_{c}/(p_{c}+p_{light})",
+          "bins": 40,
+          "low": 0.0,
+          "high": 1.0
+        },
+        {
+          "index": 9,
+          "title": "status code",
+          "bins": 6,
+          "low": -0.5,
+          "high": 5.5
+        },
+        {
+          "index": 10,
+          "title": "status code",
+          "bins": 6,
+          "low": -0.5,
+          "high": 5.5
+        },
+        {
+          "index": 11,
+          "title": "D1c",
+          "bins": 42,
+          "low": -1.5,
+          "high": 1.0
+        },
+        {
+          "index": 12,
+          "title": "0=both valid,1=W2 only,2=W1 only,3=neither",
+          "bins": 4,
+          "low": -0.5,
+          "high": 3.5
+        }
+      ],
+      "tested_max_score_mjj_split_key_matches": []
+    }
+  ],
+  "direct_M_source_files": [
+    {
+      "path": "/data/leet/FF/sim_cali_test/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/PythiaSL/ntuples/ttbar_blep_stage_PythiaSL_601229_mc23e_fullsim.root",
+      "entries": 49607739,
+      "d1c_branches": [],
+      "available_hyper_score_branches": [
+        "probe_W_max_HyPER_score_NOSYS",
+        "probe_W_mean_HyPER_score_NOSYS"
+      ]
+    },
+    {
+      "path": "/data/leet/FF/sim_cali_test/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/HerwigSL/ntuples/ttbar_blep_stage_HerwigSL_601414_mc23e_fullsim.root",
+      "entries": 23236577,
+      "d1c_branches": [],
+      "available_hyper_score_branches": [
+        "probe_W_max_HyPER_score_NOSYS",
+        "probe_W_mean_HyPER_score_NOSYS"
+      ]
+    },
+    {
+      "path": "/data/leet/FF/sim_cali_test/2026-10-18-causal-physics-next/continuation/ttbar_b/truth_chain_mc23e/SherpaSL/ntuples/ttbar_blep_stage_SherpaSL_700809_mc23e_fullsim.root",
+      "entries": 56455667,
+      "d1c_branches": [],
+      "available_hyper_score_branches": [
+        "probe_W_max_HyPER_score_NOSYS",
+        "probe_W_mean_HyPER_score_NOSYS"
+      ]
+    }
+  ],
+  "conclusion": "D1c is a data-visible candidate control axis in all seven compact files, but its direct hard-W M purity and likelihood response are unavailable."
+}
