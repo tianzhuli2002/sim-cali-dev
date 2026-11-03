@@ -70,3 +70,24 @@ pass. validate_poisson_roofit.py also passes nine objective-difference checks
 against RooPoisson times RooGaussian, including gamma upper-bound saturation.
 This verifies the isolated term, not the full historical workspace or the
 shared-SF oracle. Full-workspace comparison remains the next statistical gate.
+
+Pilot 4153831 reached FastFrames but XRootD reads failed authentication; worker
+logs then misleadingly classify unreadable files as absent/empty reco trees.
+Configured proxy /home/leet/x509_u15778 expires Nov 2 15:14:42 UTC 2026
+(openssl x509 -noout -dates). Held pilot to prevent partial invalid output.
+Fresh production requires renewed credentials and explicit worker propagation;
+no full production released. This does not block independent W/statistics.
+
+SV-source local intervention: sv_source_response.py preserves each non-SV
+truth-cell yield while exchanging conditional SV probabilities where both
+sources have positive totals and nonnegative cell contents. Unsupported cells
+are unchanged and their absolute yield is reported; this is explicitly a
+partial-source tangent projection, NOT an exact fit or complete factorial test.
+No external flavour constraints, other pair rates free, kappa priors absent.
+Local theta shifts, G0 -> G012:
+Herwig: -0.0433693 -> -0.0325417;
+Sherpa: +0.0434980 -> +0.0202505.
+Results include unsupported yields, parent closure, charm shifts/variances and
+weighted residuals in results/SV_SOURCE_LOCAL.json. Interpretation: extra tag
+states may reduce SV-source sensitivity; unsupported/signed cells and exact
+nonlinear fit remain essential before any architecture decision.
