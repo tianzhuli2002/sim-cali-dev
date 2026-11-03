@@ -151,3 +151,18 @@ finite-range normalisation of Gaussian auxiliary observations creates a score
 at the modal nominal auxiliary value; test the individual constraints with
 and without the normalisation set before any likelihood change. This is not
 yet a demonstrated cause. Evidence in WORKSPACE_NUISANCE_DIAGNOSIS.json.
+
+VERIFIED cause and repair of historical Asimov failure: in ten largest-score
+bins, normalised individual Gaussian constraint scores match full NLL scores
+within 7.86e-6; unnormalised scores are zero. Global auxiliary ranges are
+[0,10]. MakeAsimovData supplies modal auxiliary values; these are not the
+expectations of the truncated Gaussian. Updated injection construction to
+use the exact truncated-normal mean on existing global ranges, with explicit
+GlobalObservablesSource(model). Workspace ranges/production semantics unchanged.
+Results WORKSPACE_EXPECTED_AUX_INJECTIONS.json:
+unity: status=0, max SF error 2.4015e-9, EDM=7.3340e-9;
+moderate: status=0, max SF error 6.4842e-5, EDM=1.7925e-6.
+Both pass original 1e-3 recovery gate. Moderate shifts b/c SFs by 3%/5%,
+alternating signs for selected PCBT intervals; constraints are kept as defined.
+No final combined/source or loose-stress validation is implied. Individual
+constraint diagnostic is check_gamma_normalization.py and GAMMA_NORMALIZATION.json.

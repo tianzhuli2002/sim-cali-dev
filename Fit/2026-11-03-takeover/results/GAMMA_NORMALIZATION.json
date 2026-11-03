@@ -1,0 +1,142 @@
+[
+  {
+    "parameter": "gamma_stat_CL_ENHANCED_PCBT70_PCBT77_140400_4060_bin_0",
+    "full_nll_score": 0.28870999813079834,
+    "raw_constraint_score": -0.0,
+    "global_normalized_constraint_score": 0.2887080273977771,
+    "global_range": [
+      0.0,
+      10.0
+    ],
+    "gamma_range": [
+      0.0,
+      6.070594908896487
+    ]
+  },
+  {
+    "parameter": "gamma_stat_CL_ENHANCED_PCBT77_PCBT70_140400_140400_bin_0",
+    "full_nll_score": 0.2861861139535904,
+    "raw_constraint_score": -0.0,
+    "global_normalized_constraint_score": 0.2861837442524884,
+    "global_range": [
+      0.0,
+      10.0
+    ],
+    "gamma_range": [
+      0.0,
+      5.919293902203844
+    ]
+  },
+  {
+    "parameter": "gamma_stat_CL_ENHANCED_PCBT77_PCBT77_140400_140400_bin_0",
+    "full_nll_score": 0.28471462428569794,
+    "raw_constraint_score": -0.0,
+    "global_normalized_constraint_score": 0.28471371313121274,
+    "global_range": [
+      0.0,
+      10.0
+    ],
+    "gamma_range": [
+      0.0,
+      5.8441607366532455
+    ]
+  },
+  {
+    "parameter": "gamma_stat_CL_ENHANCED_PCBT100_PCBT65_GN2ge6_140_400_60_140_bin_0",
+    "full_nll_score": 0.2838578075170517,
+    "raw_constraint_score": -0.0,
+    "global_normalized_constraint_score": 0.28385220644078224,
+    "global_range": [
+      0.0,
+      10.0
+    ],
+    "gamma_range": [
+      0.0,
+      5.803409037589828
+    ]
+  },
+  {
+    "parameter": "gamma_stat_B_ENHANCED_SPLIT_PCBT100_mLB_150_inf_20_40_WMax2_lt_WP90_bin_2",
+    "full_nll_score": 0.27779489755630493,
+    "raw_constraint_score": -0.0,
+    "global_normalized_constraint_score": 0.2777962638289555,
+    "global_range": [
+      0.0,
+      10.0
+    ],
+    "gamma_range": [
+      0.0,
+      9.139632294214884
+    ]
+  },
+  {
+    "parameter": "gamma_stat_CL_ENHANCED_PCBT85_PCBT85_140400_140400_bin_0",
+    "full_nll_score": 0.2771615982055664,
+    "raw_constraint_score": -0.0,
+    "global_normalized_constraint_score": 0.2771601221568387,
+    "global_range": [
+      0.0,
+      10.0
+    ],
+    "gamma_range": [
+      0.0,
+      5.542404157952483
+    ]
+  },
+  {
+    "parameter": "gamma_stat_B_ENHANCED_SPLIT_PCBT100_mLB_150_inf_20_40_WMax2_ge_WP90_bin_2",
+    "full_nll_score": 0.2660974860191345,
+    "raw_constraint_score": -0.0,
+    "global_normalized_constraint_score": 0.26609659025789156,
+    "global_range": [
+      0.0,
+      10.0
+    ],
+    "gamma_range": [
+      0.0,
+      10.090705817721295
+    ]
+  },
+  {
+    "parameter": "gamma_stat_CL_ENHANCED_PCBT100_PCBT65_GN2ge6_140_400_40_60_bin_0",
+    "full_nll_score": 0.2570543438196182,
+    "raw_constraint_score": -0.0,
+    "global_normalized_constraint_score": 0.25706040871154023,
+    "global_range": [
+      0.0,
+      10.0
+    ],
+    "gamma_range": [
+      0.0,
+      5.034636383386705
+    ]
+  },
+  {
+    "parameter": "gamma_stat_CL_ENHANCED_PCBT90_PCBT70_140400_140400_bin_0",
+    "full_nll_score": 0.2532731741666794,
+    "raw_constraint_score": -0.0,
+    "global_normalized_constraint_score": 0.2532653235304272,
+    "global_range": [
+      0.0,
+      10.0
+    ],
+    "gamma_range": [
+      0.0,
+      4.962043411555648
+    ]
+  },
+  {
+    "parameter": "gamma_stat_CL_ENHANCED_PCBT100_PCBT70_140400_140400_bin_1",
+    "full_nll_score": 0.24699606001377106,
+    "raw_constraint_score": -0.0,
+    "global_normalized_constraint_score": 0.24699478245904238,
+    "global_range": [
+      0.0,
+      10.0
+    ],
+    "gamma_range": [
+      0.0,
+      4.851815614827752
+    ]
+  }
+]
