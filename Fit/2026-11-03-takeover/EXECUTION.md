@@ -105,3 +105,17 @@ Command after Fit/setup.sh:
 `PYTHONDONTWRITEBYTECODE=1 python 2026-11-03-takeover/tools/workspace_likelihood.py`.
 Results: results/WORKSPACE_NLL_SCAN.json. All five points finite and the
 reference point recovers zero difference. git diff --check passes.
+
+Full historical workspace refit and one profile point now executed with
+profile_workspace.py (same setup command as workspace_likelihood.py).
+783 parameters float; Minuit2 Migrad status=0, covQual=3, EDM=6.8654e-6.
+Twice-NLL improvement over rounded stored fit is 0.12804; largest reported
+non-gamma shift is 0.369 sigma (Norm_bLep_c_140_400).
+Fixing SFc_pcbt65_60_140 to its historical +1 sigma and profiling the remaining
+parameters gives twice-delta-NLL=0.982432, status=0, EDM=6.6614e-6. This is
+consistent with the reported local uncertainty, unlike the conditional value
+1.5754. Fixed an offset-comparison bug in the development script: differences
+must compare nll.getVal() at both points, not RooFitResult.minNll() against an
+offset NLL. Final results are in WORKSPACE_PROFILE.json. This validates the
+historical observed-data minimisation route, not combined oracle semantics or
+non-unity Asimov recovery; those remain required.

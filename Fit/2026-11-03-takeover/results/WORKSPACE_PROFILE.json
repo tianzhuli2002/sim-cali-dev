@@ -1,0 +1,78 @@
+{
+  "workspace": "ttbar/fits/trex/SIM_CAL_GN2v01_PCBT_HyPER_ttbar_herwig_pythia_alt/RooStats/SIM_CAL_GN2v01_PCBT_HyPER_ttbar_herwig_pythia_alt_combined_SIM_CAL_GN2v01_PCBT_HyPER_ttbar_herwig_pythia_alt_model.root",
+  "dataset": "obsData",
+  "status": 0,
+  "edm": 6.865421659371088e-06,
+  "covQual": 3,
+  "twice_nll_improvement": 0.12803783267736435,
+  "n_floating": 783,
+  "largest_parameter_displacements_sigma": [
+    [
+      0.3690060217385142,
+      "Norm_bLep_c_140_400",
+      1.1331486319102804,
+      1.09271
+    ],
+    [
+      0.20079544116876266,
+      "Norm_bLep_l_140_400",
+      1.0813839010339967,
+      1.0836
+    ],
+    [
+      0.17426775022474109,
+      "Norm_bLep_c_20_40",
+      0.8616297888424508,
+      0.870876
+    ],
+    [
+      0.15387927179957622,
+      "SFb_pcbt90_140_400",
+      0.9540892465519929,
+      0.957876
+    ],
+    [
+      0.1473909079988733,
+      "Norm_bLep_l_20_40",
+      0.9854431519509972,
+      0.984817
+    ],
+    [
+      0.14561420521470758,
+      "SFb_pcbt65_140_400",
+      1.020046918890462,
+      1.01951
+    ],
+    [
+      0.13723618234998633,
+      "WAntiMigration_c_20_40",
+      0.7033315928557433,
+      0.718459
+    ],
+    [
+      0.12404832865052924,
+      "SFb_pcbt90_20_40",
+      1.0299116609545127,
+      1.02721
+    ],
+    [
+      0.11615762524657094,
+      "Norm_bLep_b_140_400",
+      1.123577671593784,
+      1.12419
+    ],
+    [
+      0.11431089269689225,
+      "SFb_pcbt85_20_40",
+      1.0236743885033375,
+      1.02217
+    ]
+  ],
+  "profile_plus_one_sigma": {
+    "parameter": "SFc_pcbt65_60_140",
+    "value": 1.058646,
+    "status": 0,
+    "edm": 6.661371488077726e-06,
+    "twice_delta_nll": 0.9824322201311588
+  }
+}
