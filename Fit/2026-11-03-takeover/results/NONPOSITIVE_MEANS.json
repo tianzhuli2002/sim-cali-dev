@@ -1,0 +1,90 @@
+[
+  {
+    "region": "CL_ENHANCED_PCBT70_PCBT70_140400_140400",
+    "bin": 1,
+    "mu": 0.0,
+    "contributions": [
+      {
+        "sample": "clenh_PCBT70_PCBT70_bb_140400_140400",
+        "value": 0.0,
+        "source": {
+          "name": "clenh_PCBT70_PCBT70_bb_140400_140400",
+          "region": "CL_ENHANCED_PCBT70_PCBT70_140400_140400",
+          "sumw2": "[0.]"
+        }
+      },
+      {
+        "sample": "clenh_PCBT70_PCBT70_cc_140400_140400",
+        "value": 0.0,
+        "source": {
+          "name": "clenh_PCBT70_PCBT70_cc_140400_140400",
+          "region": "CL_ENHANCED_PCBT70_PCBT70_140400_140400",
+          "sumw2": "[0.]"
+        }
+      },
+      {
+        "sample": "clenh_PCBT70_PCBT70_cb_140400_140400",
+        "value": 0.0,
+        "source": {
+          "name": "clenh_PCBT70_PCBT70_cb_140400_140400",
+          "region": "CL_ENHANCED_PCBT70_PCBT70_140400_140400",
+          "sumw2": "[0.]"
+        }
+      },
+      {
+        "sample": "clenh_PCBT70_PCBT70_bc_140400_140400",
+        "value": 0.0,
+        "source": {
+          "name": "clenh_PCBT70_PCBT70_bc_140400_140400",
+          "region": "CL_ENHANCED_PCBT70_PCBT70_140400_140400",
+          "sumw2": "[0.]"
+        }
+      },
+      {
+        "sample": "clenh_PCBT70_PCBT70_lb_140400_140400",
+        "value": 0.0,
+        "source": {
+          "name": "clenh_PCBT70_PCBT70_lb_140400_140400",
+          "region": "CL_ENHANCED_PCBT70_PCBT70_140400_140400",
+          "sumw2": "[0.]"
+        }
+      },
+      {
+        "sample": "clenh_PCBT70_PCBT70_bl_140400_140400",
+        "value": 0.0,
+        "source": {
+          "name": "clenh_PCBT70_PCBT70_bl_140400_140400",
+          "region": "CL_ENHANCED_PCBT70_PCBT70_140400_140400",
+          "sumw2": "[0.]"
+        }
+      },
+      {
+        "sample": "clenh_PCBT70_PCBT70_ll_140400_140400",
+        "value": 0.0,
+        "source": {
+          "name": "clenh_PCBT70_PCBT70_ll_140400_140400",
+          "region": "CL_ENHANCED_PCBT70_PCBT70_140400_140400",
+          "sumw2": "[0.]"
+        }
+      },
+      {
+        "sample": "clenh_PCBT70_PCBT70_lc_140400_140400",
+        "value": 0.0,
+        "source": {
+          "name": "clenh_PCBT70_PCBT70_lc_140400_140400",
+          "region": "CL_ENHANCED_PCBT70_PCBT70_140400_140400",
+          "sumw2": "[0.]"
+        }
+      },
+      {
+        "sample": "clenh_PCBT70_PCBT70_cl_140400_140400",
+        "value": 0.0,
+        "source": {
+          "name": "clenh_PCBT70_PCBT70_cl_140400_140400",
+          "region": "CL_ENHANCED_PCBT70_PCBT70_140400_140400",
+          "sumw2": "[0.]"
+        }
+      }
+    ]
+  }
+]

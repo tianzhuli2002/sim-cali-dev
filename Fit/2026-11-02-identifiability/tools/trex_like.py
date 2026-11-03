@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Exact binned likelihood of a rendered TRExFitter configuration, outside TREx.
+"""Rendered TREx template response and local quadratic likelihood approximation.
 
 Reads a TREx .config (or the generated model.json), the exact template
 histograms it references, all NormFactor attachments (wildcards, Regions
 restrictions), Expression factors (AntiSF complements etc.), Constant factors
 and Tau regularisation.  Provides mu(p), Jacobian, Fisher information with
 analytically profiled per-bin Gaussian MC-stat gammas (MCstatThreshold), and an
-exact Fisher-scoring Asimov fitter.
+fixed-variance quadratic Fisher-scoring fitter (not exact Poisson likelihood).
 
 Hard failures: missing files/histograms, non-finite contents, binning that
 does not align with source histogram edges, unknown NormFactor dependencies.
@@ -390,7 +390,11 @@ class TrexModel:
         return J.T @ (W[:, None] * J) + np.diag(self.prior_precision()), J, W
 
     def fit(self, data, fixed=None, centre=None, max_iter=60, tol=1e-10, verbose=False, extra_var=None):
-        """Fisher-scoring MLE of chi2 = sum (d-mu)^2/V(d) + priors (Gaussian-gamma profiled)."""
+        """Minimise a fixed-variance quadratic approximation, not exact Poisson NLL.
+
+        Historical TREx agreement is a local validation only. Do not label this
+        estimator an exact shared-SF Poisson oracle.
+        """
         fixed = fixed or {}
         p = self.p0.copy()
         for k, v in fixed.items():

@@ -1,0 +1,34 @@
+# Takeover execution, 3 November 2026
+
+VERIFIED: local and remote snapshot head started at c3ba99f.
+
+VERIFIED: reproduced historical TREx comparison: 86 free parameters, median
+uncertainty ratio 1.001228; independent quadratic-fit displacement median
+0.052917 sigma, maximum 0.375810 sigma. Full log: /tmp/ftag_takeover_validation.log.
+
+VERIFIED: with other W pair rates free, no external flavour constraints and no
+kappa priors, theta sigma is:
+
+| categories | SV retained | SV collapsed |
+|---|---:|---:|
+| G0 | 0.01756346 | 0.75264111 |
+| G012 | 0.00937256 | 0.15046108 |
+
+The G0 information ratio is 1836.4. These are local Fisher calculations,
+not generator-portability or coverage validations.
+
+VERIFIED validity limitation: trex_like.fit minimises fixed-variance weighted
+quadratic residuals. Historical numerical agreement does not make this an
+exact Poisson-likelihood oracle. Corrected misleading docstrings; numerical
+behaviour unchanged. Exact estimand implementation remains required.
+
+VERIFIED: bootstrap cluster 4153350 exited 0, read /home and CVMFS and transferred
+bootstrap.txt. Old clusters remain held. Real single-shard pilot 4153478
+was submitted and observed running; completion is not yet established.
+
+VERIFIED: the provisional combined nominal model has **zero negative means**.
+Its sole nonpositive bin is exactly zero:
+CL_ENHANCED_PCBT70_PCBT70_140400_140400, bin 1. Every attached contribution
+is zero. The historical `negative_mu_bins` field used `(mu <= 0).sum()`;
+calling this a negative Poisson mean was incorrect. This does not validate
+the signed components, hybrid covariance or source provenance.

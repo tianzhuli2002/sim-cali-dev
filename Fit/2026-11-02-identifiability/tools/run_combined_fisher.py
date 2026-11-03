@@ -73,7 +73,7 @@ def main():
     sf = [i for i, n in enumerate(names) if SF_RE.match(n)]
     sfc = [i for i in sf if names[i].startswith("SFc")]
     out = {"config": str(CFG), "n_bins": int(m.nbins), "n_free": int(m.n), "hybrid_log": m.hc.hybrid_log,
-           "negative_mu_bins": int((mu <= 0).sum()), "theta_fractions": m.theta_fractions}
+           "negative_mu_bins": int((mu < 0).sum()), "zero_mu_bins": int((mu == 0).sum()), "theta_fractions": m.theta_fractions}
 
     def scenario(Imat, fixed_theta: bool, label: str, active=None):
         keep = [i for i in range(m.n) if not (fixed_theta and i == th)]
