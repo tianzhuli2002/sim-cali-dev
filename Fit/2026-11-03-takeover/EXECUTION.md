@@ -119,3 +119,15 @@ must compare nll.getVal() at both points, not RooFitResult.minNll() against an
 offset NLL. Final results are in WORKSPACE_PROFILE.json. This validates the
 historical observed-data minimisation route, not combined oracle semantics or
 non-unity Asimov recovery; those remain required.
+
+Unity Asimov recovery attempt (workspace_injections.py) FAILED its explicit
+validation gate. Generated with RooStats.AsymptoticCalculator.MakeAsimovData;
+868 entries, sumw 1817035.903155. Minuit return -1, covQual=3,
+EDM=1.06257e-5, maximum absolute SF error=0.00487048 (SFc70 140-400,
+about 0.036 of its fitted sigma). Moderate injection was deliberately not run
+after failure. Result preserved in WORKSPACE_INJECTIONS.json. This is not
+established nonclosure of the physics model: MakeAsimovData parameter/global
+state and NLL-at-injected-point must be checked before interpretation. Do not
+relax the threshold or declare injection closure from this result.
+Command after setup: OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 python
+2026-11-03-takeover/tools/workspace_injections.py (currently exits nonzero).
