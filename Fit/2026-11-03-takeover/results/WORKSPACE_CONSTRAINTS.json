@@ -1,0 +1,41 @@
+{
+  "file": "ttbar/fits/trex/SIM_CAL_GN2v01_PCBT_HyPER_ttbar_herwig_pythia_alt/RooStats/SIM_CAL_GN2v01_PCBT_HyPER_ttbar_herwig_pythia_alt_combined_SIM_CAL_GN2v01_PCBT_HyPER_ttbar_herwig_pythia_alt_model.root",
+  "pdf_classes": {
+    "RooSimultaneous": 1,
+    "RooProdPdf": 456,
+    "RooGaussian": 868,
+    "RooRealSumPdf": 456,
+    "RooMultiVarGaussian": 1
+  },
+  "gamma_examples": {
+    "RooGaussian": {
+      "name": "gamma_stat_B_ENHANCED_PASSPCBT65_140_400_WMax2_ge_WP90_bin_0_constraint",
+      "variables": [
+        {
+          "name": "gamma_stat_B_ENHANCED_PASSPCBT65_140_400_WMax2_ge_WP90_bin_0",
+          "value": 1.0,
+          "min": 0.0,
+          "max": 1.2284227483660275
+        },
+        {
+          "name": "nom_gamma_stat_B_ENHANCED_PASSPCBT65_140_400_WMax2_ge_WP90_bin_0",
+          "value": 1.0,
+          "min": 0.0,
+          "max": 10.0
+        }
+      ]
+    }
+  },
+  "data": [
+    [
+      "obsData",
+      868,
+      1939946.0
+    ],
+    [
+      "asimovData",
+      868,
+      1817035.9031550086
+    ]
+  ]
+}

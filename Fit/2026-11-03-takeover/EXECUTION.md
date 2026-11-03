@@ -43,3 +43,16 @@ Validation: after sourcing Fit/setup.sh, ran
 Both tests passed, including 36 independent numerical minimisations and
 zero-count/support/Asimov checks. Next gate: inspect workspace constraints and
 compare objective/profile values against RooFit before using an oracle.
+
+Workspace inspection (inspect_workspace.py after Fit/setup.sh): historical
+workspace contains 868 RooGaussian constraints, 456 RooRealSumPdf channel
+models, one RooMultiVarGaussian and one RooSimultaneous. Inspected gamma has
+range [0,1.2284227484] and nominal 1. Full inventory in
+results/WORKSPACE_CONSTRAINTS.json. Finite gamma bounds and the multivariate
+constraint still require faithful treatment; the candidate kernel currently
+assumes no upper gamma bound and is not yet production-equivalent.
+
+Also corrected the W fitter docstrings: its nonlinear response evaluation is
+exact, but the objective is fixed-variance quadratic, not Poisson MLE. No
+numerical behaviour changed. Existing Fisher reproduction remains valid as a
+local information calculation.

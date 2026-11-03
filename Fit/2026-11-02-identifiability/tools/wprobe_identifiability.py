@@ -21,8 +21,8 @@ R_W1/R_W2 : shared SF_{f,s,k} for s>=2; rank-1 complement with W1-/W2-specific
 A_theta   : ll <-> lc+cl log-odds mode per pT pair, conserving ll+lc+cl.
 E_L/E_H   : aggregate pass-efficiency multipliers kappa on the b legs.
 
-Everything is evaluated exactly (no linearisation) so Asimov fits of the
-nominal (Py8) model to alternative-generator pseudo-data are true MLEs.
+The template response is evaluated without linearisation. The fitter uses a
+fixed-variance quadratic objective; it is not an exact Poisson MLE.
 """
 from __future__ import annotations
 
@@ -304,10 +304,11 @@ def fisher(model: WModel, p=None):
 
 def fit(model: WModel, data: np.ndarray, fixed: dict[int, float] | None = None,
         prior_centre: np.ndarray | None = None, max_iter=40, tol=1e-9, extra_var=None):
-    """Exact Poisson(+MC-variance-weighted) Asimov MLE by Fisher scoring.
+    """Fixed-variance quadratic Asimov fit by Fisher scoring.
 
     Objective: sum (data - mu)^2/(2 V) with V = data + sumw2_nom (chi2 form
-    with fixed variance) -> unbiased Asimov target, plus Gaussian priors.
+    with fixed variance), plus Gaussian priors. Exact nominal Asimov recovery
+    does not establish an unbiased target under model misspecification.
     """
     fixed = fixed or {}
     p = model.p0.copy()
