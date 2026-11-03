@@ -32,3 +32,14 @@ CL_ENHANCED_PCBT70_PCBT70_140400_140400, bin 1. Every attached contribution
 is zero. The historical `negative_mu_bins` field used `(mu <= 0).sum()`;
 calling this a negative Poisson mean was incorrect. This does not validate
 the signed components, hybrid covariance or source provenance.
+
+Exact-likelihood development: added poisson_profile.py, a Poisson-deviance
+kernel with analytically profiled independent Gaussian multiplicative bin
+constraints. This is a candidate kernel, NOT yet TREx-equivalent. The assumed
+constraint is gamma~N(1,v), gamma>=0; negative means/data/variances fail;
+zero expectation with positive observation has infinite deviance.
+Validation: after sourcing Fit/setup.sh, ran
+`PYTHONDONTWRITEBYTECODE=1 python 2026-11-03-takeover/tools/test_poisson_profile.py`.
+Both tests passed, including 36 independent numerical minimisations and
+zero-count/support/Asimov checks. Next gate: inspect workspace constraints and
+compare objective/profile values against RooFit before using an oracle.
