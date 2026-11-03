@@ -166,3 +166,22 @@ Both pass original 1e-3 recovery gate. Moderate shifts b/c SFs by 3%/5%,
 alternating signs for selected PCBT intervals; constraints are kept as defined.
 No final combined/source or loose-stress validation is implied. Individual
 constraint diagnostic is check_gamma_normalization.py and GAMMA_NORMALIZATION.json.
+
+Selection-level theta audit completed using existing source NPZ schema and
+load_groups, with explicit ll versus lc+cl log-odds and nominal lcl-yield
+weighting across pT pairs. No fit or SV reweighting. Results:
+| stage | Herwig | Sherpa |
+| reconstructed pretag, valid b ranks | -0.06630 | +0.18535 |
+| G0 | -0.05460 | +0.19712 |
+| G1 | -0.06563 | +0.19463 |
+| G2 | -0.06426 | +0.17277 |
+| G012 | -0.06344 | +0.18999 |
+All occupied nominal lcl cells require positive ll and one-charm counts in
+both sources; check passed. Per-cell and pooled-log-odds results retained in
+THETA_SELECTION_LEVELS.json. These pretag parents already contain reconstructed
+HyPER W assignments: hard-process composition and pre-reconstruction acceptance
+are NOT observed here. Tag-side selection shifts theta by O(0.01), and none of
+these stages explains the Sherpa +0.023 combined-fit result. Continue tracing
+split-file provenance/definitions; do not treat the mismatch as a physics fit
+bias. Tool: theta_selection_levels.py, after setup.sh, single-thread BLAS.
+Fresh credential renewal requested; independent work remains executable.
