@@ -56,3 +56,17 @@ Also corrected the W fitter docstrings: its nonlinear response evaluation is
 exact, but the objective is fixed-variance quadratic, not Poisson MLE. No
 numerical behaviour changed. Existing Fisher reproduction remains valid as a
 local information calculation.
+
+Runtime recovery: worker inspection confirmed pilot 4153478 was still in pip
+metadata generation after 25 minutes; held it before launching replacement.
+New FastFrames-only runner retains StatAnalysis 0.8.0 and existing physics
+configuration, avoids Fit editable install. First replacement 4153829 exited 1
+because ALRB requires ATLAS_LOCAL_ROOT_BASE in a clean worker environment.
+Added that explicit export; submitted 4153831 and observed it running. No
+production-wide release has occurred. This is not yet an event-loop success.
+
+Poisson kernel now supports finite upper gamma bounds (>=1). Three unit tests
+pass. validate_poisson_roofit.py also passes nine objective-difference checks
+against RooPoisson times RooGaussian, including gamma upper-bound saturation.
+This verifies the isolated term, not the full historical workspace or the
+shared-SF oracle. Full-workspace comparison remains the next statistical gate.
