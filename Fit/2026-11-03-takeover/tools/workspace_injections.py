@@ -30,15 +30,27 @@ for label in ['unity','moderate']:
   target=w.var(v.GetName())
   if not target: raise KeyError(v.GetName())
   target.setVal(v.getVal())
+ generation_parameter_shift={p.GetName():float(p.getVal()-truth[p.GetName()]) for p in free if abs(p.getVal()-truth[p.GetName()])>1e-10}
  for p in free: p.setVal(1.)
  nll=pdf.createNLL(data,ROOT.RooFit.Constrain(mc.GetNuisanceParameters()),ROOT.RooFit.GlobalObservables(globals),ROOT.RooFit.Offset(True))
+ for p in free: p.setVal(truth[p.GetName()])
+ truth_nll=float(nll.getVal())
+ scores={}
+ for p in free:
+  if not p.GetName().startswith(('SFb_','SFc_','SFl_')): continue
+  value=p.getVal(); h=1e-4
+  p.setVal(value+h); plus=float(nll.getVal())
+  p.setVal(value-h); minus=float(nll.getVal())
+  p.setVal(value)
+  scores[p.GetName()]=(plus-minus)/(2*h)
+ for p in free: p.setVal(1.)
  minimizer=ROOT.RooMinimizer(nll); minimizer.setPrintLevel(-1); minimizer.setStrategy(1)
  minimizer.setEps(.001); minimizer.setMaxFunctionCalls(100000)
  status=int(minimizer.minimize('Minuit2','Migrad')); fit=minimizer.save()
  sf={p.GetName():{'truth':truth[p.GetName()],'fit':float(p.getVal()),'error':float(p.getError())} for p in free if p.GetName().startswith(('SFb_','SFc_','SFl_'))}
  maxerr=max(abs(v['fit']-v['truth']) for v in sf.values())
- rec=dict(label=label,status=status,covQual=int(fit.covQual()),edm=float(fit.edm()),entries=data.numEntries(),sumw=data.sumEntries(),max_absolute_sf_error=maxerr,sf=sf)
+ rec=dict(truth_nll=truth_nll,fitted_minus_truth_nll=float(nll.getVal())-truth_nll,generation_parameter_shift=generation_parameter_shift,sf_score_at_truth=scores,label=label,status=status,covQual=int(fit.covQual()),edm=float(fit.edm()),entries=data.numEntries(),sumw=data.sumEntries(),max_absolute_sf_error=maxerr,sf=sf)
  results.append(rec)
- Path('2026-11-03-takeover/results/WORKSPACE_INJECTIONS.json').write_text(json.dumps(results,indent=2))
+ Path('2026-11-03-takeover/results/WORKSPACE_INJECTION_DIAGNOSIS.json').write_text(json.dumps(results,indent=2))
  print(label,status,'EDM',rec['edm'],'max SF error',maxerr,flush=True)
  if status!=0 or maxerr>1e-3: raise RuntimeError(f'Injection recovery failed: {label}')

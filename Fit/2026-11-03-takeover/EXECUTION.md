@@ -131,3 +131,13 @@ state and NLL-at-injected-point must be checked before interpretation. Do not
 relax the threshold or declare injection closure from this result.
 Command after setup: OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 python
 2026-11-03-takeover/tools/workspace_injections.py (currently exits nonzero).
+
+Injection diagnosis adds finite-difference SF scores at truth, NLL comparison
+and generation-state audit. Re-executed unity fails the same gate. No free
+parameter moves during MakeAsimovData. NLL at truth=11126509.52706064;
+fitted-minus-truth NLL=-0.6373089. Largest SF score magnitude is 0.002636
+(SFb65 60-140); most are much smaller. The improvement is too large to
+attribute the entire failure to the stopping threshold without further work.
+Next inspect nuisance scores and auxiliary constraint centres, especially the
+workspace multivariate Gaussian. Do not declare physics nonclosure or relax
+the recovery gate. New evidence: WORKSPACE_INJECTION_DIAGNOSIS.json.
