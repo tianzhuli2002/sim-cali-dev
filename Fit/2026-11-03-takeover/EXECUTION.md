@@ -141,3 +141,13 @@ attribute the entire failure to the stopping threshold without further work.
 Next inspect nuisance scores and auxiliary constraint centres, especially the
 workspace multivariate Gaussian. Do not declare physics nonclosure or relax
 the recovery gate. New evidence: WORKSPACE_INJECTION_DIAGNOSIS.json.
+
+All-parameter score audit localises unity failure to MC gamma directions.
+Largest full NLL scores at unity are 0.23--0.29, concentrated in sparse gamma
+bins; maximum 0.288710 for
+CL_ENHANCED_PCBT70_PCBT77_140400_4060_bin_0. The multivariate regularization
+contains only the four Norm_bLep_c coordinates, each at unity. Hypothesis:
+finite-range normalisation of Gaussian auxiliary observations creates a score
+at the modal nominal auxiliary value; test the individual constraints with
+and without the normalisation set before any likelihood change. This is not
+yet a demonstrated cause. Evidence in WORKSPACE_NUISANCE_DIAGNOSIS.json.

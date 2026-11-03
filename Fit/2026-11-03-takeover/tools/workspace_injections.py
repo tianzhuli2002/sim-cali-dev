@@ -35,9 +35,12 @@ for label in ['unity','moderate']:
  nll=pdf.createNLL(data,ROOT.RooFit.Constrain(mc.GetNuisanceParameters()),ROOT.RooFit.GlobalObservables(globals),ROOT.RooFit.Offset(True))
  for p in free: p.setVal(truth[p.GetName()])
  truth_nll=float(nll.getVal())
+ constraints=[]
+ for constraint in w.allPdfs():
+  if constraint.ClassName()=='RooMultiVarGaussian':
+   constraints.append({'name':constraint.GetName(),'variables':[{ 'name':v.GetName(),'value':float(v.getVal()),'constant':bool(v.isConstant())} for v in constraint.getVariables()]})
  scores={}
  for p in free:
-  if not p.GetName().startswith(('SFb_','SFc_','SFl_')): continue
   value=p.getVal(); h=1e-4
   p.setVal(value+h); plus=float(nll.getVal())
   p.setVal(value-h); minus=float(nll.getVal())
@@ -49,8 +52,8 @@ for label in ['unity','moderate']:
  status=int(minimizer.minimize('Minuit2','Migrad')); fit=minimizer.save()
  sf={p.GetName():{'truth':truth[p.GetName()],'fit':float(p.getVal()),'error':float(p.getError())} for p in free if p.GetName().startswith(('SFb_','SFc_','SFl_'))}
  maxerr=max(abs(v['fit']-v['truth']) for v in sf.values())
- rec=dict(truth_nll=truth_nll,fitted_minus_truth_nll=float(nll.getVal())-truth_nll,generation_parameter_shift=generation_parameter_shift,sf_score_at_truth=scores,label=label,status=status,covQual=int(fit.covQual()),edm=float(fit.edm()),entries=data.numEntries(),sumw=data.sumEntries(),max_absolute_sf_error=maxerr,sf=sf)
+ rec=dict(multivariate_constraints=constraints,all_parameter_scores_at_truth=scores,truth_nll=truth_nll,fitted_minus_truth_nll=float(nll.getVal())-truth_nll,generation_parameter_shift=generation_parameter_shift,sf_score_at_truth=scores,label=label,status=status,covQual=int(fit.covQual()),edm=float(fit.edm()),entries=data.numEntries(),sumw=data.sumEntries(),max_absolute_sf_error=maxerr,sf=sf)
  results.append(rec)
- Path('2026-11-03-takeover/results/WORKSPACE_INJECTION_DIAGNOSIS.json').write_text(json.dumps(results,indent=2))
+ Path('2026-11-03-takeover/results/WORKSPACE_NUISANCE_DIAGNOSIS.json').write_text(json.dumps(results,indent=2))
  print(label,status,'EDM',rec['edm'],'max SF error',maxerr,flush=True)
  if status!=0 or maxerr>1e-3: raise RuntimeError(f'Injection recovery failed: {label}')
