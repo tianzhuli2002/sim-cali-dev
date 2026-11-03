@@ -185,3 +185,15 @@ these stages explains the Sherpa +0.023 combined-fit result. Continue tracing
 split-file provenance/definitions; do not treat the mismatch as a physics fit
 bias. Tool: theta_selection_levels.py, after setup.sh, single-thread BLAS.
 Fresh credential renewal requested; independent work remains executable.
+
+Corrected-Sherpa population mismatch localised using exact rendered W ll/lc/cl
+histograms, fit-range rebinning, and nominal-lcl weighting. Pure SherpaSL gives
++0.1970367, matching source parent G0 +0.1971235. Merged SherpaSL_PPy8DL gives
++0.0329942. Generic Sherpa filename resolves to the merged input and gives the
+same result. The old suggestion that different SL generations alone caused
+this discrepancy is superseded by this direct population evidence. The
+combined fit near +0.023 must not be compared with the pure-SL +0.197 target.
+Tool split_theta_provenance.py also checks merged = SL + fixed Py8 DL for
+every rebinned contributing histogram; residual and resolved file paths are
+in SPLIT_THETA_PROVENANCE.json. Exact oracle/fixed-DL calibration semantics
+still require integration: this does not itself establish final closure.
