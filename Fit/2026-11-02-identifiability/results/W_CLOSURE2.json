@@ -1,0 +1,898 @@
+[
+ {
+  "groups": "G0",
+  "external": "bl",
+  "response": "role_specific",
+  "generator": "Herwig",
+  "variant": "theta_free",
+  "chi2": 133.53856159791755,
+  "ndf_cells": 574,
+  "truth_theta": -0.054595552577874906,
+  "fit_theta": [
+   -0.07314706015875702
+  ],
+  "sigma_theta": [
+   0.013640170144578247
+  ],
+  "sfc_bias_rms": 0.11930954440567032,
+  "sfc_pull_rms": 0.598376923927007,
+  "sfc_risk_rms": 0.41395316464210447,
+  "sfc_worst_pull": 1.2439588994176507
+ },
+ {
+  "groups": "G0",
+  "external": "bl",
+  "response": "role_specific",
+  "generator": "Herwig",
+  "variant": "theta_nominal",
+  "chi2": 161.6271104448377,
+  "ndf_cells": 574,
+  "truth_theta": -0.054595552577874906,
+  "fit_theta": [
+   0.0
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.19692239174460638,
+  "sfc_pull_rms": 0.8493989746205356,
+  "sfc_risk_rms": 0.4252140975482267,
+  "sfc_worst_pull": 2.0188137234796923
+ },
+ {
+  "groups": "G0",
+  "external": "bl",
+  "response": "role_specific",
+  "generator": "Herwig",
+  "variant": "oracle",
+  "chi2": 186.82617140500923,
+  "ndf_cells": 574,
+  "truth_theta": -0.054595552577874906,
+  "fit_theta": [
+   -0.054595552577874906
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.0622291385611709,
+  "sfc_pull_rms": 0.582526039561618,
+  "sfc_risk_rms": 0.1637051084046799,
+  "sfc_worst_pull": 1.0507855779286683
+ },
+ {
+  "groups": "G0",
+  "external": "bl",
+  "response": "role_specific",
+  "generator": "Sherpa",
+  "variant": "theta_free",
+  "chi2": 313.29223729870034,
+  "ndf_cells": 577,
+  "truth_theta": 0.19712350498488784,
+  "fit_theta": [
+   0.21468084468944992
+  ],
+  "sigma_theta": [
+   0.020471286377616756
+  ],
+  "sfc_bias_rms": 0.3695758867416585,
+  "sfc_pull_rms": 0.8475683102058122,
+  "sfc_risk_rms": 0.5442253992436868,
+  "sfc_worst_pull": 1.3229826090706633
+ },
+ {
+  "groups": "G0",
+  "external": "bl",
+  "response": "role_specific",
+  "generator": "Sherpa",
+  "variant": "theta_nominal",
+  "chi2": 420.83268264631386,
+  "ndf_cells": 577,
+  "truth_theta": 0.19712350498488784,
+  "fit_theta": [
+   0.0
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.7820060431508359,
+  "sfc_pull_rms": 1.7486049633846308,
+  "sfc_risk_rms": 0.9001835203136447,
+  "sfc_worst_pull": 4.140766982900099
+ },
+ {
+  "groups": "G0",
+  "external": "bl",
+  "response": "role_specific",
+  "generator": "Sherpa",
+  "variant": "oracle",
+  "chi2": 433.3067048115363,
+  "ndf_cells": 577,
+  "truth_theta": 0.19712350498488784,
+  "fit_theta": [
+   0.19712350498488784
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.1701220067526761,
+  "sfc_pull_rms": 1.0424005392408742,
+  "sfc_risk_rms": 0.2256756760339757,
+  "sfc_worst_pull": 2.052285468498816
+ },
+ {
+  "groups": "G0",
+  "external": "bl",
+  "response": "pooled_historical",
+  "generator": "Herwig",
+  "variant": "theta_free",
+  "chi2": 133.56717767809658,
+  "ndf_cells": 574,
+  "truth_theta": -0.054595552577874906,
+  "fit_theta": [
+   -0.0727248286311279
+  ],
+  "sigma_theta": [
+   0.01354267872734084
+  ],
+  "sfc_bias_rms": 0.12288063891412859,
+  "sfc_pull_rms": 0.5928889894137684,
+  "sfc_risk_rms": 0.4215079816777054,
+  "sfc_worst_pull": 1.2217933448024014
+ },
+ {
+  "groups": "G0",
+  "external": "bl",
+  "response": "pooled_historical",
+  "generator": "Herwig",
+  "variant": "theta_nominal",
+  "chi2": 161.65610243836318,
+  "ndf_cells": 574,
+  "truth_theta": -0.054595552577874906,
+  "fit_theta": [
+   0.0
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.17478675395800267,
+  "sfc_pull_rms": 0.8460345693101111,
+  "sfc_risk_rms": 0.4223414045545153,
+  "sfc_worst_pull": 2.019428405328852
+ },
+ {
+  "groups": "G0",
+  "external": "bl",
+  "response": "pooled_historical",
+  "generator": "Herwig",
+  "variant": "oracle",
+  "chi2": 187.01013876821227,
+  "ndf_cells": 574,
+  "truth_theta": -0.054595552577874906,
+  "fit_theta": [
+   -0.054595552577874906
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.05598315218604859,
+  "sfc_pull_rms": 0.5833192421473982,
+  "sfc_risk_rms": 0.1618322288329257,
+  "sfc_worst_pull": 1.109569740301922
+ },
+ {
+  "groups": "G0",
+  "external": "bl",
+  "response": "pooled_historical",
+  "generator": "Sherpa",
+  "variant": "theta_free",
+  "chi2": 313.2289629185107,
+  "ndf_cells": 577,
+  "truth_theta": 0.19712350498488784,
+  "fit_theta": [
+   0.21443748000441867
+  ],
+  "sigma_theta": [
+   0.02035861648939873
+  ],
+  "sfc_bias_rms": 0.3864940134390606,
+  "sfc_pull_rms": 0.8552997945019408,
+  "sfc_risk_rms": 0.5575918277248233,
+  "sfc_worst_pull": 1.361145172507964
+ },
+ {
+  "groups": "G0",
+  "external": "bl",
+  "response": "pooled_historical",
+  "generator": "Sherpa",
+  "variant": "theta_nominal",
+  "chi2": 421.8871181178762,
+  "ndf_cells": 577,
+  "truth_theta": 0.19712350498488784,
+  "fit_theta": [
+   0.0
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.7542131427767712,
+  "sfc_pull_rms": 1.7219280557249468,
+  "sfc_risk_rms": 0.8773864228211736,
+  "sfc_worst_pull": 4.140971794017416
+ },
+ {
+  "groups": "G0",
+  "external": "bl",
+  "response": "pooled_historical",
+  "generator": "Sherpa",
+  "variant": "oracle",
+  "chi2": 430.6743594934497,
+  "ndf_cells": 577,
+  "truth_theta": 0.19712350498488784,
+  "fit_theta": [
+   0.19712350498488784
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.17786747979964213,
+  "sfc_pull_rms": 1.0614841334009126,
+  "sfc_risk_rms": 0.23177977401116587,
+  "sfc_worst_pull": 2.137882295329943
+ },
+ {
+  "groups": "G0",
+  "external": "blc",
+  "response": "role_specific",
+  "generator": "Herwig",
+  "variant": "theta_free",
+  "chi2": 134.2269035013352,
+  "ndf_cells": 574,
+  "truth_theta": -0.054595552577874906,
+  "fit_theta": [
+   -0.07127783806347376
+  ],
+  "sigma_theta": [
+   0.012815691980028873
+  ],
+  "sfc_bias_rms": 0.01437943499412061,
+  "sfc_pull_rms": 0.5144262039309048,
+  "sfc_risk_rms": 0.06042894952853265,
+  "sfc_worst_pull": 1.1664816320269173
+ },
+ {
+  "groups": "G0",
+  "external": "blc",
+  "response": "role_specific",
+  "generator": "Herwig",
+  "variant": "theta_nominal",
+  "chi2": 163.2777538555297,
+  "ndf_cells": 574,
+  "truth_theta": -0.054595552577874906,
+  "fit_theta": [
+   0.0
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.02220564373511544,
+  "sfc_pull_rms": 0.7408535390761752,
+  "sfc_risk_rms": 0.06205349626220495,
+  "sfc_worst_pull": 1.9178983226262112
+ },
+ {
+  "groups": "G0",
+  "external": "blc",
+  "response": "role_specific",
+  "generator": "Herwig",
+  "variant": "oracle",
+  "chi2": 187.36882038897187,
+  "ndf_cells": 574,
+  "truth_theta": -0.054595552577874906,
+  "fit_theta": [
+   -0.054595552577874906
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.01653894930864586,
+  "sfc_pull_rms": 0.5323829231699744,
+  "sfc_risk_rms": 0.0586502381086029,
+  "sfc_worst_pull": 1.022869729109577
+ },
+ {
+  "groups": "G0",
+  "external": "blc",
+  "response": "role_specific",
+  "generator": "Sherpa",
+  "variant": "theta_free",
+  "chi2": 317.2123998917218,
+  "ndf_cells": 577,
+  "truth_theta": 0.19712350498488784,
+  "fit_theta": [
+   0.2122557445692209
+  ],
+  "sigma_theta": [
+   0.019380123208279143
+  ],
+  "sfc_bias_rms": 0.028038060024862605,
+  "sfc_pull_rms": 0.598143705787481,
+  "sfc_risk_rms": 0.0675762440913635,
+  "sfc_worst_pull": 1.115731720598511
+ },
+ {
+  "groups": "G0",
+  "external": "blc",
+  "response": "role_specific",
+  "generator": "Sherpa",
+  "variant": "theta_nominal",
+  "chi2": 433.6933936525181,
+  "ndf_cells": 577,
+  "truth_theta": 0.19712350498488784,
+  "fit_theta": [
+   0.0
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.05111158031602566,
+  "sfc_pull_rms": 1.4293364324361464,
+  "sfc_risk_rms": 0.08138890123764368,
+  "sfc_worst_pull": 3.752091095060702
+ },
+ {
+  "groups": "G0",
+  "external": "blc",
+  "response": "role_specific",
+  "generator": "Sherpa",
+  "variant": "oracle",
+  "chi2": 442.3389596102087,
+  "ndf_cells": 577,
+  "truth_theta": 0.19712350498488784,
+  "fit_theta": [
+   0.19712350498488784
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.040544188711204,
+  "sfc_pull_rms": 0.7720340637698269,
+  "sfc_risk_rms": 0.0719818242096729,
+  "sfc_worst_pull": 1.7311854876378598
+ },
+ {
+  "groups": "G0",
+  "external": "blc",
+  "response": "pooled_historical",
+  "generator": "Herwig",
+  "variant": "theta_free",
+  "chi2": 134.2541455908902,
+  "ndf_cells": 574,
+  "truth_theta": -0.054595552577874906,
+  "fit_theta": [
+   -0.07106151626414692
+  ],
+  "sigma_theta": [
+   0.012803005267780809
+  ],
+  "sfc_bias_rms": 0.01427299148242291,
+  "sfc_pull_rms": 0.5090183968613745,
+  "sfc_risk_rms": 0.060397873191843414,
+  "sfc_worst_pull": 1.1501276777690157
+ },
+ {
+  "groups": "G0",
+  "external": "blc",
+  "response": "pooled_historical",
+  "generator": "Herwig",
+  "variant": "theta_nominal",
+  "chi2": 163.12574504727365,
+  "ndf_cells": 574,
+  "truth_theta": -0.054595552577874906,
+  "fit_theta": [
+   0.0
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.0222936709398859,
+  "sfc_pull_rms": 0.7435434216250661,
+  "sfc_risk_rms": 0.0620822532578672,
+  "sfc_worst_pull": 1.9247739575493725
+ },
+ {
+  "groups": "G0",
+  "external": "blc",
+  "response": "pooled_historical",
+  "generator": "Herwig",
+  "variant": "oracle",
+  "chi2": 187.4027319289062,
+  "ndf_cells": 574,
+  "truth_theta": -0.054595552577874906,
+  "fit_theta": [
+   -0.054595552577874906
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.016603434005066146,
+  "sfc_pull_rms": 0.535612833128057,
+  "sfc_risk_rms": 0.058674697394400455,
+  "sfc_worst_pull": 1.08085470959644
+ },
+ {
+  "groups": "G0",
+  "external": "blc",
+  "response": "pooled_historical",
+  "generator": "Sherpa",
+  "variant": "theta_free",
+  "chi2": 317.2521763410007,
+  "ndf_cells": 577,
+  "truth_theta": 0.19712350498488784,
+  "fit_theta": [
+   0.21196802080571586
+  ],
+  "sigma_theta": [
+   0.019348131235962334
+  ],
+  "sfc_bias_rms": 0.028017154280338054,
+  "sfc_pull_rms": 0.5962736307741174,
+  "sfc_risk_rms": 0.06757127056293076,
+  "sfc_worst_pull": 1.1242753056507873
+ },
+ {
+  "groups": "G0",
+  "external": "blc",
+  "response": "pooled_historical",
+  "generator": "Sherpa",
+  "variant": "theta_nominal",
+  "chi2": 433.8246389764252,
+  "ndf_cells": 577,
+  "truth_theta": 0.19712350498488784,
+  "fit_theta": [
+   0.0
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.05099112502124713,
+  "sfc_pull_rms": 1.4240902388090004,
+  "sfc_risk_rms": 0.08131693638848791,
+  "sfc_worst_pull": 3.757868674613849
+ },
+ {
+  "groups": "G0",
+  "external": "blc",
+  "response": "pooled_historical",
+  "generator": "Sherpa",
+  "variant": "oracle",
+  "chi2": 440.39388516405796,
+  "ndf_cells": 577,
+  "truth_theta": 0.19712350498488784,
+  "fit_theta": [
+   0.19712350498488784
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.04106635572312281,
+  "sfc_pull_rms": 0.7803684922802984,
+  "sfc_risk_rms": 0.07228198971517896,
+  "sfc_worst_pull": 1.767300592272721
+ },
+ {
+  "groups": "G012",
+  "external": "bl",
+  "response": "role_specific",
+  "generator": "Herwig",
+  "variant": "theta_free",
+  "chi2": 502.77382892475964,
+  "ndf_cells": 1733,
+  "truth_theta": -0.06344392783146907,
+  "fit_theta": [
+   -0.07952996921295229
+  ],
+  "sigma_theta": [
+   0.010463422658127372
+  ],
+  "sfc_bias_rms": 0.1327190251612923,
+  "sfc_pull_rms": 0.838503479831778,
+  "sfc_risk_rms": 0.1949385916053826,
+  "sfc_worst_pull": 1.5625386314058518
+ },
+ {
+  "groups": "G012",
+  "external": "bl",
+  "response": "role_specific",
+  "generator": "Herwig",
+  "variant": "theta_nominal",
+  "chi2": 551.9400450044203,
+  "ndf_cells": 1733,
+  "truth_theta": -0.06344392783146907,
+  "fit_theta": [
+   0.0
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.06856364376615001,
+  "sfc_pull_rms": 0.9771819487793051,
+  "sfc_risk_rms": 0.15210480071496243,
+  "sfc_worst_pull": 2.5653967698217106
+ },
+ {
+  "groups": "G012",
+  "external": "bl",
+  "response": "role_specific",
+  "generator": "Herwig",
+  "variant": "oracle",
+  "chi2": 882.4382220574533,
+  "ndf_cells": 1733,
+  "truth_theta": -0.06344392783146907,
+  "fit_theta": [
+   -0.06344392783146907
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.10843921093071672,
+  "sfc_pull_rms": 0.9897261647190246,
+  "sfc_risk_rms": 0.15021670034989854,
+  "sfc_worst_pull": 2.3455538890299112
+ },
+ {
+  "groups": "G012",
+  "external": "bl",
+  "response": "role_specific",
+  "generator": "Sherpa",
+  "variant": "theta_free",
+  "chi2": 1236.3950160212376,
+  "ndf_cells": 1736,
+  "truth_theta": 0.18998772795694152,
+  "fit_theta": [
+   0.21293246062273644
+  ],
+  "sigma_theta": [
+   0.013765965104705319
+  ],
+  "sfc_bias_rms": 0.1800567977913648,
+  "sfc_pull_rms": 1.1626605052149892,
+  "sfc_risk_rms": 0.23423293963754024,
+  "sfc_worst_pull": 2.1797153585204603
+ },
+ {
+  "groups": "G012",
+  "external": "bl",
+  "response": "role_specific",
+  "generator": "Sherpa",
+  "variant": "theta_nominal",
+  "chi2": 1453.0205720733397,
+  "ndf_cells": 1736,
+  "truth_theta": 0.18998772795694152,
+  "fit_theta": [
+   0.0
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.20048960109390743,
+  "sfc_pull_rms": 2.3308257027206105,
+  "sfc_risk_rms": 0.25979715706065776,
+  "sfc_worst_pull": 5.806417851719976
+ },
+ {
+  "groups": "G012",
+  "external": "bl",
+  "response": "role_specific",
+  "generator": "Sherpa",
+  "variant": "oracle",
+  "chi2": 1525.9786459567695,
+  "ndf_cells": 1736,
+  "truth_theta": 0.18998772795694152,
+  "fit_theta": [
+   0.18998772795694152
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.14634186182591513,
+  "sfc_pull_rms": 1.589983170729466,
+  "sfc_risk_rms": 0.18702219997230718,
+  "sfc_worst_pull": 3.0636362382562763
+ },
+ {
+  "groups": "G012",
+  "external": "bl",
+  "response": "pooled_historical",
+  "generator": "Herwig",
+  "variant": "theta_free",
+  "chi2": 502.53603752306606,
+  "ndf_cells": 1733,
+  "truth_theta": -0.06344392783146907,
+  "fit_theta": [
+   -0.07856290427129126
+  ],
+  "sigma_theta": [
+   0.010386669046233817
+  ],
+  "sfc_bias_rms": 0.1329853892485296,
+  "sfc_pull_rms": 0.8270707140233697,
+  "sfc_risk_rms": 0.19521415879641127,
+  "sfc_worst_pull": 1.5201443880426677
+ },
+ {
+  "groups": "G012",
+  "external": "bl",
+  "response": "pooled_historical",
+  "generator": "Herwig",
+  "variant": "theta_nominal",
+  "chi2": 551.4978629776749,
+  "ndf_cells": 1733,
+  "truth_theta": -0.06344392783146907,
+  "fit_theta": [
+   0.0
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.06738773520942822,
+  "sfc_pull_rms": 0.9784804889733144,
+  "sfc_risk_rms": 0.1519980325795603,
+  "sfc_worst_pull": 2.5838765446456473
+ },
+ {
+  "groups": "G012",
+  "external": "bl",
+  "response": "pooled_historical",
+  "generator": "Herwig",
+  "variant": "oracle",
+  "chi2": 884.5010162201136,
+  "ndf_cells": 1733,
+  "truth_theta": -0.06344392783146907,
+  "fit_theta": [
+   -0.06344392783146907
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.10346829832259886,
+  "sfc_pull_rms": 0.9818722491140044,
+  "sfc_risk_rms": 0.14674641115064066,
+  "sfc_worst_pull": 2.2875245525571763
+ },
+ {
+  "groups": "G012",
+  "external": "bl",
+  "response": "pooled_historical",
+  "generator": "Sherpa",
+  "variant": "theta_free",
+  "chi2": 1237.7655700401924,
+  "ndf_cells": 1736,
+  "truth_theta": 0.18998772795694152,
+  "fit_theta": [
+   0.21206196420403314
+  ],
+  "sigma_theta": [
+   0.01370115216732303
+  ],
+  "sfc_bias_rms": 0.18004084787050495,
+  "sfc_pull_rms": 1.1541413603681483,
+  "sfc_risk_rms": 0.23440517980273756,
+  "sfc_worst_pull": 2.182226842463094
+ },
+ {
+  "groups": "G012",
+  "external": "bl",
+  "response": "pooled_historical",
+  "generator": "Sherpa",
+  "variant": "theta_nominal",
+  "chi2": 1455.349730279559,
+  "ndf_cells": 1736,
+  "truth_theta": 0.18998772795694152,
+  "fit_theta": [
+   0.0
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.18189191445353867,
+  "sfc_pull_rms": 2.2859002375362563,
+  "sfc_risk_rms": 0.24590307005660691,
+  "sfc_worst_pull": 5.742484874806855
+ },
+ {
+  "groups": "G012",
+  "external": "bl",
+  "response": "pooled_historical",
+  "generator": "Sherpa",
+  "variant": "oracle",
+  "chi2": 1528.1532337470776,
+  "ndf_cells": 1736,
+  "truth_theta": 0.18998772795694152,
+  "fit_theta": [
+   0.18998772795694152
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.14712398426958903,
+  "sfc_pull_rms": 1.5764154236814618,
+  "sfc_risk_rms": 0.187701816415049,
+  "sfc_worst_pull": 3.0010047037739946
+ },
+ {
+  "groups": "G012",
+  "external": "blc",
+  "response": "role_specific",
+  "generator": "Herwig",
+  "variant": "theta_free",
+  "chi2": 505.2556510576352,
+  "ndf_cells": 1733,
+  "truth_theta": -0.06344392783146907,
+  "fit_theta": [
+   -0.076833448207667
+  ],
+  "sigma_theta": [
+   0.010118701133065008
+  ],
+  "sfc_bias_rms": 0.022357172604605572,
+  "sfc_pull_rms": 0.6692779050548893,
+  "sfc_risk_rms": 0.05812068679426915,
+  "sfc_worst_pull": 1.4950739598870875
+ },
+ {
+  "groups": "G012",
+  "external": "blc",
+  "response": "role_specific",
+  "generator": "Herwig",
+  "variant": "theta_nominal",
+  "chi2": 553.3076313533035,
+  "ndf_cells": 1733,
+  "truth_theta": -0.06344392783146907,
+  "fit_theta": [
+   0.0
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.026184238562331427,
+  "sfc_pull_rms": 0.9209477795148526,
+  "sfc_risk_rms": 0.05896019295108106,
+  "sfc_worst_pull": 2.527398860074079
+ },
+ {
+  "groups": "G012",
+  "external": "blc",
+  "response": "role_specific",
+  "generator": "Herwig",
+  "variant": "oracle",
+  "chi2": 887.069774633133,
+  "ndf_cells": 1733,
+  "truth_theta": -0.06344392783146907,
+  "fit_theta": [
+   -0.06344392783146907
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.03687407466225243,
+  "sfc_pull_rms": 0.8158272900888981,
+  "sfc_risk_rms": 0.06286436215196074,
+  "sfc_worst_pull": 1.5146217424742427
+ },
+ {
+  "groups": "G012",
+  "external": "blc",
+  "response": "role_specific",
+  "generator": "Sherpa",
+  "variant": "theta_free",
+  "chi2": 1244.5473937992228,
+  "ndf_cells": 1736,
+  "truth_theta": 0.18998772795694152,
+  "fit_theta": [
+   0.21027381380170862
+  ],
+  "sigma_theta": [
+   0.01350768566127781
+  ],
+  "sfc_bias_rms": 0.04547505540392222,
+  "sfc_pull_rms": 0.9711027260377665,
+  "sfc_risk_rms": 0.07223914547583928,
+  "sfc_worst_pull": 2.0280042744094104
+ },
+ {
+  "groups": "G012",
+  "external": "blc",
+  "response": "role_specific",
+  "generator": "Sherpa",
+  "variant": "theta_nominal",
+  "chi2": 1459.003377282307,
+  "ndf_cells": 1736,
+  "truth_theta": 0.18998772795694152,
+  "fit_theta": [
+   0.0
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.06714813512096574,
+  "sfc_pull_rms": 2.1116159496539098,
+  "sfc_risk_rms": 0.08881023666593707,
+  "sfc_worst_pull": 5.557892400037114
+ },
+ {
+  "groups": "G012",
+  "external": "blc",
+  "response": "role_specific",
+  "generator": "Sherpa",
+  "variant": "oracle",
+  "chi2": 1533.6074421188387,
+  "ndf_cells": 1736,
+  "truth_theta": 0.18998772795694152,
+  "fit_theta": [
+   0.18998772795694152
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.060592177619358895,
+  "sfc_pull_rms": 1.3339690996588638,
+  "sfc_risk_rms": 0.08155142863313053,
+  "sfc_worst_pull": 3.014057875423131
+ },
+ {
+  "groups": "G012",
+  "external": "blc",
+  "response": "pooled_historical",
+  "generator": "Herwig",
+  "variant": "theta_free",
+  "chi2": 505.02242655684125,
+  "ndf_cells": 1733,
+  "truth_theta": -0.06344392783146907,
+  "fit_theta": [
+   -0.07615647712418008
+  ],
+  "sigma_theta": [
+   0.010085071117926954
+  ],
+  "sfc_bias_rms": 0.022301796117116603,
+  "sfc_pull_rms": 0.662103243659968,
+  "sfc_risk_rms": 0.058097614174772036,
+  "sfc_worst_pull": 1.4643934871911344
+ },
+ {
+  "groups": "G012",
+  "external": "blc",
+  "response": "pooled_historical",
+  "generator": "Herwig",
+  "variant": "theta_nominal",
+  "chi2": 552.8609787537007,
+  "ndf_cells": 1733,
+  "truth_theta": -0.06344392783146907,
+  "fit_theta": [
+   0.0
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.026222184869903103,
+  "sfc_pull_rms": 0.9263787647898643,
+  "sfc_risk_rms": 0.05898536145335847,
+  "sfc_worst_pull": 2.5498456750910865
+ },
+ {
+  "groups": "G012",
+  "external": "blc",
+  "response": "pooled_historical",
+  "generator": "Herwig",
+  "variant": "oracle",
+  "chi2": 888.8123730546132,
+  "ndf_cells": 1733,
+  "truth_theta": -0.06344392783146907,
+  "fit_theta": [
+   -0.06344392783146907
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.03608793332006917,
+  "sfc_pull_rms": 0.8132746313376029,
+  "sfc_risk_rms": 0.062423870323118746,
+  "sfc_worst_pull": 1.4972446674254773
+ },
+ {
+  "groups": "G012",
+  "external": "blc",
+  "response": "pooled_historical",
+  "generator": "Sherpa",
+  "variant": "theta_free",
+  "chi2": 1245.9300047529387,
+  "ndf_cells": 1736,
+  "truth_theta": 0.18998772795694152,
+  "fit_theta": [
+   0.2096387448235858
+  ],
+  "sigma_theta": [
+   0.013472836644292245
+  ],
+  "sfc_bias_rms": 0.04535846437068314,
+  "sfc_pull_rms": 0.9641113570568668,
+  "sfc_risk_rms": 0.07217489686658102,
+  "sfc_worst_pull": 2.0025600160893413
+ },
+ {
+  "groups": "G012",
+  "external": "blc",
+  "response": "pooled_historical",
+  "generator": "Sherpa",
+  "variant": "theta_nominal",
+  "chi2": 1461.0586161482308,
+  "ndf_cells": 1736,
+  "truth_theta": 0.18998772795694152,
+  "fit_theta": [
+   0.0
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.06631605196181607,
+  "sfc_pull_rms": 2.090254453158598,
+  "sfc_risk_rms": 0.08818457432557313,
+  "sfc_worst_pull": 5.504739135959884
+ },
+ {
+  "groups": "G012",
+  "external": "blc",
+  "response": "pooled_historical",
+  "generator": "Sherpa",
+  "variant": "oracle",
+  "chi2": 1535.7588235354451,
+  "ndf_cells": 1736,
+  "truth_theta": 0.18998772795694152,
+  "fit_theta": [
+   0.18998772795694152
+  ],
+  "sigma_theta": [],
+  "sfc_bias_rms": 0.06033887286727655,
+  "sfc_pull_rms": 1.3173244380337719,
+  "sfc_risk_rms": 0.0813757445505421,
+  "sfc_worst_pull": 2.9356361338601995
+ }
+]
