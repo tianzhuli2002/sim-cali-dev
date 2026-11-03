@@ -1,0 +1,34 @@
+{
+  "workspace": "ttbar/fits/trex/SIM_CAL_GN2v01_PCBT_HyPER_ttbar_herwig_pythia_alt/RooStats/SIM_CAL_GN2v01_PCBT_HyPER_ttbar_herwig_pythia_alt_combined_SIM_CAL_GN2v01_PCBT_HyPER_ttbar_herwig_pythia_alt_model.root",
+  "dataset": "obsData",
+  "loaded_fit_parameters": 783,
+  "scan_parameter": "SFc_pcbt65_60_140",
+  "scan_scope": "all other parameters fixed at historical fitted values",
+  "scan": [
+    {
+      "shift_sigma": -2,
+      "value": 0.751698,
+      "twice_delta_nll": 6.616055719554424
+    },
+    {
+      "shift_sigma": -1,
+      "value": 0.854014,
+      "twice_delta_nll": 1.6273520402610302
+    },
+    {
+      "shift_sigma": 0,
+      "value": 0.95633,
+      "twice_delta_nll": 0.0
+    },
+    {
+      "shift_sigma": 1,
+      "value": 1.058646,
+      "twice_delta_nll": 1.5753988660871983
+    },
+    {
+      "shift_sigma": 2,
+      "value": 1.160962,
+      "twice_delta_nll": 6.2067315727472305
+    }
+  ]
+}

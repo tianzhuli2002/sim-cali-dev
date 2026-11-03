@@ -91,3 +91,17 @@ Results include unsupported yields, parent closure, charm shifts/variances and
 weighted residuals in results/SV_SOURCE_LOCAL.json. Interpretation: extra tag
 states may reduce SV-source sensitivity; unsupported/signed cells and exact
 nonlinear fit remain essential before any architecture decision.
+
+Direct full-workspace likelihood access is now exercised by
+workspace_likelihood.py. It loads every reported historical fit parameter,
+checks parameter support, and constructs RooFit NLL with ModelConfig nuisance
+constraints and global observables on obsData. SFc_pcbt65_60_140 conditional
+scan (all other fitted parameters fixed) gives twice-delta-NLL:
+-2 sigma: 6.61606; -1: 1.62735; 0: 0; +1: 1.57540; +2: 6.20673.
+This is actual workspace likelihood evaluation, not the emulator. It is NOT
+an oracle fit, profiling validation, or non-unity injection. The historical
+workspace is ttbar-only and does not establish the final combined model.
+Command after Fit/setup.sh:
+`PYTHONDONTWRITEBYTECODE=1 python 2026-11-03-takeover/tools/workspace_likelihood.py`.
+Results: results/WORKSPACE_NLL_SCAN.json. All five points finite and the
+reference point recovers zero difference. git diff --check passes.
