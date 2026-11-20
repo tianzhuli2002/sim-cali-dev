@@ -6,6 +6,21 @@ parents; Postprocess projects those parents into the exact one-dimensional
 histograms consumed here; Fit resolves the INI into a TRExFitter config.
 Generated TREx text is an implementation product, not a second settings file.
 
+## Example settings
+
+The maintained fits are the seven files in `settings/data/` (collision data) and the same seven names in
+`settings/mc-mc/` (alternative-MC pseudo-data); [settings/README.md](settings/README.md) gives their models,
+sources and limitations. Superseded settings in the earlier syntax are kept unchanged in `settings/legacy/` and
+`settings/fullstat_run3/`; the current parser does not read them.
+
+```bash
+cd Fit && source setup.sh
+genconfig --settings settings/data/combined.ini --explain   # resolved model, no ROOT input read
+genconfig --settings settings/data/combined.ini             # validated TREx config only
+python -m native_fit.run --settings settings/data/combined.ini
+python -m native_fit.run --settings settings/mc-mc/zll_CDI.ini
+```
+
 ## Environment and commands
 
 `setup.sh` is an optional helper for Python/config-generation environments.
@@ -26,8 +41,8 @@ echo "ROOTSYS=${ROOTSYS:-<unset>}"
 Generate one model (the INI contains its Postprocess and output paths):
 
 ```bash
-genconfig --settings settings_combined.ini --dry-run
-genconfig --settings settings_combined.ini
+genconfig --settings settings/data/combined.ini --dry-run
+genconfig --settings settings/data/combined.ini
 ```
 
 Run TREx through the repository wrapper:
@@ -38,201 +53,71 @@ Run TREx through the repository wrapper:
 ./trex-fit.sh <generated-config> f
 ```
 
-Useful post-fit commands are:
-
-```bash
-plotsf --settings settings_combined.ini
-plotcorr --settings settings_combined.ini
-plotdiagnostics --settings settings_combined_alt.ini
-plotnftruth --settings settings_combined_alt.ini
-plotsfcompare --settings settings_combined.ini,settings_combined_alt.ini
-plotcorrcompare --settings settings_combined.ini,settings_combined_alt.ini
-```
-
-`plotdiagnostics` runs the configured scale-factor and correlation suite and
-adds normalisation-factor truth closure for `target = alt_mc`.
-
-`genconfigalt --fit-plot` uses the same `Fit/trex-fit.sh` entry point for every
-TREx stage (`h`, `w`, and `f`) as the manual commands above. The wrapper uses
-the already-active `trex-fitter`/ROOT installation and prints its executable
-paths and ROOT version; it never silently switches to a StatAnalysis release.
+The wrapper uses the already-active `trex-fitter`/ROOT installation and prints
+its executable paths and ROOT version; it never silently switches to a
+StatAnalysis release. `plotsf --settings settings/data/combined.ini` and
+`plotcorr` are the September plotting tools; `plotnftruth` (and so
+`plotdiagnostics`) does not know the bottom-response parameter names.
 
 ## The settings interface
 
-Every maintained INI is self-contained. Relative paths are resolved relative
-to the INI itself; no `SIM_CALI_POSTPROCESS_ROOT` environment variable is
-needed. The essential path and plotting sections are:
+Every INI is self-contained. Relative paths are resolved relative to the INI
+itself. Sections, in the order used by the examples:
+
+| Section | Content |
+|---|---|
+| `[fit]` | `name`, `target` (`data`, `alt_mc`), `topology` (`ttbar`, `zll`, `combined`), `reco = HyPER`, `run_period`, `mcstat_threshold` |
+| `[paths]` | `postprocess_root` (holds `splitByPt/`), `output_root` |
+| `[ttbar_samples]`, `[zll_samples]` | `nominal`, `backgrounds`, and `data` (data) or `alternative` (alt_mc); Z `yields` + `templates` select a shape x yield nominal |
+| `[scale_factors]` | `b`, `c`, `l` policies |
+| `[ttbar]` | `pt_bins`; `blep_sv_merged` (tagged bLep parents with one SV bin) |
+| `[zll]` | `tagger` (`GN2v01`, `GN2Flip`), `pt_bins`, `light_65`, `auxiliary_design`, `sv_mass_edges` |
+| `[regions]` | `blep_selection = WAnti90` |
+| `[normalisation.blep]`, `[normalisation.wprobe]`, `[normalisation.zll]` | rate policies and their pT groups |
+| `[region_split.*]` | `blep_mlb`, `wprobe_raw_gn2`, `zll_cvslight`, `zll_tight` |
+| `[bottom_subinterval]` | bottom D_b response inside 65-0 and the light m_lb tilt |
+| `[cdi]` | CDI directory, the b/c/l files, `bin_mapping = ordered` |
+
+The examples write to `Fit/trex-output-sim/<data|mc-mc>/<name>/` (`configs/` and
+`trex-output/`); genconfig refuses another `output_root` for them and refuses to
+write into a fit directory that already holds a fit result.
+
+### Policies
+
+Scale factors and rates take:
+
+* `float`: fit the parameter;
+* `cdi`: the CDI value in a data fit (scale factors only);
+* `truth`: the alternative/nominal generator truth in an `alt_mc` fit;
+* `fixed` or `fixed:<value>`: held constant at 1 or at the value;
+* `gaussian:<percent>%`: float with a relative Gaussian constraint (TREx `Tau = 1/sigma`).
+
+### Normalisations
+
+* `[normalisation.blep]`: `bottom`, `charm`, `light` with `*_pt_bins` groups of the SF pT grid.
+* `[normalisation.wprobe]`: `model = shared_lcl` has one `Norm_W_lcl` (ll, lc, cl), one `Norm_W_lb` and one
+  `Norm_W_bl` per ordered W1/W2 pT pair; `bb` and `cb` add the global `Norm_W_bb` and `Norm_W_cb` (cb and bc).
+* `[normalisation.zll]`: `model = independent_flavours` has one `Norm_Zll_{b,c,l}` per pT bin.
+
+### Region splits and Z binning
+
+* `[region_split.blep_mlb] edges = 0, 60, 100, 150, inf`: the untagged (100-90) bLep regions in m_lb.
+* `[region_split.wprobe_raw_gn2] threshold = 6`: the 65 x 100-90 and 100-90 x 65 W pairs split at raw D_b 6.
+* `[region_split.zll_cvslight]`: the listed Z PCBT parents split at CvsLight `threshold`.
+* `[region_split.zll_tight] raw_gn2_threshold = 3.5`: the Z 65-0 HIER3 children (needs all five CvsLight parents).
+* `[zll] sv_mass_edges`: SV-mass edges [MeV] of the unsplit Z regions, starting with the no-SV bin `-1000, 0`;
+  the default is `-1000, 0, 3000, 6000`. Every edge must be a bin edge of the input histogram.
+
+### Bottom response
 
 ```ini
-[paths]
-postprocess_root = /data/leet/FFTutorial/sim_cali_postprocess_30_7
-output_root = trex-output-sim-combined
-
-[cdi]
-base_dir = comb_CDI/CalibrationResults/analyses/2026-03-RUN3-MC23-official
-b_file = bjets/...
-c_file = cjets/...
-l_file = ljets/...
-bin_mapping = ordered
-
-[plotting]
-reference = auto
-formats = pdf, png
-flavours = all
-show_reference_uncertainty = true
-correlation_profile = standard
-correlation_annotation_threshold = 0.30
+[bottom_subinterval]
+response = float
+z_transfer = gaussian:5%     # combined fits only
+w_transfer = fixed
+blep_light_mlb_tilt = float
 ```
 
-`postprocess_root` supplies `all/` and `splitByPt/`; `output_root` supplies the
-generated `configs/`, TREx output and plots. `--postprocess-root` is available
-as an explicit temporary command-line override, but is not required.
-
-CDI file paths are explicit and are resolved relative to the INI when they are
-relative. The maintained bin mapping is `ordered`; other mapping strategies
-remain available only where a focused development caller requires them.
-
-### Scale-factor policies
-
-The strict scale-factor grammar is:
-
-* `float` — fit the scale factor;
-* `cdi` — use the CDI reference in a data fit;
-* `truth` — use the alternative/nominal generator truth in an `alt_mc` closure;
-* `fixed:<value>` — use an explicit finite value;
-* `gaussian:<percent>%` — float with a relative Gaussian constraint.
-
-For example, `gaussian:5%` means a 5% relative width,
-`sigma_relative = 0.05`, and an internal TREx `Tau = 1 / 0.05 = 20`.
-Tau is never entered directly in the INI.
-
-### Physical normalisations
-
-Use the namespaced sections `[normalisation.blep]`,
-`[normalisation.wprobe]`, and `[normalisation.zll]`.
-
-The bLep section always contains 10 physical factors:
-
-* two bottom factors in pT `[20, 140, 400]`;
-* four charm factors in `[20, 40, 60, 140, 400]`, with the nominal 5% prior;
-* four light factors in `[20, 40, 60, 140, 400]`.
-
-The two W models are selected with `[normalisation.wprobe]`:
-
-* `shared_ll_lc_cl` has 30 factors: one shared `ll/lc/cl` factor, one `lb`
-  factor and one `bl` factor for each of the 10 ordered W1/W2 pT cells;
-* `factorised_one_charm` has 33 factors: 10 reconstructed-pair bases, three
-  one-charm ratios grouped by charm pT, and 20 direct `lb/bl` factors.
-
-The two Zll models are selected with `[normalisation.zll]`:
-
-* `independent_flavours` has four direct light, four direct charm and four
-  direct bottom factors;
-* `factorised_to_light` has four light/common-rate bases, two charm/light
-  ratios and three bottom/light ratios.
-
-These counts describe physical composition/rate factors, not every internal
-TREx NormFactor-like object. Score children inherit their parent factors and
-never receive independent composition parameters.
-
-## Regions and split features
-
-The nominal bLep selection is configured explicitly:
-
-```ini
-[regions]
-blep_selection = WAnti90
-```
-
-The exclusive 100–90 PCBT interval is called **untagged** in the user-facing
-interface. Its ROOT input remains the established `passPCBTWP100` interval.
-
-The four maintained split sections are:
-
-```ini
-[region_split.blep_untagged_mlb]
-enabled = true
-variable = mLB
-edges = [0, 60, 100, 150]
-overflow = last
-
-[region_split.wprobe_raw_gn2]
-enabled = true
-parents = 65x100, 100x65, 65x90, 90x65
-threshold = 6
-
-[region_split.wprobe_d1c]
-enabled = false
-
-[region_split.zll_c_vs_light]
-enabled = false
-```
-
-The mLB children are `0–60`, `60–100`, `100–150`, and `150–inf`. The raw-GN2
-children are `raw_gn2 < 6` and `raw_gn2 >= 6` on the PCBT65 side. D1c and Zll
-c-vs-light children are `low`, `high`, and explicit `invalid` when enabled.
-All splits are exhaustive projection features and close in Sumw/Sumw2. D1c
-and c-vs-light thresholds are implemented capabilities, not nominal physics
-choices; the maintained settings leave both disabled until full-statistics
-diagnostics justify a threshold.
-
-The development W-probe score interface can select one already-produced score
-variant without replacing the ordinary parent globally:
-
-```ini
-[region_split.wprobe_charm]
-enabled = true
-score = d1c_max
-variant = binary_t0p70
-mode = binary
-parents = 100x90
-edges = [0.70]
-invalid = separate
-```
-
-The supported score tokens are `d1c_max`, `exact1c`, `exact1c_vs_ll`, and the
-ordered `ordered_c_vs_light` mode.  Binary and multi-bin variants consume the
-corresponding scalar score children; ordered mode consumes `LL`, `LH`, `HL`,
-`HH`, and `invalid`.  Score edges must be exact boundaries of the FastFrames
-0.025 W-probe axis.  The legacy `[region_split.wprobe_d1c]` section remains a
-binary `d1c_max` interface.  Postprocess produces a superset (ordinary,
-raw-GN2, and requested score children); Fit only routes the explicit selected
-parents, so changing this section does not require new FastFrames output.
-
-The Zll production tagger is stated once:
-
-```ini
-[zll]
-tagger = GN2Flip
-```
-
-GN2v01 probabilities and c-vs-light are auxiliary diagnostics only.
-
-## Plotting policy
-
-`reference = auto` resolves to CDI for data and truth for alternative-MC
-closure. It may be set explicitly to `cdi`, `truth`, or `none` subject to the
-fit target. `formats` accepts `pdf`, `png`, or both. Correlation plots use the
-configured `compact`, `standard`, or `full` profile and annotation threshold;
-CLI flags override those values for one invocation.
-
-`plotsf` shows tagged SFs and the derived untagged 100–90 AntiSF. `plotsfcompare`
-also writes pointwise uncertainty tables and exact-bin uncertainty ratios.
-`plotcorrcompare` compares common physical parameter names and writes the
-largest correlation changes without aligning matrices by position. `plotnftruth`
-accepts `--plot-types default,overview,comparison,delta,pull,physical,all`;
-`default` is the concise overview/family suite. `plotcorr` is the correlation
-command name (not the historical `plotcorrelation`).
-
-## Validation
-
-The cheap source-only regression is:
-
-```bash
-cd /home/leet/FF/sim_cali_test
-./tests/run_nominal_regression.sh
-```
-
-It checks syntax, maintained contract tests, configuration ownership and model
-presentation policy. The real-data FastFrames/Postprocess validation and the
-sideways physics diagnostics are documented in `../Postprocess/README.md`.
+The bLep 65-0 regions become three raw-D_b children; `RbZ_p` and `RbW_p` move bottom yield between the D_b
+sub-intervals of 65-0 in bLep, the W 65 x 100-90 pairs and (combined) the Z HIER3 children, without changing any
+tagged SF. The section needs the bLep regions, so it is not defined for a Z-only fit.
