@@ -28,7 +28,7 @@ def _job_template(args) -> dict:
         "LumiLabel": "140 fb^{-1}" if is_run2 else "166 fb^{-1}",
         "POI": "SF", "ReadFrom": "HIST", "HistoPath": "{input_dir}",
         "DebugLevel": 1, "SystControlPlots": True, "UseGammaPulls": True,
-        "Label": f"{tagger} {{WP}}% OP", "MCstatThreshold": 0.02,
+        "Label": f"{tagger} {{WP}}% OP", "MCstatThreshold": getattr(args, "mcstat_threshold", 0.02),
         "SystErrorBars": True, "RatioYmax": 1.2, "RatioYmin": 0.8,
         "HistoChecks": "NOCRASH", "SuppressNegativeBinWarnings": args.calibration_profile == "zll",
         "SystCategoryTables": True, "RankingMaxNP": 20,
@@ -52,6 +52,9 @@ def _fit_template(args) -> dict:
         "Fit": "SIMCALIB", "FitType": "SPLUSB", "FitRegion": "CRSR",
         "NumCPU": 16,
     }
+    fixed = tuple(getattr(args, "fixed_gammas", ()))
+    if fixed:
+        template["FixNPs"] = ",".join(f"{g}:{v:.9g}" for g, v in fixed)
     # Preserve the maintained Zll template's active likelihood scan setting.
     if args.calibration_profile == "zll":
         template["doLHscan"] = "SF"
@@ -61,13 +64,28 @@ def _fit_template(args) -> dict:
 def build_model(args) -> ResolvedTrexModel:
     regions = region_renderer.build_regions(args)
     samples = sample_renderer.build_samples(args)
-    # Truth-reference calculations use the exact HistoFiles emitted here.
-    args.generated_sample_blocks = samples
-    norm_factors = normfactor_renderer.build_norm_factors(args)
-    return ResolvedTrexModel(
+    norm_factors = normfactor_renderer.build_norm_factors(args, sample_blocks=samples)
+    model = ResolvedTrexModel(
         job=line_filler.fill_job_block(_job_template(args), args),
         fit=line_filler.fill_fit_block(_fit_template(args), args),
         regions=regions,
         samples=samples,
         norm_factors=norm_factors,
     )
+    from .source_model import apply_source_roles
+    model = apply_source_roles(args, model)
+    from .bottom_subinterval import apply as apply_bottom_subinterval
+    model = apply_bottom_subinterval(args, model)
+    _check_fixed_gammas(args, model)
+    return model
+
+
+def _check_fixed_gammas(args, model) -> None:
+    """Every fixed gamma must name an existing bin of a rendered region."""
+    nbins = {r["Region"]: len(str(r["Binning"]).split(",")) - 1 for r in model.regions if "Binning" in r}
+    for g, _ in getattr(args, "fixed_gammas", ()):
+        region, k = g[len("gamma_stat_"):].rsplit("_bin_", 1)
+        if region not in nbins:
+            raise ValueError(f"fixed gamma {g}: region {region!r} is not in the rendered model")
+        if int(k) >= nbins[region]:
+            raise ValueError(f"fixed gamma {g}: bin {k} outside {region} ({nbins[region]} bins)")

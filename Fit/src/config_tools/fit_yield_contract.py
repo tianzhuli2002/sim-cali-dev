@@ -70,16 +70,12 @@ def _parse_config_blocks(text: str) -> list[dict]:
 
 
 def generated_sample_blocks(args) -> list[dict]:
-    """Return exact generated Sample blocks for the active settings."""
-    in_memory = getattr(
-        args,
-        "generated_sample_blocks",
-        None,
-    )
+    """Read historical generated Sample blocks from the resolved config.
 
-    if in_memory:
-        return [dict(block) for block in in_memory]
-
+    Generation-time callers pass their explicit in-memory blocks to the
+    record helpers below.  This reader is retained for post-generation truth
+    and plotting commands, where the config file is the source of record.
+    """
     config_path = fit_paths.resolve_generated_config(args)
 
     if not config_path.is_file():
@@ -87,24 +83,32 @@ def generated_sample_blocks(args) -> list[dict]:
             "Generated config is required to recover exact fitted "
             f"sample blocks: {config_path}"
         )
-
-    return [
+    stat = config_path.stat()
+    signature = (str(config_path), stat.st_ino, stat.st_mtime_ns, stat.st_size)
+    cache = getattr(args, "runtime_cache", None)
+    cached = cache.get("generated_sample_blocks") if cache is not None else None
+    if cached is not None and cached[0] == signature:
+        return [dict(block) for block in cached[1]]
+    blocks = [
         block
         for block in _parse_config_blocks(
             config_path.read_text()
         )
         if block.get("_kind") == "Sample"
     ]
+    if cache is not None:
+        cache["generated_sample_blocks"] = (signature, tuple(dict(block) for block in blocks))
+    return blocks
 
 
 def _config_normfactor_patterns(
     args,
     norm_name: str,
+    sample_blocks=None,
 ) -> list[str]:
     """Read exact NormFactor Samples patterns when a config exists."""
-    if args.generated_sample_blocks:
+    if sample_blocks is not None:
         return []
-
     config_path = fit_paths.resolve_generated_config(args)
 
     if not config_path.is_file():
@@ -149,7 +153,7 @@ def _derived_normfactor_patterns(
         high = int(split_match.group(3))
         suffix = split_match.group(4)
 
-        return [
+        return _split_csv(
             histonames.samples_for_blep_mlb_normfactor_children(
                 flavour,
                 norm_pt_bins.fine_children(
@@ -157,8 +161,13 @@ def _derived_normfactor_patterns(
                 ),
                 suffix,
                 categories=region_splits.active_ttbar_b_enh_partition(args),
+                score_categories=(
+                    region_splits.blep_score_categories(args)
+                    if region_splits.blep_score_parent_replaced(args, "100")
+                    else ()
+                ),
             )
-        ]
+        )
 
     blep_match = re.fullmatch(
         r"Norm_bLep_([bcl])_(\d+)_(\d+)",
@@ -176,21 +185,49 @@ def _derived_normfactor_patterns(
 
         include_split = bool(
             region_splits.active_electron_fail_split(args)
-        ) and flavour not in mlb_flavours
+        ) and flavour not in mlb_flavours and not (
+            region_splits.blep_score_split(args)
+            and region_splits.blep_score_parent_replaced(args, "100")
+        )
 
         children = norm_pt_bins.fine_children(
             args, f"Norm_bLep_{flavour}", (low, high)
         )
-        patterns = (
+        patterns = _split_csv(
             histonames.samples_for_blep_normfactor_children(
                 flavour, children,
                 categories=region_splits.active_ttbar_b_enh_partition(args),
-                include_fail=not region_splits.electron_fail_parent_replaced(args),
+                include_fail=not region_splits.electron_parent_replaced(args, "100"),
                 include_split=include_split,
             )
         )
+        score = region_splits.blep_score_split(args)
+        if score:
+            score_parents = tuple(
+                parent for parent in score.parents
+                if region_splits.blep_score_parent_replaced(args, parent)
+            )
+            if score_parents:
+                patterns.append(
+                    histonames.samples_for_blep_score_normfactor_children(
+                        flavour,
+                        children,
+                        score_parents,
+                        region_splits.blep_score_categories(args),
+                        tuple(
+                            split_bin.key
+                            for split_bin in region_splits.active_electron_fail_split(args).bins
+                        )
+                        if (
+                            region_splits.active_electron_fail_split(args)
+                            and region_splits.blep_score_parent_replaced(args, "100")
+                        )
+                        else (),
+                        region_splits.active_ttbar_b_enh_partition(args),
+                    )
+                )
 
-        return _split_csv(patterns)
+        return patterns
 
     w_match = re.fullmatch(
         r"Norm_W_([bcl]{2}|lcl)_"
@@ -258,11 +295,15 @@ def _derived_normfactor_patterns(
 def normfactor_histogram_records(
     args,
     norm_name: str,
+    sample_blocks=None,
+    *,
+    source_sample=None,
 ) -> list[dict]:
     """Resolve one NF to its exact fitted Sample/HistoName blocks."""
     patterns = _config_normfactor_patterns(
         args,
         norm_name,
+        sample_blocks=sample_blocks,
     )
 
     if not patterns:
@@ -271,7 +312,14 @@ def normfactor_histogram_records(
             norm_name,
         )
 
-    return histogram_records_for_patterns(args, patterns, context=f"NormFactor {norm_name}", normfactor=norm_name)
+    if source_sample is not None:
+        blocks = sample_blocks if sample_blocks is not None else generated_sample_blocks(args)
+        sample_blocks = [block for block in blocks
+                         if source_sample in _split_csv(block.get('HistoFiles', ''))]
+    return histogram_records_for_patterns(
+        args, patterns, context=f"NormFactor {norm_name}",
+        normfactor=norm_name, sample_blocks=sample_blocks,
+    )
 
 
 def histogram_records_for_patterns(
@@ -280,9 +328,14 @@ def histogram_records_for_patterns(
     *,
     context: str,
     normfactor: str = "",
+    sample_blocks=None,
 ) -> list[dict]:
     """Resolve exact generated non-data sample/histogram records for patterns."""
-    blocks = generated_sample_blocks(args)
+    blocks = (
+        [dict(block) for block in sample_blocks]
+        if sample_blocks is not None
+        else generated_sample_blocks(args)
+    )
     records: list[dict] = []
     seen_samples: set[str] = set()
     seen_paths: set[str] = set()
@@ -454,6 +507,14 @@ def zll_interval_sample_patterns(
     state = "fail" if working_point == "100" else f"pass_pcbt{working_point}"
     base = f"Zll_{sample_flavour}_jets_{state}_{pt[0]}_{pt[1]}"
 
+    hier3 = region_splits.zll_hier3_split(args)
+    if hier3 and region_splits.zll_hier3_parent_replaced(args, working_point, pt):
+        names = [
+            region_splits.zll_hier3_sample_name(flavour, category, pt)
+            for category in region_splits.zll_hier3_categories(args)
+        ]
+        return names
+
     settings = getattr(args, "zll_score_split", None)
     replaced = []
     if settings:
@@ -470,13 +531,14 @@ def zll_interval_sample_patterns(
             "More than one Zll score split replaces the same fitted interval: "
             f"flavour={flavour}, WP={working_point}, pT={pt}, parents={replaced}"
         )
-    return [
+    names = [
         region_splits.zll_score_sample_name(flavour, replaced[0], category, pt)
-        for category in region_splits.zll_score_categories(args)
+        for category in region_splits.zll_score_categories(args, replaced[0])
     ]
+    return names
 
 
-def wprobe_attachment_records(args, attachments) -> list[dict]:
+def wprobe_attachment_records(args, attachments, sample_blocks=None) -> list[dict]:
     """Resolve exact fitted records for explicit (raw pair,W1 pT,W2 pT) attachments."""
     patterns = []
     for pair, leading, subleading in attachments:
@@ -490,7 +552,44 @@ def wprobe_attachment_records(args, attachments) -> list[dict]:
         args,
         patterns,
         context=f"W-probe attachments {attachments}",
+        sample_blocks=sample_blocks,
     )
+
+
+def _tight_allocation_parent_record(args, blocks, flavour, bin_low, bin_high):
+    """Physical 65-0 response parent of the archived score-allocation L/M/H control.
+
+    The allocation transform conserves this parent. Its score children live in
+    separate overlay files; tagging efficiencies must use the original selected
+    pTSplits parent in each requested physical generator source, never one child
+    or nominal overlay substituted for that source. Recognise only the complete
+    published triplet, with its exact selection and histogram contract.
+    """
+    base = (f"{histonames.config_flavour_name(flavour)}_jets_pass_pcbt65_"
+            f"{bin_low}_{bin_high}_WMax2_lt_WP90")
+    children = {}
+    for block in blocks:
+        name = str(block.get("Sample", ""))
+        if name in {f"{base}__{child}" for child in "LMH"}:
+            child = name[-1]
+            if child in children:
+                raise RuntimeError(f"Duplicate tight allocation child: {name}")
+            children[child] = block
+    if not children:
+        return None
+    if set(children) != set("LMH") or any(block.get("Sample") == base for block in blocks):
+        raise RuntimeError(f"Incomplete or overlapping tight allocation parent: {base}, children={sorted(children)}")
+    parent_region = f"B_ENHANCED_PASSPCBT65_{bin_low}_{bin_high}_WMax2_lt_WP90"
+    for child, block in children.items():
+        expected = f"bLepTight_{flavour}_{bin_low}_{bin_high}_{child}"
+        if block.get("HistoNames") != expected or block.get("Regions") != f"{parent_region}__{child}":
+            raise RuntimeError(f"Wrong tight allocation child mapping: {base}__{child}: {block}")
+    region = f"Electron_basic_final_{args.reco_alg}_B_WMax2_lt_WP90_passPCBTWP65_{flavour}"
+    return {
+        "sample_block": base,
+        "histogram_path": f"pTSplits/{region}/jet_bLep_SV_mass_pt{bin_low}to{bin_high}_{region}",
+        "allocation_children": tuple(f"{base}__{child}" for child in "LMH"),
+    }
 
 
 def electron_pcbt_histogram_records(
@@ -499,6 +598,7 @@ def electron_pcbt_histogram_records(
     working_point: str,
     bin_low: int,
     bin_high: int,
+    sample_blocks=None,
 ) -> list[dict]:
     """Resolve one electron exclusive-PCBT bin to fitted templates."""
     flavour_name = histonames.config_flavour_name(
@@ -508,7 +608,38 @@ def electron_pcbt_histogram_records(
 
     categories = region_splits.active_ttbar_b_enh_partition(args)
     suffixes = [""] if not categories else [f"_{category.token}" for category in categories]
-    if working_point == "100":
+    score = region_splits.blep_score_split(args)
+    selected_score_paths = set()
+    if score and region_splits.blep_score_parent_replaced(args, working_point):
+        patterns = []
+        for category in region_splits.blep_score_categories(args):
+            for mlb_bin in region_splits.blep_score_mlb_bins(args, working_point):
+                mlb_suffix = None if mlb_bin is None else mlb_bin.key
+                base = histonames.blep_score_sample_name(
+                    flavour,
+                    working_point,
+                    category,
+                    (int(bin_low), int(bin_high)),
+                    mlb_suffix,
+                )
+                if categories:
+                    scope = score.wmax_categories
+                    patterns.extend(f"{base}_{partition.token}" for partition in categories
+                                    if not scope or partition.token in scope)
+                else:
+                    patterns.append(base)
+                    if (getattr(args, "ttbar_b_enh_sel", "base") == "WAnti90"
+                            and score.score == "cvsb"):
+                        # Exact published A90 path for the same selected physics
+                        # population; do not accept arbitrary WMax categories.
+                        selected_score_paths.add(histonames.blep_score_histoname(
+                            args, working_point, category, flavour,
+                            (int(bin_low), int(bin_high)), mlb_suffix,
+                        ))
+        if categories and score.wmax_categories:
+            patterns.extend(f"{flavour_name}_jets_pass_pcbt{working_point}_{bin_low}_{bin_high}_{partition.token}"
+                            for partition in categories if partition.token not in score.wmax_categories)
+    elif working_point == "100":
         patterns = [
             pattern for suffix in suffixes for pattern in (
                 f"{flavour_name}_jets_fail_{bin_low}_{bin_high}{suffix}",
@@ -521,9 +652,26 @@ def electron_pcbt_histogram_records(
             for suffix in suffixes
         ]
 
-    blocks = generated_sample_blocks(args)
+    blocks = (
+        [dict(block) for block in sample_blocks]
+        if sample_blocks is not None
+        else generated_sample_blocks(args)
+    )
+    # Efficiencies need the physical templates: fold the bLep D_b children back into their parents.
+    from config_tools.bottom_subinterval import A90_PARTITION_ROOT, A90_SELECTION_ROOT, parent_blocks
+    blocks = parent_blocks(blocks)
     records: list[dict] = []
     seen_paths: set[str] = set()
+    if working_point == "65":
+        parent = _tight_allocation_parent_record(args, blocks, flavour, bin_low, bin_high)
+        if parent is not None:
+            if not any(fnmatch.fnmatch(parent["sample_block"], pattern) for pattern in patterns):
+                raise RuntimeError(
+                    f"Tight allocation parent is outside the active electron selection: "
+                    f"parent={parent['sample_block']}, patterns={patterns}"
+                )
+            records.append(parent)
+            seen_paths.add(parent["histogram_path"])
 
     active_region = (
         region_splits.apply_ttbar_b_enh_selection(
@@ -559,7 +707,11 @@ def electron_pcbt_histogram_records(
                     f"a pTSplits histogram: {histogram_path}"
                 )
 
-            if active_region not in histogram_path:
+            # A90-only model: the 65-0 parent rebuilt from the D_b children keeps the partition spelling
+            # ..._WMax2_lt_WP90_passPCBTWP65, bin-for-bin the same histograms as ..._WAnti90_passPCBTWP65.
+            a90_parent = (active_region == A90_SELECTION_ROOT
+                          and f"/{A90_PARTITION_ROOT}_passPCBTWP65_" in histogram_path)
+            if active_region not in histogram_path and histogram_path not in selected_score_paths and not a90_parent:
                 raise RuntimeError(
                     "Electron efficiency histogram does not use "
                     f"the active selection {active_region}: "
@@ -702,6 +854,7 @@ def electron_pcbt_bin_points(
     flavour: str,
     bin_low: int,
     bin_high: int,
+    sample_blocks=None,
 ) -> dict[str, tuple[float, float]]:
     """Return every exclusive electron PCBT-bin yield exactly once."""
     selection = str(
@@ -720,6 +873,9 @@ def electron_pcbt_bin_points(
             str(wp)
             for wp in args.working_points
         ),
+        repr(getattr(args, "blep_score_split", None)),
+        tuple((str(block.get("Sample", "")), str(block.get("HistoNames", "")))
+              for block in sample_blocks) if sample_blocks is not None else None,
     )
 
     if key in _ELECTRON_CACHE:
@@ -740,6 +896,7 @@ def electron_pcbt_bin_points(
             wp,
             bin_low,
             bin_high,
+            sample_blocks=sample_blocks,
         )
 
         points[wp] = sum_histogram_records(
@@ -759,6 +916,7 @@ def electron_pcbt_pass_fail_point(
     working_point: str,
     bin_low: int,
     bin_high: int,
+    sample_blocks=None,
 ) -> tuple[float, float, float, float]:
     """Return pass/fail Sumw and Sumw2 from exclusive fitted bins."""
     working_point = str(working_point)
@@ -769,6 +927,7 @@ def electron_pcbt_pass_fail_point(
         flavour,
         bin_low,
         bin_high,
+        sample_blocks=sample_blocks,
     )
 
     if working_point not in points:

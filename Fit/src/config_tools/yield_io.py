@@ -96,7 +96,8 @@ def sample_with_run_tag(sample: str, args) -> str:
 def truth_tokens_from_histofiles(args, flavour=None, sample_blocks=None):
     """Return MC sample tokens derived from generated SampleBlock HistoFiles."""
     if sample_blocks is None:
-        sample_blocks = args.generated_sample_blocks
+        from config_tools.fit_yield_contract import generated_sample_blocks
+        sample_blocks = generated_sample_blocks(args)
     if not sample_blocks:
         model = args.fit_model
         tokens = tuple(model.ttbar_sl.nominal_samples) + tuple(model.zll.nominal_samples)
@@ -136,7 +137,9 @@ def truth_tokens_from_histofiles(args, flavour=None, sample_blocks=None):
     )
 
 
-def read_zll_total_yield_point_sample(args, sample_token, flavour, bin_lo, bin_hi):
+def read_zll_total_yield_point_sample(
+    args, sample_token, flavour, bin_lo, bin_hi, sample_blocks=None
+):
     """Read one complete Zll flavour/pT yield from fitted intervals."""
     from config_tools import fit_yield_contract
 
@@ -154,6 +157,7 @@ def read_zll_total_yield_point_sample(args, sample_token, flavour, bin_lo, bin_h
             f"Zll total yield flavour={flavour}, "
             f"pT=[{bin_lo},{bin_hi})"
         ),
+        sample_blocks=sample_blocks,
     )
     sample_stem = sample_with_run_tag(sample_token, args)
     value, variance = fit_yield_contract.sum_histogram_records(
@@ -204,8 +208,18 @@ def total_zll_yield_ratio_point(args, flavour, bin_lo, bin_hi, sample_blocks=Non
             f"Missing nominal or alternative Zll yield sources for flavour='{flavour}', "
             f"pT=[{bin_lo},{bin_hi}]: nominal={nom_tokens}, alternative={alt_tokens}"
         )
-    nominal_points = [read_zll_total_yield_point_sample(args, token, flavour, bin_lo, bin_hi) for token in nom_tokens]
-    alternative_points = [read_zll_total_yield_point_sample(args, token, flavour, bin_lo, bin_hi) for token in alt_tokens]
+    nominal_points = [
+        read_zll_total_yield_point_sample(
+            args, token, flavour, bin_lo, bin_hi, sample_blocks=sample_blocks
+        )
+        for token in nom_tokens
+    ]
+    alternative_points = [
+        read_zll_total_yield_point_sample(
+            args, token, flavour, bin_lo, bin_hi, sample_blocks=sample_blocks
+        )
+        for token in alt_tokens
+    ]
     total_nom = sum(value for value, _ in nominal_points)
     total_alt = sum(value for value, _ in alternative_points)
     nominal_error = math.sqrt(sum(error * error for _, error in nominal_points))

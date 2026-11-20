@@ -6,6 +6,37 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
+# The maintained example settings and their fit directories:
+#   Fit/settings/<data|mc-mc>/<name>.ini  ->  [paths].output_root = Fit/trex-output-sim/<data|mc-mc>/<name>/
+#       configs/      generated TREx config and a copy of the settings (settings.ini)
+#       trex-output/  TREx OutputDir: the TREx job <fit tag>/ (Fits, Histograms, RooStats, NativeRefit, ...)
+TREX_OUTPUT = "trex-output"
+FIT_ROOT = Path(__file__).resolve().parents[2]
+MAINTAINED_SETTINGS = FIT_ROOT / "settings"
+MAINTAINED_OUTPUT = FIT_ROOT / "trex-output-sim"
+MAINTAINED_TARGETS = ("data", "mc-mc")
+
+
+def canonical_fit_dir(settings_file) -> Path | None:
+    """Fit directory of a maintained settings file (None for any other settings file)."""
+    settings = Path(settings_file).expanduser().absolute()
+    if settings.parent.parent != MAINTAINED_SETTINGS or settings.parent.name not in MAINTAINED_TARGETS:
+        return None
+    return MAINTAINED_OUTPUT / settings.parent.name / settings.stem
+
+
+def require_canonical_output_root(settings_file, output_root) -> None:
+    """A maintained settings file writes only to its own fit directory, and nothing else writes there."""
+    expected = canonical_fit_dir(settings_file)
+    out = Path(output_root)
+    reserved = any(out == MAINTAINED_OUTPUT / t or MAINTAINED_OUTPUT / t in out.parents for t in MAINTAINED_TARGETS)
+    if expected is None and reserved:
+        raise ValueError(f"[paths].output_root {out} belongs to the maintained example fits; {settings_file} is not one")
+    if expected is not None and out != expected:
+        raise ValueError(f"[paths].output_root must be the fit directory of this settings file:\n"
+                         f"  expected {expected}\n  got      {out}")
+
+
 @dataclass(frozen=True)
 class FitPaths:
     input_dir: Path
@@ -81,9 +112,7 @@ def _args_from_settings(settings):
 def resolve_generated_config(settings_or_args) -> Path:
     """Return the generated TRExFitter config path for settings/args."""
     args = _args_from_settings(settings_or_args)
-    from config_tools.fit_model import config_path
-
-    return Path(config_path(args, ""))
+    return fit_paths_for_args(args).config_dir / f"config_{fit_tag(args)}.config"
 
 
 def resolve_trex_output_dir(settings_or_args, *, must_exist: bool = False) -> Path:
@@ -99,7 +128,6 @@ def resolve_histograms_dir(settings_or_args, *, must_exist: bool = False) -> Pat
     output_dir = resolve_trex_output_dir(settings_or_args, must_exist=must_exist)
     histograms_dir = output_dir / "Histograms"
     if must_exist and not histograms_dir.exists():
-        print(f"ERROR: Histograms directory does not exist: {histograms_dir}")
         raise FileNotFoundError(f"Histograms directory not found: {histograms_dir}")
     return histograms_dir
 

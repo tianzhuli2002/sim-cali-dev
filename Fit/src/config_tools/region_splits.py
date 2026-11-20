@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from dataclasses import dataclass
 import itertools
 import re
@@ -39,6 +41,18 @@ W_PROBE_PAIR_FLAVOURS = ("ll", "lc", "cl", "cc", "lb", "bl", "cb", "bc", "bb")
 SCORE_CATEGORY_STATES = ("low", "high", "invalid")
 ZLL_GN2_SPLIT_WP = "65"
 ZLL_GN2_STATES = ("GN2lt3p5", "GN2ge3p5")
+ZLL_GN2_INVALID_STATES = ("GN2invalid3p5",)
+ZLL_HIER3_RAW_GN2_THRESHOLD = 3.5
+ZLL_HIER3_CATEGORIES = ("RAW_HIGH", "RAW_LOW_C_HIGH", "RAW_LOW_C_LOW")
+# Auxiliary-likelihood designs: which SV and CvsLight subdivisions are kept.
+#   standard    SV in every Zll region, CvsLight split in all five parents
+#   hier3_nosv  HIER3 children without SV
+#   d2          no SV in any Zll region, all categorical splits kept
+#   d1          HIER3 children without SV, and 100-90 as a single bin per pT
+ZLL_AUXILIARY_DESIGNS = ("standard", "hier3_nosv", "d2", "d1")
+ZLL_INCLUSIVE_CATEGORY = "INCL"
+ZLL_SV_BINNING = "-1000,0,3000,6000"
+ZLL_NO_SV_BINNING = "-1000,6000"
 ZLL_GN2FLIP_STATES = ("GN2Fliplt3p5", "GN2Flipge3p5")
 ZLL_MZJ_SPLIT_WP = "100"
 ZLL_MZJ_STATES = ("MZJ_0_150", "MZJ_150_250", "MZJ_250_400", "MZJ_400_inf")
@@ -47,6 +61,13 @@ ZLL_100_GN2_STATES = ("GN2_ltm3", "GN2_m3tom1p34")
 ZLL_100_GN2FLIP_STATES = ("GN2Flip_ltm3", "GN2Flip_m3tom1p34")
 ZLL_FLAVOURS = ("b", "c", "l")
 ZLL_GN2_TAGGERS = ("GN2v01", "GN2Flip")
+# The physical PCBT parent and the auxiliary discriminant are deliberately
+# distinct concepts.  Both maintained response coordinates carry the nominal
+# GN2 c_vs_light score, but their PCBT ranks are not interchangeable.
+ZLL_AUXILIARY_SCORE_CAPABILITIES = {
+    "GN2v01": frozenset(("c_vs_light",)),
+    "GN2Flip": frozenset(("c_vs_light",)),
+}
 ELECTRON_MLB_STATES = ("mLB_0_60", "mLB_60_100", "mLB_100_150", "mLB_150_inf")
 ELECTRON_MLB_TWO_BIN_STATES = ("mLB_low", "mLB_high")
 ELECTRON_100_GN2_STATES = ("GN2_ltm3", "GN2_m3tom1p34")
@@ -61,6 +82,10 @@ ELECTRON_MULT3_FOUR_BIN_STATES = (
     "mult3Score_075_1",
 )
 from selection_catalogue import (
+    BLEP_SCORE_PCBT_PARENTS,
+    blep_score_category_tokens as catalogue_blep_score_category_tokens,
+    blep_score_histoname as catalogue_blep_score_histoname,
+    require_blep_parent,
     require_selection,
     score_category_tokens as catalogue_score_category_tokens,
     wmax_partition_categories,
@@ -68,6 +93,8 @@ from selection_catalogue import (
     score_fold_low_token,
     ZLL_PCBT_INTERVALS,
 )
+
+BLEP_SCORE_PARENTS = BLEP_SCORE_PCBT_PARENTS
 
 SPLIT_HIST_LABELS = {
     "mLB_low": ("mLB", "low"),
@@ -80,6 +107,7 @@ SPLIT_HIST_LABELS = {
     "GN2ge6": ("GN2", "ge6"),
     "GN2lt3p5": ("GN2", "lt3p5"),
     "GN2ge3p5": ("GN2", "ge3p5"),
+    "GN2invalid3p5": ("GN2", "invalid3p5"),
     "GN2_ltm3": ("GN2", "ltm3"),
     "GN2_m3tom1p34": ("GN2", "m3tom1p34"),
     "GN2Fliplt6": ("GN2Flip", "lt6"),
@@ -121,8 +149,9 @@ def apply_ttbar_b_enh_selection(value: str, token: str) -> str:
 
 
 def active_ttbar_b_enh_partition(args):
-    """The maintained fit uses one explicit b-enhanced selection, not a partition."""
-    return ()
+    """Return the optional exhaustive WMax partition for the valid Base sample."""
+    wps = tuple(getattr(args, "ttbar_b_enh_partition_wps", ()) or ())
+    return wmax_partition_categories(wps) if wps else ()
 
 
 def category_root_region(value: str, category) -> str:
@@ -136,6 +165,18 @@ def category_root_region(value: str, category) -> str:
 def category_logical_region(value: str, category) -> str:
     """Keep TREx region identities distinct while retaining shared parameters."""
     return f"{value}_{category.token}"
+
+
+def blep_partition_keeps_region(args, region: str, category) -> bool:
+    """An optional score replacement consumes its parent only in the selected WMax cells."""
+    score = blep_score_split(args)
+    scope = score.wmax_categories if score else ()
+    if not scope:
+        return True
+    if region.startswith("B_ENHANCED_SCORE_"):
+        return category.token in scope
+    match = re.match(r"B_ENHANCED_PASSPCBT(\d+)_", region)
+    return not (match and match[1] in score.parents and category.token in scope)
 
 
 ELECTRON_MLB_TWO_BIN_SCHEME = SplitScheme(
@@ -338,6 +379,27 @@ def electron_fail_parent_replaced(args) -> bool:
     return bool(scheme and scheme.replaces_parent)
 
 
+def blep_score_split(args):
+    """Return the optional generic bLep observation split settings."""
+    return getattr(args, "blep_score_split", None)
+
+
+def blep_score_parent_replaced(args, wp: str) -> bool:
+    settings = blep_score_split(args)
+    if not settings:
+        return False
+    parent = require_blep_parent(str(wp))
+    return parent in settings.parents
+
+
+def electron_parent_replaced(args, wp: str) -> bool:
+    """Whether an exclusive bLep PCBT parent is represented by child templates."""
+    return (
+        blep_score_parent_replaced(args, wp)
+        or (str(wp) == "100" and electron_fail_parent_replaced(args))
+    )
+
+
 def muon_parent_replaced(args, wp1, wp2) -> bool:
     return (_normalize_wp(wp1), _normalize_wp(wp2)) in active_muon_wprobe_splits(args)
 
@@ -356,6 +418,11 @@ def _enabled_split_text(args, key: str, mode_attr: str) -> Optional[str]:
 
 def validate_region_split_settings(args) -> None:
     active_electron_fail_split(args)
+    active_ttbar_b_enh_partition(args)
+    settings = blep_score_split(args)
+    if settings:
+        for parent in settings.parents:
+            require_blep_parent(parent)
 
 
 def electron_fail_split_sample_suffix(split_bin: SplitBin) -> str:
@@ -557,7 +624,9 @@ def wprobe_d1c_pairs(args) -> tuple[tuple[str, str], ...]:
 
 def wprobe_score_pairs(args) -> tuple[tuple[str, str], ...]:
     """Return ordered parent pairs for the selected W score family."""
-    settings = getattr(args, "wprobe_d1c_split", None)
+    settings = getattr(
+        args, "wprobe_score_split", getattr(args, "wprobe_d1c_split", None)
+    )
     if not settings:
         return ()
     return tuple(tuple(token.split("x", 1)) for token in settings.parents)
@@ -584,15 +653,116 @@ def wprobe_d1c_categories(args) -> tuple[str, ...]:
 
 def wprobe_score_categories(args) -> tuple[str, ...]:
     """Render categories for the selected explicit W score variant."""
-    settings = getattr(args, "wprobe_d1c_split", None)
+    settings = getattr(
+        args, "wprobe_score_split", getattr(args, "wprobe_d1c_split", None)
+    )
     return score_categories("D1c", settings) if settings else ()
 
 
-def zll_score_categories(args) -> tuple[str, ...]:
+def blep_score_categories(args) -> tuple[str, ...]:
+    settings = blep_score_split(args)
+    if not settings:
+        return ()
+    categories = catalogue_blep_score_category_tokens(
+        settings.score, settings.mode, settings.category_edges
+    )
+    if settings.invalid == "omit_if_zero":
+        return tuple(
+            category for category in categories
+            if "_invalid_" not in f"_{category}_"
+        )
+    return categories
+
+
+def blep_score_mlb_bins(args, wp: str):
+    if str(wp) != "100":
+        return (None,)
+    scheme = active_electron_fail_split(args)
+    return tuple(scheme.bins) if scheme else (None,)
+
+
+def blep_score_trex_region_name(
+    args, wp: str, category: str, pt: tuple[int, int], mlb_suffix: str | None = None,
+) -> str:
+    if not blep_score_parent_replaced(args, wp):
+        raise ValueError(f"bLep score split is not active for PCBT{wp}")
+    if any(character in category for character in "/\\{}[]()"):
+        raise ValueError(f"Unsupported bLep score category {category!r}")
+    suffix = "inclusive" if mlb_suffix is None else str(mlb_suffix)
+    return (
+        f"B_ENHANCED_SCORE_PCBT{str(wp)}_{category}_{suffix}_"
+        f"{int(pt[0])}_{int(pt[1])}"
+    )
+
+
+def blep_score_histoname(
+    args, wp: str, category: str, flavour: str | None,
+    pt: tuple[int, int], mlb_suffix: str | None = None,
+) -> str:
+    settings = blep_score_split(args)
+    if not settings:
+        raise ValueError("bLep score split is disabled")
+    mlb_label = None
+    if mlb_suffix is not None:
+        scheme = active_electron_fail_split(args)
+        if scheme is None:
+            raise ValueError("An mLB child was requested while mLB splitting is disabled")
+        mlb_label = next(
+            split_bin.hist_suffix.removeprefix("mLB_")
+            for split_bin in scheme.bins
+            if split_bin.key == mlb_suffix
+        )
+    return catalogue_blep_score_histoname(
+        args.reco_alg,
+        args.ttbar_b_enh_sel,
+        wp,
+        category,
+        flavour,
+        pt,
+        mlb_label,
+    )
+
+
+def zll_auxiliary_design(args) -> str:
+    return getattr(args, "zll_auxiliary_design", "standard")
+
+
+def zll_score_children(args) -> tuple[str, ...]:
+    """The stored CvsLight children of a Zll parent, whatever the likelihood merges."""
+    return _zll_score_child_categories(args)
+
+
+def zll_score_categories(args, parent: str | None = None) -> tuple[str, ...]:
+    """Fitted categories of a parent. In d1, 100-90 is one region summing its stored children."""
+    if zll_auxiliary_design(args) == "d1":
+        if parent is None:
+            raise ValueError("zll_score_categories requires the parent interval in the d1 design")
+    if zll_auxiliary_design(args) == "d1" and parent == "100-90" and args.zll_score_split:
+        return (ZLL_INCLUSIVE_CATEGORY,)
+    return _zll_score_child_categories(args)
+
+
+def zll_score_binning(args, parent: str) -> str:
+    design = zll_auxiliary_design(args)
+    if design == "d2" or (design == "d1" and parent == "100-90"):
+        return ZLL_NO_SV_BINNING
+    return ZLL_SV_BINNING
+
+
+def zll_hier3_binning(args) -> str:
+    return ZLL_SV_BINNING if zll_auxiliary_design(args) == "standard" else ZLL_NO_SV_BINNING
+
+
+def _zll_score_child_categories(args) -> tuple[str, ...]:
     settings = args.zll_score_split
     if not settings:
         return ()
     categories = score_categories("C", settings)
+    if settings.invalid == "omit_if_zero":
+        return tuple(
+            category for category in categories
+            if "_invalid_" not in f"_{category}_"
+        )
     if settings.invalid == "separate":
         return categories
     if settings.invalid == "fold_low":
@@ -600,6 +770,52 @@ def zll_score_categories(args) -> tuple[str, ...]:
             raise ValueError("Zll invalid=fold_low requires mode=binary")
         return (score_fold_low_token("C", settings.category_edges), categories[1])
     raise ValueError(f"Unsupported Zll invalid policy {settings.invalid!r}")
+
+
+def zll_hier3_split(args):
+    """Return the named, joint PCBT65 HIER3 region model, when enabled."""
+    return getattr(args, "zll_hier3_split", None)
+
+
+def zll_hier3_categories(args) -> tuple[str, ...]:
+    return ZLL_HIER3_CATEGORIES if zll_hier3_split(args) else ()
+
+
+def zll_hier3_parent_replaced(args, wp: str, pt: tuple[int, int]) -> bool:
+    settings = zll_hier3_split(args)
+    return bool(
+        settings
+        and str(wp) == "65"
+        and (not settings.pt_bins or tuple(map(int, pt)) in settings.pt_bins)
+    )
+
+
+def zll_hier3_trex_region_name(category: str, pt: tuple[int, int]) -> str:
+    if category not in ZLL_HIER3_CATEGORIES:
+        raise ValueError(f"Unknown Zll HIER3 category {category!r}")
+    return f"Zll_HIER3_{category}_{int(pt[0])}_{int(pt[1])}"
+
+
+def zll_hier3_sample_name(flavour: str, category: str, pt: tuple[int, int]) -> str:
+    if category not in ZLL_HIER3_CATEGORIES:
+        raise ValueError(f"Unknown Zll HIER3 category {category!r}")
+    sample_flavour = {"b": "b", "c": "c", "l": "light", "data": "data"}.get(flavour)
+    if sample_flavour is None:
+        raise ValueError(f"Unknown Zll HIER3 flavour {flavour!r}")
+    return (
+        f"Zll_{sample_flavour}_jets_pass_pcbt65_HIER3_{category}_"
+        f"{int(pt[0])}_{int(pt[1])}"
+    )
+
+
+def zll_hier3_histoname(category: str, flavour: str | None, pt: tuple[int, int]) -> str:
+    if category not in ZLL_HIER3_CATEGORIES:
+        raise ValueError(f"Unknown Zll HIER3 category {category!r}")
+    suffix = f"_{flavour}" if flavour in {"b", "c", "l"} else ""
+    return (
+        f"pTSplits/ZllCalibrationJoint65/jet1_SV_mass_pt"
+        f"{int(pt[0])}to{int(pt[1])}_{category}{suffix}"
+    )
 
 
 def wprobe_d1c_parent_replaced(args, w1_wp: str, w2_wp: str) -> bool:
@@ -701,6 +917,24 @@ def normalize_zll_gn2_tagger(tagger: str | None) -> str:
     return value
 
 
+def require_zll_auxiliary_score(tagger: str | None, score: str) -> str:
+    """Validate one auxiliary score against an explicit physical response.
+
+    This is a capability contract, not an implication that GN2v01 and
+    GN2Flip PCBT bins have the same physical coordinate.  A caller selects the
+    PCBT parent through ``tagger`` and may then ask for an independently
+    stored nominal-GN2 score only when that parent supports it.
+    """
+    response = normalize_zll_gn2_tagger(tagger)
+    if score not in ZLL_AUXILIARY_SCORE_CAPABILITIES[response]:
+        raise ValueError(
+            f"Zll response {response} has no supported auxiliary score "
+            f"{score!r}; supported scores: "
+            + ", ".join(sorted(ZLL_AUXILIARY_SCORE_CAPABILITIES[response]))
+        )
+    return response
+
+
 def zll_gn2_specs(enabled: bool, tagger: str | None = "GN2v01") -> list[str]:
     if not enabled:
         return []
@@ -769,7 +1003,8 @@ def zll_score_parent_replaced(args, parent: str, pt: tuple[int, int]) -> bool:
 def zll_score_parent_wp(parent: str) -> tuple[str, bool]:
     from selection_catalogue import require_zll_pcbt_interval
 
-    return str(require_zll_pcbt_interval(parent).pass_wp), False
+    interval = require_zll_pcbt_interval(parent)
+    return str(interval.pass_wp), interval.fit_token == "FAILWP90"
 
 
 def zll_score_region_name(parent: str, category: str, pt: tuple[int, int]) -> str:
@@ -779,31 +1014,36 @@ def zll_score_region_name(parent: str, category: str, pt: tuple[int, int]) -> st
 
 def zll_score_sample_name(flavour: str, parent: str, category: str, pt: tuple[int, int]) -> str:
     sample_flavour = {"l": "light", "c": "c", "b": "b", "data": "data"}[flavour]
-    wp, fail = zll_score_parent_wp(parent)
-    state = "fail" if fail else f"pass_pcbt{wp}"
-    return f"Zll_{sample_flavour}_jets_{state}_{int(pt[0])}_{int(pt[1])}_{category}"
+    wp, _ = zll_score_parent_wp(parent)
+    # 100-90 is stored in the established passPCBTWP100 parent.  Its score
+    # children keep that storage/sample identity; zll_score_parent_wp() is
+    # what selects AntiSF rather than an ordinary PCBT100 SF attachment.
+    return (
+        f"Zll_{sample_flavour}_jets_pass_pcbt{wp}_"
+        f"{int(pt[0])}_{int(pt[1])}_{category}"
+    )
 
 
 def zll_score_histoname(
     args, parent: str, category: str, flavour: str | None, pt: tuple[int, int]
 ) -> str:
     wp, fail = zll_score_parent_wp(parent)
-    # GN2Flip defines the physical calibration interval. GN2v01
-    # c_vs_light is only the auxiliary subdivision encoded by category.
-    tagger = normalize_zll_gn2_tagger(
-        getattr(args, "zll_parent_tagger", "GN2Flip")
+    # The configured tagger names the physical PCBT response; category is the
+    # independent nominal-GN2 c_vs_light subdivision.
+    tagger = require_zll_auxiliary_score(
+        getattr(args, "zll_parent_tagger", "GN2Flip"), "c_vs_light"
     )
-    if tagger != "GN2Flip":
-        raise ValueError(
-            "Zll c_vs_light score splits require zll.tagger=GN2Flip"
-        )
     state = "pass"
     region = f"Zll_basic_final_{tagger}_{state}PCBTWP{wp}"
     if flavour:
         region += f"_{flavour}"
-    return (
-        f"pTSplits/{region}/jet1_SV_mass_pt{int(pt[0])}to{int(pt[1])}_"
-        f"{category}_{region}"
+    children = (
+        zll_score_children(args) if category == ZLL_INCLUSIVE_CATEGORY else (category,)
+    )
+    # TREx sums a comma-separated HistoNames list, preserving SumW2.
+    return ",".join(
+        f"pTSplits/{region}/jet1_SV_mass_pt{int(pt[0])}to{int(pt[1])}_{child}_{region}"
+        for child in children
     )
 
 

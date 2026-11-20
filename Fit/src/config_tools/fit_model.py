@@ -5,20 +5,17 @@ import os
 from pathlib import Path
 import re
 
+from sample_naming import (
+    TTBAR_FIT_BACKGROUND_STEMS,
+    fit_primary_source_stems,
+    is_mapped_primary_stem,
+)
+
 
 TTBAR_SL_NOMINAL = "ttbar_nonallhad"
 ZLL_ZJETS_NOMINAL = "Zll_Z_jets_Sherpa"
-TTBAR_PRIMARY_SOURCES = (
-    "ttbar_nonallhad",
-    "ttbar_nonallhad_Herwig",
-    "ttbar_nonallhad_Sherpa",
-)
-ZLL_PRIMARY_SOURCES = (
-    "Zll_Z_jets_Sherpa",
-    "Zll_Z_jets_MadGraph",
-)
-from sample_naming import TTBAR_FIT_BACKGROUND_STEMS
-
+TTBAR_PRIMARY_SOURCES = fit_primary_source_stems("ttbar")
+ZLL_PRIMARY_SOURCES = fit_primary_source_stems("zll")
 TTBAR_SL_BACKGROUNDS = TTBAR_FIT_BACKGROUND_STEMS
 ZLL_BACKGROUNDS = (
     "Zll_VBS",
@@ -118,11 +115,15 @@ def classify_sample(sample):
         role = "zll_data"
     elif base == "data":
         role = "ttbar_data"
-    elif base == TTBAR_SL_NOMINAL:
+    elif base in TTBAR_PRIMARY_SOURCES or is_mapped_primary_stem(base, "ttbar"):
         role = "ttbar_signal"
     elif base in TTBAR_SL_BACKGROUNDS:
         role = "ttbar_background"
-    elif base == ZLL_ZJETS_NOMINAL or base == "Zll_Z_jets_MAPPED_to_MG":
+    elif (
+        base in ZLL_PRIMARY_SOURCES
+        or base == "Zll_Z_jets_MAPPED_to_MG"
+        or is_mapped_primary_stem(base, "zll")
+    ):
         role = "zll_zjets"
     elif base in ZLL_BACKGROUNDS:
         role = "zll_background"
@@ -159,16 +160,16 @@ def _data(tokens, role):
     return tuple(info.base for info in sample_infos(",".join(tokens)) if info.role == role)
 
 
-def resolve_fit_model(args):
-    fit_target = getattr(args, "fit_target", "data")
+def resolve_fit_model(args=None, *, fit_target=None, calibration_profile=None, sample_groups=None, sample_sources=None):
+    fit_target = fit_target if fit_target is not None else getattr(args, "fit_target", "data")
     if fit_target not in {"data", "alt_mc", "asimov"}:
         raise ValueError("fit.target must be one of ['alt_mc', 'asimov', 'data']")
-    ttbar_tokens = sample_tokens(getattr(args, "sample_groups", {}).get("ttbar_sl", ""))
-    zll_tokens = sample_tokens(getattr(args, "sample_groups", {}).get("zll", ""))
-    profile = getattr(args, "calibration_profile", "")
+    ttbar_tokens = sample_tokens((sample_groups if sample_groups is not None else getattr(args, "sample_groups", {})).get("ttbar_sl", ""))
+    zll_tokens = sample_tokens((sample_groups if sample_groups is not None else getattr(args, "sample_groups", {})).get("zll", ""))
+    profile = calibration_profile if calibration_profile is not None else getattr(args, "calibration_profile", "")
     enabled_ttbar = profile in {"ttbar_sl", "combined"}
     enabled_zll = profile in {"zll", "combined"}
-    sources = getattr(args, "sample_sources", {})
+    sources = sample_sources if sample_sources is not None else getattr(args, "sample_sources", {})
 
     def validate_tokens(topology, tokens, allowed_roles):
         duplicates = sorted({token for token in tokens if tokens.count(token) > 1})
@@ -201,17 +202,21 @@ def resolve_fit_model(args):
         allowed = TTBAR_PRIMARY_SOURCES if topology == "ttbar" else ZLL_PRIMARY_SOURCES
         nominal = source_stem(nominal)
         alternative = source_stem(alternative) if alternative else ""
-        invalid = [value for value in (nominal, alternative) if value and value not in allowed]
+        invalid = [
+            value
+            for value in (nominal, alternative)
+            if value
+            and value not in allowed
+            and not is_mapped_primary_stem(value, topology)
+        ]
         if invalid:
             raise ValueError(
                 f"sample_sources for {topology} contain non-canonical or "
                 f"topology-incompatible stems {invalid}; expected one of {list(allowed)}"
             )
-        if alternative and nominal == alternative:
-            raise ValueError(
-                f"sample_sources requires distinct {topology}_nominal and "
-                f"{topology}_alternative stems, got {nominal!r}"
-            )
+        # nominal == alternative is the explicit same-source self-closure
+        # (TT0-type routing control): pseudo-data still pass through the
+        # protected alt_mc observation path, so it tests routing, not Asimov.
         return nominal, alternative
 
     tt_nominal, tt_alternative = pair("ttbar") if enabled_ttbar else ("", "")
@@ -286,7 +291,8 @@ def config_output_dir(args):
 
 def config_path(args, wp):
     from config_tools.fit_paths import fit_tag
-    return os.path.join(config_output_dir(args), f"config_{fit_tag(args)}.config")
+    from .fit_paths import resolve_generated_config
+    return str(resolve_generated_config(args))
 
 
 def fit_tag(args, fit_name=None):
@@ -297,9 +303,12 @@ def fit_tag(args, fit_name=None):
 
 
 def fit_output_dir(args, fit_name=None):
-    return os.path.join(args.fit_dir, fit_tag(args, fit_name))
+    from .fit_paths import resolve_trex_output_dir
+    fit_tag(args, fit_name)
+    return str(resolve_trex_output_dir(args))
 
 
 def fit_results_path(args, fit_name=None):
-    tag = fit_tag(args, fit_name)
-    return os.path.join(args.fit_dir, tag, "Fits", f"{tag}.txt")
+    from .fit_paths import resolve_fit_result_file
+    fit_tag(args, fit_name)
+    return str(resolve_fit_result_file(args))

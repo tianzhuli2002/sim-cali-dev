@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import math
+import fnmatch
 import re
 from typing import Optional
 
-from . import blep_model, normfactor_policy, region_splits, wprobe_model, zll_model
+from . import blep_model, fit_yield_contract, normfactor_policy, region_splits, wprobe_model, zll_model
 from .fit_settings import ParameterSetting
 from .histonames import (
     check_flavour,
     dedupe_preserve_order,
     samples_for_blep_normfactor_children,
+    samples_for_blep_score_normfactor_children,
     samples_for_w_probe_normfactor,
     samples_for_zll_normfactor,
 )
@@ -29,11 +31,12 @@ def pt_pairs_from_args(args):
 
 
 def pcbt_wp_for_sf_param(args, jet_flavour: str, wp: str) -> str:
-    return str(wp)
+    return sf_parameter_wp(args, jet_flavour, wp)
 
 
 def sf_parameter_name(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> str:
-    return f"SF{check_flavour(flavour)}_pcbt{wp}_{int(bin_lo)}_{int(bin_hi)}"
+    from selection_catalogue import sf_parameter_name as render_name
+    return render_name(check_flavour(flavour), str(wp), bin_lo, bin_hi)
 
 
 def sf_setting(args, flavour: str) -> ParameterSetting:
@@ -44,8 +47,46 @@ def sf_setting(args, flavour: str) -> ParameterSetting:
         raise KeyError(f"Missing scale-factor setting for flavour={flavour}") from exc
 
 
+def zll_light_65_policy(args) -> str:
+    return str(getattr(args, "zll_light_65_policy", "float")).strip().lower()
+
+
+def sf_parameter_wp(args, flavour: str, wp: str) -> str:
+    """Return the physical PCBT label used by a shared SF parameter."""
+    if (
+        str(flavour) == "l"
+        and str(wp) == "65"
+        and zll_light_65_policy(args) == "tie_to_70"
+    ):
+        return "70"
+    return str(wp)
+
+
+def sf_setting_for_parameter(args, flavour: str, wp: str, bin_lo=None, bin_hi=None) -> ParameterSetting:
+    """Resolve exact shared SF policy, then the historical light-PCBT65 choice."""
+    overrides = getattr(args, "scale_factor_overrides", {})
+    coordinate = (str(flavour), sf_parameter_wp(args, flavour, wp), bin_lo, bin_hi)
+    if coordinate in overrides:
+        return overrides[coordinate]
+    if str(flavour) == "l" and str(wp) == "65":
+        explicit = getattr(args, "zll_light_65_setting", None)
+        if explicit is not None:
+            return explicit
+        policy = zll_light_65_policy(args)
+        if policy.startswith("fixed:"):
+            return ParameterSetting("fixed", fixed_value=float(policy.partition(":")[2]))
+        if policy == "truth":
+            return ParameterSetting("truth")
+        if policy.startswith("gaussian:"):
+            percent = float(policy.partition(":")[2].rstrip("%"))
+            return ParameterSetting("gaussian", sigma_relative=percent / 100.0)
+        if policy == "cdi":
+            return ParameterSetting("cdi")
+    return sf_setting(args, flavour)
+
+
 def sf_reference_source(args, flavour: str, wp=None, bin_lo=None, bin_hi=None):
-    setting = sf_setting(args, flavour)
+    setting = sf_setting_for_parameter(args, flavour, wp, bin_lo, bin_hi)
     if setting.mode == "float":
         return None
     if setting.mode == "cdi":
@@ -63,7 +104,7 @@ def sf_reference_source(args, flavour: str, wp=None, bin_lo=None, bin_hi=None):
 
 def sf_parameter_update(args, flavour: str, cdi_value, truth_value, wp=None, bin_lo=None, bin_hi=None) -> dict:
     source = sf_reference_source(args, flavour, wp, bin_lo, bin_hi)
-    setting = sf_setting(args, flavour)
+    setting = sf_setting_for_parameter(args, flavour, wp, bin_lo, bin_hi)
     if source is None:
         return {}
     if source == "constant":
@@ -91,8 +132,13 @@ def build_poi_items(args):
     for wp in args.working_points:
         for _, low, high in sorted(pt_items):
             for flavour in flavours:
-                if sf_setting(args, flavour).mode in {"float", "gaussian"}:
-                    poi_items.append(sf_parameter_name(args, flavour, wp, low, high))
+                setting = sf_setting_for_parameter(args, flavour, wp, low, high)
+                if setting.mode in {"float", "gaussian"}:
+                    poi_items.append(
+                        sf_parameter_name(
+                            args, flavour, sf_parameter_wp(args, flavour, wp), low, high
+                        )
+                    )
     return dedupe_preserve_order(poi_items)
 
 
@@ -133,20 +179,33 @@ def normfactor_block(
     return block
 
 
-def _normalisation_state(args, setting: ParameterSetting, name: str):
+def normalisation_block(
+    args, *, name: str, samples: str, setting: ParameterSetting, sample_blocks=None
+) -> dict:
+    """Render one topology-independent ParameterSetting into TREx state."""
     if setting.mode == "float":
-        return 1.0, True, None
-    if setting.mode == "gaussian":
-        return 1.0, True, setting.tau
-    if setting.mode == "fixed":
-        return setting.fixed_value, False, None
-    if setting.mode == "truth":
-        point = normfactor_policy.ttbar_norm_truth_point(args, name)
+        nominal, floating, tau = 1.0, True, None
+    elif setting.mode == "gaussian":
+        nominal, floating, tau = 1.0, True, setting.tau
+    elif setting.mode == "fixed":
+        nominal, floating, tau = setting.fixed_value, False, None
+    elif setting.mode == "truth":
+        point = (
+            normfactor_policy.zll_norm_truth_point(args, name, sample_blocks=sample_blocks)
+            if name.startswith(("Norm_Zll_", "Ratio_Zll_"))
+            else normfactor_policy.ttbar_norm_truth_point(
+                args, name, sample_blocks=sample_blocks
+            )
+        )
         value = float(point["ratio"])
         if not math.isfinite(value):
             raise RuntimeError(f"Non-finite truth normalisation for {name}: {value}")
-        return value, False, None
-    raise ValueError(f"Unsupported normalisation mode {setting.mode!r} for {name}")
+        nominal, floating, tau = value, False, None
+    else:
+        raise ValueError(f"Unsupported normalisation mode {setting.mode!r} for {name}")
+    return normfactor_block(
+        name, samples, floating, nominal=nominal, tau=tau
+    )
 
 
 def _native_edges(args):
@@ -154,23 +213,83 @@ def _native_edges(args):
     return tuple([int(values[0][0]), *(int(value[1]) for value in values)])
 
 
-def build_blep_norm_factors(args):
+def build_blep_norm_factors(args, sample_blocks=None):
     if not args.fit_model.ttbar_sl.enabled:
         return []
     if args.blep_norms is None:
         raise RuntimeError("ttbar fit has no bLep normalisation settings")
     factors = []
     split = region_splits.active_electron_fail_split(args)
+    score = region_splits.blep_score_split(args)
+    score_categories = region_splits.blep_score_categories(args) if score else ()
+    score_mlb_suffixes = (
+        tuple(split_bin.key for split_bin in split.bins)
+        if score and split and region_splits.blep_score_parent_replaced(args, "100")
+        else ()
+    )
+
+    # With an active score replacement, a broad ``pass_pcbt*`` NormFactor
+    # selector would also match replacement score children. Enumerate the
+    # remaining unsplit pass parents explicitly; replaced parents are added
+    # below through their exact score-child sample names.
+    score_unsplit_pass_parents = (
+        tuple(
+            str(wp)
+            for wp in args.working_points
+            if not region_splits.blep_score_parent_replaced(args, str(wp))
+        )
+        if score
+        else None
+    )
+
     for spec in blep_model.factor_specs(args.blep_norms, _native_edges(args)):
-        nominal, floating, tau = _normalisation_state(args, spec.setting, spec.name)
-        factors.append(normfactor_block(
-            spec.name,
-            samples_for_blep_normfactor_children(
-                spec.flavour, spec.children, categories=(),
-                include_fail=not region_splits.electron_fail_parent_replaced(args),
-                include_split=bool(split),
+        # ``spec.children`` is already the exact fine-pT attachment set used
+        # by the existing bLep builder; score children must be added to that
+        # same physical factor, not given a category-specific factor.
+        samples = samples_for_blep_normfactor_children(
+            spec.flavour, spec.children,
+            categories=region_splits.active_ttbar_b_enh_partition(args),
+            pass_parents=score_unsplit_pass_parents,
+            include_fail=not region_splits.electron_parent_replaced(args, "100"),
+            include_split=bool(split) and not (
+                score and region_splits.blep_score_parent_replaced(args, "100")
             ),
-            floating, nominal=nominal, tau=tau,
+        )
+        samples = ", ".join(dedupe_preserve_order(token.strip() for token in samples.split(",") if token.strip()))
+        if score:
+            score_samples = samples_for_blep_score_normfactor_children(
+                spec.flavour,
+                spec.children,
+                tuple(parent for parent in score.parents
+                      if region_splits.blep_score_parent_replaced(args, parent)),
+                score_categories,
+                score_mlb_suffixes,
+                region_splits.active_ttbar_b_enh_partition(args),
+            )
+            if score_samples:
+                samples = ", ".join(
+                    dedupe_preserve_order(
+                        [item.strip() for item in samples.split(",") if item.strip()]
+                        + [item.strip() for item in score_samples.split(",") if item.strip()]
+                    )
+                )
+        if score and score.wmax_categories:
+            # Resolve only actual replacement children, and retain the unsplit
+            # tagged parent in the other WMax cells under this same physical NF.
+            tokens = [token.strip() for token in samples.split(",") if token.strip()]
+            prefix = "light" if spec.flavour == "l" else spec.flavour
+            tokens.extend(f"{prefix}_jets_pass_pcbt{wp}_{pt[0]}_{pt[1]}_{category.token}"
+                          for pt in spec.children for wp in score.parents
+                          for category in region_splits.active_ttbar_b_enh_partition(args)
+                          if category.token not in score.wmax_categories)
+            blocks = sample_blocks if sample_blocks is not None else fit_yield_contract.generated_sample_blocks(args)
+            samples = ", ".join(block["Sample"] for block in blocks
+                                if any(fnmatch.fnmatchcase(block["Sample"], token) for token in tokens))
+        factors.append(normalisation_block(
+            args, name=spec.name,
+            samples=samples,
+            setting=spec.setting,
+            sample_blocks=sample_blocks,
         ))
     return factors
 
@@ -186,22 +305,31 @@ def _wprobe_samples(args, attachments):
     return ", ".join(dedupe_preserve_order(values))
 
 
-def build_w_probe_norm_factors(args):
+def build_w_probe_norm_factors(args, sample_blocks=None):
     if not args.fit_model.ttbar_sl.enabled:
         return []
     if args.wprobe_norms is None:
         raise RuntimeError("ttbar fit has no W-probe normalisation model")
-    return [
-        normfactor_block(spec.name, _wprobe_samples(args, spec.attachments), True)
+    factors = [
+        normalisation_block(
+            args,
+            name=spec.name,
+            samples=_wprobe_samples(args, spec.attachments),
+            setting=spec.setting,
+            sample_blocks=sample_blocks,
+        )
         for spec in wprobe_model.factor_specs(args.wprobe_norms)
     ]
+    return factors
 
 
-def build_ttbar_sl_norm_factors(args):
-    return build_w_probe_norm_factors(args) + build_blep_norm_factors(args)
+def build_ttbar_sl_norm_factors(args, sample_blocks=None):
+    return build_w_probe_norm_factors(args, sample_blocks=sample_blocks) + build_blep_norm_factors(
+        args, sample_blocks=sample_blocks
+    )
 
 
-def build_zll_ptbin_norm_factors(args, total_yield_ratio=None):
+def build_zll_ptbin_norm_factors(args, total_yield_ratio=None, sample_blocks=None):
     if not args.fit_model.zll.enabled:
         return []
     if args.zll_norms is None:
@@ -212,5 +340,8 @@ def build_zll_ptbin_norm_factors(args, total_yield_ratio=None):
             samples_for_zll_normfactor(flavour, *child)
             for flavour, child in spec.attachments
         ))
-        factors.append(normfactor_block(spec.name, samples, True))
+        factors.append(normalisation_block(
+            args, name=spec.name, samples=samples, setting=spec.setting,
+            sample_blocks=sample_blocks,
+        ))
     return factors

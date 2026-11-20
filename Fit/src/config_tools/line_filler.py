@@ -14,6 +14,7 @@ from config_tools.parameter_policy import (
     pcbt_wp_for_sf_param as _pcbt_wp_for_sf_param,
     sf_parameter_update as _sf_parameter_update,
     sf_reference_source as _sf_reference_source,
+    zll_light_65_policy as _zll_light_65_policy,
 )
 
 # CDI value cache to avoid repeated file reads
@@ -47,7 +48,7 @@ def _get_cdi_sf_value(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> 
     """Get one configured CDI SF; missing mappings are fatal."""
     from plot_tools.readCDI import get_cdi_sf_for_light_bin
 
-    cache_key = (flavour, wp, bin_lo, bin_hi)
+    cache_key = (args.cdi_txt, args.b_jets_cdi, args.c_jets_cdi, args.l_jets_cdi, args.cdi_fixing_strategy, flavour, wp, bin_lo, bin_hi)
     if cache_key in _CDI_SF_CACHE:
         return _CDI_SF_CACHE[cache_key]
 
@@ -84,7 +85,8 @@ def _muon_65wp_gn2_sample_name(
 def _light_sf_param_name(args, wp: str, bin_lo: int, bin_hi: int) -> str:
     """Return the light-jet SF symbol used in expressions for a given WP."""
     wp_str = str(wp)
-    return f"SFl_pcbt{wp_str}_{bin_lo}_{bin_hi}"
+    from selection_catalogue import sf_parameter_name
+    return sf_parameter_name("l", wp_str, bin_lo, bin_hi)
 
 
 def _merge_samples_value(existing_samples, new_samples):
@@ -127,17 +129,26 @@ def _truth_sf_source_samples(args, regime: str, source_kind: str) -> list[str]:
     return truth_reference.source_samples(args, regime, source_kind)
 
 
-def _truth_sf_ratio_pcbt(args, flavour: str, wp: str, bin_lo: int, bin_hi: int) -> float:
-    return truth_reference.truth_sf_ratio_pcbt(args, flavour, wp, bin_lo, bin_hi)
+def _truth_sf_ratio_pcbt(
+    args, flavour: str, wp: str, bin_lo: int, bin_hi: int, sample_blocks=None
+) -> float:
+    # SFpcbt65 acts on the exclusive 65–0 interval. Inclusive 70+65 truth is
+    # available through truth_sf_union_pcbt for reporting, but is not the
+    # reference for this fitted parameter.
+    return truth_reference.truth_sf_ratio_pcbt(
+        args, flavour, wp, bin_lo, bin_hi, sample_blocks=sample_blocks
+    )
 
-def _per_flavor_total_yield_ratio(args, flavour: str, bin_lo: int, bin_hi: int) -> float:
+def _per_flavor_total_yield_ratio(
+    args, flavour: str, bin_lo: int, bin_hi: int, sample_blocks=None
+) -> float:
     """Compute alt/nominal total yield ratio for a Zll flavor pT bin."""
     return yield_io.total_zll_yield_ratio_point(
         args,
         flavour,
         bin_lo,
         bin_hi,
-        sample_blocks=args.generated_sample_blocks,
+        sample_blocks=sample_blocks,
     )["ratio"]
 
 
@@ -171,6 +182,8 @@ def fill_fit_block(fitdict, args):
         # Comment out the LH scan line in the generated config by prefixing
         # the key with '#'. The writer will emit this as a commented line.
         fit_block["#doLHscan"] = pois
+        if getattr(args, "lhscan_explicit", False):
+            fit_block.pop("doLHscan", None)
     return fit_block
 
 def muon_65wp_gn2_split_specs(args):
@@ -183,24 +196,30 @@ def muon_65wp_gn2_split_specs(args):
     return region_splits.muon_65wp_gn2_specs(bool(other_wps), other_wps)
 
 
-def sf_parameter_update(args, flavour, wp, bin_lo, bin_hi):
+def sf_parameter_update(args, flavour, wp, bin_lo, bin_hi, sample_blocks=None):
     return _sf_parameter_update(
         args,
         flavour,
         lambda: _get_cdi_sf_value(args, flavour, wp, bin_lo, bin_hi),
-        lambda: _truth_sf_ratio_pcbt(args, flavour, wp, bin_lo, bin_hi),
+        lambda: _truth_sf_ratio_pcbt(
+            args, flavour, wp, bin_lo, bin_hi, sample_blocks=sample_blocks
+        ),
         wp,
         bin_lo,
         bin_hi,
     )
 
 
-def get_antiSF_pcbt(args, wps, jet_flavour, bin_lo, bin_hi, option=1, yield_reader=None):
+def get_antiSF_pcbt(
+    args, wps, jet_flavour, bin_lo, bin_hi, option=1,
+    yield_reader=None, sample_blocks=None,
+):
     """return string for antiSF expression
     in the case of a PCBT fit"""
     reader = yield_reader or antisf_policy.default_yield_reader
     return antisf_policy.build_antisf_expression(
-        args, wps, jet_flavour, bin_lo, bin_hi, option=option, yield_reader=reader
+        args, wps, jet_flavour, bin_lo, bin_hi, option=option,
+        yield_reader=reader, sample_blocks=sample_blocks,
     )
 
 
@@ -226,13 +245,13 @@ def fill_line(line, args, wp=90, bin_lo=-99, bin_hi=-99):
         line = line.replace("{fit_dir}", args.fit_dir)
     if "{EFFMCB}" in line:
         effmc, _ = effmc_utils.get_mc_eff_pt_sim("b", args, wp, bin_lo, bin_hi)
-        line = line.replace("{EFFMCB}", effmc)
+        line = line.replace("{EFFMCB}", f"{float(effmc):.17g}")
     if "{EFFMCC}" in line:
         effmc, _ = effmc_utils.get_mc_eff_pt_sim("c", args, wp, bin_lo, bin_hi)
-        line = line.replace("{EFFMCC}", effmc)
+        line = line.replace("{EFFMCC}", f"{float(effmc):.17g}")
     if "{EFFMCL}" in line:
         effmc, _ = effmc_utils.get_mc_eff_pt_sim("l", args, wp, bin_lo, bin_hi)
-        line = line.replace("{EFFMCL}", effmc)
+        line = line.replace("{EFFMCL}", f"{float(effmc):.17g}")
             
     if "{MCsamples}" in line:
         line = line.replace(
