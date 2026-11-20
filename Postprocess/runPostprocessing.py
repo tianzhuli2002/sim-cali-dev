@@ -34,6 +34,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("job", nargs="?", help="Job name; use --list-jobs.")
     parser.add_argument("topology", nargs="?", help="ttbar or zll")
     parser.add_argument("--config", default=str(DEFAULT_CONFIG), help="Postprocess YAML configuration.")
+    parser.add_argument(
+        "--output-root",
+        help="Override the configured output root for this run (useful for isolated production).",
+    )
     parser.add_argument("--dry-run", action="store_true", help="Validate and print the resolved plan without running it.")
     parser.add_argument("--compile-only", action="store_true", help="Compile ROOT code for supported ROOT jobs only.")
     parser.add_argument("--local", action="store_true", help="Run merge locally instead of submitting Condor jobs.")
@@ -101,20 +105,24 @@ def main(argv: list[str] | None = None) -> int:
             raise ConfigError(
                 f"job {job.name} is not supported for topology {topology}"
             )
+        if args.compile_only and job.name != "make-inputs":
+            raise ConfigError("--compile-only is supported only by make-inputs")
         if args.local and job.name != "merge":
             raise ConfigError("--local is only supported by merge")
         if args.verbose and job.name != "merge":
             raise ConfigError("--verbose is only supported by merge")
         if args.ready_only and job.name != "merge":
             raise ConfigError("--ready-only is only supported by merge")
-        if args.only and job.name not in {"merge", "make-inputs"}:
+        if args.only and job.name not in {"merge", "make-inputs", "map-templates"}:
             raise ConfigError(
                 "--only is supported by merge and make-inputs"
             )
-        if (args.resume or args.force) and job.name not in {"merge", "make-inputs"}:
+        if (args.resume or args.force) and job.name not in {"merge", "make-inputs", "map-templates"}:
             raise ConfigError(
                 "--resume and --force are supported by merge and make-inputs"
             )
+        if args.resume and job.name == "map-templates":
+            raise ConfigError("map-templates does not support --resume; use --force to replace an existing mapped product")
         if args.resume and args.force:
             raise ConfigError("--resume and --force are mutually exclusive")
         if args.stage and job.name != "check":
@@ -124,6 +132,7 @@ def main(argv: list[str] | None = None) -> int:
             args.config,
             required_job=job.config_section,
             required_topology=topology if job.config_section is not None else None,
+            output_root_override=args.output_root,
         )
         print(f"Postprocess config: {context.config_path}")
         print(f"Running {job.name} for {topology}")

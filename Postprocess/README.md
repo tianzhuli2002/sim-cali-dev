@@ -18,6 +18,19 @@ python Postprocess/runPostprocessing.py make-inputs zll
 python Postprocess/runPostprocessing.py check zll --stage inputs
 ```
 
+For the inputs of the developed fits (`Fit/settings/README.md`) two further steps follow
+`make-inputs`: the Sherpa-shape x MadGraph-yield Z product, and the bLep 65-0 D_b children
+from a histogram pass of the D_b child parent:
+
+```bash
+python Postprocess/runPostprocessing.py map-templates zll
+python Postprocess/blep_db_children.py SHARD_DIR RELEASE/splitByPt OUTPUT_DIR \
+  ttbar_nonallhad_run3=ttbar_nonallhad_2022,ttbar_nonallhad_2023,ttbar_nonallhad_2024 ...
+```
+
+The children must close with the fit parent in yield and SumW2; link `<stem>_blepDb.root` and
+`blepDb_children.csv` into the release `splitByPt/`.
+
 Use `python Postprocess/runPostprocessing.py --list-jobs` for production
 operations. Optional legacy diagnostics are exposed separately by
 `runDiagnostics.py`; focused small-real-subset validation is exposed by
