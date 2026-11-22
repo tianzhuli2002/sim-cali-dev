@@ -121,7 +121,6 @@ def main():
         truth_scale_factor.run_from_args(args)
         return 0
 
-    args.compare_cdi = reference == "cdi"
 
     jet_pt_bins = []
     for key in args.jet_pt:

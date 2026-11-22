@@ -58,16 +58,45 @@ fi
 
 source "$ROOT_SETUP"
 
-echo "ROOTSYS=${ROOTSYS:-<unset>}"
-
-if command -v root-config >/dev/null 2>&1; then
-  root-config --version
-else
-  echo "WARNING: root-config not found after ROOT setup"
+# thisroot.sh shell detection can fail after StatAnalysis setup.  The wrapper
+# declares one custom TREx/ROOT pair: enforce that pair before loading C++ code.
+ROOT_BIN_DIR="$(dirname "$ROOT_SETUP")"
+ROOT_RUNTIME_DIR="$(dirname "$ROOT_BIN_DIR")"
+ROOT_LIB_DIR="$ROOT_RUNTIME_DIR/lib"
+if [ ! -x "$ROOT_BIN_DIR/root-config" ] || [ ! -f "$ROOT_LIB_DIR/libCore.so" ]; then
+  echo "ERROR: declared ROOT runtime is incomplete: $ROOT_RUNTIME_DIR" >&2
+  exit 5
 fi
+export ROOTSYS="$ROOT_RUNTIME_DIR"
+# StatAnalysis exports headers for a different ROOT release.
+export ROOT_INCLUDE_PATH="$ROOT_RUNTIME_DIR/include"
+export PATH="$ROOT_BIN_DIR:$PATH"
+export LD_LIBRARY_PATH="$ROOT_LIB_DIR:${LD_LIBRARY_PATH:-}"
 
-echo "Linked ROOT/RooFit/HistFactory libraries:"
-ldd "$TREX_BIN" | grep -E "ROOT|RooFit|HistFactory" || true
+echo "ROOTSYS=$ROOTSYS"
+"$ROOT_BIN_DIR/root-config" --version || exit 5
+LINKED_LIBRARIES="$(ldd "$TREX_BIN")" || exit 6
+if printf '%s\n' "$LINKED_LIBRARIES" | grep -q 'not found'; then
+  echo "ERROR: TREx has unresolved runtime libraries:" >&2
+  printf '%s\n' "$LINKED_LIBRARIES" >&2
+  exit 6
+fi
+mapfile -t ROOT_LINKS < <(printf '%s\n' "$LINKED_LIBRARIES" | awk '
+  $1 ~ /^lib(Core|RIO|Hist|Tree|Roo|MathCore|Thread|Imt|Matrix|ROOT|Minuit|Graf|Gpad|Net|Physics)/ && $2 == "=>" {print $3}')
+if [ "${#ROOT_LINKS[@]}" -eq 0 ]; then
+  echo "ERROR: no linked ROOT libraries found for $TREX_BIN" >&2
+  exit 6
+fi
+for LIBRARY in "${ROOT_LINKS[@]}"; do
+  RESOLVED_LIBRARY="$(readlink -f "$LIBRARY")"
+  case "$RESOLVED_LIBRARY" in
+    "$ROOT_LIB_DIR"/*) ;;
+    *) echo "ERROR: TREx ROOT library is outside declared runtime: $LIBRARY -> $RESOLVED_LIBRARY" >&2
+       exit 6 ;;
+  esac
+done
+echo "Validated TREx ROOT/RooFit runtime libraries:"
+printf '%s\n' "${ROOT_LINKS[@]}"
 
 echo
 echo "Running:"
