@@ -1,17 +1,17 @@
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
 import shutil
-import subprocess
 import sys
 from typing import Callable
 
 from postprocess_context import ConfigError, PostprocessContext
-from postprocess_split import describe_split, run_split
+from postprocess_production import _compile_cpp, _merge, _pt_split, _run
+from postprocess_validation import _check_outputs
+from mapped_templates import run_mapping
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -54,24 +54,12 @@ def _require_file(path: Path, label: str) -> None:
         raise FileNotFoundError(f"Configured {label} does not exist: {path}")
 
 
-def _run(command: list[str], *, cwd: Path | None = None, dry_run: bool = False) -> None:
-    rendered = " ".join(repr(part) if " " in part else part for part in command)
-    print(f"COMMAND: {rendered}")
-    if not dry_run:
-        subprocess.run(command, cwd=cwd, check=True)
-
-
 def _root() -> object:
     try:
         import ROOT  # type: ignore
     except ImportError as exc:
         raise RuntimeError("PyROOT is required for this Postprocess job") from exc
     return ROOT
-
-
-def _compile_cpp(*, compile_only: bool = False) -> None:
-    if compile_only:
-        _run(["root", "-l", "-b", "-q", "Postprocessing.cpp+"], cwd=CPP_DIR)
 
 
 def _postprocess(ROOT: object, context: PostprocessContext, output_subdir: str = "plots") -> object:
@@ -87,55 +75,6 @@ def _string_vector(ROOT: object, values: list[str]) -> object:
     for value in values:
         vector.push_back(value)
     return vector
-
-
-def _merge(context: PostprocessContext, topology: str, options: RunOptions) -> None:
-    from merge_planner import build_merge_plan, execute_merge_plan, print_merge_plan
-
-    execution = context.execution
-    mode = "local" if options.local else "condor"
-    jobs_dir = context.resolve_output_path(execution["condor_jobs_dir"]) / topology
-    logs_dir = context.resolve_output_path(execution["condor_logs_dir"]) / topology
-    setup = context.resolve_config_path(execution["hadd_setup"])
-    # Dry-run is a real preflight: inventories, sizes, and ROOT headers are
-    # checked exactly as they are for execution.
-    plans = build_merge_plan(
-        context, topology, options.only, validate_root=True,
-        resume=options.resume, force=options.force,
-    )
-    print_merge_plan(
-        plans,
-        mode=mode,
-        hadd_jobs=execution["hadd_jobs"],
-        jobs_dir=jobs_dir,
-        logs_dir=logs_dir,
-        verbose=options.verbose,
-    )
-    if options.dry_run or options.compile_only:
-        if any(plan.state.value == "ERROR" for plan in plans) and not options.ready_only:
-            raise RuntimeError("merge preflight failed; no jobs were submitted")
-        return
-    if options.ready_only:
-        incomplete = tuple(plan for plan in plans if plan.state.value == "ERROR")
-        ready = tuple(plan for plan in plans if plan.state.value != "ERROR")
-        if incomplete:
-            print(
-                "READY-ONLY: not submitting incomplete output(s): "
-                + ", ".join(plan.output for plan in incomplete)
-            )
-        if not ready:
-            print("READY-ONLY: no complete configured outputs are ready")
-            return
-        plans = ready
-    execute_merge_plan(
-        plans,
-        mode=mode,
-        hadd_jobs=execution["hadd_jobs"],
-        jobs_dir=jobs_dir,
-        logs_dir=logs_dir,
-        setup=setup,
-        request_memory=execution["request_memory"],
-    )
 
 
 def _flavour_fractions(context: PostprocessContext, topology: str, options: RunOptions) -> None:
@@ -179,44 +118,6 @@ def _flavour_fractions(context: PostprocessContext, topology: str, options: RunO
           "--input", str(output), "--output-dir", str(plot_dir), "--all"], dry_run=False)
 
 
-def _pt_split(context: PostprocessContext, topology: str, options: RunOptions) -> None:
-    plan = describe_split(
-        context,
-        topology,
-        options.only,
-        resume=options.resume,
-        force=options.force,
-        inspect_existing=options.dry_run and options.resume,
-        validation=options.validation,
-    )
-    print(json.dumps(plan, indent=2, sort_keys=True))
-    if plan["missing_inputs"]:
-        raise FileNotFoundError(
-            "Configured make-inputs sources are missing: "
-            + ", ".join(plan["missing_inputs"])
-        )
-    if plan["existing_outputs"] and not (options.resume or options.force):
-        raise FileExistsError(
-            "Configured make-inputs outputs already exist: "
-            + ", ".join(plan["existing_outputs"])
-            + "; use --resume to inspect/skip complete outputs or --force to rebuild"
-        )
-    if options.dry_run:
-        return
-    if options.compile_only:
-        _compile_cpp(compile_only=True)
-        return
-    run_split(
-        context,
-        topology,
-        options.only,
-        resume=options.resume,
-        force=options.force,
-        workers=options.workers,
-        validation=options.validation,
-    )
-
-
 def _sv_mass(context: PostprocessContext, topology: str, options: RunOptions) -> None:
     settings = context.job_settings("sv_mass", topology)
     source = context.resolve_merged_file(settings["input_file"])
@@ -248,230 +149,6 @@ def _sv_mass(context: PostprocessContext, topology: str, options: RunOptions) ->
     produced = _new_output_files(output, before, {".png"})
     if not produced:
         raise RuntimeError(f"SV-mass job produced no new maintained PNG output under {output}")
-
-
-def _ttbar_variation_directories(root_file) -> set[str]:
-    """Return variations containing the maintained ttbar compact parents."""
-    variations = set()
-    for key in root_file.GetListOfKeys() or []:
-        if str(key.GetClassName()) not in {"TDirectory", "TDirectoryFile"}:
-            continue
-        name = str(key.GetName())
-        directory = root_file.GetDirectory(name)
-        if (
-            directory
-            and directory.GetDirectory("ElectronCalibrationParent")
-            and directory.GetDirectory("MuonCalibrationParent")
-        ):
-            variations.add(name)
-    return variations
-
-
-def _check_outputs(
-    context: PostprocessContext, topology: str, options: RunOptions
-) -> dict:
-    stage = options.stage or "inputs"
-    directory = (
-        context.merged_dir_for(topology)
-        if stage == "merged"
-        else context.split_output_dir(topology)
-    )
-    expected = context.merge_output_names(topology)
-    temporary = sorted(directory.glob(".*.tmp*")) if directory.is_dir() else []
-    plan = {
-        "stage": stage,
-        "directory": str(directory),
-        "required": list(expected),
-        "temporary_files": [str(path) for path in temporary],
-    }
-    print(json.dumps(plan, indent=2))
-    # ``check`` is read-only, so --dry-run still performs the complete audit.
-    # This keeps status reports truthful instead of returning a filename-only plan.
-    if options.compile_only:
-        return plan
-    if temporary:
-        raise RuntimeError(
-            f"Stale or active temporary files found under {directory}: "
-            f"{[path.name for path in temporary]}; verify no worker is active, "
-            "then remove stale files before continuing"
-        )
-    missing = [directory / name for name in expected if not (directory / name).is_file()]
-    if missing:
-        raise FileNotFoundError(
-            f"{stage} {topology}: missing configured files: "
-            f"{[str(path) for path in missing]}"
-        )
-
-    import ROOT
-
-    variations: set[str] = set()
-    checked = 0
-    validation_reports: dict[str, dict] = {}
-    if stage == "merged":
-        from b_enh_projection import RANK_PREFIX, SINGLE_PREFIX
-
-        study = (
-            context.job_settings("b_enhanced_diagnostics", "ttbar")
-            if topology == "ttbar" else None
-        )
-        truth_files = (
-            {study["nominal"], study["alternative"]}
-            if study is not None else set()
-        )
-        reco_files = (
-            truth_files | {study["data"], *study["backgrounds"]}
-            if study is not None else set()
-        )
-
-        for name in expected:
-            path = directory / name
-            root_file = ROOT.TFile.Open(str(path), "READ")
-            if not root_file or root_file.IsZombie():
-                raise RuntimeError(f"Unreadable ROOT file: {path}")
-            try:
-                variations.update(_ttbar_variation_directories(root_file))
-                if topology == "ttbar":
-                    from diagnostics.b_enh_metrics import (
-                        MULT3_AXES, RECO_AXES, RECO_REGION,
-                        TRUTH_AXES, TRUTH_REGION, _parent_name,
-                    )
-                    from diagnostics.wp_antitag_reference import (
-                        PARENT as WP_PARENT, REGION as WP_REGION,
-                    )
-
-                    region = "Electron_basic_final_HyPER_B"
-                    required_parents = [
-                        (f"NOSYS/{region}/{SINGLE_PREFIX}{region}", 6),
-                        (f"NOSYS/{region}/{RANK_PREFIX}{region}", 4),
-                    ]
-                    if name in reco_files:
-                        required_parents.append((
-                            f"NOSYS/{RECO_REGION}/{_parent_name(RECO_AXES, RECO_REGION)}",
-                            len(RECO_AXES),
-                        ))
-                    if name in truth_files:
-                        required_parents.extend((
-                            (
-                                f"NOSYS/{TRUTH_REGION}/"
-                                f"{_parent_name(TRUTH_AXES, TRUTH_REGION)}",
-                                len(TRUTH_AXES),
-                            ),
-                            (
-                                f"NOSYS/{TRUTH_REGION}/"
-                                f"{_parent_name(MULT3_AXES, TRUTH_REGION)}",
-                                len(MULT3_AXES),
-                            ),
-                            (f"NOSYS/{WP_REGION}/{WP_PARENT}", 5),
-                        ))
-                    for key, dimensions in required_parents:
-                        parent = root_file.Get(key)
-                        if (
-                            not parent
-                            or not parent.InheritsFrom("THnBase")
-                            or parent.GetNdimensions() != dimensions
-                        ):
-                            raise RuntimeError(
-                                "Missing or incompatible b-enhanced parent "
-                                f"in {path}: {key}; expected {dimensions}D THnBase"
-                            )
-                checked += 1
-            finally:
-                root_file.Close()
-    else:
-        from postprocess_split import validate_split_output
-
-        source_directory = context.merged_dir_for(topology)
-        schemes = context.split_schemes(topology)
-
-        actual_workers = min(options.workers, len(expected))
-        print(
-            f"check inputs {topology}: workers requested={options.workers} "
-            f"actual={actual_workers} sources={len(expected)}"
-        )
-
-        def validate_one(name):
-            source = source_directory / name
-            output = directory / name
-            if not source.is_file():
-                raise FileNotFoundError(
-                    f"Cannot validate {output}: merged source is missing: {source}"
-                )
-            report = validate_split_output(
-                source,
-                output,
-                topology,
-                schemes,
-                context.split_is_data(topology, name),
-                context.split_selections(topology),
-                context.split_raw_gn2_pairs(topology),
-                context.split_score_projections(topology),
-                context.split_wprobe_score_splits(topology),
-            )
-            return name, report
-
-        if actual_workers == 1:
-            validated = [
-                validate_one(name)
-                for name in expected
-            ]
-        else:
-            completed = {}
-            with ThreadPoolExecutor(
-                max_workers=actual_workers,
-                thread_name_prefix="simcali-check",
-            ) as executor:
-                futures = {
-                    executor.submit(validate_one, name): name
-                    for name in expected
-                }
-                for future in as_completed(futures):
-                    name, report = future.result()
-                    completed[name] = report
-
-            validated = [
-                (name, completed[name])
-                for name in expected
-            ]
-
-        for name, report in validated:
-            validation_reports[name] = report
-            checked += 1
-
-        if topology == "ttbar":
-            for name in expected:
-                source = source_directory / name
-                root_file = ROOT.TFile.Open(str(source), "READ")
-                if not root_file or root_file.IsZombie():
-                    raise RuntimeError(f"Unreadable merged ROOT file: {source}")
-                try:
-                    variations.update(_ttbar_variation_directories(root_file))
-                finally:
-                    root_file.Close()
-
-    print(f"{stage.capitalize()} samples: {checked}/{len(expected)} PASS")
-    systematic_status = "not_applicable"
-    if topology == "ttbar":
-        if variations == {"NOSYS"}:
-            systematic_status = "nominal_only"
-            print(
-                "Systematic coverage: NOMINAL/REDUCED VALIDATION ONLY - "
-                "selection parents are available only under NOSYS"
-            )
-        elif variations:
-            systematic_status = "unsupported_variations"
-            raise RuntimeError(
-                "Full-systematic WAnti inputs are unsupported by the current "
-                f"nominal-only projection; merged variations={sorted(variations)}"
-            )
-        else:
-            raise RuntimeError("No ROOT variation directories were found")
-    return {
-        **plan,
-        "checked": checked,
-        "variations": sorted(variations),
-        "systematic_status": systematic_status,
-        "validation_reports": validation_reports,
-    }
 
 
 def _per_flavour(context: PostprocessContext, topology: str, options: RunOptions) -> None:
@@ -711,6 +388,7 @@ def _probe_diagnostics(
 
 
 PRODUCTION_JOBS = {spec.name: spec for spec in (
+    JobSpec("map-templates", None, "Preserve explicit Zll flavour/pT/PCBT yields and conditional templates; atomic output.", frozenset({"zll"}), run_mapping),
     JobSpec("merge", "merge", "Read configured FastFrames shards; write all/ ROOT files; modifies ROOT; no truth required.", frozenset({"ttbar", "zll"}), _merge),
     JobSpec("make-inputs", "split", "Read all/; atomically write splitByPt/ ROOT files; modifies ROOT; no truth required.", frozenset({"ttbar", "zll"}), _pt_split),
     JobSpec("check", None, "Read all/ or splitByPt/; validate only; no ROOT modification; truth not required.", frozenset({"ttbar", "zll"}), _check_outputs),

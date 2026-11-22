@@ -18,6 +18,19 @@ python Postprocess/runPostprocessing.py make-inputs zll
 python Postprocess/runPostprocessing.py check zll --stage inputs
 ```
 
+For the inputs of the developed fits (`Fit/settings/README.md`) two further steps follow
+`make-inputs`: the Sherpa-shape x MadGraph-yield Z product, and the bLep 65-0 D_b children
+from a histogram pass of the D_b child parent:
+
+```bash
+python Postprocess/runPostprocessing.py map-templates zll
+python Postprocess/blep_db_children.py SHARD_DIR RELEASE/splitByPt OUTPUT_DIR \
+  ttbar_nonallhad_run3=ttbar_nonallhad_2022,ttbar_nonallhad_2023,ttbar_nonallhad_2024 ...
+```
+
+The children must close with the fit parent in yield and SumW2; link `<stem>_blepDb.root` and
+`blepDb_children.csv` into the release `splitByPt/`.
+
 Use `python Postprocess/runPostprocessing.py --list-jobs` for production
 operations. Optional legacy diagnostics are exposed separately by
 `runDiagnostics.py`; focused small-real-subset validation is exposed by
@@ -69,9 +82,18 @@ The maintained ttbar split set is configured by
 Both families are written in one source-file pass. A selection must be
 Fit-approved and supported by the compact parent axes.
 
-The pT convention is half-open `[low, high)`. The common bins are 20-40,
-40-60, 60-140, and 140-400 GeV. Zll additionally retains its native 20-50,
-50-100, 100-150, and 150-300 GeV scheme.
+The pT convention is half-open `[low, high)`. Both topologies use
+`binning.calibration_pt` from `configs/postprocess.yml` for the common
+projections, including the tight bLep and Zll children. Zll also retains
+its native 20–50, 50–100, 100–150 and 150–300 GeV scheme. A Fit INI's
+`[binning].pt` must describe the fitted intervals in the chosen input release.
+To produce a different grid, use exact FastFrames axis edges and rebuild the
+affected inputs. Archived HIER3 templates support only the intervals they
+contain. The bLep child command accepts the same `--config` as the main runner.
+
+The ordinary Zll SV-mass histograms retain edges at −1000, 0, 2000 and
+6000 MeV for the simple reference fits. The joint tight categories retain
+their own mass axis.
 
 ## Joint W-probe score candidates
 

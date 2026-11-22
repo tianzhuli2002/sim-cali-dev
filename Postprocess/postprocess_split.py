@@ -31,6 +31,11 @@ def split_schemes_for(topology: str, context: PostprocessContext) -> tuple[PtSch
     return context.split_schemes(topology)
 
 
+def common_pt_bins(schemes):
+    edges = next(scheme.edges for scheme in schemes if scheme.name == "common")
+    return tuple(zip(edges, edges[1:]))
+
+
 def _resolved_directories(context, topology):
     return context.split_input_dir(topology), context.split_output_dir(topology)
 
@@ -46,6 +51,12 @@ def describe_split(
     validation: str = "full",
 ) -> dict[str, Any]:
     validation = _validation_mode(validation)
+    if validation == "quick" and (
+        context.split_settings(topology).get("blep_wmax_partitions")
+        or context.split_settings(topology).get("joint_hier3")
+        or context.split_settings(topology).get("nominal_only_files")
+    ):
+        validation = "full"
     names = context.split_files(topology)
     if only is not None:
         if only not in names:
@@ -61,7 +72,11 @@ def describe_split(
     selections = context.split_selections(topology)
     raw_gn2_pairs = context.split_raw_gn2_pairs(topology)
     wprobe_score_splits = context.split_wprobe_score_splits(topology)
+    blep_score_splits = context.split_blep_score_splits(topology)
     score_projections = context.split_score_projections(topology)
+    raw_zll_splits = context.split_zll_raw_gn2_splits(topology)
+    joint_hier3 = context.split_settings(topology).get("joint_hier3", {})
+    nominal_only_files = context.split_settings(topology).get("nominal_only_files", ())
 
     existing: list[Path] = []
     valid: list[Path] = []
@@ -99,10 +114,13 @@ def describe_split(
                                 str(source), str(output), topology, schemes,
                                 context.split_is_data(topology, source.name),
                                 selections, raw_gn2_pairs, score_projections,
-                                wprobe_score_splits,
+                                wprobe_score_splits, raw_zll_splits,
                             ),
                             status_dir / "status.json",
                             f"dry-check-{source.stem}",
+                            trailing_arguments=(blep_score_splits, tuple(tuple(str(wp) for wp in entry) for entry in context.split_settings(topology).get("blep_wmax_partitions", ())),
+                                                context.split_settings(topology).get("joint_hier3"),
+                                                tuple(context.split_settings(topology).get("nominal_only_files", ()))),
                         )
                 except RuntimeError as exc:
                     invalid[str(output)] = str(exc)
@@ -167,6 +185,18 @@ def describe_split(
             }
             for split in wprobe_score_splits
         ],
+        "blep_score_splits": [
+            {
+                "name": split.name,
+                "score": split.score,
+                "selection": split.selection,
+                "parents": list(split.parents),
+                "mode": split.mode,
+                "edges": list(split.edges),
+                "invalid": split.invalid,
+            }
+            for split in blep_score_splits
+        ],
         "score_splits": [
             {
                 "score": projection.score,
@@ -184,8 +214,25 @@ def describe_split(
             }
             for projection in score_projections
         ],
+        "raw_gn2_splits": [
+            {
+                "name": split.name,
+                "parents": list(split.parents),
+                "threshold": split.threshold,
+                "pt_schemes": list(split.pt_schemes),
+                "invalid": split.invalid,
+            }
+            for split in raw_zll_splits
+        ],
+        "nominal_only_files": list(nominal_only_files),
+        "joint_hier3": {
+            "source_dir": joint_hier3.get("source_dir"),
+            "files": joint_hier3.get("files", {}),
+            "parent_files": joint_hier3.get("parent_files", ()),
+            "data_parent_files": joint_hier3.get("data_parent_files", ()),
+        } if joint_hier3 else None,
         "publication": (
-            "ordinary splits plus configured derived selections in one temporary "
+            "ordinary splits plus configured selections and joint HIER3 projections in one temporary "
             f"ROOT file, validation={validation}, atomic os.replace"
         ),
     }
@@ -347,10 +394,12 @@ def _generation_worker(
     raw_gn2_pairs: tuple[str, ...],
     score_projections: tuple,
     wprobe_score_splits: tuple,
+    raw_zll_splits: tuple,
     validation_mode: str,
     workspace: str,
     filename: str,
     status_path: str,
+    blep_score_splits: tuple = (),
 ) -> None:
     """Generate one complete temporary split file in an isolated process."""
     started = time.monotonic()
@@ -370,6 +419,10 @@ def _generation_worker(
 
         validation_mode = _validation_mode(validation_mode)
         output_path = Path(workspace) / "output" / filename
+        joint_hier3 = context.split_settings(topology).get("joint_hier3", {})
+        nominal_only = filename in context.split_settings(topology).get(
+            "nominal_only_files", ()
+        )
 
         projection_report = project_compact_parents(
             Path(workspace) / "source" / filename,
@@ -381,7 +434,49 @@ def _generation_worker(
             raw_gn2_pairs,
             score_projections,
             wprobe_score_splits,
+            raw_zll_splits,
+            blep_score_splits=blep_score_splits,
+            nominal_only=nominal_only,
         )
+
+        hier3_source_name = joint_hier3.get("files", {}).get(filename)
+        if nominal_only:
+            from zll_hier3_projection import project_hier3_parent
+
+            projection_report["joint_hier3"] = project_hier3_parent(
+                Path(workspace) / "source" / filename,
+                output_path,
+                common_pt_bins(schemes),
+            )
+        elif hier3_source_name:
+            from zll_hier3_projection import project_hier3
+
+            hier3_source = context.resolve_config_path(joint_hier3["source_dir"]) / hier3_source_name
+            projection_report["joint_hier3"] = project_hier3(hier3_source, output_path, common_pt_bins(schemes))
+        elif context.split_is_data(topology, filename) and filename in joint_hier3.get("data_parent_files", ()):
+            from zll_hier3_projection import project_hier3_data_parent
+
+            projection_report["joint_hier3"] = project_hier3_data_parent(
+                Path(workspace) / "source" / filename,
+                output_path,
+                common_pt_bins(schemes),
+            )
+
+        from blep_wmax_projection import configured_partitions, project_blep_wmax
+        partitions = configured_partitions(context.split_settings(topology))
+        if partitions:
+            source_file = ROOT.TFile.Open(str(Path(workspace) / 'source' / filename), 'READ')
+            output_file = ROOT.TFile.Open(str(output_path), 'UPDATE')
+            if not source_file or source_file.IsZombie() or not output_file or output_file.IsZombie():
+                raise OSError(f'Cannot open bLep WMax source/output for {filename}')
+            try:
+                projection_report['blep_wmax'] = project_blep_wmax(
+                    source_file, output_file, context.split_is_data(topology, filename),
+                    partitions, schemes[0].edges, blep_score_splits, write=True)
+                project_blep_wmax(source_file, output_file, context.split_is_data(topology, filename),
+                                  partitions, schemes[0].edges, blep_score_splits)
+            finally:
+                output_file.Close();source_file.Close()
 
         # Quick validation deliberately happens in this same isolated ROOT
         # worker.  This avoids launching and initialising a second ROOT process
@@ -479,7 +574,12 @@ def _validation_worker(
     raw_gn2_pairs: tuple[str, ...],
     score_projections: tuple,
     wprobe_score_splits: tuple,
+    raw_zll_splits: tuple,
     status_path: str,
+    blep_score_splits: tuple = (),
+    blep_wmax_partitions: tuple = (),
+    joint_hier3: dict | None = None,
+    nominal_only_files: tuple = (),
 ) -> None:
     """Validate one generated file in a fresh isolated ROOT process."""
     started = time.monotonic()
@@ -518,8 +618,47 @@ def _validation_worker(
         closure = validate_compact_output(
             Path(source), output_path, topology, schemes, is_data, selections,
             raw_gn2_pairs, score_projections,
-            wprobe_score_splits,
+            wprobe_score_splits, raw_zll_splits,
+            blep_score_splits, blep_wmax_partitions,
+            nominal_only=Path(source).name in nominal_only_files,
         )
+
+        if blep_wmax_partitions:
+            from blep_wmax_projection import project_blep_wmax
+            source_file = ROOT.TFile.Open(str(source), 'READ')
+            output_file = ROOT.TFile.Open(str(output), 'READ')
+            if not source_file or source_file.IsZombie() or not output_file or output_file.IsZombie():
+                raise OSError(f'Cannot open bLep WMax closure source/output: {source}, {output}')
+            try:
+                closure['blep_wmax'] = project_blep_wmax(
+                    source_file, output_file, is_data, blep_wmax_partitions,
+                    schemes[0].edges, blep_score_splits)
+            finally:
+                output_file.Close();source_file.Close()
+
+        if joint_hier3 and Path(source).name in joint_hier3.get("parent_files", ()):
+            from zll_hier3_projection import project_hier3_parent, validate_hier3
+
+            temporary_hier3 = Path(tempfile.mkdtemp(prefix=".hier3-parent-check-"))
+            try:
+                reference_path = temporary_hier3 / "reference.root"
+                reference = ROOT.TFile.Open(str(reference_path), "RECREATE")
+                reference.mkdir("pTSplits")
+                reference.Close()
+                project_hier3_parent(Path(source), reference_path, common_pt_bins(schemes))
+                closure["joint_hier3"] = validate_hier3(reference_path, output_path, common_pt_bins(schemes))
+            finally:
+                shutil.rmtree(temporary_hier3, ignore_errors=True)
+        elif joint_hier3 and Path(source).name in joint_hier3.get("files", {}):
+            from zll_hier3_projection import validate_hier3
+
+            hier3_source = Path(joint_hier3["source_dir"]) / joint_hier3["files"][Path(source).name]
+            closure["joint_hier3"] = validate_hier3(hier3_source, output_path, common_pt_bins(schemes))
+        elif (joint_hier3
+              and Path(source).name in joint_hier3.get("data_parent_files", ())):
+            from zll_hier3_projection import validate_hier3_data_parent
+
+            closure["joint_hier3"] = validate_hier3_data_parent(source, output_path, common_pt_bins(schemes))
 
         _trim_allocator()
 
@@ -553,6 +692,8 @@ def _run_isolated_worker(
     arguments: tuple,
     status_path: Path,
     label: str,
+    *,
+    trailing_arguments: tuple = (),
 ) -> dict:
     """Run a ROOT-heavy stage with a fresh process address space."""
     status_path.unlink(missing_ok=True)
@@ -566,7 +707,7 @@ def _run_isolated_worker(
     context = mp.get_context("spawn")
     process = context.Process(
         target=target,
-        args=(*arguments, str(status_path)),
+        args=(*arguments, str(status_path), *trailing_arguments),
         name=f"simcali-{label}",
     )
 
@@ -632,12 +773,16 @@ def _process_split_source(
     raw_gn2_pairs: tuple[str, ...],
     score_projections: tuple,
     wprobe_score_splits: tuple,
+    raw_zll_splits: tuple = (),
     *,
     resume: bool,
     force: bool,
     validation: str,
+    blep_score_splits: tuple = (),
 ) -> Path:
     validation = _validation_mode(validation)
+    if validation == "quick" and (context.split_settings(topology).get("blep_wmax_partitions")):
+        validation = "full"
     final = output_directory / source.name
     if final.exists():
         if force:
@@ -685,10 +830,13 @@ def _process_split_source(
                                     ),
                                     selections, raw_gn2_pairs,
                                     score_projections,
-                                    wprobe_score_splits,
+                                    wprobe_score_splits, raw_zll_splits,
                                 ),
                                 validation_directory / "status.json",
                                 f"existing-full-{source.stem}",
+                                trailing_arguments=(blep_score_splits, tuple(tuple(str(wp) for wp in entry) for entry in context.split_settings(topology).get("blep_wmax_partitions", ())),
+                                                context.split_settings(topology).get("joint_hier3"),
+                                                tuple(context.split_settings(topology).get("nominal_only_files", ()))),
                             )
                     except RuntimeError as exc:
                         rebuild_reason = str(exc)
@@ -725,11 +873,12 @@ def _process_split_source(
             _generation_worker,
             (
                 context, topology, schemes, selections, raw_gn2_pairs,
-                score_projections, wprobe_score_splits, validation,
+                score_projections, wprobe_score_splits, raw_zll_splits, validation,
                 str(workspace), source.name,
             ),
             workspace / "generation_status.json",
             f"generation-{source.stem}",
+            trailing_arguments=(blep_score_splits,),
         )
         print(f"Generation complete: {source.name}")
         if _diagnostics_enabled():
@@ -751,10 +900,13 @@ def _process_split_source(
                     str(source), str(temporary_output), topology, schemes,
                     context.split_is_data(topology, source.name),
                     selections, raw_gn2_pairs, score_projections,
-                    wprobe_score_splits,
+                    wprobe_score_splits, raw_zll_splits,
                 ),
                 workspace / "validation_status.json",
                 f"validation-{source.stem}",
+                trailing_arguments=(blep_score_splits, tuple(tuple(str(wp) for wp in entry) for entry in context.split_settings(topology).get("blep_wmax_partitions", ())),
+                                                context.split_settings(topology).get("joint_hier3"),
+                                                tuple(context.split_settings(topology).get("nominal_only_files", ()))),
             )
             print(
                 f"Full validation complete: {source.name} "
@@ -817,6 +969,8 @@ def run_split(
 ) -> list[Path]:
     """Create complete Fit inputs with configurable validation."""
     validation = _validation_mode(validation)
+    if validation == "quick" and (context.split_settings(topology).get("blep_wmax_partitions")):
+        validation = "full"
     if resume and force:
         raise ConfigError("--resume and --force are mutually exclusive")
     if isinstance(workers, bool) or not isinstance(workers, int) or workers < 1:
@@ -845,6 +999,8 @@ def run_split(
     raw_gn2_pairs = context.split_raw_gn2_pairs(topology)
     score_projections = context.split_score_projections(topology)
     wprobe_score_splits = context.split_wprobe_score_splits(topology)
+    blep_score_splits = context.split_blep_score_splits(topology)
+    raw_zll_splits = context.split_zll_raw_gn2_splits(topology)
     if topology == "ttbar" and len(schemes) != 1:
         raise ConfigError(
             "ttbar make-inputs requires exactly one probe-pT scheme; "
@@ -858,13 +1014,33 @@ def run_split(
     )
     run_started = time.monotonic()
 
+    # Keep the historical worker-call ABI for ttbar.  A few downstream
+    # diagnostics replace this private worker with a lightweight test double;
+    # raw Zll splits are only meaningful for zll and therefore need not be
+    # passed when the tuple is empty.
+    process_prefix = (
+        context, topology, schemes, source_directory, output_directory,
+    )
+
+    def process_args(source: Path) -> tuple:
+        args = process_prefix + (
+            source, selections, raw_gn2_pairs, score_projections,
+            wprobe_score_splits,
+        )
+        return args + ((raw_zll_splits,) if raw_zll_splits else ())
+    process_kwargs = {
+        "resume": resume,
+        "force": force,
+        "validation": validation,
+    }
+    if blep_score_splits:
+        process_kwargs["blep_score_splits"] = blep_score_splits
+
+
     if actual_workers == 1:
         results = [
             _process_split_source(
-                context, topology, schemes, source_directory,
-                output_directory, source, selections, raw_gn2_pairs,
-                score_projections, wprobe_score_splits,
-                resume=resume, force=force, validation=validation,
+                *process_args(source), **process_kwargs,
             )
             for source in sources
         ]
@@ -876,10 +1052,7 @@ def run_split(
         futures = {
             executor.submit(
                 _process_split_source,
-                context, topology, schemes, source_directory,
-                output_directory, source, selections, raw_gn2_pairs,
-                score_projections, wprobe_score_splits,
-                resume=resume, force=force, validation=validation,
+                *process_args(source), **process_kwargs,
             ): source
             for source in sources
         }
@@ -933,6 +1106,11 @@ def validate_split_output(
     raw_gn2_pairs: tuple[str, ...] | None = None,
     score_projections: tuple = (),
     wprobe_score_splits: tuple = (),
+    raw_zll_splits: tuple = (),
+    blep_score_splits: tuple = (),
+    blep_wmax_partitions: tuple = (),
+    joint_hier3: dict | None = None,
+    nominal_only_files: tuple = (),
 ) -> dict:
     """Run the same exact closure/inventory validation used before publication."""
     status_directory = Path(tempfile.mkdtemp(prefix=f".{output.stem}.check-"))
@@ -940,10 +1118,11 @@ def validate_split_output(
         return _run_isolated_worker(
             _validation_worker,
             (str(source), str(output), topology, schemes, is_data,
-             selections, raw_gn2_pairs, score_projections,
-             wprobe_score_splits),
+            selections, raw_gn2_pairs, score_projections,
+             wprobe_score_splits, raw_zll_splits),
             status_directory / "status.json",
             f"check-{output.stem}",
+            trailing_arguments=(blep_score_splits, blep_wmax_partitions, joint_hier3, nominal_only_files),
         )
     finally:
         shutil.rmtree(status_directory, ignore_errors=True)
