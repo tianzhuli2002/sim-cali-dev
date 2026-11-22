@@ -124,3 +124,45 @@ blep_light_mlb_tilt = float
 The bLep 65-0 regions become three raw-D_b children; `RbZ_p` and `RbW_p` move bottom yield between the D_b
 sub-intervals of 65-0 in bLep, the W 65 x 100-90 pairs and (combined) the Z HIER3 children, without changing any
 tagged SF. The section needs the bLep regions, so it is not defined for a Z-only fit.
+
+## Selected distribution plots
+
+From `Fit/`, after `source setup.sh`, select exact regions from a generated
+configuration. Draw prefit and postfit distributions using the workspace and
+the saved result of the same job. Add `--pseudo-data` for a generator comparison.
+
+```bash
+python -m plot_tools.distributions fit --config "$config" \
+  --workspace "$workspace" --result "$result" --output "$figures" \
+  --region B_ENHANCED_PASSPCBT90_20_40 \
+  --region CL_ENHANCED_PCBT65_PCBT100_GN2lt6_40_60_40_60 \
+  --region Zll_SCORE_100_90_INCL_20_40
+```
+
+The workspace supplies observed counts and per-sample predictions. The
+postfit band uses the saved RooFit covariance, including parameter
+correlations. The prefit band includes constrained parameters and MC
+statistics. The display combines fitted samples by truth flavour or ordered
+W1/W2 flavour pair. Background sources already combined in a fitted sample
+enter that sample's component.
+
+The same renderer can show exact Postprocess source templates. For example,
+use the generated three-bin MC-to-MC `zll_CDI` configuration and its input
+release to compare one tight interval by truth flavour.
+
+```bash
+python -m plot_tools.distributions templates --config "$zll_cdi_config" \
+  --region Zll_PASSPCBT65_20_40 --output "$figures" \
+  --nominal "$release/splitByPt/Zll_Z_jets_SherpaShape_MadGraphYield_run3.root" \
+  --alternative "$release/splitByPt/Zll_Z_jets_MadGraph_run3.root" \
+  --nominal-label "Sherpa shapes × MadGraph yields" \
+  --alternative-label "MadGraph+Pythia8"
+```
+
+Each comparison writes visible-bin yields and unit-normalised shapes in PNG
+and PDF. The shape errors include the effect of the normalisation integral.
+The points and band show each source's marginal statistical errors. The ratio
+does not combine them into an uncertainty on their difference. Inputs outside
+the plotted range are reported on the command line, and bins with a
+non-positive nominal yield have no ratio point. Figures are written below
+`prefit/`, `postfit/` and `comparisons/` in the specified output directory.
