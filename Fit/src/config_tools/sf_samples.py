@@ -4,9 +4,91 @@ from __future__ import annotations
 
 import itertools
 import re
+from dataclasses import dataclass
 
 from config_tools import region_splits
 from config_tools import line_filler as rendering
+from config_tools import histonames
+
+
+@dataclass(frozen=True)
+class WProbeTaggingIdentity:
+    """Physical tagging state resolved from one generated W Sample name."""
+
+    sample: str
+    pair: str
+    w1_wp: str
+    w2_wp: str
+    w1_pt: tuple[int, int]
+    w2_pt: tuple[int, int]
+
+
+_WPROBE_PAIRS = frozenset(region_splits.W_PROBE_PAIR_FLAVOURS)
+
+
+def resolve_wprobe_tagging_identity(args, sample_name: str) -> WProbeTaggingIdentity | None:
+    """Resolve an actual generated W sample into its two probe identities.
+
+    The parser intentionally accepts only the sample ABI emitted by
+    ``sample_renderer``: an ordinary parent has no category token, while a
+    score/raw-GN2 child has exactly one token between the two WPs and the
+    physical flavour pair.  pT labels are resolved against the configured
+    W1/W2 grid rather than guessed from arbitrary digits.
+    """
+    tokens = str(sample_name).split("_")
+    if len(tokens) < 6 or tokens[0] != "clenh":
+        return None
+    if not tokens[1].startswith("PCBT") or not tokens[2].startswith("PCBT"):
+        return None
+    w1_wp = tokens[1][4:]
+    w2_wp = tokens[2][4:]
+    if not w1_wp.isdigit() or not w2_wp.isdigit():
+        return None
+    allowed_wps = {"100", *(str(value) for value in args.working_points)}
+    if w1_wp not in allowed_wps or w2_wp not in allowed_wps:
+        raise ValueError(
+            f"Generated W-probe sample {sample_name} uses an unsupported "
+            f"PCBT WP pair {w1_wp}x{w2_wp}; allowed={sorted(allowed_wps)}"
+        )
+    pair_indices = [index for index, token in enumerate(tokens) if token in _WPROBE_PAIRS]
+    if len(pair_indices) != 1:
+        return None
+    pair_index = pair_indices[0]
+    if pair_index < 3 or len(tokens) != pair_index + 3:
+        raise ValueError(f"Malformed generated W-probe sample name: {sample_name}")
+    w1_label, w2_label = tokens[pair_index + 1:pair_index + 3]
+    for w1_pt, w2_pt in region_splits.w_probe_pt_pairs_from_jet_pt(args.jet_pt):
+        if (
+            region_splits.compact_pt_label(w1_pt) == w1_label
+            and region_splits.compact_pt_label(w2_pt) == w2_label
+        ):
+            return WProbeTaggingIdentity(
+                str(sample_name), tokens[pair_index],
+                w1_wp, w2_wp, tuple(map(int, w1_pt)), tuple(map(int, w2_pt)),
+            )
+    raise ValueError(
+        f"Generated W-probe sample {sample_name} uses pT labels not present in "
+        f"the configured grid: {w1_label}_{w2_label}"
+    )
+
+
+def wprobe_tagging_factor_keys(args, identity: WProbeTaggingIdentity) -> tuple[str, ...]:
+    """Return canonical SF/AntiSF identities for the two physical probes."""
+    factors = []
+    for role, (flavour, wp, pt) in enumerate((
+        (identity.pair[0], identity.w1_wp, identity.w1_pt),
+        (identity.pair[1], identity.w2_wp, identity.w2_pt),
+    ), start=1):
+        if wp == "100":
+            factors.append((f"AntiSF_w{role}", flavour, None, pt))
+        else:
+            factors.append(("SF", flavour, wp, pt))
+    return tuple(f"{kind}:{flavour}:{wp or '100'}:{pt[0]}:{pt[1]}" for kind, flavour, wp, pt in factors)
+
+
+def wprobe_factor_parts(key: str) -> tuple[str, str, str, tuple[int, int]]:
+    kind, flavour, wp, low, high = key.split(":")
+    return kind, flavour, wp, (int(low), int(high))
 
 
 def pt_binned_samples_list(
@@ -36,6 +118,15 @@ def pt_binned_samples_list(
         else:
             if "pass" in samp:
                 samp = samp.replace("pass", f"pass_pcbt{wp}")
+                score_samples = _electron_score_sf_samples(
+                    args, samp, jet_flavour, bin_lo, bin_hi, wp
+                )
+                if score_samples:
+                    filled_sample_list = rendering._merge_samples_value(
+                        filled_sample_list,
+                        ", ".join(score_samples),
+                    )
+                    continue
             if which_sf == "AntiSF":
                 split_samples = _electron_split_antisf_samples(args, samp, bin_lo, bin_hi)
                 if split_samples:
@@ -52,7 +143,7 @@ def pt_binned_samples_list(
     )
     if split_samples:
         filled_sample_list = rendering._merge_samples_value(filled_sample_list, split_samples)
-    d1c_samples = wprobe_d1c_parameter_samples(
+    d1c_samples = wprobe_score_parameter_samples(
         args, which_sf, jet_flavour, bin_lo, bin_hi, wp
     )
     if d1c_samples:
@@ -63,7 +154,7 @@ def pt_binned_samples_list(
     if zll_split_samples:
         filled_sample_list = rendering._merge_samples_value(filled_sample_list, zll_split_samples)
     filled_sample_list = _drop_embedded_gn2_parent_tokens(args, filled_sample_list)
-    filled_sample_list = _drop_embedded_d1c_parent_tokens(args, filled_sample_list)
+    filled_sample_list = _drop_embedded_wprobe_score_parent_tokens(args, filled_sample_list)
     filled_sample_list = _drop_embedded_zll_split_parent_tokens(args, filled_sample_list)
     filled_sample_list = _expand_electron_wmax_categories(
         args, filled_sample_list
@@ -83,7 +174,14 @@ def _expand_electron_wmax_categories(args, samples_value) -> str:
         if not token:
             continue
         if re.match(r"^(b|c|light)_jets_(pass_pcbt\d+|fail)(?:_|$)", token):
-            expanded.extend(f"{token}_{category.token}" for category in categories)
+            score = region_splits.blep_score_split(args)
+            scope = score.wmax_categories if score else ()
+            if scope and "_CvsB_" in token:
+                expanded.extend(f"{token}_{category.token}" for category in categories if category.token in scope)
+                parent = re.sub(r"_CvsB_.+?_(\d+_\d+)$", r"_\1", token)
+                expanded.extend(f"{parent}_{category.token}" for category in categories if category.token not in scope)
+            else:
+                expanded.extend(f"{token}_{category.token}" for category in categories)
         else:
             expanded.append(token)
     return ", ".join(rendering._dedupe_preserve_order(expanded))
@@ -95,6 +193,19 @@ def _electron_split_antisf_samples(args, sample_name: str, bin_lo, bin_hi) -> li
         return []
     if sample_name not in {"b_jets_fail", "c_jets_fail", "light_jets_fail"}:
         return []
+    score = region_splits.blep_score_split(args)
+    if score and region_splits.blep_score_parent_replaced(args, "100"):
+        return [
+            histonames.blep_score_sample_name(
+                sample_name.partition("_jets_")[0],
+                "100",
+                category,
+                (int(bin_lo), int(bin_hi)),
+                None if mlb_bin is None else mlb_bin.key,
+            )
+            for category in region_splits.blep_score_categories(args)
+            for mlb_bin in region_splits.blep_score_mlb_bins(args, "100")
+        ]
     scheme = region_splits.active_electron_fail_split(args)
     if not scheme:
         return []
@@ -133,7 +244,7 @@ def _drop_embedded_gn2_parent_tokens(args, samples_value: str) -> str:
     return ", ".join(rendering._dedupe_preserve_order(kept))
 
 
-def _drop_embedded_d1c_parent_tokens(args, samples_value: str) -> str:
+def _drop_embedded_wprobe_score_parent_tokens(args, samples_value: str) -> str:
     """Replace each attached unsplit W-probe token by selected score children."""
     pairs = set(region_splits.wprobe_score_pairs(args))
     if not pairs:
@@ -170,18 +281,35 @@ def _drop_embedded_d1c_parent_tokens(args, samples_value: str) -> str:
     return ", ".join(rendering._dedupe_preserve_order(kept))
 
 
-def _drop_embedded_zll_split_parent_tokens(args, samples_value: str) -> str:
-    """Remove unsplit Zll parent tokens replaced by Zll split templates."""
-    split_wps = set()
+def _drop_embedded_d1c_parent_tokens(args, samples_value: str) -> str:
+    """Backward-compatible alias for the generic W-probe score cleanup."""
+    return _drop_embedded_wprobe_score_parent_tokens(args, samples_value)
 
-    score = args.zll_score_split
+
+def _drop_embedded_zll_split_parent_tokens(args, samples_value: str) -> str:
+    """Remove unsplit Zll parent tokens replaced by auxiliary child templates.
+
+    Both c-vs-light and the optional PCBT65 raw-GN2 split are replacement
+    partitions.  Leaving the ordinary parent in the same sample list would
+    double count that physical interval.
+    """
+    split_wps = set()
+    split_pt_bins = {}
+
+    score = getattr(args, "zll_score_split", None)
     if score:
         split_wps.update(
             region_splits.zll_score_parent_wp(parent)[0]
             for parent in score.parents
         )
+        split_pt_bins.update({wp: score.pt_bins for wp in split_wps})
 
-    if not split_wps and not score:
+    hier3 = region_splits.zll_hier3_split(args)
+    if hier3:
+        split_wps.add("65")
+        split_pt_bins["65"] = hier3.pt_bins
+
+    if not split_wps:
         return samples_value
 
     kept = []
@@ -190,14 +318,23 @@ def _drop_embedded_zll_split_parent_tokens(args, samples_value: str) -> str:
             continue
 
         match = re.match(
-            r"^Zll_(?P<flavour>b|c|light|data)_jets_pass_pcbt(?P<wp>\d+)_(?P<lo>\d+)_(?P<hi>\d+)$",
+            r"^Zll_(?:(?:source|background)_)?(?P<flavour>b|c|light|data)_jets_"
+            r"(?:(?P<fail>fail)|pass_pcbt(?P<wp>\d+))_"
+            r"(?P<lo>\d+)_(?P<hi>\d+)$",
             token,
         )
         target_pt = (int(match.group("lo")), int(match.group("hi"))) if match else None
+        matched_wp = (
+            "100" if match and match.group("fail")
+            else match.group("wp") if match else None
+        )
         if (
             match
-            and match.group("wp") in split_wps
-            and (not score.pt_bins or target_pt in score.pt_bins)
+            and matched_wp in split_wps
+            and (
+                not split_pt_bins.get(matched_wp, ())
+                or target_pt in split_pt_bins[matched_wp]
+            )
         ):
             continue
 
@@ -248,10 +385,12 @@ def muon_65wp_gn2_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
     return ", ".join(rendering._dedupe_preserve_order(samples))
 
 
-def wprobe_d1c_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
-                                 wp=""):
+def wprobe_score_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
+                                   wp=""):
     """Selected W-score children inherit exact W1/W2 SF/AntiSF attachments."""
-    score_split = getattr(args, "wprobe_d1c_split", None)
+    score_split = getattr(
+        args, "wprobe_score_split", getattr(args, "wprobe_d1c_split", None)
+    )
     if not score_split:
         return ""
     target_pt = (int(bin_lo), int(bin_hi))
@@ -298,28 +437,70 @@ def wprobe_d1c_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
     return ", ".join(rendering._dedupe_preserve_order(samples))
 
 
+def wprobe_d1c_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi,
+                                  wp=""):
+    """Backward-compatible alias for W-probe score attachments."""
+    return wprobe_score_parameter_samples(
+        args, which_sf, jet_flavour, bin_lo, bin_hi, wp
+    )
+
+
+def _electron_score_sf_samples(args, sample_name, jet_flavour, bin_lo, bin_hi, wp):
+    """Return score children replacing one tagged bLep SF sample."""
+    if not re.fullmatch(
+        rf"{re.escape({'b': 'b', 'c': 'c', 'l': 'light'}.get(str(jet_flavour), ''))}"
+        rf"_jets_pass_pcbt{re.escape(str(wp))}",
+        sample_name,
+    ):
+        return []
+    if not region_splits.blep_score_parent_replaced(args, str(wp)):
+        return []
+    return [
+        histonames.blep_score_sample_name(
+            jet_flavour, wp, category, (int(bin_lo), int(bin_hi))
+        )
+        for category in region_splits.blep_score_categories(args)
+    ]
+
+
 def zll_split_parameter_samples(args, which_sf, jet_flavour, bin_lo, bin_hi, wp=""):
     """Zll split samples inherit the existing pT/WP-binned SF blocks."""
-    if which_sf != "SF":
-        return ""
-
     target_pt = (int(bin_lo), int(bin_hi))
     samples = []
+    hier3 = region_splits.zll_hier3_split(args)
+    if which_sf == "SF" and hier3 and str(wp) == "65" and (
+        not hier3.pt_bins or target_pt in hier3.pt_bins
+    ):
+        children = [
+            region_splits.zll_hier3_sample_name(
+                jet_flavour, category, target_pt
+            )
+            for category in region_splits.zll_hier3_categories(args)
+        ]
+        samples.extend(children)
     score = args.zll_score_split
     if score and (not score.pt_bins or target_pt in score.pt_bins):
         for parent in score.parents:
             split_wp, fail = region_splits.zll_score_parent_wp(parent)
             attaches = (
                 (not fail and which_sf == "SF" and str(wp) == split_wp)
-                or (fail and which_sf == "AntiSF" and str(wp) == split_wp)
+                # AntiSF blocks are rendered without a tagged-WP argument;
+                # the ordinary FAILWP90 sample is the unique 100-90 parent.
+                # Accept the explicit 100 token as well for direct callers.
+                or (
+                    fail
+                    and which_sf == "AntiSF"
+                    and str(wp) in {"", "100", "FAILWP90"}
+                )
             )
             if attaches:
-                samples.extend(
+                children = [
                     region_splits.zll_score_sample_name(
                         jet_flavour, parent, category, target_pt
                     )
-                    for category in region_splits.zll_score_categories(args)
-                )
+                    for category in region_splits.zll_score_categories(args, parent)
+                ]
+                samples.extend(children)
     return ", ".join(rendering._dedupe_preserve_order(samples))
 
 

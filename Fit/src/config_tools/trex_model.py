@@ -28,7 +28,7 @@ def _job_template(args) -> dict:
         "LumiLabel": "140 fb^{-1}" if is_run2 else "166 fb^{-1}",
         "POI": "SF", "ReadFrom": "HIST", "HistoPath": "{input_dir}",
         "DebugLevel": 1, "SystControlPlots": True, "UseGammaPulls": True,
-        "Label": f"{tagger} {{WP}}% OP", "MCstatThreshold": 0.02,
+        "Label": f"{tagger} {{WP}}% OP", "MCstatThreshold": getattr(args, "mcstat_threshold", 0.02),
         "SystErrorBars": True, "RatioYmax": 1.2, "RatioYmin": 0.8,
         "HistoChecks": "NOCRASH", "SuppressNegativeBinWarnings": args.calibration_profile == "zll",
         "SystCategoryTables": True, "RankingMaxNP": 20,
@@ -61,13 +61,16 @@ def _fit_template(args) -> dict:
 def build_model(args) -> ResolvedTrexModel:
     regions = region_renderer.build_regions(args)
     samples = sample_renderer.build_samples(args)
-    # Truth-reference calculations use the exact HistoFiles emitted here.
-    args.generated_sample_blocks = samples
-    norm_factors = normfactor_renderer.build_norm_factors(args)
-    return ResolvedTrexModel(
+    norm_factors = normfactor_renderer.build_norm_factors(args, sample_blocks=samples)
+    model = ResolvedTrexModel(
         job=line_filler.fill_job_block(_job_template(args), args),
         fit=line_filler.fill_fit_block(_fit_template(args), args),
         regions=regions,
         samples=samples,
         norm_factors=norm_factors,
     )
+    from .source_model import apply_source_roles
+    model = apply_source_roles(args, model)
+    from .bottom_subinterval import apply as apply_bottom_subinterval
+    model = apply_bottom_subinterval(args, model)
+    return model

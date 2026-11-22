@@ -83,7 +83,7 @@ def zll_truth_source_samples(
         return []
 
     primary = (
-        model.zll.alternative_source if alt else model.zll.nominal_source
+        model.zll.alternative_source if alt else getattr(args, "sample_owners", {}).get("zll_yields", model.zll.nominal_source)
     )
     selected = [primary]
 

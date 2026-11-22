@@ -6,6 +6,8 @@ import re
 
 from config_tools import region_splits
 from config_tools import line_filler as rendering
+from config_tools import histonames
+from config_tools import samples_utils
 
 
 _FLAVOUR_STYLE = {
@@ -70,7 +72,7 @@ def _wprobe_templates():
         "Sample": "clenh_2B_data", "Type": "DATA", "HistoFiles": "{data}",
         "Title": "data",
         "HistoNames": (
-            "pTSplits/Muon_basic_final_{RECOALG}_B_2bTWP{WP}/"
+            f"pTSplits/Muon_basic_final_{{RECOALG}}_B_2bTWP{{WP}}/"
             "jet_bLep_SV_mass_Muon_basic_final_{RECOALG}_B_2bTWP{WP}"
         ),
         "Regions": "CL_ENHANCED_2B",
@@ -127,7 +129,8 @@ def build_samples(args):
                 built = zll_enhanced_sample_filler(args, pt, template, "90")
                 samples.extend(built if isinstance(built, list) else [built])
     samples.extend(split_sample_blocks(args))
-    return samples
+    from .blep_model import process_owned_samples
+    return process_owned_samples(args, samples)
 
 
 def b_enhanced_sample_filler(args, pTbin, samp_dic, wp):
@@ -158,6 +161,8 @@ def b_enhanced_sample_filler(args, pTbin, samp_dic, wp):
 
     samp_list = []
     for wpi in wps:
+        if region_splits.blep_score_parent_replaced(args, str(wpi)) and not args.blep_score_split.wmax_categories:
+            continue
         filled_samp_pcbt = filled_samp.copy()
         filled_samp_pcbt["Sample"] = filled_samp_pcbt["Sample"].replace("pass", f"pass_pcbt{wpi}")
         filled_samp_pcbt["Regions"] = rendering.fill_line_PCBT(filled_samp_pcbt["Regions"], args, wpi)
@@ -175,6 +180,8 @@ def _partition_b_enhanced_samples(args, sample: dict) -> list[dict]:
         return [sample]
     output = []
     for category in categories:
+        if not region_splits.blep_partition_keeps_region(args, sample["Regions"], category):
+            continue
         child = sample.copy()
         child["Sample"] = f"{child['Sample']}_{category.token}"
         child["Regions"] = region_splits.category_logical_region(child["Regions"], category)
@@ -199,17 +206,23 @@ def zll_enhanced_sample_filler(args, pTbin, samp_dic, wp):
     filled_samp["HistoNames"] = rendering.fill_pt_range(samp_dic["HistoNames"], bin_lo, bin_hi)
 
     if "fail" in filled_samp["Sample"]:
+        if region_splits.zll_score_parent_replaced(
+            args, "FAILWP90", tuple(pTbin)
+        ):
+            return []
         fail_wp = rendering.get_fail_region_wp()
         filled_samp["Regions"] = rendering.fill_line_PCBT(filled_samp["Regions"], args)
         histo_name = rendering.fill_line(filled_samp["HistoNames"], args, fail_wp)
         histo_name = rendering._fail_histoname_to_untagged_pass(histo_name)
         filled_samp["HistoNames"] = rendering.fill_line_PCBT(histo_name, args, fail_wp)
         filled_samp["HistoFiles"] = rendering.fill_line(samp_dic["HistoFiles"], args, fail_wp)
-        return filled_samp
+        return [filled_samp]
 
     samp_list = []
     for wpi in wps:
         wpi = str(wpi)
+        if region_splits.zll_hier3_parent_replaced(args, wpi, tuple(pTbin)):
+            continue
         if region_splits.zll_score_parent_replaced(args, f"PCBT{wpi}", tuple(pTbin)):
             continue
         if region_splits.parent_zll_region_replaced_by_split(wpi, args):
@@ -222,7 +235,6 @@ def zll_enhanced_sample_filler(args, pTbin, samp_dic, wp):
         filled_samp_pcbt["HistoFiles"] = rendering.fill_line(samp_dic["HistoFiles"], args, wpi)
         samp_list.append(filled_samp_pcbt)
     return samp_list
-
 
 def cl_enhanced_sample_filler(args, pTbin, pT_perm, samp_dic, wp):
     """Render a c/l-enhanced PCBT sample template."""
@@ -303,7 +315,14 @@ def split_sample_blocks(args):
     for bin_lo, bin_hi in (tuple(v) for v in args.jet_pt.values()):
         scheme = region_splits.active_electron_fail_split(args)
         split_bins = scheme.bins if scheme else ()
-        for split_bin in split_bins:
+        if not (
+            region_splits.blep_score_split(args)
+            and region_splits.blep_score_parent_replaced(args, "100")
+        ):
+            split_bins_to_render = split_bins
+        else:
+            split_bins_to_render = ()
+        for split_bin in split_bins_to_render:
             suffix = region_splits.electron_fail_split_sample_suffix(split_bin)
             region_name = region_splits.apply_ttbar_b_enh_selection(
                 f"B_ENHANCED_SPLIT_PCBT100_{suffix}_{bin_lo}_{bin_hi}",
@@ -331,9 +350,54 @@ def split_sample_blocks(args):
             }
             samples.extend(_partition_b_enhanced_samples(args, data_record))
 
+    blep_score = region_splits.blep_score_split(args)
+    if blep_score:
+        for bin_lo, bin_hi in (tuple(v) for v in args.jet_pt.values()):
+            for wp in blep_score.parents:
+                for category in region_splits.blep_score_categories(args):
+                    for mlb_bin in region_splits.blep_score_mlb_bins(args, wp):
+                        mlb_suffix = None if mlb_bin is None else mlb_bin.key
+                        region_name = region_splits.blep_score_trex_region_name(
+                            args, wp, category, (bin_lo, bin_hi), mlb_suffix
+                        )
+                        for flavour, (sample_flavour, title, color) in flavour_meta.items():
+                            samples.extend(_partition_b_enhanced_samples(args, {
+                                "Sample": histonames.blep_score_sample_name(
+                                    flavour, wp, category, (bin_lo, bin_hi), mlb_suffix
+                                ),
+                                "Type": "SIGNAL" if flavour == "b" else "BACKGROUND",
+                                "HistoFiles": rendering.fill_line("{MCsamples}", args),
+                                "Title": (
+                                    f"{title} PCBT{wp} CvsB {category}"
+                                    f" [{bin_lo}-{bin_hi}] GeV"
+                                ),
+                                "HistoNames": histonames.blep_score_histoname(
+                                    args, wp, category, flavour,
+                                    (bin_lo, bin_hi), mlb_suffix,
+                                ),
+                                "FillColor": color,
+                                "LineColor": color,
+                                "Regions": region_name,
+                            }))
+                        samples.extend(_partition_b_enhanced_samples(args, {
+                            "Sample": histonames.blep_score_sample_name(
+                                "data", wp, category, (bin_lo, bin_hi), mlb_suffix
+                            ),
+                            "Type": "DATA",
+                            "HistoFiles": rendering.fill_line("{data}", args),
+                            "Title": "data",
+                            "HistoNames": histonames.blep_score_histoname(
+                                args, wp, category, None,
+                                (bin_lo, bin_hi), mlb_suffix,
+                            ),
+                            "Regions": region_name,
+                        }))
+
     colour = {"b": 41, "c": 38, "l": 50}
     emitted_data_samples = set()
-    score_split = getattr(args, "wprobe_d1c_split", None)
+    score_split = getattr(
+        args, "wprobe_score_split", getattr(args, "wprobe_d1c_split", None)
+    )
     if score_split:
         for w1_wp, w2_wp in region_splits.wprobe_score_pairs(args):
             for w1_pt, w2_pt in rendering._w_probe_pt_pairs_from_args(args):
@@ -413,7 +477,7 @@ def zll_split_sample_blocks(args):
         pts = score.pt_bins or tuple(tuple(v) for v in args.jet_pt.values())
         for parent in score.parents:
             for pt in pts:
-                for category in region_splits.zll_score_categories(args):
+                for category in region_splits.zll_score_categories(args, parent):
                     region_name = region_splits.zll_score_region_name(parent, category, pt)
                     for flavour in region_splits.ZLL_FLAVOURS:
                         samples.append({
@@ -433,14 +497,43 @@ def zll_split_sample_blocks(args):
                         "Title": "data",
                         "HistoNames": region_splits.zll_score_histoname(args, parent, category, None, pt),
                         "Regions": region_name,
+                        })
+
+    hier3 = region_splits.zll_hier3_split(args)
+    if hier3:
+        pts = hier3.pt_bins or tuple(tuple(v) for v in args.jet_pt.values())
+        for pt in pts:
+            for category in region_splits.zll_hier3_categories(args):
+                logical_region = region_splits.zll_hier3_trex_region_name(category, pt)
+                for flavour in region_splits.ZLL_FLAVOURS:
+                    samples.append({
+                        "Sample": region_splits.zll_hier3_sample_name(flavour, category, pt),
+                        "Type": "SIGNAL" if flavour == "l" else "BACKGROUND",
+                        "HistoFiles": rendering.fill_line("{Zll_MCsamples}", args),
+                        "Title": f"{title[flavour]} PCBT65 HIER3 {category} [{pt[0]}-{pt[1]}] GeV",
+                        "HistoNames": region_splits.zll_hier3_histoname(category, flavour, pt),
+                        "FillColor": colour[flavour],
+                        "LineColor": colour[flavour],
+                        "Regions": logical_region,
                     })
+                samples.append({
+                    "Sample": region_splits.zll_hier3_sample_name("data", category, pt),
+                    "Type": "DATA",
+                    "HistoFiles": rendering.fill_line("{Zll_data}", args),
+                    "Title": "data",
+                    "HistoNames": region_splits.zll_hier3_histoname(category, None, pt),
+                    "Regions": logical_region,
+                })
 
     return samples
 
 
 def _replace_electron_fail_with_split_templates(args, sample_name: str) -> bool:
     """Return True when an unsplit b-enhanced fail sample is decomposed by split templates."""
-    if not region_splits.electron_fail_parent_replaced(args):
+    if not (
+        region_splits.electron_fail_parent_replaced(args)
+        or region_splits.blep_score_parent_replaced(args, "100")
+    ):
         return False
     return bool(re.match(r"^(b|c|light|data)_jets_fail_\d+_\d+$", sample_name))
 

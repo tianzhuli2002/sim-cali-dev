@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 import fnmatch
 import math
+import re
 
 
 def _split_csv(value: str) -> list[str]:
@@ -206,6 +207,38 @@ def audit_all_histogram_references(path) -> dict:
     return _audit_histograms_containing(path, None, "generated-config")
 
 
+# Valid-score category token -> its invalid sibling.  Fit products are
+# valid-only: an invalid-score child is never a fit region.  If the input
+# still carries the sibling histogram, it must be exactly empty, otherwise
+# jets would silently leave the fitted parent.
+_VALID_TO_INVALID_TOKENS = (
+    (re.compile(r"_(low|high)_t(\d+p\d+)_"), r"_invalid_t\2_"),
+    (re.compile(r"GN2(lt|ge)(\d+p?\d*)"), r"GN2invalid\2"),
+)
+
+
+def invalid_score_siblings(name: str) -> set[str]:
+    siblings = set()
+    for pattern, replacement in _VALID_TO_INVALID_TOKENS:
+        if pattern.search(name):
+            siblings.add(pattern.sub(replacement, name, count=1))
+    return siblings - {name}
+
+
+def _require_binning_edges(histogram, block, binning, root_path, name) -> None:
+    """TREx rebins each input to its Region Binning: every edge must be an edge of the input histogram axis."""
+    axis = histogram.GetXaxis()
+    available = [axis.GetBinLowEdge(i) for i in range(1, axis.GetNbins() + 2)]
+    for region in block.get("regions", ()):
+        for edge in binning.get(region, ()):
+            if not any(abs(edge - value) <= 1e-9 * max(1.0, abs(value)) for value in available):
+                raise RuntimeError(
+                    f"Region {region} Binning edge {edge:g} is not a bin edge of the input histogram for Sample "
+                    f"{block['sample']}: file={root_path}, histogram={name}, axis {available[0]:g}..{available[-1]:g} "
+                    f"in {axis.GetNbins()} bins"
+                )
+
+
 def _audit_histograms_containing(path, token: str | None, context: str) -> dict:
     import ROOT
 
@@ -215,6 +248,7 @@ def _audit_histograms_containing(path, token: str | None, context: str) -> dict:
     current_kind = None
     current_name = None
     blocks = []
+    binning = {}
     current_block = None
     for raw_line in text.splitlines():
         line = raw_line.strip()
@@ -231,11 +265,15 @@ def _audit_histograms_containing(path, token: str | None, context: str) -> dict:
             continue
         if current_kind == "Job" and key == "HistoPath":
             histo_path = Path(value)
+        elif current_kind == "Region" and key == "Binning":
+            binning[current_name] = [float(x) for x in _split_csv(value)]
         elif current_kind == "Sample" and current_block is not None:
             if key == "HistoFiles":
                 current_block["files"] = _split_csv(value)
             elif key == "HistoNames":
                 current_block["names"] = _split_csv(value)
+            elif key == "Regions":
+                current_block["regions"] = _split_csv(value)
 
     selected = blocks if token is None else [
         block for block in blocks
@@ -251,6 +289,7 @@ def _audit_histograms_containing(path, token: str | None, context: str) -> dict:
     ROOT.gROOT.SetBatch(True)
     handles = {}
     checked = 0
+    invalid_checked = set()
     try:
         for block in selected:
             files = block.get("files", ())
@@ -297,7 +336,24 @@ def _audit_histograms_containing(path, token: str | None, context: str) -> dict:
                                 f"Non-finite required {token or context} histogram bin for Sample "
                                 f"{block['sample']}: file={root_path}, histogram={name}, bin={index}"
                             )
+                    _require_binning_edges(histogram, block, binning, root_path, name)
                     checked += 1
+                    for sibling in invalid_score_siblings(name):
+                        if (root_path, sibling) in invalid_checked:
+                            continue
+                        invalid_checked.add((root_path, sibling))
+                        invalid = handle.Get(sibling)
+                        if not invalid:
+                            continue
+                        total = sum(abs(float(invalid.GetBinContent(i))) + float(invalid.GetBinError(i)) ** 2
+                                    for i in range(invalid.GetNbinsX() + 2))
+                        if total != 0.0:
+                            raise RuntimeError(
+                                "Valid-only score contract violated: the invalid-score sibling of a "
+                                f"fitted category is non-empty (sum|w|+SumW2={total:.6g}); "
+                                f"file={root_path}, fitted={name}, invalid={sibling}. Rebuild the "
+                                "product upstream with valid-only categories."
+                            )
     finally:
         for handle in handles.values():
             handle.Close()
@@ -305,5 +361,6 @@ def _audit_histograms_containing(path, token: str | None, context: str) -> dict:
         "token": token or "all",
         "files": len(handles),
         "histograms": checked,
+        "invalid_siblings_checked": len(invalid_checked),
         "samples": sorted({block["sample"] for block in selected}),
     }
