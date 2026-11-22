@@ -59,13 +59,13 @@ configuration.
 
 ## Fitting
 
-The maintained settings are the nine `Fit/settings_*.ini` files. From `Fit/`,
-initialise the environment and read `Fit/README.md` for the complete model and
-alternative-MC/data workflows:
+The maintained settings are the seven example fits in `Fit/settings/data/` and
+`Fit/settings/mc-mc/` (see `Fit/settings/README.md`). From `Fit/`, initialise the
+environment and read `Fit/README.md` for the settings interface:
 
 ```bash
 source setup.sh
-genconfig --settings settings_ttbar_sl.ini
+genconfig --settings settings/data/combined.ini
 ```
 
 ### Fit modes
