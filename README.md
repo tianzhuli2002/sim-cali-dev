@@ -33,11 +33,9 @@ the one maintained interface from the repository root:
 ```bash
 python3 Postprocess/runPostprocessing.py merge ttbar
 python3 Postprocess/runPostprocessing.py make-inputs ttbar
-python3 Postprocess/runPostprocessing.py check ttbar --stage inputs
 
 python3 Postprocess/runPostprocessing.py merge zll
 python3 Postprocess/runPostprocessing.py make-inputs zll
-python3 Postprocess/runPostprocessing.py check zll --stage inputs
 ```
 
 `all/` contains merged compact parents and `splitByPt/` contains the exact
@@ -59,13 +57,13 @@ configuration.
 
 ## Fitting
 
-The maintained settings are the nine `Fit/settings_*.ini` files. From `Fit/`,
-initialise the environment and read `Fit/README.md` for the complete model and
-alternative-MC/data workflows:
+The maintained settings are the seven example fits in `Fit/settings/data/` and
+`Fit/settings/mc-mc/` (see `Fit/settings/README.md`). From `Fit/`, initialise the
+environment and read `Fit/README.md` for the settings interface:
 
 ```bash
 source setup.sh
-genconfig --settings settings_ttbar_sl.ini
+genconfig --settings settings/data/combined.ini
 ```
 
 ### Fit modes
