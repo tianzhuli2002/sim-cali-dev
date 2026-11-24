@@ -470,35 +470,19 @@ def _draw_block_lines(
                 zorder=4,
             )
 
-    for start, stop, label in lower_runs:
-        ax.text(
-            0.5 * (start + stop - 1),
-            1.025,
-            label,
-            transform=ax.get_xaxis_transform(),
-            ha="center",
-            va="bottom",
-            fontsize=9.1,
-            fontweight="semibold",
-            clip_on=False,
-        )
-
-    if top_column_runs is not None:
-        for start, stop, label in top_column_runs:
-            ax.text(
-                0.5 * (start + stop - 1),
-                1.085,
-                label,
+    column_width = ax.get_window_extent().width / len(columns)
+    for y, size, runs in ((1.025, 9.1, lower_runs), (1.085, 9.4, top_column_runs or ())):
+        for start, stop, label in runs:
+            header = ax.text(
+                0.5 * (start + stop - 1), y, label,
                 transform=ax.get_xaxis_transform(),
-                ha="center",
-                va="bottom",
-                fontsize=9.4,
-                fontweight="semibold",
-                clip_on=False,
+                ha="center", va="bottom", fontsize=size,
+                fontweight="semibold", clip_on=False,
             )
-
-
-
+            available = 0.90 * column_width * (stop - start)
+            width = header.get_window_extent().width
+            if width > available:
+                header.set_fontsize(size * available / width)
 
 
 def _draw_cell_grid(ax, nrows: int, ncols: int) -> None:
@@ -732,6 +716,17 @@ def plot_matrix(
         pad=0,
     )
 
+    top = 0.835 if hierarchical else 0.865
+    bottom = 0.15 if rotation == 0 else 0.20
+    fig.subplots_adjust(
+        left=0.075,
+        right=0.945,
+        bottom=bottom,
+        top=top,
+    )
+
+    ax.apply_aspect()
+
     _draw_row_groups(row_group_ax, rows)
     _draw_cell_grid(ax, len(rows), len(columns))
     _draw_block_lines(
@@ -794,15 +789,6 @@ def plot_matrix(
         va="top",
         fontsize=8.8,
         color="#4a4a4a",
-    )
-
-    top = 0.835 if hierarchical else 0.865
-    bottom = 0.15 if rotation == 0 else 0.20
-    fig.subplots_adjust(
-        left=0.075,
-        right=0.945,
-        bottom=bottom,
-        top=top,
     )
 
     save_figure(fig, stem, formats)
