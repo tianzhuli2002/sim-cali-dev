@@ -61,3 +61,42 @@ and ROOT version for each run.
 
 `plot_tools/` holds the plotting commands, `native_fit/` the native fit and `root_tools/trex_pseudodata.py` the
 pseudo-data of `alt_mc` fits.
+
+## Selected distributions
+
+Run from `Fit/` after sourcing `setup.sh`. Select one or more exact region names
+from the generated config. For example, after a combined data fit:
+
+```bash
+python -m plot_tools.distributions fit \
+  --settings settings/data/combined.ini --output /path/to/figures \
+  --region B_ENHANCED_PASSPCBT90_20_40 \
+  --region CL_ENHANCED_PCBT65_PCBT100_GN2lt6_40_60_20_40 \
+  --region Zll_HIER3_RAW_LOW_C_LOW_20_40
+```
+
+The command writes paired prefit and postfit figures with a data-to-prediction
+ratio. It uses the generated config, workspace and result resolved from the
+settings. `--output-root` selects a different fit. A trustworthy fit covariance
+is required. The prefit band propagates the Gaussian NF and MC-statistical
+constraints. The postfit band propagates the saved covariance through the bin
+yield derivatives. Stack components are fitted template classes built from
+the probe flavours.
+
+To compare two Zll source templates on the same fitted histogram routes:
+
+```bash
+release=/data/leet/FF/sim_cali_inputs/sim_cali_master_v1/splitByPt
+python -m plot_tools.distributions templates \
+  --settings settings/mc-mc/zll.ini --output /path/to/comparison \
+  --region Zll_HIER3_RAW_LOW_C_LOW_20_40 \
+  --nominal "$release/Zll_Z_jets_SherpaShape_MadGraphYield_run3.root" \
+  --alternative "$release/Zll_Z_jets_MadGraph_run3.root" \
+  --nominal-label "Sherpa shape, MadGraph yields" --alternative-label MadGraph
+```
+
+This writes the template yields and unit-area shape comparisons with weighted
+MC uncertainties. Both modes follow the fitted observable edges. The W-pair
+three-bin axis identifies no secondary vertex, secondary vertices in both W
+jets, and a secondary vertex in exactly one W jet. The stored one-vertex
+categories use distinct 10 and 20 GeV offsets and are merged in the fit.
