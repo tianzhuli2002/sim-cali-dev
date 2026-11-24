@@ -25,7 +25,7 @@ from typing import Iterable, Sequence
 
 import yaml
 
-from config_tools import arguments_utils
+from config_tools.settings import read_settings
 from config_tools.normfactor_semantics import describe_normfactor
 
 pd = None
@@ -1067,6 +1067,8 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", nargs="?", help="Directory containing CorrelationMatrix.yaml")
     parser.add_argument("--settings", help="Resolve the fit output from settings")
+    parser.add_argument("--postprocess-root", help="override [paths] postprocess_root of --settings")
+    parser.add_argument("--output-root", help="override [paths] output_root of --settings")
     parser.add_argument("--matrix-name", default="CorrelationMatrix.yaml")
     parser.add_argument("--outdir")
     parser.add_argument("--formats", default=None, help="Override [plotting].formats")
@@ -1084,22 +1086,21 @@ def main(argv=None) -> int:
         parser.error("provide exactly one of directory or --settings")
     settings_args = None
     if namespace.settings:
-        settings_parser = arguments_utils.parser_arguments()
-        settings_namespace = settings_parser.parse_args(["--settings", namespace.settings])
-        settings_args = arguments_utils.args_from_config(settings_namespace, settings_parser)
+        settings_args = read_settings(namespace.settings, postprocess_root=namespace.postprocess_root,
+                                      output_root=namespace.output_root)
         from config_tools.fit_paths import resolve_trex_output_dir
-        directory = Path(resolve_trex_output_dir(namespace.settings, must_exist=True))
+        directory = Path(resolve_trex_output_dir(settings_args, must_exist=True))
     else:
         directory = Path(namespace.directory).expanduser().resolve()
     outdir = Path(namespace.outdir).expanduser().resolve() if namespace.outdir else directory / "CorrelationPlots"
     parameters, matrix = load_correlation_matrix(directory, namespace.matrix_name)
-    configured_formats = ",".join(settings_args.output_formats) if settings_args is not None else "pdf,png"
+    configured_formats = ",".join(settings_args.plotting.formats) if settings_args is not None else "pdf,png"
     formats = parse_formats(namespace.formats or configured_formats)
-    profile = namespace.profile or (settings_args.correlation_profile if settings_args is not None else "standard")
+    profile = namespace.profile or (settings_args.plotting.correlation_profile if settings_args is not None else "standard")
     annotate_threshold = (
         namespace.annotate_threshold
         if namespace.annotate_threshold is not None
-        else (settings_args.correlation_annotation_threshold if settings_args is not None else 0.30)
+        else (settings_args.plotting.correlation_annotation_threshold if settings_args is not None else 0.30)
     )
     if not math.isfinite(annotate_threshold) or not 0.0 <= annotate_threshold <= 1.0:
         raise ValueError("correlation annotation threshold must be finite in [0,1]")

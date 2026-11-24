@@ -1,311 +1,122 @@
-from messages import fail, info
-import config_tools.arguments_utils as arguments_utils
-from config_tools import config_audit
-from config_tools import fit_paths
-from config_tools.fit_model import config_output_dir, config_path
-from config_tools.fit_model import resolve_source_path
-from config_tools.trex_model import build_model
+"""genconfig: write the TRExFitter configuration of one fit settings file."""
+
+from __future__ import annotations
+
+import argparse
 import os
 import shlex
 import subprocess
 import sys
+import uuid
 from pathlib import Path
-from selection_catalogue import require_selection
+
+from . import fit_paths, settings as settings_module
+from .settings import SettingsError
+
+FIT_DIR = fit_paths.FIT_ROOT
 
 
-def main():
-    parser = arguments_utils.parser_arguments()
-    parser.add_argument(
-        "--fit-plot",
-        action="store_true",
-        help=(
-            "After config generation, run TREx histograms, workspace and fit "
-            "('hwf'), then run the scale-factor plotter."
-        ),
-    )
-    cli_args = parser.parse_args()
-    fit_plot_requested = bool(cli_args.fit_plot)
+def main(argv=None) -> int:
+    parser = settings_module.add_arguments(argparse.ArgumentParser(description=__doc__))
+    parser.add_argument("--explain", action="store_true", help="describe the resolved model; reads no ROOT input")
+    parser.add_argument("--dry-run", action="store_true", help="check the settings and the input files only")
+    parser.add_argument("--fit-plot", action="store_true",
+                        help="then run TREx h, w, f and plotsf (the conventional TREx minimiser)")
+    cli = parser.parse_args(argv)
+    try:
+        settings = settings_module.from_arguments(cli)
+        print(f"Fit: {settings.fit_name} ({settings.topology}, target {settings.fit_target})")
+        print(f"Config: {fit_paths.resolve_generated_config(settings)}")
+        print(f"Output: {fit_paths.resolve_trex_output_dir(settings)}")
+        if cli.explain:
+            from .explain import explain_text
+            print("\n" + explain_text(settings))
+            return 0
+        require_input_files(settings)
+        if cli.dry_run:
+            return 0
+        refuse_existing_fit(settings)
+        config = write_config(settings)
+        if cli.fit_plot:
+            run_fit_plot(settings, config)
+        return 0
+    except (SettingsError, ValueError, FileNotFoundError, FileExistsError, RuntimeError,
+            subprocess.CalledProcessError) as error:
+        if cli.verbose:
+            raise
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 2
 
-    # Set input paramters to values given by settings.ini
-    if cli_args.settings_file:
-        args = arguments_utils.args_from_config(cli_args, parser)
-        # Keep this command-only action out of the physical INI settings.
-        args.fit_plot = fit_plot_requested
-    else:
-        fail("Please, provide settings.ini file")
-        exit(1)
 
-    tag = fit_paths.fit_tag(args)
-    info(
-        f"Fit name: {tag}\n"
-        f"  profile={args.fit_model.calibration_profile} "
-        f"target={args.fit_model.fit_target}"
-    )
-    if args.fit_plot:
-        info("Fit-and-plot workflow: enabled")
-    if getattr(args, "dry_run", False):
-        info(f"Generated config: {fit_paths.resolve_generated_config(args)}")
-        info(f"TREx output: {fit_paths.resolve_trex_output_dir(args)}")
-        info(f"Histogram input: {args.input_dir}")
-        info(f"Split histogram input: {args.split_dir}")
-        info(
-            "pT intervals: "
-            + ", ".join(
-                f"[{values[0]},{values[1]})"
-                for values in args.jet_pt.values()
-            )
-            + " (underflow/overflow excluded)"
-        )
-        info(f"Working points: {','.join(args.working_points)}")
-        info(
-            "Observed samples: ttbar="
-            f"{list(args.fit_model.ttbar_sl.observed_samples)} "
-            f"zll={list(args.fit_model.zll.observed_samples)}"
-        )
-        info(
-            "Nominal samples: ttbar="
-            f"{list(args.fit_model.ttbar_sl.nominal_samples)} "
-            f"zll={list(args.fit_model.zll.nominal_samples)}"
-        )
-        for topology, regime in (("ttbar", args.fit_model.ttbar_sl), ("zll", args.fit_model.zll)):
-            if regime.enabled:
-                routes = [
-                    f"nominal merged={resolve_source_path(args.input_dir, regime.nominal_source, args.isRun2)}",
-                    f"nominal split={resolve_source_path(args.split_dir, regime.nominal_source, args.isRun2)}",
-                ]
-                if regime.alternative_source:
-                    routes.extend((
-                        f"alternative merged={resolve_source_path(args.input_dir, regime.alternative_source, args.isRun2)}",
-                        f"alternative split={resolve_source_path(args.split_dir, regime.alternative_source, args.isRun2)}",
-                    ))
-                info(f"Source routing {topology}: " + " ".join(routes))
-        def describe_parameter(setting):
-            if setting.mode == "gaussian":
-                return (
-                    f"Gaussian sigma_rel={setting.sigma_relative:g}, "
-                    f"Tau={setting.tau:g}"
-                )
-            if setting.mode == "fixed":
-                return f"fixed={setting.fixed_value:g}"
-            return setting.mode
+def require_input_files(settings):
+    """Every ROOT file of the fit exists; a missing mapped nominal names the command that prepares it."""
+    from .model import build_model
 
-        info(
-            "Scale factors: "
-            + ", ".join(
-                f"{flavour}={describe_parameter(setting)}"
-                for flavour, setting in args.scale_factor_settings.items()
-            )
-        )
-        if args.blep_norms:
-            info("bLep normalisations: " + ", ".join(
-                f"{flavour}={describe_parameter(args.blep_norms.setting(flavour))}"
-                for flavour in ("b", "c", "l")
-            ))
-        if args.wprobe_norms:
-            info(f"W-probe model: {args.wprobe_norms.model}")
-        if args.zll_norms:
-            info(f"Zll model: {args.zll_norms.model}")
-        if args.fit_plot:
-            _print_fit_plot_commands(args)
+    files = sorted({stem for sample in build_model(settings).samples for stem in sample.files})
+    missing = [stem for stem in files if not (Path(settings.split_dir) / f"{stem}.root").is_file()]
+    if not missing:
         return
-
-    info("Running PCBT WP configuration")
-    generated_config = build_config(args)
-
-    if args.fit_plot:
-        _run_fit_plot(args, generated_config)
-
-
-FIT_DIR = Path(__file__).resolve().parents[2]
-
-
-def _fit_plot_commands(args, generated_config=None):
-    """Return the exact local workspace/fit and SF-plot commands."""
-
-    config = Path(
-        generated_config
-        if generated_config is not None
-        else fit_paths.resolve_generated_config(args)
-    ).expanduser().resolve()
-    settings = Path(args.settings_file).expanduser().resolve()
-
-    return (
-        (
-            "TREx histogram, workspace and fit",
-            [
-                str(FIT_DIR / "trex-fit.sh"),
-                str(config),
-                "hwf",
-            ],
-        ),
-        (
-            "Scale-factor plots",
-            [
-                sys.executable,
-                "-m",
-                "plot_tools.all_in_one_scale_factor",
-                "--settings",
-                str(settings),
-            ],
-        ),
-    )
+    message = f"{len(missing)} input file(s) missing in {settings.split_dir}:\n  " + "\n  ".join(
+        f"{stem}.root" for stem in missing)
+    zll = settings.zll
+    if zll and zll.yields and any(stem.startswith(zll.nominal) for stem in missing):
+        command = ["python3", "Postprocess/runPostprocessing.py", "map-templates", "zll", "--yields", zll.yields,
+                   "--templates", zll.templates, "--period", settings.run_period, "--output-root",
+                   settings.postprocess_root]
+        message += ("\nThe mapped Z nominal is prepared from its yield and template sources, which must be in the same "
+                    "splitByPt/ (run from the repository root; it adds the file to that release):\n  "
+                    + shlex.join(command))
+    raise FileNotFoundError(message)
 
 
-def _print_command(label, command):
-    print(f"[{label}] {shlex.join([str(item) for item in command])}", flush=True)
+def refuse_existing_fit(settings):
+    """Do not regenerate the config of a TREx job that already holds a workspace or a fit result."""
+    existing = [p for p in (fit_paths.resolve_workspace_file(settings), fit_paths.resolve_fit_result_file(settings))
+                if p.exists()]
+    if existing:
+        raise FileExistsError("refusing to regenerate the config of an existing fit:\n  "
+                              + "\n  ".join(map(str, existing))
+                              + "\nGive a new or repeated fit its own output_root (or --output-root).")
 
 
-def _print_fit_plot_commands(args):
-    """Print the fit-and-plot workflow without executing it."""
+def write_config(settings) -> Path:
+    from .trex_config import build_config
 
-    for label, command in _fit_plot_commands(args):
-        _print_command(label, command)
-
-
-def _run_fit_plot(args, generated_config):
-    """Run the configured TREx histogram/workspace/fit chain and SF plots."""
-
-    generated_config = Path(generated_config).expanduser().resolve()
-    if not generated_config.is_file():
-        raise FileNotFoundError(
-            "Generated TREx config is missing after config generation: "
-            f"{generated_config}"
-        )
-
-    wrapper = FIT_DIR / "trex-fit.sh"
-    if not wrapper.is_file():
-        raise FileNotFoundError(f"Missing local TREx wrapper: {wrapper}")
-
-    output_dir = Path(
-        fit_paths.resolve_trex_output_dir(args)
-    ).expanduser().resolve()
-    commands = _fit_plot_commands(args, generated_config)
-    for label, command in commands:
-        _print_command(label, command)
-        subprocess.run(
-            [str(item) for item in command],
-            check=True,
-            cwd=FIT_DIR,
-        )
-
-        if label == "TREx histogram, workspace and fit":
-            expected = {
-                "histogram directory": output_dir / "Histograms",
-                "workspace": fit_paths.resolve_workspace_file(args),
-                "fit result": fit_paths.resolve_fit_result_file(args),
-            }
-            missing = [f"{name}: {path}" for name, path in expected.items() if not path.exists()]
-            if missing:
-                raise RuntimeError(
-                    "TREx hwf completed but expected settings-derived products are missing:\n  "
-                    + "\n  ".join(missing)
-                )
-            info("Validated TREx hwf products: " + ", ".join(map(str, expected.values())))
-
-    info("Fit and scale-factor plotting completed")
+    text, summary = build_config(settings)
+    path = fit_paths.resolve_generated_config(settings)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    staged = path.with_name(f".{path.name}.{uuid.uuid4().hex}")
+    staged.write_text(text)
+    os.replace(staged, path)
+    print(f"Model: {summary['regions']} regions, {summary['samples']} samples, {summary['norm_factors']} NormFactors")
+    print(f"Inputs: {summary['histograms']} histogram references checked")
+    print(f"Wrote {path}")
+    return path
 
 
-def build_config(args):
-    """Build one resolved model and serialise it as a TREx configuration."""
-    model = build_model(args)
-    out_file_name = output_config(args, "")
-    write_out_config(
-        out_file_name,
-        model.job,
-        model.fit,
-        model.regions,
-        model.samples,
-        model.norm_factors,
-    )
-    # These checks protect the fit itself.  Development inventories and
-    # migration reports are deliberately kept out of normal generation.
-    config_audit.audit_config_file(out_file_name)
-    if getattr(args, "d1c_migration", None) is not None:
-        import csv
-        rows = args.d1c_migration_audit
-        path = Path(out_file_name).with_suffix(".d1c_migration.csv")
-        with path.open("w", newline="") as stream:
-            writer = csv.DictWriter(stream, fieldnames=list(dict.fromkeys(key for row in rows for key in row)))
-            writer.writeheader()
-            writer.writerows(rows)
-    selection = require_selection(args.ttbar_b_enh_sel, fit_approved=True)
-    report = config_audit.audit_all_histogram_references(out_file_name)
-    systematic_count = sum(
-        line.startswith("Systematic:")
-        for line in Path(out_file_name).read_text().splitlines()
-    )
-    if systematic_count:
-        info(f"Systematics: {systematic_count} explicit blocks")
-    else:
-        info("Systematics: none; this is a statistical/development configuration")
-    info(
-        "Postprocess root:\n"
-        f"  {getattr(args, 'postprocess_root', '') or Path(args.input_dir).parent}\n\n"
-        "ttbar b-enh selection:\n"
-        f"  {selection.token} - {selection.label}\n\n"
-        "ROOT region:\n"
-        f"  {selection.root_region}\n\n"
-        "Input directory:\n"
-        f"  {args.split_dir}\n\n"
-        "Samples audited:\n"
-        f"  {', '.join(report['samples'])}\n\n"
-        "Histogram references checked:\n"
-        f"  {report['histograms']}\n\n"
-        "Audit:\n  PASS"
-    )
-    return Path(out_file_name)
-
-
-def write_out_config(
-    out_file_name,
-    job_block,
-    fit_block,
-    region_block_list,
-    sample_block_list,
-    normfa_block_list,
-):
-    """take all the filled blocks and write them into output config"""
-    write_block(out_file_name, job_block, "Job")
-    write_block(out_file_name, fit_block, "Fit")
-    for reg in region_block_list:
-        write_block(out_file_name, reg, "Region")
-    for samp in sample_block_list:
-        write_block(out_file_name, samp, "Sample")
-    for nf in normfa_block_list:
-        write_block(out_file_name, nf, "NormFactor")
-
-
-def write_block(out_file_name, block_dict, first_block_line):
-    """write blocks into a trex-fitter config file"""
-
-    # Job block is the first to be written
-    # other block are appended to the file created
-    open_mode = "a"
-    if first_block_line == "Job":
-        open_mode = "w"
-
-    with open(out_file_name, open_mode) as out_file:
-        if first_block_line != "Job":
-            out_file.write("\n")
-        for keys, values in block_dict.items():
-            if isinstance(values, bool):
-                values = "TRUE" if values else "FALSE"
-            elif isinstance(values, str) and values in ("True", "False"):
-                values = "TRUE" if values == "True" else "FALSE"
-            if keys == first_block_line:
-                line = f"{keys}: {values}\n"
-            else:
-                line = f"  {keys}: {values}\n"
-            out_file.write(line)
-
-
-def output_config(args, wp):
-    """create trexfitter config output dir and generates its name"""
-    out_dir = config_output_dir(args)
-    if not os.path.exists(out_dir):
-        os.makedirs(out_dir)
-    return config_path(args, wp)
+def run_fit_plot(settings, config: Path):
+    """The conventional TREx route: histograms, (alt_mc: rounded pseudo-data), workspace, fit, then plotsf."""
+    output = fit_paths.resolve_trex_output_dir(settings)
+    output.mkdir(parents=True, exist_ok=True)
+    trex = lambda step: ([str(FIT_DIR / "trex-fit.sh"), str(config), step], output)
+    commands = [trex("hwf")]
+    if settings.fit_target == "alt_mc":
+        commands = [trex("h"),
+                    ([sys.executable, "-m", "root_tools.trex_pseudodata", "--histograms-dir",
+                      str(fit_paths.resolve_histograms_dir(settings)), "--config", str(config), "--mode", "round"],
+                     output),
+                    trex("w"),
+                    ([sys.executable, "-m", "root_tools.trex_pseudodata", "--validate-only", "--validate-xml",
+                      str(fit_paths.resolve_roostats_dir(settings)), "--xml-base-dir", str(FIT_DIR), "--workspace",
+                      str(fit_paths.resolve_workspace_file(settings))], output),
+                    trex("f")]
+    commands.append(([sys.executable, "-m", "plot_tools.all_in_one_scale_factor", "--settings",
+                      settings.settings_file, "--postprocess-root", settings.postprocess_root, "--output-root",
+                      settings.output_root], FIT_DIR))
+    for command, cwd in commands:
+        print(f"$ {shlex.join(command)}", flush=True)
+        subprocess.run(command, check=True, cwd=cwd)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -138,19 +138,19 @@ def _plot_groups(output: Path, rows: list[dict], histograms: dict[tuple[str, str
 
 
 def inspect(settings: Path, output: Path, max_plots: int = 24) -> dict:
-    from config_tools import arguments_utils
-    from config_tools.trex_model import build_model
+    from config_tools.model import build_model
+    from config_tools.settings import read_settings
+    from config_tools.trex_config import sample_blocks
 
-    parser = arguments_utils.parser_arguments()
-    cli = parser.parse_args(["--settings", str(settings)])
-    args = arguments_utils.args_from_config(cli, parser)
+    args = read_settings(settings)
     model = build_model(args)
+    samples = sample_blocks(model)
     split_dir = Path(args.split_dir)
     output.mkdir(parents=True, exist_ok=True)
     cache = {}
     rows = []
     missing = []
-    for sample in model.samples:
+    for sample in samples:
         sample_name = str(sample.get("Sample", ""))
         sample_type = str(sample.get("Type", ""))
         logical_region = str(sample.get("Regions", ""))
@@ -215,7 +215,6 @@ def inspect(settings: Path, output: Path, max_plots: int = 24) -> dict:
         "split_dir": str(split_dir.resolve()),
         "regions": len(model.regions),
         "samples": len(model.samples),
-        "norm_factors": len(model.norm_factors),
         "references": len(rows),
         "missing_references": len(missing),
         "empty_templates": sum(row["is_empty_template"] for row in rows),

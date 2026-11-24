@@ -19,7 +19,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
 
-from config_tools.antisf_policy import antisf_coefficients, evaluate_antisf
+from config_tools.efficiency import efficiencies
 
 
 from plot_tools.sf_axis_limits import (
@@ -258,7 +258,7 @@ def _infer_labels(settings_files: list[str]) -> list[str]:
         return labels
 
     expanded = [
-        f"{label} ({args.zll_parent_tagger})"
+        f"{label} ({args.tagger})"
         for label, args in zip(labels, parsed)
     ]
     if len(set(expanded)) != len(expanded):
@@ -1949,15 +1949,7 @@ def _derive_antisf_rows(
             )
 
         fit_args = fit_args_by_settings[settings_file]
-        coefficients = antisf_coefficients(
-            fit_args,
-            configured_wps,
-            flavour,
-            pt_low,
-            pt_high,
-        )
-        antisf, antisf_error = evaluate_antisf(
-            coefficients,
+        antisf, antisf_error = efficiencies(fit_args).antisf(flavour, (pt_low, pt_high)).evaluate(
             {wp: float(by_wp[wp]["sf"]) for wp in configured_wps},
             {wp: float(by_wp[wp]["sf_error"]) for wp in configured_wps},
         )
@@ -2208,7 +2200,7 @@ def main() -> int:
     formats = [
         fmt.lower().lstrip(".")
         for fmt in _csv_tokens(
-            args.formats or ",".join(first_args.output_formats)
+            args.formats or ",".join(first_args.plotting.formats)
         )
     ]
 

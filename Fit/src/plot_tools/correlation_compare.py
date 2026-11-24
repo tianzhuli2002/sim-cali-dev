@@ -40,7 +40,7 @@ def _slug(value: str) -> str:
 
 
 def _formats(raw: str | None, first_args) -> tuple[str, ...]:
-    values = _csv_tokens(raw or ",".join(first_args.output_formats))
+    values = _csv_tokens(raw or ",".join(first_args.plotting.formats))
     values = tuple(item.lower().lstrip(".") for item in values)
     if not values or any(item not in {"pdf", "png"} for item in values):
         raise ValueError("--formats must contain one or more of pdf,png")
