@@ -1050,13 +1050,10 @@ def main(argv=None) -> int:
     parser.add_argument("--ttbar-alternative", type=Path)
     parser.add_argument("--zll-nominal", type=Path)
     parser.add_argument("--zll-alternative", type=Path)
-    parser.add_argument("--settings", type=Path, help="Fit INI defining exact split robustness sample composition")
-    parser.add_argument("--postprocess-config", type=Path, default=Path(__file__).resolve().parents[1]/"configs/postprocess.yml")
-    parser.add_argument("--min-neff", type=float, default=25)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
         "--section", action="append",
-        choices=("raw_gn2", "d1c", "w_scores", "zll", "split_robustness"),
+        choices=("raw_gn2", "d1c", "w_scores", "zll"),
         help="Run only selected sections; repeat for several (default: all).",
     )
     args = parser.parse_args(argv)
@@ -1067,11 +1064,6 @@ def main(argv=None) -> int:
         parser.error("selected ttbar sections require --ttbar-nominal and --ttbar-alternative")
     if "zll" in sections and (args.zll_nominal is None or args.zll_alternative is None):
         parser.error("zll requires --zll-nominal and --zll-alternative")
-    if "split_robustness" in sections:
-        if args.settings is None:
-            parser.error("split_robustness requires --settings")
-        from diagnostics.split_robustness import build
-        report["split_robustness"] = build(args.settings, args.postprocess_config, args.output, args.min_neff)
     if "raw_gn2" in sections:
         report["raw_gn2"] = build_raw(
             args.ttbar_nominal, args.ttbar_alternative, args.output,

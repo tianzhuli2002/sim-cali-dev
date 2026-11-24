@@ -7,7 +7,6 @@ Fit inputs, and run the configured checks:
 ```bash
 python Postprocess/runPostprocessing.py merge ttbar
 python Postprocess/runPostprocessing.py make-inputs ttbar
-python Postprocess/runPostprocessing.py check ttbar --stage inputs
 ```
 
 The Zll equivalent is:
@@ -15,8 +14,20 @@ The Zll equivalent is:
 ```bash
 python Postprocess/runPostprocessing.py merge zll
 python Postprocess/runPostprocessing.py make-inputs zll
-python Postprocess/runPostprocessing.py check zll --stage inputs
 ```
+
+For the inputs of the developed fits (`Fit/settings/README.md`) two further steps follow
+`make-inputs`: the Sherpa-shape x MadGraph-yield Z product, and the bLep 65-0 D_b children
+from a histogram pass of the D_b child parent:
+
+```bash
+python Postprocess/runPostprocessing.py map-templates zll --yields Zll_Z_jets_MadGraph --templates Zll_Z_jets_Sherpa
+python Postprocess/blep_db_children.py SHARD_DIR RELEASE/splitByPt OUTPUT_DIR \
+  ttbar_nonallhad_run3=ttbar_nonallhad_2022,ttbar_nonallhad_2023,ttbar_nonallhad_2024 ...
+```
+
+The children must close with the fit parent in yield and SumW2; link `<stem>_blepDb.root` and
+`blepDb_children.csv` into the release `splitByPt/`.
 
 Use `python Postprocess/runPostprocessing.py --list-jobs` for production
 operations. Optional legacy diagnostics are exposed separately by
@@ -69,9 +80,18 @@ The maintained ttbar split set is configured by
 Both families are written in one source-file pass. A selection must be
 Fit-approved and supported by the compact parent axes.
 
-The pT convention is half-open `[low, high)`. The common bins are 20-40,
-40-60, 60-140, and 140-400 GeV. Zll additionally retains its native 20-50,
-50-100, 100-150, and 150-300 GeV scheme.
+The pT convention is half-open `[low, high)`. Both topologies use
+`binning.calibration_pt` from `configs/postprocess.yml` for the common
+projections, including the tight bLep and Zll children. Zll also retains
+its native 20–50, 50–100, 100–150 and 150–300 GeV scheme. A Fit INI's
+`[binning].pt` must describe the fitted intervals in the chosen input release.
+To produce a different grid, use exact FastFrames axis edges and rebuild the
+affected inputs. Archived HIER3 templates support only the intervals they
+contain. The bLep child command accepts the same `--config` as the main runner.
+
+The ordinary Zll SV-mass histograms retain edges at −1000, 0, 2000 and
+6000 MeV for the simple reference fits. The joint tight categories retain
+their own mass axis.
 
 ## Joint W-probe score candidates
 
@@ -173,8 +193,7 @@ MC weights and use `(Sumw)^2/Sumw2` for effective event counts.
 The 29/30 July FastFrames productions currently expose the required b-enhanced
 sparse parents only under `NOSYS`. Postprocess therefore supports nominal and
 reduced-validation WAnti inputs for those files. It does not copy baseline
-systematics into selected regions. `check --stage inputs` reports
-`nominal_only` for these products. Encountering additional variations with the
+systematics into selected regions. These projections support nominal inputs. Encountering additional variations with the
 current nominal-only projection is a hard failure. These files must not be used
 for a full-systematic production fit.
 
@@ -244,16 +263,14 @@ variable:
 ```ini
 [paths]
 postprocess_root = /data/leet/FFTutorial/sim_cali_postprocess_30_7
-output_root = trex-output-sim-combined
+output_root = ../../trex-output-sim/data/combined
 
-[regions]
-blep_selection = WAnti90
+[regions.blep]
+selection = WAnti90
 
-[region_split.blep_untagged_mlb]
-enabled = true
-variable = mLB
-edges = [0, 60, 100, 150]
-overflow = last
+[regions.blep.mlb_split]
+parents = 100-90
+edges = 0, 60, 100, 150, inf
 ```
 
 Use an explicit `[paths] postprocess_root` only when intentionally validating a
@@ -262,14 +279,7 @@ different Postprocess production.
 Fit-approved values are `base` and `WAnti90`; `WAnti85`, `WAnti77`, and
 `WAntiAsym90_77` remain diagnostic-only. Obsolete tokens hard-fail.
 
-Validate exact merged and final inventories with:
-
-```bash
-python Postprocess/runPostprocessing.py check ttbar --stage merged
-python Postprocess/runPostprocessing.py check ttbar --stage inputs
-```
-
-These commands validate the merged and final compact Postprocess products.
+Production checks the projected ROOT file and its closure before publication.
 Fit-side TREx generation and its exact histogram-reference audit are run from
 `Fit/` using the selected maintained INI. The INI also declares CDI files,
 scale-factor policies, normalisation models, and plotting settings; see
@@ -277,6 +287,6 @@ scale-factor policies, normalisation models, and plotting settings; see
 
 Changing from old projected `W0Tag*` names to `WAnti*` names requires rebuilding
 `splitByPt`. Existing merged `all/` files remain usable when their required
-sparse parents pass `check --stage merged`. Removing the unused historical
+sparse parents match the projection requirements. Removing the unused historical
 double-b parents from future FastFrames files requires FastFrames reproduction,
 but no reproduction is needed to stop consuming them downstream.

@@ -447,6 +447,13 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
   mainNode = m_Calibrator->systematicDefine(
       mainNode, "jet_bLep_HyPER_GN2_log_c_over_b_NOSYS", CommonVariables::gn2LogCOverB,
       {"jet_bLep_HyPER_GN2_pb_NOSYS", "jet_bLep_HyPER_GN2_pc_NOSYS"});
+  // Exact GN2v01 b-discriminant of the bLep probe: the same D_b the W (GN2lt6/ge6) and Z (HIER3 RAW) children use.
+  // The D1b2 bottom-allocation control must use this observable, not ln(pc/pb) (Fit/2026-11-07-validation, AN70).
+  LOG(INFO) << "Adding variable: jet_bLep_HyPER_GN2_b_discriminant_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_bLep_HyPER_GN2_b_discriminant_NOSYS",
+                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         {"jet_GN2v01_b_discriminant_NOSYS", "bLep_indexHyPER_NOSYS"});
   mainNode = m_Calibrator->systematicDefine(
       mainNode, "jet_bLep_HyPER_GN2_c_vs_light_NOSYS", CommonVariables::gn2CVsLight,
       {"jet_bLep_HyPER_GN2_pc_NOSYS", "jet_bLep_HyPER_GN2_plight_NOSYS"});
@@ -474,6 +481,9 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
     mainNode = m_Calibrator->systematicDefine(
         mainNode, prefix + "c_vs_light_NOSYS", CommonVariables::gn2CVsLight,
         {prefix + "pc_NOSYS", prefix + "plight_NOSYS"});
+    mainNode = m_Calibrator->systematicDefine(
+        mainNode, prefix + "c_vs_b_NOSYS", CommonVariables::gn2CvsB,
+        {prefix + "pb_NOSYS", prefix + "pc_NOSYS"});
     mainNode = m_Calibrator->systematicDefine(
         mainNode, prefix + "log_c_over_light_NOSYS", CommonVariables::gn2LogCOverLight,
         {prefix + "pc_NOSYS", prefix + "plight_NOSYS"});
@@ -739,6 +749,17 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
                         "W2_indexHyPER_NOSYS",
                         "jet_pt_NOSYS", "jet_eta", "jet_phi");
 
+  const auto addRoleEnergy = [&](const std::string& role,
+                                 const std::string& indexColumn) {
+    mainNode = m_Calibrator->systematicDefine(
+        mainNode, "jet_" + role + "_HyPER_energy_GeV_NOSYS",
+        CommonVariables::fourVectorEnergyFromIndex,
+        {"jet_TLV_NOSYS", indexColumn});
+  };
+  addRoleEnergy("bHad", "bHad_indexHyPER_NOSYS");
+  addRoleEnergy("W1", "W1_indexHyPER_NOSYS");
+  addRoleEnergy("W2", "W2_indexHyPER_NOSYS");
+
 
 
   LOG(INFO) << "Adding variable: jet_bHad_HyPER_GN2_score_NOSYS\n";
@@ -789,6 +810,16 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
                                          "jet_bHad_HyPER_GN2_quantile_NOSYS",
                                          CommonVariables::variableFromIndexStoredInColumn<double,int>(-1.0,1.0),
                                          {"jet_GN2v01_Continuous_quantile_double_NOSYS", "bHad_indexHyPER_NOSYS"});
+
+  // Pre-tag top-b coordinates use exactly the same exclusive physical ranks as W1/W2.
+  // Keep the selected legacy parents unchanged; downstream chooses nested WPs.
+  for (const std::string probe : {"bLep", "bHad"}) {
+    LOG(INFO) << "Adding pre-tag variable: jet_" << probe << "_HyPER_PCBT_rank_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(
+        mainNode, "jet_" + probe + "_HyPER_PCBT_rank_NOSYS",
+        CommonVariables::variableFromIndexStoredInColumn<double,int>(-1.0, 1.0),
+        {"jet_GN2v01_Continuous_quantile_double_NOSYS", probe + "_indexHyPER_NOSYS"});
+  }
 
   LOG(INFO) << "Adding variable: jet_W1_HyPER_GN2_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
@@ -939,53 +970,210 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
                                          sampleIsTtbarSL,
                                          {});
 
-  const bool hasTruthMatchingInput = std::find(colNames.begin(), colNames.end(), "event_jet_truth_idx") != colNames.end();
-  if (!isData && hasTruthMatchingInput) {
-    LOG(INFO) << "Adding variable: parton_truth_down_index_NOSYS\n";
-    mainNode = m_Calibrator->systematicDefine(mainNode,
-                                           "parton_truth_down_index_NOSYS",
-                                           CommonVariables::getPartonTruthDown,
-                                           {"event_jet_truth_idx"});
+  const bool isSherpaTtbar = id.dsid() == 700809 || id.dsid() == 700810;
+  const bool hasTopPairTruthContract = isTtbarSL || id.dsid() == 601230 || isSherpaTtbar;
+  const std::array<std::string, 6> topPairMatchIndexColumns = {{
+      "jet_dRmatched_to_Ttbar_MC_b_afterFSR_from_t",
+      "jet_dRmatched_to_Ttbar_MC_Wdecay1_afterFSR_from_t",
+      "jet_dRmatched_to_Ttbar_MC_Wdecay2_afterFSR_from_t",
+      "jet_dRmatched_to_Ttbar_MC_bbar_afterFSR_from_tbar",
+      "jet_dRmatched_to_Ttbar_MC_Wdecay1_afterFSR_from_tbar",
+      "jet_dRmatched_to_Ttbar_MC_Wdecay2_afterFSR_from_tbar"}};
+  const std::array<std::string, 6> topPairMatchCountColumns = {{
+      "n_jet_matched_to_Ttbar_MC_b_afterFSR_from_t",
+      "n_jet_matched_to_Ttbar_MC_Wdecay1_afterFSR_from_t",
+      "n_jet_matched_to_Ttbar_MC_Wdecay2_afterFSR_from_t",
+      "n_jet_matched_to_Ttbar_MC_bbar_afterFSR_from_tbar",
+      "n_jet_matched_to_Ttbar_MC_Wdecay1_afterFSR_from_tbar",
+      "n_jet_matched_to_Ttbar_MC_Wdecay2_afterFSR_from_tbar"}};
+  const bool hasVectorTruthMatchingInput = hasColumn("event_jet_truth_idx");
+  const bool hasVectorTruthCandidatesInput = hasColumn("event_jet_truth_candidates");
+  if (!isData && hasTopPairTruthContract
+      && hasVectorTruthMatchingInput != hasVectorTruthCandidatesInput) {
+    throw std::runtime_error(
+        "Incomplete vector top-parton truth schema for DSID "
+        + std::to_string(id.dsid())
+        + ": event_jet_truth_idx and event_jet_truth_candidates must be provided together");
+  }
+  const bool hasAnyTopPairMatchInput = std::any_of(
+      topPairMatchIndexColumns.begin(), topPairMatchIndexColumns.end(), hasColumn)
+      || std::any_of(topPairMatchCountColumns.begin(), topPairMatchCountColumns.end(), hasColumn);
+  // These six-role branches identify top-pair decay roles. Other samples,
+  // including single-top files with a different candidate schema, keep origin
+  // unknown rather than being forced into the top-pair role contract.
+  const bool hasTopPairScalarTruthMatchingInput = !hasVectorTruthMatchingInput
+      && std::all_of(topPairMatchIndexColumns.begin(), topPairMatchIndexColumns.end(), hasColumn)
+      && std::all_of(topPairMatchCountColumns.begin(), topPairMatchCountColumns.end(), hasColumn);
+  if (!isData && hasTopPairTruthContract && !hasVectorTruthMatchingInput
+      && hasAnyTopPairMatchInput
+      && !hasTopPairScalarTruthMatchingInput) {
+    std::string missing;
+    for (const auto& name : topPairMatchIndexColumns) {
+      if (!hasColumn(name)) missing += " " + name;
+    }
+    for (const auto& name : topPairMatchCountColumns) {
+      if (!hasColumn(name)) missing += " " + name;
+    }
+    throw std::runtime_error(
+        "Partial top-pair parton truth-match schema for DSID "
+        + std::to_string(id.dsid()) + "; missing:" + missing);
+  }
+  if (!isData && isSherpaTtbar && !hasVectorTruthMatchingInput
+      && !hasTopPairScalarTruthMatchingInput) {
+    throw std::runtime_error(
+        "Sherpa ttbar DSID " + std::to_string(id.dsid())
+        + " requires event_jet_truth_idx or the complete six-role match-index/count schema");
+  }
 
-    LOG(INFO) << "Adding variable: parton_truth_up_index_NOSYS\n";
-    mainNode = m_Calibrator->systematicDefine(mainNode,
-                                           "parton_truth_up_index_NOSYS",
-                                           CommonVariables::getPartonTruthUp,
-                                           {"event_jet_truth_idx"});
+  std::string truthMatchIndexColumn = "event_jet_truth_idx";
+  if (!isData && hasTopPairScalarTruthMatchingInput && !hasColumn("jet_pt_NOSYS")) {
+    throw std::runtime_error(
+        "Top-pair scalar truth-match indices require jet_pt_NOSYS for range validation");
+  }
+  if (!isData && hasTopPairScalarTruthMatchingInput) {
+    std::vector<std::string> topPairMatchInputs = {"jet_pt_NOSYS"};
+    for (std::size_t role = 0; role < topPairMatchIndexColumns.size(); ++role) {
+      topPairMatchInputs.push_back(topPairMatchIndexColumns[role]);
+      topPairMatchInputs.push_back(topPairMatchCountColumns[role]);
+    }
+    auto topPairTruthIndices = [](
+        const std::vector<float>& recoJetPt,
+        int bIndex, int bCount, int w1Index, int w1Count, int w2Index, int w2Count,
+        int bbarIndex, int bbarCount, int w1barIndex, int w1barCount,
+        int w2barIndex, int w2barCount) {
+      return CommonVariables::topPairPartonTruthIndices(
+          recoJetPt,
+          std::vector<int>{bIndex, w1Index, w2Index, bbarIndex, w1barIndex, w2barIndex},
+          std::vector<int>{bCount, w1Count, w2Count, bbarCount, w1barCount, w2barCount});
+    };
+    mainNode = m_Calibrator->systematicDefine(
+        mainNode, "top_pair_parton_truth_indices_NOSYS", topPairTruthIndices,
+        topPairMatchInputs);
+    truthMatchIndexColumn = "top_pair_parton_truth_indices_NOSYS";
+  }
 
-    LOG(INFO) << "Adding variable: parton_truth_had_b_index_NOSYS\n";
-    mainNode = m_Calibrator->systematicDefine(mainNode,
-                                           "parton_truth_had_b_index_NOSYS",
-                                           CommonVariables::getPartonTruthBHad,
-                                           {"event_jet_truth_idx"});
-
-    LOG(INFO) << "Adding variable: parton_truth_lep_b_index_NOSYS\n";
-    mainNode = m_Calibrator->systematicDefine(mainNode,
-                                           "parton_truth_lep_b_index_NOSYS",
-                                           CommonVariables::getPartonTruthBLep,
-                                           {"event_jet_truth_idx"});
-
+  const bool hasTruthMatchingInput = !isData && hasTopPairTruthContract
+      && (hasVectorTruthMatchingInput || hasTopPairScalarTruthMatchingInput);
+  if (hasTruthMatchingInput) {
+    if (hasTopPairScalarTruthMatchingInput) {
+      auto topPairMatchCounts = [](int bCount, int w1Count, int w2Count,
+                                  int bbarCount, int w1barCount, int w2barCount) {
+        return CommonVariables::topPairPartonTruthCounts(
+            bCount, w1Count, w2Count, bbarCount, w1barCount, w2barCount);
+      };
+      mainNode = m_Calibrator->systematicDefine(
+          mainNode, "parton_truth_match_counts_NOSYS", topPairMatchCounts,
+          {topPairMatchCountColumns[0], topPairMatchCountColumns[1],
+           topPairMatchCountColumns[2], topPairMatchCountColumns[3],
+           topPairMatchCountColumns[4], topPairMatchCountColumns[5]});
+    } else {
+      auto truthUnavailableSchema3 = [](
+          const std::vector<int>& indices,
+          const std::vector<int>& candidates) {
+        return CommonVariables::hasThreeSlotTruthUnavailablePlaceholder(indices, candidates)
+            ? 1 : 0;
+      };
+      mainNode = m_Calibrator->systematicDefine(
+          mainNode, "wquality_truth_unavailable_schema3_NOSYS",
+          truthUnavailableSchema3,
+          {truthMatchIndexColumn, "event_jet_truth_candidates"});
+      auto vectorTruthMatchCounts = [](const std::vector<int>& indices,
+                                       const std::vector<int>& candidates,
+                                       const std::vector<float>& recoJetPt) {
+        return CommonVariables::partonMatchCountsFromIndices(
+            indices, candidates, recoJetPt);
+      };
+      mainNode = m_Calibrator->systematicDefine(
+          mainNode, "parton_truth_match_counts_NOSYS",
+          vectorTruthMatchCounts,
+          {truthMatchIndexColumn, "event_jet_truth_candidates", "jet_pt_NOSYS"});
+    }
+    auto copyPartonIndices = [](const std::vector<int>& indices) { return indices; };
+    mainNode = m_Calibrator->systematicDefine(
+        mainNode, "parton_truth_origin_indices_NOSYS", copyPartonIndices,
+        {truthMatchIndexColumn});
+    if (hasTopPairScalarTruthMatchingInput) {
+      mainNode = m_Calibrator->systematicDefine(
+          mainNode, "wquality_truth_unavailable_schema3_NOSYS", []() { return 0; }, {});
+    }
+    auto hadronicSide = [](const std::vector<int>& matchCounts) {
+      return CommonVariables::hadronicTopSideFromMatchCounts(matchCounts);
+    };
+    mainNode = m_Calibrator->systematicDefine(
+        mainNode, "parton_hadronic_top_side_NOSYS", hadronicSide,
+        {"parton_truth_match_counts_NOSYS"});
+    auto roleIndices = [](const std::vector<int>& partonIndices,
+                          const std::vector<int>& matchCounts) {
+      return CommonVariables::hadronicTopOriginRoleIndices(partonIndices, matchCounts);
+    };
+    mainNode = m_Calibrator->systematicDefine(
+        mainNode, "parton_w_origin_role_indices_NOSYS", roleIndices,
+        {truthMatchIndexColumn, "parton_truth_match_counts_NOSYS"});
+    const auto defineOriginRole = [&](const std::string& name, int role) {
+      mainNode = m_Calibrator->systematicDefine(
+          mainNode, name,
+          [role](const std::vector<int>& indices) {
+            if (role < 0 || static_cast<std::size_t>(role) >= indices.size()) return -1;
+            return indices[static_cast<std::size_t>(role)];
+          },
+          {"parton_w_origin_role_indices_NOSYS"});
+    };
+    defineOriginRole("parton_truth_down_index_NOSYS", 0);
+    defineOriginRole("parton_truth_up_index_NOSYS", 1);
+    defineOriginRole("parton_truth_had_b_index_NOSYS", 2);
+    defineOriginRole("parton_truth_lep_b_index_NOSYS", 3);
   } else {
+    mainNode = m_Calibrator->systematicDefine(
+        mainNode, "parton_truth_origin_indices_NOSYS",
+        []() { return std::vector<int>(6, -1); }, {});
+    mainNode = m_Calibrator->systematicDefine(
+        mainNode, "parton_truth_match_counts_NOSYS",
+        []() { return std::vector<int>(6, 0); }, {});
     defineMissingInt("parton_truth_down_index_NOSYS");
     defineMissingInt("parton_truth_up_index_NOSYS");
     defineMissingInt("parton_truth_had_b_index_NOSYS");
     defineMissingInt("parton_truth_lep_b_index_NOSYS");
+    defineMissingInt("parton_hadronic_top_side_NOSYS");
+    mainNode = m_Calibrator->systematicDefine(
+        mainNode, "wquality_truth_unavailable_schema3_NOSYS", []() { return 0; }, {});
   }
 
   LOG(INFO) << "Adding exact W-origin diagnostic variables\n";
+  if (hasTruthMatchingInput) {
+    mainNode = m_Calibrator->systematicDefine(
+        mainNode, "wprobe_nonunique_truth_match_NOSYS",
+        CommonVariables::hasNonUniquePartonMatch,
+        {"parton_truth_match_counts_NOSYS"});
+  } else {
+    defineMissingBool("wprobe_nonunique_truth_match_NOSYS");
+  }
+
   auto ambiguityReason = [isData, hasTruthMatchingInput](
-      int w1, int w2, int down, int up, int hadB, int lepB) {
+      int w1, int w2, int down, int up, int hadB, int lepB,
+      int w1Flavour, int w2Flavour,
+      bool nonUniqueRecoMatch, int hadronicTopSide) {
     return CommonVariables::wProbeAmbiguityReason(
-        w1, w2, down, up, hadB, lepB, hasTruthMatchingInput, isData);
+        w1, w2, down, up, hadB, lepB, w1Flavour, w2Flavour,
+        nonUniqueRecoMatch,
+        hadronicTopSide, hasTruthMatchingInput,
+        hasTruthMatchingInput, isData);
   };
   mainNode = m_Calibrator->systematicDefine(
       mainNode, "wprobe_ambiguity_reason_NOSYS", ambiguityReason,
       {"W1_indexHyPER_NOSYS", "W2_indexHyPER_NOSYS", "parton_truth_down_index_NOSYS",
        "parton_truth_up_index_NOSYS", "parton_truth_had_b_index_NOSYS",
-       "parton_truth_lep_b_index_NOSYS"});
+       "parton_truth_lep_b_index_NOSYS", "jet_W1_HyPER_Flavour_NOSYS",
+       "jet_W2_HyPER_Flavour_NOSYS", "wprobe_nonunique_truth_match_NOSYS",
+       "parton_hadronic_top_side_NOSYS"});
+  auto wDaughterMatchCount = [hasTruthMatchingInput](
+      int w1, int w2, int down, int up) {
+    return hasTruthMatchingInput
+        ? CommonVariables::wDaughterMatchCountAllowMissing(w1, w2, down, up)
+        : CommonVariables::wDaughterMatchCount(w1, w2, down, up);
+  };
   mainNode = m_Calibrator->systematicDefine(
       mainNode, "wprobe_W_daughter_match_count_NOSYS",
-      CommonVariables::wDaughterMatchCount,
+      wDaughterMatchCount,
       {"W1_indexHyPER_NOSYS", "W2_indexHyPER_NOSYS",
        "parton_truth_down_index_NOSYS", "parton_truth_up_index_NOSYS"});
   mainNode = m_Calibrator->systematicDefine(
@@ -998,7 +1186,9 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
       {"W1_indexHyPER_NOSYS", "W2_indexHyPER_NOSYS", "parton_truth_had_b_index_NOSYS"});
   mainNode = m_Calibrator->systematicDefine(
       mainNode, "wprobe_additional_b_in_W_NOSYS",
-      [](int w1, int w2, int down, int up, int hadB, int lepB, int f1, int f2){
+      [hasTruthMatchingInput](int w1, int w2, int down, int up, int hadB, int lepB,
+                              int f1, int f2){
+        if (!hasTruthMatchingInput) return false;
         return CommonVariables::wPairContainsAdditionalFlavour(
             w1, w2, down, up, hadB, lepB, f1, f2, 5);
       },
@@ -1008,7 +1198,9 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
        "jet_W2_HyPER_Flavour_NOSYS"});
   mainNode = m_Calibrator->systematicDefine(
       mainNode, "wprobe_additional_c_in_W_NOSYS",
-      [](int w1, int w2, int down, int up, int hadB, int lepB, int f1, int f2){
+      [hasTruthMatchingInput](int w1, int w2, int down, int up, int hadB, int lepB,
+                              int f1, int f2){
+        if (!hasTruthMatchingInput) return false;
         return CommonVariables::wPairContainsAdditionalFlavour(
             w1, w2, down, up, hadB, lepB, f1, f2, 4);
       },
@@ -1018,7 +1210,13 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
        "jet_W2_HyPER_Flavour_NOSYS"});
   mainNode = m_Calibrator->systematicDefine(
       mainNode, "wprobe_primary_origin_NOSYS",
-      CommonVariables::wPairPrimaryOrigin,
+      [hasTruthMatchingInput](int w1, int w2, int down, int up,
+                                    int hadB, int lepB, int f1, int f2,
+                                    int reason) {
+        return CommonVariables::wPairPrimaryOrigin(
+            w1, w2, down, up, hadB, lepB, f1, f2, reason,
+            hasTruthMatchingInput);
+      },
       {"W1_indexHyPER_NOSYS", "W2_indexHyPER_NOSYS", "parton_truth_down_index_NOSYS",
        "parton_truth_up_index_NOSYS", "parton_truth_had_b_index_NOSYS",
        "parton_truth_lep_b_index_NOSYS", "jet_W1_HyPER_Flavour_NOSYS",
@@ -1052,10 +1250,17 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
   ////////////////////////////////////////////////////////////// Define the electron selection cuts ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-  if (id.campaign() == "mc23e" || (id.isData() && id.campaign() == "2024")) {
+  // 2023 and 2024 data and their MC (mc23d, mc23e) use the Phase-I L1eEM26M electron chains.
+  // Per-run check (Fit/2026-11-07-validation, V01): the L1EM22VHI chains are active only in the first eight 2023 runs
+  // (451587-451866) and record nothing afterwards, so the legacy list keeps 8.3% of the 2023 electrons, while the
+  // L1eEM26M list keeps >= 99.8% in every 2023 run. mc23d emulates both lists, but the legacy list keeps only 98.0%
+  // of its electrons against 99.9% for L1eEM26M, so mc23d must use the same list as the 2023 data it models.
+  // 2022 data and mc23a keep the L1EM22VHI list (99.96% and 99.94%; L1eEM26M is not a 2022 primary).
+  if (id.campaign() == "mc23d" || id.campaign() == "mc23e"
+      || (id.isData() && (id.campaign() == "2023" || id.campaign() == "2024"))) {
 
   LOG(INFO)
-  << "Campaign is mc23e or 2024 data. "
+  << "Campaign is mc23d/mc23e or 2023/2024 data. "
   << "Adding Electron_pass_triggers_NOSYS using 2024 trigger branches.\n";
 
 mainNode = m_Calibrator->systematicDefine(
@@ -1073,8 +1278,8 @@ mainNode = m_Calibrator->systematicDefine(
 );
 
   LOG(INFO)
-  << "Campaign is mc23e or 2024 data. "
-  << "Adding Muon_pass_triggers_NOSYS using 2024 trigger branches.\n";
+  << "Campaign is mc23d/mc23e or 2023/2024 data. "
+  << "Adding Muon_pass_triggers_NOSYS using 2024 trigger branches (same OR as the legacy muon list).\n";
 
 mainNode = m_Calibrator->systematicDefine(
   mainNode,
