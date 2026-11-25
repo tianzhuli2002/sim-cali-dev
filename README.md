@@ -33,15 +33,17 @@ the one maintained interface from the repository root:
 ```bash
 python3 Postprocess/runPostprocessing.py merge ttbar
 python3 Postprocess/runPostprocessing.py make-inputs ttbar
-python3 Postprocess/runPostprocessing.py check ttbar --stage inputs
 
 python3 Postprocess/runPostprocessing.py merge zll
 python3 Postprocess/runPostprocessing.py make-inputs zll
-python3 Postprocess/runPostprocessing.py check zll --stage inputs
 ```
 
 `all/` contains merged compact parents and `splitByPt/` contains the exact
-one-dimensional Fit histograms plus W efficiency inputs.  See
+one-dimensional Fit histograms plus W efficiency inputs. Each ordinary
+source file carries all the fitted subdivisions for that source, including
+the tight bLep raw-D_b children where configured. Projection and mapping
+accept compatible Run-2 and Run-3 inputs. The example Fit settings use the verified
+Run-3 compatibility release `sim_cali_master_v2`. See
 `Postprocess/README.md` for the production options and diagnostics interface.
 
 ## FastFrames diagnostics and validation
@@ -59,42 +61,34 @@ configuration.
 
 ## Fitting
 
-The maintained settings are the nine `Fit/settings_*.ini` files. From `Fit/`,
-initialise the environment and read `Fit/README.md` for the complete model and
-alternative-MC/data workflows:
+The seven model families have examples in both `Fit/settings/data/` and
+`Fit/settings/mc-mc/` (see `Fit/settings/README.md`). From `Fit/`, initialise the
+environment and read `Fit/settings/README.md` for every setting:
 
 ```bash
 source setup.sh
-genconfig --settings settings_ttbar_sl.ini
+genconfig --settings settings/data/combined.ini
 ```
 
 ### Fit modes
 
-The fit target is selected explicitly in each maintained settings file (`data`,
-an alternative-MC closure, or an Asimov target).
-
-The generated configuration is run with the shared ATLAS/ROOT environment via
-the repository wrapper:
+Use the native route for the developed combination and the conventional TREx
+route for a simple Flip reference:
 
 ```bash
-./trex-fit.sh <generated.config> h  # histogram/readiness preflight
-./trex-fit.sh <generated.config> w  # workspace
-./trex-fit.sh <generated.config> f  # fit
+python -m native_fit.run --settings settings/data/combined.ini
+genconfig --settings settings/mc-mc/zll_flip_CDI.ini --fit-plot
 ```
 
-Paths, CDI sources, scale-factor policies, physical normalisation models,
-region splits and plotting choices are explicit in each INI. Normal operation
-does not require `SIM_CALI_POSTPROCESS_ROOT`; a temporary `--postprocess-root`
-CLI override is available for validation. Alternative-MC and data workflows
-are represented by their corresponding maintained INI, so the generated
-model, inputs and constraints remain visible in one file.
+`genconfig` and the fit and diagnostic commands share the settings file and
+the `--postprocess-root` and `--output-root` overrides. See
+[Fit/README.md](Fit/README.md) for the fit stages and plotting commands.
 
-## Cheap nominal regression
+## Existing regression checks
 
-The source-only regression runner checks Python syntax, maintained contract
-tests, the active FastFrames/Postprocess configuration alignment, selection
-approval and TREx presentation policy without submitting jobs or running a
-fit:
+The source-only regression runner includes checks written for earlier
+settings and generator interfaces. Use the maintained Fit and Postprocess commands
+above to check the current end-to-end workflow.
 
 ```bash
 ./tests/run_nominal_regression.sh
