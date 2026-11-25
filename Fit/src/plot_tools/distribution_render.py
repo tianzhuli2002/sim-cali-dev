@@ -178,5 +178,5 @@ def save_comparison(d, title, xlabel, destination, ratio_label):
     rx.set_xlabel(xlabel)
     destination.parent.mkdir(parents=True, exist_ok=True)
     for suffix in (".pdf", ".png"):
-        fig.savefig(destination.with_suffix(suffix), dpi=150)
+        fig.savefig(destination.with_suffix(suffix), dpi=150, bbox_inches="tight")
     plt.close(fig)
