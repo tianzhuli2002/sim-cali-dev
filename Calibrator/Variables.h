@@ -1,6 +1,7 @@
 #pragma once
 
 #include <vector>
+#include <array>
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -65,10 +66,31 @@ namespace CommonVariables {
                                                         const std::vector<char>& selection1,
                                                         const std::vector<char>& selection2);
 
-    int getPartonTruthDown(const std::vector<int>& eventJetTruthIndex);
-    int getPartonTruthUp(const std::vector<int>& eventJetTruthIndex);
-    int getPartonTruthBHad(const std::vector<int>& eventJetTruthIndex);
-    int getPartonTruthBLep(const std::vector<int>& eventJetTruthIndex);
+    // The six-role top-pair matcher stores the closest reco-jet index and the
+    // number of jets within its matching cone for each after-FSR decay parton.
+    // Preserve only unique links in the six-slot event_jet_truth_idx convention.
+    std::vector<int> topPairPartonTruthIndices(
+        const std::vector<float>& recoJetPt,
+        const std::vector<int>& matchedJetIndices,
+        const std::vector<int>& matchedJetCounts);
+    std::vector<int> topPairPartonTruthCounts(
+        int bCount, int w1Count, int w2Count,
+        int bbarCount, int w1barCount, int w2barCount);
+    bool hasNonUniquePartonMatch(const std::vector<int>& matchedJetCounts);
+    bool hasThreeSlotAllUnmatchedTruthSentinel(
+        const std::vector<int>& partonIndices,
+        const std::vector<int>& partonCandidateCounts);
+    bool hasThreeSlotTruthUnavailablePlaceholder(
+        const std::vector<int>& partonIndices,
+        const std::vector<int>& partonCandidateCounts);
+    std::vector<int> partonMatchCountsFromIndices(
+        const std::vector<int>& partonIndices,
+        const std::vector<int>& partonCandidateCounts,
+        const std::vector<float>& recoJetPt);
+    int hadronicTopSideFromMatchCounts(const std::vector<int>& matchedJetCounts);
+    std::vector<int> hadronicTopOriginRoleIndices(
+        const std::vector<int>& partonIndices,
+        const std::vector<int>& matchedJetCounts);
 
     int getHyPERbLepIndex(const std::vector<int>& HyPER_indices);
     int getHyPERbHadIndex(const std::vector<int>& TopHad_HyPER_indices,
@@ -129,16 +151,24 @@ namespace CommonVariables {
         UnavailableTruthMatchingInput = 9,
         DataNotApplicable = 10,
         OtherInconsistentInput = 11,
+        NonUniqueRecoMatch = 12,
+        AmbiguousHadronicTopSide = 13,
     };
     int wProbeAmbiguityReason(int w1, int w2, int down, int up, int hadB, int lepB,
+                              int w1Flavour, int w2Flavour,
+                              bool nonUniqueRecoMatch,
+                              int hadronicTopSide,
+                              bool missingWLinksAreUnmatched,
                               bool truthMatchingAvailable, bool isData);
     int wDaughterMatchCount(int w1, int w2, int down, int up);
+    int wDaughterMatchCountAllowMissing(int w1, int w2, int down, int up);
     bool wPairContainsIndex(int w1, int w2, int index);
     bool wPairContainsAdditionalFlavour(int w1, int w2, int down, int up,
                                         int hadB, int lepB, int w1Flavour,
                                         int w2Flavour, int targetFlavour);
     int wPairPrimaryOrigin(int w1, int w2, int down, int up, int hadB, int lepB,
-                           int w1Flavour, int w2Flavour, int ambiguityReason);
+                           int w1Flavour, int w2Flavour, int ambiguityReason,
+                           bool missingWLinksAreUnmatched);
     std::vector<int> GN2ContinuousQuantile(const std::vector<float>& D_b);
     int fitFlavourCategory(int hadronConeExclTruthLabel);
     int orderedFitFlavourPairCategory(int w1HadronConeExclTruthLabel,
@@ -396,6 +426,7 @@ namespace CommonVariables {
      */
     using FourVector = ROOT::Math::PtEtaPhiEVector;
     using FourVectorContainer = std::vector<FourVector>;
+    float fourVectorEnergyFromIndex(const FourVectorContainer& jets, int index);
     float threeJetMass(const FourVectorContainer& jetContainer, const FourVectorContainer& muonContainer, const FourVectorContainer& electronContainer,
                        const char& isMuonEvent, const char& isElectronEvent);
 

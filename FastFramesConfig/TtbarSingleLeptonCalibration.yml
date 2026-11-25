@@ -2,8 +2,8 @@ general:
   debug_level: INFO
   input_filelist_path: "/home/leet/FF/metadata_sim_cali_10_6/filelist.txt"
   input_sumweights_path: "/home/leet/FF/metadata_sim_cali_10_6/sum_of_weights.txt"
-  output_path_histograms: /data/leet/FFTutorial/output_histograms_sim_cali_ttbarSL_3_9
-  output_path_ntuples: /data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_29_7
+  output_path_histograms: /data/leet/FFTutorial/output_histograms_sim_cali_ttbarSL_2_10
+  output_path_ntuples: /data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_2_10
   default_sumweights: NOSYS
   default_event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot * weight_leptonSF_tight_NOSYS
   default_reco_tree_name: reco
@@ -119,6 +119,12 @@ regions:
       min: 0
       max: 500
       number_of_bins: 50
+  - name: jet_bLep_HyPER_GN2_b_discriminant_child
+    title: bLep exact GN2v01 D_b child;bins invalid (-1000), D_b<3.5, 3.5-6, >=6;Events
+    definition: jet_bLep_HyPER_GN2_b_discriminant_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1001, -999, 3.5, 6, 1000]
   histograms_nd:
   - variables:
     - jet_bLep_HyPER_SV_mass
@@ -126,6 +132,12 @@ regions:
     - jet_bLep_HyPER_GN2_quantile
     - max_W_HyPER_GN2_WP_rank
     - probe_HyPER_m_lb
+  # D2 bottom sub-interval children of the bLep probe: same selection and axes as the fit parent above.
+  - variables:
+    - jet_bLep_HyPER_pt
+    - jet_bLep_HyPER_GN2_quantile
+    - max_W_HyPER_GN2_WP_rank
+    - jet_bLep_HyPER_GN2_b_discriminant_child
 - name: ElectronCalibrationTruthParent
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Electron_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS
     && Common_isMC_NOSYS
@@ -215,6 +227,12 @@ regions:
       - 0.5
       - 1.5
       - 2.5
+  - name: jet_bLep_HyPER_GN2_b_discriminant_child
+    title: bLep exact GN2v01 D_b child;bins invalid (-1000), D_b<3.5, 3.5-6, >=6;Events
+    definition: jet_bLep_HyPER_GN2_b_discriminant_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1001, -999, 3.5, 6, 1000]
   histograms_nd:
   - variables:
     - jet_bLep_HyPER_SV_mass
@@ -222,6 +240,13 @@ regions:
     - jet_bLep_HyPER_GN2_quantile
     - max_W_HyPER_GN2_WP_rank
     - probe_HyPER_m_lb
+    - jet_bLep_HyPER_fit_flavour
+  # D2 bottom sub-interval children of the bLep probe: same selection and axes as the fit parent above.
+  - variables:
+    - jet_bLep_HyPER_pt
+    - jet_bLep_HyPER_GN2_quantile
+    - max_W_HyPER_GN2_WP_rank
+    - jet_bLep_HyPER_GN2_b_discriminant_child
     - jet_bLep_HyPER_fit_flavour
 - name: ElectronCalibrationControlDiagnosticsReco
   # Control observables for the frozen WAnti90/bLep population.  This parent
@@ -727,6 +752,12 @@ regions:
       min: 0
       max: 2
       number_of_bins: 80
+  - name: jet_bLep_HyPER_GN2_b_discriminant_child
+    title: bLep exact GN2v01 D_b child;bins invalid (-1000), D_b<3.5, 3.5-6, >=6;Events
+    definition: jet_bLep_HyPER_GN2_b_discriminant_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1001, -999, 3.5, 6, 1000]
   histograms_nd:
   - variables:
     - jet_bLep_HyPER_SV_mass
@@ -768,6 +799,14 @@ regions:
     - jet_bLep_HyPER_GN2_ptau
     - jet_bLep_HyPER_GN2_probability_sum
     - jet_bLep_HyPER_GN2_probability_status
+  - variables:
+    - jet_bLep_HyPER_SV_mass
+    - jet_bLep_HyPER_pt_compact
+    - jet_bLep_HyPER_GN2_quantile
+    - max_W_HyPER_GN2_WP_rank
+    - jet_bLep_HyPER_GN2_b_discriminant_child
+    - jet_bLep_HyPER_GN2_probability_status
+
 - name: Electron_basic_final_HyPER_BGN2ProbabilitiesTruth
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Electron_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS
     && Common_isMC_NOSYS
@@ -924,6 +963,12 @@ regions:
       min: 0
       max: 1
       number_of_bins: 40
+  - name: jet_bLep_HyPER_GN2_b_discriminant_child
+    title: bLep exact GN2v01 D_b child;bins invalid (-1000), D_b<3.5, 3.5-6, >=6;Events
+    definition: jet_bLep_HyPER_GN2_b_discriminant_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1001, -999, 3.5, 6, 1000]
   histograms_nd:
   - variables:
     - jet_bLep_HyPER_SV_mass
@@ -963,6 +1008,15 @@ regions:
     - jet_bLep_HyPER_GN2_c_vs_light
     - jet_bLep_HyPER_GN2_probability_status
     - jet_bLep_HyPER_fit_flavour
+  - variables:
+    - jet_bLep_HyPER_SV_mass
+    - jet_bLep_HyPER_pt_compact
+    - jet_bLep_HyPER_GN2_quantile
+    - max_W_HyPER_GN2_WP_rank
+    - jet_bLep_HyPER_GN2_b_discriminant_child
+    - jet_bLep_HyPER_GN2_probability_status
+    - jet_bLep_HyPER_fit_flavour
+
 - name: Electron_basic_final_HyPER_BQualityDiagnosticsReco
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Electron_pass_pt_NOSYS && Common_pass_hyper_NOSYS
   variables:
@@ -2126,6 +2180,17 @@ regions:
     type: int
     binning:
       bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5]
+  - name: probe_W1_HyPER_GN2_c_vs_b
+    title: W1 GN2 charm versus b probability;c/(b+c);Events
+    definition: probe_W1_HyPER_GN2_c_vs_b_NOSYS
+    type: float
+    binning: &ttbar_w_probe_cvsb_with_invalid
+      bin_edges: [-1000.5, -999.5, 0, 0.025, 0.05, 0.075, 0.1, 0.125, 0.15, 0.175, 0.2, 0.225, 0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.4, 0.425, 0.45, 0.475, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625, 0.65, 0.675, 0.7, 0.725, 0.75, 0.775, 0.8, 0.825, 0.85, 0.875, 0.9, 0.925, 0.95, 0.975, 1, 1.000001]
+  - name: probe_W2_HyPER_GN2_c_vs_b
+    title: W2 GN2 charm versus b probability;c/(b+c);Events
+    definition: probe_W2_HyPER_GN2_c_vs_b_NOSYS
+    type: float
+    binning: *ttbar_w_probe_cvsb_with_invalid
   histograms_nd:
   - variables:
     - average_SV_mass_Wjets_HyPER
@@ -2143,6 +2208,8 @@ regions:
     - probe_W_exact1c
     - probe_W_exact1c_vs_ll
     - probe_W_D1c_status
+    - probe_W1_HyPER_GN2_c_vs_b
+    - probe_W2_HyPER_GN2_c_vs_b
 - name: MuonCalibrationRawGN2TruthParent
   selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS
     && Muon_pass_bhadtag77_HyPER_NOSYS && Common_isMC_NOSYS
@@ -2348,6 +2415,16 @@ regions:
       - 6.5
       - 7.5
       - 8.5
+  - name: probe_W1_HyPER_GN2_c_vs_b
+    title: W1 GN2 charm versus b probability;c/(b+c);Events
+    definition: probe_W1_HyPER_GN2_c_vs_b_NOSYS
+    type: float
+    binning: *ttbar_w_probe_cvsb_with_invalid
+  - name: probe_W2_HyPER_GN2_c_vs_b
+    title: W2 GN2 charm versus b probability;c/(b+c);Events
+    definition: probe_W2_HyPER_GN2_c_vs_b_NOSYS
+    type: float
+    binning: *ttbar_w_probe_cvsb_with_invalid
   histograms_nd:
   - variables:
     - average_SV_mass_Wjets_HyPER
@@ -2366,6 +2443,8 @@ regions:
     - probe_W_exact1c_vs_ll
     - probe_W_D1c_status
     - jet_W_HyPER_ordered_fit_flavour
+    - probe_W1_HyPER_GN2_c_vs_b
+    - probe_W2_HyPER_GN2_c_vs_b
 - name: MuonCalibrationControlDiagnostics
   # Small data-safe controls for the exact compact W-calibration population.
   selection: Muon_pass_basic_NOSYS && Muon_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Muon_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Muon_pass_bleptag85_HyPER_NOSYS
@@ -2567,6 +2646,8 @@ regions:
       - 9.5
       - 10.5
       - 11.5
+      - 12.5
+      - 13.5
   - name: wprobe_sv_state
     title: W secondary-vertex state;0=both, 1=W1 only, 2=W2 only, 3=neither;Events
     definition: W_HyPER_sv_state_NOSYS
@@ -2625,7 +2706,7 @@ regions:
     definition: nJets_good_NOSYS
     type: int
     binning:
-      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5]
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5]
   - name: d1c_wprobe_match_count
     title: Reconstructed W daughter match count;matched W daughters;Events
     definition: wprobe_W_daughter_match_count_NOSYS
@@ -2637,7 +2718,7 @@ regions:
     definition: wprobe_ambiguity_reason_NOSYS
     type: int
     binning:
-      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5]
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5]
   - name: d1c_w1_pt
     title: W1 probe transverse momentum;p_{T}(W1) [GeV];Events
     definition: jet_W1_HyPER_pt_NOSYS
@@ -2720,7 +2801,7 @@ regions:
     definition: nJets_good_NOSYS
     type: int
     binning:
-      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5]
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5]
   - name: d1c_wprobe_match_count
     title: Reconstructed W daughter match count;matched W daughters;Events
     definition: wprobe_W_daughter_match_count_NOSYS
@@ -2732,7 +2813,7 @@ regions:
     definition: wprobe_ambiguity_reason_NOSYS
     type: int
     binning:
-      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5]
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5]
   - name: d1c_w1_pt
     title: W1 probe transverse momentum;p_{T}(W1) [GeV];Events
     definition: jet_W1_HyPER_pt_NOSYS
@@ -2847,6 +2928,8 @@ samples:
   - ^Electron_basic_final_HyPER_BQualityDiagnosticsTruth$
   - ^Muon_basic_final_HyPER_WOriginDiagnostics$
   - ^MuonCalibrationD1cDiagnosticsTruth$
+  # Despite its historical Reco name this diagnostic includes MC truth-match axes.
+  - ^MuonCalibrationD1cDiagnosticsReco$
   - ^ElectronCalibrationControlDiagnosticsTruth$
 - name: data_2016
   dsids:
