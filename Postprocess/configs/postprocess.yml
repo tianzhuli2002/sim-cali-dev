@@ -232,8 +232,17 @@ projections:
     nominal_only_files:
     - Zll_Z_jets_Powheg_Pythia_run3.root
     joint_hier3:
+      # A complete GN2v01 Run-3 product requires the same joint parent for every MC source.
       parent_files:
       - Zll_Z_jets_Powheg_Pythia_run3.root
+      - Zll_Z_jets_Sherpa_run3.root
+      - Zll_Z_jets_MadGraph_run3.root
+      - Zll_VBS_run3.root
+      - Zll_W_jets_Sherpa_run3.root
+      - Zll_ttbar_run3.root
+      - Zll_ZZ_run3.root
+      - Zll_WZ_run3.root
+      - Zll_single_top_run3.root
       data_parent_files:
       - Zll_data_run2.root
       - Zll_data_run3.root
@@ -266,62 +275,64 @@ projections:
 diagnostics:
   flavour_fractions:
     ttbar:
-      input_file: ttbar_nonallhad_run2.root
+      input_file: ttbar_nonallhad_run3.root
       output_root: plots/flavour_fractions/ttbar/FlavourFractions.root
       output_dir: plots/flavour_fractions/ttbar
     zll:
-      input_file: Zll_Z_jets_Sherpa_run2.root
+      input_file: Zll_Z_jets_Sherpa_run3.root
       output_root: plots/flavour_fractions/zll/FlavourFractions.root
       output_dir: plots/flavour_fractions/zll
   sv_mass:
     ttbar:
-      input_file: ttbar_nonallhad_run2.root
+      input_file: ttbar_nonallhad_run3.root
       output_dir: plots/sv_mass/ttbar
     zll:
-      input_file: Zll_Z_jets_Sherpa_run2.root
+      input_file: Zll_Z_jets_Sherpa_run3.root
       output_dir: plots/sv_mass/zll
   per_flavour:
     ttbar:
-      input_file: ttbar_nonallhad_run2.root
+      input_file: ttbar_nonallhad_run3.root
       output_dir: plots/per_flavour/ttbar
     zll:
-      input_file: Zll_Z_jets_Sherpa_run2.root
+      input_file: Zll_Z_jets_Sherpa_run3.root
       output_dir: plots/per_flavour/zll
   flavour_yields:
     zll:
-      nominal: Zll_Z_jets_Sherpa_run2.root
-      alternative: Zll_Z_jets_MadGraph_run2.root
+      nominal: Zll_Z_jets_Sherpa_run3.root
+      alternative: Zll_Z_jets_MadGraph_run3.root
       output_dir: plots/flavour_yields/zll
       yvar: jet1_eta
       channel: inclusive
   alt_nom_plots:
     ttbar:
       default:
-        nominal: all/ttbar_nonallhad_run2.root
-        alternative: all/ttbar_nonallhad_Herwig_run2.root
+        nominal: splitByPt/ttbar_nonallhad_run3.root
+        alternative: splitByPt/ttbar_nonallhad_Herwig_run3.root
         backgrounds:
-        - all/W_jets_Sherpa_run2.root
-        - all/Z_jets_Sherpa_run2.root
-        - all/single_top_run2.root
-        - all/diboson_run2.root
-        histogram: NOSYS/Electron_basic_final_HyPER_B/jet_bLep_HyPER_SV_mass_Electron_basic_final_HyPER_B
+        - splitByPt/W_jets_Sherpa_run3.root
+        - splitByPt/Z_jets_Sherpa_run3.root
+        - splitByPt/single_top_run3.root
+        - splitByPt/diboson_run3.root
+        histogram: pTSplits/Electron_basic_final_HyPER_B_WAnti90_passPCBTWP65/jet_bLep_SV_mass_pt40to60_Electron_basic_final_HyPER_B_WAnti90_passPCBTWP65
+        title: "WAnti90, PCBT 65–0, 40–60 GeV"
         output: plots/alt_nom/ttbar/default.png
     zll:
       default:
-        nominal: all/Zll_Z_jets_Sherpa_run2.root
-        alternative: all/Zll_Z_jets_MadGraph_run2.root
-        histogram: NOSYS/Zll_basic_final/jet1_pt_Zll_basic_final
+        nominal: splitByPt/Zll_Z_jets_Sherpa_run3.root
+        alternative: splitByPt/Zll_Z_jets_MadGraph_run3.root
+        histogram: pTSplits/Zll_basic_final_GN2v01_passPCBTWP90/jet1_SV_mass_pt40to60_Zll_basic_final_GN2v01_passPCBTWP90
+        title: "Z+jets, PCBT 90–85, 40–60 GeV"
         output: plots/alt_nom/zll/default.png
   b_enhanced_diagnostics:
     ttbar:
-      nominal: ttbar_nonallhad_run2.root
-      alternative: ttbar_nonallhad_Sherpa_run2.root
-      data: data_run2.root
+      nominal: ttbar_nonallhad_run3.root
+      alternative: ttbar_nonallhad_Herwig_run3.root
+      data: data_run3.root
       backgrounds:
-      - W_jets_Sherpa_run2.root
-      - Z_jets_Sherpa_run2.root
-      - single_top_run2.root
-      - diboson_run2.root
+      - W_jets_Sherpa_run3.root
+      - Z_jets_Sherpa_run3.root
+      - single_top_run3.root
+      - diboson_run3.root
       pt_binning: calibration_pt
       scans:
         bhad_range: [-2.0, 8.0]
@@ -335,14 +346,14 @@ diagnostics:
   probe_diagnostics:
     ttbar:
       input_dir: all
-      nominal: ttbar_nonallhad_run2.root
-      alternative: ttbar_nonallhad_Herwig_run2.root
-      data: data_run2.root
+      nominal: ttbar_nonallhad_run3.root
+      alternative: ttbar_nonallhad_Herwig_run3.root
+      data: data_run3.root
       backgrounds:
-      - W_jets_Sherpa_run2.root
-      - Z_jets_Sherpa_run2.root
-      - single_top_run2.root
-      - diboson_run2.root
+      - W_jets_Sherpa_run3.root
+      - Z_jets_Sherpa_run3.root
+      - single_top_run3.root
+      - diboson_run3.root
       diagnostic_selections:
       - Base
       - WAnti90
@@ -353,12 +364,17 @@ diagnostics:
       - c_vs_light
       output_dir: diagnostics/probe
     zll:
-      input_dir: /data/leet/FFTutorial/sim_cali_zll_gn2_diagnostics_smoke/fastframes
-      nominal: nominal/Zll_Z_jets_Sherpa_2022_ZllbasicfinalGN2DiagnosticsRecoZllbasicfinalGN2DiagnosticsTruth.root
-      alternative: alternative/Zll_Z_jets_MadGraph_2022_ZllbasicfinalGN2DiagnosticsRecoZllbasicfinalGN2DiagnosticsTruth.root
-      data: data/Zll_data_2022_ZllbasicfinalGN2DiagnosticsReco.root
+      input_dir: all
+      nominal: Zll_Z_jets_Sherpa_run3.root
+      alternative: Zll_Z_jets_MadGraph_run3.root
+      data: Zll_data_run3.root
       backgrounds:
-      - background/Zll_VBS_2022_ZllbasicfinalGN2DiagnosticsReco.root
+      - Zll_VBS_run3.root
+      - Zll_W_jets_Sherpa_run3.root
+      - Zll_ttbar_run3.root
+      - Zll_ZZ_run3.root
+      - Zll_WZ_run3.root
+      - Zll_single_top_run3.root
       diagnostic_selections:
       - Base
       - 100-90

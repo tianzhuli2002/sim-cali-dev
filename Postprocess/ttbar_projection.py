@@ -44,6 +44,11 @@ GN2_OUTPUT_STATE = {"GN2lt6": "GN2_lt6", "GN2ge6": "GN2_ge6"}
 MLB_BINS = ((0.0, 60.0, "0to60"), (60.0, 100.0, "60to100"),
             (100.0, 150.0, "100to150"), (150.0, None, "150toinf"))
 
+BLEP_DB_EDGES = (-1001.0, -999.0, 3.5, 6.0, 1000.0)
+BLEP_DB_CHILDREN = ("L", "M", "H")
+# Retain the established file path for the WAnti90 raw-D_b leaves.
+BLEP_DB_REGION = "Electron_basic_final_HyPER_B_WMax2_lt_WP90_passPCBTWP65"
+
 RAW_GN2_VARIABLES = (
     "average_SV_mass_Wjets_HyPER", "jet_W1_HyPER_pt", "jet_W2_HyPER_pt",
     "jet_W1_HyPER_PCBT_rank", "jet_W2_HyPER_PCBT_rank",
@@ -742,6 +747,86 @@ def _ttbar_electron(source, destination, edges, is_data: bool,
                     selection_tokens: tuple[str, ...] | None = None) -> int:
     """Project the ordinary bLep selections (the WMax children are blep_wmax_projection's)."""
     return _ttbar_electron_single(source, destination, edges, is_data, selection_tokens)
+
+
+def _ttbar_blep_db_children(source, destination, edges, is_data: bool,
+                            projection_writer=_write_histogram) -> int:
+    """Project the tight bLep raw-D_b children into the ordinary fit input."""
+    import ROOT
+
+    region = "ElectronCalibrationParent" if is_data else "ElectronCalibrationTruthParent"
+    variables = (
+        "jet_bLep_HyPER_pt", "jet_bLep_HyPER_GN2_quantile",
+        "max_W_HyPER_GN2_WP_rank", "jet_bLep_HyPER_GN2_b_discriminant_child",
+    ) + (() if is_data else ("jet_bLep_HyPER_fit_flavour",))
+    parent = _read_parent(source, region, variables)
+    flavours = ((None, None),) if is_data else (
+        (None, None), *tuple(enumerate(ZLL_FLAVOURS))
+    )
+    children = tuple(zip(BLEP_DB_CHILDREN, (2, 3, 4)))
+    written = 0
+    try:
+        db_axis = parent.GetAxis(3)
+        axis_edges = tuple(
+            float(db_axis.GetBinLowEdge(i))
+            for i in range(1, db_axis.GetNbins() + 2)
+        )
+        if axis_edges != BLEP_DB_EDGES:
+            raise RuntimeError(
+                f"Unexpected bLep D_b child edges in {region}: {axis_edges}"
+            )
+
+        for low, high in zip(edges, edges[1:]):
+            for flavour_code, flavour in flavours:
+                _reset(parent)
+                _range(parent.GetAxis(0), low, high)
+                _value(parent.GetAxis(1), PCBT_RANK["65"])
+                _value(parent.GetAxis(2), 0)
+                if flavour_code is not None:
+                    _value(parent.GetAxis(4), flavour_code)
+                elif not is_data:
+                    flavour_axis = parent.GetAxis(4)
+                    flavour_axis.SetRange(
+                        _value_bin(flavour_axis, 0),
+                        _value_bin(flavour_axis, 2),
+                    )
+
+                projected = parent.Projection(3, "E")
+                if not projected:
+                    raise RuntimeError(
+                        f"bLep D_b projection failed for pT={low:g}-{high:g}, "
+                        f"flavour={flavour or 'inclusive'}"
+                    )
+                projected.SetDirectory(0)
+                try:
+                    for bin_number in (0, 1, 5):
+                        if (projected.GetBinContent(bin_number) != 0.0
+                                or projected.GetBinError(bin_number) != 0.0):
+                            raise RuntimeError(
+                                f"bLep D_b invalid/flow content is nonzero at "
+                                f"pT={low:g}-{high:g}, bin={bin_number}"
+                            )
+                    for child, source_bin in children:
+                        output_region = (
+                            f"{BLEP_DB_REGION}_Db{child}"
+                            + ("" if flavour is None else f"_{flavour}")
+                        )
+                        name = f"jet_bLep_Db_pt{low:g}to{high:g}_{output_region}"
+                        histogram = ROOT.TH1D(name, name, 1, 0.0, 1.0)
+                        histogram.SetDirectory(0)
+                        ROOT.SetOwnership(histogram, False)
+                        histogram.Sumw2()
+                        histogram.SetBinContent(1, projected.GetBinContent(source_bin))
+                        histogram.SetBinError(1, projected.GetBinError(source_bin))
+                        projection_writer(
+                            destination, "pTSplits", output_region, name, histogram
+                        )
+                        written += 1
+                finally:
+                    projected.Delete()
+    finally:
+        parent.Delete()
+    return written
 
 
 def _ttbar_blep_score_single(

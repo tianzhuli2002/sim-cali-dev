@@ -1,4 +1,4 @@
-"""Zll fitted-template mapping at fixed flavour × pT × PCBT parent.
+"""Map conditional templates while retaining physical parent yields.
 
 The yield owner supplies the parent integral and its total Sumw2. The shape
 owner supplies deterministic conditional bin probabilities, including score
@@ -14,10 +14,22 @@ import os
 from pathlib import Path
 import re
 import uuid
-from template_mapping import MappedTemplate
+from template_mapping import MappedTemplate, STATISTICS
 
 SV = re.compile(
     r"^(jet1_SV_mass_pt(?P<low>\d+)to(?P<high>\d+))(?P<child>.*?)_(?P<region>Zll_basic_final_(?:GN2v01_|GN2Flip_)?passPCBTWP(?:100|90|85|77|70|65)(?:_pcbt65_raw_gn2)?(?:_[bcl])?)$"
+)
+BLEP_SV = re.compile(
+    r"^(jet_bLep_SV_mass_pt(?P<low>\d+)to(?P<high>\d+))(?P<child>.*?)_(?P<region>Electron_basic_final_HyPER_B(?:_WMax2_lt_WP90|_WAnti90)?_passPCBTWP(?:100|90|85|77|70|65)(?:_[bcl])?)$"
+)
+BLEP_DB = re.compile(
+    r"^jet_bLep_Db_pt(?P<low>\d+)to(?P<high>\d+)_(?P<region>Electron_basic_final_HyPER_B_WMax2_lt_WP90_passPCBTWP65_Db[LMH])(?P<flavour>_[bcl])$"
+)
+W_PAIR = re.compile(
+    r"^jet_bLep_SV_mass_ptW1_(?P<low1>\d+)to(?P<high1>\d+)_ptW2_(?P<low2>\d+)to(?P<high2>\d+)_(?P<region>Muon_basic_final_HyPER_B_PCBTWP(?:100|90|85|77|70|65)_PCBTWP(?:100|90|85|77|70|65)(?:_[bcl]{2})?)$"
+)
+W_SCORE = re.compile(
+    r"^average_SV_mass_Wjets_HyPER_ptW1_(?P<low1>\d+)to(?P<high1>\d+)_ptW2_(?P<low2>\d+)to(?P<high2>\d+)_GN2_(?:lt6|ge6)_(?P<region>Muon_basic_final_HyPER_B_PCBTWP(?:100|90|85|77|70|65)_PCBTWP(?:100|90|85|77|70|65)(?:_[bcl]{2})?)$"
 )
 HIER = re.compile(
     r"^jet1_SV_mass_pt(?P<low>\d+)to(?P<high>\d+)_(?:RAW_HIGH|RAW_LOW_C_HIGH|RAW_LOW_C_LOW)(?P<flavour>_[bcl])?$"
@@ -28,8 +40,38 @@ RAW_SPLIT_REGION = re.compile(
 )
 
 
-def parent_path(path: str) -> str:
+def parent_path(path: str, topology: str = "zll") -> str:
     name = path.rsplit("/", 1)[-1]
+    if topology == "ttbar":
+        match = BLEP_SV.fullmatch(name)
+        if match:
+            region = path.split("/", 2)[1]
+            if "_mLB_" in match["child"]:
+                base_region = match["region"]
+                return f"pTSplits/{base_region}/{match[1]}_{base_region}"
+            return f"pTSplits/{region}/{match[1]}_{region}"
+        match = BLEP_DB.fullmatch(name)
+        if match:
+            base_region = match["region"].replace(
+                f"_Db{match['region'][-1]}", ""
+            ) + match["flavour"]
+            return (
+                f"pTSplits/{base_region}/"
+                f"jet_bLep_SV_mass_pt{match['low']}to{match['high']}_{base_region}"
+            )
+        match = W_PAIR.fullmatch(name)
+        if match:
+            region = path.split("/", 2)[1]
+            return f"pTSplits/{region}/{name}"
+        match = W_SCORE.fullmatch(name)
+        if match:
+            region = match["region"]
+            parent_name = (
+                f"jet_bLep_SV_mass_ptW1_{match['low1']}to{match['high1']}"
+                f"_ptW2_{match['low2']}to{match['high2']}_{region}"
+            )
+            return f"pTSplits/{region}/{parent_name}"
+        raise ValueError(f"Unknown fitted ttbar histogram identity: {path}")
     match = SV.fullmatch(name)
     if match:
         raw_region = path.split("/", 2)[1] if path.startswith("pTSplits/") else ""
@@ -70,14 +112,103 @@ def _kept(path, drop_regions):
     return not (path.startswith("pTSplits/") and any(key in path for key in drop_regions))
 
 
+def _mapping_parent(path, topology):
+    if not path.startswith("pTSplits/"):
+        return None
+    name = path.rsplit("/", 1)[-1]
+    if topology == "zll":
+        return parent_path(path) if name.startswith("jet1_SV_mass_pt") else None
+    if (
+        name.startswith("jet_bLep_SV_mass_pt")
+        or name.startswith("jet_bLep_Db_pt")
+        or name.startswith("average_SV_mass_Wjets_HyPER_ptW1_")
+    ):
+        try:
+            return parent_path(path, topology)
+        except ValueError:
+            # FastFrames outputs also retain diagnostic-only bLep categories.
+            # The maintained Fit routes are the exact WAnti90, mLB, raw-D_b,
+            # and ordered W-pair identities handled above.
+            return None
+    return None
+
+
+def _scalar_child(path, topology):
+    if topology != "ttbar":
+        return False
+    return path.rsplit("/", 1)[-1].startswith("jet_bLep_Db_pt")
+
+
+def _physical_parent(root_file, path, objects, topology):
+    """Read a physical parent, summing its exhaustive bLep mLB children if needed."""
+    histogram = root_file.Get(path)
+    if histogram:
+        return histogram
+    if topology != "ttbar" or "_passPCBTWP100" not in path:
+        raise ValueError(f"Required physical parent histogram is missing: {path}")
+
+    directory, name = path.rsplit("/", 1)
+    parent_match = re.fullmatch(
+        r"(?P<pt>jet_bLep_SV_mass_pt\d+to\d+)_(?P<region>Electron_basic_final_HyPER_B.*_passPCBTWP100(?:_[bcl])?)",
+        name,
+    )
+    if not parent_match:
+        raise ValueError(f"Cannot construct the PCBT100 parent from {path}")
+    child_prefix = f"{parent_match['pt']}_mLB_"
+    region_suffix = f"_{parent_match['region']}"
+    children = [
+        (child_path, obj)
+        for child_path, obj in objects.items()
+        if child_path.startswith(f"{directory}/")
+        and child_path.rsplit("/", 1)[-1].startswith(child_prefix)
+        and child_path.rsplit("/", 1)[-1].endswith(region_suffix)
+    ]
+    expected = {"0to60", "60to100", "100to150", "150toinf"}
+    found = {
+        child_path.rsplit("_mLB_", 1)[1].split("_", 1)[0]
+        for child_path, _ in children
+    }
+    if found != expected:
+        raise ValueError(
+            f"Cannot construct the PCBT100 parent from mLB children at {path}: "
+            f"expected={sorted(expected)}, found={sorted(found)}"
+        )
+    first = children[0][1]
+    aggregate = first.Clone("mapped_physical_parent")
+    aggregate.SetDirectory(0)
+    aggregate.Reset("ICES")
+    axis = _axes(first)
+    for child_path, child in children:
+        if child.ClassName() != first.ClassName() or _axes(child) != axis:
+            raise ValueError(f"Incompatible mLB child axes while building {path}: {child_path}")
+        if child.GetSumw2N() == 0 and child.GetEntries():
+            raise ValueError(f"Missing Sumw2 in physical-parent child {child_path}")
+        aggregate.Add(child)
+    return aggregate
+
+
 def _recorded_drop_regions(mapped_file):
     """Regions a mapped file declares as left out; malformed records fail later."""
     record = mapped_file.Get("template_mapping")
     if not record or record.ClassName() != "TObjString":
         return ()
     try:
-        return tuple(json.loads(str(record.GetString().Data())).get("drop_regions", ()))
+        return tuple(
+            json.loads(str(record.GetString().Data())).get("drop_regions", ())
+        )
     except (TypeError, json.JSONDecodeError):
+        return ()
+
+
+def _recorded_yield_drop_regions(mapped_file):
+    record = mapped_file.Get("template_mapping")
+    if not record or record.ClassName() != "TObjString":
+        return ()
+    try:
+        return tuple(
+            json.loads(str(record.GetString().Data())).get("yield_drop_regions", ())
+        )
+    except (AttributeError, TypeError, json.JSONDecodeError):
         return ()
 
 
@@ -163,10 +294,31 @@ def _close(actual, expected, context):
         )
 
 
+def _parent_contract(topology):
+    if topology == "ttbar":
+        return "ttbar_blep_selection_flavour_pt_pcbt_and_ordered_wpair"
+    if topology == "zll":
+        return "zll_flavour_pt_pcbt"
+    raise ValueError(f"Unsupported mapping topology: {topology}")
+
+
+def _zll_capability_drops(yield_stem, template_stem):
+    limited = "Zll_Z_jets_Powheg_Pythia"
+    unsupported = ("_GN2Flip_", "_pcbt65_raw_gn2")
+    if yield_stem == limited and template_stem != limited:
+        return unsupported, ()
+    if template_stem == limited and yield_stem != limited:
+        return (), unsupported
+    return (), ()
+
+
 def validate_mapped_file(
     templates: Path,
     yields: Path,
     mapped: Path,
+    *,
+    topology: str = "zll",
+    period: str | None = None,
 ) -> dict:
     """Independently verify a mapped ROOT file against both exact owners."""
     import ROOT
@@ -198,6 +350,11 @@ def validate_mapped_file(
             if path.startswith("pTSplits/")
         }
         drop_regions = _recorded_drop_regions(mapped_file)
+        yield_drop_regions = _recorded_yield_drop_regions(mapped_file)
+        yield_objects = {
+            path: obj for path, obj in yield_objects.items()
+            if _kept(path, yield_drop_regions)
+        }
         shape_objects = {
             path: obj for path, obj in shape_objects.items()
             if _kept(path, drop_regions)
@@ -211,14 +368,13 @@ def validate_mapped_file(
                 f"extra={sorted(set(mapped_objects) - set(shape_objects))[:5]}"
             )
 
-        fit_paths = {
-            path for path in shape_objects
-            if path.rsplit("/", 1)[-1].startswith("jet1_SV_mass_pt")
+        fit_paths = {path for path in shape_objects if _mapping_parent(path, topology)}
+        required_parents = {
+            _mapping_parent(path, topology) for path in fit_paths
         }
-        required_parents = {parent_path(path) for path in fit_paths}
         yield_parents = {
-            parent_path(path) for path in yield_objects
-            if path.rsplit("/", 1)[-1].startswith("jet1_SV_mass_pt")
+            _mapping_parent(path, topology) for path in yield_objects
+            if _mapping_parent(path, topology)
         }
         if required_parents != yield_parents:
             raise ValueError(
@@ -227,7 +383,7 @@ def validate_mapped_file(
                 f"yields-only={sorted(yield_parents - required_parents)[:5]}"
             )
         if not required_parents:
-            raise ValueError("No fitted Zll parents in the mapped source")
+            raise ValueError(f"No fitted {topology} parents in the mapped source")
 
         mapping_object = mapped_file.Get("template_mapping")
         if not mapping_object or mapping_object.ClassName() != "TObjString":
@@ -243,13 +399,31 @@ def validate_mapped_file(
                     f"Mapped provenance {role} owner differs in {mapped}: "
                     f"recorded={recorded!r}, expected={expected}"
                 )
-        if provenance.get("statistics") != (
-            "yield_source_parent_sumw2_allocated_by_normalized_"
-            "template_bin_yield; independent_per_bin_mcstat"
-        ):
+        if topology == "zll":
+            expected_template_drop, expected_yield_drop = _zll_capability_drops(
+                Path(provenance["yields"]).name.removesuffix("_run3.root").removesuffix("_run2.root"),
+                Path(provenance["templates"]).name.removesuffix("_run3.root").removesuffix("_run2.root"),
+            )
+            if tuple(drop_regions) != expected_template_drop:
+                raise ValueError(f"Mapped Zll template capability filter differs in {mapped}")
+            if tuple(yield_drop_regions) != expected_yield_drop:
+                raise ValueError(f"Mapped Zll yield capability filter differs in {mapped}")
+        if provenance.get("statistics") != STATISTICS:
             raise ValueError(f"Unexpected mapped statistical contract in {mapped}")
-        if provenance.get("preserve") != ["flavour", "pt", "pcbt"]:
-            raise ValueError(f"Mapped source does not preserve flavour/pT/PCBT: {mapped}")
+        representative = (
+            "ttbar_nonallhad" if topology == "ttbar" else "Zll_Z_jets_Sherpa"
+        )
+        expected_preserve = list(
+            MappedTemplate(representative, representative).preserve
+        )
+        if provenance.get("preserve") != expected_preserve:
+            raise ValueError(f"Mapped source has an invalid physical parent contract: {mapped}")
+        if provenance.get("topology", topology) != topology:
+            raise ValueError(f"Mapped source topology differs in {mapped}")
+        if provenance.get("parent_contract", _parent_contract(topology)) != _parent_contract(topology):
+            raise ValueError(f"Mapped source parent contract differs in {mapped}")
+        if period is not None and provenance.get("period", period) != period:
+            raise ValueError(f"Mapped source period differs in {mapped}")
 
         expected_top_level = {"pTSplits", "template_mapping"}
         actual_top_level = {
@@ -263,9 +437,15 @@ def validate_mapped_file(
             )
         parent_yields = {}
         for parent in sorted(required_parents):
-            shape_parent = shape_file.Get(parent)
-            yield_parent = yield_file.Get(parent)
-            output_parent = mapped_file.Get(parent)
+            shape_parent = _physical_parent(
+                shape_file, parent, shape_objects, topology
+            )
+            yield_parent = _physical_parent(
+                yield_file, parent, yield_objects, topology
+            )
+            output_parent = _physical_parent(
+                mapped_file, parent, mapped_objects, topology
+            )
             shape_total, _ = _point(shape_parent, f"{templates}:{parent}")
             target_total, target_variance = _point(yield_parent, f"{yields}:{parent}")
             output_total, output_variance = _point(output_parent, f"{mapped}:{parent}")
@@ -277,6 +457,14 @@ def validate_mapped_file(
 
         max_content_residual = 0.0
         max_variance_residual = 0.0
+        conditional_abs = {}
+        for path in fit_paths:
+            parent = _mapping_parent(path, topology)
+            if parent != path:
+                conditional_abs[parent] = conditional_abs.get(parent, 0.0) + _abs_total(
+                    shape_objects[path]
+                )
+
         for path in sorted(shape_objects):
             shape_hist = shape_objects[path]
             output_hist = mapped_objects[path]
@@ -304,16 +492,21 @@ def validate_mapped_file(
                         )
                 continue
 
-            parent = parent_path(path)
-            shape_parent = shape_file.Get(parent)
-            yield_parent = yield_file.Get(parent)
+            parent = _mapping_parent(path, topology)
+            shape_parent = _physical_parent(
+                shape_file, parent, shape_objects, topology
+            )
+            yield_parent = _physical_parent(
+                yield_file, parent, yield_objects, topology
+            )
             parent_shape_total, _ = _point(shape_parent, f"{templates}:{parent}")
             _, target_variance = _point(yield_parent, f"{yields}:{parent}")
             _point(shape_hist, f"{templates}:{path}")
             _point(output_hist, f"{mapped}:{path}")
             if parent_shape_total <= 0:
                 raise ValueError(f"Invalid conditional-shape denominator: {templates}:{parent}")
-            if (
+            scalar_child = _scalar_child(path, topology)
+            if not scalar_child and (
                 not _coarsens(_axes(shape_hist), _axes(shape_parent))
                 or not _coarsens(_axes(output_hist), _axes(yield_parent))
                 or _axes(output_hist) != _axes(shape_hist)
@@ -322,7 +515,16 @@ def validate_mapped_file(
             for index in range(shape_hist.GetNbinsX() + 2):
                 shape_value = float(shape_hist.GetBinContent(index))
                 expected_value = parent_yields[parent] * shape_value / parent_shape_total
-                expected_variance = target_variance * abs(shape_value) / _abs_total(shape_parent)
+                variance_weight = (
+                    conditional_abs.get(parent, 0.0)
+                    if topology == "ttbar" and parent != path
+                    else _abs_total(shape_parent)
+                )
+                expected_variance = (
+                    target_variance * abs(shape_value) / variance_weight
+                    if variance_weight > 0
+                    else 0.0
+                )
                 actual_value = float(output_hist.GetBinContent(index))
                 actual_error = float(output_hist.GetBinError(index))
                 if not math.isfinite(actual_error) or actual_error < 0:
@@ -349,9 +551,28 @@ def validate_mapped_file(
             root_file.Close()
 
 
-def map_file(templates: Path, yields: Path, output: Path, *, overwrite=False, drop_regions=()):
+def map_file(
+    templates: Path,
+    yields: Path,
+    output: Path,
+    *,
+    topology="zll",
+    period="run3",
+    mapping_contract: MappedTemplate | None = None,
+    overwrite=False,
+    drop_regions=(),
+    yield_drop_regions=(),
+):
     """Map one file; drop_regions names template regions the yield owner never produced."""
     import ROOT
+
+    if mapping_contract is None:
+        representative = (
+            "ttbar_nonallhad" if topology == "ttbar" else "Zll_Z_jets_Sherpa"
+        )
+        mapping_contract = MappedTemplate(representative, representative)
+    if mapping_contract.topology != topology:
+        raise ValueError("Mapping contract topology differs from requested topology")
 
     for path in (templates, yields):
         if not Path(path).is_file():
@@ -377,25 +598,39 @@ def map_file(templates: Path, yields: Path, output: Path, *, overwrite=False, dr
         for key in drop_regions:
             if not any(path.startswith("pTSplits/") and key in path for path, _ in all_objects):
                 raise ValueError(f"Declared drop region absent from {templates}: {key}")
+        all_yield_objects = list(_keys(b))
+        for key in yield_drop_regions:
+            if not any(path.startswith("pTSplits/") and key in path for path, _ in all_yield_objects):
+                raise ValueError(f"Declared yield drop region absent from {yields}: {key}")
         objects = [(path, obj) for path, obj in all_objects if _kept(path, drop_regions)]
+        shape_objects = dict(objects)
+        yield_objects = {
+            path: obj for path, obj in all_yield_objects
+            if path.startswith("pTSplits/") and _kept(path, yield_drop_regions)
+        }
         required = {
-            parent_path(path)
+            _mapping_parent(path, topology)
             for path, obj in objects
-            if path.startswith("pTSplits/")
-            and path.rsplit("/", 1)[-1].startswith("jet1_SV_mass_pt")
+            if _mapping_parent(path, topology)
         }
         target_parents = {
-            parent_path(path)
-            for path, obj in _keys(b)
-            if path.startswith("pTSplits/")
-            and path.rsplit("/", 1)[-1].startswith("jet1_SV_mass_pt")
+            _mapping_parent(path, topology)
+            for path, obj in all_yield_objects
+            if _mapping_parent(path, topology) and _kept(path, yield_drop_regions)
         }
         if required != target_parents:
             raise ValueError(
-                f"Mapping parent sets differ: templates-only={sorted(required - target_parents)[:4]}, yields-only={sorted(target_parents - required)[:4]}"
+                f"Mapping parent sets differ: templates-only={sorted(required - target_parents)[:4]}, "
+                f"yields-only={sorted(target_parents - required)[:4]}"
             )
+        conditional_abs = {}
+        for path, obj in objects:
+            parent = _mapping_parent(path, topology)
+            if parent and parent != path:
+                conditional_abs[parent] = conditional_abs.get(parent, 0.0) + _abs_total(obj)
         for parent in sorted(required):
-            shape_hist, yield_hist = a.Get(parent), b.Get(parent)
+            shape_hist = _physical_parent(a, parent, shape_objects, topology)
+            yield_hist = _physical_parent(b, parent, yield_objects, topology)
             shape, sv = _point(shape_hist, f"{templates}:{parent}")
             target, tv = _point(yield_hist, f"{yields}:{parent}")
             axes = [
@@ -433,14 +668,13 @@ def map_file(templates: Path, yields: Path, output: Path, *, overwrite=False, dr
             for path, obj in objects:
                 if not path.startswith("pTSplits/"):
                     continue
-                if path.rsplit("/", 1)[-1].startswith("jet1_SV_mass_pt"):
-                    parent = parent_path(path)
+                parent = _mapping_parent(path, topology)
+                if parent:
                     scale, target_variance, _, _ = parents[parent]
                     child_yield, _ = _point(obj, f"{templates}:{path}")
-                    parent_shape_yield, _ = _point(
-                        a.Get(parent), f"{templates}:{parent}"
-                    )
-                    if child_yield > parent_shape_yield + max(
+                    parent_hist = _physical_parent(a, parent, shape_objects, topology)
+                    parent_shape_yield, _ = _point(parent_hist, f"{templates}:{parent}")
+                    if parent != path and child_yield > parent_shape_yield + max(
                         1e-10, 1e-10 * parent_shape_yield
                     ):
                         raise ValueError(
@@ -450,19 +684,26 @@ def map_file(templates: Path, yields: Path, output: Path, *, overwrite=False, dr
                         )
                     copy = obj.Clone()
                     copy.SetDirectory(0)
-                    parent_hist = a.Get(parent)
                     axes = lambda h: tuple(
                         float(h.GetXaxis().GetBinLowEdge(index))
                         for index in range(1, h.GetNbinsX() + 2)
                     )
-                    if not _coarsens(axes(obj), axes(parent_hist)):
+                    if not _scalar_child(path, topology) and not _coarsens(axes(obj), axes(parent_hist)):
                         raise ValueError(
                             f"Conditional child axes differ from its unsplit parent: "
                             f"{templates}:{path}"
                         )
                     if copy.GetSumw2N() == 0:
                         copy.Sumw2()
-                    parent_abs = _abs_total(parent_hist)
+                    parent_abs = (
+                        conditional_abs.get(parent, 0.0)
+                        if topology == "ttbar" and parent != path
+                        else _abs_total(parent_hist)
+                    )
+                    if parent_abs <= 0 and parent_shape_yield != 0:
+                        raise ValueError(
+                            f"No nonzero conditional-template support for {templates}:{parent}"
+                        )
                     for i in range(copy.GetNbinsX() + 2):
                         shape_bin = float(obj.GetBinContent(i))
                         mapped_bin = shape_bin * scale
@@ -499,21 +740,24 @@ def map_file(templates: Path, yields: Path, output: Path, *, overwrite=False, dr
                     dict(
                         yields=str(yields),
                         templates=str(templates),
-                        preserve=["flavour", "pt", "pcbt"],
-                        statistics=(
-                            "yield_source_parent_sumw2_allocated_by_normalized_"
-                            "template_bin_yield; independent_per_bin_mcstat"
-                        ),
+                        statistics=STATISTICS,
+                        topology=topology,
+                        period=period,
+                        parent_contract=mapping_contract.parent_contract,
+                        preserve=list(mapping_contract.preserve),
                         **({"drop_regions": list(drop_regions)} if drop_regions else {}),
+                        **({"yield_drop_regions": list(yield_drop_regions)} if yield_drop_regions else {}),
                     ),
                     sort_keys=True,
                 )
             ).Write("template_mapping")
         finally:
             out.Close()
-        validation = validate_mapped_file(templates, yields, tmp)
+        validation = validate_mapped_file(
+            templates, yields, tmp, topology=topology, period=period
+        )
         if not parents:
-            raise ValueError("No Zll fit parents mapped")
+            raise ValueError(f"No {topology} fit parents mapped")
         if overwrite:
             os.replace(tmp, output)
         else:
@@ -531,16 +775,61 @@ def map_file(templates: Path, yields: Path, output: Path, *, overwrite=False, dr
 
 
 def run_mapping(context, topology, options):
-    """Map `<templates>_<period>.root` onto the parents of `<yields>_<period>.root` in the split directory.
+    """Map conditional templates onto explicit physical yield-owner parents."""
+    from sample_naming import SOURCE_REGISTRY
 
-    The output `<mapped stem>_<period>.root` is the nominal that a Fit settings file selects with
-    `[zll_samples] yields = ..., templates = ...`. An existing output is replaced only with --force.
-    """
     contract = MappedTemplate(options.yields, options.templates)
+    if SOURCE_REGISTRY[options.yields].topology != topology:
+        raise ValueError(
+            f"Yield owner {options.yields} does not belong to {topology}"
+        )
+    if SOURCE_REGISTRY[options.templates].topology != topology:
+        raise ValueError(
+            f"Template owner {options.templates} does not belong to {topology}"
+        )
     folder = context.split_output_dir(topology)
     shape = folder / f"{contract.templates}_{options.period}.root"
     yields = folder / f"{contract.yields}_{options.period}.root"
     out = folder / f"{contract.stem}_{options.period}.root"
-    print(f"Map yields={yields}, templates={shape} -> {out}")
-    if not options.dry_run:
-        print(map_file(shape, yields, out, overwrite=options.force))
+    # Powheg+Pythia8 Zll production has GN2v01 support only. Preserve this
+    # registered source capability explicitly when the shape owner has the
+    # extra Flip and raw-score parents.
+    drop_regions, yield_drop_regions = (
+        _zll_capability_drops(options.yields, options.templates)
+        if topology == "zll"
+        else ((), ())
+    )
+    print(
+        f"Map {topology} yields={yields}, templates={shape} -> {out}"
+        + (
+            f"; omit unsupported template regions {drop_regions}"
+            if drop_regions else ""
+        )
+        + (
+            f"; omit unsupported yield regions {yield_drop_regions}"
+            if yield_drop_regions else ""
+        )
+    )
+    if options.dry_run:
+        return
+    if out.exists() or out.is_symlink():
+        if options.resume:
+            try:
+                print(validate_mapped_file(
+                    shape, yields, out, topology=topology, period=options.period
+                ))
+                print(f"Resume: keeping validated mapped input {out}")
+                return
+            except (OSError, ValueError, TypeError) as error:
+                print(f"Resume: rebuilding invalid mapped input {out}: {error}")
+        elif not options.force:
+            raise FileExistsError(
+                f"Mapped output exists: {out}; use --resume to validate/reuse it "
+                "or --force to replace it"
+            )
+    print(map_file(
+        shape, yields, out, topology=topology, period=options.period,
+        mapping_contract=contract,
+        overwrite=options.force or options.resume, drop_regions=drop_regions,
+        yield_drop_regions=yield_drop_regions,
+    ))

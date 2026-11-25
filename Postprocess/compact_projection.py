@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 from projection_core import (
@@ -30,6 +31,8 @@ from selection_catalogue import (
     wprobe_score_label,
 )
 from ttbar_projection import (
+    BLEP_DB_CHILDREN,
+    BLEP_DB_REGION,
     W_CHARM_AXIS,  # re-exported for diagnostics and tests
     GN2_OUTPUT_STATE,
     GN2_PAIRS,
@@ -43,6 +46,7 @@ from ttbar_projection import (
     _blep_score_category_selections,
     _set_electron_selection_range,
     _ttbar_electron,
+    _ttbar_blep_db_children,
     _ttbar_blep_score_reduced_parent,
     _ttbar_blep_score,
     _ttbar_w,
@@ -116,6 +120,10 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                     source, destination, schemes[0].edges, is_data, selections,
                 ),
             }
+            if source_path.name.endswith("_run3.root") and (selections is None or "WAnti90" in selections):
+                result["electron_db_children"] = _ttbar_blep_db_children(
+                    source, destination, schemes[0].edges, is_data,
+                )
             if blep_score_splits:
                 result["electron_score"] = _ttbar_blep_score(
                     source,
@@ -490,6 +498,7 @@ def _validate_ttbar(source, output, edges, is_data: bool,
 
     if selection_tokens is None:
         selection_tokens = ("WAnti90",)
+    project_blep_db = source.GetName().endswith("_run3.root") and "WAnti90" in selection_tokens
     if len(selection_tokens) != len(set(selection_tokens)):
         raise RuntimeError(f"Duplicate ttbar derived selections: {selection_tokens}")
     selections = tuple(
@@ -645,6 +654,12 @@ def _validate_ttbar(source, output, edges, is_data: bool,
             for category in built_wmax_categories(blep_wmax_partitions).values():
                 expected_regions.update(_electron_category_root_region(r, category)
                                         for r in base_regions)
+        if project_blep_db:
+            expected_regions.update(
+                f"{BLEP_DB_REGION}_Db{child}{suffix}"
+                for child in BLEP_DB_CHILDREN
+                for suffix in flavour_suffixes
+            )
         actual_regions = {
             str(key.GetName())
             for key in split.GetListOfKeys() or []
@@ -695,7 +710,73 @@ def _validate_ttbar(source, output, edges, is_data: bool,
     blep_checks = _validate_blep_score_children(
         source, output, edges, is_data, blep_score_splits, blep_wmax_partitions,
     )
-    return {"closure_checks": checks + score_checks + blep_checks}
+    blep_db_checks = (_validate_blep_db_children(source, output, edges, is_data)
+                      if project_blep_db else 0)
+    return {"closure_checks": checks + score_checks + blep_checks + blep_db_checks}
+
+
+def _validate_blep_db_children(source, output, edges, is_data: bool) -> int:
+    """Check integrated raw-D_b projections and closure to the fit parent."""
+    from projection_core import validate_saved_projection
+    from selection_catalogue import require_selection
+
+    def validate(destination, directory, region, name, expected):
+        try:
+            validate_saved_projection(destination, region, name, expected)
+        finally:
+            expected.Delete()
+
+    count = _ttbar_blep_db_children(
+        source, output, edges, is_data, projection_writer=validate,
+    )
+    if count == 0:
+        raise RuntimeError("The ttbar raw-D_b projection produced no children")
+
+    parent_region = require_selection("WAnti90", fit_approved=True).root_region + "_passPCBTWP65"
+    flavours = (None,) if is_data else (None, "l", "c", "b")
+    checks = 0
+    for low, high in zip(edges, edges[1:]):
+        for flavour in flavours:
+            suffix = "" if flavour is None else f"_{flavour}"
+            parent_name = (
+                f"jet_bLep_SV_mass_pt{low:g}to{high:g}_"
+                f"{parent_region}{suffix}"
+            )
+            parent = _output_snapshot(output, parent_region + suffix, parent_name)
+            if any(axis[0] or axis[-1] for axis in parent):
+                raise RuntimeError(
+                    f"{source.GetName()}: bLep fit parent has SV flow yield or Sumw2 at pT={low:g}-{high:g}, "
+                    f"flavour={flavour or 'inclusive'}"
+                )
+            child_values = []
+            child_variances = []
+            for child in BLEP_DB_CHILDREN:
+                child_region = f"{BLEP_DB_REGION}_Db{child}{suffix}"
+                child_name = f"jet_bLep_Db_pt{low:g}to{high:g}_{child_region}"
+                snapshot = _output_snapshot(output, child_region, child_name)
+                if any(axis[0] or axis[-1] for axis in snapshot):
+                    raise RuntimeError(f"{source.GetName()}: bLep D_b child has flow yield or Sumw2: {child_name}")
+                child_values.append(snapshot[0][1])
+                child_variances.append(snapshot[1][1])
+
+            parent_sumw = math.fsum(parent[0])
+            parent_sumw2 = math.fsum(parent[1])
+            child_sumw = math.fsum(child_values)
+            child_sumw2 = math.fsum(child_variances)
+            sumw_scale = max(abs(parent_sumw), math.sqrt(parent_sumw2), 1e-12)
+            if abs(child_sumw - parent_sumw) > 2e-6 * sumw_scale:
+                raise RuntimeError(
+                    f"{source.GetName()}: bLep D_b SumW does not close for pT={low:g}-{high:g}, "
+                    f"flavour={flavour or 'inclusive'}: {child_sumw} != {parent_sumw}"
+                )
+            sumw2_scale = max(parent_sumw2, 1e-12)
+            if abs(child_sumw2 - parent_sumw2) > 2e-6 * sumw2_scale:
+                raise RuntimeError(
+                    f"{source.GetName()}: bLep D_b Sumw2 does not close for pT={low:g}-{high:g}, "
+                    f"flavour={flavour or 'inclusive'}: {child_sumw2} != {parent_sumw2}"
+                )
+            checks += 1
+    return checks
 
 def _validate_zll(source, output, schemes, is_data: bool) -> dict[str, int]:
     region = SHARED_ZLL_RECO_PARENT if is_data else SHARED_ZLL_TRUTH_PARENT

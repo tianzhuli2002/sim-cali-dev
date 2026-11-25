@@ -388,7 +388,7 @@ def _probe_diagnostics(
 
 
 PRODUCTION_JOBS = {spec.name: spec for spec in (
-    JobSpec("map-templates", None, "Preserve explicit Zll flavour/pT/PCBT yields and conditional templates; atomic output.", frozenset({"zll"}), run_mapping),
+    JobSpec("map-templates", None, "Preserve topology-specific physical parent yields and conditional templates; atomic output.", frozenset({"ttbar", "zll"}), run_mapping),
     JobSpec("merge", "merge", "Read configured FastFrames shards; write all/ ROOT files; modifies ROOT; no truth required.", frozenset({"ttbar", "zll"}), _merge),
     JobSpec("make-inputs", "split", "Read all/; atomically write splitByPt/ ROOT files; modifies ROOT; no truth required.", frozenset({"ttbar", "zll"}), _pt_split),
 ) }

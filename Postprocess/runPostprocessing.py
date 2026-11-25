@@ -98,10 +98,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         if (args.resume or args.force) and job.name not in {"merge", "make-inputs", "map-templates"}:
             raise ConfigError(
-                "--resume and --force are supported by merge and make-inputs"
+                "--resume and --force are supported by merge, make-inputs and map-templates"
             )
-        if args.resume and job.name == "map-templates":
-            raise ConfigError("map-templates does not support --resume; use --force to replace an existing mapped product")
         if args.resume and args.force:
             raise ConfigError("--resume and --force are mutually exclusive")
 
