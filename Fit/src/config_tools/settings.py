@@ -68,8 +68,13 @@ class Sources:
     backgrounds: tuple[str, ...]
     data: str | None = None
     alternative: str | None = None
-    yields: str | None = None          # mapped nominal: parent yields from `yields`,
-    templates: str | None = None       # conditional shapes from `templates`
+    mapped_nominal: MappedTemplate | None = None
+    mapped_alternative: MappedTemplate | None = None
+
+    def yield_owner(self, source):
+        mapping, stem = ((self.mapped_nominal, self.nominal) if source == "nominal"
+                         else (self.mapped_alternative, self.alternative))
+        return mapping.yields if mapping else stem
 
     @property
     def observed(self) -> tuple[str, ...]:
@@ -375,8 +380,8 @@ def _sources(r, section, topology, target, tagger):
 
     def primary_source(key, value):
         if is_mapped_primary_stem(value, topology):
-            raise SettingsError(f"[{section}] {key} = {value}: give the two source owners as yields and templates "
-                                "for a mapped Zll nominal")
+            raise SettingsError(f"[{section}] {key} = {value}: choose an ordinary primary source here. Select a mapped "
+                                "nominal with yields and templates")
         if value not in primary:
             raise SettingsError(f"[{section}] {key} = {value}: choose one of {', '.join(primary)}")
         if SOURCE_REGISTRY[value].components:
@@ -386,19 +391,20 @@ def _sources(r, section, topology, target, tagger):
             raise SettingsError(f"[{section}] {key} = {value}: this source supplies GN2v01 templates only")
         return value
 
+    mapped_nominal = mapped_alternative = None
     mapped = r.has(section, "yields") or r.has(section, "templates")
     if mapped:
         if r.has(section, "nominal"):
             raise SettingsError(f"[{section}]: give either nominal or yields + templates")
-        if topology != "zll":
-            raise SettingsError(f"[{section}] yields/templates: template mapping is implemented for Z+jets only")
         yields, templates = (primary_source(k, r.get(section, k)) for k in ("yields", "templates"))
         try:
-            nominal = MappedTemplate(yields, templates).stem
+            mapping = MappedTemplate(yields, templates)
+            nominal = mapping.stem
+            if yields != templates:
+                mapped_nominal = mapping
         except ValueError as error:
             raise SettingsError(f"[{section}]: {error}") from None
     else:
-        yields = templates = None
         nominal = primary_source("nominal", r.get(section, "nominal"))
     backgrounds = r.words(section, "backgrounds")
     unknown = [b for b in backgrounds if b not in backgrounds_allowed]
@@ -409,8 +415,14 @@ def _sources(r, section, topology, target, tagger):
     if target == "data":
         data = r.choice(section, "data", ("data",) if topology == "ttbar" else ("Zll_data",))
     if target == "alt_mc":
-        alternative = primary_source("alternative", r.get(section, "alternative"))
-    return Sources(nominal, backgrounds, data, alternative, yields, templates)
+        alternative = r.get(section, "alternative")
+        mapped_alternative = MappedTemplate.from_stem(alternative, topology)
+        if mapped_alternative:
+            primary_source("alternative yield owner", mapped_alternative.yields)
+            primary_source("alternative template owner", mapped_alternative.templates)
+        else:
+            alternative = primary_source("alternative", alternative)
+    return Sources(nominal, backgrounds, data, alternative, mapped_nominal, mapped_alternative)
 
 
 def _is_component(stem):

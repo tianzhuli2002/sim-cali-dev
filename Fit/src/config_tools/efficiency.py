@@ -9,10 +9,15 @@ and all regular bins (`Integral(0, nbins)`), as TREx reads them.
 from __future__ import annotations
 
 import ctypes
+import json
 import math
+from pathlib import Path
+import shlex
 from dataclasses import dataclass
 
-from .model import BLEP_DB_FILE, BLEP_DB_ROOT, PCBT, Model, Sample, blep_sv_histogram, zll_parent_histogram
+from template_mapping import STATISTICS
+
+from .model import PCBT, Model, Sample, mc_parent_histogram
 from .settings import TAGGED, UNTAGGED, Settings
 
 
@@ -79,40 +84,35 @@ class Histograms:
         self._files.clear()
 
 
-def source_files(settings: Settings, sample: Sample, source: str) -> tuple[str, ...]:
-    """The files of an MC sample: the nominal prediction, or the alternative MC with the same backgrounds."""
-    if source == "nominal":
-        return sample.files
+def source_files(settings: Settings, sample: Sample, source: str, *, physical=False) -> tuple[str, ...]:
+    """Nominal or alternative with unchanged backgrounds, using the yield owner for physical parent moments."""
     sources = settings.zll if sample.region.family == "zll" else settings.ttbar
-    if sources.alternative is None:
+    primary = (sources.yield_owner(source) if physical else
+               sources.nominal if source == "nominal" else sources.alternative)
+    if primary is None:
         raise RuntimeError("truth references need [fit] target = alt_mc and an alternative sample")
-    if sample.files != tuple(settings.stem(s) + sample.file_suffix for s in sources.prediction):
-        raise RuntimeError(f"{sample.name} does not read the nominal prediction")
-    return tuple(settings.stem(s) + sample.file_suffix for s in (sources.alternative, *sources.backgrounds))
+    return tuple(settings.stem(stem) for stem in (primary, *sources.backgrounds))
 
 
 def tagging_counts(settings: Settings, model: Model, histograms: Histograms, populations, flavour, pt,
-                   source="nominal", *, blep_truth_parent=False) -> dict[str, list[float]]:
-    """Sumw and Sumw2 per exclusive PCBT interval of the probes of `populations` with this flavour and pT bin."""
+                   source="nominal", *, physical=False) -> dict[str, list[float]]:
+    """Sumw and Sumw2 per exclusive PCBT interval of matching probes."""
     counts = {k: [0.0, 0.0] for k in PCBT}
     found = False
-    seen_blep_parents = set()
+    seen_parents = set()
     for sample in model.mc():
         matches = [p for p in sample.probes if p.population in populations and p.flavour == flavour and p.pt == pt]
         if not matches:
             continue
         found = True
-        files = source_files(settings, sample, source)
+        files = source_files(settings, sample, source, physical=physical)
         paths = sample.histograms
-        if blep_truth_parent and sample.file_suffix == BLEP_DB_FILE:
-            probe, = matches
-            if probe in seen_blep_parents:
+        if physical:
+            parent = mc_parent_histogram(settings, sample)
+            if parent in seen_parents:
                 continue
-            seen_blep_parents.add(probe)
-            # The bLep generator reference uses the unsplit SV parent of the
-            # three raw-score children and retains its weighted variance.
-            files = tuple(stem.removesuffix(BLEP_DB_FILE) for stem in files)
-            paths = (blep_sv_histogram(BLEP_DB_ROOT, probe.pcbt, pt, flavour=f"_{flavour}"),)
+            seen_parents.add(parent)
+            paths = (parent,)
         sumw = sumw2 = 0.0
         for stem in files:
             for path in paths:
@@ -192,6 +192,7 @@ class TruthSF:
     eff_nom_error: float
     eff_alt: float
     eff_alt_error: float
+    same_yield_owners: bool = False
 
     @property
     def ratio(self) -> float:
@@ -199,28 +200,9 @@ class TruthSF:
 
     @property
     def ratio_error(self) -> float:
+        if self.same_yield_owners:
+            return 0.0
         return math.hypot(self.eff_alt_error / self.eff_nom, self.eff_alt * self.eff_nom_error / self.eff_nom ** 2)
-
-
-def _truth_counts(settings, model, histograms, populations, flavour, pt, source):
-    probe_populations = tuple(p for p in populations if p != "zll")
-    counts = (tagging_counts(settings, model, histograms, probe_populations, flavour, pt, source, blep_truth_parent=True)
-              if probe_populations else {k: [0.0, 0.0] for k in PCBT})
-    if "zll" in populations:
-        zll = settings.zll
-        primary = (zll.yields or zll.nominal) if source == "nominal" else zll.alternative
-        if primary is None:
-            raise RuntimeError("Zll truth needs [fit] target = alt_mc and an alternative sample")
-        # Keep generator truth independent of the conditional fit subdivisions.
-        # Mapping redistributes the parent variance by absolute shape weights;
-        # the sum in score children can differ when signed weights cancel.
-        for pcbt in PCBT:
-            path = zll_parent_histogram(settings.tagger, pcbt, pt, f"_{flavour}")
-            for source_stem in (primary, *zll.backgrounds):
-                value, variance = histograms.integral(settings.stem(source_stem), path)
-                counts[pcbt][0] += value
-                counts[pcbt][1] += variance
-    return counts
 
 
 def truth_sf(settings, model, histograms, flavour, pcbt, pt, populations=None) -> TruthSF:
@@ -228,14 +210,17 @@ def truth_sf(settings, model, histograms, flavour, pcbt, pt, populations=None) -
     populations = populations or fit_populations(settings)
     points = []
     for source in ("nominal", "alt"):
-        counts = _truth_counts(settings, model, histograms, populations, flavour, pt, source)
+        counts = tagging_counts(settings, model, histograms, populations, flavour, pt, source, physical=True)
         passed = counts[pcbt]
         failed = [sum(counts[k][i] for k in PCBT if k != pcbt) for i in (0, 1)]
         points.append(weighted_efficiency(passed[0], failed[0], passed[1], failed[1]))
     (nom, nom_error), (alt, alt_error) = points
     if nom <= 0:
         raise RuntimeError(f"zero nominal {flavour} efficiency at PCBT {pcbt}, pT {pt}")
-    return TruthSF(flavour, pcbt, pt, nom, nom_error, alt, alt_error)
+    source_groups = ((settings.ttbar, {"blep", "w1", "w2"}), (settings.zll, {"zll"}))
+    same_yield_owners = all(sources.yield_owner("nominal") == sources.yield_owner("alt")
+                            for sources, group in source_groups if group.intersection(populations))
+    return TruthSF(flavour, pcbt, pt, nom, nom_error, alt, alt_error, same_yield_owners)
 
 
 def fit_populations(settings) -> tuple[str, ...]:
@@ -255,6 +240,11 @@ class Efficiencies:
         self.settings = settings
         self.model = model or build_model(settings)
         self.histograms = Histograms(settings.split_dir)
+        try:
+            check_mapping_provenance(settings, self.histograms)
+        except Exception:
+            self.histograms.close()
+            raise
 
     def antisf(self, flavour, pt, populations=None) -> AntiSF:
         return antisf(self.settings, self.model, self.histograms, populations or fit_populations(self.settings),
@@ -301,20 +291,43 @@ def efficiencies(settings: Settings) -> Efficiencies:
 
 
 def check_mapping_provenance(settings: Settings, histograms: Histograms):
-    """A mapped Zll nominal must carry the Postprocess record of its two owners."""
-    import json
+    """Verify mapped input identity before using either its shapes or its physical yield owners."""
+    for sources in (settings.ttbar, settings.zll):
+        if not sources:
+            continue
+        for mapping in (sources.mapped_nominal, sources.mapped_alternative):
+            if not mapping:
+                continue
+            check_mapped_product(settings, mapping, histograms.file(settings.stem(mapping.stem)), histograms.split_dir)
 
-    sources = settings.zll
-    if not sources or sources.yields is None or sources.yields == sources.templates:
-        return
-    stem = settings.stem(sources.nominal)
-    record = histograms.file(stem).Get("template_mapping")
-    expected = {key: settings.stem(getattr(sources, key)) + ".root" for key in ("yields", "templates")}
+
+def check_mapped_product(settings: Settings, mapping, root_file, split_dir):
+    """Verify the provenance of one selected mapped ROOT product."""
+    stem = settings.stem(mapping.stem)
+    record = root_file.Get("template_mapping")
+    command = shlex.join(mapping.command(settings.run_period, settings.postprocess_root))
+    message = (f"{stem}.root has invalid template_mapping provenance for {mapping.yields} yields and "
+               f"{mapping.templates} templates. Prepare it from the repository root with {command}")
     try:
-        found = json.loads(str(record.GetString().Data())) if record and record.InheritsFrom("TObjString") else {}
-        actual = {key: str(found.get(key, "")).rsplit("/", 1)[-1] for key in expected}
-    except (AttributeError, ValueError) as error:
-        raise RuntimeError(f"{stem}.root has an invalid template_mapping record") from error
-    if actual != expected:
-        raise RuntimeError(f"{stem}.root has no template_mapping record of {expected}. "
-                           "Prepare it with Postprocess map-templates.")
+        if not record or not record.InheritsFrom("TObjString"):
+            raise ValueError("missing ROOT record")
+        found = json.loads(str(record.GetString().Data()))
+        if not isinstance(found, dict):
+            raise ValueError("record is not an object")
+        if found.get("statistics") != STATISTICS or found.get("preserve") != list(mapping.preserve):
+            raise ValueError("physical or statistical contract mismatch")
+        contract_fields = {"topology": mapping.topology, "period": settings.run_period,
+                           "parent_contract": mapping.parent_contract}
+        # The accepted Zll mapping predates these fields. Its exact owner paths,
+        # including the period in both basenames, already encode that identity.
+        historical_zll = mapping.topology == "zll" and not contract_fields.keys() & found.keys()
+        if not historical_zll and any(found.get(key) != value for key, value in contract_fields.items()):
+            raise ValueError("topology, period or parent contract mismatch")
+        for role in ("yields", "templates"):
+            filename = settings.stem(getattr(mapping, role)) + ".root"
+            recorded = Path(found[role])
+            expected = Path(split_dir) / filename
+            if recorded.name != filename or recorded.resolve(strict=True) != expected.resolve(strict=True):
+                raise ValueError(f"{role} file {recorded} differs from {expected}")
+    except (KeyError, TypeError, ValueError, OSError) as error:
+        raise RuntimeError(f"{message} ({error})") from error

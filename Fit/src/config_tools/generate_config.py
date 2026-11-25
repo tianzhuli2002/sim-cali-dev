@@ -34,6 +34,13 @@ def main(argv=None) -> int:
             return 0
         require_input_files(settings)
         if cli.dry_run:
+            from .efficiency import Histograms, check_mapping_provenance
+            if any(s and (s.mapped_nominal or s.mapped_alternative) for s in (settings.ttbar, settings.zll)):
+                histograms = Histograms(settings.split_dir)
+                try:
+                    check_mapping_provenance(settings, histograms)
+                finally:
+                    histograms.close()
             return 0
         refuse_existing_fit(settings)
         config = write_config(settings)
@@ -49,7 +56,7 @@ def main(argv=None) -> int:
 
 
 def require_input_files(settings):
-    """Every ROOT file of the fit exists; a missing mapped nominal names the command that prepares it."""
+    """Every ROOT file of the fit exists; a missing mapped source names the command that prepares it."""
     from .model import build_model
 
     files = sorted({stem for sample in build_model(settings).samples for stem in sample.files})
@@ -58,14 +65,14 @@ def require_input_files(settings):
         return
     message = f"{len(missing)} input file(s) missing in {settings.split_dir}:\n  " + "\n  ".join(
         f"{stem}.root" for stem in missing)
-    zll = settings.zll
-    if zll and zll.yields and any(stem.startswith(zll.nominal) for stem in missing):
-        command = ["python3", "Postprocess/runPostprocessing.py", "map-templates", "zll", "--yields", zll.yields,
-                   "--templates", zll.templates, "--period", settings.run_period, "--output-root",
-                   settings.postprocess_root]
-        message += ("\nThe mapped Z nominal is prepared from its yield and template sources, which must be in the same "
-                    "splitByPt/ (run from the repository root; it adds the file to that release):\n  "
-                    + shlex.join(command))
+    for sources in (settings.ttbar, settings.zll):
+        if not sources:
+            continue
+        for mapping in (sources.mapped_nominal, sources.mapped_alternative):
+            if mapping and settings.stem(mapping.stem) in missing:
+                message += ("\nPrepare this mapped product from its owners in the same splitByPt/ "
+                            "(run from the repository root):\n  "
+                            + shlex.join(mapping.command(settings.run_period, settings.postprocess_root)))
     raise FileNotFoundError(message)
 
 

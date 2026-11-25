@@ -17,10 +17,16 @@ def _groups(edges):
 
 
 def _sources(name, sources, settings):
-    nominal = sources.nominal
-    if sources.yields:
-        nominal += f" (parent yields of {sources.yields}, conditional templates of {sources.templates})"
-    observed = sources.data or f"{sources.alternative} + nominal backgrounds"
+    def describe(stem, mapping):
+        if mapping:
+            return f"{stem} (parent yields of {mapping.yields}, conditional templates of {mapping.templates})"
+        return stem
+
+    nominal = describe(sources.nominal, sources.mapped_nominal)
+    alternative = describe(sources.alternative, sources.mapped_alternative)
+    observed = sources.data or f"{alternative} + nominal backgrounds"
+    if sources.mapped_alternative:
+        observed += " (sum over the physical flavour templates)"
     if settings.fit_target == "asimov":
         observed = "Asimov of the nominal prediction"
     return [f"  {name}: nominal {nominal}", f"    backgrounds {_list(sources.backgrounds)}", f"    observed {observed}"]

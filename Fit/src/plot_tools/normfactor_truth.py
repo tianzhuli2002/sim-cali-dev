@@ -9,8 +9,8 @@ from fnmatch import fnmatchcase
 import math
 
 from config_tools import fit_paths, settings as settings_module
-from config_tools.efficiency import Efficiencies, check_mapping_provenance, source_files, weighted_efficiency
-from config_tools.model import BLEP_DB_CHILDREN, ZLL_DB_CHILDREN, build_model, zll_parent_histogram
+from config_tools.efficiency import Efficiencies, source_files, weighted_efficiency
+from config_tools.model import BLEP_DB_CHILDREN, ZLL_DB_CHILDREN, build_model, mc_parent_histogram
 from config_tools.normfactor_semantics import describe_normfactor
 from config_tools.parameters import blep_norm_blocks, bottom_response_blocks, mlb_tilt_blocks, wprobe_norm_blocks, zll_norm_blocks
 from config_tools.trex_config import parse_config
@@ -42,16 +42,10 @@ def _product(left, right):
 
 
 def _files(settings, sample, source, fitted):
-    files = source_files(settings, sample, source)
-    if fitted:
+    files = source_files(settings, sample, source, physical=not fitted)
+    if fitted or sample.region.family == "zll":
         return files
-    if sample.region.family == "zll":
-        # The Zll flavour NF scales the whole fitted flavour template. A mapped
-        # template has the parent rates of its yield owner by construction.
-        if source == "nominal" and settings.zll.yields:
-            return (settings.stem(settings.zll.yields), *files[1:])
-        return files
-    # Keep the ttbar primary-process truth convention.
+    # The ttbar NF reference has always used the primary process alone.
     return files[:1]
 
 
@@ -60,12 +54,12 @@ def _yield(settings, histograms, samples, source, *, fitted=False):
         seen_parents = set()
         for sample in samples:
             paths = sample.histograms
-            if sample.region.family == "zll" and not fitted:
-                probe, = sample.probes
-                if probe in seen_parents:
+            if not fitted:
+                parent = mc_parent_histogram(settings, sample)
+                if parent in seen_parents:
                     continue
-                seen_parents.add(probe)
-                paths = (zll_parent_histogram(settings.tagger, probe.pcbt, probe.pt, f"_{probe.flavour}"),)
+                seen_parents.add(parent)
+                paths = (parent,)
             for stem in _files(settings, sample, source, fitted):
                 for path in paths:
                     yield (histograms.fitted_integral(stem, path, sample.region.binning) if fitted
@@ -190,7 +184,6 @@ def _rows(settings, config, result):
     eff = Efficiencies(settings, model)
     try:
         histograms = eff.histograms
-        check_mapping_provenance(settings, histograms)
         rate_blocks = []
         if settings.has_ttbar:
             rate_blocks.extend(wprobe_norm_blocks(settings, model) + blep_norm_blocks(settings, model))

@@ -6,7 +6,7 @@ execution keys in `settings.TREX_KEYS`. Everything else follows from the physics
 
 from __future__ import annotations
 
-from .efficiency import Efficiencies, check_inputs, check_mapping_provenance, sf_name
+from .efficiency import Efficiencies, check_inputs, sf_name
 from .fit_paths import resolve_trex_output_dir
 from .model import Model, build_model
 from .parameters import build_parameters
@@ -90,7 +90,6 @@ def build_config(settings: Settings) -> tuple[str, dict]:
     model = build_model(settings)
     eff = Efficiencies(settings, model)
     try:
-        check_mapping_provenance(settings, eff.histograms)
         checked = check_inputs(settings, model, eff.histograms)
         parameters = build_parameters(settings, model, eff)
     finally:

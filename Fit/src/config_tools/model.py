@@ -24,7 +24,6 @@ W_PAIR_STYLE = {"bb": (41, None), "cc": (38, None), "cb": (30, "bc+cb"), "bc": (
                 "bl": (29, "bl+lb"), "ll": (45, None), "lc": (40, "lc+cl"), "cl": (39, "lc+cl")}
 BLEP_DB_CHILDREN = ("L", "M", "H")              # raw D_b < 3.5, 3.5-6, >= 6 inside 65-0
 BLEP_DB_ROOT = f"Electron_basic_final_{RECO}_B_WMax2_lt_WP90"   # the D_b children are published for A90 only
-BLEP_DB_FILE = "_blepDb"
 WPROBE_DB_CHILDREN = ("lt", "ge")               # raw D_b of the 65-0 jet below / above 6
 ZLL_CVSLIGHT_CHILDREN = ("low", "high")          # CvsLight below / above 0.90
 ZLL_DB_CHILDREN = ("RAW_HIGH", "RAW_LOW_C_HIGH", "RAW_LOW_C_LOW")   # D_b >= 3.5; D_b < 3.5 x CvsLight high / low
@@ -62,7 +61,6 @@ class Sample:
     signal: bool = False
     colour: int | None = None
     group: str | None = None
-    file_suffix: str = ""           # `_blepDb` for the bLep D_b children
 
     @property
     def is_data(self) -> bool:
@@ -103,8 +101,8 @@ def _sources(settings: Settings, topology: str):
 # --- bLep: electron channel, the HyPER leptonic b candidate is the probe ------------------------------------------
 
 
-def _add_flavours(regions, samples, region, histograms, title, data_title, mc_files, data_files, signal_flavour,
-                  suffix=""):
+def _add_flavours(regions, samples, region, histograms, title, data_title, mc_files, data_files,
+                  signal_flavour, observed_flavours):
     """One bLep or Z region with its b, c and light templates and its data.
 
     `histograms` are path templates in which {f} is the flavour suffix (`_b`, `_c`, `_l`, empty for data); `title`
@@ -116,10 +114,12 @@ def _add_flavours(regions, samples, region, histograms, title, data_title, mc_fi
             region_sample(region, flavour), region, mc_files, tuple(h.format(f="_" + flavour) for h in histograms),
             title.format(name=FLAVOUR_NAME[flavour]),
             (Probe(region.family, flavour, region.pt, region.pcbt[0]),),
-            _signal(region, flavour, signal_flavour), FLAVOUR_STYLE[flavour], file_suffix=suffix))
+            _signal(region, flavour, signal_flavour), FLAVOUR_STYLE[flavour]))
     if data_files:
+        # Mapped observations use the sum of their physical flavour templates.
+        # Legacy Zll products retain an independently scaled inclusive view.
         samples.append(Sample(region_sample(region, "data"), region, data_files,
-                              tuple(h.format(f="") for h in histograms), data_title, file_suffix=suffix))
+                              tuple(h.format(f=f) for h in histograms for f in observed_flavours), data_title))
 
 
 def blep_sv_histogram(root, pcbt, pt, mlb="", flavour="{f}"):
@@ -129,14 +129,34 @@ def blep_sv_histogram(root, pcbt, pt, mlb="", flavour="{f}"):
     return f"pTSplits/{directory}/jet_bLep_SV_mass_pt{lo}to{hi}{mlb}_{directory}"
 
 
+def blep_selection_root(selection):
+    return BASE_ROOT_REGION if selection == "base" else require_selection(selection, fit_approved=True).root_region
+
+
+def mc_parent_histogram(settings, sample):
+    """Unsplit physical parent, or one disjoint m_lb component of the stored parent."""
+    region = sample.region
+    flavour = "_" + sample.flavours
+    if region.family == "wprobe":
+        return wprobe_parent_histogram(region.pt, region.pcbt, flavour)
+    if region.family == "blep":
+        # The bLep 100–90 WAnti90 parent is stored as an exhaustive m_lb
+        # partition. Each component contributes its physical moments once.
+        if region.child and region.child.startswith("mLB_"):
+            return sample.histograms[0]
+        return blep_sv_histogram(blep_selection_root(settings.blep.selection), region.pcbt[0], region.pt,
+                                 flavour=flavour)
+    return zll_parent_histogram(settings.tagger, region.pcbt[0], region.pt, flavour)
+
+
 def _blep(settings: Settings):
     cfg = settings.blep
-    root = BASE_ROOT_REGION if cfg.selection == "base" else require_selection(cfg.selection, fit_approved=True).root_region
+    root = blep_selection_root(cfg.selection)
     mc_files, data_files = _sources(settings, "ttbar")
     regions, samples = [], []
-    add = lambda region, histogram, title, data_title, suffix="": _add_flavours(
-        regions, samples, region, (histogram,), title, data_title, tuple(s + suffix for s in mc_files),
-        tuple(s + suffix for s in data_files), "b", suffix)
+    observed_flavours = ("_b", "_c", "_l") if settings.ttbar.mapped_alternative else ("",)
+    add = lambda region, histogram, title, data_title: _add_flavours(
+        regions, samples, region, (histogram,), title, data_title, mc_files, data_files, "b", observed_flavours)
     for pt in settings.pt_bins:
         lo, hi = pt
         title = f"{{name}}-jets [{lo}-{hi}] GeV"
@@ -148,7 +168,7 @@ def _blep(settings: Settings):
                     region = Region(f"B_ENHANCED_PASSPCBT65_{_pt(pt)}__Db{child}", f"{label}, D_b child {child}",
                                     f"GN2v01 D_b child {child}", (0, 1), "blep", pt, ("65",), f"Db{child}")
                     add(region, f"pTSplits/{d}{{f}}/jet_bLep_Db_pt{lo}to{hi}_{d}{{f}}", title,
-                        f"data [{lo}-{hi}] GeV", BLEP_DB_FILE)
+                        f"data [{lo}-{hi}] GeV")
                 continue
             binning = (cfg.sv_mass_edges[0], cfg.sv_mass_edges[-1]) if k in cfg.sv_mass_inclusive else cfg.sv_mass_edges
             region = Region(f"B_ENHANCED_PASSPCBT{k}_{_pt(pt)}", label, "SV Mass [a.u.]", binning, "blep", pt, (k,))
@@ -203,10 +223,20 @@ def w_cells(settings: Settings):
     return [(bins[i], bins[j]) for i in range(len(bins)) for j in range(i + 1)]
 
 
+def wprobe_parent_histogram(pt, pcbt, flavours):
+    """SV route for the ordered joint W parent."""
+    (lo1, hi1), (lo2, hi2) = pt
+    k1, k2 = pcbt
+    directory = f"Muon_basic_final_{RECO}_B_PCBTWP{k1}_PCBTWP{k2}{flavours}"
+    return (f"pTSplits/{directory}/jet_bLep_SV_mass_ptW1_{lo1}to{hi1}"
+            f"_ptW2_{lo2}to{hi2}_{directory}")
+
+
 def _wprobe(settings: Settings):
     cfg = settings.wprobe
     mc_files, data_files = _sources(settings, "ttbar")
     edges = cfg.sv_mass_edges
+    observed_pairs = tuple("_" + pair for pair in W_PAIRS) if settings.ttbar.mapped_alternative else ("",)
     regions, samples = [], []
     for w1_pt, w2_pt in w_cells(settings):
         pts = f"_ptW1_{w1_pt[0]}to{w1_pt[1]}_ptW2_{w2_pt[0]}to{w2_pt[1]}"
@@ -225,20 +255,20 @@ def _wprobe(settings: Settings):
                                         f"GN2{child}6")
                         histogram = lambda p, c=child: (f"pTSplits/{directory}{p}/average_SV_mass_Wjets_{RECO}"
                                                         f"{pts}_GN2_{c}6_{directory}{p}")
-                        _w_samples(samples, region, histogram, mc_files, data_files,
+                        _w_samples(samples, region, histogram, mc_files, data_files, observed_pairs,
                                    f"clenh_PCBT{k1}_PCBT{k2}_GN2{child}6", f" PCBT{k1}/PCBT{k2} GN2{child}6")
                         regions.append(region)
                     continue
                 cell = f"{_compact(w1_pt)}_{_compact(w2_pt)}"
                 region = Region(f"CL_ENHANCED_PCBT{k1}_PCBT{k2}_{cell}", f"c/l-enh. {k1}_{k2}_{cell}", variable,
                                 binning, "wprobe", (w1_pt, w2_pt), (k1, k2), log_scale=True)
-                histogram = lambda p: f"pTSplits/{directory}{p}/jet_bLep_SV_mass{pts}_{directory}{p}"
-                _w_samples(samples, region, histogram, mc_files, data_files, f"clenh_PCBT{k1}_PCBT{k2}", "")
+                histogram = lambda p: wprobe_parent_histogram((w1_pt, w2_pt), (k1, k2), p)
+                _w_samples(samples, region, histogram, mc_files, data_files, observed_pairs, f"clenh_PCBT{k1}_PCBT{k2}", "")
                 regions.append(region)
     return regions, samples
 
 
-def _w_samples(samples, region, histogram, mc_files, data_files, prefix, title_suffix):
+def _w_samples(samples, region, histogram, mc_files, data_files, observed_pairs, prefix, title_suffix):
     (w1_pt, w2_pt), (k1, k2) = region.pt, region.pcbt
     cell = f"{_compact(w1_pt)}_{_compact(w2_pt)}"
     for pair in W_PAIRS:
@@ -247,7 +277,8 @@ def _w_samples(samples, region, histogram, mc_files, data_files, prefix, title_s
         samples.append(Sample(f"{prefix}_{pair}_{cell}", region, mc_files, (histogram("_" + pair),),
                               pair + title_suffix, probes, colour=colour, group=group))
     if data_files:
-        samples.append(Sample(f"{prefix}_data_{cell}", region, data_files, (histogram(""),), "data"))
+        samples.append(Sample(f"{prefix}_data_{cell}", region, data_files,
+                              tuple(map(histogram, observed_pairs)), "data"))
 
 
 # --- Z+jets: the leading jet is the probe ------------------------------------------------------------------------
@@ -264,8 +295,9 @@ def _zll(settings: Settings):
     cfg = settings.zll_regions
     mc_files, data_files = _sources(settings, "zll")
     regions, samples = [], []
+    observed_flavours = ("_b", "_c", "_l") if settings.zll.mapped_alternative else ("",)
     add = lambda region, histograms, title, data_title: _add_flavours(
-        regions, samples, region, histograms, title, data_title, mc_files, data_files, "l")
+        regions, samples, region, histograms, title, data_title, mc_files, data_files, "l", observed_flavours)
     for pt in settings.pt_bins:
         lo, hi = pt
         for k in PCBT:
