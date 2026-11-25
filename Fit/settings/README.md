@@ -18,8 +18,8 @@ plotnftruth --settings settings/data/combined.ini               # fitted NFs and
 ```
 
 `--postprocess-root DIR` reads another input release and `--output-root DIR` writes the fit elsewhere; both are
-accepted by `genconfig`, `native_fit.run`, `plotsf`, `plotcorr`, `plotnftruth` and `plotdiagnostics`. A Z nominal made of one
-generator's yields and another's templates (see [Samples](#samples)) is prepared once, from the repository root:
+accepted by `genconfig`, `native_fit.run`, `plotsf`, `plotcorr`, `plotnftruth` and `plotdiagnostics`. A nominal made of one
+generator's yields and another's templates (see [Samples](#samples)) is prepared from the repository root:
 
 ```bash
 python3 Postprocess/runPostprocessing.py map-templates zll \
@@ -62,18 +62,19 @@ Simple models: three SV-mass bins in every tagged bLep region (no D_b children, 
 bottom NFs, charm NFs fixed to 1); Z+jets with one three-bin SV-mass region (-1000, 0, 2000, 6000 MeV) per PCBT
 interval and pT bin.
 
-Sources (`/data/leet/FF/sim_cali_inputs/sim_cali_master_v1`):
+Sources (`/data/leet/FF/sim_cali_inputs/sim_cali_master_v2`):
 
 | | ttbar nominal -> observed | Z nominal -> observed |
 |---|---|---|
 | `data/*` | Powheg+Py8 -> data | Sherpa shapes x MadGraph+Py8 yields -> data |
 | `mc-mc/ttbar*` | Powheg+Py8 -> Powheg+Herwig7 | |
-| `mc-mc/zll*` | | Sherpa shapes x MadGraph+Py8 yields -> MadGraph+Py8 |
+| `mc-mc/zll*` | | Ordinary Sherpa -> ordinary MadGraph+Py8 |
 | `mc-mc/combined*` | Powheg+Py8 -> Powheg+Py8 | Sherpa shapes x MadGraph+Py8 yields -> MadGraph+Py8 |
 
-The Z MC-to-MC observation differs from the Z nominal only in the conditional shapes inside each flavour x pT x PCBT
-parent, so its truth SFs are 1. With the ttbar nominal as its own observation, the combined MC-to-MC fits have the
-truth 1 for every probe population. They test the closure of the likelihood, not a generator response.
+The combined MC-to-MC examples retain common parent yields on both sides: Powheg+Pythia8 in ttbar
+and MadGraph+Pythia8 in Zll. The historical standalone Zll closure used the same Sherpa-shape/MadGraph-yield
+nominal as the combined examples. The current standalone Zll examples compare ordinary generators, so their
+physical truth SFs generally differ from unity.
 
 ## Syntax
 
@@ -133,10 +134,10 @@ See [Physical binning](#physical-binning) for the grids the inputs provide.
 | Key | Meaning |
 |---|---|
 | `nominal` | Nominal signal source (ROOT stem without `_<run_period>.root`) |
-| `yields`, `templates` | Instead of `nominal`: a mapped nominal with the parent yields of `yields` and the conditional templates of `templates` (Z+jets only) |
+| `yields`, `templates` | Instead of `nominal`: a mapped nominal with the parent yields of `yields` and the conditional templates of `templates` (ttbar or Z+jets) |
 | `backgrounds` | Background sources of the topology, added to the prediction and to an MC observation |
 | `data` | Observed data, `target = data` only: `data` (ttbar) or `Zll_data` (Z+jets) |
-| `alternative` | Alternative signal source, `target = alt_mc` only |
+| `alternative` | Exact ordinary or mapped signal stem, `target = alt_mc` only |
 
 Sources: ttbar `ttbar_nonallhad` (Powheg+Py8), `ttbar_nonallhad_Herwig`, `ttbar_nonallhad_Sherpa`; Z+jets
 `Zll_Z_jets_Sherpa`, `Zll_Z_jets_MadGraph`, `Zll_Z_jets_Powheg_Pythia`; backgrounds as registered in
@@ -270,7 +271,7 @@ is a bin of it, the W pT cells are its pairs with W1 in the harder or equal bin,
 of it. The bottom-response and tilt parameters are per bin.
 
 The grid is only as configurable as the inputs: the histogram names contain the pT edges, and `genconfig` checks that
-every referenced histogram exists in every file with every `Binning` edge on its axis. `sim_cali_master_v1` provides
+every referenced histogram exists in every file with every `Binning` edge on its axis. `sim_cali_master_v2` provides
 20, 40, 60, 140, 400 GeV for every topology, and also 20, 50, 100, 150, 300 GeV for the simple Z+jets regions. Another
 grid needs a new Postprocess production.
 
@@ -298,31 +299,39 @@ backgrounds = Zll_VBS, Zll_W_jets_Sherpa, Zll_ttbar, Zll_ZZ, Zll_WZ, Zll_single_
 data = Zll_data
 ```
 
-A mapped nominal keeps the flavour x pT x PCBT parent yields of `yields` and takes the conditional distributions
-inside each parent (SV-mass bins, CvsLight and D_b children) from `templates`:
+Select a mapped nominal with both `yields` and `templates`. Select a mapped MC observation
+with its exact `alternative` stem:
 
 ```ini
 [zll_samples]
-yields = Zll_Z_jets_MadGraph
+yields = Zll_Z_jets_Powheg_Pythia
 templates = Zll_Z_jets_Sherpa
+alternative = Zll_Z_jets_MadGraphShape_PowhegPythiaYield
 backgrounds = Zll_VBS, Zll_W_jets_Sherpa, Zll_ttbar, Zll_ZZ, Zll_WZ, Zll_single_top
-alternative = Zll_Z_jets_MadGraph
 ```
 
-It reads `Zll_Z_jets_SherpaShape_MadGraphYield_<run>.root`, written by `map-templates` (see Quick start):
+With `target = alt_mc`, the nominal above uses Sherpa conditional templates and the observation uses
+MadGraph conditional templates. Both use Powheg+Pythia8 parent yields and the same backgrounds.
+A mapped observation sums the mapped flavour templates and the corresponding background templates
+inside each observed bin. This keeps the observation consistent with the physical parent
+populations even for older Zll products with an independently scaled flavour-inclusive view.
+For a collision-data fit use `data = Zll_data` in place of `alternative`.
 
-    H_i(mapped) = H_i(templates) x N(yields) / N(templates)
+The same keys apply in `[ttbar_samples]`. For example, `yields = ttbar_nonallhad` and
+`templates = ttbar_nonallhad_Herwig` select `ttbar_nonallhad_HerwigShape_PythiaYield` when the
+input release has a valid product. The available Herwig inputs have unsupported ordered W cells.
+An insufficient shape denominator makes the mapping fail with the physical cell in the error.
 
-for every bin i of every histogram of one parent, children included, so each parent keeps the integral of the yield
-source. The yield source's parent Sumw2 is shared among the mapped bins in proportion to their |content|; the
-template statistical uncertainty is not propagated. Give both source owners in the INI to select the mapped nominal.
-`genconfig` requires the mapping record of the file to name exactly the two sources, and names the command when the
-file is missing. `map-templates` never replaces an existing file without `--force`. Template mapping is implemented
-for Z+jets; `yields`/`templates` in `[ttbar_samples]` is an error.
+`genconfig` verifies the mapped product's provenance for both source roles and gives the required
+`map-templates` command if a product is missing. See [Postprocess](../../Postprocess/README.md)
+for the physical parent definitions and mapped statistical moments. GN2Flip requires compatible
+Flip parents from both owners. The Powheg+Pythia8 Zll product supports GN2v01.
 
-The Zll AntiSF uses the nominal fitted templates. Generator SF truth uses unsplit PCBT parents, with
-the mapped nominal's yield owner in place of its conditional shapes. This keeps the truth uncertainty
-independent of the absolute-weight allocation of the mapped child errors.
+AntiSFs use the nominal fitted templates. Physical SF truth reads the unsplit PCBT parents of
+the yield owners for both source roles, with the same backgrounds. This avoids assigning the
+mapped child errors to the physical efficiency. The ratio is exactly one with zero ratio
+uncertainty when both sides use identical yield owners. An effective pooled reference for
+different generators can differ from each individual response population's truth.
 
 ## Regions
 
@@ -332,7 +341,7 @@ same flavour x pT x PCBT parent: it adds observations, never SFs. Region and his
 | Family | Region | Histogram (per flavour `_b`, `_c`, `_l`; data without) |
 |---|---|---|
 | bLep tagged | `B_ENHANCED_PASSPCBT<k>_<pt>` | `Electron_basic_final_HyPER_B_WAnti90_passPCBTWP<k>/jet_bLep_SV_mass_pt<lo>to<hi>_...` |
-| bLep 65-0 D_b child | `B_ENHANCED_PASSPCBT65_<pt>__Db<L,M,H>` | `..._B_WMax2_lt_WP90_passPCBTWP65_Db<X>/jet_bLep_Db_pt...` in `<source>_blepDb.root` |
+| bLep 65-0 D_b child | `B_ENHANCED_PASSPCBT65_<pt>__Db<L,M,H>` | `..._B_WMax2_lt_WP90_passPCBTWP65_Db<X>/jet_bLep_Db_pt...` in the ordinary source ROOT file |
 | bLep 100-90 | `B_ENHANCED_FAILWP90_<pt>` or `B_ENHANCED_SPLIT_PCBT100_mLB_<a>_<b>_<pt>` | `..._passPCBTWP100/jet_bLep_SV_mass_pt<lo>to<hi>[_mLB_<a>to<b>]_...` |
 | W pair | `CL_ENHANCED_PCBT<k1>_PCBT<k2>_<W1><W2>` | `Muon_basic_final_HyPER_B_PCBTWP<k1>_PCBTWP<k2>_<pair>/jet_bLep_SV_mass_ptW1_..._ptW2_..._...` |
 | W raw-D_b child | `CL_ENHANCED_PCBT<k1>_PCBT<k2>_GN2<lt,ge>6_<W1>_<W2>` | `.../average_SV_mass_Wjets_HyPER_ptW1_..._ptW2_..._GN2_<lt,ge>6_...` |
@@ -445,14 +454,16 @@ keeping their total yield.
 - Run 3 only. The Run-2 inputs and FastFrames configurations are kept, but these models were not run on Run 2.
 - The inputs fix the subdivisions: m_lb 0, 60, 100, 150, inf GeV; bLep D_b 3.5 and 6 (WAnti90 only); W raw D_b 6 for
   the two 65-0 x 100-90 orders; Z CvsLight 0.90 and Z D_b 3.5 (GN2v01 only). Other values fail.
-- The Z Sherpa, MadGraph and background D_b children of 65-0 in `sim_cali_master_v1` come from an earlier joint pass.
+- The Z Sherpa, MadGraph and background D_b children of 65-0 in the compatibility release come from an earlier joint pass.
   The full set of original `*_JOINT65.root` parents is unavailable. `FastFramesConfig/ZllCalibration.yml` books the joint parent
   `ZllCalibrationGN2NominalPtJointTruth` for every MC sample. To rebuild the children, run FastFrames on the Z MC
-  samples, `merge zll`, add the merged files to `projections.zll.joint_hier3.parent_files` in
-  `Postprocess/configs/postprocess.yml` and run `make-inputs zll`. The simple Z fits do not use these children.
-- `Zll_Z_jets_MadGraphShape_PowhegPythiaYield_run3.root` in `sim_cali_master_v1` is a plain Powheg+Py8 file under a
-  mapped name; `genconfig` rejects it. A composite ttbar nominal (`ttbar_nonallhad_SherpaSL_PPy8DL`, Sherpa SL with a
-  fixed Powheg+Py8 dilepton part) is not supported.
+  samples with the current YAML, then `merge zll` and `make-inputs zll` for those sources. The simple Z fits do not use these children.
+- The file named `Zll_Z_jets_MadGraphShape_PowhegPythiaYield_run3.root` in `sim_cali_master_v1` lacks
+  a mapping record and differs numerically from the ordinary Powheg+Pythia8 source. `genconfig`
+  rejects it as a mapped input. Use the verified product in `sim_cali_master_v2`.
+  Composite Sherpa single-lepton plus fixed Powheg+Pythia8 dilepton samples are outside the model.
+- The conditional-response factors conserve each parent but can become negative at extreme allowed
+  parameter points. Check the fitted minimum and its uncertainty region when accepting a result.
 - The simple direct GN2v01 Zll MC-to-MC comparison can place tight light SFs on their upper bounds.
   Treat a rejected boundary fit as a failed calibration measurement.
 - Settings of earlier research models are kept unchanged in `legacy/` and `fullstat_run3/`; the parser does not read

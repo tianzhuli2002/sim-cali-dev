@@ -16,7 +16,7 @@ sources and lists every setting. Superseded settings are kept unchanged in `sett
 ```bash
 cd Fit && source setup.sh
 genconfig --settings settings/data/combined.ini --explain     # resolved model, no ROOT input read
-genconfig --settings settings/data/combined.ini --dry-run     # settings and input files only
+genconfig --settings settings/data/combined.ini --dry-run     # settings, file presence and mapped provenance
 genconfig --settings settings/data/combined.ini               # checks every input histogram, writes the config
 python -m native_fit.run --settings settings/data/combined.ini
 genconfig --settings settings/mc-mc/zll_flip_CDI.ini --fit-plot
@@ -41,6 +41,10 @@ TREx itself runs through the repository wrapper:
 ```bash
 ./trex-fit.sh <generated-config> h      # or w, f, hwf
 ```
+
+Mapped input products must already exist when fitting. Select a mapped nominal with `yields`
+and `templates`, and a mapped MC observation with the exact mapped `alternative` stem.
+The [settings reference](settings/README.md#samples) gives both forms and their truth definitions.
 
 The wrapper checks that its configured `trex-fitter` links to the matching ROOT libraries. Set
 `TREX_BIN`, `ROOT_SETUP` and `TREX_RUNTIME` to use a different coherent build. It prints the program

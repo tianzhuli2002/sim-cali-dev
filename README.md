@@ -39,7 +39,10 @@ python3 Postprocess/runPostprocessing.py make-inputs zll
 ```
 
 `all/` contains merged compact parents and `splitByPt/` contains the exact
-one-dimensional Fit histograms plus W efficiency inputs.  See
+one-dimensional Fit histograms plus W efficiency inputs. Each ordinary
+source file carries all the fitted subdivisions for that source, including
+the tight bLep raw-D_b children. The example Fit settings use the verified
+Run-3 compatibility release `sim_cali_master_v2`.  See
 `Postprocess/README.md` for the production options and diagnostics interface.
 
 ## FastFrames diagnostics and validation
