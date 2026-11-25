@@ -56,7 +56,7 @@ def read_fit_result_parameter(filename, parameter_name):
 
 
 def info_fixed_sf_once(args, flavour):
-    policy = args.scale_factor_settings[flavour].mode
+    policy = args.scale_factors[flavour].mode
     if policy in {"float", "gaussian"}:
         return
 

@@ -113,7 +113,7 @@ def resolve_output_extension(args) -> str:
 
     Defaults to png. Only png/pdf/svg are accepted.
     """
-    fmt = str(getattr(args, "output_format", "png") or "png").strip()
+    fmt = str(args.plotting.formats[0] if hasattr(args, "plotting") else "png").strip()
     fmt = fmt.lstrip(".").lower()
     return fmt if fmt in {"png", "pdf", "svg"} else "png"
 

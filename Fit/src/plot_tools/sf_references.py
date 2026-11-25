@@ -5,8 +5,8 @@ from __future__ import annotations
 import math
 
 from messages import warn
-import config_tools.truth_reference as truth_reference
-from plot_tools.readCDI import get_cdi_sf_err_for_light_bin
+from config_tools.efficiency import efficiencies
+from plot_tools.readCDI import cdi_sf
 
 
 _PULL_WARNED: set[tuple[str, str, str]] = set()
@@ -25,7 +25,7 @@ def resolve_comparison_mode(requested: str, fit_args) -> str:
         raise ValueError(f"comparison must be auto, truth, cdi, or none; got {requested!r}")
     if requested != "auto":
         return requested
-    configured = getattr(fit_args, "plot_reference_resolved", None)
+    configured = fit_args.plotting.reference
     if configured in {"truth", "cdi", "none"}:
         print(f"INFO: plotting.reference=auto resolved to {configured}")
         return configured
@@ -55,19 +55,11 @@ def reference_for_point(
 
     try:
         if mode == "truth":
-            point = truth_reference.truth_sf_pcbt(
-                args,
-                flavour,
-                wp,
-                low,
-                high,
-            )
+            point = efficiencies(args).truth(flavour, wp, (int(low), int(high)))
             return "truth", float(point.ratio), float(point.ratio_error)
 
         if mode == "cdi":
-            result = get_cdi_sf_err_for_light_bin(args, flavour, wp, low, high)
-            if result is None:
-                raise RuntimeError("no CDI record matched the configured strategy")
+            result = cdi_sf(args, flavour, wp, (low, high))
             return "cdi", float(result[0]), float(result[1])
     except Exception as exc:
         context = f"{mode} reference for {flavour} WP{wp} pT={low:g}-{high:g}"
