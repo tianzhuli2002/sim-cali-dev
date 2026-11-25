@@ -8,16 +8,25 @@ from typing import Any
 
 import yaml
 from selection_catalogue import (
+    BLEP_SCORE_PCBT_PARENTS,
     W_PROBE_SCORE_AXIS_HIGH,
     W_PROBE_SCORE_AXIS_LOW,
+    require_blep_parent,
+    require_blep_score,
+    require_blep_score_edge,
     require_d1c_parent_pair,
     ZLL_PCBT_BY_LABEL,
+    ZLL_PHYSICAL_TAGGERS,
     require_raw_gn2_parent_pair,
     require_wprobe_score,
+    require_wprobe_score_parent_pair,
     require_wprobe_score_edge,
     require_selection,
     require_zll_score_edge,
     require_zll_pcbt_interval,
+    zll_pcbt_interval_labels,
+    require_zll_raw_gn2_edge,
+    score_family_token,
     score_threshold_token,
 )
 
@@ -119,6 +128,7 @@ class ScoreVariant:
     # candidates in both useful Zll intervals while testing a multi-bin
     # candidate in one selected interval.
     parents: tuple[str, ...] = ()
+    invalid: str = "separate"
 
 
 @dataclass(frozen=True)
@@ -134,6 +144,19 @@ class WProbeScoreSplit:
 
 
 @dataclass(frozen=True)
+class BlepScoreSplit:
+    """One exact bLep score family emitted beside ordinary electron templates."""
+
+    name: str
+    score: str
+    selection: str
+    parents: tuple[str, ...]
+    mode: str
+    edges: tuple[float, ...]
+    invalid: str = "separate"
+
+
+@dataclass(frozen=True)
 class ScoreProjection:
     score: str
     parents: tuple[str, ...]
@@ -142,6 +165,10 @@ class ScoreProjection:
     # binary candidates from one multi-bin categorisation.
     thresholds: tuple[float, ...] = ()
     variants: tuple[ScoreVariant, ...] = ()
+    # Keep the historical native-only default while allowing the same score
+    # definition to be requested independently on the common simultaneous-fit
+    # grid.  The parent remains continuous-pT; this is only output routing.
+    pt_schemes: tuple[str, ...] = ("native",)
 
     def resolved_variants(self) -> tuple[ScoreVariant, ...]:
         if self.variants:
@@ -153,14 +180,29 @@ class ScoreProjection:
 
 
 @dataclass(frozen=True)
+class ZllRawGn2Split:
+    """Optional raw nominal-GN2 b-discriminant split of one Zll parent."""
+
+    name: str
+    parents: tuple[str, ...]
+    threshold: float
+    pt_schemes: tuple[str, ...] = ("native", "common")
+    invalid: str = "separate"
+
+
+@dataclass(frozen=True)
 class PostprocessContext:
     config_path: Path
     repo_root: Path
     data: dict[str, Any]
+    output_root_override: Path | None = None
 
     @property
     def output_root(self) -> Path:
-        return Path(self.data["output_root"]).expanduser()
+        if self.output_root_override is not None:
+            return self.output_root_override
+        path = Path(self.data["output_root"]).expanduser()
+        return path if path.is_absolute() else (self.config_path.parent / path).resolve()
 
     @property
     def execution(self) -> dict[str, Any]:
@@ -176,7 +218,7 @@ class PostprocessContext:
         return path if path.is_absolute() else (self.config_path.parent / path).resolve()
 
     def job_settings(self, name: str, topology: str) -> dict[str, Any]:
-        section = self.data["jobs"].get(name, {})
+        section = (self.data["samples"] if name == "merge" else self.data["projections"] if name == "split" else self.data.get("diagnostics", {}).get(name, {}))
         if topology not in section:
             raise ConfigError(f"jobs.{name}.{topology}: missing configuration")
         return section[topology]
@@ -194,13 +236,13 @@ class PostprocessContext:
     def merged_dir(self) -> Path:
         configured = {
             self.resolve_output_path(settings["output_dir"])
-            for settings in self.data["jobs"].get("merge", {}).values()
+            for settings in self.data["samples"].values()
         }
         if not configured:
-            raise ConfigError("jobs.merge: no merged directory is configured")
+            raise ConfigError("samples: no merged directory is configured")
         if len(configured) != 1:
             raise ConfigError(
-                "jobs.merge output_dir must be shared by diagnostics; "
+                "samples output_dir must be shared by diagnostics; "
                 f"got {sorted(map(str, configured))}"
             )
         return configured.pop()
@@ -211,15 +253,15 @@ class PostprocessContext:
     def split_files(self, topology: str) -> tuple[str, ...]:
         settings = self.split_settings(topology)
         explicit = settings.get("files")
-        merge = self.data["jobs"].get("merge", {})
+        merge = self.data["samples"]
         if topology in merge:
             if explicit is not None:
                 raise ConfigError(
-                    f"jobs.split.{topology}.files duplicates jobs.merge.{topology}.outputs; "
+                    f"projections.{topology}.files duplicates samples.{topology}.outputs; "
                     "remove it"
                 )
             return self.merge_output_names(topology)
-        return _strings(explicit, f"jobs.split.{topology}.files")
+        return _strings(explicit, f"projections.{topology}.files")
 
     def split_input_dir(self, topology: str) -> Path:
         return self.resolve_output_path(self.split_settings(topology)["input_dir"])
@@ -266,17 +308,45 @@ class PostprocessContext:
     def split_wprobe_score_splits(self, topology: str) -> tuple[WProbeScoreSplit, ...]:
         if topology != "ttbar":
             return ()
-        return tuple(
-            WProbeScoreSplit(
-                name=entry["name"],
-                score=entry["score"],
-                parents=tuple(entry["parents"]),
-                mode=entry["mode"],
-                edges=tuple(float(value) for value in entry["edges"]),
-                invalid=entry.get("invalid", "separate"),
+        result = []
+        for entry in self.split_settings(topology).get("wprobe_score_splits", ()):
+            score = entry["score"]
+            parents = tuple(entry["parents"])
+            mode = entry["mode"]
+            edges = tuple(float(value) for value in entry["edges"])
+            result.append(
+                WProbeScoreSplit(
+                    name=score_family_token(score, parents, mode, edges),
+                    score=score,
+                    parents=parents,
+                    mode=mode,
+                    edges=edges,
+                    invalid=entry.get("invalid", "separate"),
+                )
             )
-            for entry in self.split_settings(topology).get("wprobe_score_splits", ())
-        )
+        return tuple(result)
+
+    def split_blep_score_splits(self, topology: str) -> tuple[BlepScoreSplit, ...]:
+        if topology != "ttbar":
+            return ()
+        result = []
+        for entry in self.split_settings(topology).get("blep_score_splits", ()):
+            score = entry["score"]
+            parents = tuple(str(parent) for parent in entry["parents"])
+            mode = entry["mode"]
+            edges = tuple(float(value) for value in entry["edges"])
+            result.append(
+                BlepScoreSplit(
+                    name=score_family_token(score, parents, mode, edges),
+                    score=score,
+                    selection=entry.get("selection", "WAnti90"),
+                    parents=parents,
+                    mode=mode,
+                    edges=edges,
+                    invalid=entry.get("invalid", "separate"),
+                )
+            )
+        return tuple(result)
 
     def split_score_projections(self, topology: str) -> tuple[ScoreProjection, ...]:
         if topology != "zll":
@@ -290,6 +360,7 @@ class PostprocessContext:
                     mode=variant["mode"],
                     edges=tuple(float(value) for value in variant["edges"]),
                     parents=tuple(variant.get("parents", ())),
+                    invalid=variant.get("invalid", "separate"),
                 )
                 for variant in settings.get("variants", ())
             )
@@ -299,9 +370,24 @@ class PostprocessContext:
                     parents=tuple(settings["parents"]),
                     thresholds=tuple(float(value) for value in settings.get("thresholds", ())),
                     variants=variants,
+                    pt_schemes=tuple(settings.get("pt_schemes", ("native",))),
                 )
             )
         return tuple(projections)
+
+    def split_zll_raw_gn2_splits(self, topology: str) -> tuple[ZllRawGn2Split, ...]:
+        if topology != "zll":
+            return ()
+        return tuple(
+            ZllRawGn2Split(
+                name=entry["name"],
+                parents=tuple(entry.get("parents", ("65-0",))),
+                threshold=float(entry["threshold"]),
+                pt_schemes=tuple(entry.get("pt_schemes", ("native", "common"))),
+                invalid=entry.get("invalid", "separate"),
+            )
+            for entry in self.split_settings(topology).get("raw_gn2_splits", ())
+        )
 
     def resolve_merged_file(self, value: str | Path) -> Path:
         path = Path(value).expanduser()
@@ -328,7 +414,7 @@ def _finite_values(value: Any, key_path: str) -> tuple[float, ...]:
     return tuple(result)
 
 
-_SCORE_MODES = {"binary", "multi_bin", "ordered"}
+_SCORE_MODES = {"binary", "multi_bin", "ordered", "ordered_count"}
 _SAFE_VARIANT_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 
 
@@ -342,25 +428,34 @@ def _score_variants(value: Any, key_path: str, *, allow_ordered: bool) -> tuple[
     for index, raw in enumerate(variants):
         item_path = f"{key_path}[{index}]"
         item = _mapping(raw, item_path)
-        _reject_unknown(item, {"name", "mode", "edges", "parents"}, item_path)
+        _reject_unknown(item, {"name", "mode", "edges", "parents", "invalid"}, item_path)
+        # ``name`` is a legacy diagnostic label.  It is accepted while old
+        # settings are retired, but the projection identity is derived from
+        # score/parents/mode/edges below and never from this alias.
         name = item.get("name")
-        if not isinstance(name, str) or not _SAFE_VARIANT_NAME.fullmatch(name):
-            raise ConfigError(f"{item_path}.name: safe non-empty token required")
-        if name in names:
-            raise ConfigError(f"{key_path}: duplicate variant name {name!r}")
-        names.add(name)
+        if name is not None:
+            if not isinstance(name, str) or not _SAFE_VARIANT_NAME.fullmatch(name):
+                raise ConfigError(f"{item_path}.name: safe non-empty token required")
+            if name in names:
+                raise ConfigError(f"{key_path}: duplicate variant name {name!r}")
+            names.add(name)
         mode = item.get("mode")
-        if mode not in _SCORE_MODES or (mode == "ordered" and not allow_ordered):
-            allowed = sorted(_SCORE_MODES if allow_ordered else _SCORE_MODES - {"ordered"})
+        if mode not in _SCORE_MODES or (mode in {"ordered", "ordered_count"} and not allow_ordered):
+            allowed = sorted(_SCORE_MODES if allow_ordered else _SCORE_MODES - {"ordered", "ordered_count"})
             raise ConfigError(f"{item_path}.mode: expected one of {allowed}")
         edges = _finite_values(item.get("edges"), f"{item_path}.edges")
         parents = _strings(item.get("parents"), f"{item_path}.parents", required=False)
         if len(set(parents)) != len(parents):
             raise ConfigError(f"{item_path}.parents: duplicate parent pair")
-        if mode in {"binary", "ordered"} and len(edges) != 1:
+        if mode in {"binary", "ordered", "ordered_count"} and len(edges) != 1:
             raise ConfigError(f"{item_path}.edges: {mode} mode requires exactly one interior edge")
         if mode == "multi_bin" and len(edges) < 2:
             raise ConfigError(f"{item_path}.edges: multi_bin mode requires at least two edges")
+        invalid = item.get("invalid", "separate")
+        if invalid not in {"separate", "omit_if_zero"}:
+            raise ConfigError(
+                f"{item_path}.invalid: expected 'separate' or 'omit_if_zero'"
+            )
         for edge in edges:
             try:
                 require_zll_score_edge(edge)
@@ -368,11 +463,16 @@ def _score_variants(value: Any, key_path: str, *, allow_ordered: bool) -> tuple[
                 raise ConfigError(
                     f"{item_path}.edges: {exc}"
                 ) from exc
-        signature = (mode, edges)
+        # Same score/mode/edge definitions are valid when they replace
+        # disjoint physical parent subsets.  The Zll validator below checks
+        # the expanded parent cells for overlap; retaining the requested
+        # parent tuple here prevents rejecting a legitimate alternative
+        # family before that physics-aware check runs.
+        signature = (mode, edges, tuple(parents) if parents else None)
         if signature in signatures:
             raise ConfigError(f"{key_path}: duplicate mode/edge variant {signature}")
         signatures.add(signature)
-        result.append(ScoreVariant(name, mode, edges, parents))
+        result.append(ScoreVariant(name, mode, edges, parents, invalid))
     return tuple(result)
 
 
@@ -386,12 +486,16 @@ def _validate_wprobe_score_splits(value: Any, key_path: str) -> None:
         item_path = f"{key_path}[{index}]"
         item = _mapping(raw, item_path)
         _reject_unknown(item, {"name", "score", "parents", "mode", "edges", "invalid"}, item_path)
+        # ``name`` is retained only for parsing old configurations.  It does
+        # not enter ROOT or Fit naming; the canonical family token is derived
+        # after the physical fields have been validated.
         name = item.get("name")
-        if not isinstance(name, str) or not _SAFE_VARIANT_NAME.fullmatch(name):
-            raise ConfigError(f"{item_path}.name: safe non-empty token required")
-        if name in names:
-            raise ConfigError(f"{key_path}: duplicate variant name {name!r}")
-        names.add(name)
+        if name is not None:
+            if not isinstance(name, str) or not _SAFE_VARIANT_NAME.fullmatch(name):
+                raise ConfigError(f"{item_path}.name: safe non-empty token required")
+            if name in names:
+                raise ConfigError(f"{key_path}: duplicate variant name {name!r}")
+            names.add(name)
         try:
             score = require_wprobe_score(item.get("score"))
         except ValueError as exc:
@@ -401,19 +505,19 @@ def _validate_wprobe_score_splits(value: Any, key_path: str) -> None:
             raise ConfigError(f"{item_path}.parents: duplicate parent pair")
         for parent in parents:
             try:
-                require_d1c_parent_pair(parent)
+                require_wprobe_score_parent_pair(score, parent)
             except ValueError as exc:
                 raise ConfigError(f"{item_path}.parents: {exc}") from exc
         mode = item.get("mode")
         if mode not in _SCORE_MODES:
             raise ConfigError(f"{item_path}.mode: expected one of {sorted(_SCORE_MODES)}")
-        if (score == "ordered_c_vs_light") != (mode == "ordered"):
+        if (score == "ordered_c_vs_light") != (mode in {"ordered", "ordered_count"}):
             raise ConfigError(
-                f"{item_path}: ordered_c_vs_light requires ordered mode, while "
+                f"{item_path}: ordered_c_vs_light requires ordered or ordered_count mode, while "
                 f"scalar W-probe scores require binary or multi_bin mode"
             )
         edges = _finite_values(item.get("edges"), f"{item_path}.edges")
-        if mode in {"binary", "ordered"} and len(edges) != 1:
+        if mode in {"binary", "ordered", "ordered_count"} and len(edges) != 1:
             raise ConfigError(f"{item_path}.edges: {mode} mode requires exactly one edge")
         if mode == "multi_bin" and len(edges) < 2:
             raise ConfigError(f"{item_path}.edges: multi_bin mode requires at least two edges")
@@ -445,16 +549,110 @@ def _validate_wprobe_score_splits(value: Any, key_path: str) -> None:
             expanded_signatures.add(expanded)
 
 
+def _blep_parent_strings(value: Any, key_path: str) -> tuple[str, ...]:
+    if not isinstance(value, list) or not value:
+        raise ConfigError(f"{key_path}: expected a non-empty list of PCBT parents")
+    parents = []
+    for index, parent in enumerate(value):
+        if isinstance(parent, bool) or not isinstance(parent, (str, int)):
+            raise ConfigError(f"{key_path}[{index}]: expected a PCBT parent token")
+        token = str(parent).strip()
+        if not token:
+            raise ConfigError(f"{key_path}[{index}]: expected a non-empty PCBT parent token")
+        parents.append(token)
+    if len(set(parents)) != len(parents):
+        raise ConfigError(f"{key_path}: duplicate PCBT parent")
+    return tuple(parents)
+
+
+def _validate_blep_score_splits(value: Any, key_path: str) -> None:
+    if not isinstance(value, list) or not value:
+        raise ConfigError(f"{key_path}: expected a non-empty list")
+    names = set()
+    signatures = set()
+    expanded_signatures = set()
+    for index, raw in enumerate(value):
+        item_path = f"{key_path}[{index}]"
+        item = _mapping(raw, item_path)
+        _reject_unknown(
+            item,
+            {"name", "score", "selection", "parents", "mode", "edges", "invalid"},
+            item_path,
+        )
+        # ``name`` is retained only for parsing old configurations.  It does
+        # not enter ROOT or Fit naming; the canonical family token is derived
+        # after the physical fields have been validated.
+        name = item.get("name")
+        if name is not None:
+            if not isinstance(name, str) or not _SAFE_VARIANT_NAME.fullmatch(name):
+                raise ConfigError(f"{item_path}.name: safe non-empty token required")
+            if name in names:
+                raise ConfigError(f"{key_path}: duplicate variant name {name!r}")
+            names.add(name)
+        try:
+            score = require_blep_score(item.get("score"))
+        except ValueError as exc:
+            raise ConfigError(f"{item_path}.score: {exc}") from exc
+        selection = item.get("selection", "WAnti90")
+        if not isinstance(selection, str) or not selection:
+            raise ConfigError(f"{item_path}.selection: non-empty selection token required")
+        try:
+            require_selection(selection, fit_approved=True)
+        except ValueError as exc:
+            raise ConfigError(f"{item_path}.selection: {exc}") from exc
+        parents = _blep_parent_strings(item.get("parents"), f"{item_path}.parents")
+        for parent in parents:
+            try:
+                require_blep_parent(parent)
+            except ValueError as exc:
+                raise ConfigError(f"{item_path}.parents: {exc}") from exc
+        mode = item.get("mode")
+        if mode not in {"binary", "multi_bin"}:
+            raise ConfigError(
+                f"{item_path}.mode: expected one of ['binary', 'multi_bin']"
+            )
+        edges = _finite_values(item.get("edges"), f"{item_path}.edges")
+        if mode == "binary" and len(edges) != 1:
+            raise ConfigError(f"{item_path}.edges: binary mode requires exactly one edge")
+        if mode == "multi_bin" and len(edges) < 2:
+            raise ConfigError(f"{item_path}.edges: multi_bin mode requires at least two edges")
+        for edge in edges:
+            try:
+                require_blep_score_edge(edge)
+            except ValueError as exc:
+                raise ConfigError(f"{item_path}.edges: {exc}") from exc
+        invalid = item.get("invalid", "separate")
+        if invalid not in {"separate", "omit_if_zero"}:
+            raise ConfigError(
+                f"{item_path}.invalid: expected 'separate' or 'omit_if_zero'"
+            )
+        signature = (score, selection, frozenset(parents), mode, edges)
+        if signature in signatures:
+            raise ConfigError(
+                f"{key_path}: duplicate score/selection/parent/mode/edge variant {signature}"
+            )
+        signatures.add(signature)
+        for parent in parents:
+            expanded = (score, selection, parent, mode, edges)
+            if expanded in expanded_signatures:
+                raise ConfigError(
+                    f"{key_path}: overlapping bLep score-child projection for "
+                    f"{score}/{selection}/{parent}/{mode}/{edges}"
+                )
+            expanded_signatures.add(expanded)
+
+
 def _validate_zll_score_variants(score: str, settings: dict[str, Any], key_path: str) -> None:
-    _reject_unknown(settings, {"parents", "thresholds", "variants"}, key_path)
+    _reject_unknown(settings, {"parents", "thresholds", "variants", "pt_schemes"}, key_path)
     parents = _strings(settings.get("parents"), f"{key_path}.parents")
     if len(set(parents)) != len(parents):
         raise ConfigError(f"{key_path}.parents: duplicate parent pair")
-    for parent in parents:
-        try:
-            require_zll_pcbt_interval(parent)
-        except ValueError as exc:
-            raise ConfigError(f"{key_path}.parents: {exc}") from exc
+    try:
+        parents = zll_pcbt_interval_labels(parents)
+    except ValueError as exc:
+        raise ConfigError(f"{key_path}.parents: {exc}") from exc
+    if "pt_schemes" in settings:
+        _strings(settings["pt_schemes"], f"{key_path}.pt_schemes")
     has_thresholds = "thresholds" in settings
     has_variants = "variants" in settings
     if has_thresholds == has_variants:
@@ -475,14 +673,14 @@ def _validate_zll_score_variants(score: str, settings: dict[str, Any], key_path:
     expanded_signatures = set()
     for variant in variants:
         variant_parents = variant.parents or parents
-        for parent in variant_parents:
-            try:
-                require_zll_pcbt_interval(parent)
-            except ValueError as exc:
-                raise ConfigError(
-                    f"{key_path}.variants.{variant.name}.parents: {exc}"
-                ) from exc
-        if variant.parents and not set(variant.parents).issubset(parents):
+        try:
+            variant_parents = zll_pcbt_interval_labels(variant_parents)
+        except ValueError as exc:
+            raise ConfigError(
+                f"{key_path}.variants.{variant.name}.parents: {exc}"
+            ) from exc
+        variant_requested_parents = zll_pcbt_interval_labels(variant.parents) if variant.parents else parents
+        if variant.parents and not set(variant_requested_parents).issubset(parents):
             raise ConfigError(
                 f"{key_path}.variants.{variant.name}.parents must be a subset of "
                 f"{key_path}.parents"
@@ -502,8 +700,64 @@ def _validate_zll_score_variants(score: str, settings: dict[str, Any], key_path:
             expanded_signatures.add(expanded)
 
 
+def _validate_zll_raw_gn2_splits(
+    value: Any,
+    key_path: str,
+    scheme_names: set[str],
+    score_settings: dict[str, Any],
+) -> None:
+    if not isinstance(value, list) or not value:
+        raise ConfigError(f"{key_path}: expected a non-empty list")
+    names = set()
+    occupied = set()
+    # c_vs_light and raw-GN2 are alternative replacement families.  Both may
+    # be published from the same rich parent so that Fit can test them
+    # separately; the Fit publication contract rejects selecting overlapping
+    # replacements in one likelihood.
+    for index, raw in enumerate(value):
+        item_path = f"{key_path}[{index}]"
+        item = _mapping(raw, item_path)
+        _reject_unknown(item, {"name", "parents", "threshold", "pt_schemes", "invalid"}, item_path)
+        name = item.get("name")
+        if not isinstance(name, str) or not _SAFE_VARIANT_NAME.fullmatch(name):
+            raise ConfigError(f"{item_path}.name: safe non-empty token required")
+        if name in names:
+            raise ConfigError(f"{key_path}: duplicate split name {name!r}")
+        names.add(name)
+        parents_raw = item.get("parents", ["65-0"])
+        parents = _strings(parents_raw, f"{item_path}.parents")
+        try:
+            parents = zll_pcbt_interval_labels(parents)
+        except ValueError as exc:
+            raise ConfigError(f"{item_path}.parents: {exc}") from exc
+        if tuple(parents) != ("65-0",):
+            raise ConfigError(
+                f"{item_path}.parents: raw-GN2 b-enrichment is restricted to PCBT65 (65-0)"
+            )
+        try:
+            threshold = float(item["threshold"])
+            require_zll_raw_gn2_edge(threshold)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ConfigError(f"{item_path}.threshold: exact raw-GN2 parent edge required") from exc
+        pt_schemes = tuple(item.get("pt_schemes", ("native", "common")))
+        if not pt_schemes:
+            raise ConfigError(f"{item_path}.pt_schemes: expected a non-empty list")
+        if len(set(pt_schemes)) != len(pt_schemes) or any(name not in scheme_names for name in pt_schemes):
+            raise ConfigError(f"{item_path}.pt_schemes: unknown or duplicate active pT scheme")
+        invalid = item.get("invalid", "separate")
+        if invalid not in {"separate", "omit_if_zero"}:
+            raise ConfigError(
+                f"{item_path}.invalid: expected 'separate' or 'omit_if_zero'"
+            )
+        for scheme in pt_schemes:
+            key = ("65-0", scheme)
+            if key in occupied:
+                raise ConfigError(f"{key_path}: overlapping raw-GN2 replacement for {key}")
+            occupied.add(key)
+
+
 def _validate_merge(topology: str, raw: Any) -> None:
-    path = f"jobs.merge.{topology}"
+    path = f"samples.{topology}"
     value = _mapping(raw, path)
     _reject_unknown(value, {"source_dir", "output_dir", "outputs"}, path)
     for key in ("source_dir", "output_dir"):
@@ -538,7 +792,7 @@ def _validate_merge(topology: str, raw: Any) -> None:
 
 
 def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict[str, Any]) -> None:
-    path = f"jobs.split.{topology}"
+    path = f"projections.{topology}"
     value = _mapping(raw, path)
     _reject_unknown(
         value,
@@ -551,13 +805,37 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
             "derived_selections",
             "raw_gn2_pairs",
             "wprobe_score_splits",
+            "blep_score_splits",
+            "blep_db_files",
+            "blep_wmax_partitions",
             "score_splits",
+            "raw_gn2_splits",
+            "joint_hier3",
+            "nominal_only_files",
         },
         path,
     )
     for key in ("input_dir", "output_dir"):
         if not isinstance(value.get(key), str) or not value[key]:
             raise ConfigError(f"{path}.{key}: required")
+    if 'blep_wmax_partitions' in value:
+        from blep_wmax_projection import configured_partitions
+        from b_enh_selections import built_wmax_categories
+        entries = value['blep_wmax_partitions']
+        if (topology != 'ttbar' or not isinstance(entries, list) or not entries
+                or any(not isinstance(entry, list) or not entry for entry in entries)):
+            raise ConfigError(f'{path}.blep_wmax_partitions: nonempty ttbar boundary lists required')
+        partitions = configured_partitions(value)
+        if len(set(partitions)) != len(partitions):
+            raise ConfigError(f'{path}.blep_wmax_partitions: duplicate partitions')
+        try:
+            built_wmax_categories(partitions)
+        except (ValueError, RuntimeError) as exc:
+            raise ConfigError(f'{path}.blep_wmax_partitions: {exc}') from exc
+        if 'base' not in value.get('derived_selections', ()):
+            raise ConfigError(f'{path}.blep_wmax_partitions requires derived_selections including base')
+        if any(spec.get('selection') != 'base' for spec in value.get('blep_score_splits', ())):
+            raise ConfigError(f'{path}.blep_wmax_partitions requires bLep score selection=base')
     raw_data_files = value.get("data_files")
     if (
         not isinstance(raw_data_files, list)
@@ -568,7 +846,7 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
     data_files = tuple(raw_data_files)
     if topology in jobs.get("merge", {}):
         if "files" in value:
-            raise ConfigError(f"{path}.files duplicates jobs.merge.{topology}.outputs; remove it")
+            raise ConfigError(f"{path}.files duplicates samples.{topology}.outputs; remove it")
     else:
         _strings(value.get("files"), f"{path}.files")
     configured_files = (
@@ -576,6 +854,41 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
         if topology in jobs.get("merge", {})
         else tuple(value["files"])
     )
+    blep_db_files = value.get("blep_db_files", [])
+    if (
+        not isinstance(blep_db_files, list)
+        or any(not isinstance(name, str) or name not in configured_files for name in blep_db_files)
+        or len(set(blep_db_files)) != len(blep_db_files)
+    ):
+        raise ConfigError(f"{path}.blep_db_files: expected unique configured ROOT filenames")
+    if blep_db_files and (
+        topology != "ttbar" or "WAnti90" not in value.get("derived_selections", ("WAnti90",))
+    ):
+        raise ConfigError(f"{path}.blep_db_files requires ttbar and the WAnti90 selection")
+    nominal_only_files = value.get("nominal_only_files", [])
+    if (
+        not isinstance(nominal_only_files, list)
+        or any(
+            not isinstance(item, str)
+            or not item.endswith(".root")
+            or Path(item).name != item
+            for item in nominal_only_files
+        )
+        or len(set(nominal_only_files)) != len(nominal_only_files)
+    ):
+        raise ConfigError(
+            f"{path}.nominal_only_files: expected unique exact ROOT filenames"
+        )
+    if nominal_only_files and topology != "zll":
+        raise ConfigError(f"{path}.nominal_only_files: only supported for zll")
+    unknown_nominal_only = sorted(set(nominal_only_files) - set(configured_files))
+    if unknown_nominal_only:
+        raise ConfigError(
+            f"{path}.nominal_only_files: targets are not configured split inputs: "
+            f"{unknown_nominal_only}"
+        )
+    if set(nominal_only_files) & set(data_files):
+        raise ConfigError(f"{path}.nominal_only_files: MC-only source list")
     unknown_data = sorted(set(data_files) - set(configured_files))
     if unknown_data:
         raise ConfigError(
@@ -589,6 +902,8 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
             f"{path}.pt_schemes: ttbar requires exactly one probe-pT scheme"
         )
     if topology == "ttbar":
+        if "raw_gn2_splits" in value:
+            raise ConfigError(f"{path}.raw_gn2_splits: only supported for zll")
         raw_selections = value.get("derived_selections")
         if (
             not isinstance(raw_selections, list)
@@ -609,11 +924,10 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
         )
         if (
             not isinstance(raw_pairs, list)
-            or not raw_pairs
             or any(not isinstance(item, str) or not item for item in raw_pairs)
             or len(set(raw_pairs)) != len(raw_pairs)
         ):
-            raise ConfigError(f"{path}.raw_gn2_pairs: expected a non-empty list of unique strings")
+            raise ConfigError(f"{path}.raw_gn2_pairs: expected a list of unique strings")
         for pair in raw_pairs:
             try:
                 require_raw_gn2_parent_pair(pair)
@@ -623,12 +937,16 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
             raise ConfigError(f"{path}.score_splits: only supported for zll")
         if "wprobe_score_splits" in value:
             _validate_wprobe_score_splits(value["wprobe_score_splits"], f"{path}.wprobe_score_splits")
+        if "blep_score_splits" in value:
+            _validate_blep_score_splits(value["blep_score_splits"], f"{path}.blep_score_splits")
     elif "derived_selections" in value:
         raise ConfigError(f"{path}.derived_selections: only supported for ttbar")
     elif "raw_gn2_pairs" in value:
         raise ConfigError(f"{path}.raw_gn2_pairs: only supported for ttbar")
     elif "wprobe_score_splits" in value:
         raise ConfigError(f"{path}.wprobe_score_splits: only supported for ttbar")
+    elif "blep_score_splits" in value:
+        raise ConfigError(f"{path}.blep_score_splits: only supported for ttbar")
     if topology == "zll":
         score_splits = _mapping(value.get("score_splits", {}), f"{path}.score_splits")
         _reject_unknown(score_splits, {"c_vs_light"}, f"{path}.score_splits")
@@ -636,8 +954,113 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
             score_path = f"{path}.score_splits.{score}"
             settings = _mapping(raw_score, score_path)
             _validate_zll_score_variants(score, settings, score_path)
+            score_pt_schemes = tuple(settings.get("pt_schemes", ("native",)))
+            if any(name not in schemes for name in score_pt_schemes):
+                raise ConfigError(
+                    f"{score_path}.pt_schemes: unknown active pT scheme; "
+                    f"expected subset of {tuple(schemes)}"
+                )
+        if "raw_gn2_splits" in value:
+            _validate_zll_raw_gn2_splits(
+                value["raw_gn2_splits"],
+                f"{path}.raw_gn2_splits",
+                set(schemes),
+                score_splits,
+            )
+        elif "raw_gn2_splits" not in value:
+            pass
         if "wprobe_score_splits" in value:
             raise ConfigError(f"{path}.wprobe_score_splits: only supported for ttbar")
+        if "joint_hier3" in value:
+            joint = _mapping(value["joint_hier3"], f"{path}.joint_hier3")
+            _reject_unknown(
+                joint,
+                {"source_dir", "files", "parent_files", "data_parent_files"},
+                f"{path}.joint_hier3",
+            )
+            source_files = _mapping(joint.get("files", {}), f"{path}.joint_hier3.files")
+            parent_files = joint.get("parent_files", [])
+            data_parent_files = joint.get("data_parent_files", [])
+            if (
+                not isinstance(parent_files, list)
+                or any(
+                    not isinstance(item, str)
+                    or not item.endswith(".root")
+                    or Path(item).name != item
+                    for item in parent_files
+                )
+                or len(set(parent_files)) != len(parent_files)
+            ):
+                raise ConfigError(
+                    f"{path}.joint_hier3.parent_files: expected unique exact ROOT filenames"
+                )
+            if (
+                not isinstance(data_parent_files, list)
+                or any(
+                    not isinstance(item, str)
+                    or not item.endswith(".root")
+                    or Path(item).name != item
+                    for item in data_parent_files
+                )
+                or len(set(data_parent_files)) != len(data_parent_files)
+            ):
+                raise ConfigError(
+                    f"{path}.joint_hier3.data_parent_files: expected unique exact ROOT filenames"
+                )
+            if not source_files and not parent_files and not data_parent_files:
+                raise ConfigError(
+                    f"{path}.joint_hier3: configure external files or compact-parent files"
+                )
+            external_targets = set(source_files)
+            parent_targets = set(parent_files)
+            data_parent_targets = set(data_parent_files)
+            unknown_targets = sorted((external_targets | parent_targets | data_parent_targets) - set(configured_files))
+            if unknown_targets:
+                raise ConfigError(
+                    f"{path}.joint_hier3: targets are not configured split inputs: {unknown_targets}"
+                )
+            if (external_targets | parent_targets) & set(data_files):
+                raise ConfigError(f"{path}.joint_hier3: external and truth HIER3 projections are MC-only")
+            if not data_parent_targets <= set(data_files):
+                raise ConfigError(
+                    f"{path}.joint_hier3.data_parent_files: targets must be configured data files: "
+                    f"{sorted(data_parent_targets - set(data_files))}"
+                )
+            if (external_targets | parent_targets) & data_parent_targets:
+                raise ConfigError(f"{path}.joint_hier3: one target cannot have two HIER3 sources")
+            overlap = sorted(external_targets & parent_targets)
+            if overlap:
+                raise ConfigError(
+                    f"{path}.joint_hier3: source cannot use both external and parent HIER3: {overlap}"
+                )
+            if source_files:
+                source_dir = joint.get("source_dir")
+                if not isinstance(source_dir, str) or not source_dir or not Path(source_dir).is_absolute():
+                    raise ConfigError(f"{path}.joint_hier3.source_dir: absolute directory required")
+                source_directory = Path(source_dir)
+                if not source_directory.is_dir():
+                    raise ConfigError(f"{path}.joint_hier3.source_dir: directory does not exist: {source_directory}")
+                for target, source_name in source_files.items():
+                    if (not isinstance(target, str) or not target.endswith(".root")
+                            or not isinstance(source_name, str) or not source_name.endswith(".root")
+                            or Path(source_name).name != source_name):
+                        raise ConfigError(
+                            f"{path}.joint_hier3.files: exact ROOT filename mapping required, "
+                            f"target={target!r}, source={source_name!r}"
+                        )
+                    source_path = source_directory / source_name
+                    if not source_path.is_file():
+                        raise ConfigError(
+                            f"{path}.joint_hier3.files: required source is missing: {source_path}"
+                        )
+                if len(set(source_files.values())) != len(source_files):
+                    raise ConfigError(f"{path}.joint_hier3.files: source files must be unique")
+            elif "source_dir" in joint:
+                raise ConfigError(
+                    f"{path}.joint_hier3.source_dir: only valid when external files are configured"
+                )
+    elif "joint_hier3" in value:
+        raise ConfigError(f"{path}.joint_hier3: only supported for zll")
     for name, reference in schemes.items():
         if not isinstance(name, str) or not name:
             raise ConfigError(f"{path}.pt_schemes: non-empty names required")
@@ -662,6 +1085,7 @@ def _validate_diagnostic_job(
         "probe_diagnostics": {
             "input_dir", "nominal", "alternative", "data", "backgrounds",
             "diagnostic_selections", "scores", "thresholds", "output_dir",
+            "physical_tagger",
         },
     }
     path = f"jobs.{name}.{topology}"
@@ -727,6 +1151,11 @@ def _validate_diagnostic_job(
         if not set(scores) <= allowed_scores:
             raise ConfigError(f"{path}.scores: unsupported score")
         if topology == "zll":
+            physical_tagger = entry.get("physical_tagger", "GN2Flip")
+            if physical_tagger not in ZLL_PHYSICAL_TAGGERS:
+                raise ConfigError(
+                    f"{path}.physical_tagger: expected one of {ZLL_PHYSICAL_TAGGERS}"
+                )
             thresholds = _mapping(entry["thresholds"], f"{path}.thresholds")
             if set(thresholds) != set(scores):
                 raise ConfigError(f"{path}.thresholds must define exactly the requested scores")
@@ -761,13 +1190,36 @@ def load_context(
     *,
     required_job: str | None = None,
     required_topology: str | None = None,
+    output_root_override: str | Path | None = None,
 ) -> PostprocessContext:
     config_path = Path(path).expanduser().resolve()
     with config_path.open() as handle:
         data = _mapping(yaml.load(handle, Loader=_UniqueKeyLoader), "config")
 
+    override = None
+    if output_root_override is not None:
+        override = Path(output_root_override).expanduser()
+        if not override.is_absolute():
+            override = (Path.cwd() / override).resolve()
+    return _context_from_data(
+        config_path,
+        data,
+        required_job=required_job,
+        required_topology=required_topology,
+        output_root_override=override,
+    )
+
+
+def _context_from_data(
+    config_path,
+    data,
+    *,
+    required_job=None,
+    required_topology=None,
+    output_root_override=None,
+):
     _reject_unknown(
-        data, {"output_root", "execution", "binning", "jobs"}, "config"
+        data, {"output_root", "execution", "binning", "samples", "projections", "diagnostics"}, "config"
     )
     if not isinstance(data.get("output_root"), str) or not data["output_root"]:
         raise ConfigError("output_root: required")
@@ -794,9 +1246,13 @@ def load_context(
             raise ConfigError("binning: non-empty names required")
         _finite_edges(edges, f"binning.{name}")
 
-    jobs = _mapping(data.get("jobs"), "jobs")
-    _reject_unknown(jobs, JOB_NAMES, "jobs")
-
+    samples = _mapping(data.get("samples"), "samples")
+    projections = _mapping(data.get("projections"), "projections")
+    diagnostics = _mapping(data.get("diagnostics", {}), "diagnostics")
+    _reject_unknown(diagnostics, JOB_NAMES - {"merge", "split"}, "diagnostics")
+    # Validators receive the source/product concepts they need; the stored
+    # context remains declarative and is never translated to an old YAML file.
+    jobs = {"merge": samples, "split": projections, **diagnostics}
     if (required_job is None) != (required_topology is None):
         raise ConfigError("required_job and required_topology must be provided together")
 
@@ -827,4 +1283,5 @@ def load_context(
         config_path=config_path,
         repo_root=Path(__file__).resolve().parents[1],
         data=data,
+        output_root_override=output_root_override,
     )

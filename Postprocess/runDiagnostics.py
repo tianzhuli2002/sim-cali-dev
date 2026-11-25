@@ -33,6 +33,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("job", nargs="?", help="Diagnostic name; use --list-jobs.")
     parser.add_argument("topology", nargs="?", help="ttbar or zll")
     parser.add_argument("--config", default=str(DEFAULT_CONFIG))
+    parser.add_argument("--output-root", type=Path, help="Use this production root for relative paths.")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--compile-only", action="store_true")
     parser.add_argument("--profile", help="Configured alt-nom comparison profile.")
@@ -97,6 +98,7 @@ def main(argv: list[str] | None = None) -> int:
             args.config,
             required_job=job.config_section,
             required_topology=topology,
+            output_root_override=args.output_root,
         )
         print(f"Postprocess config: {context.config_path}")
         print(f"Running diagnostic {job.name} for {topology}")
