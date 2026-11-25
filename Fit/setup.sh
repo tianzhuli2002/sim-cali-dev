@@ -1,22 +1,23 @@
 # Initialise ATLASLocalRootBase if setupATLAS/lsetup are not already available.
 FIT_SETUP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export ATLAS_LOCAL_ROOT_BASE=/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase
+export ALRB_localConfigDir=$HOME/localConfig
 if ! command -v setupATLAS >/dev/null 2>&1 || ! command -v lsetup >/dev/null 2>&1; then
     ALRB_SETUP="/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/user/atlasLocalSetup.sh"
     if [ -f "$ALRB_SETUP" ]; then
-        source "$ALRB_SETUP"
+        # Setup has no CLI of its own: do not forward the caller's flags.
+        source "$ALRB_SETUP" -- || return 1 2>/dev/null || exit 1
     else
         echo "ERROR: Cannot find ATLASLocalRootBase setup script: $ALRB_SETUP" >&2
         return 1 2>/dev/null || exit 1
     fi
 fi
 
-export ATLAS_LOCAL_ROOT_BASE=/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase
-export ALRB_localConfigDir=$HOME/localConfig
-source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh
+source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh -- || return 1 2>/dev/null || exit 1
 # Pin the coherent release used by the nominal-pipeline validation.  Failing
 # asetup must stop here: continuing would leave a misleading partially
 # configured shell with neither ROOT nor TRExFitter available.
-asetup StatAnalysis,0.7,2026-08-27T2301 || return 1 2>/dev/null || exit 1
+asetup StatAnalysis,0.8.0 || return 1 2>/dev/null || exit 1
 
 # Optional: update submodules only when explicitly requested.
 # Running this by default can reset `comb_CDI` to the commit pinned by the parent repo.
@@ -68,7 +69,11 @@ if not hasattr(backend, "build_editable"):
     )
 PY
 
-    python -m pip install -e "$FIT_SETUP_DIR" --no-build-isolation >/dev/null || return 1
+    # Batch workers share this venv. Concurrent editable installs can remove
+    # each other's metadata while pip is reading it (stale file handles).
+    # Serialize only installation; the analysis processes remain independent.
+    flock --exclusive "$FIT_SETUP_DIR/.venv/.editable-install.lock" \
+        python -m pip install -e "$FIT_SETUP_DIR" --no-build-isolation >/dev/null || return 1
 fi
 
 unset FIT_SETUP_DIR FIT_PYTHON_VERSION FIT_VENV_VERSION
