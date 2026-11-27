@@ -78,9 +78,12 @@ with their SumW and SumW2 from both owners. A fallback product represents
 partial template variation. `--resume` verifies the current inputs and exact
 policy before reuse. Use a fresh output root for a separate variation.
 
-The available Herwig production has unsupported W cells and predates the
-2023 electron-trigger correction applied to the nominal Run-3 release.
-This production difference can contribute to changes in the bLep shapes.
+The Herwig W templates have unsupported cells (empty Herwig parents with positive
+Pythia yields); the fallback keeps their Pythia templates. The original Herwig file
+of `sim_cali_master_v2` combined legacy-trigger bLep parents with corrected-trigger
+raw-D_b children. In `sim_cali_run3_2026_11_27` its fitted bLep histograms are the
+maintained projection of the corrected-trigger 2026-11-12 production of the same
+Herwig samples, checked against the nominal Pythia projection of that production.
 A verified Run-3 Sherpa
 inclusive non-allhad product is also required before using Sherpa as a ttbar
 template owner. The historical semileptonic Sherpa and Pythia dilepton hybrid
@@ -336,7 +339,7 @@ variable:
 
 ```ini
 [paths]
-postprocess_root = /data/leet/FF/sim_cali_inputs/sim_cali_master_v2
+postprocess_root = /data/leet/FF/sim_cali_inputs/sim_cali_run3_2026_11_27
 output_root = ../../trex-output-sim/data/combined
 
 [regions.blep]

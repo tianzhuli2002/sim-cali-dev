@@ -90,7 +90,7 @@ the probe flavours.
 To compare two Zll source templates on the same fitted histogram routes:
 
 ```bash
-release=/data/leet/FF/sim_cali_inputs/sim_cali_master_v2/splitByPt
+release=/data/leet/FF/sim_cali_inputs/sim_cali_run3_2026_11_27/splitByPt
 genconfig --settings settings/data/zll.ini
 plotdistributions templates \
   --settings settings/data/zll.ini --output /path/to/comparison \

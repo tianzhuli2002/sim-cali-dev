@@ -62,7 +62,7 @@ Simple models: three SV-mass bins in every tagged bLep region (no D_b children, 
 bottom NFs, charm NFs fixed to 1); Z+jets with one three-bin SV-mass region (-1000, 0, 2000, 6000 MeV) per PCBT
 interval and pT bin.
 
-Sources (`/data/leet/FF/sim_cali_inputs/sim_cali_master_v2`):
+Sources (`/data/leet/FF/sim_cali_inputs/sim_cali_run3_2026_11_27`):
 
 | | ttbar nominal -> observed | Z nominal -> observed |
 |---|---|---|
@@ -256,7 +256,7 @@ Required when an SF policy is `cdi` or `[plotting] reference` is `cdi` (the defa
 | `show_reference_uncertainty` | boolean (`true`) | Draw the reference uncertainties |
 | `correlation_profile` | `compact`, `standard`, `full` (`standard`) | `plotcorr` figure set |
 | `correlation_annotation_threshold` | [0, 1] (`0.30`) | Smallest annotated correlation |
-| `lumi_label` | text | Override of the luminosity label |
+| `lumi_label` | text | Data-taking label of the SF figure titles (default `Run 3 166/fb` or `Run 2 140/fb`) |
 
 ### `[trex]`
 
@@ -271,7 +271,7 @@ is a bin of it, the W pT cells are its pairs with W1 in the harder or equal bin,
 of it. The bottom-response and tilt parameters are per bin.
 
 The grid is only as configurable as the inputs: the histogram names contain the pT edges, and `genconfig` checks that
-every referenced histogram exists in every file with every `Binning` edge on its axis. `sim_cali_master_v2` provides
+every referenced histogram exists in every file with every `Binning` edge on its axis. The current release provides
 20, 40, 60, 140, 400 GeV for every topology, and also 20, 50, 100, 150, 300 GeV for the simple Z+jets regions. Another
 grid needs a new Postprocess production.
 

@@ -42,8 +42,10 @@ python3 Postprocess/runPostprocessing.py make-inputs zll
 one-dimensional Fit histograms plus W efficiency inputs. Each ordinary
 source file carries all the fitted subdivisions for that source, including
 the tight bLep raw-D_b children where configured. Projection and mapping
-accept compatible Run-2 and Run-3 inputs. The example Fit settings use the verified
-Run-3 compatibility release `sim_cali_master_v2`. See
+accept compatible Run-2 and Run-3 inputs. The example Fit settings use the Run-3 release
+`sim_cali_run3_2026_11_27`: the verified compatibility release `sim_cali_master_v2` plus the
+corrected-trigger Herwig ordinary file and the Herwig-shape/Pythia-yield ttbar mapping (its
+`README.md` lists the ownership and provenance of every product). See
 `Postprocess/README.md` for the production options and diagnostics interface.
 
 ## FastFrames diagnostics and validation
@@ -86,9 +88,12 @@ the `--postprocess-root` and `--output-root` overrides. See
 
 ## Existing regression checks
 
-The source-only regression runner includes checks written for earlier
-settings and generator interfaces. Use the maintained Fit and Postprocess commands
-above to check the current end-to-end workflow.
+The source-only regression runner compiles the sources, runs `tests/test_*.py` and checks every
+maintained example settings file with `genconfig --dry-run`. Fifteen of the 25 legacy unit tests fail
+because they exercise replaced interfaces: eight modules import replaced configuration modules, four use
+the earlier Postprocess configuration keys and options, two build synthetic parents for an earlier
+FastFrames booking, and one asserts a historical settings name.
+Use the maintained Fit and Postprocess commands above to check the current end-to-end workflow.
 
 ```bash
 ./tests/run_nominal_regression.sh
