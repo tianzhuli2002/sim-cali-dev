@@ -1,18 +1,12 @@
-# Initialise ATLASLocalRootBase if setupATLAS/lsetup are not already available.
+# Initialise ATLASLocalRootBase (asetup below needs it in this shell).
 FIT_SETUP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export ATLAS_LOCAL_ROOT_BASE=/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase
 export ALRB_localConfigDir=$HOME/localConfig
-if ! command -v setupATLAS >/dev/null 2>&1 || ! command -v lsetup >/dev/null 2>&1; then
-    ALRB_SETUP="/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/user/atlasLocalSetup.sh"
-    if [ -f "$ALRB_SETUP" ]; then
-        # Setup has no CLI of its own: do not forward the caller's flags.
-        source "$ALRB_SETUP" -- || return 1 2>/dev/null || exit 1
-    else
-        echo "ERROR: Cannot find ATLASLocalRootBase setup script: $ALRB_SETUP" >&2
-        return 1 2>/dev/null || exit 1
-    fi
+if [ ! -f "${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh" ]; then
+    echo "ERROR: Cannot find ATLASLocalRootBase setup script: ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh" >&2
+    return 1 2>/dev/null || exit 1
 fi
-
+# Setup has no CLI of its own: do not forward the caller's flags.
 source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh -- || return 1 2>/dev/null || exit 1
 # Pin the coherent release used by the nominal-pipeline validation.  Failing
 # asetup must stop here: continuing would leave a misleading partially
@@ -69,11 +63,16 @@ if not hasattr(backend, "build_editable"):
     )
 PY
 
-    # Batch workers share this venv. Concurrent editable installs can remove
-    # each other's metadata while pip is reading it (stale file handles).
-    # Serialize only installation; the analysis processes remain independent.
-    flock --exclusive "$FIT_SETUP_DIR/.venv/.editable-install.lock" \
-        python -m pip install -e "$FIT_SETUP_DIR" --no-build-isolation >/dev/null || return 1
+    # The editable install only provides the console scripts (imports resolve through PYTHONPATH above). Reinstall
+    # when this checkout or pyproject.toml changed since the last install, not on every source. Batch workers share
+    # this venv: concurrent installs can remove each other's metadata, so installation is serialized.
+    FIT_INSTALL_STAMP="$FIT_SETUP_DIR/.venv/.editable-install.stamp"
+    FIT_INSTALL_KEY="$FIT_SETUP_DIR $(sha256sum "$FIT_SETUP_DIR/pyproject.toml" | cut -d' ' -f1)"
+    if [ ! -x "$VIRTUAL_ENV/bin/genconfig" ] || [ "$(cat "$FIT_INSTALL_STAMP" 2>/dev/null)" != "$FIT_INSTALL_KEY" ]; then
+        flock --exclusive "$FIT_SETUP_DIR/.venv/.editable-install.lock" \
+            python -m pip install -e "$FIT_SETUP_DIR" --no-build-isolation >/dev/null || return 1
+        echo "$FIT_INSTALL_KEY" > "$FIT_INSTALL_STAMP"
+    fi
 fi
 
-unset FIT_SETUP_DIR FIT_PYTHON_VERSION FIT_VENV_VERSION
+unset FIT_SETUP_DIR FIT_PYTHON_VERSION FIT_VENV_VERSION FIT_INSTALL_STAMP FIT_INSTALL_KEY

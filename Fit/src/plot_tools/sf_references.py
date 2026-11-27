@@ -150,7 +150,7 @@ def add_reference_columns(
                 "reference_sf": ref_sf,
                 "reference_error": ref_error,
                 "show_reference_uncertainty": bool(
-                    getattr(fit_args, "show_reference_uncertainty", True)
+                    fit_args.plotting.show_reference_uncertainty
                 ),
             }
         )

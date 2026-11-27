@@ -1969,7 +1969,7 @@ def _derive_antisf_rows(
                 "reference_sf": math.nan,
                 "reference_error": math.nan,
                 "show_reference_uncertainty": bool(
-                    getattr(fit_args, "show_reference_uncertainty", True)
+                    fit_args.plotting.show_reference_uncertainty
                 ),
                 "delta": math.nan,
                 "delta_error": math.nan,

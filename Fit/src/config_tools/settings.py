@@ -658,6 +658,8 @@ def _read(r, postprocess_override, output_override, verbose):
     plotting = _plotting(r, target)
     if tagger == "GN2Flip" and (r.has("cdi") or needs_cdi or plotting.reference == "cdi"):
         raise SettingsError("[cdi]: there is no GN2Flip CDI; use [plotting] reference = none and no cdi policy")
+    if plotting.reference == "cdi" and not r.has("cdi"):
+        raise SettingsError("[cdi] is required: the SF reference is the CDI ([plotting] reference resolves to cdi)")
     if r.has("cdi") or needs_cdi:
         cdi = Cdi(r.path_value("cdi", "base_dir"), MappingProxyType({f: r.get("cdi", f + "_file") for f in FLAVOURS}))
     trex = MappingProxyType({key: r.get("trex", key) for key in TREX_KEYS if r.has("trex", key)})

@@ -80,6 +80,7 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
             wp=WP,
             reco_alg=args.reco_alg,
             is_run2=args.is_run2,
+            lumi_label=args.plotting.lumi_label,
             anti_sf=doAntiSFPlot,
             tagger=args.tagger,
         ),

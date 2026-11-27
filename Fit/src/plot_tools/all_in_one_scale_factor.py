@@ -146,6 +146,7 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
         wp=WP,
         reco_alg=args.reco_alg,
         is_run2=args.is_run2,
+        lumi_label=args.plotting.lumi_label,
         anti_sf=doAntiSFPlot,
         tagger=args.tagger,
     )
@@ -348,7 +349,7 @@ def save_figure_PCBT(args, jet_pt_bin):
 
     first_axis = next(ax for ax in axs if ax is not None)
     first_axis.set_title(
-        f"{run_lumi_label(is_run2=args.is_run2)}, "
+        f"{run_lumi_label(is_run2=args.is_run2, override=args.plotting.lumi_label)}, "
         f"{args.tagger}, Jet $p_T$ = {pt_bin_lo}-{pt_bin_hi} GeV, "
         f"{args.reco_alg}",
         fontsize=12,

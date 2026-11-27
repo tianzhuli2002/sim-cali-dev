@@ -38,6 +38,9 @@ def main(argv=None) -> int:
     root = Path(args.output_root)
     if args.fit_target not in ("alt_mc", "data"):
         raise SystemExit(f"fit target {args.fit_target!r}: only alt_mc and data are maintained")
+    if args.mcstat_threshold != 0:
+        raise SystemExit(f"[fit] mcstat_threshold = {args.mcstat_threshold:g}: the native fit needs every MC-stat gamma "
+                         "floating; set mcstat_threshold = 0")
     config = Path(fit_paths.resolve_generated_config(args))
     job = Path(fit_paths.resolve_trex_output_dir(args))
     workspace = Path(fit_paths.resolve_workspace_file(args))
