@@ -345,6 +345,13 @@ def main(argv=None):
         selection.add_argument("--region", action="append", help="Exact fitted region, repeatable")
         selection.add_argument("--family", choices=("blep", "wprobe", "zll"),
                                help="Representative fitted regions in one family")
+    composition = subs.add_parser("composition", help="Input-level flavour composition of every fitted region "
+                                  "(nominal MC templates, no fit)")
+    settings_module.add_arguments(composition)
+    composition.add_argument("--config", type=Path, help="explicit generated config for the same settings")
+    composition.add_argument("--output", required=True, type=Path)
+    composition.add_argument("--family", action="append", choices=("blep", "wprobe", "zll"),
+                             help="restrict to these families (repeatable); default all")
     fit.add_argument("--workspace", type=Path)
     fit.add_argument("--result", type=Path)
     sources.add_argument("--nominal", type=Path, required=True)
@@ -357,10 +364,13 @@ def main(argv=None):
     blocks = parse_config(args.config.read_text())
     regions = {b["Region"]: b for b in blocks if b["_kind"] == "Region"}
     model = build_model(settings)
-    selected = args.region if args.region else representative_regions(model, args.family)
+    if args.mode == "composition":
+        selected = [region.name for region in model.regions if not args.family or region.family in args.family]
+    else:
+        selected = args.region if args.region else representative_regions(model, args.family)
     if set(selected) - regions.keys():
         parser.error(f"Unknown fitted region(s): {sorted(set(selected) - regions.keys())}")
-    if args.label and len(selected) != 1:
+    if getattr(args, "label", None) and len(selected) != 1:
         parser.error("--label requires a single fitted region")
     samples = {name: {} for name in selected}
     actual = {b["Sample"]: b for b in blocks if b["_kind"] == "Sample" and b["Type"] != "DATA"}
@@ -380,7 +390,11 @@ def main(argv=None):
     job, = (b for b in blocks if b["_kind"] == "Job")
     if job["Job"] != settings.fit_tag or Path(job["HistoPath"]).resolve() != Path(settings.split_dir).resolve():
         raise ValueError(f"{args.config}: job or input directory differs from the requested settings")
-    if args.mode == "fit":
+    if args.mode == "composition":
+        from .input_composition import run as composition_run
+
+        composition_run(args, regions, samples, model.regions, job, settings.plotting.formats)
+    elif args.mode == "fit":
         args.workspace = args.workspace or fit_paths.resolve_workspace_file(settings, must_exist=True)
         args.result = args.result or fit_paths.resolve_fit_result_file(settings, must_exist=True).with_suffix(".root")
         args.region = selected
