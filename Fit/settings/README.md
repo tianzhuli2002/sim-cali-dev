@@ -8,17 +8,16 @@ one TRExFitter configuration. This page lists every setting.
 
 ```bash
 cd Fit && source setup.sh
-genconfig --settings settings/data/combined.ini --explain       # the resolved model in words; reads no ROOT input
-genconfig --settings settings/data/combined.ini                 # checks every input histogram, writes the TREx config
-python -m native_fit.run --settings settings/data/combined.ini  # workspace and native fit (developed fits)
-genconfig --settings settings/mc-mc/zll_flip_CDI.ini --fit-plot # conventional TREx h, w, f and plotsf
-plotsf --settings settings/data/combined.ini                    # SF plots of an existing fit
-plotcorr --settings settings/data/combined.ini                  # correlation plots of an existing fit
-plotnftruth --settings settings/data/combined.ini               # fitted NFs and response factors
+S=settings/data/combined/PP8_Sh/combined.ini
+genconfig --settings $S --explain       # the resolved model in words; reads no ROOT input
+runfit --settings $S                    # genconfig, TREx h, (mc-mc: pseudo-data), TREx w, TREx f, acceptance check
+plotsf --settings $S                    # SF plots: CDI reference for data, generator truth for mc-mc
+plotcorr --settings $S                  # correlation plots
+plotnftruth --settings $S               # fitted NFs and response factors
 ```
 
 `--postprocess-root DIR` reads another input release and `--output-root DIR` writes the fit elsewhere; both are
-accepted by `genconfig`, `native_fit.run`, `plotsf`, `plotcorr`, `plotnftruth` and `plotdiagnostics`. A nominal made of one
+accepted by `genconfig`, `runfit`, `plotsf`, `plotcorr`, `plotnftruth` and `plotdiagnostics`. A nominal made of one
 generator's yields and another's templates (see [Samples](#samples)) is prepared from the repository root:
 
 ```bash
@@ -28,26 +27,30 @@ python3 Postprocess/runPostprocessing.py map-templates zll \
 
 ## Example fits
 
-Seven fits, each in `data/` (Run-3 collision data; the flavours a topology does not measure are fixed to the CDI) and
-`mc-mc/` (Asimov pseudo-data of an alternative MC sample; those flavours are fixed to the generator truth).
+The calibration fit matrix. Every file is `<purpose>/<topology>/<scenario>/<model>.ini` and writes its fit to
+`trex-output/fits/<purpose>/<topology>/<scenario>/<model>/` (relative `output_root`), so a results directory holding
+`settings/` and `trex-output/` (and a `comb_CDI` link) mirrors `Fit/` exactly.
 
-| File | Model | Float | Fixed in `data/` | Fixed in `mc-mc/` |
+Seven models; `_CDI` names the simple reference models (it does not mean that every SF is fixed):
+
+| Model | Float | Fixed in `data/` | Fixed in `mc-mc/` | Light 65-0 |
 |---|---|---|---|---|
-| `ttbar.ini` | developed ttbar | b, c | l = CDI | l = truth |
-| `zll.ini` | developed Z+jets | l | b, c = CDI | b, c = truth |
-| `combined.ini` | developed ttbar + Z+jets | b, c, l | none | none |
-| `ttbar_CDI.ini` | simple ttbar | b, c | l = CDI | l = truth |
-| `zll_CDI.ini` | simple Z+jets, GN2v01 | l | b, c = CDI | b, c = truth |
-| `zll_flip_CDI.ini` | simple Z+jets, GN2Flip | b, l | c = 1 | c = 1 |
-| `combined_CDI.ini` | simple ttbar + simple Z+jets | b, c, l | none | none |
+| `ttbar_CDI` | b, c | l = CDI | l = truth | as l |
+| `ttbar` | b, c | l = CDI | l = truth | as l |
+| `zll_CDI` | l | b, c = CDI | b, c = truth | tied to 70-65 |
+| `zll` | l | b, c = CDI | b, c = truth | tied to 70-65 |
+| `zll_flip_CDI` (GN2Flip) | b, l | c = 1 | c = 1 | free |
+| `combined_CDI` | b, c, l | none | none | fixed to 1 |
+| `combined` | b, c, l | none | none | free (accepted model) |
 
-`_CDI` names the simple reference models; it does not mean that every SF is fixed. `zll_flip_CDI` fixes charm to 1 by
-convention: there is no GN2Flip CDI, so it has no CDI reference at all.
+The direct GN2v01 Z fits are not a reproduction of the light CDI, which is derived with the negative-tag (Flip) method
+and given on its own pT bins (20-50, 50-100, 100-150, 150-300 GeV). There is no GN2Flip CDI: `zll_flip_CDI` has no
+reference and fixes charm to 1 by convention.
 
 Developed models:
 
-- bLep: electron channel, WAnti90 selection. SV mass -1000, 0, 2000, 6000 MeV in 90-85 and one bin in 85-77, 77-70 and
-  70-65; 65-0 in three raw-D_b children (< 3.5, 3.5-6, >= 6); 100-90 in four m_lb children. Bottom NFs in 20-60,
+- bLep: electron channel, WAnti90 (A90) selection. SV mass -1000, 0, 2000, 6000 MeV in 90-85 and one bin in 85-77, 77-70
+  and 70-65; 65-0 in three raw-D_b children (< 3.5, 3.5-6, >= 6); 100-90 in four m_lb children. Bottom NFs in 20-60,
   60-140, 140-400 GeV, charm NFs with a 20 % Gaussian constraint, free light NFs.
 - W probes: muon channel, 10 W1/W2 pT cells x 36 PCBT pairs; 65-0 x 100-90 and 100-90 x 65-0 split at raw D_b 6.
   `shared_lcl` NFs and the global bb and cb rates.
@@ -55,26 +58,31 @@ Developed models:
   (D_b >= 3.5; D_b < 3.5 with CvsLight above / below 0.90), one bin each; 100-90 one bin. Free flavour NFs.
 - Bottom D_b response and light m_lb tilt (combined: with the Z transfer; ttbar: without it).
 
-`ttbar.ini` is the ttbar part of `combined.ini` with the light SFs fixed; `RbZ` is then the bLep D_b < 3.5 fraction
-only. Each bLep 100–90 m_lb child still has three fitted SV-mass bins. `zll.ini` is the Z part without the bottom response, which can only be measured in bLep.
+`ttbar` is the ttbar part of `combined` with the light SFs fixed; `RbZ` is then the bLep D_b < 3.5 fraction only.
+`zll` is the Z part without the bottom response, which can only be measured in bLep.
 
 Simple models: three SV-mass bins in every tagged bLep region (no D_b children, no response, no W bb/cb rates, four
-bottom NFs, charm NFs fixed to 1); Z+jets with one three-bin SV-mass region (-1000, 0, 2000, 6000 MeV) per PCBT
-interval and pT bin.
+bottom NFs, charm NFs fixed to 1); Z+jets with the native SV-mass binning (-1000, 0, 250, ..., 6000 MeV: the no-SV bin
+and 24 bins of 250 MeV) per PCBT interval and pT bin, and independent flavour NFs per pT bin.
 
-Sources (`/data/leet/FF/sim_cali_inputs/sim_cali_run3_2026_11_27`):
+Scenarios (input release `/data/leet/FF/sim_cali_inputs/sim_cali_run3_2026_11_27_shmix`). Every collision-data SF is
+relative to Powheg+Pythia8 (PP8) tagging efficiencies: the scenario names the conditional templates, the physical parent
+yields are PP8.
 
-| | ttbar nominal -> observed | Z nominal -> observed |
+| Scenario | ttbar | Z+jets |
 |---|---|---|
-| `data/*` | Powheg+Py8 -> data | Sherpa shapes x MadGraph+Py8 yields -> data |
-| `mc-mc/ttbar*` | Powheg+Py8 -> Powheg+Herwig7 | |
-| `mc-mc/zll*` | | Ordinary Sherpa -> ordinary MadGraph+Py8 |
-| `mc-mc/combined*` | Powheg+Py8 -> Powheg+Py8 | Sherpa shapes x MadGraph+Py8 yields -> MadGraph+Py8 |
+| `data/ttbar/PP8`, `data/combined/PP8_*` | PP8 | |
+| `data/ttbar/PH7`, `data/combined/PH7_*` | PP8 yields x Powheg+Herwig7 templates | |
+| `data/zll/Sh`, `data/combined/*_Sh` | | PP8 yields x Sherpa templates |
+| `data/zll/MG`, `data/combined/*_MG` | | PP8 yields x MadGraph+Py8 templates |
+| `data/zll/ShxMG` (GN2Flip only) | | MadGraph+Py8 yields x Sherpa templates (no PP8 GN2Flip templates exist) |
+| `mc-mc/ttbar/ShMix_to_PP8`, `mc-mc/combined/tt-ShMix_to_PP8__*` | Sherpa SL + PP8 DL -> PP8 | |
+| `mc-mc/zll/Sh_to_MG`, `mc-mc/combined/*__Z-Sh_to_MG` | | Sherpa -> MadGraph+Py8 |
+| `mc-mc/zll/Sh_to_MGxPP8`, `mc-mc/combined/*__Z-Sh_to_MGxPP8` | | Sherpa -> PP8 yields x MadGraph+Py8 templates |
 
-The combined MC-to-MC examples retain common parent yields on both sides: Powheg+Pythia8 in ttbar
-and MadGraph+Pythia8 in Zll. The historical standalone Zll closure used the same Sherpa-shape/MadGraph-yield
-nominal as the combined examples. The current standalone Zll examples compare ordinary generators, so their
-physical truth SFs generally differ from unity.
+MC-to-MC pseudo-data are the Asimov of the alternative sample with the nominal backgrounds. The truth SF is
+eff(alternative yield owner) / eff(nominal yield owner) of the pooled fitted probes: PP8/Sherpa-mix for ttbar,
+MadGraph/Sherpa for `Sh_to_MG` and PP8/Sherpa for `Sh_to_MGxPP8`.
 
 ## Syntax
 
@@ -149,6 +157,7 @@ Sources: ttbar `ttbar_nonallhad` (Powheg+Py8), `ttbar_nonallhad_Herwig`, `ttbar_
 | Key | Values (default) | Meaning |
 |---|---|---|
 | `b`, `c`, `l` | policy, required | The tagged SFs of each flavour |
+| `l_65` | `tie_to_70`, `fixed`, `fixed:<value>` (as `l`) | Light 65-0 only, with `l = float`/`gaussian`. `tie_to_70`: SFl 65-0 is the SFl 70-65 parameter in every pT bin; both intervals keep their templates and efficiencies, and the AntiSF has both terms. `fixed`: constant (1) |
 | `bounds` | `low, high` (`0.1, 3.0`) | Limits of every SF and AntiSF; the Z examples use `0.5, 5.0` |
 
 ### `[regions.blep]` and its subdivisions
@@ -256,7 +265,7 @@ Required when an SF policy is `cdi` or `[plotting] reference` is `cdi` (the defa
 | `show_reference_uncertainty` | boolean (`true`) | Draw the reference uncertainties |
 | `correlation_profile` | `compact`, `standard`, `full` (`standard`) | `plotcorr` figure set |
 | `correlation_annotation_threshold` | [0, 1] (`0.30`) | Smallest annotated correlation |
-| `lumi_label` | text | Data-taking label of the SF figure titles (default `Run 3 166/fb` or `Run 2 140/fb`) |
+| `lumi_label` | text | Override of the luminosity label |
 
 ### `[trex]`
 
@@ -271,7 +280,7 @@ is a bin of it, the W pT cells are its pairs with W1 in the harder or equal bin,
 of it. The bottom-response and tilt parameters are per bin.
 
 The grid is only as configurable as the inputs: the histogram names contain the pT edges, and `genconfig` checks that
-every referenced histogram exists in every file with every `Binning` edge on its axis. The current release provides
+every referenced histogram exists in every file with every `Binning` edge on its axis. `sim_cali_master_v2` provides
 20, 40, 60, 140, 400 GeV for every topology, and also 20, 50, 100, 150, 300 GeV for the simple Z+jets regions. Another
 grid needs a new Postprocess production.
 
@@ -316,6 +325,15 @@ A mapped observation sums the mapped flavour templates and the corresponding bac
 inside each observed bin. This keeps the observation consistent with the physical parent
 populations even for older Zll products with an independently scaled flavour-inclusive view.
 For a collision-data fit use `data = Zll_data` in place of `alternative`.
+
+The Sherpa-mix closure nominal `ttbar_nonallhad_SherpaSL_PPy8DL` is the materialised sum of Sherpa single-lepton
+(700809/700810) and Powheg+Pythia8 dilepton (601230) ttbar, both with the corrected 2023 electron trigger. It is an
+ordinary `nominal`: its dilepton part takes the same SFs and NFs as every ttbar template, as in a data fit, and its
+truth is the efficiency of the whole sum (the PP8 dilepton part is common to both sides). This differs from the
+historical split prescription, in which the PP8 dilepton part was a fixed background without fit factors and the truth
+was the single-lepton ratio. For the developed `ttbar` closure (Sherpa mix -> PP8) both give the same conclusion
+(chi2 of the fitted b and c SFs against their own truths 4.9/5.3 and 10.4/10.4 for 20 SFs each, fitted SFs within
+0.34 sigma), while the W-probe b-jets contain 22-34 % dilepton events.
 
 The same keys apply in `[ttbar_samples]`. For example, `yields = ttbar_nonallhad` and
 `templates = ttbar_nonallhad_Herwig` select `ttbar_nonallhad_HerwigShape_PythiaYield` when the
@@ -424,17 +442,31 @@ keeping their total yield.
   of the topology pooled (bLep, W1 and W2 for ttbar; Z for zll; all for combined), rounded to six digits. The
   bLep 65–0 truth uses the SV parent of the three raw-score children. `plotsf` draws the same truth in
   `alt_mc` fits.
-- There is no GN2Flip CDI: `zll_flip_CDI` uses `reference = none` for data.
+- There is no GN2Flip CDI: `zll_flip_CDI` uses `reference = none` for data; its MC-to-MC closure is drawn against the
+  generator truth (`reference = truth`, the default for `alt_mc`).
 
 ## Execution and plotting
 
 - `genconfig` writes `<output_root>/configs/config_<job>.config` and checks every input histogram, every `Binning`
   edge and the provenance of a mapped source before writing.
-- `python -m native_fit.run --settings ...`: genconfig, TREx histograms, Asimov pseudo-data for `alt_mc`, TREx
-  workspace, an exact likelihood clone fit, a RooFit refit with profiled covariance and an accepted result in the TREx
-  format. Stages resume from `<output_root>/logs/`. Use it for the developed fits, where TREx minimisation stalls.
-- `genconfig --fit-plot`: the conventional TREx `h`, `w`, `f` route (rounded pseudo-data for `alt_mc`) and `plotsf`.
-  Used for the simple fits.
+- `runfit --settings ...`: genconfig, `trex-fit.sh CONFIG h`, (alt_mc) `trexpseudodata --mode asimov`,
+  `trex-fit.sh CONFIG w`, `trex-fit.sh CONFIG f`, then the acceptance check: Minuit status 0/1, EDM <= 1e-4,
+  covQual 3, finite values and errors, no SF/NF/response factor at a bound, exactly the free NormFactors of the config
+  floating and, with `mcstat_threshold = 0`, floating gammas. It writes `configs/ACCEPTED_RESULT` and
+  `configs/ACCEPTANCE.json` (summary, config and settings sha256, MC-stat gammas at a bound). A zero exit status of
+  TREx is not an accepted fit: TREx writes no result (and exits 0) when Minuit finds no minimum from its
+  default start, which happens for most of these likelihoods; `runfit` then fits with the MC-stat gammas frozen
+  (`StatOnly=TRUE`), keeps it as `Fits/<job>_seed.{root,txt}` and repeats the full fit from it
+  (`FitResultsRootFile=`). A result with EDM > 1e-5 is refitted once from itself (`polish`, previous result kept as
+  `Fits/<job>_start.*`) so that the covariance is evaluated at the minimum. Stages resume from `<output_root>/logs/`.
+- `runfit --fitter native`: research cross-check; replaces the TREx fit by an exact likelihood clone, a native RooFit
+  refit and an accepted result in the TREx format. Use a separate `--output-root`.
+- `plotsf` refuses a missing or unaccepted fit result and propagates the fit covariance to the derived AntiSFs
+  (tied intervals add their gradients, fixed SFs contribute nothing). Reference (CDI or truth) points are always inside
+  the frame.
+- The stored covariance of an ordinary fit is the TREx HESSE matrix. In the MadGraph-template combined data fits it
+  overstates some SF errors by up to 17 % against the profile likelihood (profile scans agree with the exact-clone
+  profile covariance of `runfit --fitter native`); in the Sherpa-template fits the two agree within about 3 %.
 - `plotsf`, `plotcorr` and `plotnftruth` read an existing fit. `plotdiagnostics` runs all three
   and accepts skip flags. The comparison commands `plotsfcompare` and `plotcorrcompare`
   take comma-separated settings files and resolve each fit using its own paths.
@@ -467,7 +499,7 @@ keeping their total yield.
 - The file named `Zll_Z_jets_MadGraphShape_PowhegPythiaYield_run3.root` in `sim_cali_master_v1` lacks
   a mapping record and differs numerically from the ordinary Powheg+Pythia8 source. `genconfig`
   rejects it as a mapped input. Use the verified product in `sim_cali_master_v2`.
-  Composite Sherpa single-lepton plus fixed Powheg+Pythia8 dilepton samples are outside the model.
+  The Sherpa-mix nominal is fitted as one sample; a routing with a dilepton part free of fit factors is not modelled.
 - The conditional-response factors conserve each parent but can become negative at extreme allowed
   parameter points. Check the fitted minimum and its uncertainty region when accepting a result.
 - The simple direct GN2v01 Zll MC-to-MC comparison can place tight light SFs on their upper bounds.
