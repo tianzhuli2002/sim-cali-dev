@@ -134,23 +134,33 @@ def _mapping_parent(path, topology):
     return None
 
 
-def _ttbar_fit_views(objects):
-    """Return flavour-resolved fit templates and the inclusive views they fully cover."""
+def _fit_views(objects, topology):
+    """Return the flavour-resolved fit templates and the inclusive views they fully cover.
+
+    An inclusive fit histogram (no flavour suffix) is the same physical population as its flavour components, so its
+    mapped content and Sumw2 are the sums of the mapped components. Mapping it with its own inclusive parent would
+    impose the template owner's flavour mixture on the yield owner and break inclusive = b + c + l. Zll flavour
+    components live in <region>_<f>/ (SV) or next to the inclusive histogram (HIER3); Zll non-fit objects pass through.
+    """
     exclusive, components, inclusive = {}, {}, {}
+    flavour = re.compile(r"_[bcl]{1,2}$" if topology == "ttbar" else r"_[bcl]$")
     for path, obj in objects.items():
-        if _mapping_parent(path, "ttbar") is None:
+        if _mapping_parent(path, topology) is None:
+            if topology != "ttbar":
+                exclusive[path] = obj
             continue
         directory, name = path.rsplit("/", 1)
-        suffix = re.search(r"_[bcl]{1,2}$", name)
+        suffix = flavour.search(name)
         if suffix is None:
             inclusive[path] = obj
             continue
         tag = suffix[0]
-        if not directory.endswith(tag):
+        if directory.endswith(tag):
+            directory = directory.removesuffix(tag)
+        elif topology == "ttbar":
             raise ValueError(f"Inconsistent ttbar mapped flavour suffix: {path}")
         exclusive[path] = obj
-        parent = directory.removesuffix(tag) + "/" + name.removesuffix(tag)
-        components.setdefault(parent, {})[tag] = path
+        components.setdefault(directory + "/" + name.removesuffix(tag), {})[tag] = path
     groups = {}
     for path in inclusive:
         expected = {"_" + f for f in "bcl"}
@@ -442,10 +452,9 @@ def validate_mapped_file(
             path: obj for path, obj in shape_objects.items()
             if _kept(path, drop_regions)
         }
-        inclusive, inclusive_groups = {}, {}
+        shape_objects, inclusive, inclusive_groups = _fit_views(shape_objects, topology)
+        yield_objects, _, _ = _fit_views(yield_objects, topology)
         if topology == "ttbar":
-            shape_objects, inclusive, inclusive_groups = _ttbar_fit_views(shape_objects)
-            yield_objects, _, _ = _ttbar_fit_views(yield_objects)
             _ttbar_compatible_views(shape_objects, yield_objects)
         if not shape_objects:
             raise ValueError(f"No fitted pTSplits objects in template source: {templates}")
@@ -749,12 +758,11 @@ def map_file(
             path: obj for path, obj in all_yield_objects
             if path.startswith("pTSplits/") and _kept(path, yield_drop_regions)
         }
-        inclusive, inclusive_groups = {}, {}
+        shape_objects, inclusive, inclusive_groups = _fit_views(shape_objects, topology)
+        yield_objects, _, _ = _fit_views(yield_objects, topology)
         if topology == "ttbar":
-            shape_objects, inclusive, inclusive_groups = _ttbar_fit_views(shape_objects)
-            yield_objects, _, _ = _ttbar_fit_views(yield_objects)
             _ttbar_compatible_views(shape_objects, yield_objects)
-            objects = list(shape_objects.items())
+        objects = list(shape_objects.items())
         required = {
             _mapping_parent(path, topology)
             for path, obj in objects
