@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import os
 import shlex
-import subprocess
 import sys
 import uuid
 from pathlib import Path
@@ -13,15 +12,11 @@ from pathlib import Path
 from . import fit_paths, settings as settings_module
 from .settings import SettingsError
 
-FIT_DIR = fit_paths.FIT_ROOT
-
 
 def main(argv=None) -> int:
     parser = settings_module.add_arguments(argparse.ArgumentParser(description=__doc__))
     parser.add_argument("--explain", action="store_true", help="describe the resolved model; reads no ROOT input")
     parser.add_argument("--dry-run", action="store_true", help="check the settings and the input files only")
-    parser.add_argument("--fit-plot", action="store_true",
-                        help="then run TREx h, w, f and plotsf (the conventional TREx minimiser)")
     cli = parser.parse_args(argv)
     try:
         settings = settings_module.from_arguments(cli)
@@ -43,12 +38,9 @@ def main(argv=None) -> int:
                     histograms.close()
             return 0
         refuse_existing_fit(settings)
-        config = write_config(settings)
-        if cli.fit_plot:
-            run_fit_plot(settings, config)
+        write_config(settings)
         return 0
-    except (SettingsError, ValueError, FileNotFoundError, FileExistsError, RuntimeError,
-            subprocess.CalledProcessError) as error:
+    except (SettingsError, ValueError, FileNotFoundError, FileExistsError, RuntimeError) as error:
         if cli.verbose:
             raise
         print(f"ERROR: {error}", file=sys.stderr)
@@ -99,30 +91,6 @@ def write_config(settings) -> Path:
     print(f"Inputs: {summary['histograms']} histogram references checked")
     print(f"Wrote {path}")
     return path
-
-
-def run_fit_plot(settings, config: Path):
-    """The conventional TREx route: histograms, (alt_mc: rounded pseudo-data), workspace, fit, then plotsf."""
-    output = fit_paths.resolve_trex_output_dir(settings)
-    output.mkdir(parents=True, exist_ok=True)
-    trex = lambda step: ([str(FIT_DIR / "trex-fit.sh"), str(config), step], output)
-    commands = [trex("hwf")]
-    if settings.fit_target == "alt_mc":
-        commands = [trex("h"),
-                    ([sys.executable, "-m", "root_tools.trex_pseudodata", "--histograms-dir",
-                      str(fit_paths.resolve_histograms_dir(settings)), "--config", str(config), "--mode", "round"],
-                     output),
-                    trex("w"),
-                    ([sys.executable, "-m", "root_tools.trex_pseudodata", "--validate-only", "--validate-xml",
-                      str(fit_paths.resolve_roostats_dir(settings)), "--xml-base-dir", str(FIT_DIR), "--workspace",
-                      str(fit_paths.resolve_workspace_file(settings))], output),
-                    trex("f")]
-    commands.append(([sys.executable, "-m", "plot_tools.all_in_one_scale_factor", "--settings",
-                      settings.settings_file, "--postprocess-root", settings.postprocess_root, "--output-root",
-                      settings.output_root], FIT_DIR))
-    for command, cwd in commands:
-        print(f"$ {shlex.join(command)}", flush=True)
-        subprocess.run(command, check=True, cwd=cwd)
 
 
 if __name__ == "__main__":

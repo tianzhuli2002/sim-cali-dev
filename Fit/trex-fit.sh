@@ -1,23 +1,22 @@
 #!/usr/bin/env bash
 
 usage() {
-  echo "Usage: trex-fit.sh /path/to/config.config [trex-fitter options]"
+  echo "Usage: trex-fit.sh /path/to/config.config [steps] [trex-fitter options]"
   echo
   echo "Examples:"
-  echo "  trex-fit.sh config.config"
-  echo "  trex-fit.sh config.config cli"
+  echo "  trex-fit.sh config.config            # hwf"
   echo "  trex-fit.sh config.config w"
-  echo "  trex-fit.sh config.config hwf"
+  echo "  trex-fit.sh config.config f"
+  echo "  trex-fit.sh config.config f 'FitResultsRootFile=seed.root'"
 }
 
-if [ $# -lt 1 ]; then
+if [ $# -lt 1 ] || [ $# -gt 3 ]; then
   usage
   exit 1
 fi
 
 
 CONFIG="$1"
-shift
 
 if [ ! -f "$CONFIG" ]; then
   echo "ERROR: config file does not exist: $CONFIG" >&2
@@ -25,7 +24,8 @@ if [ ! -f "$CONFIG" ]; then
 fi
 
 CONFIG="$(readlink -f "$CONFIG")"
-TREX_STEPS="${*:-hwf}"
+TREX_STEPS="${2:-hwf}"
+TREX_OPTIONS="${3:-}"
 
 # The ROOT build and TRExFitter used by the fits; export ROOT_SETUP, TREX_BIN and TREX_RUNTIME to use others.
 ROOT_SETUP="${ROOT_SETUP:-/data/leet/build/root_build/bin/thisroot.sh}"
@@ -35,6 +35,7 @@ echo "Host: $(hostname)"
 echo "Start: $(date)"
 echo "Config: $CONFIG"
 echo "TRExFitter steps: $TREX_STEPS"
+echo "TRExFitter options: $TREX_OPTIONS"
 echo "PWD: $PWD"
 
 TREX_RUNTIME="${TREX_RUNTIME:-/data/leet/TRExFitter}"
@@ -101,10 +102,14 @@ printf '%s\n' "${ROOT_LINKS[@]}"
 
 echo
 echo "Running:"
-echo "  $TREX_BIN $TREX_STEPS $CONFIG"
+echo "  $TREX_BIN $TREX_STEPS $CONFIG $TREX_OPTIONS"
 echo
 
-"$TREX_BIN" $TREX_STEPS "$CONFIG"
+if [ -n "$TREX_OPTIONS" ]; then
+  "$TREX_BIN" "$TREX_STEPS" "$CONFIG" "$TREX_OPTIONS"
+else
+  "$TREX_BIN" "$TREX_STEPS" "$CONFIG"
+fi
 status=$?
 
 echo
