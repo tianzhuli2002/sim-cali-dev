@@ -150,6 +150,7 @@ class Plotting:
     correlation_profile: str
     correlation_annotation_threshold: float
     lumi_label: str | None
+    covariance: str                     # auto | hesse | profile (plot_tools.sf_result_lookup.fit_result)
 
 
 @dataclass(frozen=True)
@@ -621,7 +622,8 @@ def _plotting(r, target):
         raise SettingsError("[plotting] correlation_annotation_threshold must be in [0, 1]")
     return Plotting(reference, formats, flavours, r.boolean(s, "show_reference_uncertainty", "true"),
                     r.choice(s, "correlation_profile", ("compact", "standard", "full"), "standard"), threshold,
-                    r.get(s, "lumi_label") if r.has(s, "lumi_label") else None)
+                    r.get(s, "lumi_label") if r.has(s, "lumi_label") else None,
+                    r.choice(s, "covariance", ("auto", "hesse", "profile"), "auto"))
 
 
 def read_settings(path, *, postprocess_root=None, output_root=None, verbose=False) -> Settings:

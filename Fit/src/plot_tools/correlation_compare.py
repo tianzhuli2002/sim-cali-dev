@@ -25,6 +25,7 @@ from config_tools.normfactor_semantics import describe_normfactor
 from plot_tools.correlation import (
     compact_label,
     load_correlation_matrix,
+    selected_correlation_matrix,
     parse_parameter,
     parameter_sort_key,
 )
@@ -188,8 +189,8 @@ def main(argv=None) -> int:
         if namespace.output_dir
         else directory_a.parent / "correlation_comparisons" / f"{_slug(labels[0])}_vs_{_slug(labels[1])}"
     )
-    parameters_a, matrix_a = load_correlation_matrix(directory_a)
-    parameters_b, matrix_b = load_correlation_matrix(directory_b)
+    parameters_a, matrix_a = selected_correlation_matrix(args_a)
+    parameters_b, matrix_b = selected_correlation_matrix(args_b)
     rows, unmatched_a, unmatched_b = compare_matrices(
         parameters_a, matrix_a, parameters_b, matrix_b
     )

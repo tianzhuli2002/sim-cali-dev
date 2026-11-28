@@ -2341,6 +2341,13 @@ def main() -> int:
         "INFO: comparison labels: "
         + ", ".join(labels)
     )
+    from plot_tools.sf_result_lookup import fit_result
+
+    (output_dir / "tables").mkdir(parents=True, exist_ok=True)
+    (output_dir / "tables" / "COVARIANCE_SOURCES.txt").write_text("".join(
+        f"{label}: {fit_result(fit_args_by_settings[settings_file]).source}\n"
+        for settings_file, label in zip(settings_files, labels)
+    ))
     print(
         "INFO: plotted PCBT intervals: "
         + ", ".join(displayed_wps)

@@ -22,6 +22,9 @@ ordinary command and is skipped when its marker <output_root>/logs/<stage>.ok ex
                  (mcstat_threshold = 0) floating gammas; writes configs/ACCEPTED_RESULT
                  ('trex-output/<tag>/Fits/<tag>.root trex') and configs/ACCEPTANCE.json (summary, config and
                  settings sha256).
+    profile      with --profile-covariance: native_fit.profile_covariance writes Fits/<tag>_profile_covariance.json,
+                 the exact-clone profile covariance of the non-gamma parameters at the TREx minimum (plots use it with
+                 [plotting] covariance = auto or profile; prediction bands keep the full TREx covariance).
 With --fitter native the fit and check stages are replaced by clone, native and accept (native_fit.*), which write
 the accepted result in the TREx format. Logs: <output_root>/logs/<stage>.log. Plotting is separate (plotsf ...).
 """
@@ -127,6 +130,9 @@ def main(argv=None) -> int:
     parser.add_argument("--fitter", choices=("trex", "native"), default="trex",
                         help="trex (default): TRExFitter f; native: exact clone and native RooFit refit (research)")
     parser.add_argument("--ncpu", type=int, default=1, help="RooFit NumCPU of the native refit (validated with 1)")
+    parser.add_argument("--profile-covariance", action="store_true",
+                        help="after the check, write the exact-clone profile covariance of the SF/NF parameters "
+                             "(native_fit.profile_covariance), used by the plots with [plotting] covariance = auto")
     ns = parser.parse_args(argv)
     args = settings_module.from_arguments(ns)
     settings = args.settings_file
@@ -163,6 +169,11 @@ def main(argv=None) -> int:
         stages.append(("fit", "trex-fit", job.parent))
         stages.append(("polish", "trex-polish", job.parent))
         stages.append(("check", "trex-check", FIT))
+        if ns.profile_covariance:
+            profile = [py, "-m", "native_fit.profile_covariance", "--settings", settings, "--output-root", str(root)]
+            if ns.postprocess_root:
+                profile += ["--postprocess-root", args.postprocess_root]
+            stages.append(("profile", [profile], FIT))
     else:
         stages.append(("clone", [[py, "-u", "-m", "native_fit.clone_fit", str(job), str(workspace), str(config)]], FIT))
         stages.append(("native", [[py, "-u", "-m", "native_fit.native_refit", str(workspace), str(config), "initial",

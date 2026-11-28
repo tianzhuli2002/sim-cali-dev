@@ -8,7 +8,7 @@ import numpy as np
 
 from messages import info, warn
 from plot_tools.readCDI import CDI_SFs_reader, cdi_sf
-from plot_tools.sf_result_lookup import fit_result, fitted_antisf, resolve_sf_point
+from plot_tools.sf_result_lookup import fit_result, fitted_antisf, record_covariance_source, resolve_sf_point
 from plot_tools.sf_plot_style import (
     FLAV_AXIS as flav_axis,
     PCBT_WP_LABELS,
@@ -112,6 +112,8 @@ def main(argv=None):
 
     fit_result(args)        # refuse a missing or unaccepted fit before drawing anything
     reference = args.plotting.reference
+    record_covariance_source(args, Path(_fit_output_dir(args)) / ("SFsPlots_truthVSfit" if reference == "truth"
+                                                                  else "SFsPlots"))
     if reference == "truth":
         info("plotting.reference resolves to truth; using truth-reference SF plotting backend.")
         from plot_tools import truth_scale_factor

@@ -15,7 +15,8 @@ from config_tools.normfactor_semantics import describe_normfactor
 from config_tools.parameters import blep_norm_blocks, bottom_response_blocks, mlb_tilt_blocks, wprobe_norm_blocks, zll_norm_blocks
 from config_tools.trex_config import parse_config
 from plot_tools.sf_plot_style import save_figure_formats
-from plot_tools.sf_result_lookup import _read_constant_normfactor, read_fit_result_parameter
+from plot_tools.sf_result_lookup import (_read_constant_normfactor, read_fit_result_parameter,
+                                         record_covariance_source, selected_error)
 
 
 def _sum(points):
@@ -223,6 +224,8 @@ def _rows(settings, config, result):
         for name in (*rates, *responses):
             fixed = _read_constant_normfactor(config, name)
             fitted = fixed or read_fit_result_parameter(result, name)
+            if fitted and not fixed:
+                fitted = selected_error(settings, name, fitted)
             if fitted is None:
                 raise RuntimeError(f"missing fitted or fixed parameter {name} in {result} and {config}")
             status = "fixed" if fixed else "Gaussian" if "Tau" in saved[name] else "floating"
@@ -297,6 +300,7 @@ def main(argv=None):
     config = fit_paths.resolve_generated_config(settings)
     rows = _rows(settings, config, result)
     output = fit_paths.resolve_trex_output_dir(settings) / "NormFactorTruth"
+    record_covariance_source(settings, output)
     output.mkdir(exist_ok=True)
     formats = [item.strip() for item in args.formats.split(",")] if args.formats else settings.plotting.formats
     with (output / "normfactor_truth.csv").open("w", newline="") as handle:

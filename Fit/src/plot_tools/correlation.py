@@ -197,6 +197,18 @@ def load_correlation_matrix(directory: str | Path, filename: str = "CorrelationM
     return parameters, matrix
 
 
+def selected_correlation_matrix(settings_args):
+    """Correlation matrix of the covariance selected by [plotting] covariance (sf_result_lookup.fit_result)."""
+    _load_plotting()
+    from plot_tools.sf_result_lookup import fit_result
+
+    result = fit_result(settings_args)
+    parameters = sorted(result.index, key=result.index.get)
+    errors = np.sqrt(np.diag(result.covariance))
+    values = result.covariance / np.outer(errors, errors)
+    return parameters, pd.DataFrame(values, index=parameters, columns=parameters)
+
+
 def _wp_rank(value: int | None) -> int:
     return WP_ORDER.index(value) if value in WP_ORDER else 999
 
@@ -1079,7 +1091,13 @@ def main(argv=None) -> int:
     else:
         directory = Path(namespace.directory).expanduser().resolve()
     outdir = Path(namespace.outdir).expanduser().resolve() if namespace.outdir else directory / "CorrelationPlots"
-    parameters, matrix = load_correlation_matrix(directory, namespace.matrix_name)
+    if settings_args is not None:
+        from plot_tools.sf_result_lookup import record_covariance_source
+
+        parameters, matrix = selected_correlation_matrix(settings_args)
+        record_covariance_source(settings_args, outdir)
+    else:
+        parameters, matrix = load_correlation_matrix(directory, namespace.matrix_name)
     configured_formats = ",".join(settings_args.plotting.formats) if settings_args is not None else "pdf,png"
     formats = parse_formats(namespace.formats or configured_formats)
     profile = namespace.profile or (settings_args.plotting.correlation_profile if settings_args is not None else "standard")

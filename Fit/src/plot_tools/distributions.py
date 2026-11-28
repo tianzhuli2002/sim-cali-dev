@@ -250,6 +250,12 @@ def plot_fit(args, job, regions, samples, settings):
         np.linalg.cholesky(covariance)
     except np.linalg.LinAlgError as error:
         raise ValueError("Saved fit covariance is not positive definite") from error
+    # Prediction bands need every floating parameter, MC-stat gammas included: the saved full covariance of the
+    # result, never the reduced profile covariance of the SF/NF outputs ([plotting] covariance does not apply).
+    args.output.mkdir(parents=True, exist_ok=True)
+    (args.output / "COVARIANCE_SOURCE.txt").write_text(
+        ("native refit, installed profile covariance" if native_covariance else "TREx HESSE")
+        + f", full parameter basis incl. MC-stat gammas ({args.result.name}); postfit bands only\n")
     points = []
     for stage, point in (("prefit", pre), ("postfit", post)):
         unscaled, weights = model.nu_tilde(point)
