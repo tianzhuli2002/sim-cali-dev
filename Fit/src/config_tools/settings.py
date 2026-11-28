@@ -586,10 +586,12 @@ def _response(r, target, has_tt, has_z, blep, wprobe, zll_regions):
             raise SettingsError(f"[{s}] transfers the bLep response to the W probes: it needs "
                                 "[regions.wprobe.db_split] parents = 65-0 x 100-90, 100-90 x 65-0")
         z = None
-        if has_z:
+        if has_z and r.has(s, "z_transfer") and r.get(s, "z_transfer") == "none":
+            pass    # explicit: measured in bLep, transferred to the W probes only; Z keeps its MC D_b distribution
+        elif has_z:
             if not zll_regions.db_split:
                 raise SettingsError(f"[{s}] transfers the response to the Z D_b children: it needs "
-                                    "[regions.zll.db_split]")
+                                    "[regions.zll.db_split] (or z_transfer = none)")
             z = r.policy(s, "z_transfer", target)
         w = r.policy(s, "w_transfer", target)
         for key, value in (("z_transfer", z), ("w_transfer", w)):

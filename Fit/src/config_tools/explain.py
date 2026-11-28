@@ -112,7 +112,8 @@ def explain_text(settings: Settings) -> str:
     if settings.bottom_response:
         r = settings.bottom_response
         lines.append("  bottom D_b: RbZ, RbW per pT bin from the bLep D_b children; W transfer "
-                     f"{r.w_transfer}" + (f"; Z transfer {r.z_transfer}" if r.z_transfer else "; no Z regions"))
+                     f"{r.w_transfer}" + (f"; Z transfer {r.z_transfer}" if r.z_transfer else
+                                           "; no Z transfer" if settings.has_zll else "; no Z regions"))
     if settings.mlb_tilt:
         lines.append(f"  light bLep 100-90 m_lb tilt: {settings.mlb_tilt} per pT bin")
     lines.append(f"Statistics: MC-stat gammas (Gaussian) for bins above mcstat_threshold = {settings.mcstat_threshold:g}")
