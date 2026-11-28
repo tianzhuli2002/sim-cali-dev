@@ -6,24 +6,26 @@ product, not a second settings file.
 
 ## Example settings
 
-The maintained fits are the seven files in `settings/data/` (collision data) and the same seven names in
-`settings/mc-mc/` (alternative-MC pseudo-data). [settings/README.md](settings/README.md) describes their models and
-sources and lists every setting. Superseded settings are kept unchanged in `settings/legacy/` and
+The maintained fits are the calibration matrix `settings/<data|mc-mc>/<topology>/<scenario>/<model>.ini`: seven
+models (`ttbar_CDI`, `ttbar`, `zll_CDI`, `zll`, `zll_flip_CDI`, `combined_CDI`, `combined`), collision-data fits with
+Powheg+Pythia8 tagging efficiencies and Sherpa, MadGraph or Herwig templates, and MC-to-MC closures (Sherpa-mix ->
+Powheg+Pythia8 ttbar, Sherpa -> MadGraph or MadGraph x Powheg+Pythia8-yield Z). Each writes its fit to
+`trex-output/fits/<same path>/`. [settings/README.md](settings/README.md) describes the models and sources and lists
+every setting. Superseded settings are kept unchanged in `settings/legacy/` and
 `settings/fullstat_run3/`; the parser does not read them.
 
 ## Environment and commands
 
 ```bash
 cd Fit && source setup.sh
-genconfig --settings settings/data/combined.ini --explain     # resolved model, no ROOT input read
-genconfig --settings settings/data/combined.ini --dry-run     # settings, file presence and mapped provenance
-genconfig --settings settings/data/combined.ini               # checks every input histogram, writes the config
-python -m native_fit.run --settings settings/data/combined.ini
-genconfig --settings settings/mc-mc/zll_flip_CDI.ini --fit-plot
-plotsf --settings settings/data/combined.ini
-plotcorr --settings settings/data/combined.ini
-plotnftruth --settings settings/data/combined.ini
-plotdiagnostics --settings settings/data/combined.ini         # all three diagnostics
+S=settings/data/combined/PP8_Sh/combined.ini
+genconfig --settings $S --explain     # resolved model, no ROOT input read
+genconfig --settings $S --dry-run     # settings, file presence and mapped provenance
+runfit --settings $S                  # TREx h, (mc-mc) pseudo-data, w, f, polish and the acceptance check
+plotsf --settings $S                  # data: CDI reference; mc-mc: generator truth
+plotcorr --settings $S
+plotnftruth --settings $S
+plotdiagnostics --settings $S         # plotsf, plotcorr and plotnftruth
 ```
 
 `setup.sh` loads the pinned StatAnalysis release and installs the Fit package. All commands take
@@ -31,16 +33,34 @@ plotdiagnostics --settings settings/data/combined.ini         # all three diagno
 directory, e.g. for development). A fit directory holds `configs/` and the TREx job `trex-output/<job>/`;
 `genconfig` refuses to regenerate a fit that already has a workspace or a fit result.
 
-`python -m native_fit.run` runs genconfig, TREx `h`, the Asimov pseudo-data of an `alt_mc` fit, TREx `w`, an exact
-likelihood clone fit, a RooFit refit with profiled covariance and the acceptance step; each stage resumes from
-`<output_root>/logs/`. It is the route for the developed fits, where TREx minimisation stalls. `genconfig
---fit-plot` runs the conventional TREx `h`, `w`, `f` (with rounded pseudo-data for `alt_mc`) and `plotsf`.
-
-TREx itself runs through the repository wrapper:
+`runfit` only sequences ordinary commands, each resumable from `<output_root>/logs/`. By hand, from
+`<output_root>/trex-output/`:
 
 ```bash
-./trex-fit.sh <generated-config> h      # or w, f, hwf
+trex-fit.sh ../configs/config_<job>.config h
+trexpseudodata --histograms-dir <job>/Histograms --config ../configs/config_<job>.config --mode asimov   # mc-mc only
+trex-fit.sh ../configs/config_<job>.config w
+trex-fit.sh ../configs/config_<job>.config f
+# if TREx found no minimum (no Fits/<job>.root; TREx still exits 0): seed with the MC-stat gammas frozen
+trex-fit.sh ../configs/config_<job>.config f StatOnly=TRUE
+mv <job>/Fits/<job>.root <job>/Fits/<job>_seed.root; mv <job>/Fits/<job>.txt <job>/Fits/<job>_seed.txt
+trex-fit.sh ../configs/config_<job>.config f FitResultsRootFile=$PWD/<job>/Fits/<job>_seed.root
+# if the accepted result has EDM > 1e-5: refit once from it, so that HESSE runs at the minimum
+mv <job>/Fits/<job>.root <job>/Fits/<job>_start.root; mv <job>/Fits/<job>.txt <job>/Fits/<job>_start.txt
+trex-fit.sh ../configs/config_<job>.config f FitResultsRootFile=$PWD/<job>/Fits/<job>_start.root
 ```
+
+From the default start Minuit stalls above the TREx EDM rule (1e-4) in most of these likelihoods; from the seed it
+converges. The seed fit only freezes the MC-stat gammas (`StatOnly` adds no other change here: the model has no
+systematics); the refit from it floats every parameter again. A fit is accepted only if Minuit status is 0/1,
+EDM <= 1e-4, covQual 3, all values and errors are finite, no SF/NF/response factor sits at a bound and exactly the free
+NormFactors of the config float (`configs/ACCEPTANCE.json`); a zero exit status of TREx is not acceptance.
+
+`runfit --fitter native` keeps the research route (exact likelihood clone and native RooFit refit, accepted with the
+clone's profile covariance) as a cross-check. On identical workspaces the ordinary TREx minima agree with it within
+0.003 sigma. The TREx HESSE errors agree with the profile covariance within about 1 % in every standalone and MC-to-MC
+fit and within 3 % in the Sherpa-template combined data fits; in the MadGraph-template combined data fits HESSE
+overstates single SF errors by up to 17 % (profile-likelihood scans confirm the profile covariance).
 
 Mapped input products must already exist when fitting. Select a mapped nominal with `yields`
 and `templates`, and a mapped MC observation with the exact mapped `alternative` stem.
@@ -63,8 +83,8 @@ and ROOT version for each run.
 | `trex_config.py` | Job/Fit blocks, rendering and reading of TREx configs |
 | `generate_config.py`, `explain.py`, `fit_paths.py` | `genconfig`, `--explain`, fit paths |
 
-`plot_tools/` holds the plotting commands, `native_fit/` the native fit and `root_tools/trex_pseudodata.py` the
-pseudo-data of `alt_mc` fits.
+`plot_tools/` holds the plotting commands, `workflow_tools/run_fit.py` the `runfit` stage sequence, `native_fit/` the
+native research cross-check and `root_tools/trex_pseudodata.py` the pseudo-data of `alt_mc` fits.
 
 ## Selected distributions
 
@@ -73,7 +93,7 @@ from the generated config. For example, after a combined data fit:
 
 ```bash
 plotdistributions fit \
-  --settings settings/data/combined.ini --output /path/to/figures \
+  --settings settings/data/combined/PP8_Sh/combined.ini --output /path/to/figures \
   --region B_ENHANCED_PASSPCBT90_20_40 \
   --region CL_ENHANCED_PCBT65_PCBT100_GN2lt6_40_60_20_40 \
   --region Zll_HIER3_RAW_LOW_C_LOW_20_40
@@ -90,10 +110,10 @@ the probe flavours.
 To compare two Zll source templates on the same fitted histogram routes:
 
 ```bash
-release=/data/leet/FF/sim_cali_inputs/sim_cali_run3_2026_11_27/splitByPt
-genconfig --settings settings/data/zll.ini
+release=/data/leet/FF/sim_cali_inputs/sim_cali_run3_2026_11_27_shmix/splitByPt
+genconfig --settings settings/data/zll/Sh/zll.ini
 plotdistributions templates \
-  --settings settings/data/zll.ini --output /path/to/comparison \
+  --settings settings/data/zll/Sh/zll.ini --output /path/to/comparison \
   --region Zll_HIER3_RAW_LOW_C_LOW_20_40 \
   --nominal "$release/Zll_Z_jets_SherpaShape_MadGraphYield_run3.root" \
   --alternative "$release/Zll_Z_jets_MadGraph_run3.root" \

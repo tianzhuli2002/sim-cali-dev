@@ -86,8 +86,10 @@ maintained projection of the corrected-trigger 2026-11-12 production of the same
 Herwig samples, checked against the nominal Pythia projection of that production.
 A verified Run-3 Sherpa
 inclusive non-allhad product is also required before using Sherpa as a ttbar
-template owner. The historical semileptonic Sherpa and Pythia dilepton hybrid
-has a different source definition.
+template owner. The Sherpa-mix MC-to-MC nominal of `sim_cali_run3_2026_11_27_shmix`
+(`ttbar_nonallhad_SherpaSL_PPy8DL`) is the bin-by-bin sum of its two corrected-trigger
+components, Sherpa single-lepton and Powheg+Pythia8 dilepton, projected with the maintained
+bLep projection; the components are kept in the release (see its `README.md` and `provenance/`).
 
 Use `python Postprocess/runPostprocessing.py --list-jobs` for production
 operations. Optional legacy diagnostics are exposed separately by
@@ -339,7 +341,7 @@ variable:
 
 ```ini
 [paths]
-postprocess_root = /data/leet/FF/sim_cali_inputs/sim_cali_run3_2026_11_27
+postprocess_root = /data/leet/FF/sim_cali_inputs/sim_cali_run3_2026_11_27_shmix
 output_root = ../../trex-output-sim/data/combined
 
 [regions.blep]

@@ -42,10 +42,9 @@ python3 Postprocess/runPostprocessing.py make-inputs zll
 one-dimensional Fit histograms plus W efficiency inputs. Each ordinary
 source file carries all the fitted subdivisions for that source, including
 the tight bLep raw-D_b children where configured. Projection and mapping
-accept compatible Run-2 and Run-3 inputs. The example Fit settings use the Run-3 release
-`sim_cali_run3_2026_11_27`: the verified compatibility release `sim_cali_master_v2` plus the
-corrected-trigger Herwig ordinary file and the Herwig-shape/Pythia-yield ttbar mapping (its
-`README.md` lists the ownership and provenance of every product). See
+accept compatible Run-2 and Run-3 inputs. The Fit settings use the Run-3 release
+`sim_cali_run3_2026_11_27_shmix` (the `sim_cali_master_v2` compatibility release plus the corrected-trigger
+Herwig and Sherpa-mix ttbar products). See
 `Postprocess/README.md` for the production options and diagnostics interface.
 
 ## FastFrames diagnostics and validation
@@ -63,37 +62,34 @@ configuration.
 
 ## Fitting
 
-The seven model families have examples in both `Fit/settings/data/` and
-`Fit/settings/mc-mc/` (see `Fit/settings/README.md`). From `Fit/`, initialise the
-environment and read `Fit/settings/README.md` for every setting:
+The calibration fit matrix lives in `Fit/settings/<data|mc-mc>/<topology>/<scenario>/<model>.ini` (seven model
+families; see `Fit/settings/README.md`). Every collision-data SF is relative to Powheg+Pythia8 tagging efficiencies;
+the scenario names the conditional templates. From `Fit/`:
 
 ```bash
 source setup.sh
-genconfig --settings settings/data/combined.ini
+runfit --settings settings/data/combined/PP8_Sh/combined.ini         # ordinary TRExFitter h, w, f
+plotsf --settings settings/data/combined/PP8_Sh/combined.ini         # SFs with the CDI reference
+runfit --settings settings/mc-mc/combined/tt-ShMix_to_PP8__Z-Sh_to_MG/combined.ini   # Asimov MC-to-MC closure
+plotsf --settings settings/mc-mc/combined/tt-ShMix_to_PP8__Z-Sh_to_MG/combined.ini   # SFs with the generator truth
 ```
 
-### Fit modes
+`genconfig`, `runfit` and the plotting commands share the settings file and the `--postprocess-root` and
+`--output-root` overrides. See [Fit/README.md](Fit/README.md) for the TREx commands behind `runfit` and the plotting
+commands. Without `--output-root`, a fit is written below `Fit/trex-output/fits/` (not tracked). The executed
+calibration matrix, with its fit outputs, figures and comparisons, is kept outside the repository with the same
+`settings/` and `trex-output/fits/` layout.
 
-Use the native route for the developed combination and the conventional TREx
-route for a simple Flip reference:
-
-```bash
-python -m native_fit.run --settings settings/data/combined.ini
-genconfig --settings settings/mc-mc/zll_flip_CDI.ini --fit-plot
-```
-
-`genconfig` and the fit and diagnostic commands share the settings file and
-the `--postprocess-root` and `--output-root` overrides. See
-[Fit/README.md](Fit/README.md) for the fit stages and plotting commands.
+Run periods: the configuration, projection, mapping and CDI selection are period-generic (`[fit] run_period`,
+`<source>_<period>.root`), but only the Run-3 inputs and fits have been validated numerically.
 
 ## Existing regression checks
 
-The source-only regression runner compiles the sources, runs `tests/test_*.py` and checks every
-maintained example settings file with `genconfig --dry-run`. Fifteen of the 25 legacy unit tests fail
-because they exercise replaced interfaces: eight modules import replaced configuration modules, four use
-the earlier Postprocess configuration keys and options, two build synthetic parents for an earlier
-FastFrames booking, and one asserts a historical settings name.
-Use the maintained Fit and Postprocess commands above to check the current end-to-end workflow.
+The source-only regression runner compiles the sources, runs `tests/test_*.py` and checks every maintained example
+settings file with `genconfig --dry-run`. Fifteen of the 25 legacy unit tests fail because they exercise replaced
+interfaces: eight modules import replaced configuration modules, four use the earlier Postprocess configuration keys
+and options, two build synthetic parents for an earlier FastFrames booking, and one asserts a historical settings
+name. Use the maintained Fit and Postprocess commands above to check the current end-to-end workflow.
 
 ```bash
 ./tests/run_nominal_regression.sh
