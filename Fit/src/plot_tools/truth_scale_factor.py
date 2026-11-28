@@ -3,7 +3,7 @@
 import os
 
 from messages import fail, info
-from plot_tools.sf_result_lookup import resolve_sf_point
+from plot_tools.sf_result_lookup import fitted_antisf, resolve_sf_point
 from plot_tools.sf_axis_limits import apply_fit_array_limits
 from plot_tools.sf_plot_style import (
     FLAV_AXIS as flav_axis,
@@ -155,6 +155,7 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
         fit_sfs,
         x_errors=err_pts,
         y_errors=fit_errs,
+        reference_values=truth_sfs,
     )
 
 
@@ -183,10 +184,7 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
     truth_errors = []
 
     for index, (lo, hi) in enumerate(zip(jet_pt_bins[:-1], jet_pt_bins[1:])):
-        value, error = efficiencies(args).antisf(flav, (lo, hi)).evaluate(
-            {wp: sfs_by_wp[wp][index] for wp in working_points},
-            {wp: errs_by_wp[wp][index] for wp in working_points},
-        )
+        value, error = fitted_antisf(args, flav, (lo, hi), {wp: sfs_by_wp[wp][index] for wp in working_points})
         fitted.append(value)
         fitted_errors.append(error)
 
@@ -227,6 +225,7 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
         x_errors=err_pts,
         y_errors=fitted_errors,
         minimum_y_padding=5.0e-4,
+        reference_values=truth,
     )
 
 

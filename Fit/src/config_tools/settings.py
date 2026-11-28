@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import configparser
 import math
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
@@ -166,6 +167,7 @@ class Settings:
     ttbar: Sources | None
     zll: Sources | None
     scale_factors: MappingProxyType     # flavour -> Policy
+    light_65: Policy | None             # light 65-0 policy when it differs from `l`: tie_to_70 or fixed
     sf_bounds: tuple
     blep: BlepRegions | None
     wprobe: WprobeRegions | None
@@ -384,9 +386,9 @@ def _sources(r, section, topology, target, tagger):
                                 "nominal with yields and templates")
         if value not in primary:
             raise SettingsError(f"[{section}] {key} = {value}: choose one of {', '.join(primary)}")
-        if SOURCE_REGISTRY[value].components:
-            raise SettingsError(f"[{section}] {key} = {value}: a composite source needs separate calibrated and "
-                                "fixed components, which this generator does not model")
+        if SOURCE_REGISTRY[value].components and key != "nominal":
+            raise SettingsError(f"[{section}] {key} = {value}: a materialized composite (Sherpa SL + Pythia8 DL) is "
+                                "only a closure nominal; use it as nominal")
         if tagger == "GN2Flip" and value == "Zll_Z_jets_Powheg_Pythia":
             raise SettingsError(f"[{section}] {key} = {value}: this source supplies GN2v01 templates only")
         return value
@@ -427,6 +429,24 @@ def _sources(r, section, topology, target, tagger):
 
 def _is_component(stem):
     return any(stem in src.components for src in SOURCE_REGISTRY.values())
+
+
+def _light_65(r, target, light):
+    """[scale_factors] l_65: the light PCBT 65-0 SFs, by default as `l`.
+
+    tie_to_70 makes SFl 65-0 the same parameter as SFl 70-65 in every pT bin (both intervals keep their own templates
+    and efficiencies); fixed[:value] holds it constant while the other light SFs follow `l`.
+    """
+    if not r.has("scale_factors", "l_65"):
+        r.used.add(("scale_factors", "l_65"))
+        return None
+    if r.get("scale_factors", "l_65") == "tie_to_70":
+        policy = Policy("tie_to_70")
+    else:
+        policy = r.policy("scale_factors", "l_65", target, allowed=("fixed",))
+    if light.mode not in ("float", "gaussian"):
+        raise SettingsError(f"[scale_factors] l_65 = {policy}: needs a fitted light SF (l = float or gaussian)")
+    return policy
 
 
 def _sv_edges(r, section, default):
@@ -646,6 +666,7 @@ def _read(r, postprocess_override, output_override, verbose):
     sf = MappingProxyType({f: r.policy("scale_factors", f, target, allowed=("float", "fixed", "gaussian", "cdi",
                                                                              "truth")) for f in FLAVOURS})
     sf_bounds = r.bounds("scale_factors", "0.1, 3.0")
+    light_65 = _light_65(r, target, sf["l"])
 
     blep = _blep(r) if has_tt else None
     wprobe = _wprobe(r) if has_tt else None
@@ -662,6 +683,11 @@ def _read(r, postprocess_override, output_override, verbose):
         raise SettingsError("[cdi] is required: the SF reference is the CDI ([plotting] reference resolves to cdi)")
     if r.has("cdi") or needs_cdi:
         cdi = Cdi(r.path_value("cdi", "base_dir"), MappingProxyType({f: r.get("cdi", f + "_file") for f in FLAVOURS}))
+        # comb_CDI names its analyses by period (...-RUN2-MC20-..., ...-RUN3-MC23-...): refuse the other period's CDI.
+        other = {"run3": "RUN2", "run2": "RUN3"}[run]
+        wrong = [f for f in FLAVOURS if other in os.path.join(cdi.base_dir, cdi.files[f]).upper()]
+        if wrong:
+            raise SettingsError(f"[cdi] {', '.join(f + '_file' for f in wrong)}: a {other} CDI for a {run} fit")
     trex = MappingProxyType({key: r.get("trex", key) for key in TREX_KEYS if r.has("trex", key)})
     if r.has("trex"):
         extra = sorted(set(r.config["trex"]) - {k.lower() for k in TREX_KEYS})
@@ -675,7 +701,8 @@ def _read(r, postprocess_override, output_override, verbose):
     return Settings(
         settings_file=str(r.path), fit_name=name, fit_target=target, topology=topology, tagger=tagger,
         run_period=run, mcstat_threshold=mcstat, postprocess_root=postprocess_root, output_root=output_root,
-        pt_edges=pt, ttbar=ttbar, zll=zll, scale_factors=sf, sf_bounds=sf_bounds, blep=blep, wprobe=wprobe,
+        pt_edges=pt, ttbar=ttbar, zll=zll, scale_factors=sf, light_65=light_65, sf_bounds=sf_bounds, blep=blep,
+        wprobe=wprobe,
         zll_regions=zll_regions, norms=norms, bottom_response=bottom, mlb_tilt=tilt, cdi=cdi, plotting=plotting,
         trex=trex, verbose=verbose,
     )

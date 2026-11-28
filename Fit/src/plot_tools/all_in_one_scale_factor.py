@@ -8,7 +8,7 @@ import numpy as np
 
 from messages import info, warn
 from plot_tools.readCDI import CDI_SFs_reader, cdi_sf
-from plot_tools.sf_result_lookup import resolve_sf_point
+from plot_tools.sf_result_lookup import fit_result, fitted_antisf, resolve_sf_point
 from plot_tools.sf_plot_style import (
     FLAV_AXIS as flav_axis,
     PCBT_WP_LABELS,
@@ -30,7 +30,6 @@ from plot_tools.sf_axis_limits import apply_fit_array_limits
 import argparse
 
 from config_tools import fit_paths, settings as settings_module
-from config_tools.efficiency import efficiencies
 from plot_tools.sf_points import selected_flavours
 
 REFERENCE_LABEL_CDI = "CDI"
@@ -111,6 +110,7 @@ def main(argv=None):
             parser.error("--formats requires distinct comma-separated values from pdf,png")
         args = replace(args, plotting=replace(args.plotting, formats=formats))
 
+    fit_result(args)        # refuse a missing or unaccepted fit before drawing anything
     reference = args.plotting.reference
     if reference == "truth":
         info("plotting.reference resolves to truth; using truth-reference SF plotting backend.")
@@ -240,6 +240,7 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
         sfs,
         x_errors=err_pts,
         y_errors=errs,
+        reference_values=cdi_sfs if args.plotting.reference == "cdi" else None,
     )
 
 
@@ -269,10 +270,7 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
     reference_errs = []
 
     for index, (lo, hi) in enumerate(zip(jet_pt_bins[:-1], jet_pt_bins[1:])):
-        value, error = efficiencies(args).antisf(flav, (lo, hi)).evaluate(
-            {wp: sfs_by_wp[wp][index] for wp in working_points},
-            {wp: errs_by_wp[wp][index] for wp in working_points},
-        )
+        value, error = fitted_antisf(args, flav, (lo, hi), {wp: sfs_by_wp[wp][index] for wp in working_points})
         anti_sfs.append(value)
         anti_errs.append(error)
 
@@ -325,6 +323,7 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
         x_errors=err_pts,
         y_errors=anti_errs,
         minimum_y_padding=5.0e-4,
+        reference_values=reference_sfs if args.plotting.reference == "cdi" else None,
     )
 
 

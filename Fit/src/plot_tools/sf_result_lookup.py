@@ -3,13 +3,86 @@
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from pathlib import Path
 
 from messages import info
-from config_tools.fit_paths import resolve_generated_config
+from config_tools.efficiency import efficiencies, sf_name, sf_parameter
+from config_tools.fit_paths import resolve_fit_result_file, resolve_generated_config
 
 
 _FIXED_SF_INFO_SHOWN: set[tuple[str, str, str]] = set()
+_FIT_RESULTS: dict[str, "FitResult"] = {}
+
+
+@dataclass(frozen=True)
+class FitResult:
+    """The saved RooFitResult of one fit (Fits/<tag>.root, written by TREx `f` or by native_fit.accept)."""
+
+    path: str
+    method: str                     # trex | native_refit (configs/ACCEPTED_RESULT)
+    status: int
+    covqual: int
+    edm: float
+    index: dict                     # floating parameter -> row of the covariance
+    covariance: object              # numpy array
+
+    def cov(self, a, b) -> float:
+        """Covariance of two SF parameters; zero when either is constant (fixed SFs are not fit parameters)."""
+        if a not in self.index or b not in self.index:
+            return 0.0
+        return float(self.covariance[self.index[a], self.index[b]])
+
+
+def fit_result(args) -> FitResult:
+    """Read and check the fit result: status 0 or 1 and EDM <= 1e-4 (the TREx acceptance rule), and a full
+    covariance (covQual 3), except for the validated profile covariance installed by native_fit.accept."""
+    path = resolve_fit_result_file(args).with_suffix(".root")
+    key = str(path.resolve()) if path.exists() else str(path)
+    if key in _FIT_RESULTS:
+        return _FIT_RESULTS[key]
+    if not path.is_file():
+        raise FileNotFoundError(f"No fit result {path}: the fit has not run or did not converge (TREx writes no "
+                                "result for a failed minimisation)")
+    import numpy as np
+    import ROOT
+
+    handle = ROOT.TFile.Open(str(path))
+    results = [handle.Get(k.GetName()) for k in handle.GetListOfKeys() if k.GetClassName() == "RooFitResult"]
+    if len(results) != 1:
+        raise RuntimeError(f"{path}: expected one RooFitResult, found {len(results)}")
+    result = results[0]
+    marker = Path(args.output_root) / "configs" / "ACCEPTED_RESULT"
+    method = "trex"
+    if marker.is_file():
+        fields = marker.read_text().split()
+        if len(fields) == 2 and fields[1] == "native_refit" and \
+                (Path(args.output_root) / fields[0]).resolve() == path.resolve():
+            method = "native_refit"
+    status, covqual, edm = int(result.status()), int(result.covQual()), float(result.edm())
+    if status not in (0, 1) or not 0 <= edm <= 1e-4 or (method == "trex" and covqual != 3):
+        raise RuntimeError(f"{path}: unaccepted fit (status {status}, covQual {covqual}, EDM {edm:.3g}); "
+                           "SF figures need status 0/1, EDM <= 1e-4 and a full covariance")
+    names = [p.GetName() for p in result.floatParsFinal()]
+    n = len(names)
+    matrix = result.covarianceMatrix()
+    covariance = np.frombuffer(matrix.GetMatrixArray(), dtype=np.float64, count=n * n).reshape(n, n).copy()
+    if not np.isfinite(covariance).all():
+        raise RuntimeError(f"{path}: non-finite covariance")
+    handle.Close()
+    _FIT_RESULTS[key] = FitResult(str(path), method, status, covqual, edm, {m: i for i, m in enumerate(names)},
+                                  covariance)
+    info(f"Fit result {path}: {method}, status {status}, covQual {covqual}, EDM {edm:.2e}")
+    return _FIT_RESULTS[key]
+
+
+def fitted_antisf(args, flavour, pt, sf_values):
+    """Derived 100-90 AntiSF of the fitted SFs (keyed by tagged interval) with the fit covariance propagated."""
+    antisf = efficiencies(args).antisf(flavour, pt)
+    result = fit_result(args)
+    names = antisf.parameters()
+    covariance = {(a, b): result.cov(a, b) for a in names for b in names}
+    return antisf.evaluate(sf_values, sf_covariance=covariance)
 
 
 def _finite_float(value, *, context: str) -> float:
@@ -155,6 +228,16 @@ def resolve_sf_point(
             "Resolve a different fit from its own settings file; alternate fit-name "
             "path guessing is not supported"
         )
+
+    tied = sf_parameter(args, flav, str(wp), (int(bin_lo), int(bin_hi)))
+    if tied != parameter_name:
+        if parameter_name != sf_name(flav, str(wp), (int(bin_lo), int(bin_hi))):
+            raise ValueError(f"{parameter_name} is not the SF of flavour={flav}, WP={wp}, pT=[{bin_lo},{bin_hi}]")
+        fitted = read_fit_result_parameter(fit_result_file, tied)
+        if fitted is None:
+            raise RuntimeError(f"{parameter_name} is tied to {tied}, which is missing from {fit_result_file}")
+        print(f"INFO: {parameter_name} is tied to {tied} ([scale_factors] l_65 = tie_to_70)")
+        return fitted
 
     fitted = read_fit_result_parameter(fit_result_file, parameter_name)
     if fitted is not None:

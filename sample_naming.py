@@ -119,10 +119,11 @@ class PhysicsSource:
     components: tuple[str, ...] = ()
 
 
-# Central source semantics shared by Fit/Postprocess validation.  In
-# particular, the corrected Sherpa fit starts from a materialized hybrid
-# template, then its split-C2 config rewrites that template into independently
-# routed Sherpa-SL and fixed Pythia-DL samples.
+# Central source semantics shared by Fit/Postprocess validation.  The Sherpa-mix
+# closure nominal is the materialized sum of its two components, fitted as one
+# ordinary nominal: its Pythia8 DL part takes the same SFs and NFs as every
+# other ttbar template, and its truth is the efficiency of the whole sum.  The
+# components themselves are never fit samples.
 SOURCE_REGISTRY = {
     "ttbar_nonallhad": PhysicsSource(
         "ttbar", "Pythia8", "inclusive non-allhad SL+DL process",
@@ -136,14 +137,14 @@ SOURCE_REGISTRY = {
     "ttbar_nonallhad_SherpaSL_PPy8DL": PhysicsSource(
         "ttbar",
         "Sherpa SL + Pythia8 DL",
-        "corrected Sherpa comparison template; requires split-C2 routing so Pythia8 DL receives no fit factors",
+        "Sherpa SL + Pythia8 DL non-allhad closure nominal (materialized sum of the components)",
         components=("ttbar_nonallhad_SherpaSL", "ttbar_dilep_PPy8_fixed"),
     ),
     "ttbar_nonallhad_SherpaSL": PhysicsSource(
-        "ttbar", "Sherpa", "single-lepton component calibrated in split-C2", False,
+        "ttbar", "Sherpa", "single-lepton component of the Sherpa mix", False,
     ),
     "ttbar_dilep_PPy8_fixed": PhysicsSource(
-        "ttbar", "Pythia8", "dilepton component fixed in split-C2", False,
+        "ttbar", "Pythia8", "dilepton component of the Sherpa mix", False,
     ),
     "Zll_Z_jets_Sherpa": PhysicsSource(
         "zll", "Sherpa", "Z+jets nominal generator process",

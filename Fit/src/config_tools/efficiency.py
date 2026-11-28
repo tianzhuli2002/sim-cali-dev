@@ -135,21 +135,27 @@ class AntiSF:
     pt: tuple[int, int]
     efficiencies: dict          # tagged interval -> nominal efficiency
     untagged_efficiency: float
+    names: dict                 # tagged interval -> likelihood parameter (a tied interval shares its partner's)
 
     def parameters(self):
-        return [sf_name(self.flavour, k, self.pt) for k in TAGGED]
+        return list(dict.fromkeys(self.names[k] for k in TAGGED))
 
     def expression(self) -> str:
-        terms = "".join(f"-({sf_name(self.flavour, k, self.pt)}*{self.efficiencies[k]:.17g})" for k in TAGGED)
+        terms = "".join(f"-({self.names[k]}*{self.efficiencies[k]:.17g})" for k in TAGGED)
         return f"(1{terms})/({self.untagged_efficiency:.17g}):{','.join(self.parameters())}"
 
     def evaluate(self, sf_values, sf_errors=None, sf_covariance=None) -> tuple[float, float]:
-        """AntiSF and its uncertainty from SF values with diagonal errors or a covariance keyed by parameter name."""
+        """AntiSF and its uncertainty from SF values (keyed by interval) with diagonal errors (keyed by interval) or a
+        covariance keyed by parameter name. Tied intervals are one parameter: their gradients add."""
         names = self.parameters()
         value = (1 - sum(self.efficiencies[k] * sf_values[k] for k in TAGGED)) / self.untagged_efficiency
-        gradient = [-self.efficiencies[k] / self.untagged_efficiency for k in TAGGED]
+        by_name = {n: 0.0 for n in names}
+        for k in TAGGED:
+            by_name[self.names[k]] -= self.efficiencies[k] / self.untagged_efficiency
+        gradient = [by_name[n] for n in names]
         if sf_covariance is None:
-            variance = sum((g * sf_errors[k]) ** 2 for g, k in zip(gradient, TAGGED))
+            error = {self.names[k]: sf_errors[k] for k in TAGGED}
+            variance = sum((by_name[n] * error[n]) ** 2 for n in names)
         else:
             import numpy as np
             if hasattr(sf_covariance, "loc"):
@@ -171,7 +177,8 @@ def antisf(settings, model, histograms, populations, flavour, pt) -> AntiSF:
     total = sum(yields.values())
     if any(v < 0 for v in yields.values()) or total <= 0 or yields[UNTAGGED] <= 0:
         raise RuntimeError(f"invalid {flavour} tagging yields of {populations} at pT {pt}: {yields}")
-    return AntiSF(flavour, pt, {k: yields[k] / total for k in TAGGED}, yields[UNTAGGED] / total)
+    return AntiSF(flavour, pt, {k: yields[k] / total for k in TAGGED}, yields[UNTAGGED] / total,
+                  {k: sf_parameter(settings, flavour, k, pt) for k in TAGGED})
 
 
 def weighted_efficiency(pass_yield, fail_yield, pass_sumw2, fail_sumw2):
@@ -229,6 +236,17 @@ def fit_populations(settings) -> tuple[str, ...]:
 
 def sf_name(flavour, pcbt, pt) -> str:
     return f"SF{flavour}_pcbt{pcbt}_{pt[0]}_{pt[1]}"
+
+
+def is_tied(settings, flavour, pcbt) -> bool:
+    """Light 65-0 shares the 70-65 parameter ([scale_factors] l_65 = tie_to_70)."""
+    return (flavour == "l" and str(pcbt) == "65" and settings.light_65 is not None
+            and settings.light_65.mode == "tie_to_70")
+
+
+def sf_parameter(settings, flavour, pcbt, pt) -> str:
+    """The likelihood parameter of one physical SF: its own NormFactor, or SFl_pcbt70 for a tied light 65-0."""
+    return sf_name(flavour, "70" if is_tied(settings, flavour, pcbt) else pcbt, pt)
 
 
 class Efficiencies:

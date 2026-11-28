@@ -19,7 +19,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
 
-from config_tools.efficiency import efficiencies
+from plot_tools.sf_result_lookup import fitted_antisf
 
 
 from plot_tools.sf_axis_limits import (
@@ -1949,10 +1949,8 @@ def _derive_antisf_rows(
             )
 
         fit_args = fit_args_by_settings[settings_file]
-        antisf, antisf_error = efficiencies(fit_args).antisf(flavour, (pt_low, pt_high)).evaluate(
-            {wp: float(by_wp[wp]["sf"]) for wp in configured_wps},
-            {wp: float(by_wp[wp]["sf_error"]) for wp in configured_wps},
-        )
+        antisf, antisf_error = fitted_antisf(fit_args, flavour, (int(pt_low), int(pt_high)),
+                                             {wp: float(by_wp[wp]["sf"]) for wp in configured_wps})
 
         template = dict(by_wp[configured_wps[0]])
         template.update(

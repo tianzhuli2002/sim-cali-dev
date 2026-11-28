@@ -55,8 +55,9 @@ def explain_text(settings: Settings) -> str:
     sf = settings.scale_factors
     lines += ["Physical scale factors:",
               f"  pT bins {pts} GeV x PCBT {_list(INTERVAL_LABEL[k] for k in TAGGED)}: "
-              f"{3 * len(TAGGED) * len(settings.pt_bins)} SFs; b {sf['b']}, c {sf['c']}, l {sf['l']}; "
-              f"bounds {_list(settings.sf_bounds)}",
+              f"{3 * len(TAGGED) * len(settings.pt_bins)} SFs; b {sf['b']}, c {sf['c']}, l {sf['l']}"
+              + (f" (65-0: {settings.light_65})" if settings.light_65 else "")
+              + f"; bounds {_list(settings.sf_bounds)}",
               "  100-90 AntiSFs by probability conservation, one per response population: "
               + _list(sorted({p.population for s in model.mc() for p in s.probes if p.pcbt == UNTAGGED}))]
     lines.append(f"Fitted regions: {len(model.regions)} ({_list(f'{n} {f}' for f, n in regions.items())})")

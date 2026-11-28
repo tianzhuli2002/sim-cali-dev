@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from .efficiency import sf_name
+from .efficiency import is_tied, sf_name
 from .model import BLEP_DB_CHILDREN, ZLL_DB_CHILDREN, Model, w_cells
 from .settings import FLAVOURS, TAGGED, UNTAGGED, Policy, Settings
 
@@ -68,6 +68,8 @@ def _factor(name, samples, *, expression=None, policy=None, bounds=(0.3, 3.0)) -
 
 def _fixed_sf_value(settings, flavour, pcbt, pt, eff):
     policy = settings.scale_factors[flavour]
+    if flavour == "l" and pcbt == "65" and settings.light_65 is not None and settings.light_65.mode == "fixed":
+        return settings.light_65.value
     if policy.mode == "fixed":
         return policy.value
     if policy.mode == "cdi":
@@ -81,8 +83,10 @@ def _fixed_sf_value(settings, flavour, pcbt, pt, eff):
 def scale_factor_blocks(settings: Settings, model: Model, eff) -> list[dict]:
     low, high = settings.sf_bounds
     single, squared, untagged = defaultdict(list), defaultdict(list), defaultdict(list)
+    # A tied light 65-0 probe takes the 70-65 parameter: key every tagged probe by the parameter it multiplies.
+    parameter = lambda p: (p.flavour, p.pt, "70" if is_tied(settings, p.flavour, p.pcbt) else p.pcbt)
     for sample in model.mc():
-        tagged = [(p.flavour, p.pt, p.pcbt) for p in sample.probes if p.pcbt != UNTAGGED]
+        tagged = [parameter(p) for p in sample.probes if p.pcbt != UNTAGGED]
         if len(tagged) == 2 and tagged[0] == tagged[1]:
             squared[tagged[0]].append(sample.name)
         else:
@@ -96,6 +100,10 @@ def scale_factor_blocks(settings: Settings, model: Model, eff) -> list[dict]:
     for pt in settings.pt_bins:
         for f in FLAVOURS:
             for k in TAGGED:
+                if is_tied(settings, f, k):
+                    if single[(f, pt, k)] or squared[(f, pt, k)]:
+                        raise RuntimeError(f"tied {sf_name(f, k, pt)} still has its own samples")
+                    continue
                 block = {"NormFactor": sf_name(f, k, pt), "Nominal": 1, "Min": low, "Max": high,
                          "Samples": _join(single[(f, pt, k)])}
                 policy = settings.scale_factors[f]

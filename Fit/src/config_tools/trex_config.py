@@ -14,9 +14,10 @@ from .settings import TAGGED, Settings
 
 
 def floating_sfs(settings: Settings) -> list[str]:
-    """The fitted SFs, which TREx reports as POIs."""
+    """The fitted SF parameters, which TREx reports as POIs (a tied or fixed light 65-0 is not one of them)."""
     return [sf_name(f, k, pt) for k in TAGGED for pt in settings.pt_bins for f in ("b", "l", "c")
-            if settings.scale_factors[f].mode in ("float", "gaussian")]
+            if settings.scale_factors[f].mode in ("float", "gaussian")
+            and not (f == "l" and k == "65" and settings.light_65 is not None)]
 
 
 def job_block(settings: Settings) -> dict:
