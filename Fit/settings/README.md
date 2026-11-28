@@ -8,7 +8,7 @@ one TRExFitter configuration. This page lists every setting.
 
 ```bash
 cd Fit && source setup.sh
-S=settings/data/combined/PP8_Sh/combined.ini
+S=settings/data/combined/tt-PP8__Z-ShxMG/combined.ini
 genconfig --settings $S --explain       # the resolved model in words; reads no ROOT input
 runfit --settings $S                    # genconfig, TREx h, (mc-mc: pseudo-data), TREx w, TREx f, acceptance check
 plotsf --settings $S                    # SF plots: CDI reference for data, generator truth for mc-mc
@@ -61,21 +61,27 @@ Developed models:
 `ttbar` is the ttbar part of `combined` with the light SFs fixed; `RbZ` is then the bLep D_b < 3.5 fraction only.
 `zll` is the Z part without the bottom response, which can only be measured in bLep.
 
-Simple models: three SV-mass bins in every tagged bLep region (no D_b children, no response, no W bb/cb rates, four
-bottom NFs, charm NFs fixed to 1); Z+jets with the native SV-mass binning (-1000, 0, 250, ..., 6000 MeV: the no-SV bin
-and 24 bins of 250 MeV) per PCBT interval and pT bin, and independent flavour NFs per pT bin.
+Simple models: bLep with three SV-mass bins (-1000, 0, 2000, 6000 MeV) in 90-85 to 70-65, 100-90 in the four m_lb
+children and 65-0 in the three raw-D_b children with the bottom D_b response of the developed model (`RbZ`, `RbW`,
+`w_transfer = fixed`; `combined_CDI` adds `z_transfer = none`): it constrains the bottom contamination of the tight
+charm measurement, as in the official calibration. No W bb/cb rates, four bottom NFs, charm NFs fixed to 1. Z+jets
+with three SV-mass bins (-1000, 0, 3000, 6000 MeV: no SV, 0-3 GeV, 3-6 GeV) in every PCBT interval (100-90 to 65-0)
+and pT bin, without CvsLight or D_b children (24 regions, 72 bins), and independent flavour NFs per pT bin. The
+developed `zll` uses the same SV edges but its own conditional categories.
 
-Scenarios (input release `/data/leet/FF/sim_cali_inputs/sim_cali_run3_2026_11_27_shmix`). Every collision-data SF is
-relative to Powheg+Pythia8 (PP8) tagging efficiencies: the scenario names the conditional templates, the physical parent
-yields are PP8.
+Scenarios (input release `/data/leet/FF/sim_cali_inputs/sim_cali_run3_2026_11_28_zyieldMG`). A collision-data SF is
+relative to the tagging efficiencies of the physical parent yields: Powheg+Pythia8 (PP8) for ttbar and MadGraph+Pythia8
+(MG) for Z+jets. Scenario names give `templates x yields` where they differ (`ShxMG`: Sherpa templates, MG yields).
+`tt-PP8__Z-ShxMG` is the nominal calibration; the other combined scenarios change only the conditional templates.
 
 | Scenario | ttbar | Z+jets |
 |---|---|---|
-| `data/ttbar/PP8`, `data/combined/PP8_*` | PP8 | |
-| `data/ttbar/PH7`, `data/combined/PH7_*` | PP8 yields x Powheg+Herwig7 templates | |
-| `data/zll/Sh`, `data/combined/*_Sh` | | PP8 yields x Sherpa templates |
-| `data/zll/MG`, `data/combined/*_MG` | | PP8 yields x MadGraph+Py8 templates |
-| `data/zll/ShxMG` (GN2Flip only) | | MadGraph+Py8 yields x Sherpa templates (no PP8 GN2Flip templates exist) |
+| `data/combined/tt-PP8__Z-ShxMG` (nominal), `data/zll/Z-ShxMG` | PP8 | MG yields x Sherpa templates |
+| `data/combined/tt-PP8__Z-MG`, `data/zll/Z-MG` | PP8 | MG |
+| `data/combined/tt-PH7xPP8__Z-ShxMG` | PP8 yields x Powheg+Herwig7 templates | MG yields x Sherpa templates |
+| `data/combined/tt-PH7xPP8__Z-MG` | PP8 yields x Powheg+Herwig7 templates | MG |
+| `data/ttbar/PP8`, `data/ttbar/PH7` | PP8; PP8 yields x Herwig templates | |
+| `data/zll/Z-ShxMG/zll_flip_CDI` (GN2Flip, optional, not fitted with this binning) | | MG yields x Sherpa templates |
 | `mc-mc/ttbar/ShMix_to_PP8`, `mc-mc/combined/tt-ShMix_to_PP8__*` | Sherpa SL + PP8 DL -> PP8 | |
 | `mc-mc/zll/Sh_to_MG`, `mc-mc/combined/*__Z-Sh_to_MG` | | Sherpa -> MadGraph+Py8 |
 | `mc-mc/zll/Sh_to_MGxPP8`, `mc-mc/combined/*__Z-Sh_to_MGxPP8` | | Sherpa -> PP8 yields x MadGraph+Py8 templates |
@@ -234,11 +240,11 @@ from the same production.
 
 | Key | Values | Meaning |
 |---|---|---|
-| `z_transfer` | `float`, `fixed`, `gaussian:<percent>%` | Transfer `dZ_<pt>` of the bLep bottom response to the Z D_b children (combined fits) |
+| `z_transfer` | `float`, `fixed`, `gaussian:<percent>%`, `none` | Transfer `dZ_<pt>` of the bLep bottom response to the Z D_b children (combined fits); `none`: no Z transfer (Z without D_b children, `combined_CDI`) |
 | `w_transfer` | `float`, `fixed`, `gaussian:<percent>%` | Transfer `dW_<pt>` to the W raw-D_b children; `fixed` = no transfer parameter |
 
-Needs `[regions.blep.db_split]` and both W raw-D_b parents; with Z+jets also `[regions.zll.db_split]`. Not defined
-for a Z-only fit. See [Conditional responses](#conditional-responses).
+Needs `[regions.blep.db_split]` and both W raw-D_b parents; with Z+jets also `[regions.zll.db_split]` unless
+`z_transfer = none`. Not defined for a Z-only fit. See [Conditional responses](#conditional-responses).
 
 ### `[response.blep_mlb]`
 
@@ -266,6 +272,7 @@ Required when an SF policy is `cdi` or `[plotting] reference` is `cdi` (the defa
 | `correlation_profile` | `compact`, `standard`, `full` (`standard`) | `plotcorr` figure set |
 | `correlation_annotation_threshold` | [0, 1] (`0.30`) | Smallest annotated correlation |
 | `lumi_label` | text | Override of the luminosity label |
+| `covariance` | `auto`, `hesse`, `profile` (`auto`) | Covariance of the SF, AntiSF, NF and correlation outputs (see below) |
 
 ### `[trex]`
 
@@ -464,12 +471,21 @@ keeping their total yield.
 - `plotsf` refuses a missing or unaccepted fit result and propagates the fit covariance to the derived AntiSFs
   (tied intervals add their gradients, fixed SFs contribute nothing). Reference (CDI or truth) points are always inside
   the frame.
-- The stored covariance of an ordinary fit is the TREx HESSE matrix. In the MadGraph-template combined data fits it
-  overstates some SF errors by up to 17 % against the profile likelihood (profile scans agree with the exact-clone
-  profile covariance of `runfit --fitter native`); in the Sherpa-template fits the two agree within about 3 %.
+- The stored covariance of an ordinary fit is the TREx HESSE matrix; HESSE can misestimate single SF errors in the
+  largest likelihoods (up to 17 % in a combined data fit, confirmed by profile scans). `runfit --profile-covariance`
+  (or `python -m native_fit.profile_covariance --settings S` for an existing fit) writes
+  `Fits/<job>_profile_covariance.json`: the exact-clone profile covariance of the SFs, NFs and responses (MC-stat
+  gammas profiled) at the TREx minimum, refused if the two minima differ by more than 0.05 sigma. `[plotting]
+  covariance` (`auto`: this file when it exists, else HESSE; `hesse`; `profile`) selects the covariance of `plotsf`,
+  the AntiSFs, `plotnftruth`, `plotcorr`, `plotsfcompare` and `plotcorrcompare`; each writes `COVARIANCE_SOURCE.txt`.
+  Postfit prediction bands (`plotdistributions fit`) always use the full saved covariance, gammas included.
 - `plotsf`, `plotcorr` and `plotnftruth` read an existing fit. `plotdiagnostics` runs all three
   and accepts skip flags. The comparison commands `plotsfcompare` and `plotcorrcompare`
   take comma-separated settings files and resolve each fit using its own paths.
+- `plotdistributions composition --settings S --output DIR` writes the input-level flavour composition of every
+  fitted region (nominal MC templates, no fit): `composition.csv`, flavour fractions and yields per PCBT interval and
+  child in each pT bin (bLep, Z+jets), ordered W flavour pairs per pT cell and PCBT pair, and the W-pair SV state.
+  `plotdistributions templates` compares two sources on the fitted routes.
 - `plotnftruth` writes figures and `normfactor_truth.csv` under the job's `NormFactorTruth/`.
   It reports fitted values and errors alongside fixed or Gaussian-constrained status. For data
   the reference is the nominal parameter value.

@@ -40,6 +40,9 @@ Run `map-templates` after the ordinary files exist in the release.
 
 ```bash
 python Postprocess/runPostprocessing.py map-templates zll \
+  --yields Zll_Z_jets_MadGraph --templates Zll_Z_jets_Sherpa \
+  --period run3 --output-root /path/to/release   # nominal data calibration
+python Postprocess/runPostprocessing.py map-templates zll \
   --yields Zll_Z_jets_Powheg_Pythia --templates Zll_Z_jets_Sherpa \
   --period run3 --output-root /path/to/release
 python Postprocess/runPostprocessing.py map-templates zll \
@@ -60,11 +63,14 @@ cancellation can give different total allocated variances across alternative
 representations of a parent. The mapping provides no separate template-owner
 MC-statistical uncertainty.
 
-The ttbar mapped product carries the fitted subdivisions and the inclusive
-views built from its mapped flavours or ordered pairs. Use its yield owner
-for physical efficiency inputs and the ordinary merged files for continuous
-diagnostics. The Zll mapped files retain their historical inclusive views.
-Fit builds a mapped observation from the flavour-resolved histogram sum.
+Both topologies write the fitted subdivisions and the inclusive views built
+from their mapped flavours (or ordered W pairs), so inclusive = b + c + l bin
+by bin in content and SumW2. (Mapping an inclusive histogram with its own
+parent would impose the template owner's flavour mixture; Zll products made
+before 2026-11-28 have such views, which no fit route reads.) Use the yield
+owner for physical efficiency inputs and the ordinary merged files for
+continuous diagnostics. Fit builds a mapped observation from the
+flavour-resolved histogram sum.
 
 Strict mapping rejects unsupported nonzero conditional populations. For ttbar,
 `--fallback yields` retains the complete yield-owner histogram and its bin
@@ -235,6 +241,14 @@ python Postprocess/runDiagnostics.py b-enh-diagnostics ttbar --plots-only
 python Postprocess/runDiagnostics.py b-enh-diagnostics ttbar --named-only
 ```
 
+`flavour-fractions`, `sv-mass`, `per-flavour-plots` and `flavour-yields` read the per-category flavour histograms of
+the earlier FastFrames booking (e.g. `Electron_basic_final_HyPER_B_l`); the current compact parents do not contain them,
+and `b-enh-diagnostics` needs the WP90/85/77 rank inputs of that booking. For current products, `probe-diagnostics`
+projects the compact GN2 diagnostic parents (continuous scores, selections and score partitions, nominal vs alternative
+vs data), and the Fit command `plotdistributions composition --settings S --output DIR` gives the flavour composition
+of every fitted route (bLep, W pairs, Z+jets children) from the fit-ready products; `plotdistributions templates`
+compares two sources on those routes.
+
 The explicit small-real-subset validation families are run independently:
 
 ```bash
@@ -341,7 +355,7 @@ variable:
 
 ```ini
 [paths]
-postprocess_root = /data/leet/FF/sim_cali_inputs/sim_cali_run3_2026_11_27_shmix
+postprocess_root = /data/leet/FF/sim_cali_inputs/sim_cali_run3_2026_11_28_zyieldMG
 output_root = ../../trex-output-sim/data/combined
 
 [regions.blep]

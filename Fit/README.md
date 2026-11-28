@@ -18,7 +18,7 @@ every setting. Superseded settings are kept unchanged in `settings/legacy/` and
 
 ```bash
 cd Fit && source setup.sh
-S=settings/data/combined/PP8_Sh/combined.ini
+S=settings/data/combined/tt-PP8__Z-ShxMG/combined.ini
 genconfig --settings $S --explain     # resolved model, no ROOT input read
 genconfig --settings $S --dry-run     # settings, file presence and mapped provenance
 runfit --settings $S                  # TREx h, (mc-mc) pseudo-data, w, f, polish and the acceptance check
@@ -58,9 +58,10 @@ NormFactors of the config float (`configs/ACCEPTANCE.json`); a zero exit status 
 
 `runfit --fitter native` keeps the research route (exact likelihood clone and native RooFit refit, accepted with the
 clone's profile covariance) as a cross-check. On identical workspaces the ordinary TREx minima agree with it within
-0.003 sigma. The TREx HESSE errors agree with the profile covariance within about 1 % in every standalone and MC-to-MC
-fit and within 3 % in the Sherpa-template combined data fits; in the MadGraph-template combined data fits HESSE
-overstates single SF errors by up to 17 % (profile-likelihood scans confirm the profile covariance).
+0.003 sigma. TREx HESSE can misestimate single SF errors of the large combined likelihoods (by up to 17 % in one
+template variation, confirmed by profile-likelihood scans). `runfit --profile-covariance` adds the exact-clone profile
+covariance of the SFs, NFs and responses at the TREx minimum as a companion of the result; `[plotting] covariance`
+selects it for the SF, AntiSF, NF and correlation outputs (see [settings/README.md](settings/README.md)).
 
 Mapped input products must already exist when fitting. Select a mapped nominal with `yields`
 and `templates`, and a mapped MC observation with the exact mapped `alternative` stem.
@@ -93,7 +94,7 @@ from the generated config. For example, after a combined data fit:
 
 ```bash
 plotdistributions fit \
-  --settings settings/data/combined/PP8_Sh/combined.ini --output /path/to/figures \
+  --settings settings/data/combined/tt-PP8__Z-ShxMG/combined.ini --output /path/to/figures \
   --region B_ENHANCED_PASSPCBT90_20_40 \
   --region CL_ENHANCED_PCBT65_PCBT100_GN2lt6_40_60_20_40 \
   --region Zll_HIER3_RAW_LOW_C_LOW_20_40
@@ -110,14 +111,14 @@ the probe flavours.
 To compare two Zll source templates on the same fitted histogram routes:
 
 ```bash
-release=/data/leet/FF/sim_cali_inputs/sim_cali_run3_2026_11_27_shmix/splitByPt
-genconfig --settings settings/data/zll/Sh/zll.ini
+release=/data/leet/FF/sim_cali_inputs/sim_cali_run3_2026_11_28_zyieldMG/splitByPt
+genconfig --settings settings/data/zll/Z-ShxMG/zll.ini
 plotdistributions templates \
-  --settings settings/data/zll/Sh/zll.ini --output /path/to/comparison \
+  --settings settings/data/zll/Z-ShxMG/zll.ini --output /path/to/comparison \
   --region Zll_HIER3_RAW_LOW_C_LOW_20_40 \
   --nominal "$release/Zll_Z_jets_SherpaShape_MadGraphYield_run3.root" \
   --alternative "$release/Zll_Z_jets_MadGraph_run3.root" \
-  --nominal-label "Sherpa shape, MadGraph yields" \
+  --nominal-label "Sherpa templates, MadGraph yields" \
   --alternative-label "MadGraph"
 ```
 
@@ -126,6 +127,10 @@ MC uncertainties. Both modes follow the fitted observable edges. The W-pair
 three-bin axis identifies no secondary vertex, secondary vertices in both W
 jets, and a secondary vertex in exactly one W jet. The stored one-vertex
 categories use distinct 10 and 20 GeV offsets and are merged in the fit.
+
+`plotdistributions composition --settings S --output DIR` writes the input-level flavour composition of every fitted
+region from the nominal MC templates (no fit): fractions and yields per PCBT interval and child, ordered W flavour pairs
+and the W-pair SV state, with `composition.csv`.
 
 Use `--family blep`, `--family wprobe` or `--family zll` for representative regions in a pT cell.
 Repeat `--region` to select exact fitted regions. Mapped files must carry valid ownership provenance.

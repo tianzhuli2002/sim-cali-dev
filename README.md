@@ -43,8 +43,8 @@ one-dimensional Fit histograms plus W efficiency inputs. Each ordinary
 source file carries all the fitted subdivisions for that source, including
 the tight bLep raw-D_b children where configured. Projection and mapping
 accept compatible Run-2 and Run-3 inputs. The Fit settings use the Run-3 release
-`sim_cali_run3_2026_11_27_shmix` (the `sim_cali_master_v2` compatibility release plus the corrected-trigger
-Herwig and Sherpa-mix ttbar products). See
+`sim_cali_run3_2026_11_28_zyieldMG` (the `sim_cali_master_v2` compatibility release plus the corrected-trigger
+Herwig and Sherpa-mix ttbar products and the Sherpa-template x MadGraph-yield Z product). See
 `Postprocess/README.md` for the production options and diagnostics interface.
 
 ## FastFrames diagnostics and validation
@@ -63,13 +63,14 @@ configuration.
 ## Fitting
 
 The calibration fit matrix lives in `Fit/settings/<data|mc-mc>/<topology>/<scenario>/<model>.ini` (seven model
-families; see `Fit/settings/README.md`). Every collision-data SF is relative to Powheg+Pythia8 tagging efficiencies;
-the scenario names the conditional templates. From `Fit/`:
+families; see `Fit/settings/README.md`). The nominal collision-data calibration uses Powheg+Pythia8 ttbar and
+MadGraph+Pythia8 Z+jets parent yields and tagging efficiencies, with Powheg+Pythia8 and Sherpa conditional templates
+(`data/combined/tt-PP8__Z-ShxMG`); the template variations keep those yields. From `Fit/`:
 
 ```bash
 source setup.sh
-runfit --settings settings/data/combined/PP8_Sh/combined.ini         # ordinary TRExFitter h, w, f
-plotsf --settings settings/data/combined/PP8_Sh/combined.ini         # SFs with the CDI reference
+runfit --settings settings/data/combined/tt-PP8__Z-ShxMG/combined.ini   # ordinary TRExFitter h, w, f
+plotsf --settings settings/data/combined/tt-PP8__Z-ShxMG/combined.ini   # SFs with the CDI reference
 runfit --settings settings/mc-mc/combined/tt-ShMix_to_PP8__Z-Sh_to_MG/combined.ini   # Asimov MC-to-MC closure
 plotsf --settings settings/mc-mc/combined/tt-ShMix_to_PP8__Z-Sh_to_MG/combined.ini   # SFs with the generator truth
 ```
