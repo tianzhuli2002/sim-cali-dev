@@ -712,7 +712,7 @@ def _validate_ttbar(source, output, edges, is_data: bool,
         source, output, edges, is_data, blep_score_splits, blep_wmax_partitions,
     )
     blep_db_checks = (_validate_blep_db_children(source, output, edges, is_data)
-                      if project_blep_db else 0)
+                      if blep_db else 0)
     return {"closure_checks": checks + score_checks + blep_checks + blep_db_checks}
 
 
