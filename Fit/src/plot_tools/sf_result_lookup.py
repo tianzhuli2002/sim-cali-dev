@@ -101,9 +101,17 @@ def fit_result(args) -> FitResult:
     companion = None if mode == "hesse" or method == "native_refit" else _profile_companion(args, path, mode)
     if companion:
         companion_file, record = companion
+        floating = {m for m in names if not m.startswith("gamma_")}
+        if set(record["names"]) != floating:
+            missing, extra = sorted(floating - set(record["names"])), sorted(set(record["names"]) - floating)
+            raise RuntimeError(f"{companion_file} does not cover the floating non-gamma parameters of {path} "
+                               f"(missing {missing[:5]}, extra {extra[:5]}); regenerate it or set "
+                               "[plotting] covariance = hesse")
+        n_gamma = len(names) - len(floating)
         names = record["names"]
         covariance = np.asarray(record["covariance"], dtype=float)
-        source = f"exact-clone profile covariance, MC-stat gammas profiled ({companion_file.name})"
+        source = (f"exact-clone profile covariance, MC-stat gammas profiled ({companion_file.name}; "
+                  f"{len(names)} non-gamma parameters, {n_gamma} gammas not in this matrix)")
     _FIT_RESULTS[key] = FitResult(str(path), method, status, covqual, edm, {m: i for i, m in enumerate(names)},
                                   covariance, source)
     info(f"Fit result {path}: {method}, status {status}, covQual {covqual}, EDM {edm:.2e}; covariance: {source}")
