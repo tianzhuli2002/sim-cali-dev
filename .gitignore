@@ -28,6 +28,7 @@ install/
 # TREx/Fit runtime outputs
 Fit/trex-output-sim/
 Fit/trex-output-sim-*/
+Fit/trex-output/
 Fit/TRexResults/
 Fit/version.txt
 Fit/jobSchema.config

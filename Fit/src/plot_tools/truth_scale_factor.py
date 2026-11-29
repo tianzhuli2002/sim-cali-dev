@@ -3,7 +3,7 @@
 import os
 
 from messages import fail, info
-from plot_tools.sf_result_lookup import resolve_sf_point
+from plot_tools.sf_result_lookup import fitted_antisf, resolve_sf_point
 from plot_tools.sf_axis_limits import apply_fit_array_limits
 from plot_tools.sf_plot_style import (
     FLAV_AXIS as flav_axis,
@@ -19,15 +19,11 @@ from plot_tools.sf_plot_style import (
     make_gn2_pcbt_title,
 )
 
-import config_tools.arguments_utils as arguments_utils
-from config_tools.antisf_policy import antisf_coefficients, evaluate_antisf
-import config_tools.truth_reference as truth_reference
-from plot_tools.sf_points import selected_flavours
+import argparse
 
-from config_tools.fit_model import (
-    fit_output_dir,
-    fit_results_path,
-)
+from config_tools import fit_paths, settings as settings_module
+from config_tools.efficiency import efficiencies
+from plot_tools.sf_points import selected_flavours
 
 REFERENCE_LABEL_TRUTH = "Truth SFs"
 
@@ -41,7 +37,7 @@ def _effective_pcbt_wp_for_sf_lookup(args, flavour, wp):
 
 
 def _require_fit_results(args):
-    filename = fit_results_path(args)
+    filename = str(fit_paths.resolve_fit_result_file(args))
     if not os.path.isfile(filename):
         raise FileNotFoundError(
             "Missing TREx fit result file for plotting:\n"
@@ -51,21 +47,12 @@ def _require_fit_results(args):
 
 
 def main():
-    parser = arguments_utils.parser_arguments()
-    args = parser.parse_args()
-
-    if args.settings_file:
-        args = arguments_utils.args_from_config(args, parser)
-    else:
-        fail("Please, provide settings.ini file")
-        raise SystemExit(1)
-
-    run_from_args(args)
+    parser = settings_module.add_arguments(argparse.ArgumentParser(description="Plot the fitted and truth SFs"))
+    run_from_args(settings_module.from_arguments(parser.parse_args()))
 
 
 def run_from_args(args):
-    jet_pt_bins = [args.jet_pt[key][0] for key in args.jet_pt]
-    jet_pt_bins.append(args.jet_pt[list(args.jet_pt)[-1]][1])
+    jet_pt_bins = list(args.pt_edges)
     wps = args.working_points
 
     _require_fit_results(args)
@@ -92,9 +79,10 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
         make_gn2_pcbt_title(
             wp=WP,
             reco_alg=args.reco_alg,
-            is_run2=getattr(args, "isRun2", False),
+            is_run2=args.is_run2,
+            lumi_label=args.plotting.lumi_label,
             anti_sf=doAntiSFPlot,
-            tagger=args.zll_parent_tagger,
+            tagger=args.tagger,
         ),
         fontsize=12,
     )
@@ -113,9 +101,9 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
     if len(flavours_to_plot) > 1:
         hide_touching_ticklabels(axs)
 
-    outdir = f"{fit_output_dir(args)}/SFsPlots_truthVSfit"
+    outdir = f"{str(fit_paths.resolve_trex_output_dir(args))}/SFsPlots_truthVSfit"
     flavour_suffix = ""
-    if str(getattr(args, "plot_flavor", "all") or "all").strip().lower() != "all":
+    if set(args.plotting.flavours) != {"b", "c", "l"}:
         flavour_suffix = "_" + "_".join(flavours_to_plot)
 
     filename = "scale_factor_pcbt_10090" if doAntiSFPlot else f"scale_factor_pcbt{WP}"
@@ -123,7 +111,7 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
     save_figure_formats(
         fig,
         str(outpath.rsplit(".", 1)[0]),
-        getattr(args, "output_formats", (resolve_output_extension(args),)),
+        args.plotting.formats,
     )
 
 
@@ -140,13 +128,7 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
     truth_sfs = []
     truth_errs = []
     for lo, hi in zip(jet_pt_bins[:-1], jet_pt_bins[1:]):
-        truth = truth_reference.truth_sf_pcbt(
-            args,
-            flav,
-            str(WP),
-            lo,
-            hi,
-        )
+        truth = efficiencies(args).truth(flav, str(WP), (lo, hi))
         truth_sfs.append(float(truth.ratio))
         truth_errs.append(abs(float(truth.ratio_error)))
 
@@ -162,7 +144,7 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
         pts,
         truth_sfs,
         xerr=err_pts,
-        yerr=truth_errs if args.show_reference_uncertainty else None,
+        yerr=truth_errs if args.plotting.show_reference_uncertainty else None,
         **reference_errorbar_kwargs(),
     )
 
@@ -173,6 +155,7 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
         fit_sfs,
         x_errors=err_pts,
         y_errors=fit_errs,
+        reference_values=truth_sfs,
     )
 
 
@@ -201,28 +184,11 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
     truth_errors = []
 
     for index, (lo, hi) in enumerate(zip(jet_pt_bins[:-1], jet_pt_bins[1:])):
-        coefficients = antisf_coefficients(
-            args,
-            working_points,
-            flav,
-            lo,
-            hi,
-        )
-        value, error = evaluate_antisf(
-            coefficients,
-            {wp: sfs_by_wp[wp][index] for wp in working_points},
-            {wp: errs_by_wp[wp][index] for wp in working_points},
-        )
+        value, error = fitted_antisf(args, flav, (lo, hi), {wp: sfs_by_wp[wp][index] for wp in working_points})
         fitted.append(value)
         fitted_errors.append(error)
 
-        truth_point = truth_reference.truth_sf_pcbt(
-            args,
-            flav,
-            "100",
-            lo,
-            hi,
-        )
+        truth_point = efficiencies(args).truth(flav, "100", (lo, hi))
         truth.append(float(truth_point.ratio))
         truth_errors.append(abs(float(truth_point.ratio_error)))
 
@@ -247,7 +213,7 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
         pts,
         truth,
         xerr=err_pts,
-        yerr=truth_errors if args.show_reference_uncertainty else None,
+        yerr=truth_errors if args.plotting.show_reference_uncertainty else None,
         **reference_errorbar_kwargs(),
     )
 
@@ -259,6 +225,7 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
         x_errors=err_pts,
         y_errors=fitted_errors,
         minimum_y_padding=5.0e-4,
+        reference_values=truth,
     )
 
 
@@ -270,7 +237,7 @@ def get_plot_values(
 ):
     """Read fitted or fixed SF points for the current settings fit."""
 
-    filename = fit_results_path(args)
+    filename = str(fit_paths.resolve_fit_result_file(args))
 
     sfs = []
     errs = []

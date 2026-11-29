@@ -19,7 +19,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
 
-from config_tools.antisf_policy import antisf_coefficients, evaluate_antisf
+from plot_tools.sf_result_lookup import fitted_antisf
 
 
 from plot_tools.sf_axis_limits import (
@@ -258,7 +258,7 @@ def _infer_labels(settings_files: list[str]) -> list[str]:
         return labels
 
     expanded = [
-        f"{label} ({args.zll_parent_tagger})"
+        f"{label} ({args.tagger})"
         for label, args in zip(labels, parsed)
     ]
     if len(set(expanded)) != len(expanded):
@@ -1949,18 +1949,8 @@ def _derive_antisf_rows(
             )
 
         fit_args = fit_args_by_settings[settings_file]
-        coefficients = antisf_coefficients(
-            fit_args,
-            configured_wps,
-            flavour,
-            pt_low,
-            pt_high,
-        )
-        antisf, antisf_error = evaluate_antisf(
-            coefficients,
-            {wp: float(by_wp[wp]["sf"]) for wp in configured_wps},
-            {wp: float(by_wp[wp]["sf_error"]) for wp in configured_wps},
-        )
+        antisf, antisf_error = fitted_antisf(fit_args, flavour, (int(pt_low), int(pt_high)),
+                                             {wp: float(by_wp[wp]["sf"]) for wp in configured_wps})
 
         template = dict(by_wp[configured_wps[0]])
         template.update(
@@ -1977,7 +1967,7 @@ def _derive_antisf_rows(
                 "reference_sf": math.nan,
                 "reference_error": math.nan,
                 "show_reference_uncertainty": bool(
-                    getattr(fit_args, "show_reference_uncertainty", True)
+                    fit_args.plotting.show_reference_uncertainty
                 ),
                 "delta": math.nan,
                 "delta_error": math.nan,
@@ -2208,7 +2198,7 @@ def main() -> int:
     formats = [
         fmt.lower().lstrip(".")
         for fmt in _csv_tokens(
-            args.formats or ",".join(first_args.output_formats)
+            args.formats or ",".join(first_args.plotting.formats)
         )
     ]
 
@@ -2351,6 +2341,13 @@ def main() -> int:
         "INFO: comparison labels: "
         + ", ".join(labels)
     )
+    from plot_tools.sf_result_lookup import fit_result
+
+    (output_dir / "tables").mkdir(parents=True, exist_ok=True)
+    (output_dir / "tables" / "COVARIANCE_SOURCES.txt").write_text("".join(
+        f"{label}: {fit_result(fit_args_by_settings[settings_file]).source}\n"
+        for settings_file, label in zip(settings_files, labels)
+    ))
     print(
         "INFO: plotted PCBT intervals: "
         + ", ".join(displayed_wps)

@@ -446,14 +446,17 @@ def build(*, nominal: Path, alternative: Path, data: Path, backgrounds,
         "zll_gn2_score_generator_migration.csv": migration_rows,
         "zll_gn2_score_effective_entries.csv": effective_rows,
         "zll_gn2_score_category_closure.csv": closure_rows,
-        "zll_gn2_score_truth_sf_ranking.csv": ranking_rows,
         "zll_gn2_c_vs_u_vs_c_vs_light.csv": comparison_rows,
         "zll_gn2_ptau_impact.csv": ptau_rows,
         "zll_gn2_template_projection_closure.csv": template_rows,
         "zll_gn2_pcbt_category_closure.csv": pcbt_closure_rows,
     }
-    for name, rows in tables.items(): _write_csv(output / name, rows)
-    _plot_global_truth_ranking(output / "zll_score_truth_sf_ranking.png", ranking_rows)
+    if tuple(selections) != ("Base",):
+        tables["zll_gn2_score_truth_sf_ranking.csv"] = ranking_rows
+    for name, rows in tables.items():
+        _write_csv(output / name, rows)
+    if ranking_rows:
+        _plot_global_truth_ranking(output / "zll_score_truth_sf_ranking.png", ranking_rows)
     plot_table = "zll_gn2_plot_validation.csv"
     _write_csv(output / plot_table, _validate_rendered_plots(output))
     report = {"output": str(output), "tables": [*tables, plot_table],

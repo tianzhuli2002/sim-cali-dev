@@ -29,11 +29,11 @@ Check the exact parameter name in the TREx fit-result text and the generated con
 Production plotting does not substitute `1 +/- 0` or truncate arrays. For CDI, add or fix
 the reviewed mapping rather than enabling a nearby-bin heuristic.
 
-## `maphisto` fails validation
+## `map-templates` fails validation
 
-The message identifies the object and class/axis/normalization problem. Fix the source
-pair. The production command does not copy the Sherpa object when its MadGraph target is
-missing. A failed transaction leaves the published output unchanged.
+The message identifies the object and its class, axis or parent problem. Fix the source pair: every template parent
+needs the matching yield parent. A failed mapping leaves no output, and an existing mapped file is replaced only
+with `--force`.
 
 ## `trexpseudodata` refuses a file
 

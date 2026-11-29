@@ -1014,7 +1014,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--input-file", help="Single TRExFitter histogram ROOT file")
     parser.add_argument("--histograms-dir", help="Directory containing TRExFitter histogram ROOT files")
-    parser.add_argument("--mode", choices=["round", "asimov"], default="round")
+    parser.add_argument("--mode", choices=["round", "asimov"], required=True)
     parser.add_argument("--negative-bins", choices=["error", "clamp-zero"], default="error")
     parser.add_argument("--flow-bins", choices=["exclude", "include"], default="exclude")
     parser.add_argument("--dry-run", action="store_true", help="Only print what would be modified")

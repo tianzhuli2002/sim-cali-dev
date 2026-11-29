@@ -7,7 +7,6 @@ Fit inputs, and run the configured checks:
 ```bash
 python Postprocess/runPostprocessing.py merge ttbar
 python Postprocess/runPostprocessing.py make-inputs ttbar
-python Postprocess/runPostprocessing.py check ttbar --stage inputs
 ```
 
 The Zll equivalent is:
@@ -15,8 +14,88 @@ The Zll equivalent is:
 ```bash
 python Postprocess/runPostprocessing.py merge zll
 python Postprocess/runPostprocessing.py make-inputs zll
-python Postprocess/runPostprocessing.py check zll --stage inputs
 ```
+
+Each `splitByPt/<source>_<period>.root` contains its physical parents and all
+configured fit children. In ttbar, `projections.ttbar.blep_db_files` selects
+the exact merged filenames that require tight WAnti90 bLep raw-D_b children.
+It can include either period when the corresponding parents exist. The
+maintained list reflects the Run-3 inputs and historical Run-2 files retain
+their simpler projection. The other ttbar projections include WAnti90 bLep
+m_lb and the configured ordered W raw-D_b subdivisions. FastFrames
+must supply the bLep sparse parent with pT, PCBT, maximum W rank and raw-D_b
+child axes, plus the flavour axis for MC. Postprocess checks the tight
+WAnti90 child yield and SumW2 against the SV parent in the same production.
+
+The Run-3 compatibility release `sim_cali_master_v2` includes the frozen
+`sim_cali_master_v1` ordinary histograms and its historical bLep D_b children
+in the same ROOT files. Their axes, bin contents, errors and flows are
+preserved. The release retains the historical child-production and rescaling
+records under `provenance/`. A fresh production requires the compact parent
+from the same selection, trigger weights and sample pass as the other inputs.
+
+## Mapped templates
+
+Run `map-templates` after the ordinary files exist in the release.
+
+```bash
+python Postprocess/runPostprocessing.py map-templates zll \
+  --yields Zll_Z_jets_MadGraph --templates Zll_Z_jets_Sherpa \
+  --period run3 --output-root /path/to/release   # nominal data calibration
+python Postprocess/runPostprocessing.py map-templates zll \
+  --yields Zll_Z_jets_Powheg_Pythia --templates Zll_Z_jets_Sherpa \
+  --period run3 --output-root /path/to/release
+python Postprocess/runPostprocessing.py map-templates zll \
+  --yields Zll_Z_jets_Powheg_Pythia --templates Zll_Z_jets_MadGraph \
+  --period run3 --output-root /path/to/release
+python Postprocess/runPostprocessing.py map-templates ttbar \
+  --yields ttbar_nonallhad --templates ttbar_nonallhad_Herwig \
+  --period run3 --output-root /path/to/release --fallback yields
+```
+
+Zll parents are defined by tagger, flavour, pT and PCBT. In ttbar, bLep parents
+also carry the selection. W parents are ordered W1/W2 event cells, with both
+jets' flavour, pT and PCBT indices. Each conditional bin is multiplied by the
+ratio of the yield-owner to the template-owner integral of the physical parent.
+All children of that parent use the same scale. The parent SumW2 comes from the
+yield owner and is allocated by the absolute template-bin contents. Signed-bin
+cancellation can give different total allocated variances across alternative
+representations of a parent. The mapping provides no separate template-owner
+MC-statistical uncertainty.
+
+Both topologies write the fitted subdivisions and the inclusive views built
+from their mapped flavours (or ordered W pairs), so inclusive = b + c + l bin
+by bin in content and SumW2. (Mapping an inclusive histogram with its own
+parent would impose the template owner's flavour mixture; Zll products made
+before 2026-11-28 have such views, which no fit route reads.) Use the yield
+owner for physical efficiency inputs and the ordinary merged files for
+continuous diagnostics. Fit builds a mapped observation from the
+flavour-resolved histogram sum.
+
+Strict mapping rejects unsupported nonzero conditional populations. For ttbar,
+`--fallback yields` retains the complete yield-owner histogram and its bin
+errors for unsupported parents, including their conditional children. It also
+preserves the shape and variance of zero-net yield-owner populations with
+nonzero SumW2 and signed nominal populations with negative totals. Those
+nominal populations cannot be represented by a nonnegative conditional
+probability scaled to the nominal total. Missing or incompatible inputs remain errors. The ROOT
+`template_mapping` record gives the policy and the retained parent paths
+with their SumW and SumW2 from both owners. A fallback product represents
+partial template variation. `--resume` verifies the current inputs and exact
+policy before reuse. Use a fresh output root for a separate variation.
+
+The Herwig W templates have unsupported cells (empty Herwig parents with positive
+Pythia yields); the fallback keeps their Pythia templates. The original Herwig file
+of `sim_cali_master_v2` combined legacy-trigger bLep parents with corrected-trigger
+raw-D_b children. In `sim_cali_run3_2026_11_27` its fitted bLep histograms are the
+maintained projection of the corrected-trigger 2026-11-12 production of the same
+Herwig samples, checked against the nominal Pythia projection of that production.
+A verified Run-3 Sherpa
+inclusive non-allhad product is also required before using Sherpa as a ttbar
+template owner. The Sherpa-mix MC-to-MC nominal of `sim_cali_run3_2026_11_27_shmix`
+(`ttbar_nonallhad_SherpaSL_PPy8DL`) is the bin-by-bin sum of its two corrected-trigger
+components, Sherpa single-lepton and Powheg+Pythia8 dilepton, projected with the maintained
+bLep projection; the components are kept in the release (see its `README.md` and `provenance/`).
 
 Use `python Postprocess/runPostprocessing.py --list-jobs` for production
 operations. Optional legacy diagnostics are exposed separately by
@@ -65,13 +144,27 @@ inputs. Comparisons are strict: equality fails. Invalid sentinels, NaN, and
 infinity fail every derived selection.
 
 The maintained ttbar split set is configured by
-`jobs.split.ttbar.derived_selections`; the current value is `[base, WAnti90]`.
+`projections.ttbar.derived_selections`; the current value is `[base, WAnti90]`.
 Both families are written in one source-file pass. A selection must be
 Fit-approved and supported by the compact parent axes.
 
-The pT convention is half-open `[low, high)`. The common bins are 20-40,
-40-60, 60-140, and 140-400 GeV. Zll additionally retains its native 20-50,
-50-100, 100-150, and 150-300 GeV scheme.
+The pT convention is half-open `[low, high)`. Both topologies use
+`binning.calibration_pt` from `configs/postprocess.yml` for the common
+projections, including the tight bLep and Zll children. Zll also retains
+its native 20–50, 50–100, 100–150 and 150–300 GeV scheme. A Fit INI's
+`[binning].pt` must describe the fitted intervals in the chosen input release.
+To produce a different grid, use exact FastFrames axis edges and rebuild the
+affected inputs. Archived HIER3 templates support only the intervals they contain.
+
+The ordinary Zll SV-mass histograms retain edges at −1000, 0, 2000 and
+6000 MeV for the simple reference fits. The joint tight categories retain
+their own mass axis. The Run-3 MC filenames under
+`projections.zll.joint_hier3.parent_files` require
+`ZllCalibrationGN2NominalPtJointTruth` in the merged input.
+The corresponding data parent is `ZllCalibrationGN2NominalPtJointReco`.
+The available Powheg+Pythia8 and data merged files have those parents.
+For the archived Sherpa, MadGraph and background files, use the verified
+compatibility release or rerun FastFrames with the current joint definition.
 
 ## Joint W-probe score candidates
 
@@ -83,7 +176,7 @@ also write the configured raw-GN2 and charm-score children.  Fit settings only
 route the representation they want to use.
 
 Development score variants are explicit entries in
-`jobs.split.ttbar.wprobe_score_splits`, for example:
+`projections.ttbar.wprobe_score_splits`, for example:
 
 ```yaml
 - name: d1c_max_100x90_t0p70
@@ -116,7 +209,9 @@ still current.
 - Normal mode fails if the output exists.
 - `--resume` skips a current valid merge/input output and rebuilds a stale,
   incomplete, or invalid one.
-- `--force` atomically rebuilds an existing merge or input output.
+- `--force` atomically rebuilds an existing merge, input or mapped output.
+- Mapping accepts `--config`, `--output-root`, `--period`, `--dry-run`, `--resume`
+  and `--force`. A valid mapped output is reused with `--resume`.
 - `--only NAME.root` limits merge or input production.
 - `--workers N` runs up to `N` independent `make-inputs` source files in
   parallel; it defaults to 1 and is rejected for other jobs.
@@ -132,12 +227,27 @@ remain below `/data`.
 
 ## Diagnostics
 
+Use `--output-root` to point diagnostics at a Run-3 working directory with
+the required `all/` or `splitByPt/` inputs. Put the output in a working
+directory if the source release is frozen. For a diagnostic restricted to particular sources,
+give their exact paths in the relevant `diagnostics` section of `--config`.
+
 ```bash
 python Postprocess/runDiagnostics.py --list-jobs
+python Postprocess/runDiagnostics.py alt-nom ttbar --output-root /path/to/working-release
+python Postprocess/runDiagnostics.py alt-nom zll --output-root /path/to/working-release
 python Postprocess/runDiagnostics.py b-enh-diagnostics ttbar --tables-only
 python Postprocess/runDiagnostics.py b-enh-diagnostics ttbar --plots-only
 python Postprocess/runDiagnostics.py b-enh-diagnostics ttbar --named-only
 ```
+
+`flavour-fractions`, `sv-mass`, `per-flavour-plots` and `flavour-yields` read the per-category flavour histograms of
+the earlier FastFrames booking (e.g. `Electron_basic_final_HyPER_B_l`); the current compact parents do not contain them,
+and `b-enh-diagnostics` needs the WP90/85/77 rank inputs of that booking. For current products, `probe-diagnostics`
+projects the compact GN2 diagnostic parents (continuous scores, selections and score partitions, nominal vs alternative
+vs data), and the Fit command `plotdistributions composition --settings S --output DIR` gives the flavour composition
+of every fitted route (bLep, W pairs, Z+jets children) from the fit-ready products; `plotdistributions templates`
+compares two sources on those routes.
 
 The explicit small-real-subset validation families are run independently:
 
@@ -173,8 +283,7 @@ MC weights and use `(Sumw)^2/Sumw2` for effective event counts.
 The 29/30 July FastFrames productions currently expose the required b-enhanced
 sparse parents only under `NOSYS`. Postprocess therefore supports nominal and
 reduced-validation WAnti inputs for those files. It does not copy baseline
-systematics into selected regions. `check --stage inputs` reports
-`nominal_only` for these products. Encountering additional variations with the
+systematics into selected regions. These projections support nominal inputs. Encountering additional variations with the
 current nominal-only projection is a hard failure. These files must not be used
 for a full-systematic production fit.
 
@@ -195,7 +304,10 @@ named `jet1_SV_mass` for the stable Fit contract. `pb`, `pc`, `pu`, and `ptau`
 are native GN2 outputs.
 `plight = pu + ptau` is derived centrally; it is not a native GN2 output.
 
-Resolve the configured bounded inputs without opening ROOT files:
+The score diagnostics need FastFrames GN2 diagnostic parents in the merged
+Run-3 files. Archived Run-3 fit products can have all fit templates while
+lacking these continuous diagnostic parents. Resolve the configured paths
+without opening ROOT files:
 
 ```bash
 PYTHONPATH=.:Postprocess:Fit/src \
@@ -243,17 +355,15 @@ variable:
 
 ```ini
 [paths]
-postprocess_root = /data/leet/FFTutorial/sim_cali_postprocess_30_7
-output_root = trex-output-sim-combined
+postprocess_root = /data/leet/FF/sim_cali_inputs/sim_cali_run3_2026_11_28_zyieldMG
+output_root = ../../trex-output-sim/data/combined
 
-[regions]
-blep_selection = WAnti90
+[regions.blep]
+selection = WAnti90
 
-[region_split.blep_untagged_mlb]
-enabled = true
-variable = mLB
-edges = [0, 60, 100, 150]
-overflow = last
+[regions.blep.mlb_split]
+parents = 100-90
+edges = 0, 60, 100, 150, inf
 ```
 
 Use an explicit `[paths] postprocess_root` only when intentionally validating a
@@ -262,14 +372,7 @@ different Postprocess production.
 Fit-approved values are `base` and `WAnti90`; `WAnti85`, `WAnti77`, and
 `WAntiAsym90_77` remain diagnostic-only. Obsolete tokens hard-fail.
 
-Validate exact merged and final inventories with:
-
-```bash
-python Postprocess/runPostprocessing.py check ttbar --stage merged
-python Postprocess/runPostprocessing.py check ttbar --stage inputs
-```
-
-These commands validate the merged and final compact Postprocess products.
+Production checks the projected ROOT file and its closure before publication.
 Fit-side TREx generation and its exact histogram-reference audit are run from
 `Fit/` using the selected maintained INI. The INI also declares CDI files,
 scale-factor policies, normalisation models, and plotting settings; see
@@ -277,6 +380,6 @@ scale-factor policies, normalisation models, and plotting settings; see
 
 Changing from old projected `W0Tag*` names to `WAnti*` names requires rebuilding
 `splitByPt`. Existing merged `all/` files remain usable when their required
-sparse parents pass `check --stage merged`. Removing the unused historical
+sparse parents match the projection requirements. Removing the unused historical
 double-b parents from future FastFrames files requires FastFrames reproduction,
 but no reproduction is needed to stop consuming them downstream.

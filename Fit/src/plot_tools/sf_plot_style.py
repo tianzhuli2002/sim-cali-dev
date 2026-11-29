@@ -113,7 +113,7 @@ def resolve_output_extension(args) -> str:
 
     Defaults to png. Only png/pdf/svg are accepted.
     """
-    fmt = str(getattr(args, "output_format", "png") or "png").strip()
+    fmt = str(args.plotting.formats[0] if hasattr(args, "plotting") else "png").strip()
     fmt = fmt.lstrip(".").lower()
     return fmt if fmt in {"png", "pdf", "svg"} else "png"
 
@@ -490,9 +490,11 @@ def pcbt_label(wp: int | str) -> str:
     return PCBT_WP_LABELS.get(int(wp), str(wp))
 
 
-def run_lumi_label(*, is_run2: bool) -> str:
-    """Return the standard data-taking label used by Fit plots."""
+def run_lumi_label(*, is_run2: bool, override: str | None = None) -> str:
+    """Return the data-taking label used by Fit plots ([plotting] lumi_label overrides the standard one)."""
 
+    if override:
+        return override
     return "Run 2 140/fb" if is_run2 else "Run 3 166/fb"
 
 
@@ -501,6 +503,7 @@ def make_gn2_pcbt_title(
     wp: int | str,
     reco_alg: str,
     is_run2: bool = False,
+    lumi_label: str | None = None,
     anti_sf: bool = False,
     tagger: str = "GN2v01",
 ) -> str:
@@ -508,6 +511,6 @@ def make_gn2_pcbt_title(
 
     wp_label = "100-90" if anti_sf else pcbt_label(wp)
     return (
-        f"{run_lumi_label(is_run2=is_run2)}, "
+        f"{run_lumi_label(is_run2=is_run2, override=lumi_label)}, "
         f"{tagger} {wp_label}%, {reco_alg}"
     )

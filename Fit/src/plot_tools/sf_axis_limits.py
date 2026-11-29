@@ -1,8 +1,8 @@
 """Axis-limit helpers for fitted scale-factor plots.
 
-The fitted bins define both the relevant pT domain and the displayed SF range.
-External CDI/truth references are drawn without being allowed to compress or
-inflate the fitted result's y-axis.
+The fitted bins define the relevant pT domain and the displayed SF range. The central values of an external CDI or
+truth reference are kept inside the frame (a closure or calibration comparison must show its reference), while the
+reference error bars may extend beyond it, so they cannot compress the fitted result's y-axis.
 """
 
 from __future__ import annotations
@@ -125,8 +125,10 @@ def apply_fit_array_limits(
     y_padding_fraction: float = 0.08,
     minimum_y_padding: float = 0.002,
     label_fit_centers: bool = True,
+    reference_values=None,
 ) -> None:
-    """Apply x and y limits from fitted points and fitted uncertainties only."""
+    """Apply x and y limits from the fitted points and their uncertainties, and keep the central values of the
+    reference (CDI or generator truth) inside the frame; reference error bars may extend beyond it."""
 
     xs = _finite_values(list(x_values), name="fitted x values")
     ys = _finite_values(list(y_values), name="fitted y values")
@@ -140,6 +142,10 @@ def apply_fit_array_limits(
     fit_high = max(x + error for x, error in zip(xs, xhi))
     lower_y = [y - error for y, error in zip(ys, ylo)]
     upper_y = [y + error for y, error in zip(ys, yhi)]
+    if reference_values is not None:
+        references = [x for x in map(_number, reference_values) if x is not None]
+        lower_y += references
+        upper_y += references
 
     if set_x:
         _set_padded_xlim(ax, fit_low, fit_high, padding_fraction=x_padding_fraction)

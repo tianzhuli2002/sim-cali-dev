@@ -1,16 +1,14 @@
 # src/plot_tools/all_in_one_scale_factor.py
 
 import os
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 
 from messages import info, warn
-from plot_tools.readCDI import (
-    CDI_SFs_reader,
-    get_cdi_sf_err_for_light_bin,
-)
-from plot_tools.sf_result_lookup import resolve_sf_point
+from plot_tools.readCDI import CDI_SFs_reader, cdi_sf
+from plot_tools.sf_result_lookup import fit_result, fitted_antisf, record_covariance_source, resolve_sf_point
 from plot_tools.sf_plot_style import (
     FLAV_AXIS as flav_axis,
     PCBT_WP_LABELS,
@@ -29,14 +27,10 @@ from plot_tools.sf_plot_style import (
 
 from plot_tools.sf_axis_limits import apply_fit_array_limits
 
-import config_tools.arguments_utils as arguments_utils
-from config_tools.antisf_policy import antisf_coefficients, evaluate_antisf
-from plot_tools.sf_points import selected_flavours
+import argparse
 
-from config_tools.fit_model import (
-    fit_output_dir,
-    fit_results_path,
-)
+from config_tools import fit_paths, settings as settings_module
+from plot_tools.sf_points import selected_flavours
 
 REFERENCE_LABEL_CDI = "CDI"
 
@@ -46,15 +40,15 @@ def _reference_label(args) -> str | None:
         "cdi": "CDI",
         "truth": "Truth",
         "none": None,
-    }.get(getattr(args, "plot_reference_resolved", "cdi"), REFERENCE_LABEL_CDI)
+    }.get(args.plotting.reference, REFERENCE_LABEL_CDI)
 
 
 def _fit_results_filename(args):
-    return fit_results_path(args)
+    return str(fit_paths.resolve_fit_result_file(args))
 
 
 def _fit_output_dir(args):
-    return fit_output_dir(args)
+    return str(fit_paths.resolve_trex_output_dir(args))
 
 
 def _require_fit_results(args):
@@ -105,15 +99,21 @@ def _effective_pcbt_wp_for_sf_lookup(args, flavour, wp):
     return str(wp)
 
 
-def main():
-    parser = arguments_utils.parser_arguments()
-    args = parser.parse_args()
+def main(argv=None):
+    parser = settings_module.add_arguments(argparse.ArgumentParser(description="Plot the fitted SFs"))
+    parser.add_argument("--formats", help="override [plotting] formats")
+    namespace = parser.parse_args(argv)
+    args = settings_module.from_arguments(namespace)
+    if namespace.formats is not None:
+        formats = tuple(item.strip() for item in namespace.formats.split(","))
+        if not set(formats) <= {"pdf", "png"} or len(set(formats)) != len(formats):
+            parser.error("--formats requires distinct comma-separated values from pdf,png")
+        args = replace(args, plotting=replace(args.plotting, formats=formats))
 
-    if not args.settings_file:
-        raise SystemExit("Please provide --settings SETTINGS.ini")
-    args = arguments_utils.args_from_config(args, parser)
-
-    reference = getattr(args, "plot_reference_resolved", "none")
+    fit_result(args)        # refuse a missing or unaccepted fit before drawing anything
+    reference = args.plotting.reference
+    record_covariance_source(args, Path(_fit_output_dir(args)) / ("SFsPlots_truthVSfit" if reference == "truth"
+                                                                  else "SFsPlots"))
     if reference == "truth":
         info("plotting.reference resolves to truth; using truth-reference SF plotting backend.")
         from plot_tools import truth_scale_factor
@@ -121,12 +121,8 @@ def main():
         truth_scale_factor.run_from_args(args)
         return 0
 
-    args.compare_cdi = reference == "cdi"
 
-    jet_pt_bins = []
-    for key in args.jet_pt:
-        jet_pt_bins.append(args.jet_pt[key][0])
-    jet_pt_bins.append(args.jet_pt[list(args.jet_pt)[-1]][1])
+    jet_pt_bins = list(args.pt_edges)
 
     wps = args.working_points
 
@@ -139,8 +135,8 @@ def main():
 
     save_figure(100, args, jet_pt_bins, doAntiSFPlot=True)
 
-    for jetpt in args.jet_pt:
-        save_figure_PCBT(args, args.jet_pt[jetpt][0])
+    for low, _ in args.pt_bins:
+        save_figure_PCBT(args, low)
 
 
 def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
@@ -151,9 +147,10 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
     title = make_gn2_pcbt_title(
         wp=WP,
         reco_alg=args.reco_alg,
-        is_run2=getattr(args, "isRun2", False),
+        is_run2=args.is_run2,
+        lumi_label=args.plotting.lumi_label,
         anti_sf=doAntiSFPlot,
-        tagger=args.zll_parent_tagger,
+        tagger=args.tagger,
     )
 
     first_axis = next(ax for ax in axs if ax is not None)
@@ -171,7 +168,7 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
 
     outdir = f"{_fit_output_dir(args)}/SFsPlots/PCBT_{args.reco_alg}"
     flavour_suffix = ""
-    if str(getattr(args, "plot_flavor", "all") or "all").strip().lower() != "all":
+    if set(args.plotting.flavours) != {"b", "c", "l"}:
         flavour_suffix = "_" + "_".join(flavours_to_plot)
 
     if doAntiSFPlot:
@@ -182,7 +179,7 @@ def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
     save_figure_formats(
         fig,
         str(Path(outpath).with_suffix("")),
-        getattr(args, "output_formats", (resolve_output_extension(args),)),
+        args.plotting.formats,
     )
 
 
@@ -209,7 +206,7 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
         **sf_errorbar_kwargs(flav),
     )
 
-    if args.compare_cdi:
+    if args.plotting.reference == "cdi":
         cdi_bins, cdi_sfs, cdi_errs = CDI_SFs_reader(
             args,
             flav,
@@ -226,7 +223,7 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
             cdi_pts,
             cdi_sfs,
             cdi_err_pts,
-            cdi_errs if args.show_reference_uncertainty else None,
+            cdi_errs if args.plotting.show_reference_uncertainty else None,
             (
                 "CDI overlay for "
                 f"{flav}-jets WP{WP}"
@@ -245,6 +242,7 @@ def plotting(WP, flav, axs, args, jet_pt_bins):
         sfs,
         x_errors=err_pts,
         y_errors=errs,
+        reference_values=cdi_sfs if args.plotting.reference == "cdi" else None,
     )
 
 
@@ -274,35 +272,12 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
     reference_errs = []
 
     for index, (lo, hi) in enumerate(zip(jet_pt_bins[:-1], jet_pt_bins[1:])):
-        coefficients = antisf_coefficients(
-            args,
-            working_points,
-            flav,
-            lo,
-            hi,
-        )
-        value, error = evaluate_antisf(
-            coefficients,
-            {wp: sfs_by_wp[wp][index] for wp in working_points},
-            {wp: errs_by_wp[wp][index] for wp in working_points},
-        )
+        value, error = fitted_antisf(args, flav, (lo, hi), {wp: sfs_by_wp[wp][index] for wp in working_points})
         anti_sfs.append(value)
         anti_errs.append(error)
 
-        if args.compare_cdi:
-            reference = get_cdi_sf_err_for_light_bin(
-                args,
-                flav,
-                "100",
-                lo,
-                hi,
-                analysis_bin_index=index,
-            )
-            if reference is None:
-                raise RuntimeError(
-                    f"Missing CDI WP100 fail-category reference for {flav}-jets, "
-                    f"pT={lo}-{hi}"
-                )
+        if args.plotting.reference == "cdi":
+            reference = cdi_sf(args, flav, "100", (lo, hi))
             reference_sfs.append(float(reference[0]))
             reference_errs.append(abs(float(reference[1])))
 
@@ -310,7 +285,7 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
         f"Derived fitted 100-90 {flav}-jet uncertainties: "
         f"{anti_errs}"
     )
-    if args.compare_cdi:
+    if args.plotting.reference == "cdi":
         info(
             f"CDI 100-90 {flav}-jet uncertainties: "
             f"{reference_errs}"
@@ -331,13 +306,13 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
         **sf_errorbar_kwargs(flav),
     )
 
-    if args.compare_cdi:
+    if args.plotting.reference == "cdi":
         _plot_overlay_with_length_guard(
             ax,
             pts,
             reference_sfs,
             err_pts,
-            reference_errs if args.show_reference_uncertainty else None,
+            reference_errs if args.plotting.show_reference_uncertainty else None,
             f"CDI WP100 overlay for {flav}-jets",
             **reference_errorbar_kwargs(),
         )
@@ -350,6 +325,7 @@ def plotting_antiSF(flav, axs, args, jet_pt_bins):
         x_errors=err_pts,
         y_errors=anti_errs,
         minimum_y_padding=5.0e-4,
+        reference_values=reference_sfs if args.plotting.reference == "cdi" else None,
     )
 
 
@@ -361,22 +337,21 @@ def save_figure_PCBT(args, jet_pt_bin):
 
     fig, axs = build_sf_canvas(
         flavours_to_plot,
-        xlabel=f"{args.zll_parent_tagger} PCBT",
+        xlabel=f"{args.tagger} PCBT",
         logx=False,
     )
 
     pt_bin_lo = ""
     pt_bin_hi = ""
 
-    for key in args.jet_pt:
-        if args.jet_pt[key][0] == jet_pt_bin:
-            pt_bin_lo = str(jet_pt_bin)
-            pt_bin_hi = str(args.jet_pt[key][1])
+    for low, high in args.pt_bins:
+        if low == jet_pt_bin:
+            pt_bin_lo, pt_bin_hi = str(low), str(high)
 
     first_axis = next(ax for ax in axs if ax is not None)
     first_axis.set_title(
-        f"{run_lumi_label(is_run2=getattr(args, 'isRun2', False))}, "
-        f"{args.zll_parent_tagger}, Jet $p_T$ = {pt_bin_lo}-{pt_bin_hi} GeV, "
+        f"{run_lumi_label(is_run2=args.is_run2, override=args.plotting.lumi_label)}, "
+        f"{args.tagger}, Jet $p_T$ = {pt_bin_lo}-{pt_bin_hi} GeV, "
         f"{args.reco_alg}",
         fontsize=12,
     )
@@ -390,14 +365,14 @@ def save_figure_PCBT(args, jet_pt_bin):
 
     outdir = f"{_fit_output_dir(args)}/SFsPlots/PCBT_PTBIN{jet_pt_bin}_{args.reco_alg}"
     flavour_suffix = ""
-    if str(getattr(args, "plot_flavor", "all") or "all").strip().lower() != "all":
+    if set(args.plotting.flavours) != {"b", "c", "l"}:
         flavour_suffix = "_" + "_".join(flavours_to_plot)
 
     outpath = f"{outdir}/scale_factor_pcbt_{jet_pt_bin}{flavour_suffix}.{resolve_output_extension(args)}"
     save_figure_formats(
         fig,
         str(Path(outpath).with_suffix("")),
-        getattr(args, "output_formats", (resolve_output_extension(args),)),
+        args.plotting.formats,
     )
 
 
@@ -434,14 +409,13 @@ def get_jet_pt_values(flav, args, jet_pt_bin):
     errSFs = []
     filename = _fit_results_filename(args)
 
-    all_jet_pt_bins = args.jet_pt
+    all_jet_pt_bins = args.pt_bins
     pt_bin_lo = ""
     pt_bin_hi = ""
 
-    for pt_bins in all_jet_pt_bins:
-        if all_jet_pt_bins[pt_bins][0] == jet_pt_bin:
-            pt_bin_lo = str(jet_pt_bin)
-            pt_bin_hi = str(all_jet_pt_bins[pt_bins][1])
+    for low, high in all_jet_pt_bins:
+        if low == jet_pt_bin:
+            pt_bin_lo, pt_bin_hi = str(low), str(high)
 
     if not pt_bin_lo or not pt_bin_hi:
         raise ValueError(

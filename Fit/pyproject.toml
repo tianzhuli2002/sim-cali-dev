@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
-include = ["config_tools","plot_tools","root_tools","workflow_tools"]
+include = ["config_tools","native_fit","plot_tools","root_tools","workflow_tools"]
 
 [project]
 name = "fit-tools"
@@ -25,8 +25,8 @@ plotsf    = "plot_tools.all_in_one_scale_factor:main"
 plotsfcompare = "plot_tools.sf_compare:main"
 plotcorr = "plot_tools.correlation:main"
 plotcorrcompare = "plot_tools.correlation_compare:main"
-maphisto = "root_tools.map_histo:main"
 trexpseudodata = "root_tools.trex_pseudodata:main"
-genconfigalt = "workflow_tools.genconfig_alt:main"
+runfit = "workflow_tools.run_fit:main"
 plotnftruth = "plot_tools.normfactor_truth:main"
 plotdiagnostics = "workflow_tools.plot_diagnostics:main"
+plotdistributions = "plot_tools.distributions:main"

@@ -16,6 +16,6 @@ python3 -m py_compile \
   tests/test_*.py
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 
-for settings in Fit/settings_*.ini; do
+find Fit/settings/data Fit/settings/mc-mc -name '*.ini' | sort | while read -r settings; do
   python3 -m config_tools.generate_config --settings "$settings" --dry-run
 done
