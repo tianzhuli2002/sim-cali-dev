@@ -16,7 +16,7 @@ dependencies = [
 	"numpy>=1.23,<2",
 	"pandas>=2.0",
 	"PyYAML>=6.0.1",
-	"smplotlib>=0.0.9",
+	"scipy>=1.10",
 ]
 
 [project.scripts]
@@ -25,8 +25,9 @@ plotsf    = "plot_tools.all_in_one_scale_factor:main"
 plotsfcompare = "plot_tools.sf_compare:main"
 plotcorr = "plot_tools.correlation:main"
 plotcorrcompare = "plot_tools.correlation_compare:main"
-maphisto = "root_tools.map_histo:main"
 trexpseudodata = "root_tools.trex_pseudodata:main"
-genconfigalt = "workflow_tools.genconfig_alt:main"
+runfit = "workflow_tools.run_fit:main"
 plotnftruth = "plot_tools.normfactor_truth:main"
-plotdiagnostics = "workflow_tools.plot_diagnostics:main"
+plotfit = "workflow_tools.plot_fit:main"
+plotdiagnostics = "workflow_tools.plot_fit:main"   # former name of plotfit
+plotdistributions = "plot_tools.distributions:main"

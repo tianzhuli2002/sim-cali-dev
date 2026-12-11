@@ -1,22 +1,24 @@
-# Initialise ATLASLocalRootBase if setupATLAS/lsetup are not already available.
+# Fit environment: ATLASLocalRootBase, StatAnalysis 0.8.0 (ROOT, TRExFitter), and Fit/.venv bound to this checkout.
+# Safe to source again: steps already done in this shell, or for this checkout, are skipped.
 FIT_SETUP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if ! command -v setupATLAS >/dev/null 2>&1 || ! command -v lsetup >/dev/null 2>&1; then
-    ALRB_SETUP="/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/user/atlasLocalSetup.sh"
-    if [ -f "$ALRB_SETUP" ]; then
-        source "$ALRB_SETUP"
-    else
+export ATLAS_LOCAL_ROOT_BASE=/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase
+export ALRB_localConfigDir=$HOME/localConfig
+if ! type asetup >/dev/null 2>&1; then
+    ALRB_SETUP="$ATLAS_LOCAL_ROOT_BASE/user/atlasLocalSetup.sh"
+    if [ ! -f "$ALRB_SETUP" ]; then
         echo "ERROR: Cannot find ATLASLocalRootBase setup script: $ALRB_SETUP" >&2
         return 1 2>/dev/null || exit 1
     fi
+    # Setup has no CLI of its own: do not forward the caller's flags.
+    source "$ALRB_SETUP" -- || return 1 2>/dev/null || exit 1
 fi
 
-export ATLAS_LOCAL_ROOT_BASE=/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase
-export ALRB_localConfigDir=$HOME/localConfig
-source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh
 # Pin the coherent release used by the nominal-pipeline validation.  Failing
 # asetup must stop here: continuing would leave a misleading partially
 # configured shell with neither ROOT nor TRExFitter available.
-asetup StatAnalysis,0.7,2026-08-27T2301 || return 1 2>/dev/null || exit 1
+if [ "${AtlasProject:-}" != "StatAnalysis" ] || [ "${AtlasVersion:-}" != "0.8.0" ]; then
+    asetup StatAnalysis,0.8.0 || return 1 2>/dev/null || exit 1
+fi
 
 # Optional: update submodules only when explicitly requested.
 # Running this by default can reset `comb_CDI` to the commit pinned by the parent repo.
@@ -56,7 +58,13 @@ export VIRTUAL_ENV="$FIT_SETUP_DIR/.venv"
 export PATH="$VIRTUAL_ENV/bin:$PATH"
 export PYTHONPATH="$FIT_SETUP_DIR/src:$(dirname "$FIT_SETUP_DIR"):${PYTHONPATH:-}"
 
-if [ -f "$FIT_SETUP_DIR/pyproject.toml" ]; then
+# The editable install only provides the console scripts (imports resolve through PYTHONPATH above). Reinstall
+# when it is missing, or when this checkout or pyproject.toml (the tool list) changed since the last install, not on
+# every source. Batch workers share this venv: concurrent installs can remove each other's metadata, so installation
+# is serialized.
+FIT_INSTALL_STAMP="$FIT_SETUP_DIR/.venv/.editable-install.stamp"
+FIT_INSTALL_KEY="$FIT_SETUP_DIR $(sha256sum "$FIT_SETUP_DIR/pyproject.toml" | cut -d' ' -f1)"
+if [ ! -x "$VIRTUAL_ENV/bin/genconfig" ] || [ "$(cat "$FIT_INSTALL_STAMP" 2>/dev/null)" != "$FIT_INSTALL_KEY" ]; then
     python - <<'PY' || return 1
 import setuptools
 import setuptools.build_meta as backend
@@ -67,8 +75,9 @@ if not hasattr(backend, "build_editable"):
         f"setuptools={setuptools.__version__}, path={setuptools.__file__}"
     )
 PY
-
-    python -m pip install -e "$FIT_SETUP_DIR" --no-build-isolation >/dev/null || return 1
+    flock --exclusive "$FIT_SETUP_DIR/.venv/.editable-install.lock" \
+        python -m pip install -e "$FIT_SETUP_DIR" --no-build-isolation >/dev/null || return 1
+    echo "$FIT_INSTALL_KEY" > "$FIT_INSTALL_STAMP"
 fi
 
-unset FIT_SETUP_DIR FIT_PYTHON_VERSION FIT_VENV_VERSION
+unset FIT_SETUP_DIR FIT_PYTHON_VERSION FIT_VENV_VERSION FIT_INSTALL_STAMP FIT_INSTALL_KEY
