@@ -1,9 +1,10 @@
 general:
   debug_level: INFO
-  input_filelist_path: "/home/leet/FF/metadata_sim_cali_10_6/filelist.txt"
-  input_sumweights_path: "/home/leet/FF/metadata_sim_cali_10_6/sum_of_weights.txt"
-  output_path_histograms: /data/leet/FFTutorial/output_histograms_sim_cali_ttbarSL_3_9
-  output_path_ntuples: /data/leet/FFTutorial/output_ntuples_simon_cali_ttbarSL_29_7
+  # Site-specific: set these, or override them with FastFrames.py -i <metadata dir> --output_path_histograms <dir>.
+  input_filelist_path: "/path/to/metadata/ttbar/filelist.txt"
+  input_sumweights_path: "/path/to/metadata/ttbar/sum_of_weights.txt"
+  output_path_histograms: "/path/to/fastframes/ttbar"
+  output_path_ntuples: "/path/to/fastframes/ttbar/ntuples"
   default_sumweights: NOSYS
   default_event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot * weight_leptonSF_tight_NOSYS
   default_reco_tree_name: reco
@@ -119,6 +120,12 @@ regions:
       min: 0
       max: 500
       number_of_bins: 50
+  - name: jet_bLep_HyPER_GN2_b_discriminant_child
+    title: bLep GN2v01 D_b category;invalid (-1000), D_b<3.5, 3.5-6, >=6;Events
+    definition: jet_bLep_HyPER_GN2_b_discriminant_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1001, -999, 3.5, 6, 1000]
   histograms_nd:
   - variables:
     - jet_bLep_HyPER_SV_mass
@@ -126,6 +133,12 @@ regions:
     - jet_bLep_HyPER_GN2_quantile
     - max_W_HyPER_GN2_WP_rank
     - probe_HyPER_m_lb
+  # bLep D_b subdivision of the fit parent: same selection, probe pT, PCBT and W-veto axes.
+  - variables:
+    - jet_bLep_HyPER_pt
+    - jet_bLep_HyPER_GN2_quantile
+    - max_W_HyPER_GN2_WP_rank
+    - jet_bLep_HyPER_GN2_b_discriminant_child
 - name: ElectronCalibrationTruthParent
   selection: Electron_pass_basic_NOSYS && Electron_pass_transverseMass_NOSYS && Common_pass_met_NOSYS && Electron_pass_pt_NOSYS && Common_pass_hyper_NOSYS && Electron_pass_bhadtag_HyPER_NOSYS
     && Common_isMC_NOSYS
@@ -215,6 +228,12 @@ regions:
       - 0.5
       - 1.5
       - 2.5
+  - name: jet_bLep_HyPER_GN2_b_discriminant_child
+    title: bLep GN2v01 D_b category;invalid (-1000), D_b<3.5, 3.5-6, >=6;Events
+    definition: jet_bLep_HyPER_GN2_b_discriminant_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1001, -999, 3.5, 6, 1000]
   histograms_nd:
   - variables:
     - jet_bLep_HyPER_SV_mass
@@ -222,6 +241,13 @@ regions:
     - jet_bLep_HyPER_GN2_quantile
     - max_W_HyPER_GN2_WP_rank
     - probe_HyPER_m_lb
+    - jet_bLep_HyPER_fit_flavour
+  # bLep D_b subdivision of the fit parent: same selection, probe pT, PCBT and W-veto axes.
+  - variables:
+    - jet_bLep_HyPER_pt
+    - jet_bLep_HyPER_GN2_quantile
+    - max_W_HyPER_GN2_WP_rank
+    - jet_bLep_HyPER_GN2_b_discriminant_child
     - jet_bLep_HyPER_fit_flavour
 - name: ElectronCalibrationControlDiagnosticsReco
   # Control observables for the frozen WAnti90/bLep population.  This parent
@@ -245,12 +271,13 @@ regions:
       max: 3
       number_of_bins: 60
   - name: met
-    title: Missing transverse momentum;E_{T}^{miss} [GeV];Events
+    # met_met_NOSYS is in MeV (Common_pass_met: > 30000): booked on a MeV axis.
+    title: Missing transverse momentum;E_{T}^{miss} [MeV];Events
     definition: met_met_NOSYS
     type: float
     binning:
       min: 0
-      max: 500
+      max: 500000
       number_of_bins: 50
   - name: transverse_mass
     title: Electron transverse mass;m_{T}(e) [GeV];Events
@@ -368,12 +395,13 @@ regions:
       max: 3
       number_of_bins: 60
   - name: met
-    title: Missing transverse momentum;E_{T}^{miss} [GeV];Events
+    # met_met_NOSYS is in MeV (Common_pass_met: > 30000): booked on a MeV axis.
+    title: Missing transverse momentum;E_{T}^{miss} [MeV];Events
     definition: met_met_NOSYS
     type: float
     binning:
       min: 0
-      max: 500
+      max: 500000
       number_of_bins: 50
   - name: transverse_mass
     title: Electron transverse mass;m_{T}(e) [GeV];Events
@@ -2382,10 +2410,11 @@ regions:
     type: float
     binning: {min: -3, max: 3, number_of_bins: 60}
   - name: met
-    title: Missing transverse momentum;E_{T}^{miss} [GeV];Events
+    # met_met_NOSYS is in MeV (Common_pass_met: > 30000): booked on a MeV axis.
+    title: Missing transverse momentum;E_{T}^{miss} [MeV];Events
     definition: met_met_NOSYS
     type: float
-    binning: {min: 0, max: 500, number_of_bins: 50}
+    binning: {min: 0, max: 500000, number_of_bins: 50}
   - name: transverse_mass
     title: Muon transverse mass;m_{T}(#mu) [GeV];Events
     definition: mu1_transMass_NOSYS
@@ -3073,6 +3102,30 @@ samples:
   campaigns:
   - mc20e
   simulation_type: fullsim
+# Powheg+Pythia8 dilepton ttbar alone (it is also part of ttbar_nonallhad). Postprocess adds it to the Sherpa
+# single-lepton sample ttbar_nonallhad_Sherpa (700809/700810) to form the MC-to-MC nominal
+# ttbar_nonallhad_SherpaSL_PPy8DL.
+- name: ttbar_dilep_PPy8_2022
+  dsids:
+  - 601230
+  campaigns:
+  - mc23a
+  simulation_type: fullsim
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+- name: ttbar_dilep_PPy8_2023
+  dsids:
+  - 601230
+  campaigns:
+  - mc23d
+  simulation_type: fullsim
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+- name: ttbar_dilep_PPy8_2024
+  dsids:
+  - 601230
+  campaigns:
+  - mc23e
+  simulation_type: fullsim
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: single_top_2023
   dsids:
   - 601352

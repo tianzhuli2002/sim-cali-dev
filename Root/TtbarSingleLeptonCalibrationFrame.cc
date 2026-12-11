@@ -447,6 +447,12 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
   mainNode = m_Calibrator->systematicDefine(
       mainNode, "jet_bLep_HyPER_GN2_log_c_over_b_NOSYS", CommonVariables::gn2LogCOverB,
       {"jet_bLep_HyPER_GN2_pb_NOSYS", "jet_bLep_HyPER_GN2_pc_NOSYS"});
+  // GN2v01 b-discriminant D_b of the bLep probe, the same observable as the D_b subdivisions of the W and Z probes.
+  LOG(INFO) << "Adding variable: jet_bLep_HyPER_GN2_b_discriminant_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "jet_bLep_HyPER_GN2_b_discriminant_NOSYS",
+                                         CommonVariables::variableFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
+                                         {"jet_GN2v01_b_discriminant_NOSYS", "bLep_indexHyPER_NOSYS"});
   mainNode = m_Calibrator->systematicDefine(
       mainNode, "jet_bLep_HyPER_GN2_c_vs_light_NOSYS", CommonVariables::gn2CVsLight,
       {"jet_bLep_HyPER_GN2_pc_NOSYS", "jet_bLep_HyPER_GN2_plight_NOSYS"});
@@ -1052,10 +1058,15 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
   ////////////////////////////////////////////////////////////// Define the electron selection cuts ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-  if (id.campaign() == "mc23e" || (id.isData() && id.campaign() == "2024")) {
+  // 2023 and 2024 data and their MC (mc23d, mc23e) use the Phase-I L1eEM26M electron chains: the L1EM22VHI chains
+  // record events only in the first 2023 runs (451587-451866), while the L1eEM26M list keeps >= 99.8 % of the
+  // electrons in every 2023 run. mc23d emulates both lists and must use the one of the 2023 data it models.
+  // 2022 data and mc23a keep the L1EM22VHI list (L1eEM26M is not a 2022 primary chain).
+  if (id.campaign() == "mc23d" || id.campaign() == "mc23e"
+      || (id.isData() && (id.campaign() == "2023" || id.campaign() == "2024"))) {
 
   LOG(INFO)
-  << "Campaign is mc23e or 2024 data. "
+  << "Campaign is mc23d/mc23e or 2023/2024 data. "
   << "Adding Electron_pass_triggers_NOSYS using 2024 trigger branches.\n";
 
 mainNode = m_Calibrator->systematicDefine(
@@ -1073,8 +1084,8 @@ mainNode = m_Calibrator->systematicDefine(
 );
 
   LOG(INFO)
-  << "Campaign is mc23e or 2024 data. "
-  << "Adding Muon_pass_triggers_NOSYS using 2024 trigger branches.\n";
+  << "Campaign is mc23d/mc23e or 2023/2024 data. "
+  << "Adding Muon_pass_triggers_NOSYS using 2024 trigger branches (same OR as the legacy muon list).\n";
 
 mainNode = m_Calibrator->systematicDefine(
   mainNode,

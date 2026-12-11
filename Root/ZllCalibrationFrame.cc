@@ -3,6 +3,8 @@
 #include "FastFrames/UniqueSampleID.h"
 #include "Calibrator/SelectionCuts.h"
 #include "Calibrator/Variables.h"
+#include <algorithm>
+#include <cmath>
 #include <stdexcept>
 // #include "Math/Vector4D.h"
 // #include "Math/VectorUtil.h"
@@ -16,6 +18,27 @@ ROOT::RDF::RNode ZllCalibrationFrame::defineVariables(ROOT::RDF::RNode mainNode,
 
   const bool isMC = !sample->isData();
   mainNode = mainNode.Define("Common_isMC_NOSYS", [isMC]() { return isMC; });
+
+  const std::vector<std::string> gn2FlipBranches = {
+      "jet_GN2Flip_pb", "jet_GN2Flip_pc", "jet_GN2Flip_ptau", "jet_GN2Flip_pu"};
+  std::vector<std::string> missingGN2FlipBranches;
+  for (const auto& branch : gn2FlipBranches) {
+    if (!mainNode.HasColumn(branch)) missingGN2FlipBranches.push_back(branch);
+  }
+  if (!missingGN2FlipBranches.empty() &&
+      missingGN2FlipBranches.size() != gn2FlipBranches.size()) {
+    std::string missing;
+    for (const auto& branch : missingGN2FlipBranches) {
+      if (!missing.empty()) missing += ", ";
+      missing += branch;
+    }
+    throw std::runtime_error(
+        "Zll input has a partial GN2Flip probability set; missing branches: " + missing);
+  }
+  const bool hasGN2Flip = missingGN2FlipBranches.empty();
+  if (!hasGN2Flip) {
+    LOG(INFO) << "GN2Flip inputs are absent; only regions independent of GN2Flip can run.\n";
+  }
 
   // The maintained Zll selection is defined with the explicit loose masks.
   for (const auto& lepton : {std::string("el"), std::string("mu")}) {
@@ -723,33 +746,35 @@ auto PASS_ee = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
       {"jet_GN2v01_b_discriminant_sorted_NOSYS"}
   );
 
-  LOG(INFO) << "Adding variable: jet_GN2Flip_b_discriminant_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                          "jet_GN2Flip_b_discriminant_NOSYS",
-                                          CommonVariables::GN2BDiscriminant,
-                                          {"jet_GN2Flip_pu", "jet_GN2Flip_pb", "jet_GN2Flip_pc", "jet_GN2Flip_ptau"});
+  if (hasGN2Flip) {
+    LOG(INFO) << "Adding variable: jet_GN2Flip_b_discriminant_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                            "jet_GN2Flip_b_discriminant_NOSYS",
+                                            CommonVariables::GN2BDiscriminant,
+                                            {"jet_GN2Flip_pu", "jet_GN2Flip_pb", "jet_GN2Flip_pc", "jet_GN2Flip_ptau"});
 
-  // GN2 Flip continuous quantile
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                        "jet_GN2Flip_Continuous_quantile_int_NOSYS",
-                                        CommonVariables::GN2ContinuousQuantile,
-                                        {"jet_GN2Flip_b_discriminant_NOSYS"});
+    // GN2 Flip continuous quantile
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                          "jet_GN2Flip_Continuous_quantile_int_NOSYS",
+                                          CommonVariables::GN2ContinuousQuantile,
+                                          {"jet_GN2Flip_b_discriminant_NOSYS"});
 
-  LOG(INFO) << "Adding variable: jet_GN2Flip_b_discriminant_sorted_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                         "jet_GN2Flip_b_discriminant_sorted_NOSYS",
-                                         CommonVariables::CreatePtOrderedContainer<float>(),
-                                         {"jet_GN2Flip_b_discriminant_NOSYS" , "jets_ptOrderIndex_NOSYS"});
+    LOG(INFO) << "Adding variable: jet_GN2Flip_b_discriminant_sorted_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                           "jet_GN2Flip_b_discriminant_sorted_NOSYS",
+                                           CommonVariables::CreatePtOrderedContainer<float>(),
+                                           {"jet_GN2Flip_b_discriminant_NOSYS" , "jets_ptOrderIndex_NOSYS"});
 
-  LOG(INFO) << "Adding variable: jet1_GN2Flip_b_discriminant_NOSYS\n";
-  mainNode = m_Calibrator->systematicDefine(
-      mainNode,
-      "jet1_GN2Flip_b_discriminant_NOSYS",
-      [](const std::vector<float>& v) -> float {
-          return v.empty() ? 0.0f : v[0];
-      },
-      {"jet_GN2Flip_b_discriminant_sorted_NOSYS"}
-  );
+    LOG(INFO) << "Adding variable: jet1_GN2Flip_b_discriminant_NOSYS\n";
+    mainNode = m_Calibrator->systematicDefine(
+        mainNode,
+        "jet1_GN2Flip_b_discriminant_NOSYS",
+        [](const std::vector<float>& v) -> float {
+            return v.empty() ? 0.0f : v[0];
+        },
+        {"jet_GN2Flip_b_discriminant_sorted_NOSYS"}
+    );
+  }
                                         
 
   // Convert to double for downstream consistency
@@ -759,11 +784,13 @@ auto PASS_ee = [](const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
     [](const std::vector<int>& v){ return std::vector<double>(v.begin(), v.end()); },
     {"jet_GN2v01_Continuous_quantile_int_NOSYS"});
 
-  mainNode = m_Calibrator->systematicDefine(
-    mainNode,
-    "jet_GN2Flip_Continuous_quantile_double_NOSYS",
-    [](const std::vector<int>& v){ return std::vector<double>(v.begin(), v.end()); },
-    {"jet_GN2Flip_Continuous_quantile_int_NOSYS"});
+  if (hasGN2Flip) {
+    mainNode = m_Calibrator->systematicDefine(
+      mainNode,
+      "jet_GN2Flip_Continuous_quantile_double_NOSYS",
+      [](const std::vector<int>& v){ return std::vector<double>(v.begin(), v.end()); },
+      {"jet_GN2Flip_Continuous_quantile_int_NOSYS"});
+  }
 
 
     ///GN2v01 continuous quantile as double for use in defining WPs as well as for consumers that expect doubles (e.g. BDTs)
@@ -915,12 +942,13 @@ mainNode = m_Calibrator->systematicDefine(
   const char* jetGN2FlipQuantile = "jet_GN2Flip_Continuous_quantile_double_NOSYS";
 
   
-  LOG(INFO) << "Adding variable: jet_GN2Flip_Continuous_quantile_NOSYS\n";
-  // Use the double-cast alias as the source so downstream consumers expecting doubles stay consistent
-  mainNode = m_Calibrator->systematicDefine(mainNode,
-                                         "jet_GN2Flip_Continuous_quantile_NOSYS",
-                                         CommonVariables::CreatePtOrderedContainer<double>(),
-                                         {"jet_GN2Flip_Continuous_quantile_double_NOSYS" , "jets_ptOrderIndex_NOSYS"});
+  if (hasGN2Flip) {
+    LOG(INFO) << "Adding variable: jet_GN2Flip_Continuous_quantile_NOSYS\n";
+    // Use the double-cast alias as the source so downstream consumers expecting doubles stay consistent
+    mainNode = m_Calibrator->systematicDefine(mainNode,
+                                           "jet_GN2Flip_Continuous_quantile_NOSYS",
+                                           CommonVariables::CreatePtOrderedContainer<double>(),
+                                           {"jet_GN2Flip_Continuous_quantile_double_NOSYS" , "jets_ptOrderIndex_NOSYS"});
 
   // LOG(INFO) << "Adding variable: jet_GN2Flip_PCBT_100_select\n";
   // mainNode = mainNode.Define("jet_GN2Flip_PCBT_100_select",
@@ -956,6 +984,7 @@ mainNode = m_Calibrator->systematicDefine(
   mainNode = mainNode.Define("jet_GN2Flip_PCBT_65_select",
                                          CommonVariables::definePCBTagWP<double>({5.5,6.5}),
                                          {jetGN2FlipQuantile});                                       
+  }
                                        
 
   // LOG(INFO) << "Adding variable: jet_GN2v01_PCBT_100_select\n";
@@ -989,6 +1018,7 @@ mainNode = m_Calibrator->systematicDefine(
   //                 
   // 
                          //'{jetGN2Score});
+  if (hasGN2Flip) {
   LOG(INFO) << "Adding variable: Zll_jet1_pass_GN2Flip_PCBTWP100_NOSYS\n";                       
   mainNode = m_Calibrator->systematicDefine(
   mainNode,
@@ -1050,6 +1080,7 @@ mainNode = m_Calibrator->systematicDefine(
   },
   {"jet_GN2Flip_Continuous_quantile_NOSYS"}
 );                   
+  }
 
 
   LOG(INFO) << "Adding variable: jet_GN2v01_pb_NOSYS\n";
@@ -1152,10 +1183,12 @@ mainNode = m_Calibrator->systematicDefine(
       "jet_Zll_probe_GN2_pcbt_rank",
       rankAtProbeIndex,
       {"jet_GN2v01_Continuous_quantile_int_NOSYS", "jet_Zll_probe_index_NOSYS"});
-  mainNode = mainNode.Define(
-      "jet_Zll_probe_GN2Flip_pcbt_rank",
-      rankAtProbeIndex,
-      {"jet_GN2Flip_Continuous_quantile_int_NOSYS", "jet_Zll_probe_index_NOSYS"});
+  if (hasGN2Flip) {
+    mainNode = mainNode.Define(
+        "jet_Zll_probe_GN2Flip_pcbt_rank",
+        rankAtProbeIndex,
+        {"jet_GN2Flip_Continuous_quantile_int_NOSYS", "jet_Zll_probe_index_NOSYS"});
+  }
 
   for (const auto* probability : {"pb", "pc", "pu", "ptau"}) {
     const std::string output = std::string("jet_Zll_probe_GN2_") + probability;
@@ -1175,6 +1208,18 @@ mainNode = m_Calibrator->systematicDefine(
       "jet_Zll_probe_GN2_probability_status", CommonVariables::gn2ProbabilityStatus,
       {"jet_Zll_probe_index_NOSYS", "jet_GN2v01_pb", "jet_GN2v01_pc",
        "jet_GN2v01_pu", "jet_GN2v01_ptau"});
+  // GN2v01 b-discriminant D_b of the selected probe jet (the same jet as the PCBT
+  // ranks and the CvsLight score). It is read through the probe index, not from
+  // jet1_*, because the probe selection need not follow the pT ordering.
+  mainNode = mainNode.Define(
+      "jet_Zll_probe_GN2_b_discriminant",
+      [](const std::vector<float>& discriminants, int index) {
+        if (index < 0 || static_cast<std::size_t>(index) >= discriminants.size()) {
+          return -999.0f;
+        }
+        return discriminants[static_cast<std::size_t>(index)];
+      },
+      {"jet_GN2v01_b_discriminant_NOSYS", "jet_Zll_probe_index_NOSYS"});
   mainNode = mainNode.Define(
       "jet_Zll_probe_GN2_c_vs_u", CommonVariables::gn2CVsU,
       {"jet_Zll_probe_GN2_pc", "jet_Zll_probe_GN2_pu"});

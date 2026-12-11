@@ -1,9 +1,10 @@
 general:
   debug_level: INFO
-  input_filelist_path: "/home/leet/FF/metadata_sim_cali_Z_jets_2_8/filelist.txt" #"/data/leet/FFTutorial/metadata_cali_28_1/filelist_run3.txt"  #"../metadata_calibration_mc23ad/filelist_valid_mc23ad.txt" "/data/leet/FFTutorial/metadata_cali_28_1/filelist_run3.txt" #"../metadata_calibration_mc23ad/filelist_valid_mc23ad.txt" #"/data/leet/FFTutorial/Zll_run2_samples/filelist_valid.txt" #
-  input_sumweights_path: "/home/leet/FF/metadata_sim_cali_Z_jets_2_8/sum_of_weights.txt" #"/data/leet/FFTutorial/metadata_calibration_mc23ad/filelist_mc23ad.txt" #"/data/leet/FFTutorial/metadata_cali_28_1/sumofweights_run3.txt" #"../metadata_calibration_mc23ad/sum_of_weights_mc23ad.txt" #"/data/leet/FFTutorial/Zll_run2_samples/sum_of_weights.txt" #"../metadata_calibration_mc23ad/sum_of_weights_mc23ad.txt"
-  output_path_histograms: "/data/leet/FFTutorial/output_histograms_sim_cali_Zll_5_9" #"../output_histograms_calibration_20_1_1jet"
-  output_path_ntuples: "/data/leet/FFTutorial/output_ntuples_calibration_Zll_2_8"
+  # Site-specific: set these, or override them with FastFrames.py -i <metadata dir> --output_path_histograms <dir>.
+  input_filelist_path: "/path/to/metadata/zll/filelist.txt"
+  input_sumweights_path: "/path/to/metadata/zll/sum_of_weights.txt"
+  output_path_histograms: "/path/to/fastframes/zll"
+  output_path_ntuples: "/path/to/fastframes/zll/ntuples"
   default_sumweights: "NOSYS"
   default_event_weights: "weight_mc_NOSYS * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS
     * weight_leptonSF_tight_NOSYS * globalTriggerEffSF_NOSYS"
@@ -292,6 +293,526 @@ regions:
     - jet_Zll_probe_GN2_c_vs_light
     - jet_Zll_probe_GN2_probability_status
     - jet_Zll_calibration_fit_flavour
+- name: ZllCalibrationTaggerReco
+  # Probe-jet source shared by the GN2v01 and GN2Flip calibrations (data and MC).
+  # Every axis is evaluated for the selected probe jet. The tagger (GN2v01 or
+  # GN2Flip) is chosen downstream through its rank axis; CvsLight is the
+  # auxiliary score.
+  selection: Zll_pass_calibration_NOSYS
+  variables:
+  - name: jet1_SV_mass
+    title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
+    definition: jet_Zll_probe_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+  - name: jet1_pt
+    title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
+    definition: jet_Zll_probe_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_Zll_probe_GN2Flip_pcbt_rank
+    title: Zll probe GN2Flip PCBT interval;GN2Flip PCBT interval rank;Events
+    definition: jet_Zll_probe_GN2Flip_pcbt_rank
+    type: int
+    binning:
+      min: 0.5
+      max: 6.5
+      number_of_bins: 6
+  - name: jet_Zll_probe_GN2_pcbt_rank
+    title: Zll probe nominal GN2v01 PCBT interval;nominal GN2v01 PCBT interval rank;Events
+    definition: jet_Zll_probe_GN2_pcbt_rank
+    type: int
+    binning:
+      min: 0.5
+      max: 6.5
+      number_of_bins: 6
+  - name: jet_Zll_probe_GN2_c_vs_light
+    title: Zll probe GN2v01 p_c/(p_c+p_light);GN2v01 c vs light;Events
+    definition: jet_Zll_probe_GN2_c_vs_light
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 50
+  - name: jet_Zll_probe_GN2_probability_status
+    title: Zll probe GN2v01 probability status;status code;Events
+    definition: jet_Zll_probe_GN2_probability_status
+    type: int
+    binning:
+      min: -0.5
+      max: 5.5
+      number_of_bins: 6
+  histograms_nd:
+  - variables:
+    - jet1_SV_mass
+    - jet1_pt
+    - jet_Zll_probe_GN2Flip_pcbt_rank
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_c_vs_light
+    - jet_Zll_probe_GN2_probability_status
+- name: ZllCalibrationTaggerTruth
+  # MC-only counterpart of the core/c-vs-light ZllCalibrationTaggerReco.  Truth flavour is an
+  # additional axis; no truth quantity is added to the data-capable parent.
+  selection: Zll_pass_calibration_NOSYS && Common_isMC_NOSYS
+  variables:
+  - name: jet1_SV_mass
+    title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
+    definition: jet_Zll_probe_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+  - name: jet1_pt
+    title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
+    definition: jet_Zll_probe_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_Zll_probe_GN2Flip_pcbt_rank
+    title: Zll probe GN2Flip PCBT interval;GN2Flip PCBT interval rank;Events
+    definition: jet_Zll_probe_GN2Flip_pcbt_rank
+    type: int
+    binning:
+      min: 0.5
+      max: 6.5
+      number_of_bins: 6
+  - name: jet_Zll_probe_GN2_pcbt_rank
+    title: Zll probe nominal GN2v01 PCBT interval;nominal GN2v01 PCBT interval rank;Events
+    definition: jet_Zll_probe_GN2_pcbt_rank
+    type: int
+    binning:
+      min: 0.5
+      max: 6.5
+      number_of_bins: 6
+  - name: jet_Zll_probe_GN2_c_vs_light
+    title: Zll probe GN2v01 p_c/(p_c+p_light);GN2v01 c vs light;Events
+    definition: jet_Zll_probe_GN2_c_vs_light
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 50
+  - name: jet_Zll_probe_GN2_probability_status
+    title: Zll probe GN2v01 probability status;status code;Events
+    definition: jet_Zll_probe_GN2_probability_status
+    type: int
+    binning:
+      min: -0.5
+      max: 5.5
+      number_of_bins: 6
+  - name: jet_Zll_probe_fit_flavour
+    title: Zll probe fit flavour;0=light,1=charm,2=bottom;Events
+    definition: jet_Zll_probe_fit_flavour
+    type: int
+    binning:
+      min: -0.5
+      max: 2.5
+      number_of_bins: 3
+  histograms_nd:
+  - variables:
+    - jet1_SV_mass
+    - jet1_pt
+    - jet_Zll_probe_GN2Flip_pcbt_rank
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_c_vs_light
+    - jet_Zll_probe_GN2_probability_status
+    - jet_Zll_probe_fit_flavour
+- name: ZllCalibrationGN2NominalPtReco
+  # Nominal GN2v01 probe with a continuous pT axis, so that any calibration pT grid
+  # (e.g. 20, 40, 60, 140, 400 GeV) can be projected exactly.
+  selection: Zll_pass_calibration_NOSYS
+  variables:
+  - name: jet1_SV_mass
+    title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
+    definition: jet_Zll_probe_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+  - name: jet1_pt
+    title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
+    definition: jet_Zll_probe_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_Zll_probe_GN2_pcbt_rank
+    title: Zll probe nominal GN2v01 PCBT interval;nominal GN2v01 PCBT interval rank;Events
+    definition: jet_Zll_probe_GN2_pcbt_rank
+    type: int
+    binning:
+      min: 0.5
+      max: 6.5
+      number_of_bins: 6
+  - name: jet_Zll_probe_GN2_c_vs_light
+    title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
+    definition: jet_Zll_probe_GN2_c_vs_light
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 50
+  - name: jet_Zll_probe_GN2_probability_status
+    title: Zll probe GN2 probability status;status code;Events
+    definition: jet_Zll_probe_GN2_probability_status
+    type: int
+    binning:
+      min: -0.5
+      max: 5.5
+      number_of_bins: 6
+  histograms_nd:
+  - variables:
+    - jet1_SV_mass
+    - jet1_pt
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_c_vs_light
+    - jet_Zll_probe_GN2_probability_status
+- name: ZllCalibrationGN2NominalPtTruth
+  # MC truth counterpart of the data-capable direct common-pT parent.
+  selection: Zll_pass_calibration_NOSYS && Common_isMC_NOSYS
+  variables:
+  - name: jet1_SV_mass
+    title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
+    definition: jet_Zll_probe_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+  - name: jet1_pt
+    title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
+    definition: jet_Zll_probe_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_Zll_probe_GN2_pcbt_rank
+    title: Zll probe nominal GN2v01 PCBT interval;nominal GN2v01 PCBT interval rank;Events
+    definition: jet_Zll_probe_GN2_pcbt_rank
+    type: int
+    binning:
+      min: 0.5
+      max: 6.5
+      number_of_bins: 6
+  - name: jet_Zll_probe_GN2_c_vs_light
+    title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
+    definition: jet_Zll_probe_GN2_c_vs_light
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 50
+  - name: jet_Zll_probe_GN2_probability_status
+    title: Zll probe GN2 probability status;status code;Events
+    definition: jet_Zll_probe_GN2_probability_status
+    type: int
+    binning:
+      min: -0.5
+      max: 5.5
+      number_of_bins: 6
+  - name: jet_Zll_probe_fit_flavour
+    title: Zll probe fit flavour;0=light,1=charm,2=bottom;Events
+    definition: jet_Zll_probe_fit_flavour
+    type: int
+    binning:
+      min: -0.5
+      max: 2.5
+      number_of_bins: 3
+  histograms_nd:
+  - variables:
+    - jet1_SV_mass
+    - jet1_pt
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_c_vs_light
+    - jet_Zll_probe_GN2_probability_status
+    - jet_Zll_probe_fit_flavour
+- name: ZllCalibrationGN2NominalPtJointTruth
+  # Joint D_b x CvsLight source of the 65-0 probe subdivisions: nominal GN2v01 rank,
+  # b-discriminant, CvsLight score, validity and truth flavour.
+  selection: Zll_pass_calibration_NOSYS && Common_isMC_NOSYS
+  variables:
+  - name: jet1_SV_mass
+    title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
+    definition: jet_Zll_probe_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+  - name: jet1_pt
+    title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
+    definition: jet_Zll_probe_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_Zll_probe_GN2_pcbt_rank
+    title: Zll probe nominal GN2v01 PCBT interval;nominal GN2v01 PCBT interval rank;Events
+    definition: jet_Zll_probe_GN2_pcbt_rank
+    type: int
+    binning:
+      min: 0.5
+      max: 6.5
+      number_of_bins: 6
+  - name: jet_Zll_probe_GN2_b_discriminant
+    title: Zll probe nominal GN2v01 raw b-discriminant;GN2v01 raw b-discriminant;Events
+    definition: jet_Zll_probe_GN2_b_discriminant
+    type: float
+    binning:
+      min: -30
+      max: 30
+      number_of_bins: 600
+  - name: jet_Zll_probe_GN2_c_vs_light
+    title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
+    definition: jet_Zll_probe_GN2_c_vs_light
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 50
+  - name: jet_Zll_probe_GN2_probability_status
+    title: Zll probe GN2v01 probability status;status code;Events
+    definition: jet_Zll_probe_GN2_probability_status
+    type: int
+    binning:
+      min: -0.5
+      max: 5.5
+      number_of_bins: 6
+  - name: jet_Zll_probe_fit_flavour
+    title: Zll probe fit flavour;0=light,1=charm,2=bottom;Events
+    definition: jet_Zll_probe_fit_flavour
+    type: int
+    binning:
+      min: -0.5
+      max: 2.5
+      number_of_bins: 3
+  histograms_nd:
+  - variables:
+    - jet1_SV_mass
+    - jet1_pt
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_b_discriminant
+    - jet_Zll_probe_GN2_c_vs_light
+    - jet_Zll_probe_GN2_probability_status
+    - jet_Zll_probe_fit_flavour
+- name: ZllCalibrationGN2NominalPtJointReco
+  # Data counterpart of the joint D_b x CvsLight source: the same axes and bins
+  # without truth flavour.
+  selection: Zll_pass_calibration_NOSYS
+  variables:
+  - name: jet1_SV_mass
+    title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
+    definition: jet_Zll_probe_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges:
+      - -1000
+      - 0
+      - 250
+      - 500
+      - 750
+      - 1000
+      - 1250
+      - 1500
+      - 1750
+      - 2000
+      - 2250
+      - 2500
+      - 2750
+      - 3000
+      - 3250
+      - 3500
+      - 3750
+      - 4000
+      - 4250
+      - 4500
+      - 4750
+      - 5000
+      - 5250
+      - 5500
+      - 5750
+      - 6000
+  - name: jet1_pt
+    title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
+    definition: jet_Zll_probe_pt_NOSYS
+    type: float
+    binning:
+      min: 20
+      max: 500
+      number_of_bins: 96
+  - name: jet_Zll_probe_GN2_pcbt_rank
+    title: Zll probe nominal GN2v01 PCBT interval;nominal GN2v01 PCBT interval rank;Events
+    definition: jet_Zll_probe_GN2_pcbt_rank
+    type: int
+    binning:
+      min: 0.5
+      max: 6.5
+      number_of_bins: 6
+  - name: jet_Zll_probe_GN2_b_discriminant
+    title: Zll probe nominal GN2v01 raw b-discriminant;GN2v01 raw b-discriminant;Events
+    definition: jet_Zll_probe_GN2_b_discriminant
+    type: float
+    binning:
+      min: -30
+      max: 30
+      number_of_bins: 600
+  - name: jet_Zll_probe_GN2_c_vs_light
+    title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
+    definition: jet_Zll_probe_GN2_c_vs_light
+    type: float
+    binning:
+      min: 0
+      max: 1
+      number_of_bins: 50
+  - name: jet_Zll_probe_GN2_probability_status
+    title: Zll probe GN2v01 probability status;status code;Events
+    definition: jet_Zll_probe_GN2_probability_status
+    type: int
+    binning:
+      min: -0.5
+      max: 5.5
+      number_of_bins: 6
+  histograms_nd:
+  - variables:
+    - jet1_SV_mass
+    - jet1_pt
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_b_discriminant
+    - jet_Zll_probe_GN2_c_vs_light
+    - jet_Zll_probe_GN2_probability_status
 - name: Zll_basic_final_GN2DiagnosticsReco
   selection: Zll_pass_calibration_NOSYS
   variables:
@@ -954,9 +1475,12 @@ samples:
   - pileupSF
   - beamspotSF
   exclude_regions:
+  - ^ZllCalibrationTaggerTruth$
+  - ^ZllCalibrationGN2NominalPtTruth$
   - ^ZllCalibrationGN2FlipTruthParent$
   - ^Zll_basic_final_GN2DiagnosticsTruth$
   - ^ZllCalibrationAuxScoreDiagnosticsTruth$
+  - ^ZllCalibrationGN2NominalPtJointTruth$
 - name: Zll_data_2016
   dsids:
   - 0
@@ -978,9 +1502,12 @@ samples:
   - pileupSF
   - beamspotSF
   exclude_regions:
+  - ^ZllCalibrationTaggerTruth$
+  - ^ZllCalibrationGN2NominalPtTruth$
   - ^ZllCalibrationGN2FlipTruthParent$
   - ^Zll_basic_final_GN2DiagnosticsTruth$
   - ^ZllCalibrationAuxScoreDiagnosticsTruth$
+  - ^ZllCalibrationGN2NominalPtJointTruth$
 - name: Zll_data_2017
   dsids:
   - 0
@@ -1002,9 +1529,12 @@ samples:
   - pileupSF
   - beamspotSF
   exclude_regions:
+  - ^ZllCalibrationTaggerTruth$
+  - ^ZllCalibrationGN2NominalPtTruth$
   - ^ZllCalibrationGN2FlipTruthParent$
   - ^Zll_basic_final_GN2DiagnosticsTruth$
   - ^ZllCalibrationAuxScoreDiagnosticsTruth$
+  - ^ZllCalibrationGN2NominalPtJointTruth$
 - name: Zll_data_2018
   dsids:
   - 0
@@ -1026,9 +1556,12 @@ samples:
   - pileupSF
   - beamspotSF
   exclude_regions:
+  - ^ZllCalibrationTaggerTruth$
+  - ^ZllCalibrationGN2NominalPtTruth$
   - ^ZllCalibrationGN2FlipTruthParent$
   - ^Zll_basic_final_GN2DiagnosticsTruth$
   - ^ZllCalibrationAuxScoreDiagnosticsTruth$
+  - ^ZllCalibrationGN2NominalPtJointTruth$
 - name: Zll_data_2022
   dsids:
   - 0
@@ -1050,9 +1583,12 @@ samples:
   - pileupSF
   - beamspotSF
   exclude_regions:
+  - ^ZllCalibrationTaggerTruth$
+  - ^ZllCalibrationGN2NominalPtTruth$
   - ^ZllCalibrationGN2FlipTruthParent$
   - ^Zll_basic_final_GN2DiagnosticsTruth$
   - ^ZllCalibrationAuxScoreDiagnosticsTruth$
+  - ^ZllCalibrationGN2NominalPtJointTruth$
 - name: Zll_data_2023
   dsids:
   - 0
@@ -1074,9 +1610,12 @@ samples:
   - pileupSF
   - beamspotSF
   exclude_regions:
+  - ^ZllCalibrationTaggerTruth$
+  - ^ZllCalibrationGN2NominalPtTruth$
   - ^ZllCalibrationGN2FlipTruthParent$
   - ^Zll_basic_final_GN2DiagnosticsTruth$
   - ^ZllCalibrationAuxScoreDiagnosticsTruth$
+  - ^ZllCalibrationGN2NominalPtJointTruth$
 - name: Zll_data_2024
   dsids:
   - 0
@@ -1098,9 +1637,12 @@ samples:
   - pileupSF
   - beamspotSF
   exclude_regions:
+  - ^ZllCalibrationTaggerTruth$
+  - ^ZllCalibrationGN2NominalPtTruth$
   - ^ZllCalibrationGN2FlipTruthParent$
   - ^Zll_basic_final_GN2DiagnosticsTruth$
   - ^ZllCalibrationAuxScoreDiagnosticsTruth$
+  - ^ZllCalibrationGN2NominalPtJointTruth$
 - name: Zll_W_jets_Sherpa_2016
   dsids:
   - 700338
@@ -1743,6 +2285,21 @@ samples:
   campaigns:
   - mc23e
   simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+# Powheg+Pythia8 Z+jets yields for generator closures. Postprocess reads only the GN2v01 truth parents
+# (nominal_only_files); its input ntuples have no GN2Flip branches.
+- name: Zll_Z_jets_Powheg_Pythia_run3
+  dsids:
+  - 601189
+  - 601190
+  campaigns:
+  - mc23a
+  - mc23d
+  - mc23e
+  simulation_type: fullsim
+  regions:
+  - ZllCalibrationGN2NominalPtTruth
+  - ZllCalibrationGN2NominalPtJointTruth
   selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_WZ_2024
   dsids:
