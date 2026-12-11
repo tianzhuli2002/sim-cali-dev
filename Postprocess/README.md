@@ -1,282 +1,171 @@
-# Postprocess operator workflow
+# Postprocess
 
-Run the maintained production chain from the repository root. FastFrames
-production is upstream; these commands merge compact parents, project exact
-Fit inputs, and run the configured checks:
+Postprocess turns FastFrames histogram output into the reusable input collection of every calibration fit. It knows
+the samples, periods, histogram parents, pT grids, conditional subdivisions and generator mappings; it does not know
+the statistical prescription of any fit (that is the Fit settings INI). Run it from the repository root after
+`source Postprocess/setup.sh` (ROOT and the repository on `PYTHONPATH`).
 
-```bash
-python Postprocess/runPostprocessing.py merge ttbar
-python Postprocess/runPostprocessing.py make-inputs ttbar
-python Postprocess/runPostprocessing.py check ttbar --stage inputs
+```text
+runPostprocessing.py   merge | make-inputs | map-templates <topology>     (configs/postprocess.yml)
+runDiagnostics.py      input figures, and the studies on the merged files  (configs/diagnostics.yml)
+production/            configuration (context), job table, hadd merge planning, pT split, generator mapping
+projections/           exact projections of the compact FastFrames parents: shared mechanics, ttbar (bLep, W probes,
+                       bLep W-max partitions), Z+jets, Z HIER3, and the compact-parent dispatch
+diagnostics/           the input diagnostics of diagnostics.yml (inputs.py) and the studies (studies.py and their modules)
 ```
 
-The Zll equivalent is:
+The selections and score categories shared with FastFrames and Fit are in the repository root
+(`selection_catalogue.py`, `sample_naming.py`, `template_mapping.py`).
 
-```bash
-python Postprocess/runPostprocessing.py merge zll
-python Postprocess/runPostprocessing.py make-inputs zll
-python Postprocess/runPostprocessing.py check zll --stage inputs
-```
+## Configuration and output
 
-Use `python Postprocess/runPostprocessing.py --list-jobs` for production
-operations. Optional legacy diagnostics are exposed separately by
-`runDiagnostics.py`; focused small-real-subset validation is exposed by
-`runPhysicsValidation.py`.
+`configs/postprocess.yml` is the one maintained configuration. Edit its paths for a production (or keep a site copy
+and pass `--config FILE`):
 
-## Files and ownership
+- `output_root`; `samples.<topology>.source_dir` (FastFrames output directory, overridable per output) and, for every
+  merged file, its list of FastFrames inputs (`outputs:`), Run 2 and Run 3;
+- `binning`: the physical pT grids (`calibration_pt` 20, 40, 60, 140, 400 GeV for every population, `zll_native_pt`
+  20, 50, 100, 150, 300 GeV for Z+jets);
+- `projections`: which merged files are projected, the bLep selections (`base`, `WAnti90`), the W raw-GN2 pairs, the
+  bLep D_b and W-max inputs, the Z CvsLight and joint D_b x CvsLight ("HIER3") parents, and the pT schemes;
+- `execution`: HTCondor merge settings.
 
-`output_root` in `configs/postprocess.yml` is the single output location:
+The input diagnostics have their own configuration, `configs/diagnostics.yml` (below).
 
 ```text
 <output_root>/
-|-- all/             merged FastFrames outputs
-|-- splitByPt/       final and only Fit-input ROOT files
-|-- diagnostics/     CSV tables and plots
-`-- logs/            local run logs
+|-- all/          merged FastFrames files, one per sample and period (e.g. ttbar_nonallhad_run3.root)
+|-- splitByPt/    fit inputs: one histogram per region, pT bin, PCBT interval and truth flavour, conditional
+|                 children, and mapped generator products (each with its template_mapping record)
+`-- logs/
 ```
 
-FastFrames owns event cleaning, object definitions, HyPER assignment, valid
-`bLep`, `bHad`, `W1`, and `W2` objects, the fixed `bHad` PCBT 65-0 requirement,
-base regions, systematics, and sparse parents. Postprocess owns exact shard
-merging, pT/secondary splitting, derived W-jet anti-tag projections, closure
-checks, diagnostics, and atomic publication. Fit consumes only a selection token
-and exact paths in `splitByPt`; it does not interpret score thresholds.
+`--output-root DIR` replaces `output_root` for one run; `all/` and `splitByPt/` are then read and written below DIR.
+Fit reads only `splitByPt/`; the selection controls and the studies of the diagnostics also read `all/`.
 
-The calibrated probe is `bLep`. `bHad` remains the fixed tight selector and is
-not a second calibration probe.
+## Merge, project, map
 
-## b-enhanced selections
+```bash
+python3 Postprocess/runPostprocessing.py --list-jobs
+python3 Postprocess/runPostprocessing.py merge ttbar --local            # without --local: one HTCondor job per output
+python3 Postprocess/runPostprocessing.py merge zll --local
+python3 Postprocess/runPostprocessing.py make-inputs ttbar              # or --only data_run3.root, one file at a time
+python3 Postprocess/runPostprocessing.py make-inputs zll
+```
 
-The shared catalogue is `../selection_catalogue.py`. Only `base` and `WAnti90`
-are Fit-approved. The other rows remain available for diagnostic comparisons,
-but are not projected as maintained Fit children:
+`merge` hadds the FastFrames shards of each configured output. `make-inputs` projects the compact multidimensional
+parents into `splitByPt/<sample>_<period>.root`: every fitted histogram and its conditional children (bLep m_lb and
+raw D_b, W raw-D_b, Z CvsLight and HIER3). Each child is checked against an independent projection of its parent
+(yield and SumW2) before the file is published. The pT bins are half-open; a new grid needs FastFrames axis edges at
+the new bin edges.
 
-| Token | Exact definition | ROOT region |
+The children need their exact multidimensional parents in the same merged file, filled in the same FastFrames job:
+the bLep raw-D_b sparse next to the inclusive bLep parent (`ElectronCalibration[Truth]Parent`), and the Z joint
+65-0 x raw D_b x CvsLight sparse (`ZllCalibrationGN2NominalPtJoint{Truth,Reco}`) next to the direct and GN2Flip parents.
+Both FastFrames configurations book them for every sample. `make-inputs` stops on a merged file without them
+("Missing exact compact parent"); joint categories are never rebuilt from one-dimensional marginals.
+
+The generator mappings used by the maintained settings (run after `make-inputs` of both owners):
+
+```bash
+python3 Postprocess/runPostprocessing.py map-templates zll --yields Zll_Z_jets_MadGraph --templates Zll_Z_jets_Sherpa --period run3
+python3 Postprocess/runPostprocessing.py map-templates zll --yields Zll_Z_jets_Powheg_Pythia --templates Zll_Z_jets_MadGraph --period run3
+python3 Postprocess/runPostprocessing.py map-templates ttbar --yields ttbar_nonallhad --templates ttbar_nonallhad_Herwig \
+    --period run3 --fallback yields
+```
+
+They write `Zll_Z_jets_SherpaShape_MadGraphYield`, `Zll_Z_jets_MadGraphShape_PowhegPythiaYield` and
+`ttbar_nonallhad_HerwigShape_PythiaYield`. A fitted template N(k) = Y(parent) x P(k | parent) takes the parent yield
+Y (flavour x pT x PCBT, for W the ordered W1/W2 cell with both flavours) from the yield owner, which fixes the tagging
+efficiencies and so the meaning of the SFs, and the conditional distribution P (SV mass, D_b, CvsLight, m_lb) from the
+template owner. The yield owner's parent SumW2 is shared over the bins in proportion to their content: the template
+owner's own MC statistics are not propagated. Inclusive views are the sum of the mapped flavours. Fit refuses a mapped
+file without its record and uses the yield owner for every efficiency, AntiSF and truth SF. Strict mapping fails on a
+parent the template owner cannot describe; `--fallback yields` (ttbar) keeps the yield-owner templates there and lists
+those parents in the record. Both owners must come from the same Postprocess version (identical conditional
+inventories).
+
+The MC-to-MC ttbar nominal `ttbar_nonallhad_SherpaSL_PPy8DL` is Sherpa single-lepton (700809/700810) plus
+Powheg+Pythia8 dilepton (601230) ttbar. `merge ttbar` builds it from the FastFrames samples `ttbar_nonallhad_Sherpa` and
+`ttbar_dilep_PPy8` (601230 alone; the same DSID is also part of `ttbar_nonallhad`). Every FastFrames output is
+normalised per DSID, so the merged file is the sum of the two, and `make-inputs` projects it like any other MC file.
+
+## Reusing an input collection
+
+A complete collection serves the whole fit matrix: data and MC-to-MC settings read the same `splitByPt/`. To change a
+fit prescription (NFs, responses, regions, a provided pT grid), rerun only `genconfig`/`runfit`. Rerun `make-inputs`
+only when the FastFrames output or the projection changes, and `map-templates` when an owner changes. To build a new
+collection from existing merged files, link them into `<new root>/all/` and run `make-inputs` and `map-templates`
+with `--output-root <new root>`.
+
+## Production safety
+
+- Outputs are written to a temporary file and published atomically. An existing output is an error unless `--resume`
+  (reuse valid outputs, rebuild stale ones) or `--force`. `--dry-run` prints the resolved plan and checks the inputs.
+- Shard families must be complete (`Njobs/jobIndex`); ambiguous or unreadable inputs are errors.
+- Each `hadd` call merges at most 100 files (the StatAnalysis 0.8.0 `hadd` batch mode above 127 inputs can drop
+  histograms); every merge checks that each output key is readable and holds the summed entries of its inputs.
+- Parents are booked for `NOSYS` only: the inputs support the statistical calibration, not a systematics production.
+
+## Input diagnostics
+
+`configs/diagnostics.yml` says which input-level figures to make; no fit settings, TREx configuration or fit is
+involved. Run it in the Fit environment (`source Fit/setup.sh`, which provides ROOT and the plotting package):
+
+```bash
+python3 Postprocess/runDiagnostics.py                                  # every request of configs/diagnostics.yml
+python3 Postprocess/runDiagnostics.py --plots composition              # one request (repeatable)
+python3 Postprocess/runDiagnostics.py --family wprobe                  # one population (repeatable)
+python3 Postprocess/runDiagnostics.py --plots generator_templates --redraw   # re-render from the saved numbers
+python3 Postprocess/runDiagnostics.py --config my_diagnostics.yml --dry-run  # check a configuration, list the units
+```
+
+The YAML has five parts. `postprocess_config` names the production configuration, whose `output_root` is the input
+collection read (`--inputs DIR` reads another one); `output_root` is the figure directory (relative to the input
+collection; `--output-root DIR` overrides). `samples` gives the nominal prediction of each topology (main process,
+backgrounds, data) by the names of `sample_naming.SOURCE_REGISTRY`; a mapped product is named by its stem
+(`Zll_Z_jets_SherpaShape_MadGraphYield`: MadGraph yields, Sherpa conditional shapes). `regions` gives the categories
+of each population with the keys of the `[regions.*]` sections of a fit settings INI (same checks: the subdivision
+thresholds are those of the projected inputs). `comparisons` names main-process generator comparisons: a reference
+and alternatives of one topology; the backgrounds stay those of `samples` and every ratio is to the reference.
+`plots` lists named requests, each one `kind`:
+
+| kind | Figures (in `<output_root>/<request>/...`) | Reads |
 |---|---|---|
-| `base` | no derived cut | `Electron_basic_final_HyPER_B` |
-| `WAnti90` | `w_max < -1.34` | `Electron_basic_final_HyPER_B_WAnti90` |
-| `WAnti85` | `w_max < -0.378` | diagnostic-only |
-| `WAnti77` | `w_max < 0.844` | diagnostic-only |
-| `WAntiAsym90_77` | `w_min < -1.34` and `w_max < 0.844` | diagnostic-only |
+| `controls` | Data/MC of the FastFrames selection controls stacked by process, process yields (`variables:` restricts) | `all/` |
+| `composition` | b/c/light and ordered W-pair composition per PCBT interval and pT, Z HIER3 yields, P(f \| category) and P(category \| f), W1/W2 flavour marginals, W SV states, fine SV Data/MC (`figures:` restricts) | `splitByPt/` |
+| `efficiencies` | exclusive and cumulative PCBT efficiencies; with `comparisons`, the alternative's and the truth SF eff(alternative) / eff(reference) per population | `splitByPt/` |
+| `templates` | per region and truth class (b, c, light; ordered W pairs): yields and unit-area shapes of reference and alternative with their ratio, the unit-area responses (No SV included), the conditional children as categories (`views:`, `scale:`, `select:`) | `splitByPt/` |
 
-`BHad6` (`bHad > 6`) and `BHad6_WAntiAsym90_77` (that cut plus the
-asymmetric W-jet anti-tag) are diagnostic-only and are not projected into Fit
-inputs. Comparisons are strict: equality fails. Invalid sentinels, NaN, and
-infinity fail every derived selection.
-
-The maintained ttbar split set is configured by
-`jobs.split.ttbar.derived_selections`; the current value is `[base, WAnti90]`.
-Both families are written in one source-file pass. A selection must be
-Fit-approved and supported by the compact parent axes.
-
-The pT convention is half-open `[low, high)`. The common bins are 20-40,
-40-60, 60-140, and 140-400 GeV. Zll additionally retains its native 20-50,
-50-100, 100-150, and 150-300 GeV scheme.
-
-## Joint W-probe score candidates
-
-The ttbar compact W-probe parent stores the fitted SV mass jointly with both
-ordered W1/W2 pT and PCBT ranks, raw GN2 scores, per-W charm/light scores,
-validity, and event-level charm scores.  This is one sufficient parent: a
-single `make-inputs` pass keeps the ordinary unsplit W-probe templates and can
-also write the configured raw-GN2 and charm-score children.  Fit settings only
-route the representation they want to use.
-
-Development score variants are explicit entries in
-`jobs.split.ttbar.wprobe_score_splits`, for example:
+Every request takes `populations` (blep, wprobe, zll) and `comparisons` (for `controls` and `composition`: one set of
+figures per sample with that sample as main process). `select` for `templates` is `representative` (one pT cell, the
+SV-binned and subdivided parents), `all`, or exact bins of the configured grid: `pt`, `pcbt`, `child`, `flavours` for
+b-enhanced and Z+jets; `w1_pt`, `w2_pt`, `w1_pcbt`, `w2_pcbt`, `child` and `pairs` (ordered W1, W2 flavours) for W
+probes. A selection that the inputs cannot provide (a pT range that is not a bin, a jet flavour for W pairs) is a
+configuration error. Example, charm SV templates at high pT:
 
 ```yaml
-- name: d1c_max_100x90_t0p70
-  score: d1c_max
-  parents: [100x90]
-  mode: binary
-  edges: [0.70]
-  invalid: separate
+  high_pt_charm:
+    kind: templates
+    populations: [blep, zll]
+    comparisons: [ttbar_generators, zll_generators]
+    select: {pt: [140, 400], pcbt: [85-77], flavours: [c]}
+    views: [yield, shape]
 ```
 
-`binary` writes `low`, `high`, and `invalid`; `multi_bin` writes one disjoint
-child per interval plus `invalid`; `ordered` writes `LL`, `LH`, `HL`, `HH`,
-and `invalid` using one common W1/W2 threshold.  W-probe score edges must be
-exact FastFrames boundaries on the 0.025 grid.  Zll score variants use the
-same explicit interval model on their own authoritative 0.02 score grid.
-Physical parent pairs and score tokens are validated centrally.  Invalid
-probability cases are retained as explicit children rather than discarded.
+A request runs as independent units (one sample layout each). A missing input file or histogram stops only its unit;
+`<output_root>/execution.csv` lists every unit with SUCCESS, NOT_REQUESTED, UNAVAILABLE_SOURCE (the missing file or
+histogram), INVALID_CONFIGURATION or EXECUTION_ERROR. The exit code is 0 when everything requested was made, 1 when
+inputs were missing, 2 on configuration or execution errors. Every figure has its numbers beside it (CSV, with a JSON
+of what a redraw needs); `--redraw` re-renders the selected requests from them with the current `formats` and `scale`
+without opening a ROOT file. A new selection or sample needs a new extraction: each extraction records what its
+numbers depend on (input collection, samples, pT grid, region subdivisions, `select`, `variables`) in
+`extraction_<topology>.json`, and `--redraw` refuses a unit whose current definition differs. The template response
+small multiples are not redrawn.
 
-## Production controls
+`--settings INI` makes the same figures for the exact inputs of one fit (its samples, categories and, for MC-to-MC
+settings, its alternative and pseudo-data) instead of `samples`, `regions` and `comparisons`.
 
-`make-inputs` first proves that the current nominal and alternative fine raw-score
-parents agree with the independent fixed-rank parents in `Sumw` and `Sumw2`. It
-then builds each sample in a temporary workspace under `splitByPt`, performs
-ordinary splitting and every configured WAnti projection, validates the exact
-region/histogram inventory, finite contents, `Sumw2`, and pT closure, and
-publishes once with `os.replace`. A prior equivalence CSV is reused only when its
-input files, pT intervals, selection labels, working points, and exact cuts are
-still current.
-
-- Normal mode fails if the output exists.
-- `--resume` skips a current valid merge/input output and rebuilds a stale,
-  incomplete, or invalid one.
-- `--force` atomically rebuilds an existing merge or input output.
-- `--only NAME.root` limits merge or input production.
-- `--workers N` runs up to `N` independent `make-inputs` source files in
-  parallel; it defaults to 1 and is rejected for other jobs.
-- `--dry-run` inspects configured sources and current outputs.
-- `--verbose` prints physical merge shards.
-- `--allow-missing` is development-only; production configurations should not
-  use it.
-
-Merge inventories are exact. Exact-file/shard-family ambiguity, incomplete
-`Njobs/jobIndex` families, invalid ROOT headers, and stale temporary outputs are
-hard failures. Condor scripts and logs live below `/home/leet`; ROOT outputs
-remain below `/data`.
-
-## Diagnostics
-
-```bash
-python Postprocess/runDiagnostics.py --list-jobs
-python Postprocess/runDiagnostics.py b-enh-diagnostics ttbar --tables-only
-python Postprocess/runDiagnostics.py b-enh-diagnostics ttbar --plots-only
-python Postprocess/runDiagnostics.py b-enh-diagnostics ttbar --named-only
-```
-
-The explicit small-real-subset validation families are run independently:
-
-```bash
-python Postprocess/runPhysicsValidation.py --help
-```
-
-The validator requires exact ROOT paths for the requested family; it does not
-discover or guess inputs.  For example, supply the current smoke files before
-running a controls family:
-
-```bash
-python Postprocess/runPhysicsValidation.py \
-  --output /tmp/validation \
-  --family controls \
-  --ttbar-electron-nominal /path/to/ttbar_nominal.root \
-  --ttbar-electron-alternative /path/to/ttbar_alternative.root \
-  --ttbar-electron-data /path/to/ttbar_data.root
-```
-
-The diagnostics use `diagnostics/b_enhanced/{aggregates,tables,plots,logs}`.
-The default command builds the compact compiled sparse aggregates and full
-continuous scans. `--named-only` retains only the named operating points and
-essential plots. `--plots-only` reads validated tables/NPZ products and never
-opens the large sparse ROOT parents.
-
-The fixed WP rank and raw-score definitions are checked in both `Sumw` and
-`Sumw2`. Material disagreement is fatal. Weighted efficiencies preserve signed
-MC weights and use `(Sumw)^2/Sumw2` for effective event counts.
-
-## Systematic support
-
-The 29/30 July FastFrames productions currently expose the required b-enhanced
-sparse parents only under `NOSYS`. Postprocess therefore supports nominal and
-reduced-validation WAnti inputs for those files. It does not copy baseline
-systematics into selected regions. `check --stage inputs` reports
-`nominal_only` for these products. Encountering additional variations with the
-current nominal-only projection is a hard failure. These files must not be used
-for a full-systematic production fit.
-
-## Zll GN2 split
-
-The maintained Zll GN2 split is exactly 3.5. Region and histogram tokens are
-`GN2lt3p5`/`GN2ge3p5` (and the corresponding `GN2Flip` forms); the old `lt6`/`ge6`
-labels are not used for this Zll split. The unrelated ttbar W-probe split at 6 is
-unchanged.
-
-## Zll probe GN2 diagnostics
-
-The compact Zll parents use one canonical acceptance-aware probe index
-(`jet_Zll_probe_index_NOSYS`): the leading baseline-JVT jet with pT > 20 GeV
-and |eta| < 2.5. Probe pT, eta, SV mass, GN2Flip rank, auxiliary probabilities,
-and truth flavour are all read from that index. The output object remains
-named `jet1_SV_mass` for the stable Fit contract. `pb`, `pc`, `pu`, and `ptau`
-are native GN2 outputs.
-`plight = pu + ptau` is derived centrally; it is not a native GN2 output.
-
-Resolve the configured bounded inputs without opening ROOT files:
-
-```bash
-PYTHONPATH=.:Postprocess:Fit/src \
-python3 Postprocess/runDiagnostics.py probe-diagnostics zll --dry-run
-```
-
-Run the diagnostics, or restrict the projection to selected PCBT intervals:
-
-```bash
-PYTHONPATH=.:Postprocess:Fit/src MPLCONFIGDIR=/tmp/matplotlib \
-python3 Postprocess/runDiagnostics.py probe-diagnostics zll
-
-PYTHONPATH=.:Postprocess:Fit/src MPLCONFIGDIR=/tmp/matplotlib \
-python3 Postprocess/runDiagnostics.py probe-diagnostics zll \
-  --selection Base --selection PCBT90
-```
-
-Selections and score threshold grids live in `configs/postprocess.yml`.
-Thresholds must be exact boundaries of the corresponding score parent; the
-diagnostic job reports and ranks all configured candidates and never edits Fit
-settings.  Outputs are written below the configured
-`probe_diagnostics.zll.output_dir`.  Add a future diagnostic score once in
-`diagnostics/blep_scores.py`, then add the matching compact parent schema in
-`diagnostics/schemas.py` and FastFrames axis definition.
-
-## ttbar background composition
-
-The authoritative ttbar single-lepton background set is shared by FastFrames,
-Postprocess diagnostics, and Fit:
-
-```text
-W_jets_Sherpa
-Z_jets_Sherpa
-single_top
-diboson
-```
-
-Maintained Fit settings hard-fail if this exact composition is not present.
-
-## Fit and end-to-end validation
-
-Fit settings carry the Postprocess input root and one physical selection token
-directly in each INI; the normal workflow does not require an environment
-variable:
-
-```ini
-[paths]
-postprocess_root = /data/leet/FFTutorial/sim_cali_postprocess_30_7
-output_root = trex-output-sim-combined
-
-[regions]
-blep_selection = WAnti90
-
-[region_split.blep_untagged_mlb]
-enabled = true
-variable = mLB
-edges = [0, 60, 100, 150]
-overflow = last
-```
-
-Use an explicit `[paths] postprocess_root` only when intentionally validating a
-different Postprocess production.
-
-Fit-approved values are `base` and `WAnti90`; `WAnti85`, `WAnti77`, and
-`WAntiAsym90_77` remain diagnostic-only. Obsolete tokens hard-fail.
-
-Validate exact merged and final inventories with:
-
-```bash
-python Postprocess/runPostprocessing.py check ttbar --stage merged
-python Postprocess/runPostprocessing.py check ttbar --stage inputs
-```
-
-These commands validate the merged and final compact Postprocess products.
-Fit-side TREx generation and its exact histogram-reference audit are run from
-`Fit/` using the selected maintained INI. The INI also declares CDI files,
-scale-factor policies, normalisation models, and plotting settings; see
-`../Fit/README.md` for the complete interface.
-
-Changing from old projected `W0Tag*` names to `WAnti*` names requires rebuilding
-`splitByPt`. Existing merged `all/` files remain usable when their required
-sparse parents pass `check --stage merged`. Removing the unused historical
-double-b parents from future FastFrames files requires FastFrames reproduction,
-but no reproduction is needed to stop consuming them downstream.
+`runDiagnostics.py <study> <topology>` runs one study of the `studies` section on the merged files (`--list-jobs`):
+`probe-diagnostics` (continuous GN2 scores and score partitions of the probes, nominal vs alternative vs data; bLep
+candidate ranking and W-probe origin) and `b-enh-diagnostics` (b-enhanced selection scans).

@@ -28,6 +28,7 @@ install/
 # TREx/Fit runtime outputs
 Fit/trex-output-sim/
 Fit/trex-output-sim-*/
+Fit/trex-output/
 Fit/TRexResults/
 Fit/version.txt
 Fit/jobSchema.config
@@ -46,18 +47,6 @@ Fit/WAnti90Comp_Normb/
 Fit/WAnti90Comp_Normc/
 Fit/WAnti90_reference_check/
 Fit/results/
-
-# ROOT ACLiC artifacts
-Postprocess/PostprocessingCpp/*_cpp*.so
-Postprocess/PostprocessingCpp/*_cpp*.d
-Postprocess/PostprocessingCpp/*_cpp_ACLiC_*
-Postprocess/PostprocessingCpp/*_rdict.pcm
-Postprocess/PostprocessingCpp/*.d
-
-# Plot/runtime outputs
-Postprocess/PostprocessingPython/trex_plots/
-Postprocess/PostprocessingPython/Plotter/*.txt
-Postprocess/PostprocessingPython/PlotterZll/*.txt
 
 # Local reference copy, if you do not intend to track it
 simon_cali/

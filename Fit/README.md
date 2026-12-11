@@ -1,238 +1,155 @@
-# Fit configuration and TRExFitter workflow
+# Fit: model, TRExFitter fit and calibration figures
 
-The Fit directory contains the small, physical INI interface for the
-simultaneous b/c/light calibration. FastFrames defines events and compact
-parents; Postprocess projects those parents into the exact one-dimensional
-histograms consumed here; Fit resolves the INI into a TRExFitter config.
-Generated TREx text is an implementation product, not a second settings file.
+One settings INI describes one fit ([settings/README.md](settings/README.md)). `genconfig` turns it into a TRExFitter
+configuration, `runfit` runs that one fit with ordinary TRExFitter and checks the result, and the plotting commands
+read the inputs and the accepted fit. Plotting never fits.
 
-## Environment and commands
-
-`setup.sh` is an optional helper for Python/config-generation environments.
-The TREx execution wrapper deliberately does **not** source it and does not run
-`setupATLAS`, `asetup`, or StatAnalysis setup. Before a real TREx run, activate
-the intended local ROOT/TREx environment yourself and verify it explicitly:
+## Environment and paths
 
 ```bash
-cd /home/leet/FF/sim_cali_test/Fit
-command -v trex-fitter
-readlink -f "$(command -v trex-fitter)"
-command -v root
-command -v root-config
-root-config --version
-echo "ROOTSYS=${ROOTSYS:-<unset>}"
+cd Fit && source setup.sh        # StatAnalysis 0.8.0 (ROOT, PyROOT) and the Fit package in Fit/.venv
+export ROOT_SETUP=/path/to/root/bin/thisroot.sh   # the ROOT build trex-fitter is linked against
+export TREX_BIN=/path/to/trex-fitter TREX_RUNTIME=/path/to/TRExFitter   # executable; source tree (jobSchema.config)
+git submodule update --init comb_CDI              # CDI files, for CDI-fixed fits and CDI comparisons
 ```
 
-Generate one model (the INI contains its Postprocess and output paths):
+`trex-fit.sh` runs `TREX_BIN` with the ROOT of `ROOT_SETUP` and refuses to run without the three variables. Every
+command takes `--settings INI`; the INI gives the fit directory and its inputs:
+
+- fit directory: `[paths] output_root` (relative to the INI; the maintained INIs write below `Fit/trex-output/fits/`,
+  untracked);
+- input collection (the fit reads `<root>/splitByPt/`, conditional projections also `<root>/all/`): `[paths]
+  postprocess_root` if set; else, for an existing fit, the collection recorded in its generated config; else the
+  `output_root` of `Postprocess/configs/postprocess.yml`.
+
+`--output-root DIR` and `--postprocess-root DIR` override them for one command (relative to the working directory).
+An existing fit is always plotted with the inputs it was made from: a different `--postprocess-root` or `[paths]
+postprocess_root` for it is an error, as is a missing input file; nothing falls back to another collection. A site
+copy of an INI with absolute `[paths]` (and `[cdi] base_dir`) makes every command configuration-only. A fit
+directory holds:
+
+```text
+<output_root>/configs/      generated config, settings.ini copy, ACCEPTED_RESULT, ACCEPTANCE.json
+<output_root>/logs/         <stage>.log and <stage>.ok of runfit, REVISION
+<output_root>/trex-output/<job>/   TREx job: Histograms/, RooStats/ (workspace), Fits/, SFsPlots/,
+                                   CorrelationPlots/, NormFactorTruth/
+<output_root>/plots/distributions/<family>/   standard fitted distributions and fit quality
+```
+
+## Configuration and fit
 
 ```bash
-genconfig --settings settings_combined.ini --dry-run
-genconfig --settings settings_combined.ini
+S=settings/data/combined/tt-PP8__Z-ShxMG/combined.ini
+genconfig --settings $S --explain      # the resolved model in words
+genconfig --settings $S                # write the configuration only
+runfit    --settings $S                # one fit
+plotfit   --settings $S                # its standard figures
+genconfig --settings $S --fit-plot     # runfit, then plotfit
 ```
 
-Run TREx through the repository wrapper:
+`genconfig` checks every input histogram and mapped-product record and refuses to overwrite a fit that already has a
+workspace or result. `runfit` runs these stages, each resumable from `logs/<stage>.ok`: `genconfig`;
+`trex-fit.sh CONFIG h`; for `target = alt_mc`, `trexpseudodata --mode asimov`; `trex-fit.sh CONFIG w`;
+`trex-fit.sh CONFIG f`; a polish refit; the acceptance check. MC-to-MC pseudo-data replace the TREx data histograms
+by the Asimov sum of the alternative signal and the nominal backgrounds in exactly the fitted regions and bins (no
+fluctuation), and are validated in the workspace; the nominal prediction keeps the nominal templates.
 
-```bash
-./trex-fit.sh <generated-config> h
-./trex-fit.sh <generated-config> w
-./trex-fit.sh <generated-config> f
-```
+From the default start Minuit often stops above the TREx EDM rule in these large likelihoods (TREx then writes no
+result); `runfit` then fits once with the MC-stat gammas frozen (`StatOnly=TRUE`) and refits everything from that
+point. A result with EDM > 1e-5 is refitted once from itself, so that HESSE is evaluated at the minimum. The fit is
+accepted (`configs/ACCEPTANCE.json`) only with Minuit status 0/1, EDM <= 1e-4, a full covariance (covQual 3), finite
+values and errors, no SF, NF or response factor at a bound, and exactly the free NormFactors of the config floating.
+A rejected fit stops `runfit` (and `--fit-plot`) with the reason; its logs stay in `logs/`.
 
-Useful post-fit commands are:
+`logs/<stage>.log` keeps the complete output of every stage (written line by line, so it is complete after an
+interrupted session). On a terminal `runfit` also shows that output live; redirected (`runfit ... > run.log`, `nohup`)
+it prints only the stage summaries. Every stage reports its start, completion and elapsed time, or `skipped` when its
+marker exists, or `FAILED` with its log (and, when redirected, the end of the log). An accepted fit ends with the
+target, settings, output directory, fit status, covariance quality, EDM, elapsed time and acceptance.
 
-```bash
-plotsf --settings settings_combined.ini
-plotcorr --settings settings_combined.ini
-plotdiagnostics --settings settings_combined_alt.ini
-plotnftruth --settings settings_combined_alt.ini
-plotsfcompare --settings settings_combined.ini,settings_combined_alt.ini
-plotcorrcompare --settings settings_combined.ini,settings_combined_alt.ini
-```
+SF, AntiSF, NF and correlation outputs and all postfit bands use the covariance of this result (HESSE at the minimum:
+symmetric, local errors). The likelihood includes TREx's Gaussian NormFactor constraints (`Tau`), built at fit time;
+a likelihood rebuilt from the workspace must add them.
 
-`plotdiagnostics` runs the configured scale-factor and correlation suite and
-adds normalisation-factor truth closure for `target = alt_mc`.
+## Figures
 
-`genconfigalt --fit-plot` uses the same `Fit/trex-fit.sh` entry point for every
-TREx stage (`h`, `w`, and `f`) as the manual commands above. The wrapper uses
-the already-active `trex-fitter`/ROOT installation and prints its executable
-paths and ROOT version; it never silently switches to a StatAnalysis release.
+All figure commands read the accepted fit (never refit) and write PDF and PNG; all except `plotsf` also write the
+drawn numbers (CSV, or `numbers/` companions). For a table of fitted SFs and references use `plotsfcompare`
+(`tables/`). `plotfit` (run by `--fit-plot`; `plotdiagnostics` is its former name) makes the standard set: `plotsf`,
+`plotcorr`, `plotnftruth` and, per population, `plotdistributions fit --figures integrated,quality`. Input-level
+figures (selection controls, composition, efficiencies, generator template comparisons) need no fit and are made by
+`Postprocess/runDiagnostics.py` ([../Postprocess/README.md](../Postprocess/README.md)).
 
-## The settings interface
+**Scale factors.** `plotsf` draws the SFs of one fit vs pT per PCBT interval (exclusive, derived 100-90, cumulative)
+and vs PCBT per pT bin, at the bin centres, fixed SFs open, with the fit's reference (`[plotting] reference`, `auto`):
+MC-to-MC fits with the generator truth (alternative / nominal efficiency), direct-tag data fits with the external CDI of
+`[cdi]` on its own native pT intervals (also for 100-90; not for the cumulative working points, and on the PCBT axis
+only where the CDI interval is the fit bin), GN2Flip fits alone. A missing CDI interval is left out with a warning.
+Fitted SFs are filled circles in the flavour colour; the reference is a grey open diamond at the physical pT
+interval it represents, without horizontal offsets.
+`plotsfcompare --settings A,B,.. --labels .. --output-dir DIR [--output-roots ..]` puts several fits on common axes
+with one reference (default: the first fit's; `--comparison cdi|truth|none`, `--reference-settings`), with residuals,
+pulls, uncertainty ratios and tables; a single fit keeps the flavour colours, several fits take one colour and marker
+each (`--style-slots`); fits and the grey reference are offset inside the fit bin, and a CDI interval that differs
+from the fit bin (positional correspondence, see the settings README) is named beside its marker, e.g. `CDI 140–250`.
+`--summary` adds the compact flavour x PCBT layout,
+`summary/<quantity>_<scale>/{all,first_three,last_three}`: `--summary-quantity sf|ratio|percent`, `--summary-scale
+common|panel|matched|separate-untagged`, `--summary-propagate-reference`, `--summary-clip-references`. Points are
+marked fitted, fixed, tied (light 65-0 tied to 70-65) or derived (100-90).
 
-Every maintained INI is self-contained. Relative paths are resolved relative
-to the INI itself; no `SIM_CALI_POSTPROCESS_ROOT` environment variable is
-needed. The essential path and plotting sections are:
+**Parameters.** `plotnftruth` draws the NFs and conditional responses with their generator reference (MC-to-MC) or
+nominal value; `plotnftruth --compare A,B --labels .. --output-dir DIR` compares several fits (`nf_comparison.csv`,
+shifts in units of the first fit's error). `plotcorr [--profile compact|standard|full]` and `plotcorrcompare
+--settings A,B` draw the SF and NF correlations.
 
-```ini
-[paths]
-postprocess_root = /data/leet/FFTutorial/sim_cali_postprocess_30_7
-output_root = trex-output-sim-combined
+**Fitted distributions.** `plotdistributions fit --settings S --output DIR (--family F | --region R ..)` evaluates the
+TREx workspace (checked against RooFit) at the prefit point and the result. Native bins are the likelihood bins
+(`prefit/`, `postfit/`, `prefit_postfit/`, `grids/`); exact aggregates sum native bins over PCBT, children or pT
+(`aggregates/`, `--figures integrated`) with V = A G C Gᵀ Aᵀ. States: `prefit` (band from NF priors and MC-stat
+constraints), `postfit` (fit covariance), `sf_only` (physical SFs fitted, every other parameter nominal; SF block of
+the covariance) and `compare` (postfit of `--compare SETTINGS`, e.g. the same fit with `b = c = l = cdi`).
+`--stack`, `--overlay` and `--ratio data|stack` choose the drawing in `overlay/`. `--figures quality` writes the
+native-bin Poisson deviance and signed residuals per region, family and state (`quality/`; a W-pair bin counts once,
+no p-value), `composition` the component fractions of every aggregate including the W1/W2 flavour marginals (no
+uncertainties on fractions), `export` the native prediction with its gradients (`native_predictions.npz`).
+`plotdistributions numbers DIR.. --output DIR [--formats ..] [--log auto|yes|no]` redraws saved `numbers/`
+companions without ROOT (also the comparison companions of the input diagnostics).
 
-[cdi]
-base_dir = comb_CDI/CalibrationResults/analyses/2026-03-RUN3-MC23-official
-b_file = bjets/...
-c_file = cjets/...
-l_file = ljets/...
-bin_mapping = ordered
+**Conditional projections.** `plotdistributions conditional --settings S --output DIR [--family F] [--observable O]
+[--view V]` spreads every fitted entry over a finer observable with the within-cell shape of the merged parents
+(`all/`): K = H(cell, j) / D(cell), V = (K G) C (K G)ᵀ. Observables: bLep pT, SV mass, m_lb; W-jet pT, W-pair SV state,
+two-SV mean and single-SV mass; Z pT, SV mass, CvsLight and D_b. These are projections with nominal within-cell
+shapes, not fits of the finer observable. Unavailable (no exactly conditioned parent): |η|, Z-boson pT, jet multiplicity, W m_jj,
+continuous bLep D_b, per-jet SV masses of two-SV W pairs.
 
-[plotting]
-reference = auto
-formats = pdf, png
-flavours = all
-show_reference_uncertainty = true
-correlation_profile = standard
-correlation_annotation_threshold = 0.30
-```
+## Common failures
 
-`postprocess_root` supplies `all/` and `splitByPt/`; `output_root` supplies the
-generated `configs/`, TREx output and plots. `--postprocess-root` is available
-as an explicit temporary command-line override, but is not required.
+- `trex-fit.sh`: `ROOT_SETUP`/`TREX_BIN`/`TREX_RUNTIME` not set, or a ROOT build that does not match `trex-fitter`.
+- `genconfig`: missing input file (the message names it and, for a mapped product, the `map-templates` command);
+  `refusing to regenerate the config of an existing fit` (use a new `--output-root`).
+- any command: `the fit in DIR was made from the inputs A, not B` (an existing fit keeps its input collection: drop
+  `--postprocess-root`, or use a new `--output-root`).
+- `runfit`: `another run of this fit holds logs/.lock`; `existing config differs` (settings or inputs changed: new
+  output root); `TREx fit not accepted (...)` (see `logs/check.log`).
+- Plotting: `does not exist: run genconfig ...` means the fit directory given by `--output-root` is not the one fitted.
 
-CDI file paths are explicit and are resolved relative to the INI when they are
-relative. The maintained bin mapping is `ordered`; other mapping strategies
-remain available only where a focused development caller requires them.
+## Code
 
-### Scale-factor policies
+| Module | Content |
+|---|---|
+| `config_tools/` | settings parser, fitted model, efficiencies and AntiSF coefficients, NormFactors, config rendering, `genconfig`, CDI |
+| `workflow_tools/run_fit.py`, `plot_fit.py` | `runfit`, `plotfit` |
+| `root_tools/trex_pseudodata.py`, `workspace_model.py` | MC-to-MC Asimov pseudo-data; workspace yields and gradients (NormFactors, formula factors, MC-stat gammas; other structures are refused) |
+| `plot_tools/distributions.py`, `distribution_render.py`, `fit_projection.py`, `conditional.py` | `plotdistributions` |
+| `plot_tools/selection_controls.py`, `input_composition.py`, `input_templates.py` | input diagnostics (`Postprocess/runDiagnostics.py`): controls, composition, efficiencies, generator template comparisons |
+| `plot_tools/sf_*.py`, `all_in_one_scale_factor.py` | `plotsf`, `plotsfcompare` |
+| `plot_tools/normfactor_truth.py`, `correlation*.py`, `scientific_style.py` | `plotnftruth`, `plotcorr`, shared style |
 
-The strict scale-factor grammar is:
+## Limitations
 
-* `float` — fit the scale factor;
-* `cdi` — use the CDI reference in a data fit;
-* `truth` — use the alternative/nominal generator truth in an `alt_mc` closure;
-* `fixed:<value>` — use an explicit finite value;
-* `gaussian:<percent>%` — float with a relative Gaussian constraint.
-
-For example, `gaussian:5%` means a 5% relative width,
-`sigma_relative = 0.05`, and an internal TREx `Tau = 1 / 0.05 = 20`.
-Tau is never entered directly in the INI.
-
-### Physical normalisations
-
-Use the namespaced sections `[normalisation.blep]`,
-`[normalisation.wprobe]`, and `[normalisation.zll]`.
-
-The bLep section always contains 10 physical factors:
-
-* two bottom factors in pT `[20, 140, 400]`;
-* four charm factors in `[20, 40, 60, 140, 400]`, with the nominal 5% prior;
-* four light factors in `[20, 40, 60, 140, 400]`.
-
-The two W models are selected with `[normalisation.wprobe]`:
-
-* `shared_ll_lc_cl` has 30 factors: one shared `ll/lc/cl` factor, one `lb`
-  factor and one `bl` factor for each of the 10 ordered W1/W2 pT cells;
-* `factorised_one_charm` has 33 factors: 10 reconstructed-pair bases, three
-  one-charm ratios grouped by charm pT, and 20 direct `lb/bl` factors.
-
-The two Zll models are selected with `[normalisation.zll]`:
-
-* `independent_flavours` has four direct light, four direct charm and four
-  direct bottom factors;
-* `factorised_to_light` has four light/common-rate bases, two charm/light
-  ratios and three bottom/light ratios.
-
-These counts describe physical composition/rate factors, not every internal
-TREx NormFactor-like object. Score children inherit their parent factors and
-never receive independent composition parameters.
-
-## Regions and split features
-
-The nominal bLep selection is configured explicitly:
-
-```ini
-[regions]
-blep_selection = WAnti90
-```
-
-The exclusive 100–90 PCBT interval is called **untagged** in the user-facing
-interface. Its ROOT input remains the established `passPCBTWP100` interval.
-
-The four maintained split sections are:
-
-```ini
-[region_split.blep_untagged_mlb]
-enabled = true
-variable = mLB
-edges = [0, 60, 100, 150]
-overflow = last
-
-[region_split.wprobe_raw_gn2]
-enabled = true
-parents = 65x100, 100x65, 65x90, 90x65
-threshold = 6
-
-[region_split.wprobe_d1c]
-enabled = false
-
-[region_split.zll_c_vs_light]
-enabled = false
-```
-
-The mLB children are `0–60`, `60–100`, `100–150`, and `150–inf`. The raw-GN2
-children are `raw_gn2 < 6` and `raw_gn2 >= 6` on the PCBT65 side. D1c and Zll
-c-vs-light children are `low`, `high`, and explicit `invalid` when enabled.
-All splits are exhaustive projection features and close in Sumw/Sumw2. D1c
-and c-vs-light thresholds are implemented capabilities, not nominal physics
-choices; the maintained settings leave both disabled until full-statistics
-diagnostics justify a threshold.
-
-The development W-probe score interface can select one already-produced score
-variant without replacing the ordinary parent globally:
-
-```ini
-[region_split.wprobe_charm]
-enabled = true
-score = d1c_max
-variant = binary_t0p70
-mode = binary
-parents = 100x90
-edges = [0.70]
-invalid = separate
-```
-
-The supported score tokens are `d1c_max`, `exact1c`, `exact1c_vs_ll`, and the
-ordered `ordered_c_vs_light` mode.  Binary and multi-bin variants consume the
-corresponding scalar score children; ordered mode consumes `LL`, `LH`, `HL`,
-`HH`, and `invalid`.  Score edges must be exact boundaries of the FastFrames
-0.025 W-probe axis.  The legacy `[region_split.wprobe_d1c]` section remains a
-binary `d1c_max` interface.  Postprocess produces a superset (ordinary,
-raw-GN2, and requested score children); Fit only routes the explicit selected
-parents, so changing this section does not require new FastFrames output.
-
-The Zll production tagger is stated once:
-
-```ini
-[zll]
-tagger = GN2Flip
-```
-
-GN2v01 probabilities and c-vs-light are auxiliary diagnostics only.
-
-## Plotting policy
-
-`reference = auto` resolves to CDI for data and truth for alternative-MC
-closure. It may be set explicitly to `cdi`, `truth`, or `none` subject to the
-fit target. `formats` accepts `pdf`, `png`, or both. Correlation plots use the
-configured `compact`, `standard`, or `full` profile and annotation threshold;
-CLI flags override those values for one invocation.
-
-`plotsf` shows tagged SFs and the derived untagged 100–90 AntiSF. `plotsfcompare`
-also writes pointwise uncertainty tables and exact-bin uncertainty ratios.
-`plotcorrcompare` compares common physical parameter names and writes the
-largest correlation changes without aligning matrices by position. `plotnftruth`
-accepts `--plot-types default,overview,comparison,delta,pull,physical,all`;
-`default` is the concise overview/family suite. `plotcorr` is the correlation
-command name (not the historical `plotcorrelation`).
-
-## Validation
-
-The cheap source-only regression is:
-
-```bash
-cd /home/leet/FF/sim_cali_test
-./tests/run_nominal_regression.sh
-```
-
-It checks syntax, maintained contract tests, configuration ownership and model
-presentation policy. The real-data FastFrames/Postprocess validation and the
-sideways physics diagnostics are documented in `../Postprocess/README.md`.
+Statistical uncertainties only; no experimental or modelling systematics. The MC-to-MC closure of the loose charm SFs
+at 140-400 GeV is not satisfactory (about +7.5 % in C1, +10 % in C2). `combined_CDI` MC-to-MC Sherpa -> MadGraph is not
+accepted (tight charm SF at its bound). The flip-tag light benchmark exceeds the generator truth by 0.02-0.05 in 90-85
+and 85-77 above 50 GeV. In the collision-data fit, equivalent minima (same NLL, values within 1e-3 sigma) reached along
+different Minuit paths give HESSE errors that differ by up to a few per cent for some SFs and NFs (MC-to-MC fits:
+< 0.1 %). Only Run 3 is validated.

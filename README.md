@@ -1,101 +1,92 @@
-# Simultaneous b/c/light calibration
+# Simultaneous b/c/light flavour-tagging calibration
 
-This repository contains the maintained FastFrames, Postprocess, and Fit code
-for the HyPER simultaneous calibration.  FastFrames defines the selected event
-and writes compact multidimensional parents; Postprocess deterministically
-projects those parents into exact Fit inputs; Fit resolves the physical INI
-settings into a TRExFitter model.  Diagnostics read these products sideways and
-do not define the fit.
+This repository measures GN2v01 pseudo-continuous (PCBT) scale factors (SFs) for bottom, charm and light jets in one
+TRExFitter fit of three Run-3 populations that share the SFs:
 
-## Building FastFrames
+| Population | Probe | Main sensitivity |
+|---|---|---|
+| ttbar single-electron, b-enhanced (both hadronic-W jets fail the 90 % WP) | leptonic-top b jet (bLep) | bottom |
+| ttbar single-muon | the two hadronic-W jets, fitted as ordered pairs | charm, light |
+| Z(→ll)+jets | leading jet | light |
 
-Build the custom frame in a separate build/install directory using the coherent
-ATLAS/ROOT/FastFrames environment for the campaign:
+The ttbar decay is reconstructed with HyPER, which uses no flavour tagging. Each probe falls into one of the PCBT
+intervals 100–90, 90–85, 85–77, 77–70, 70–65, 65–0; within the intervals the fit uses the secondary-vertex (SV) mass
+and auxiliary GN2 discriminants. The 60 tagged SFs (3 flavours × 5 intervals × pT 20, 40, 60, 140, 400 GeV) float;
+the 100–90 SFs follow from probability conservation. Population-specific normalisation factors absorb the flavour
+composition. Uncertainties are statistical (data and MC statistics) only.
 
-```bash
-cmake -S . -B /path/to/build \
-  -DCMAKE_PREFIX_PATH=/path/to/FastFrames/install \
-  -DCMAKE_INSTALL_PREFIX=/path/to/install
-cmake --build /path/to/build -j
-cmake --install /path/to/build
+## Layout and software
+
+```
+FastFramesConfig/, Root/   FastFrames configurations and custom frame: event selection, multidimensional "parents"
+Postprocess/               merging, projection into fit inputs, generator-template mapping, input diagnostics
+Fit/                       settings INIs -> TRExFitter configuration -> fit -> SFs, NFs, figures
 ```
 
-Select `FastFramesConfig/TtbarSingleLeptonCalibration.yml` or
-`FastFramesConfig/ZllCalibration.yml` in the FastFrames batch configuration.
-The checked-in YAML owns physics regions, compact parents, and weights; batch
-input/output paths and native file sharding belong to the campaign config.
+Three configurations divide the work:
 
-## Postprocess production
+| File | Describes | Used by |
+|---|---|---|
+| `Postprocess/configs/postprocess.yml` | the input production: FastFrames outputs, merged samples, projections; its `output_root` is the input collection | `runPostprocessing.py` |
+| `Postprocess/configs/diagnostics.yml` | which input-level figures to make: samples, generator comparisons, categories, plot requests | `runDiagnostics.py` |
+| `Fit/settings/<target>/<topology>/.../*.ini` | one statistical model: samples, regions, SF/NF policies, fit directory | `genconfig`, `runfit`, `plotfit`, `plotsf`, ... |
 
-Set the intended output root in the operator Postprocess configuration and run
-the one maintained interface from the repository root:
+The input diagnostics and the fits both read the input collection; neither needs the other.
 
-```bash
-python3 Postprocess/runPostprocessing.py merge ttbar
-python3 Postprocess/runPostprocessing.py make-inputs ttbar
-python3 Postprocess/runPostprocessing.py check ttbar --stage inputs
+FastFrames (C++), ROOT with PyROOT, TRExFitter and Python 3 with NumPy, SciPy, Matplotlib and PyYAML. With
+`/cvmfs/atlas.cern.ch`, `Fit/setup.sh` sets up StatAnalysis 0.8.0 and a virtual environment for the Fit package.
 
-python3 Postprocess/runPostprocessing.py merge zll
-python3 Postprocess/runPostprocessing.py make-inputs zll
-python3 Postprocess/runPostprocessing.py check zll --stage inputs
-```
+## Workflow
 
-`all/` contains merged compact parents and `splitByPt/` contains the exact
-one-dimensional Fit histograms plus W efficiency inputs.  See
-`Postprocess/README.md` for the production options and diagnostics interface.
-
-## FastFrames diagnostics and validation
-
-Optional established diagnostics use `Postprocess/runDiagnostics.py`:
+Each step reads the files of the previous one and can be rerun on its own; plotting never refits.
 
 ```bash
-python3 Postprocess/runDiagnostics.py --list-jobs
+FASTFRAMES=/path/to/FastFrames/install          # FastFrames installation
+METADATA=/path/to/metadata                      # FastFrames metadata, one directory per topology (ttbar/, zll/)
+HISTOS=/path/to/fastframes                      # histogram output = samples.<topology>.source_dir of the Postprocess YAML
+
+# FastFrames: build the custom frame, then fill the histograms of both topologies
+cmake -S . -B build -DCMAKE_PREFIX_PATH=$FASTFRAMES -DCMAKE_INSTALL_PREFIX=install
+cmake --build build -j && cmake --install build
+python3 FastFrames.py --config FastFramesConfig/TtbarSingleLeptonCalibration.yml --step h \
+    -i $METADATA/ttbar --output_path_histograms $HISTOS/ttbar
+python3 FastFrames.py --config FastFramesConfig/ZllCalibration.yml --step h \
+    -i $METADATA/zll --output_path_histograms $HISTOS/zll
+
+# Postprocess (from the repository root): merge the shards, project the fit inputs, map generator templates
+source Postprocess/setup.sh
+for topology in ttbar zll; do
+  python3 Postprocess/runPostprocessing.py merge $topology --local
+  python3 Postprocess/runPostprocessing.py make-inputs $topology
+done
+python3 Postprocess/runPostprocessing.py map-templates zll --yields Zll_Z_jets_MadGraph --templates Zll_Z_jets_Sherpa --period run3
+python3 Postprocess/runPostprocessing.py map-templates zll --yields Zll_Z_jets_Powheg_Pythia --templates Zll_Z_jets_MadGraph --period run3
+python3 Postprocess/runPostprocessing.py map-templates ttbar --yields ttbar_nonallhad --templates ttbar_nonallhad_Herwig \
+    --period run3 --fallback yields
+
+# Input diagnostics (Postprocess/configs/diagnostics.yml), in the Fit environment (ROOT and the plotting package)
+source Fit/setup.sh
+python3 Postprocess/runDiagnostics.py
+
+# Fit (from Fit/); the inputs are the output_root of Postprocess/configs/postprocess.yml unless the INI sets them
+cd Fit
+export ROOT_SETUP=/path/to/thisroot.sh TREX_BIN=/path/to/trex-fitter TREX_RUNTIME=/path/to/TRExFitter
+S=settings/data/combined/tt-PP8__Z-ShxMG/combined.ini     # nominal calibration
+genconfig --settings $S                                   # TRExFitter configuration
+runfit    --settings $S                                   # native fit
+plotfit   --settings $S                                   # SFs, NFs, correlations, fitted distributions
 ```
 
-The explicit small-real-subset validation suite uses
-`Postprocess/runPhysicsValidation.py`; pass exact ROOT paths and select one or
-more families with `--family` (or use `--all`).  It never changes production
-configuration.
+`genconfig --settings $S --fit-plot` runs the three steps in one command.
 
-## Fitting
+[Postprocess/README.md](Postprocess/README.md) covers the input production and input diagnostics,
+[Fit/README.md](Fit/README.md) the fit and figure commands, and [Fit/settings/README.md](Fit/settings/README.md)
+the calibration settings and models.
 
-The maintained settings are the nine `Fit/settings_*.ini` files. From `Fit/`,
-initialise the environment and read `Fit/README.md` for the complete model and
-alternative-MC/data workflows:
+## Limitations
 
-```bash
-source setup.sh
-genconfig --settings settings_ttbar_sl.ini
-```
+No experimental or modelling systematic uncertainties yet. The MC-to-MC closure of the loose charm SFs (90–85, 85–77,
+77–70) at 140–400 GeV is about +7.5 % (C1) to +10 % (C2), and some tight light SFs are weakly constrained.
 
-### Fit modes
-
-The fit target is selected explicitly in each maintained settings file (`data`,
-an alternative-MC closure, or an Asimov target).
-
-The generated configuration is run with the shared ATLAS/ROOT environment via
-the repository wrapper:
-
-```bash
-./trex-fit.sh <generated.config> h  # histogram/readiness preflight
-./trex-fit.sh <generated.config> w  # workspace
-./trex-fit.sh <generated.config> f  # fit
-```
-
-Paths, CDI sources, scale-factor policies, physical normalisation models,
-region splits and plotting choices are explicit in each INI. Normal operation
-does not require `SIM_CALI_POSTPROCESS_ROOT`; a temporary `--postprocess-root`
-CLI override is available for validation. Alternative-MC and data workflows
-are represented by their corresponding maintained INI, so the generated
-model, inputs and constraints remain visible in one file.
-
-## Cheap nominal regression
-
-The source-only regression runner checks Python syntax, maintained contract
-tests, the active FastFrames/Postprocess configuration alignment, selection
-approval and TREx presentation policy without submitting jobs or running a
-fit:
-
-```bash
-./tests/run_nominal_regression.sh
-```
+`tests/run_nominal_regression.sh` compiles the Python sources, runs the tests in `tests/` and resolves every
+maintained settings file with `genconfig --dry-run` (set `POSTPROCESS_ROOT`).
