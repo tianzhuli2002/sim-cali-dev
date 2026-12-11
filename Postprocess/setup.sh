@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 
-# Standalone Postprocess environment: repository imports plus ROOT/PyROOT.
+# Standalone Postprocess environment: repository imports (including the shared plotting style in Fit/src)
+# plus ROOT/PyROOT.
 POSTPROCESS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 POSTPROCESS_REPO_ROOT="$(dirname "$POSTPROCESS_DIR")"
-export PYTHONPATH="$POSTPROCESS_REPO_ROOT:$POSTPROCESS_DIR:${PYTHONPATH:-}"
+export PYTHONPATH="$POSTPROCESS_REPO_ROOT:$POSTPROCESS_DIR:$POSTPROCESS_REPO_ROOT/Fit/src:${PYTHONPATH:-}"
 
 if ! python3 -c 'import ROOT' >/dev/null 2>&1; then
     POSTPROCESS_HAD_ERREXIT=0

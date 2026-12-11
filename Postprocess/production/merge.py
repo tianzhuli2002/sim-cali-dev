@@ -9,8 +9,8 @@ import re
 import shlex
 import subprocess
 
-from PostprocessingPython.merge_utils import atomic_hadd_shell_lines, run_hadd_atomic
-from postprocess_context import ConfigError, PostprocessContext
+from production.hadd import atomic_hadd_shell_lines, run_hadd_atomic
+from production.context import ConfigError, PostprocessContext
 
 
 class MergeState(str, Enum):
@@ -425,3 +425,51 @@ def execute_merge_plan(
                 plan, jobs_dir, logs_dir, setup, hadd_jobs, request_memory
             )
             subprocess.run(["condor_submit", str(submit)], check=True)
+
+
+def run_merge(context: PostprocessContext, topology: str, options) -> None:
+    """The merge job: plan (a real preflight) and run or submit the hadd jobs of one topology."""
+    execution = context.execution
+    mode = "local" if options.local else "condor"
+    jobs_dir = context.resolve_output_path(execution["condor_jobs_dir"]) / topology
+    logs_dir = context.resolve_output_path(execution["condor_logs_dir"]) / topology
+    setup = context.resolve_config_path(execution["hadd_setup"])
+    # Dry-run is a real preflight: inventories, sizes, and ROOT headers are
+    # checked exactly as they are for execution.
+    plans = build_merge_plan(
+        context, topology, options.only, validate_root=True,
+        resume=options.resume, force=options.force,
+    )
+    print_merge_plan(
+        plans,
+        mode=mode,
+        hadd_jobs=execution["hadd_jobs"],
+        jobs_dir=jobs_dir,
+        logs_dir=logs_dir,
+        verbose=options.verbose,
+    )
+    if options.dry_run:
+        if any(plan.state.value == "ERROR" for plan in plans) and not options.ready_only:
+            raise RuntimeError("merge preflight failed; no jobs were submitted")
+        return
+    if options.ready_only:
+        incomplete = tuple(plan for plan in plans if plan.state.value == "ERROR")
+        ready = tuple(plan for plan in plans if plan.state.value != "ERROR")
+        if incomplete:
+            print(
+                "READY-ONLY: not submitting incomplete output(s): "
+                + ", ".join(plan.output for plan in incomplete)
+            )
+        if not ready:
+            print("READY-ONLY: no complete configured outputs are ready")
+            return
+        plans = ready
+    execute_merge_plan(
+        plans,
+        mode=mode,
+        hadd_jobs=execution["hadd_jobs"],
+        jobs_dir=jobs_dir,
+        logs_dir=logs_dir,
+        setup=setup,
+        request_memory=execution["request_memory"],
+    )
