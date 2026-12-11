@@ -3,8 +3,7 @@
 
 The comparison is deliberately small and explicit: common parameter pairs are
 written to a CSV and the largest absolute changes are shown in one bar plot.
-Only recognised SF and physical composition/rate-NF names are compared;
-statistical/systematic nuisance names are not a physics comparison. Parameters
+The comparison covers physical SFs, NFs and conditional responses. Parameters
 are matched by their names, never by matrix position. Unmatched parameters are
 reported separately so a changed model cannot look like a correlation change
 through accidental positional alignment.
@@ -22,13 +21,15 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from config_tools.fit_paths import resolve_trex_output_dir
+from config_tools.normfactor_semantics import describe_normfactor
 from plot_tools.correlation import (
     compact_label,
-    load_correlation_matrix,
+    selected_correlation_matrix,
     parse_parameter,
     parameter_sort_key,
 )
-from plot_tools.sf_points import settings_args
+from plot_tools import scientific_style as ss
+from plot_tools.sf_points import register_settings, settings_args
 
 
 def _csv_tokens(value: str) -> list[str]:
@@ -40,32 +41,21 @@ def _slug(value: str) -> str:
 
 
 def _formats(raw: str | None, first_args) -> tuple[str, ...]:
-    values = _csv_tokens(raw or ",".join(first_args.output_formats))
-    values = tuple(item.lower().lstrip(".") for item in values)
-    if not values or any(item not in {"pdf", "png"} for item in values):
-        raise ValueError("--formats must contain one or more of pdf,png")
-    if len(set(values)) != len(values):
-        raise ValueError("--formats must not contain duplicate values")
-    return values
+    return tuple(ss.parse_formats(raw or first_args.plotting.formats))
 
 
 def _common_parameter_order(parameters_a, parameters_b):
-    # Correlation matrices also contain hundreds of TREx/statistical nuisance
-    # parameters.  They are intentionally not compared by this physics-facing
-    # helper: positional or wholesale nuisance comparisons obscure the SF/NF
-    # degeneracies this command is meant to expose.  Unknown names are still
-    # reported through the unmatched tables below.
-    common = {
-        name for name in set(parameters_a) & set(parameters_b)
-        if parse_parameter(name).kind in {"SF", "Norm_bLep", "Norm_W", "Norm_Zll"}
-    }
-    return sorted(common, key=parameter_sort_key)
+    return sorted(_physical_parameters(set(parameters_a) & set(parameters_b)), key=parameter_sort_key)
 
 
 def _physical_parameters(parameters):
+    # Ignore TREx statistical/systematic nuisance parameters and compare fitted
+    # response factors by the same exact identities used by plotnftruth.
     return {
         name for name in parameters
         if parse_parameter(name).kind in {"SF", "Norm_bLep", "Norm_W", "Norm_Zll"}
+        or (name.startswith(("RbW_", "RbZ_", "dW_", "dZ_", "Tmlb_"))
+            and describe_normfactor(name).parameter_kind == "migration")
     }
 
 
@@ -119,13 +109,6 @@ def compare_matrices(parameters_a, matrix_a, parameters_b, matrix_b):
     )
 
 
-def _save(fig, stem: Path, formats: tuple[str, ...]) -> None:
-    stem.parent.mkdir(parents=True, exist_ok=True)
-    for fmt in formats:
-        fig.savefig(stem.with_suffix(f".{fmt}"), dpi=300, bbox_inches="tight")
-    plt.close(fig)
-
-
 def _write_csv(rows, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fields = ["parameter_a", "parameter_b", "rho_a", "rho_b", "delta_rho"]
@@ -150,26 +133,28 @@ def plot_top_deltas(rows, output_dir: Path, formats: tuple[str, ...], labels: tu
         return
     selected.reverse()
     ylabels = [
-        f"{compact_label(row['parameter_a'])}  ×  {compact_label(row['parameter_b'])}"
+        "  ×  ".join(compact_label(row[key]).replace("\n", " ") for key in ("parameter_a", "parameter_b"))
         for row in selected
     ]
     fig, ax = plt.subplots(figsize=(11.0, max(4.5, 0.34 * len(selected) + 1.5)))
     values = [float(row["delta_rho"]) for row in selected]
-    colours = ["tab:red" if value < 0 else "tab:blue" for value in values]
-    ax.barh(range(len(selected)), values, color=colours, alpha=0.82)
-    ax.axvline(0.0, color="0.2", linewidth=0.9)
-    ax.set_yticks(range(len(selected)), ylabels)
-    ax.set_xlabel(r"$\Delta\rho = \rho_{%s} - \rho_{%s}$" % (labels[1], labels[0]))
+    colours = ["#2166AC" if value < 0 else "#B2182B" for value in values]   # signed, as the RdBu_r matrices
+    ss.open_axes(ax, grid="x")
+    ax.barh(range(len(selected)), values, color=colours, alpha=0.85, height=0.7)
+    ax.axvline(0.0, color=ss.SPINE, linewidth=0.9)
+    ax.set_yticks(range(len(selected)), ylabels, fontsize=10.5)
+    ax.tick_params(axis="y", length=0)
+    ax.set_xlabel(r"$\Delta\rho$ " + f"({labels[1]} minus {labels[0]})")
     ax.set_title("Largest correlation changes")
-    ax.grid(True, axis="x", alpha=0.25)
-    fig.tight_layout()
-    _save(fig, output_dir / "correlation_delta_top", formats)
+    ss.save(fig, output_dir / "correlation_delta_top", formats)
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--settings", required=True, help="Exactly two comma-separated settings files")
     parser.add_argument("--labels", help="Optional two comma-separated fit labels")
+    parser.add_argument("--postprocess-root", help="Postprocess output directory with the fit inputs")
+    parser.add_argument("--output-roots", help="two comma-separated fit directories (default: [paths] output_root)")
     parser.add_argument("--output-dir")
     parser.add_argument("--formats", default=None, help="Override [plotting].formats")
     parser.add_argument("--top", type=int, default=20, help="Number of largest changes to plot")
@@ -184,17 +169,19 @@ def main(argv=None) -> int:
     labels = _csv_tokens(namespace.labels) if namespace.labels else [Path(item).stem for item in settings]
     if len(labels) != 2:
         raise ValueError("--labels must contain exactly two labels")
+    register_settings(settings, namespace.postprocess_root,
+                      _csv_tokens(namespace.output_roots) if namespace.output_roots else None)
     args_a, args_b = (settings_args(item) for item in settings)
     directory_a = resolve_trex_output_dir(args_a, must_exist=True)
-    directory_b = resolve_trex_output_dir(args_b, must_exist=True)
+    resolve_trex_output_dir(args_b, must_exist=True)       # refuse a missing second fit before drawing
     formats = _formats(namespace.formats, args_a)
     output_dir = (
         Path(namespace.output_dir).expanduser().resolve()
         if namespace.output_dir
         else directory_a.parent / "correlation_comparisons" / f"{_slug(labels[0])}_vs_{_slug(labels[1])}"
     )
-    parameters_a, matrix_a = load_correlation_matrix(directory_a)
-    parameters_b, matrix_b = load_correlation_matrix(directory_b)
+    parameters_a, matrix_a = selected_correlation_matrix(args_a)
+    parameters_b, matrix_b = selected_correlation_matrix(args_b)
     rows, unmatched_a, unmatched_b = compare_matrices(
         parameters_a, matrix_a, parameters_b, matrix_b
     )

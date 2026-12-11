@@ -13,13 +13,16 @@ from collections import defaultdict
 from pathlib import Path
 
 # Initialise the established Fit plotting style before importing pyplot.
+from plot_tools import scientific_style as ss
 from plot_tools import sf_plot_style as _sf_plot_style  # noqa: F401
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.legend_handler import HandlerTuple
 from matplotlib.lines import Line2D
+from matplotlib.transforms import offset_copy
 
-from config_tools.antisf_policy import antisf_coefficients, evaluate_antisf
+from plot_tools.sf_result_lookup import fitted_antisf
 
 
 from plot_tools.sf_axis_limits import (
@@ -28,20 +31,28 @@ from plot_tools.sf_axis_limits import (
     apply_fit_sf_ylim,
 )
 
-from plot_tools.sf_points import (
-    extract_fit_points,
-    selected_flavours,
-    settings_args,
+from plot_tools.sf_points import extract_fit_points, register_settings, selected_flavours, settings_args
 
-)
-
+from config_tools.cdi import CDI_CORRESPONDENCE
 from plot_tools.sf_plot_style import (
+    fixed_handle,
+    FIT_OFFSET,
+    FLAV_COLOUR,
+    REFERENCE_ALPHA,
+    REFERENCE_COLOUR,
+    _fit_handles,
+    _reference_handle,
+    apply_sf_style,
+    draw_reference,
+    bin_position,
+    draw_sf_points,
+    pt_axis,
     FLAV_AXIS,
     PCBT_WP_LABELS,
     build_sf_canvas,
     format_sf_axis,
-    hide_touching_ticklabels,
-    reference_errorbar_kwargs,
+    mark_clipped_reference,
+    series_label,
     sf_errorbar_kwargs,
 )
 from plot_tools.sf_references import (
@@ -82,16 +93,16 @@ POINT_COLUMNS = [
 
 
 _REFERENCE_ERROR_WARNED = set()
+# --style-slots: fixed colour/marker slot per fit label, so a fit keeps its identity across separate comparisons
+STYLE_SLOTS: dict[str, int] = {}
 
-FIT_COLOURS = (
-    "tab:blue",
-    "tab:orange",
-    "tab:green",
-    "tab:red",
-    "tab:purple",
-    "tab:brown",
-    "tab:pink",
-)
+# Compared fits: the shared bright scenario palette and its markers (scientific_style.SCENARIO_*). A single fit (e.g.
+# one fit against the CDI) keeps the flavour colours of plotsf; references are grey open diamonds in the bin's slot.
+FIT_COLOURS = ss.SCENARIO_COLOUR
+FIT_MARKERS = ss.SCENARIO_MARKER
+MARKER_SCALE = {"*": 1.7}      # the star reads much smaller than a circle at equal size
+TITLE_NOTE = ""   # --note: short physical qualifier of every figure, e.g. the pseudo-data source
+LEGEND_TITLE = ""  # --legend-title: heading of the fit legend, e.g. what the labels vary
 
 
 def _csv_tokens(value: str) -> list[str]:
@@ -101,174 +112,13 @@ def _csv_tokens(value: str) -> list[str]:
 FIT_DIR = Path(__file__).resolve().parents[2]
 
 
-def _fit_name_tokens(fit_name: str) -> list[str]:
-    return [
-        token
-        for token in str(fit_name).split("_")
-        if token
-    ]
-
-def _pretty_token(token: str) -> str:
-    lower = token.lower()
-
-    exact = {
-        "ttbar": r"$t\bar{t}$",
-        "sl": "SL",
-        "zll": r"$Z\ell\ell$",
-        "combined": "Combined",
-        "alt": "Alt MC",
-        "nominal": "Nominal",
-        "data": "Data",
-        "run2": "Run 2",
-        "run3": "Run 3",
-        "flip": "GN2Flip",
-        "nomergelcl": "No merged l/c",
-        "mergelcl": "Merged l/c",
-        "truthsfbc": "Truth b/c SFs",
-        "fixsfbc": "Fixed b/c SFs",
-    }
-
-    if lower in exact:
-        return exact[lower]
-
-    match = re.fullmatch(
-        r"(\d+)(mlb)",
-        token,
-        flags=re.IGNORECASE,
-    )
-    if match:
-        return f"{match.group(1)} mLB"
-
-    match = re.fullmatch(
-        r"(\d+)(gn2)",
-        token,
-        flags=re.IGNORECASE,
-    )
-    if match:
-        return f"{match.group(1)} GN2"
-
-    match = re.fullmatch(
-        r"(gamma|alpha|beta|tau)([-+]?\d+(?:p\d+)?)",
-        token,
-        flags=re.IGNORECASE,
-    )
-    if match:
-        symbol = {
-            "gamma": r"\gamma",
-            "alpha": r"\alpha",
-            "beta": r"\beta",
-            "tau": r"\tau",
-        }[match.group(1).lower()]
-
-        value = match.group(2).replace("p", ".")
-        return rf"${symbol} = {value}$"
-
-    return token
-
-def _infer_labels_from_fit_names(
-    fit_names: list[str],
-) -> list[str]:
-    distinguishing = [
-        _fit_name_tokens(name)
-        for name in fit_names
-    ]
-
-    # Remove common leading tokens.
-    while (
-        distinguishing
-        and all(tokens for tokens in distinguishing)
-    ):
-        first_tokens = {
-            tokens[0].lower()
-            for tokens in distinguishing
-        }
-
-        if len(first_tokens) != 1:
-            break
-
-        for tokens in distinguishing:
-            tokens.pop(0)
-
-    # Remove common trailing tokens.
-    while (
-        distinguishing
-        and all(tokens for tokens in distinguishing)
-    ):
-        final_tokens = {
-            tokens[-1].lower()
-            for tokens in distinguishing
-        }
-
-        if len(final_tokens) != 1:
-            break
-
-        for tokens in distinguishing:
-            tokens.pop()
-
-    labels = [
-        " + ".join(
-            _pretty_token(token)
-            for token in tokens
-        )
-        for tokens in distinguishing
-    ]
-
-    # A baseline fit compared with noMergelcl.
-    if len(labels) == 2:
-        if (
-            not labels[0]
-            and labels[1] == "No merged l/c"
-        ):
-            labels[0] = "Merged l/c"
-
-        elif (
-            not labels[1]
-            and labels[0] == "No merged l/c"
-        ):
-            labels[1] = "Merged l/c"
-
-    labels = [
-        label or "Default"
-        for label in labels
-    ]
-
-    if len(set(labels)) != len(labels):
-        raise ValueError(
-            "Could not infer unique concise labels from "
-            f"fit_name values {fit_names}. "
-            "Supply explicit --labels."
-        )
-
-    return labels
-
-
 def _infer_labels(settings_files: list[str]) -> list[str]:
-    """Infer concise labels, using the tagger when identical fit names collide."""
-
-    parsed = [settings_args(path) for path in settings_files]
-    fit_names = [str(args.fit_name) for args in parsed]
-    try:
-        labels = _infer_labels_from_fit_names(fit_names)
-    except ValueError:
-        if len(set(fit_names)) != 1:
-            raise
-        labels = ["Default"] * len(fit_names)
-
-    if len(set(labels)) == len(labels):
-        return labels
-
-    expanded = [
-        f"{label} ({args.zll_parent_tagger})"
-        for label, args in zip(labels, parsed)
-    ]
-    if len(set(expanded)) != len(expanded):
-        raise ValueError(
-            "Could not infer unique concise labels from fit_name and tagger; "
-            "supply explicit --labels"
-        )
-    return expanded
-
-
+    """Default legend labels: the description of each fit (e.g. 'Fit to data', 'Flip-tag fit to data'); fits that
+    share one need explicit --labels."""
+    labels = [series_label(settings_args(path)) for path in settings_files]
+    if len(set(labels)) != len(labels):
+        raise ValueError(f"the fits share the default label(s) {sorted(set(labels))}; supply --labels")
+    return labels
 
 def _slug(value: str) -> str:
     # Remove simple matplotlib/LaTeX markup before creating a directory name.
@@ -296,11 +146,7 @@ def _fmt_num(value) -> str:
 
 
 def _save_figure_formats(fig, path_without_ext: Path, formats: list[str]) -> None:
-    for idx, fmt in enumerate(formats):
-        out = path_without_ext.with_suffix(f".{fmt}")
-        out.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(out, dpi=300, bbox_inches="tight")
-    plt.close(fig)
+    ss.save(fig, path_without_ext, formats, tight=True)
 
 
 def _rows_for(rows, *, flavour=None, wp=None, pt_low=None, pt_high=None):
@@ -324,93 +170,63 @@ def _labels(rows) -> list[str]:
     return labels
 
 
+def _slot_step(count: int) -> float:
+    """Horizontal spacing (in bin widths) of `count` fits plus the reference inside one pT slot."""
+    return min(0.12, 0.5 / max(count + 1, 1))      # compact group, centred in the slot (fits + reference)
+
+
+def _reference_offset(count: int) -> float:
+    """The reference sits in the last position of the slot, right of the `count` compared fits."""
+    return 0.5 * count * _slot_step(count)
+
+
 def _fit_styles(
     labels: list[str],
+    *,
+    reference: bool = True,
 ) -> dict[str, dict]:
-    """Return deterministic style information for each compared fit."""
-
-    markers = (
-        "o",
-        "s",
-        "^",
-        "D",
-        "v",
-        "P",
-        "X",
-    )
+    """Deterministic colour, marker and in-slot offset of each compared fit (fits left to right, then the
+    reference when `reference`; --style-slots pins a fit's colour and marker across separate comparisons). One fit
+    alone has colour None: its points take the flavour colours (_fit_colour)."""
 
     count = len(labels)
-
-    if count == 1:
-        alphas = [1.0]
-        scales = [1.0]
-
-    elif count == 2:
-        alphas = [0.55, 1.0]
-        scales = [0.97, 1.03]
-
-    else:
-        alphas = [
-            0.55
-            + 0.45 * index / (count - 1)
-            for index in range(count)
-        ]
-        scales = [
-            0.94
-            + 0.12 * index / (count - 1)
-            for index in range(count)
-        ]
-
+    positions = count + (1 if reference else 0)
+    step = _slot_step(count)
     return {
         label: {
-            "marker": markers[
-                index % len(markers)
-            ],
-            "colour": FIT_COLOURS[
-                index % len(FIT_COLOURS)
-            ],
-            "alpha": alphas[index],
-            "x_scale": scales[index],
+            "marker": FIT_MARKERS[STYLE_SLOTS.get(label, index) % len(FIT_MARKERS)],
+            "colour": FIT_COLOURS[STYLE_SLOTS.get(label, index) % len(FIT_COLOURS)] if count > 1 else None,
+            "alpha": 1.0,
+            "x_offset": (index - 0.5 * (positions - 1)) * step,
         }
         for index, label in enumerate(labels)
     }
 
 
+def _fit_colour(style: dict, flavour: str) -> str:
+    return style["colour"] or FLAV_COLOUR[flavour]
+
+
+def _fit_handle(style: dict, flavours, markersize: float = 6.0):
+    """Legend handle of one compared fit: its scenario colour, or the flavour colours of a single fit."""
+    if style["colour"] is None:
+        return _fit_handles(flavours=flavours, marker=style["marker"])
+    return Line2D([0], [0], marker=style["marker"], linestyle="None", color=style["colour"],
+                  markerfacecolor=style["colour"], markeredgecolor=style["colour"],
+                  markersize=markersize * MARKER_SCALE.get(style["marker"], 1.0), alpha=style["alpha"])
+
+
+def _pt_edges(rows) -> list[float]:
+    """Edges of the compared fit pT bins (the slots of the categorical pT axis)."""
+    return sorted({float(row["pt_low"]) for row in rows} | {float(row["pt_high"]) for row in rows})
+
+
 def _fit_x_values(
     rows,
-    x_scale: float,
+    x_offset: float,
 ):
-    """Shift markers while retaining exact bin edges."""
-
-    xs = []
-    left_errors = []
-    right_errors = []
-
-    for row in rows:
-        low = float(row["pt_low"])
-        high = float(row["pt_high"])
-        center = float(row["pt_center"])
-
-        shifted = center * float(x_scale)
-
-        epsilon = max(
-            1.0e-9,
-            1.0e-6 * (high - low),
-        )
-
-        shifted = min(
-            max(shifted, low + epsilon),
-            high - epsilon,
-        )
-
-        xs.append(shifted)
-        left_errors.append(shifted - low)
-        right_errors.append(high - shifted)
-
-    return xs, [
-        left_errors,
-        right_errors,
-    ]
+    """Marker positions dodged inside each exact fit bin (grouped markers; no horizontal bar)."""
+    return [bin_position(row["pt_low"], row["pt_high"], x_offset) for row in rows]
 
 
 def _fit_errorbar_kwargs(
@@ -418,15 +234,17 @@ def _fit_errorbar_kwargs(
     label: str,
     style: dict,
 ) -> dict:
-    """Return the normal SF point style with colour determined by fit."""
+    """Return the normal SF point style with colour determined by fit (by flavour for a single fit)."""
 
     kwargs = sf_errorbar_kwargs(
         flavour,
         alpha=style["alpha"],
     )
 
-    colour = style["colour"]
+    colour = _fit_colour(style, flavour)
 
+    # a glyph that reads smaller than a circle at the same size (the star) is scaled up
+    kwargs["markersize"] = kwargs["markersize"] * MARKER_SCALE.get(style["marker"], 1.0)
     kwargs.update(
         {
             "fmt": style["marker"],
@@ -447,18 +265,19 @@ def _plot_fit_series(
     label: str,
     style: dict,
 ):
-    xs, xerr = _fit_x_values(
+    xs = _fit_x_values(
         rows,
-        style["x_scale"],
+        style["x_offset"],
     )
+    # grouped comparison style: dodged markers with vertical uncertainties only; the common pT slot gives the bin
 
-    ax.errorbar(
+    draw_sf_points(
+        ax,
         xs,
         [
             row["sf"]
             for row in rows
         ],
-        xerr=xerr,
         yerr=[
             row["sf_error"]
             for row in rows
@@ -490,14 +309,14 @@ def _reference_label(rows) -> str:
 
     lower = values[0].lower()
 
-    if "cdi" in lower:
+    if "cdi" in lower:      # a different native interval is named beside its marker, not in the legend
         return "CDI"
 
     if (
         "truth" in lower
         or "alt" in lower
     ):
-        return "Truth"
+        return "Truth SFs"
 
     return values[0]
 
@@ -533,24 +352,52 @@ def _comparison_title(
         str(wp),
     )
 
-    return f"{tagger} {wp_label}%"
+    # one short title for every comparison; fit identities (incl. CDI prescriptions) are the legend labels and the
+    # --note (e.g. the fixed-yield prescription) is provenance in tables/notes.json
+    return f"{tagger} PCBT {wp_label.replace('-', '–')}"
+
+
+def _legend_header(ax, legend, entries: int, columns: int) -> None:
+    """Legend centred above the axes; an existing left title moves above it."""
+    rows = -(-entries // columns) + (1 if LEGEND_TITLE else 0)
+    title = ax.get_title(loc="left") or ax.get_title()
+    if title:
+        ax.set_title("")
+        ax.set_title(title, loc="left", pad=9 + 19 * rows)
 
 
 def _style_legend(
     ax,
-    fontsize: int = 10,
+    fontsize: int = 11,
+    reference_label: str = "",
 ):
-    ax.legend(
-        frameon=True,
-        facecolor="white",
-        framealpha=1.0,
-        edgecolor="black",
+    """Legend of the labelled fit series; a drawn reference (reference_label) and fixed SFs get their own entries."""
+    handles, labels = ax.get_legend_handles_labels()
+    if reference_label:
+        handles.append(_reference_handle())
+        labels.append(reference_label)
+    fixed = getattr(ax.figure, "_sf_fixed_colours", None)
+    if fixed:
+        handles.append(fixed_handle(fixed))
+        labels.append("Fixed")
+    columns = min(3, max(1, len(handles)))
+    legend = ax.legend(
+        handles=handles,
+        labels=labels,
+        handler_map={tuple: HandlerTuple(ndivide=None)},
+        loc="lower center",
+        bbox_to_anchor=(0.5, 1.01),
+        ncols=columns,
+        frameon=False,
         fontsize=fontsize,
-        borderpad=0.6,
+        borderpad=0.3,
         handlelength=1.8,
         handletextpad=0.8,
         labelspacing=0.5,
+        title=LEGEND_TITLE or None,
+        title_fontsize=fontsize,
     )
+    _legend_header(ax, legend, len(handles), columns)
 
 
 def _add_combined_legend(
@@ -558,221 +405,112 @@ def _add_combined_legend(
     labels,
     styles,
     reference_label: str,
+    flavours,
 ):
-    handles = []
-    legend_labels = []
-
-    for label in labels:
-        style = styles[label]
-        colour = style["colour"]
-
-        handles.append(
-            Line2D(
-                [0],
-                [0],
-                marker=style["marker"],
-                linestyle="None",
-                color=colour,
-                markerfacecolor=colour,
-                markeredgecolor=colour,
-                markersize=6,
-                alpha=style["alpha"],
-            )
-        )
-        legend_labels.append(label)
-
+    handles = [_fit_handle(styles[label], flavours) for label in labels]
+    legend_labels = list(labels)
     if reference_label:
-        handles.append(
-            Line2D(
-                [0],
-                [0],
-                marker="D",
-                linestyle="None",
-                color="0.40",
-                markerfacecolor="white",
-                markeredgecolor="0.40",
-                markeredgewidth=1.15,
-                markersize=6,
-                alpha=0.60,
-            )
-        )
-        legend_labels.append(
-            reference_label
-        )
+        handles.append(_reference_handle())
+        legend_labels.append(reference_label)
 
-    ax.legend(
+    fixed = getattr(ax.figure, "_sf_fixed_colours", None)
+    if fixed:
+        handles.append(fixed_handle(fixed))
+        legend_labels.append("Fixed")
+    # wide canvas: one row while the labels fit, otherwise three columns (at most two rows for five entries)
+    columns = len(handles) if sum(len(label) for label in legend_labels) <= 60 else 3
+    legend = ax.legend(
         handles=handles,
         labels=legend_labels,
-        frameon=True,
-        facecolor="white",
-        framealpha=1.0,
-        edgecolor="black",
-        fontsize=10,
-        borderpad=0.6,
+        handler_map={tuple: HandlerTuple(ndivide=None)},
+        alignment="left",
+        loc="lower center",
+        bbox_to_anchor=(0.5, 1.01),
+        ncols=columns,
+        frameon=False,
+        fontsize=11,
+        borderpad=0.3,
         handlelength=1.8,
         handletextpad=0.8,
         labelspacing=0.5,
+        title=LEGEND_TITLE or None,
+        title_fontsize=11,
     )
+    _legend_header(ax, legend, len(handles), columns)
+
+
+def _reference_points(rows, *, x_offset: float | None = None):
+    """Deduplicated reference points (x, fit_low, fit_high, ref_low, ref_high, value, error, show_error): beside the
+    compared fits in the slot of their fit bin (grouped layout).
+
+    A CDI value is resolved for a fit bin through cdi.CDI_CORRESPONDENCE (the tables, residuals and pulls use the
+    same mapping); a CDI interval that differs from the fit bin is named beside its marker (_plot_reference). Truth
+    references are defined on the fit bins."""
+    ref_rows = [row for row in rows if _finite(row.get("reference_sf"))]
+    if not ref_rows:
+        return []
+    if x_offset is None:
+        x_offset = _reference_offset(len(_labels(rows)))
+    display_flags = {bool(row.get("show_reference_uncertainty", True)) for row in ref_rows}
+    if len(display_flags) != 1:
+        raise ValueError(
+            "Compared settings disagree on plotting.show_reference_uncertainty; "
+            "use consistent plotting settings for a shared reference overlay"
+        )
+    show = display_flags.pop()
+    by_bin = {}
+    for row in ref_rows:
+        by_bin.setdefault((float(row["pt_low"]), float(row["pt_high"])), row)
+    points = []
+    for (low, high), row in sorted(by_bin.items()):
+        ref_low, ref_high = low, high
+        if "cdi" in str(row.get("reference_type", "")).lower():
+            ref_low, ref_high = map(float, CDI_CORRESPONDENCE.get(row["flavour"], {}).get((int(low), int(high)),
+                                                                                       (low, high)))
+        error = row.get("reference_error")
+        if show and not _finite(error):
+            warning_key = (row.get("reference_type", ""), row.get("flavour", ""), str(row.get("wp", "")))
+            if warning_key not in _REFERENCE_ERROR_WARNED:
+                print(
+                    "WARNING: reference uncertainty is unavailable for "
+                    f"type={warning_key[0]}, flavour={warning_key[1]}, WP={warning_key[2]}; "
+                    "the reference marker will have no vertical error bar."
+                )
+                _REFERENCE_ERROR_WARNED.add(warning_key)
+        x = bin_position(low, high, x_offset)
+        points.append((x, low, high, ref_low, ref_high, float(row["reference_sf"]),
+                       abs(float(error)) if _finite(error) else 0.0, show))
+    return points
 
 
 def _plot_reference(
     ax,
     rows,
     *,
-    x_scale: float = 1.0,
+    x_offset: float | None = None,
 ):
-    """Plot one deduplicated truth/CDI reference series."""
-
-    ref_rows = [
-        row
-        for row in rows
-        if _finite(
-            row.get("reference_sf")
-        )
-    ]
-
-    if not ref_rows:
+    """Plot one deduplicated truth/CDI reference series in the fit pT slots, naming a CDI interval that differs from
+    the fit bin beside its marker (e.g. 'CDI 140–250'); returns whether one was drawn."""
+    points = _reference_points(rows, x_offset=x_offset)
+    if not points:
         return False
-
-    by_bin = {
-        (
-            float(row["pt_low"]),
-            float(row["pt_high"]),
-        ): row
-        for row in ref_rows
-    }
-
-    ordered = [
-        by_bin[key]
-        for key in sorted(by_bin)
-    ]
-
-    xs = []
-    xerr_low = []
-    xerr_high = []
-    display_flags = {
-        bool(row.get("show_reference_uncertainty", True)) for row in ordered
-    }
-    if len(display_flags) != 1:
-        raise ValueError(
-            "Compared settings disagree on plotting.show_reference_uncertainty; "
-            "use consistent plotting settings for a shared reference overlay"
-        )
-    show_reference_uncertainty = display_flags.pop()
-    y_errors = []
-
-    for row in ordered:
-        low = float(row["pt_low"])
-        high = float(row["pt_high"])
-        centre = float(
-            row["pt_center"]
-        )
-
-        shifted = centre * float(
-            x_scale
-        )
-
-        epsilon = max(
-            1.0e-9,
-            1.0e-6 * (high - low),
-        )
-
-        shifted = min(
-            max(
-                shifted,
-                low + epsilon,
-            ),
-            high - epsilon,
-        )
-
-        xs.append(shifted)
-        xerr_low.append(
-            shifted - low
-        )
-        xerr_high.append(
-            high - shifted
-        )
-
-        error = row.get(
-            "reference_error"
-        )
-
-        if show_reference_uncertainty and _finite(error):
-            y_errors.append(
-                abs(float(error))
-            )
-        elif show_reference_uncertainty:
-            y_errors.append(0.0)
-
-            warning_key = (
-                row.get(
-                    "reference_type",
-                    "",
-                ),
-                row.get(
-                    "flavour",
-                    "",
-                ),
-                str(
-                    row.get(
-                        "wp",
-                        "",
-                    )
-                ),
-            )
-
-            if (
-                warning_key
-                not in _REFERENCE_ERROR_WARNED
-            ):
-                print(
-                    "WARNING: reference uncertainty "
-                    "is unavailable for "
-                    f"type={warning_key[0]}, "
-                    f"flavour={warning_key[1]}, "
-                    f"WP={warning_key[2]}; "
-                    "the reference marker will have "
-                    "no vertical error bar."
-                )
-
-                _REFERENCE_ERROR_WARNED.add(
-                    warning_key
-                )
-
-    kwargs = reference_errorbar_kwargs(marker="D")
-
-    # Keep reference bars visible when they overlap
-    # fitted points in the separate-fit panels.
-    kwargs.update(
-        {
-            "elinewidth": 1.25,
-            "capsize": 2.8,
-            "capthick": 1.1,
-            "zorder": 8,
-        }
-    )
-
-    kwargs["label"] = _reference_label(
-        ordered
-    )
-
-    ax.errorbar(
-        xs,
-        [
-            float(
-                row["reference_sf"]
-            )
-            for row in ordered
-        ],
-        xerr=[
-            xerr_low,
-            xerr_high,
-        ],
-        yerr=y_errors if show_reference_uncertainty else None,
-        **kwargs,
-    )
-
+    draw_reference(ax, [p[1:5] for p in points], [p[5] for p in points],
+                   [p[6] for p in points] if points[0][7] else None,
+                   offset=_reference_offset(len(_labels(rows))) if x_offset is None else x_offset, zorder=8,
+                   same_bin_support=False)
+    for x, low, high, ref_low, ref_high, value, *_ in points:
+        if (low, high) != (ref_low, ref_high):
+            ax.annotate(f"CDI {ref_low:g}–{ref_high:g}", (x, value), xytext=(4, 0), textcoords="offset points",
+                        ha="left", va="center", fontsize=7, color=REFERENCE_COLOUR, alpha=REFERENCE_ALPHA, zorder=9,
+                        annotation_clip=True)
     return True
+
+
+def _mark_reference(ax, rows, *, x_offset: float | None = None) -> None:
+    """Carets where a drawn reference uncertainty leaves the final y range (call after the limits are set)."""
+    points = _reference_points(rows, x_offset=x_offset)
+    if points and points[0][7]:
+        mark_clipped_reference(ax, [p[0] for p in points], [p[5] for p in points], [p[6] for p in points])
 
 
 def plot_overlay(
@@ -822,23 +560,25 @@ def plot_overlay(
                     styles[label],
                 )
 
-            _plot_reference(
+            reference_drawn = _plot_reference(
                 ax,
                 subset,
             )
 
-            ax.set_xscale("log")
+            pt_axis(ax, _pt_edges(subset))
             format_sf_axis(
                 ax,
                 flavour,
+                anti_sf=str(wp) == "100",
             )
             apply_fit_row_limits(
                 ax,
                 subset,
             )
+            _mark_reference(ax, subset)
 
             ax.set_xlabel(
-                "Jet $p_T$ [GeV]",
+                r"Jet $p_{\mathrm{T}}$ [GeV]",
                 fontsize=12,
             )
             ax.set_title(
@@ -849,7 +589,7 @@ def plot_overlay(
                 fontsize=12,
             )
 
-            _style_legend(ax)
+            _style_legend(ax, reference_label=_reference_label(subset) if reference_drawn else "")
 
             _save_figure_formats(
                 fig,
@@ -899,8 +639,8 @@ def plot_all_flavours(
 
         fig, axs = build_sf_canvas(
             active_flavours,
-            xlabel="Jet $p_T$ [GeV]",
-            logx=True,
+            xlabel=r"Jet $p_{\mathrm{T}}$ [GeV]",
+            pt_edges=_pt_edges(subset),
         )
 
         for flavour in active_flavours:
@@ -938,11 +678,13 @@ def plot_all_flavours(
             format_sf_axis(
                 ax,
                 flavour,
+                anti_sf=str(wp) == "100",
             )
             apply_fit_row_limits(
                 ax,
                 panel_rows,
             )
+            _mark_reference(ax, panel_rows)
 
         first_axis = next(
             ax
@@ -963,12 +705,8 @@ def plot_all_flavours(
             labels,
             styles,
             _reference_label(subset),
+            active_flavours,
         )
-
-        if len(active_flavours) > 1:
-            hide_touching_ticklabels(
-                axs
-            )
 
         _save_figure_formats(
             fig,
@@ -1038,7 +776,7 @@ def plot_fit_panels(
                 panel_style = dict(
                     styles[label]
                 )
-                panel_style["x_scale"] = 1.0
+                panel_style["x_offset"] = FIT_OFFSET
 
                 _plot_fit_series(
                     ax,
@@ -1051,14 +789,14 @@ def plot_fit_panels(
                 _plot_reference(
                     ax,
                     label_rows,
-                    x_scale=1.018,
                 )
 
-                ax.set_xscale("log")
+                pt_axis(ax, _pt_edges(subset))
 
                 format_sf_axis(
                     ax,
                     flavour,
+                    anti_sf=str(wp) == "100",
                 )
 
                 # All panels use the envelope from all
@@ -1067,9 +805,10 @@ def plot_fit_panels(
                     ax,
                     subset,
                 )
+                _mark_reference(ax, label_rows)
 
                 ax.set_xlabel(
-                    "Jet $p_T$ [GeV]",
+                    r"Jet $p_{\mathrm{T}}$ [GeV]",
                     fontsize=12,
                 )
                 ax.set_title(
@@ -1189,7 +928,7 @@ def plot_all_flavour_fit_panels(
 
                 # Each fit has its own panel, so the point
                 # belongs at the exact fitted-bin centre.
-                panel_style["x_scale"] = 1.0
+                panel_style["x_offset"] = FIT_OFFSET
 
                 _plot_fit_series(
                     ax,
@@ -1202,14 +941,14 @@ def plot_all_flavour_fit_panels(
                 _plot_reference(
                     ax,
                     label_rows,
-                    x_scale=1.018,
                 )
 
-                ax.set_xscale("log")
+                pt_axis(ax, _pt_edges(subset))
 
                 format_sf_axis(
                     ax,
                     flavour,
+                    anti_sf=str(wp) == "100",
                 )
 
                 # Use every compared fit for this flavour
@@ -1218,6 +957,7 @@ def plot_all_flavour_fit_panels(
                     ax,
                     flavour_rows,
                 )
+                _mark_reference(ax, label_rows)
 
                 if row_index == 0:
                     ax.set_title(
@@ -1230,7 +970,7 @@ def plot_all_flavour_fit_panels(
                     == len(active_flavours) - 1
                 ):
                     ax.set_xlabel(
-                        "Jet $p_T$ [GeV]",
+                        r"Jet $p_{\mathrm{T}}$ [GeV]",
                         fontsize=12,
                     )
                 else:
@@ -1243,46 +983,11 @@ def plot_all_flavour_fit_panels(
             subset
         )
 
-        legend_handles = []
-        legend_labels = []
-
-        for label in labels:
-            style = styles[label]
-            colour = style["colour"]
-
-            legend_handles.append(
-                Line2D(
-                    [0],
-                    [0],
-                    marker=style["marker"],
-                    linestyle="None",
-                    color=colour,
-                    markerfacecolor=colour,
-                    markeredgecolor=colour,
-                    markersize=6,
-                    alpha=style["alpha"],
-                )
-            )
-            legend_labels.append(label)
-
+        legend_handles = [_fit_handle(styles[label], active_flavours) for label in labels]
+        legend_labels = list(labels)
         if reference_label:
-            legend_handles.append(
-                Line2D(
-                    [0],
-                    [0],
-                    marker="D",
-                    linestyle="None",
-                    color="0.40",
-                    markerfacecolor="white",
-                    markeredgecolor="0.40",
-                    markeredgewidth=1.15,
-                    markersize=6,
-                    alpha=0.60,
-                )
-            )
-            legend_labels.append(
-                reference_label
-            )
+            legend_handles.append(_reference_handle())
+            legend_labels.append(reference_label)
 
         fig.suptitle(
             (
@@ -1305,10 +1010,7 @@ def plot_all_flavour_fit_panels(
                 1,
                 len(legend_handles),
             ),
-            frameon=True,
-            facecolor="white",
-            framealpha=1.0,
-            edgecolor="black",
+            frameon=False,
             fontsize=10,
             borderpad=0.6,
             handlelength=1.8,
@@ -1322,7 +1024,7 @@ def plot_all_flavour_fit_panels(
 
         fig.subplots_adjust(
             top=0.88,
-            hspace=0.08,
+            hspace=0.0,
             wspace=0.08,
         )
 
@@ -1337,6 +1039,86 @@ def plot_all_flavour_fit_panels(
             ),
             formats,
         )
+
+def plot_side_by_side(
+    rows,
+    output_dir: Path,
+    formats: list[str],
+    flavours: list[str],
+    wps: list[str],
+) -> None:
+    """Baseline against each alternative fit, one column per alternative, sharing one reference.
+
+    The first compared fit is the baseline. Every column shows it, one alternative and the common reference;
+    each flavour row has one y range for all columns (from every compared fit of that flavour), so no variation
+    is magnified by its own autoscale. Markers keep the overlay's colours and small offsets inside the exact bins.
+    """
+    outdir = output_dir / "sf_vs_pt_side_by_side"
+    for wp in wps:
+        subset = _rows_for(rows, wp=wp)
+        labels = _labels(subset)
+        active = [flavour for flavour in sorted(flavours, key=FLAV_AXIS.get) if _rows_for(subset, flavour=flavour)]
+        if len(labels) < 3 or not active:
+            continue
+        baseline, alternatives = labels[0], labels[1:]
+        styles = _fit_styles(labels)
+        pair = _fit_styles(["baseline", "alternative"])
+        fig, axes = plt.subplots(len(active), len(alternatives), sharex=True, sharey="row", squeeze=False,
+                                 figsize=(0.9 + 5.2 * len(alternatives), 0.9 + 3.1 * len(active)),
+                                 gridspec_kw={"hspace": 0.0, "wspace": 0.06})
+        for row_index, flavour in enumerate(active):
+            flavour_rows = _rows_for(subset, flavour=flavour)
+            for column, alternative in enumerate(alternatives):
+                ax = axes[row_index, column]
+                for label, slot in ((baseline, "baseline"), (alternative, "alternative")):
+                    series = [row for row in flavour_rows if row["fit_label"] == label]
+                    if series:
+                        _plot_fit_series(ax, series, flavour, label,
+                                         dict(styles[label], x_offset=pair[slot]["x_offset"]))
+                baseline_rows = [row for row in flavour_rows if row["fit_label"] == baseline]
+                _plot_reference(ax, baseline_rows, x_offset=_reference_offset(2))
+                pt_axis(ax, _pt_edges(flavour_rows))
+                format_sf_axis(ax, flavour, anti_sf=str(wp) == "100")
+                apply_fit_row_limits(ax, flavour_rows)
+                _mark_reference(ax, baseline_rows, x_offset=_reference_offset(2))
+                if column:
+                    ax.set_ylabel("")
+                if row_index == 0:      # the legend names the baseline; a column is named by its alternative
+                    ax.set_title(alternative, loc="left", fontsize=12, pad=6)
+                if row_index == len(active) - 1:
+                    ax.set_xlabel(r"Jet $p_{\mathrm{T}}$ [GeV]", fontsize=12)
+                else:
+                    ax.tick_params(axis="x", labelbottom=False)
+        handles, legend_labels = [], []
+        for label in labels:
+            style = styles[label]
+            handles.append(Line2D([0], [0], marker=style["marker"], linestyle="None", color=style["colour"],
+                                  markersize=6, alpha=style["alpha"]))
+            legend_labels.append(label)
+        reference_label = _reference_label(subset)
+        if reference_label:
+            handles.append(_reference_handle())
+            legend_labels.append(reference_label)
+        top = axes[0, 0]
+        top.annotate(_comparison_title(subset, wp), (0, 1), xycoords="axes fraction", xytext=(0, 50),
+                     textcoords="offset points", fontsize=13, ha="left", va="bottom")
+        fixed = getattr(fig, "_sf_fixed_colours", None)
+        if fixed:
+            handles.append(fixed_handle(fixed))
+            legend_labels.append("Fixed")
+        long_labels = sum(len(label) for label in legend_labels) > 32 * len(alternatives) + 30
+        columns = -(-len(handles) // 2) if long_labels else len(handles)
+        rows_used = -(-len(handles) // columns) + (1 if LEGEND_TITLE else 0)
+        legend = fig.legend(handles=handles, labels=legend_labels, loc="lower left", ncols=columns, frameon=False,
+                            fontsize=11, borderaxespad=0, handletextpad=0.6, columnspacing=1.4,
+                            handler_map={tuple: HandlerTuple(ndivide=None)}, title=LEGEND_TITLE or None,
+                            title_fontsize=11, alignment="left",
+                            bbox_to_anchor=(0, 1), bbox_transform=offset_copy(top.transAxes, fig=fig, y=26,
+                                                                                units="points"))
+        top.texts[-1].set_position((0, 30 + 19 * rows_used))
+        fig.align_ylabels(axes[:, 0])
+        _save_figure_formats(fig, outdir / f"sf_vs_pt_side_by_side_WP{wp}", formats)
+
 
 def plot_sf_vs_wp(
     rows,
@@ -1358,10 +1140,8 @@ def plot_sf_vs_wp(
             if not subset:
                 continue
 
-            wps = []
-            for row in subset:
-                if row["wp"] not in wps:
-                    wps.append(row["wp"])
+            order = ("100", "90", "85", "77", "70", "65")          # 100-90 (AntiSF) first, as on the PCBT axis
+            wps = sorted({row["wp"] for row in subset}, key=lambda w: order.index(str(w)) if str(w) in order else 99)
 
             labels = _labels(subset)
             styles = _fit_styles(labels)
@@ -1398,10 +1178,10 @@ def plot_sf_vs_wp(
             apply_fit_sf_ylim(ax, subset) #, #include_reference=True)
             ax.set_xticks(xpos)
             ax.set_xticklabels(
-                [PCBT_WP_LABELS.get(int(wp), wp) for wp in wps]
+                [str(PCBT_WP_LABELS.get(int(wp), wp)).replace("-", "\u2013") for wp in wps]
             )
-            ax.set_xlabel("PCBT interval")
-            ax.set_title(f"Jet $p_T$ = {_fmt_num(lo)}-{_fmt_num(hi)} GeV")
+            ax.set_xlabel("PCBT interval [%]")
+            ax.set_title(rf"Jet $p_{{\mathrm{{T}}}}$ {_fmt_num(lo)}–{_fmt_num(hi)} GeV")
             _style_legend(ax, fontsize=9)
             _save_figure_formats(
                 fig,
@@ -1453,7 +1233,7 @@ def plot_residuals(
                     continue
 
                 labels = _labels(subset)
-                styles = _fit_styles(labels)
+                styles = _fit_styles(labels, reference=False)
 
                 fig, ax = plt.subplots(
                     figsize=(8.5, 5.5)
@@ -1467,10 +1247,10 @@ def plot_residuals(
                         == label
                     ]
 
-                    xs, xerr = _fit_x_values(
+                    xs = _fit_x_values(
                         label_rows,
                         styles[label][
-                            "x_scale"
+                            "x_offset"
                         ],
                     )
 
@@ -1480,7 +1260,6 @@ def plot_residuals(
                             row[quantity]
                             for row in label_rows
                         ],
-                        xerr=xerr,
                         yerr=[
                             row[
                                 f"{quantity}_error"
@@ -1500,24 +1279,20 @@ def plot_residuals(
 
                 ax.axhline(
                     0.0,
-                    color="salmon",
+                    color=ss.GUIDE,
                     linestyle="--",
-                    linewidth=1.25,
-                    alpha=0.80,
+                    linewidth=0.8,
                 )
-                ax.set_xscale("log")
+                pt_axis(ax, _pt_edges(subset))
                 apply_fit_pt_xlim(
                     ax,
                     subset,
                 )
                 ax.set_xlabel(
-                    "Jet $p_T$ [GeV]"
+                    r"Jet $p_{\mathrm{T}}$ [GeV]"
                 )
                 ax.set_ylabel(ylabel)
-                ax.grid(
-                    True,
-                    alpha=0.25,
-                )
+                ss.open_axes(ax)
 
                 _style_legend(
                     ax,
@@ -1566,7 +1341,7 @@ def plot_pulls(
                 continue
 
             labels = _labels(subset)
-            styles = _fit_styles(labels)
+            styles = _fit_styles(labels, reference=False)
 
             fig, ax = plt.subplots(
                 figsize=(8.5, 5.5)
@@ -1580,10 +1355,10 @@ def plot_pulls(
                     == label
                 ]
 
-                xs, xerr = _fit_x_values(
+                xs = _fit_x_values(
                     label_rows,
                     styles[label][
-                        "x_scale"
+                        "x_offset"
                     ],
                 )
 
@@ -1593,7 +1368,6 @@ def plot_pulls(
                         row["pull"]
                         for row in label_rows
                     ],
-                    xerr=xerr,
                     **_fit_errorbar_kwargs(
                         flavour,
                         label,
@@ -1607,27 +1381,23 @@ def plot_pulls(
 
             ax.axhline(
                 0.0,
-                color="salmon",
+                color=ss.GUIDE,
                 linestyle="--",
-                linewidth=1.25,
-                alpha=0.80,
+                linewidth=0.8,
             )
-            ax.set_xscale("log")
+            pt_axis(ax, _pt_edges(subset))
             apply_fit_pt_xlim(
                 ax,
                 subset,
             )
             ax.set_xlabel(
-                "Jet $p_T$ [GeV]"
+                r"Jet $p_{\mathrm{T}}$ [GeV]"
             )
             ax.set_ylabel(
                 "(fit - reference) / "
                 r"$\sigma$"
             )
-            ax.grid(
-                True,
-                alpha=0.25,
-            )
+            ss.open_axes(ax)
 
             _style_legend(
                 ax,
@@ -1757,7 +1527,7 @@ def write_uncertainty_products(
             subset = _rows_for(rows, flavour=flavour, wp=wp)
             if not subset:
                 continue
-            styles = _fit_styles(labels)
+            styles = _fit_styles(labels, reference=False)
             plotted = False
             fig, ax = plt.subplots(figsize=(8.5, 5.5))
             for label in labels:
@@ -1768,15 +1538,14 @@ def write_uncertainty_products(
                 if not label_rows:
                     continue
                 label_rows.sort(key=lambda row: (float(row["pt_low"]), float(row["pt_high"])))
-                xs, xerr = _fit_x_values(label_rows, styles[label]["x_scale"])
+                xs = _fit_x_values(label_rows, styles[label]["x_offset"])
                 ax.errorbar(
                     xs,
                     [abs(float(row["sf_error"])) for row in label_rows],
-                    xerr=xerr,
                     fmt=styles[label]["marker"],
-                    color=styles[label]["colour"],
-                    markerfacecolor=styles[label]["colour"],
-                    markeredgecolor=styles[label]["colour"],
+                    color=_fit_colour(styles[label], flavour),
+                    markerfacecolor=_fit_colour(styles[label], flavour),
+                    markeredgecolor=_fit_colour(styles[label], flavour),
                     alpha=styles[label]["alpha"],
                     label=label,
                 )
@@ -1784,11 +1553,11 @@ def write_uncertainty_products(
             if not plotted:
                 plt.close(fig)
                 continue
-            ax.set_xscale("log")
-            ax.set_xlabel("Jet $p_T$ [GeV]")
+            pt_axis(ax, _pt_edges(subset))
+            ax.set_xlabel(r"Jet $p_{\mathrm{T}}$ [GeV]")
             ax.set_ylabel("Fit SF uncertainty")
             ax.set_title(_comparison_title(subset, wp))
-            ax.grid(True, alpha=0.25)
+            ss.open_axes(ax)
             apply_fit_pt_xlim(ax, subset)
             _style_legend(ax, fontsize=9)
             _save_figure_formats(
@@ -1836,13 +1605,13 @@ def write_uncertainty_products(
                 continue
             fig, ax = plt.subplots(figsize=(8.5, 5.5))
             xs = [0.5 * (float(row["pt_low"]) + float(row["pt_high"])) for row in valid_ratios]
-            ax.plot(xs, [float(row["sigma_ratio"]) for row in valid_ratios], marker="o", linestyle="None", color="tab:purple")
-            ax.axhline(1.0, color="salmon", linestyle="--", linewidth=1.25)
-            ax.set_xscale("log")
-            ax.set_xlabel("Jet $p_T$ [GeV]")
+            ax.plot(xs, [float(row["sigma_ratio"]) for row in valid_ratios], marker="o", linestyle="None", color=ss.INK)
+            ss.unity(ax)
+            pt_axis(ax, _pt_edges(subset))
+            ax.set_xlabel(r"Jet $p_{\mathrm{T}}$ [GeV]")
             ax.set_ylabel(f"$\\sigma$({labels[1]}) / $\\sigma$({labels[0]})")
             ax.set_title(f"SF uncertainty ratio — {_comparison_title(subset, wp)}")
-            ax.grid(True, alpha=0.25)
+            ss.open_axes(ax)
             apply_fit_pt_xlim(ax, subset)
             _save_figure_formats(
                 fig,
@@ -1949,18 +1718,8 @@ def _derive_antisf_rows(
             )
 
         fit_args = fit_args_by_settings[settings_file]
-        coefficients = antisf_coefficients(
-            fit_args,
-            configured_wps,
-            flavour,
-            pt_low,
-            pt_high,
-        )
-        antisf, antisf_error = evaluate_antisf(
-            coefficients,
-            {wp: float(by_wp[wp]["sf"]) for wp in configured_wps},
-            {wp: float(by_wp[wp]["sf_error"]) for wp in configured_wps},
-        )
+        antisf, antisf_error = fitted_antisf(fit_args, flavour, (int(pt_low), int(pt_high)),
+                                             {wp: float(by_wp[wp]["sf"]) for wp in configured_wps})
 
         template = dict(by_wp[configured_wps[0]])
         template.update(
@@ -1977,7 +1736,7 @@ def _derive_antisf_rows(
                 "reference_sf": math.nan,
                 "reference_error": math.nan,
                 "show_reference_uncertainty": bool(
-                    getattr(fit_args, "show_reference_uncertainty", True)
+                    fit_args.plotting.show_reference_uncertainty
                 ),
                 "delta": math.nan,
                 "delta_error": math.nan,
@@ -2130,6 +1889,10 @@ def _write_reference_compatibility_note(
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Compare multiple fitted scale-factor results.")
     parser.add_argument("--settings", required=True, help="Comma-separated settings files")
+    parser.add_argument("--postprocess-root", help="Postprocess output directory with the fit inputs (overrides "
+                        "[paths] postprocess_root of every settings file)")
+    parser.add_argument("--output-roots", help="comma-separated fit directories, one per --settings file (default: "
+                        "[paths] output_root)")
     parser.add_argument(
         "--labels",
         help=(
@@ -2166,6 +1929,43 @@ def build_parser() -> argparse.ArgumentParser:
             "left/right fit panels."
         ),
     )
+    parser.add_argument(
+        "--style-slots",
+        help=(
+            "Comma-separated colour/marker slot per fit (same order as --settings), so that a fit keeps its "
+            "identity across separate comparisons, e.g. 0,3 for the baseline and the fourth fit of a larger set."
+        ),
+    )
+    parser.add_argument(
+        "--side-by-side",
+        action="store_true",
+        help=(
+            "With three or more fits: the first fit (baseline) against each other fit, one column per "
+            "alternative, common reference and common y range per flavour (needs a common reference)."
+        ),
+    )
+    parser.add_argument("--note", default="",
+                        help="provenance note of the comparison (e.g. the fixed-yield prescription), written to "
+                             "tables/notes.json; figures carry no notes")
+    parser.add_argument("--legend-title", default="",
+                        help="heading of the fit legend, e.g. 'Templates (tt, Zll)'")
+    parser.add_argument("--summary", action="store_true",
+                        help="also draw the compact summary (flavour rows x PCBT columns) in summary/")
+    parser.add_argument("--summary-scale", default="separate-untagged",
+                        choices=("common", "panel", "matched", "separate-untagged", "flavour"),
+                        help="summary y ranges per flavour: common (all displayed panels), panel (each its own), "
+                             "matched (one range from all six intervals, identical in the subset figures), "
+                             "separate-untagged (default: 100-90 own range, tagged intervals shared; 'flavour' is "
+                             "an alias)")
+    parser.add_argument("--summary-quantity", choices=("sf", "ratio", "percent"), default="sf",
+                        help="summary quantity: the SF with its reference, SF/reference, or 100 (SF/reference - 1) "
+                             "with the reference held fixed")
+    parser.add_argument("--summary-clip-references", action="store_true",
+                        help="summary y ranges from the reference central values only (carets mark clipped "
+                             "reference bars); default: full reference uncertainties inside the frame")
+    parser.add_argument("--summary-propagate-reference", action="store_true",
+                        help="ratio/percent summary: add the reference uncertainty in quadrature (default: fixed "
+                             "reference, error = fit error / reference)")
     parser.add_argument("--no-residuals", action="store_true")
     parser.add_argument("--no-pulls", action="store_true")
     parser.add_argument("--debug", action="store_true")
@@ -2174,7 +1974,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    global TITLE_NOTE, LEGEND_TITLE
     args = build_parser().parse_args()
+    apply_sf_style()
+    TITLE_NOTE = args.note
+    LEGEND_TITLE = args.legend_title
 
     settings_files = _csv_tokens(
         args.settings
@@ -2185,6 +1989,10 @@ def main() -> int:
             "--settings must contain at least "
             "one settings file"
         )
+    register_settings(settings_files + ([args.reference_settings] if args.reference_settings else []),
+                      args.postprocess_root,
+                      (_csv_tokens(args.output_roots) + ([None] if args.reference_settings else []))
+                      if args.output_roots else None)
 
     if args.labels:
         labels = _csv_tokens(
@@ -2201,6 +2009,12 @@ def main() -> int:
             settings_files
         )
 
+    if args.style_slots:
+        slots = [int(token) for token in _csv_tokens(args.style_slots)]
+        if len(slots) != len(labels) or len(set(slots)) != len(slots) or min(slots) < 0:
+            raise SystemExit("--style-slots needs one distinct non-negative slot per fit")
+        STYLE_SLOTS.update(zip(labels, slots))
+
     first_args = settings_args(
         settings_files[0]
     )
@@ -2208,7 +2022,7 @@ def main() -> int:
     formats = [
         fmt.lower().lstrip(".")
         for fmt in _csv_tokens(
-            args.formats or ",".join(first_args.output_formats)
+            args.formats or ",".join(first_args.plotting.formats)
         )
     ]
 
@@ -2351,6 +2165,12 @@ def main() -> int:
         "INFO: comparison labels: "
         + ", ".join(labels)
     )
+
+    (output_dir / "tables").mkdir(parents=True, exist_ok=True)
+    import json
+    (output_dir / "tables" / "notes.json").write_text(json.dumps(dict(
+        note=TITLE_NOTE, legend_title=LEGEND_TITLE,
+        fits=[dict(label=label, settings=settings) for label, settings in zip(labels, settings_files)]), indent=1))
     print(
         "INFO: plotted PCBT intervals: "
         + ", ".join(displayed_wps)
@@ -2388,8 +2208,8 @@ def main() -> int:
 
     # These panels are always scientifically valid: each fit occupies its
     # own panel and is drawn with the reference resolved from that fit's
-    # settings.
-    if not args.no_fit_panels:
+    # settings. A single fit would only repeat the overlay figures.
+    if not args.no_fit_panels and len(labels) > 1:
         plot_fit_panels(
             rows,
             output_dir,
@@ -2425,12 +2245,27 @@ def main() -> int:
                 displayed_wps,
             )
 
+        if args.side_by_side:
+            plot_side_by_side(
+                rows,
+                output_dir,
+                formats,
+                flavours,
+                displayed_wps,
+            )
+
         plot_sf_vs_wp(
             rows,
             output_dir,
             formats,
             flavours,
         )
+
+        if args.summary:
+            from plot_tools.sf_summary import plot_summary
+            plot_summary(rows, output_dir, formats, flavours, displayed_wps, scale=args.summary_scale,
+                         quantity=args.summary_quantity, clip_references=args.summary_clip_references,
+                         propagate_reference=args.summary_propagate_reference, title=TITLE_NOTE)
 
         if (
             comparison != "none"

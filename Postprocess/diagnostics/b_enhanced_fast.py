@@ -21,8 +21,7 @@ from typing import Iterable
 
 import numpy as np
 
-from b_enh_selections import all_selections
-from selection_catalogue import WMAX_WP_THRESHOLDS
+from selection_catalogue import SELECTIONS, WMAX_WP_THRESHOLDS
 
 
 SELECTION_ORDER = (
@@ -108,7 +107,7 @@ def _compile_aggregator():
     build_dir = Path(tempfile.gettempdir()) / f"simcali_benh_aclic-{os.getpid()}"
     build_dir.mkdir(parents=True, exist_ok=True)
     ROOT.gSystem.SetBuildDir(str(build_dir), True)
-    source = Path(__file__).resolve().parents[1] / "PostprocessingCpp" / "BEnhancedSparseAggregator.cxx"
+    source = Path(__file__).resolve().parent / "BEnhancedSparseAggregator.cxx"
     if ROOT.gSystem.CompileMacro(str(source), "kO") == 0:
         raise RuntimeError(f"failed to compile {source}")
     return ROOT
@@ -499,7 +498,7 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
 def _selection_definition_rows() -> list[dict]:
     """Export the exact canonical definitions behind the short plot labels."""
     rows = []
-    for token, selection in all_selections().items():
+    for token, selection in SELECTIONS.items():
         clauses = []
         if selection.bhad_gt is not None:
             clauses.append(f"D_b(bHad) > {selection.bhad_gt:g}")

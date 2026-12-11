@@ -3,27 +3,40 @@
 from __future__ import annotations
 
 
-import config_tools.arguments_utils as arguments_utils
-from config_tools.fit_paths import fit_tag, resolve_fit_result_file
-from plot_tools.sf_result_lookup import resolve_sf_point
+from config_tools.fit_paths import resolve_fit_result_file
+from config_tools.settings import read_settings
+from plot_tools.sf_result_lookup import resolve_sf_point, sf_point_status
+
+
+_LOADED: dict = {}
+
+
+def register_settings(settings_files, postprocess_root=None, output_roots=None) -> None:
+    """Read the compared settings once, with the command-line input directory and fit directories (one per file)."""
+    output_roots = list(output_roots or [None] * len(settings_files))
+    if len(output_roots) != len(settings_files):
+        raise SystemExit("--output-roots needs one directory per settings file")
+    if len(set(settings_files)) != len(settings_files):
+        raise SystemExit("each compared fit needs its own settings file (copy the INI to compare two fit directories "
+                         "of the same settings)")
+    for path, output_root in zip(settings_files, output_roots):
+        _LOADED[path] = read_settings(path, postprocess_root=postprocess_root, output_root=output_root)
 
 
 def load_settings(settings_file: str):
-    parser = arguments_utils.parser_arguments()
-    args = parser.parse_args(["--settings", settings_file])
-    return arguments_utils.args_from_config(args, parser)
+    if settings_file not in _LOADED:
+        raise SystemExit(f"{settings_file} was not registered (register_settings)")
+    return _LOADED[settings_file]
 
 
 def jet_pt_edges(args) -> list[int]:
-    edges = [args.jet_pt[key][0] for key in args.jet_pt]
-    edges.append(args.jet_pt[list(args.jet_pt)[-1]][1])
-    return edges
+    return list(args.pt_edges)
 
 
 def selected_flavours(args, flavours: str | None = None) -> list[str]:
     import re
 
-    raw = flavours if flavours is not None else getattr(args, "plot_flavor", "all")
+    raw = flavours if flavours is not None else ",".join(args.plotting.flavours)
     value = str(raw or "all").strip()
     requested = (
         ["l", "c", "b"]
@@ -57,7 +70,7 @@ def extract_fit_points(settings_file: str, label: str, *, flavours=None, wps=Non
     wps = wps or selected_wps(args)
     edges = jet_pt_edges(args)
     fit_result_file = resolve_fit_result_file(args, must_exist=False)
-    tag = fit_tag(args)
+    tag = args.fit_tag
     rows = []
 
     for flavour in flavours:
@@ -82,9 +95,9 @@ def extract_fit_points(settings_file: str, label: str, *, flavours=None, wps=Non
                         "settings_file": str(settings_file),
                         "fit_name": getattr(args, "fit_name", ""),
                         "fit_tag": tag,
-                        "topology": args.fit_model.calibration_profile,
-                        "tagger": args.zll_parent_tagger,
-                        "point_status": "fitted_or_declared_fixed",
+                        "topology": args.topology,
+                        "tagger": args.tagger,
+                        "point_status": sf_point_status(args, flavour, wp, (lo, hi)),  # fitted/fixed/tied
                         "warnings": "",
                         "status": "ok",
                         "warning": "",

@@ -1,8 +1,8 @@
 """Axis-limit helpers for fitted scale-factor plots.
 
-The fitted bins define both the relevant pT domain and the displayed SF range.
-External CDI/truth references are drawn without being allowed to compress or
-inflate the fitted result's y-axis.
+The fitted bins define the relevant pT domain and the displayed SF range. The central values of an external CDI or
+truth reference are kept inside the frame (a closure or calibration comparison must show its reference), while the
+reference error bars may extend beyond it, so they cannot compress the fitted result's y-axis.
 """
 
 from __future__ import annotations
@@ -68,6 +68,11 @@ def _set_padded_xlim(ax, lower: float, upper: float, *, padding_fraction: float)
     if upper <= lower:
         raise ValueError(f"Invalid x range: [{lower}, {upper}]")
 
+    edges = getattr(ax, "_sf_pt_edges", None)
+    if edges:                       # physical log pT axis of the calibrated bins (sf_plot_style.pt_axis)
+        ax.set_xlim(edges[0] / 1.10, edges[-1] * 1.10)
+        return
+
     if ax.get_xscale() == "log":
         if lower <= 0:
             raise ValueError(f"Logarithmic pT axes require a positive lower edge; got {lower}")
@@ -82,6 +87,8 @@ def _set_padded_xlim(ax, lower: float, upper: float, *, padding_fraction: float)
 
 
 def _set_fit_center_ticks(ax, centers, *, maximum_ticks: int = 8) -> None:
+    if getattr(ax, "_sf_pt_edges", None):      # the pT axis is labelled at its bin edges
+        return
     unique = sorted({_number(value) for value in centers if _number(value) is not None})
     if not unique or len(unique) > maximum_ticks:
         return
@@ -109,7 +116,10 @@ def _set_y_envelope(
 
     span = max(0.0, upper - lower)
     padding = max(float(minimum_padding), float(padding_fraction) * span)
-    ax.set_ylim(lower - padding, upper + padding)
+    # a panel naming native reference intervals at its bottom (sf_plot_style.annotate_reference_bins) keeps that
+    # band free of central values
+    band = 0.10 * (span + 2 * padding) if getattr(ax, "_sf_label_band", False) else 0.0
+    ax.set_ylim(lower - padding - band, upper + padding)
 
 
 def apply_fit_array_limits(
@@ -125,8 +135,13 @@ def apply_fit_array_limits(
     y_padding_fraction: float = 0.08,
     minimum_y_padding: float = 0.002,
     label_fit_centers: bool = True,
+    reference_values=None,
+    reference_errors=None,
 ) -> None:
-    """Apply x and y limits from fitted points and fitted uncertainties only."""
+    """Apply x and y limits from the fitted points and their uncertainties, and keep the central values of the
+    reference (CDI or generator truth) inside the frame. reference_errors (ordinary plotsf, symmetric, aligned
+    with reference_values) keeps the full reference uncertainty inside the frame too; without it the reference
+    error bars may extend beyond the frame."""
 
     xs = _finite_values(list(x_values), name="fitted x values")
     ys = _finite_values(list(y_values), name="fitted y values")
@@ -140,6 +155,12 @@ def apply_fit_array_limits(
     fit_high = max(x + error for x, error in zip(xs, xhi))
     lower_y = [y - error for y, error in zip(ys, ylo)]
     upper_y = [y + error for y, error in zip(ys, yhi)]
+    if reference_values is not None:
+        errors = list(reference_errors) if reference_errors is not None else [0.0] * len(reference_values)
+        pairs = [(_number(x), abs(_number(e) or 0.0)) for x, e in zip(reference_values, errors)]
+        pairs = [(x, e) for x, e in pairs if x is not None]
+        lower_y += [x - e for x, e in pairs]
+        upper_y += [x + e for x, e in pairs]
 
     if set_x:
         _set_padded_xlim(ax, fit_low, fit_high, padding_fraction=x_padding_fraction)
@@ -229,6 +250,15 @@ def apply_fit_sf_ylim(
 
     lower_y = [row["sf"] - row["sf_error"] for row in valid]
     upper_y = [row["sf"] + row["sf_error"] for row in valid]
+    # the drawn reference stays inside the frame with its uncertainty (as apply_fit_array_limits with
+    # reference_errors) when the settings show it
+    for row in rows:
+        value = _number(row.get("reference_sf"))
+        if value is None:
+            continue
+        error = _number(row.get("reference_error")) if row.get("show_reference_uncertainty", True) else None
+        lower_y.append(value - abs(error or 0.0))
+        upper_y.append(value + abs(error or 0.0))
 
     _set_y_envelope(
         ax,

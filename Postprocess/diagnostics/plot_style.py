@@ -5,27 +5,11 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-import matplotlib
 from matplotlib.ticker import PercentFormatter
 
-matplotlib.rcParams.update({
-    "font.family": "sans-serif",
-    "font.weight": "normal",
-    "font.size": 11,
-    "axes.labelsize": 12,
-    "axes.titlesize": 13,
-    "axes.titleweight": "normal",
-    "axes.linewidth": 1.0,
-    "axes.grid": False,
-    "xtick.labelsize": 10,
-    "ytick.labelsize": 10,
-    "legend.fontsize": 9,
-    "legend.frameon": False,
-    "figure.dpi": 125,
-    "savefig.dpi": 220,
-    "savefig.bbox": "tight",
-    "mathtext.default": "regular",
-})
+# The common style of every calibration figure (Fit/src/plot_tools; Postprocess/setup.sh puts it on PYTHONPATH):
+# importing it applies the shared rcParams and gives the shared flavour palette.
+from plot_tools import scientific_style as ss  # noqa: E402
 
 import matplotlib.pyplot as plt  # noqa: E402
 
@@ -60,9 +44,9 @@ SELECTION_COLOURS = {
 }
 
 FLAVOUR_COLOURS = {
-    "b": "#3B73A8",
-    "c": "#E0C65B",
-    "light": "#C65F73",
+    "b": ss.FLAVOUR_COLOUR["b"],
+    "c": ss.FLAVOUR_COLOUR["c"],
+    "light": ss.FLAVOUR_COLOUR["light"],
     "nonb": "#B7C3D0",
     "background": "#9CA3AF",
 }
@@ -83,15 +67,10 @@ def selection_colour(token: str) -> str:
 
 
 def style_axis(axis, *, grid_axis: str = "y") -> None:
-    axis.grid(
-        True,
-        axis=grid_axis,
-        color=GRID_COLOUR,
-        alpha=0.28,
-        linewidth=0.8,
-        zorder=0,
-    )
-    axis.tick_params(direction="out", length=4, width=0.9)
+    for side in ("top", "right"):
+        axis.spines[side].set_visible(False)
+    axis.grid(True, axis=grid_axis, which="major", color="#E3E7EB", linewidth=0.65, zorder=0)
+    axis.tick_params(direction="out", length=3.2, width=0.8)
     axis.set_axisbelow(True)
 
 
@@ -161,6 +140,6 @@ def save_figure(fig, plot_dir: Path, name: str) -> Path:
     plot_dir = Path(plot_dir)
     plot_dir.mkdir(parents=True, exist_ok=True)
     path = plot_dir / f"{name}.png"
-    fig.savefig(path, dpi=220, bbox_inches="tight")
+    fig.savefig(path, dpi=300, bbox_inches="tight")
     plt.close(fig)
     return path

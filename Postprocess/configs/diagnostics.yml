@@ -1,0 +1,163 @@
+# Input diagnostics of the Postprocess input collection.
+#
+#   python3 Postprocess/runDiagnostics.py                        # every request below
+#   python3 Postprocess/runDiagnostics.py --plots composition    # one request (repeatable)
+#   python3 Postprocess/runDiagnostics.py --family wprobe        # one population (repeatable)
+#   python3 Postprocess/runDiagnostics.py --redraw               # re-render from the saved numbers, no ROOT
+#
+# No fit settings, TREx configuration or fit is used. Sample names are those of sample_naming.SOURCE_REGISTRY; a
+# mapped product is named by its stem <templates>Shape_<yields>Yield (yields of the second, conditional shapes of the
+# first generator). postprocess_config is relative to this file; output_root is relative to the input collection.
+
+postprocess_config: postprocess.yml   # the input collection is its output_root (all/ and splitByPt/)
+output_root: diagnostics
+run_period: run3
+tagger: GN2v01
+pt: [20, 40, 60, 140, 400]            # reporting pT bins [GeV]: edges of the projected inputs
+formats: [png, pdf]
+
+# Nominal prediction of each topology: the main process, the backgrounds and the observed data.
+samples:
+  ttbar:
+    data: data
+    nominal: ttbar_nonallhad
+    backgrounds: [W_jets_Sherpa, Z_jets_Sherpa, single_top, diboson]
+  zll:
+    data: Zll_data
+    nominal: Zll_Z_jets_SherpaShape_MadGraphYield
+    backgrounds: [Zll_VBS, Zll_W_jets_Sherpa, Zll_ttbar, Zll_ZZ, Zll_WZ, Zll_single_top]
+
+# Categories of each population, with the keys and meaning of the [regions.*] sections of a fit settings INI
+# (Fit/settings/README.md). The subdivision thresholds are those of the projected inputs.
+regions:
+  blep:                               # electron channel, leptonic-top b candidate, both W jets failing 90 %
+    selection: WAnti90
+    sv_mass_edges: [-1000, 0, 2000, 6000]             # MeV; [-1000, 0) is the No SV category
+    mlb_split: {parents: 100-90, edges: [0, 60, 100, 150, inf]}
+    db_split: {parents: 65-0, thresholds: [3.5, 6]}
+  wprobe:                             # muon channel, ordered hadronic-W jet pairs (W1 harder)
+    sv_mass_edges: [-1000, 0, 10000, 26000]           # No SV, both W jets with an SV (mean mass), one SV
+    db_split: {parents: [65-0 x 100-90, 100-90 x 65-0], thresholds: 6}
+  zll:                                # Z+jets, leading jet
+    sv_mass_edges: [-1000, 0, 3000, 6000]
+    sv_mass_inclusive: [100-90, 65-0]
+    cvslight_split: {parents: [90-85, 85-77, 77-70, 70-65], thresholds: 0.90}
+    db_split: {parents: 65-0, thresholds: 3.5, low_cvslight_threshold: 0.90}   # H1-H3
+
+# Main-process generator comparisons. Backgrounds stay those of `samples`; every ratio is to the reference.
+comparisons:
+  ttbar_generators:                   # Powheg+Pythia8 vs Herwig and vs Sherpa SL + Powheg+Pythia8 DL
+    reference: ttbar_nonallhad
+    alternatives: [ttbar_nonallhad_Herwig, ttbar_nonallhad_SherpaSL_PPy8DL]
+  ttbar_herwig_shapes:                # same Powheg+Pythia8 yields, Herwig conditional shapes
+    reference: ttbar_nonallhad
+    alternatives: [ttbar_nonallhad_HerwigShape_PythiaYield]
+  zll_generators:
+    reference: Zll_Z_jets_Sherpa
+    alternatives: [Zll_Z_jets_MadGraph, Zll_Z_jets_Powheg_Pythia]
+  zll_sherpa_shapes:                  # same MadGraph yields, Sherpa conditional shapes (the nominal Z prediction)
+    reference: Zll_Z_jets_MadGraph
+    alternatives: [Zll_Z_jets_SherpaShape_MadGraphYield]
+  zll_mapped_closure:                 # the MC-to-MC closure pair: Sherpa vs MadGraph shapes with Powheg+Pythia8 yields
+    reference: Zll_Z_jets_Sherpa
+    alternatives: [Zll_Z_jets_MadGraphShape_PowhegPythiaYield]
+
+# Plot requests. kind: controls | composition | efficiencies | templates. Common keys: populations (default all),
+# comparisons (default: the nominal samples), enabled. Output: <output_root>/<request>/[<comparison>/<sample>/]...
+plots:
+  controls:                           # selection-level Data/MC, nominal process stack, process yields
+    kind: controls
+  controls_ttbar_generators:          # the same with the ttbar generator as main process (merged all/ files needed)
+    kind: controls
+    comparisons: [ttbar_generators]
+  composition:                        # flavour and W-pair composition, HIER3, W1/W2 marginals, SV states, fine SV
+    kind: composition
+  efficiencies:                       # nominal exclusive and cumulative PCBT efficiencies
+    kind: efficiencies
+  truth_scale_factors:                # alternative efficiencies and truth SF = eff(alternative) / eff(reference)
+    kind: efficiencies
+    comparisons: [ttbar_generators, ttbar_herwig_shapes, zll_generators, zll_mapped_closure]
+  generator_templates:                # yields, unit-area shapes and responses of the representative regions
+    kind: templates
+    comparisons: [ttbar_generators, ttbar_herwig_shapes, zll_generators, zll_sherpa_shapes, zll_mapped_closure]
+    select: representative            # representative | all | {pt, pcbt, child, flavours} / W: {w1_pt, ..., pairs}
+    views: [yield, shape, response]
+  high_pt_charm:                      # targeted example: charm SV templates at 140-400 GeV
+    kind: templates
+    populations: [blep, zll]
+    comparisons: [ttbar_generators, zll_generators]
+    select: {pt: [140, 400], pcbt: [90-85, 85-77, 77-70], flavours: [c]}
+    views: [yield, shape]
+
+# Studies of the merged files (all/): continuous GN2 scores of the probes (nominal, alternative, data; ttbar bLep
+# scores, candidate ranking and W-probe origin; Z+jets scores and score partitions) and the b-enhanced selection
+# scans. Run one with `runDiagnostics.py <study> <topology>` (--list-jobs); output_dir is below output_root.
+studies:
+  b_enhanced_diagnostics:
+    ttbar:
+      nominal: ttbar_nonallhad_run3.root
+      alternative: ttbar_nonallhad_Herwig_run3.root
+      data: data_run3.root
+      backgrounds:
+      - W_jets_Sherpa_run3.root
+      - Z_jets_Sherpa_run3.root
+      - single_top_run3.root
+      - diboson_run3.root
+      pt_binning: calibration_pt
+      scans:
+        bhad_range: [-2.0, 8.0]
+        min_w_range: [-2.0, 1.0]
+        max_w_range: [-2.0, 2.5]
+        mult3: [0.25, 0.5, 0.75]
+      output_dir: b_enhanced_selection
+      formats:
+      - png
+      input_dir: all
+  probe_diagnostics:
+    ttbar:
+      input_dir: all
+      nominal: ttbar_nonallhad_run3.root
+      alternative: ttbar_nonallhad_Herwig_run3.root
+      data: data_run3.root
+      backgrounds:
+      - W_jets_Sherpa_run3.root
+      - Z_jets_Sherpa_run3.root
+      - single_top_run3.root
+      - diboson_run3.root
+      diagnostic_selections:
+      - Base
+      - WAnti90
+      scores:
+      - pc
+      - cvsb
+      - log_c_over_b
+      - c_vs_light
+      output_dir: gn2_scores/ttbar
+    zll:
+      input_dir: all
+      nominal: Zll_Z_jets_Sherpa_run3.root
+      alternative: Zll_Z_jets_MadGraph_run3.root
+      data: Zll_data_run3.root
+      backgrounds:
+      - Zll_VBS_run3.root
+      - Zll_W_jets_Sherpa_run3.root
+      - Zll_ttbar_run3.root
+      - Zll_ZZ_run3.root
+      - Zll_WZ_run3.root
+      - Zll_single_top_run3.root
+      diagnostic_selections:
+      - Base
+      - 100-90
+      - 90-85
+      - 85-77
+      scores:
+      - pc
+      - c_vs_u
+      - c_vs_light
+      - log_c_over_light
+      thresholds:
+        pc: [0.2, 0.4, 0.6, 0.8]
+        c_vs_u: [0.2, 0.4, 0.6, 0.8]
+        c_vs_light: [0.2, 0.4, 0.6, 0.8]
+        log_c_over_light: [-2.0, 0.0, 2.0]
+      output_dir: gn2_scores/zll

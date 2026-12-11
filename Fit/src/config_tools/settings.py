@@ -140,7 +140,7 @@ class Cdi:
 
 @dataclass(frozen=True)
 class Plotting:
-    reference: str                      # truth | none (plotsf; CDI comparisons: plotsfcompare --comparison cdi)
+    reference: str                      # truth | cdi | none: the reference drawn by plotsf (and plotsfcompare auto)
     formats: tuple[str, ...]
     flavours: tuple[str, ...]
     show_reference_uncertainty: bool
@@ -639,11 +639,15 @@ def _response(r, target, has_tt, has_z, blep, wprobe, zll_regions):
 
 def _plotting(r, target):
     s = "plotting"
-    reference = r.choice(s, "reference", ("auto", "truth", "none"), "auto")
+    reference = r.choice(s, "reference", ("auto", "truth", "cdi", "none"), "auto")
     if reference == "auto":
-        reference = {"data": "none", "alt_mc": "truth"}[target]
+        # MC-to-MC: the generator truth; a data fit: the external CDI of its [cdi] section (direct tag only: a GN2Flip
+        # fit has no [cdi] section, so no reference)
+        reference = "truth" if target == "alt_mc" else ("cdi" if r.has("cdi") else "none")
     if reference == "truth" and target != "alt_mc":
         raise SettingsError("[plotting] reference = truth needs [fit] target = alt_mc")
+    if reference == "cdi" and (target != "data" or not r.has("cdi")):
+        raise SettingsError("[plotting] reference = cdi needs [fit] target = data and a [cdi] section")
     formats = r.words(s, "formats", "pdf, png")
     if not set(formats) <= {"pdf", "png"}:
         raise SettingsError("[plotting] formats: pdf and/or png")
