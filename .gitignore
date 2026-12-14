@@ -1,12 +1,52 @@
-build/*
-install/*
-**/__pycache__/**
-*.pdf
-*.root
-*.venv
+# Build/install outputs
+build*/
+install/
+
+# Python/cache/env
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+*.venv/
+*.patch
+
+# ROOT/ATLAS/runtime outputs
 *.asetup*
-*trex_output/
-Fit/TRexResults
-Postprocess/PostprocessingPython/Plotter/*.txt
-*.png
-*.egg-info
+*.d
+*.pcm
+*.so
+*_ACLiC_dict_rdict.pcm
+.asetup.save
+
+# Backups
+*.bak
+*.bak_*
+*.backup
+*.before_*
+*.tar.gz
+
+# TREx/Fit runtime outputs
+Fit/trex-output-sim/
+Fit/trex-output-sim-*/
+Fit/trex-output/
+Fit/TRexResults/
+Fit/version.txt
+Fit/jobSchema.config
+Fit/config_*.config
+Fit/config_*.config_pcbt/
+Fit/_pcbt/
+Fit/held_*_ids.txt
+Fit/held_*_reasons.txt
+
+# Locally generated Fit comparison/result directories (never source/config).
+Fit/ClosureComparison/
+Fit/WAnti77Comp/
+Fit/WAnti90/
+Fit/WAnti90Comp/
+Fit/WAnti90Comp_Normb/
+Fit/WAnti90Comp_Normc/
+Fit/WAnti90_reference_check/
+Fit/results/
+
+# Local reference copy, if you do not intend to track it
+simon_cali/

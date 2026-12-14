@@ -1,18 +1,6 @@
-#pragma once
-#include<vector>
-
-// This function is used to print the elements of a vector, it is used for debugging
-template <typename T>
-void printVector(const std::vector<T>& vec, std::string name = ""){
-    std::cout<< std::endl;
-    std::cout<< "Vector "<< name <<" size = " << vec.size() << std::endl;
-    std::cout<< "Elements = ";
-    for (const auto& element : vec){
-        std::cout << element << " ";
-    }
-    std::cout<< std::endl;
-}
-
+#include "Calibrator/SelectionCuts.h"
+#include "ROOT/RVec.hxx"
+using TLV = ROOT::Math::PtEtaPhiEVector;
 
 // This functions are used frequently in the selection cuts
 namespace CommonCuts {
@@ -22,37 +10,27 @@ namespace CommonCuts {
         return dummy2;
     }
 
-    // Functions to check if a certain variable is equal/greater to a cut value (T)
-    template <typename T, int cut>
-    bool isEqual(T variable){
-        return variable == cut;
-    }
-    template <typename T, int cut>
-    bool isGreater(T variable){
-        return variable > cut;
-    }
-
     // Function to see if certain vector variable is greater than a value.
     bool greaterThan(const std::vector<float>& vec, std::size_t index, float value){
+        if (index >= vec.size()) return false;
         return vec[index] > value;
     }
     // See if the object located at index is selected by the algorithm
     bool selectedByAlgorithmAtIndex(const std::vector<char>& algorithm, std::size_t index){
+        if (index >= algorithm.size()) return false;
         return algorithm[index];
     }
     // See if the object located at index is selected by the algorithm.
     // The index is given by another column that contains the index of the object.
     bool selectedByAlgorithmFromIndexStoredInColumn(const std::vector<char>& algorithm, int indexInColumn){
+        if (indexInColumn < 0) return false;
         if (algorithm.size() <= static_cast<std::size_t>(indexInColumn)) return false;
         return static_cast<bool>(algorithm[indexInColumn]);
     }
 
     // Flavour selectors
     bool lOrOtherlavour(int jetFlavour){
-        bool isC = jetFlavour == 4;
-        bool isB = jetFlavour == 5;
-        bool isBorC = isC || isB;
-        return !isBorC; // If jet is light this also returns true
+        return jetFlavour == 0;
     }
     bool lFlavour(int jetFlavour){
         return CommonCuts::lOrOtherlavour(jetFlavour);
@@ -73,29 +51,12 @@ namespace CommonCuts {
         return CommonCuts::greaterThan(transverseMassVec,ptIndex[0],40);
     }
 
-    // Pass a certain KLFitter score
-    bool klfitterLH(const std::vector<float>& klfitterLH){
-        if (klfitterLH.size()==0) return false;
-        return CommonCuts::greaterThan(klfitterLH,0,-53);
+    bool hyperScore(float score){ return score > 0; }
+
+    bool fullyMatched(int truthDownIndex, int truthUpIndex, int truthBHadIndex, int truthBLepIndex, bool isTtbarSL){
+        if (!isTtbarSL) return true;
+        return truthDownIndex > -1 && truthUpIndex > -1 && truthBHadIndex > -1 && truthBLepIndex > -1;
     }
-
-    // Pass a certain HyPER classification score
-    bool hyperScore(const float hyperScore){ return hyperScore > 0.0;}
-
-    // Only fully matched ttbar events
-    bool fullyMatched(Int_t truth_down_index, Int_t truth_up_index, Int_t truth_bhad_index, Int_t truth_blep_index, bool isTtbarSL){
-
-        // if(isTtbarSL) { //TO DO: find a way to make this only for ttbar SL events
-            bool have_down = (truth_down_index > -1);
-            bool have_up   = (truth_up_index > -1);
-            bool have_bhad = (truth_bhad_index > -1);
-            bool have_blep = (truth_blep_index > -1);
-
-            return (have_down && have_up && have_bhad && have_blep);
-        // }else{
-        //     return true;
-        // }
-    } 
 }
 
 
@@ -120,6 +81,29 @@ namespace ElectronSelection {
         if (ptIndex.size() == 0) return false;
         return CommonCuts::greaterThan(ptVec,ptIndex[0], 30000);
     }
+
+    bool triggers2024(
+        const bool& e26_lhtight_ivarloose_L1eEM26M,
+        const bool& e60_lhmedium_L1eEM26M,
+        const bool& e140_lhloose_L1eEM26M,
+        const bool& e26_lhtight_nod0_ivarloose,
+        const bool& e60_lhmedium_nod0,
+        const bool& e140_lhloose_nod0
+    ) {
+        const bool pass_phase1 =
+        e26_lhtight_ivarloose_L1eEM26M ||
+        e60_lhmedium_L1eEM26M ||
+        e140_lhloose_L1eEM26M;
+
+        const bool pass_nod0 =
+        e26_lhtight_nod0_ivarloose ||
+        e60_lhmedium_nod0 ||
+        e140_lhloose_nod0;
+
+        return pass_phase1 || pass_nod0;
+    }
+
+
 }
 
 // Selection cuts for the electron channel
@@ -132,6 +116,25 @@ namespace MuonSelection {
         bool pass_2022 = T1_2022 || T2_2022;
         return pass_2018 || pass_2022;
     }
+
+    bool triggers2024(
+        const bool& mu24_ivarmedium_L1MU14FCH,
+        const bool& mu50_L1MU14FCH,
+        const bool& mu26_ivarmedium,
+        const bool& mu50
+    ) {
+        const bool pass_phase1 =
+        mu24_ivarmedium_L1MU14FCH ||
+        mu50_L1MU14FCH;
+
+        const bool pass_compat =
+        mu26_ivarmedium ||
+        mu50;
+
+        return pass_phase1 || pass_compat;
+    }
+
+
 
     // Basic selection with number of good objects, triggers and correct ntuple branch.
     bool basic(const char& nTupleFlag, int numberOfMuons, int numberOfJets,bool triggered, bool triggerMatched){
@@ -199,4 +202,57 @@ namespace MuonSelection {
         return jetFlavour1 == 5 && jetFlavour2 == 5;
     }
 }
+#include "ROOT/RVec.hxx"
+using TLV = ROOT::Math::PtEtaPhiEVector;
 
+namespace ZllSelection{
+
+       // Basic selection with number of good objects, triggers and correct ntuple branch.
+    bool basic(const char& nTupleFlag, int numberOfLeptons, int numberOfJets,bool triggered, bool triggerMatched){
+        return nTupleFlag && numberOfLeptons == 2 && triggered && triggerMatched && numberOfJets >= 1;
+    }
+
+    bool dileptonMass(const ROOT::VecOps::RVec<TLV>& sorted_elTLV,
+                  const ROOT::VecOps::RVec<TLV>& sorted_muTLV)
+{
+    float mll = -1.0;
+
+    if (sorted_elTLV.size() >= 2) {
+        TLV Z = sorted_elTLV[0] + sorted_elTLV[1];
+        mll = Z.M();   // GeV
+    }
+    else if (sorted_muTLV.size() >= 2) {
+        TLV Z = sorted_muTLV[0] + sorted_muTLV[1];
+        mll = Z.M();   // GeV
+    }
+    else {
+        return false;
+    }
+
+    return (mll > 81000.0 && mll < 101000.0);
+}
+
+
+    bool Zpt(const ROOT::VecOps::RVec<TLV>& sorted_elTLV,
+         const ROOT::VecOps::RVec<TLV>& sorted_muTLV)
+{
+    float zpt = -1.0;
+
+    if (sorted_elTLV.size() >= 2) {
+        TLV Z = sorted_elTLV[0] + sorted_elTLV[1];
+        zpt = Z.Pt();   // GeV
+    }
+    else if (sorted_muTLV.size() >= 2) {
+        TLV Z = sorted_muTLV[0] + sorted_muTLV[1];
+        zpt = Z.Pt();   // GeV
+    }
+    else {
+        return false;
+    }
+
+    return zpt > 50000.0;
+}
+
+
+
+}

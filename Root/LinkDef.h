@@ -1,12 +1,12 @@
-#include "MyFrame/MyFrame.h"
+#include "Calibrator/Calibrator.h"
 
 #ifdef __CINT__
 
-#pragma extra_include "MyFrame/MyFrame.h";
+#pragma extra_include "Calibrator/Calibrator.h";
 #pragma link off all globals;
 #pragma link off all classes;
 #pragma link off all functions;
 #pragma link C++ nestedclass;
-#pragma link C++ class MyFrame+;
+#pragma link C++ class Calibrator+;
 
 #endif
