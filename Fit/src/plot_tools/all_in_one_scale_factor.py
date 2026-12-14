@@ -1,691 +1,299 @@
-import smplotlib
-import matplotlib.pyplot as plt
-from matplotlib.ticker import FormatStrFormatter
-from matplotlib.lines import Line2D
-from matplotlib.legend_handler import HandlerTuple
-from messages import fail, info, warn
-from plot_tools.readCDI import CDI_SFs_reader
-import config_tools.arguments_utils as arguments_utils
-import config_tools.effmc_utils as effmc_utils
+"""`plotsf`: the SFs of one fit.
+
+Figures: SF vs pT per exclusive PCBT interval, the derived 100-90 AntiSF, the cumulative working points (fit
+covariance propagated) and SF vs PCBT interval per pT bin. Every SF sits at the centre of its physical pT bin with a
+bar over the bin; a fixed SF is an open marker without an error bar. Only the flavours the prescription calibrates
+are drawn (sf_plot_style.calibrated_flavours).
+
+Reference ([plotting] reference; auto: truth for target = alt_mc, cdi for a data fit with a [cdi] section, else
+none), drawn as a grey open diamond (sf_plot_style.ORDINARY_REFERENCE_STYLE):
+  truth  the generator truth (alternative / nominal efficiency of the same interval and pT bin) on the fit bins, also
+         for the 100-90 AntiSF and the cumulative working points;
+  cdi    the external CDI SF of the exclusive interval (incl. 100-90) at the centre of its own native pT interval with
+         a bar over it (cdi.cdi_bin: the identical bin, else the documented positional correspondence); a fit bin
+         without a CDI interval is omitted with a warning. The cumulative working points have no CDI reference (the
+         CDI holds exclusive intervals without correlations), and the SF-vs-PCBT figures only draw CDI intervals
+         identical to the fit pT bin (a categorical axis cannot show a different pT support);
+  none   the fitted SFs alone (e.g. the flip tag, which has no direct-tag CDI).
+Multi-fit comparisons, reference ratios and the compact summaries: `plotsfcompare`.
+"""
+
+import argparse
+from dataclasses import replace
+
 import numpy as np
-import os
 
-flav_axis = {"l": 0, "c": 1, "b": 2}
-flav_colour = {"l": "plum", "c": "blueviolet", "b": "cornflowerblue"}
+from config_tools import fit_paths, settings as settings_module
+from config_tools.settings import TAGGED
+from messages import warn
+from plot_tools.sf_axis_limits import apply_fit_array_limits
+from plot_tools.sf_plot_style import (
+    FIT_OFFSET,
+    FLAV_AXIS,
+    ORDINARY_REFERENCE_STYLE,
+    PCBT_WP_LABELS,
+    REFERENCE_OFFSET,
+    add_sf_legend,
+    apply_sf_style,
+    bin_extent,
+    build_sf_canvas,
+    calibrated_flavours,
+    dodge,
+    draw_reference,
+    draw_sf_points,
+    format_sf_axis,
+    make_gn2_pcbt_title,
+    mark_clipped_reference,
+    reference_errorbar_kwargs,
+    save_figure_formats,
+    series_label,
+    sf_errorbar_kwargs,
+)
+from plot_tools.sf_points import selected_flavours
+from plot_tools.sf_result_lookup import fit_result, fitted_antisf, fitted_cumulative_sf, resolve_sf_point
+
+REFERENCE_LABEL = {"truth": "Truth SFs", "cdi": "CDI"}
+_WARNED: set = set()
 
 
-def main():
-    parser = arguments_utils.parser_arguments()
-    args = parser.parse_args()
+def _flavours_to_plot(args):
+    calibrated = calibrated_flavours(args)
+    return [f for f in selected_flavours(args) if f in calibrated]
 
-    # Set input paramters to values given by settings.ini
-    if args.settings_file:
-        args = arguments_utils.args_from_config(args, parser)
+
+def _reference(args):
+    """truth, cdi or None (the [plotting] reference of the fit)."""
+    return None if args.plotting.reference == "none" else args.plotting.reference
+
+
+def _truth_points(args, flav, intervals, bins):
+    """Generator-truth SFs (value list, error list) of `intervals` (one exclusive interval, or the tagged intervals
+    of a cumulative working point) in the pT `bins`."""
+    from config_tools.efficiency import efficiencies
+
+    points = [efficiencies(args).truth(flav, intervals, (lo, hi)) for lo, hi in bins]
+    return [float(p.ratio) for p in points], [abs(float(p.ratio_error)) for p in points]
+
+
+def _cdi_points(args, flav, wp, bins):
+    """CDI entries (fit_low, fit_high, cdi_low, cdi_high), values and errors of the exclusive interval `wp` in the fit
+    `bins`; a bin without a CDI interval is left out (one warning per flavour and interval)."""
+    from config_tools.cdi import cdi_bin, cdi_sf
+
+    entries, values, errors = [], [], []
+    for lo, hi in bins:
+        try:
+            native = cdi_bin(args, flav, wp, (lo, hi))
+            value, error = cdi_sf(args, flav, wp, (lo, hi))
+        except (RuntimeError, ValueError, FileNotFoundError) as error:
+            if (flav, wp, lo) not in _WARNED:
+                _WARNED.add((flav, wp, lo))
+                warn(f"no CDI reference for {flav}-jets PCBT {wp}, pT {lo}-{hi} GeV (not drawn): {error}")
+            continue
+        entries.append((lo, hi, *native))
+        values.append(float(value))
+        errors.append(abs(float(error)))
+    return entries, values, errors
+
+
+def _draw_reference(ax, args, flav, intervals, edges):
+    """The fit's reference on the SF-vs-pT axis; returns (x, values, errors) for the axis limits, or None.
+    intervals: one exclusive interval (str) or the tagged intervals of a cumulative working point (list)."""
+    kind = _reference(args)
+    bins = list(zip(edges[:-1], edges[1:]))
+    if kind == "truth":
+        values, errors = _truth_points(args, flav, intervals, bins)
+        entries = [(lo, hi, lo, hi) for lo, hi in bins]
+    elif kind == "cdi" and isinstance(intervals, str):
+        entries, values, errors = _cdi_points(args, flav, intervals, bins)
     else:
-        fail("Please, provide settings.ini file")
-
-    jet_pt_bins = []
-    for ptrange in args.jet_pt:
-        jet_pt_bins.append(args.jet_pt[ptrange][0])
-    jet_pt_bins.append(args.jet_pt[list(args.jet_pt)[-1]][1])
-
-    wps = args.working_points["wp"]
-
-    if args.doPCBT:
-        info("Producing SF plots for PBCT")
-        # 1. first we do the SF vs pT plot
-        for WP in wps:
-            info(f"Producing SFvpT for PCBT WP={WP}")
-            save_figure(int(WP), args, jet_pt_bins)
-        # 2. derive value of SF for 100-90 bin from the other WPs
-        save_figure(int(WP), args, jet_pt_bins, doAntiSFPlot=True)
-        # 3. then we do the SF vs PCBT bin plot
-        for jetpt in args.jet_pt.keys():
-            if args.doEffPlot is True:
-                continue
-            save_figure_PCBT(args, args.jet_pt[jetpt][0])
-    else:
-        for WP in wps:
-            info(f"Producing SF plots for Cumulative WP={WP}")
-            save_figure(int(WP), args, jet_pt_bins)
+        return None
+    if not entries:
+        return None
+    shown = errors if args.plotting.show_reference_uncertainty else None
+    xs = draw_reference(ax, entries, values, shown, **ORDINARY_REFERENCE_STYLE)
+    return xs, values, errors
 
 
-def save_figure_PCBT(args, jet_pt_bin):
-    """create a figure with a panel split in 3
-    where the three flavours are compared
-    and save it as png for all PCBT SFs
-    and one fixed value of the jet pt bin"""
-
-    fig = plt.figure()
-    gs = fig.add_gridspec(3, hspace=0)
-    axs = gs.subplots(sharex=True)
-    axs[2].set(xlabel="GN2v01 PCBT")
-
-    PCBT_WPs = {
-        100: "100-90",
-        90: "90-85",
-        85: "85-77",
-        77: "77-70",
-        70: "70-65",
-        65: "65-0",
-    }
-    all_jet_pt_bins = args.jet_pt
-    pt_bin_lo = ""
-    pt_bin_hi = ""
-    for pt_bins in all_jet_pt_bins:
-        if all_jet_pt_bins[pt_bins][0] == jet_pt_bin:
-            pt_bin_lo = str(jet_pt_bin)
-            pt_bin_hi = str(all_jet_pt_bins[pt_bins][1])
-    if args.isRun2:
-        RunNb = 2
-    else:        
-        RunNb = 3
-    gn2_label = f"Run{RunNb} 140/fb, GN2v01, Jet $p_T$ = {pt_bin_lo}-{pt_bin_hi} [GeV]"
-    axs[0].set_title(gn2_label, fontsize=12)
-
-    for flav in flav_axis.keys():
-        plotting_PCBTSF_pt(flav, axs, args, jet_pt_bin)
-
-    yticks = axs[2].get_yticklabels()
-    yticks[-1].set_visible(False)
-    yticks[-1].set_fontsize(5)
-
-    which_plot = "scale_factor"
-    if args.doEffPlot:
-        which_plot = "eff"
-
-    if args.fitasimov is True:
-        fit_subDir = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_Asimov"
-    elif args.fitherwig is True:
-        fit_subDir = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_altMC"
-    else:
-        fit_subDir = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}"
-
-    SF_plots_dir = f"{fit_subDir}/SFsPlots"
-    if not os.path.exists(SF_plots_dir):
-        os.makedirs(SF_plots_dir)
-
-    WP_SF_plots_dir = f"{fit_subDir}/SFsPlots/PCBT_PTBIN{str(jet_pt_bin)}_{args.reco_alg}"
-    if not os.path.exists(WP_SF_plots_dir):
-        os.makedirs(WP_SF_plots_dir)
-
-    figure_name = (
-        f"{WP_SF_plots_dir}/{which_plot}_pcbt_{str(jet_pt_bin)}.png"
-    )
-    fig.savefig(figure_name, dpi=300)
+def _finish_axis(ax, args, flav, xs, values, errors, reference, anti_sf=False, **limits):
+    format_sf_axis(ax, flav, anti_sf=anti_sf)
+    ref_x, ref_values, ref_errors = reference or (None, None, None)
+    shown = ref_errors if args.plotting.show_reference_uncertainty else None
+    apply_fit_array_limits(ax, xs, values, y_errors=errors, reference_values=ref_values, reference_errors=shown,
+                           **limits)
+    if reference and args.plotting.show_reference_uncertainty:
+        mark_clipped_reference(ax, ref_x, ref_values, ref_errors)
 
 
-def plotting_PCBTSF_pt(flav, axs, args, jet_pt_bin):
-    """get SFs and plot them in one canvas split in three"""
-    SFs, errSFs, wps = get_jet_pt_values(flav, args, jet_pt_bin)
-    axs[flav_axis[flav]].errorbar(
-        wps, SFs, yerr=errSFs, fmt="o", color=flav_colour[flav], label=""
-    )
-    axs[flav_axis[flav]].yaxis.set_major_formatter(FormatStrFormatter("%.2f"))
-    which_plot = "SF"
-    axs[flav_axis[flav]].set(ylabel=f"{flav}-jets {which_plot}")
+def _legend(axs, args, flavours, references):
+    """Legend after drawing: the reference entry only when a reference was drawn."""
+    first_axis = next(ax for ax in axs if ax is not None)
+    label = REFERENCE_LABEL[_reference(args)] if any(references.values()) else None
+    add_sf_legend(first_axis, label, flavours=flavours, fit_label=series_label(args))
+    return first_axis
 
 
-def get_jet_pt_values(flav, args, jet_pt_bin):
-    """return SF vs Pt for give flavour with their uncertainty"""
-    SFs = []
-    errSFs = []
-
-    if args.fitasimov is True:
-        filename = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_Asimov/Fits/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_Asimov.txt"
-    elif args.fitherwig is True:
-        filename = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_altMC/Fits/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_altMC.txt"
-    else:
-        filename = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}/Fits/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}.txt"
-    
-    all_jet_pt_bins = args.jet_pt
-    pt_bin_lo = ""
-    pt_bin_hi = ""
-    for pt_bins in all_jet_pt_bins:
-        if all_jet_pt_bins[pt_bins][0] == jet_pt_bin:
-            pt_bin_lo = str(jet_pt_bin)
-            pt_bin_hi = str(all_jet_pt_bins[pt_bins][1])
-
-    wps = args.working_points["wp"]
-    for wp in wps:
-        file = open(filename, "r")
-        base_name = f"SF{flav}_pcbt{wp}"
-        result = None
-        for line in file:
-            if f"{base_name}_{pt_bin_lo}_{pt_bin_hi}" in line:
-                values = line.split()
-                mean = float(values[1])
-                error = float(values[2])
-                result = mean, error
-
-        if result is not None:
-            mean, error = result
-            SFs.append(mean)
-            errSFs.append(error)
-        else:
-            fail("value not found in the file.")
-    return SFs, errSFs, wps
+def _debug(args, message):
+    if args.verbose:
+        print(message)
 
 
-def extract_SF(filename, args, flavour, i, j, jet_pt_bins, wp=""):
-    """read fit result file and return
-    SF for a given pt range, with uncertainty"""
-    file = open(filename, "r")
-    base_name = f"SF{flavour}"
-    if args.doPCBT is True:
-        base_name = f"SF{flavour}_pcbt{wp}"
-    for line in file:
-        if f"{base_name}_{jet_pt_bins[i]}_{jet_pt_bins[j]}" in line:
-            values = line.split()
-            mean = float(values[1])
-            error = float(values[2])
-            return mean, error
-    return None
+def _save(fig, args, folder, name, flavours):
+    suffix = "" if set(args.plotting.flavours) == {"b", "c", "l"} else "_" + "_".join(flavours)
+    save_figure_formats(fig, f"{fit_paths.resolve_trex_output_dir(args)}/SFsPlots/{folder}/{name}{suffix}",
+                        args.plotting.formats)
+
+
+def main(argv=None):
+    parser = settings_module.add_arguments(argparse.ArgumentParser(description="Plot the fitted SFs"))
+    parser.add_argument("--formats", help="override [plotting] formats")
+    namespace = parser.parse_args(argv)
+    apply_sf_style()
+    args = settings_module.from_arguments(namespace)
+    if namespace.formats is not None:
+        formats = tuple(item.strip() for item in namespace.formats.split(","))
+        if not set(formats) <= {"pdf", "png"} or len(set(formats)) != len(formats):
+            parser.error("--formats requires distinct comma-separated values from pdf,png")
+        args = replace(args, plotting=replace(args.plotting, formats=formats))
+
+    fit_result(args)        # refuse a missing or unaccepted fit before drawing anything
+    edges = list(args.pt_edges)
+    kind = _reference(args)
+    print("[plotsf] Generating physical SF figures " + {"truth": "with the generator truth",
+                                                        "cdi": "with the CDI reference"}.get(
+        kind, "without a reference ([plotting] reference = none" + (": no direct-tag CDI for GN2Flip)"
+                                                                     if args.tagger == "GN2Flip" else ")")), flush=True)
+    for wp in args.working_points:
+        save_figure(int(wp), args, edges)
+    save_figure(100, args, edges, doAntiSFPlot=True)
+    for wp in args.working_points:
+        save_figure_cumulative(int(wp), args, edges)
+    for low, _ in args.pt_bins:
+        save_figure_PCBT(args, low)
+    print(f"[plotsf] Completed: {fit_paths.resolve_trex_output_dir(args)}/SFsPlots", flush=True)
+    return 0
 
 
 def save_figure(WP, args, jet_pt_bins, doAntiSFPlot=False):
-    """create a figure with a panel split in 3
-    where the three flavours are compared
-    and save it as png"""
-
-    fig = plt.figure()
-    gs = fig.add_gridspec(3, hspace=0)
-    axs = gs.subplots(sharex=True)
-    axs[2].set_xscale("log")
-    axs[2].set_xlim(15, 1500)
-    axs[2].set(xlabel="Jet $p_T$ [GeV]")
-
-    PCBT_WPs = {90: "90-85", 85: "85-77", 77: "77-70", 70: "70-65", 65: "65-0"}
-    if args.isRun2:
-        RunNb = 2
-    else:        
-        RunNb = 3
-    gn2_label = f"Run{RunNb} 140/fb, GN2v01 {PCBT_WPs[WP]}%, {args.reco_alg}"
-    if doAntiSFPlot:
-        gn2_label = f"Run{RunNb} 140/fb, GN2v01 100-90%, {args.reco_alg}"
-    axs[0].set_title(gn2_label, fontsize=12)
-
-    for flav in flav_axis.keys():
-        if doAntiSFPlot is True:
-            plotting_antiSF(flav, axs, args, jet_pt_bins)
-        else:
-            plotting(WP, flav, axs, args, jet_pt_bins)
-
-    yticks = axs[2].get_yticklabels()
-    yticks[-1].set_visible(False)
-    yticks[-1].set_fontsize(5)
-
-    which_plot = "scale_factor"
-    if args.doEffPlot:
-        which_plot = "eff"
-
-    if args.fitasimov is True:
-        fit_subDir = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_Asimov"
-    elif args.fitherwig is True:
-        fit_subDir = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_altMC"
-    else:
-        fit_subDir = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}"
-
-    SF_plots_dir = f"{fit_subDir}/SFsPlots"
-    if not os.path.exists(SF_plots_dir):
-        os.makedirs(SF_plots_dir)
-
-    WP_SF_plots_dir = f"{fit_subDir}/SFsPlots/Cumulative"
-    if args.doPCBT is True:
-        WP_SF_plots_dir = f"{fit_subDir}/SFsPlots/PCBT_{args.reco_alg}"
-    if not os.path.exists(WP_SF_plots_dir):
-        os.makedirs(WP_SF_plots_dir)
-
-    if doAntiSFPlot is True and args.doPCBT is True:
-        figure_name = f"{WP_SF_plots_dir}/{which_plot}_pcbt_10090.png"
-    elif doAntiSFPlot is False and args.doPCBT is True:
-        figure_name = f"{WP_SF_plots_dir}/{which_plot}_pcbt{WP}.png"
-    else:
-        figure_name = f"{WP_SF_plots_dir}/{which_plot}_{WP}.png"
-    fig.savefig(figure_name, dpi=300)
+    flavours = _flavours_to_plot(args)
+    fig, axs = build_sf_canvas(flavours, xlabel=r"Jet $p_{\mathrm{T}}$ [GeV]", pt_edges=jet_pt_bins)
+    references = {flav: plotting_antiSF(flav, axs, args, jet_pt_bins) if doAntiSFPlot
+                  else plotting(WP, flav, axs, args, jet_pt_bins) for flav in flavours}
+    _legend(axs, args, flavours, references).set_title(
+        make_gn2_pcbt_title(wp=WP, anti_sf=doAntiSFPlot, tagger=args.tagger))
+    name = "scale_factor_pcbt_10090" if doAntiSFPlot else f"scale_factor_pcbt{WP}"
+    _save(fig, args, f"PCBT_{args.reco_alg}", name, flavours)
 
 
 def plotting(WP, flav, axs, args, jet_pt_bins):
-    """get SFs and plot them in one canvas split in three"""
-    SFs, errSFs, Pts, errPts = get_plot_values(
-        WP, flav, args, jet_pt_bins
-    )
-    effMC = get_effMC_values(WP, flav, args, jet_pt_bins)
-    if args.fitherwig:
-        #TO DO: indicate somewhere that fitHerwig=true leads to the efficiency being computed from Herwig, this is not obvious
-        effMC = get_effMC_H7_values(WP, flav, args, jet_pt_bins)
-    if args.doEffPlot:
-        errSFs = [eff * abs(err / sf) for eff, err, sf in zip(effMC, errSFs, SFs)]
-        SFs = [sf * eff for eff, sf in zip(effMC, SFs)]
-    axs[flav_axis[flav]].errorbar(
-        Pts, SFs, xerr=errPts, yerr=errSFs, fmt="o", color=flav_colour[flav], label=""
-    )
-    ## now comparing to the CDI SFs
-    if args.compare_cdi is True:
-        CDIPtbins, SFCDI, errSFCDI = CDI_SFs_reader(flav, str(WP))
-        CDIPts, errCDIPts = CDI_pt_bins(CDIPtbins)
-        axs[flav_axis[flav]].errorbar(
-            CDIPts,
-            SFCDI,
-            xerr=errCDIPts,
-            yerr=errSFCDI,
-            fmt="o",
-            mfc="none",
-            color="black",
-            label="",
-        )
-    if args.doEffPlot:
-        erreffMC = [0 for eff in effMC]
-        axs[flav_axis[flav]].errorbar(
-            Pts,
-            effMC,
-            xerr=erreffMC,
-            yerr=erreffMC,
-            fmt="--",
-            color=flav_colour[flav],
-            label="",
-        )
-    if args.doEffPlot is False:
-        axs[flav_axis[flav]].axhline(y=1, color="salmon", linestyle="--")
-    axs[flav_axis[flav]].yaxis.set_major_formatter(FormatStrFormatter("%.2f"))
-    which_plot = "SF"
-    if args.doEffPlot:
-        which_plot = "$\epsilon_{data}$"
-    axs[flav_axis[flav]].set(ylabel=f"{flav}-jets {which_plot}")
-
-    #Add the legend
-    fit_sf_handles = (
-        Line2D([0], [0], marker='o', linestyle='None',
-            color=flav_colour['l']),
-        Line2D([0], [0], marker='o', linestyle='None',
-            color=flav_colour['c']),
-        Line2D([0], [0], marker='o', linestyle='None',
-            color=flav_colour['b']),
-    )
-
-    CDI_sf_handle = Line2D(
-        [0], [0],
-        marker='o',
-        linestyle='None',
-        color='black',
-        markerfacecolor='none'
-    )
-    
-
-    ms = 5       
-    fs = 12
-
-    leg = axs[0].legend(
-        handles=[fit_sf_handles, CDI_sf_handle],
-        labels=["Fit SFs", "CDI SFs"],
-        handler_map={tuple: HandlerTuple(ndivide=None)},
-        loc="upper right",
-        frameon=True,
-        facecolor="white",
-        framealpha=1.0,
-        edgecolor="black",
-        fontsize=fs,
-    )
+    sfs, errs = get_plot_values(WP, flav, args, jet_pt_bins)
+    _debug(args, f"Fitted {flav}-jets WP{WP} uncertainties: {errs}")
+    ax = axs[FLAV_AXIS[flav]]
+    pts = dodge(jet_pt_bins, 0.0)
+    draw_sf_points(ax, pts, sfs, yerr=errs, xerr=bin_extent(pts, jet_pt_bins), **sf_errorbar_kwargs(flav))
+    reference = _draw_reference(ax, args, flav, str(WP), jet_pt_bins)
+    _finish_axis(ax, args, flav, pts, sfs, errs, reference)
+    return reference
 
 
 def plotting_antiSF(flav, axs, args, jet_pt_bins):
-    """get anti-SFs and plot them in one canvas split in three"""
-
-    Pts = []
-    errPts = []
-
-    SFs_wp_dic = {}
-    errSFs_wp_dic = {}
-    effmc_wp_dic = {}
-
-    for WP in args.working_points["wp"]:
-        WP = int(WP)
-
-        SFs_wp, errSFs_wp, Pts, errPts = get_plot_values(
-            WP, flav, args, jet_pt_bins
-        )
-
-        SFs_wp_dic[str(WP)] = np.array([float(sf) for sf in SFs_wp])
-        errSFs_wp_dic[str(WP)] = np.array([float(esf) for esf in errSFs_wp])
-
-        effMC_pt = []
-        for i in range(len(jet_pt_bins) - 1):
-            result = extract_effMC_PCBT(
-                args, flav, i, i + 1, jet_pt_bins, str(WP)
-            )
-            effMC_pt.append(float(result))
-
-        effmc_wp_dic[str(WP)] = np.array(effMC_pt)
-
-    effMCfail = np.ones(len(effmc_wp_dic["90"]))
-
-    for eff_val in effmc_wp_dic.values():
-        effMCfail = effMCfail - eff_val
-
-    SFs = np.ones(len(effmc_wp_dic["90"]))
-
-    for workp in SFs_wp_dic.keys():
-        SFs = SFs - SFs_wp_dic[workp] * effmc_wp_dic[workp]
-
-    SFs = SFs / effMCfail
-
-    errSFs = np.zeros(len(effmc_wp_dic["90"]))
-
-    for wp in SFs_wp_dic.keys():
-        weight = effmc_wp_dic[wp] / effMCfail
-        errSFs += (weight * errSFs_wp_dic[wp]) ** 2
-
-    errSFs = np.sqrt(errSFs)
-
-    if args.doEffPlot:
-        errSFs = [
-            eff * abs(err / sf)
-            for eff, err, sf in zip(effMCfail, errSFs, SFs)
-        ]
-        SFs = [sf * eff for eff, sf in zip(effMCfail, SFs)]
-
-    axs[flav_axis[flav]].errorbar(
-        Pts,
-        SFs,
-        xerr=errPts,
-        yerr=errSFs,
-        fmt="o",
-        color=flav_colour[flav],
-        label="",
-    )
-
-    # CDI comparison for antiSF, using original CDI binning
-    if args.compare_cdi is True:
-        ref_wp = str(args.working_points["wp"][0])
-        cdi_ptbins, _, _ = CDI_SFs_reader(flav, ref_wp)
-        cdi_pts, err_cdi_pts = CDI_pt_bins(cdi_ptbins)
-
-        cdi_antisf = []
-        cdi_antisf_err = []
-
-        cdi_sf_by_wp = {}
-        cdi_err_by_wp = {}
-
-        for WP in args.working_points["wp"]:
-            WP = str(WP)
-            _, SFCDI_wp, errSFCDI_wp = CDI_SFs_reader(flav, WP)
-            cdi_sf_by_wp[WP] = SFCDI_wp
-            cdi_err_by_wp[WP] = errSFCDI_wp
-
-        for i in range(len(cdi_ptbins) - 1):
-            bin_lo = cdi_ptbins[i]
-            bin_hi = cdi_ptbins[i + 1]
-
-            numerator = 1.0
-            denominator = 1.0
-            variance = 0.0
-
-            for WP in args.working_points["wp"]:
-                WP = str(WP)
-
-                if i >= len(cdi_sf_by_wp[WP]):
-                    continue
-
-                eff_wp, _ = effmc_utils.get_mc_eff_pt_sim(
-                    flav,
-                    args,
-                    WP,
-                    bin_lo,
-                    bin_hi,
-                )
-
-                eff_wp = float(eff_wp)
-                sf_wp = float(cdi_sf_by_wp[WP][i])
-                err_sf_wp = float(cdi_err_by_wp[WP][i])
-
-                numerator -= sf_wp * eff_wp
-                denominator -= eff_wp
-
-                variance += (eff_wp * err_sf_wp) ** 2
-
-            if denominator <= 0:
-                warn(
-                    f"Invalid CDI antiSF denominator for {flav}, "
-                    f"bin {bin_lo}-{bin_hi}; skipping."
-                )
-                cdi_antisf.append(np.nan)
-                cdi_antisf_err.append(0.0)
-                continue
-
-            anti_sf = numerator / denominator
-            anti_sf_err = np.sqrt(variance) / denominator
-
-            cdi_antisf.append(anti_sf)
-            cdi_antisf_err.append(anti_sf_err)
-
-        if args.doEffPlot:
-            effMCfail_cdi = []
-
-            for i in range(len(cdi_ptbins) - 1):
-                bin_lo = cdi_ptbins[i]
-                bin_hi = cdi_ptbins[i + 1]
-
-                fail_eff = 1.0
-
-                for WP in args.working_points["wp"]:
-                    WP = str(WP)
-
-                    eff_wp, _ = effmc_utils.get_mc_eff_pt_sim(
-                        flav,
-                        args,
-                        WP,
-                        bin_lo,
-                        bin_hi,
-                    )
-
-                    fail_eff -= float(eff_wp)
-
-                effMCfail_cdi.append(fail_eff)
-
-            cdi_antisf = [
-                sf * eff
-                for sf, eff in zip(cdi_antisf, effMCfail_cdi)
-            ]
-            cdi_antisf_err = [
-                err * eff
-                for err, eff in zip(cdi_antisf_err, effMCfail_cdi)
-            ]
-
-        axs[flav_axis[flav]].errorbar(
-            cdi_pts,
-            cdi_antisf,
-            xerr=err_cdi_pts,
-            yerr=cdi_antisf_err,
-            fmt="o",
-            mfc="none",
-            color="black",
-            label="",
-        )
-
-    if args.doEffPlot:
-        erreffMCfail = [0 for eff in effMCfail]
-
-        axs[flav_axis[flav]].errorbar(
-            Pts,
-            effMCfail,
-            xerr=erreffMCfail,
-            yerr=erreffMCfail,
-            fmt="--",
-            color=flav_colour[flav],
-            label="",
-        )
-
-    if args.doEffPlot is False:
-        axs[flav_axis[flav]].axhline(y=1, color="salmon", linestyle="--")
-
-    axs[flav_axis[flav]].yaxis.set_major_formatter(FormatStrFormatter("%.2f"))
-
-    which_plot = "SF"
-    if args.doEffPlot:
-        which_plot = "$\epsilon_{data}$"
-
-    axs[flav_axis[flav]].set(ylabel=f"{flav}-jets {which_plot}")
-
-    #Add the legend
-    fit_sf_handles = (
-        Line2D([0], [0], marker='o', linestyle='None',
-            color=flav_colour['l']),
-        Line2D([0], [0], marker='o', linestyle='None',
-            color=flav_colour['c']),
-        Line2D([0], [0], marker='o', linestyle='None',
-            color=flav_colour['b']),
-    )
-
-    CDI_sf_handle = Line2D(
-        [0], [0],
-        marker='o',
-        linestyle='None',
-        color='black',
-        markerfacecolor='none'
-    )
-    
-
-    ms = 5       
-    fs = 12
-
-    leg = axs[0].legend(
-        handles=[fit_sf_handles, CDI_sf_handle],
-        labels=["Fit SFs", "CDI SFs"],
-        handler_map={tuple: HandlerTuple(ndivide=None)},
-        loc="upper right",
-        frameon=True,
-        facecolor="white",
-        framealpha=1.0,
-        edgecolor="black",
-        fontsize=fs,
-    )
+    """The derived 100-90 AntiSF (fit covariance propagated), with the truth or the CDI 100-90 reference."""
+    by_wp = {wp: get_plot_values(int(wp), flav, args, jet_pt_bins)[0] for wp in args.working_points}
+    anti_sfs, anti_errs = [], []
+    for index, (lo, hi) in enumerate(zip(jet_pt_bins[:-1], jet_pt_bins[1:])):
+        value, error = fitted_antisf(args, flav, (lo, hi), {wp: by_wp[wp][index] for wp in by_wp})
+        anti_sfs.append(value)
+        anti_errs.append(error)
+    _debug(args, f"Derived fitted 100-90 {flav}-jet uncertainties: {anti_errs}")
+    if np.allclose(np.asarray(anti_errs, dtype=float), 0.0):
+        warn(f"Derived fitted 100-90 {flav}-jet uncertainties are all zero: every contributing SF is fixed.")
+    ax = axs[FLAV_AXIS[flav]]
+    pts = dodge(jet_pt_bins, 0.0)
+    draw_sf_points(ax, pts, anti_sfs, yerr=anti_errs, xerr=bin_extent(pts, jet_pt_bins), **sf_errorbar_kwargs(flav))
+    reference = _draw_reference(ax, args, flav, "100", jet_pt_bins)
+    _finish_axis(ax, args, flav, pts, anti_sfs, anti_errs, reference, anti_sf=True, minimum_y_padding=5.0e-4)
+    return reference
 
 
-def extract_SF(filename, args, flavour, i, j, jet_pt_bins, wp=""):
-    """read fit result file and return
-    SF for a given pt range, with uncertainty"""
-    file = open(filename, "r")
-    base_name = f"SF{flavour}"
-    if args.doPCBT is True:
-        base_name = f"SF{flavour}_pcbt{wp}"
-    for line in file:
-        if f"{base_name}_{jet_pt_bins[i]}_{jet_pt_bins[j]}" in line:
-            values = line.split()
-            mean = float(values[1])
-            error = float(values[2])
-            return mean, error
-    return None
+def save_figure_PCBT(args, jet_pt_bin):
+    """SF versus PCBT interval in one pT bin (the reference beside each fitted point)."""
+    flavours = _flavours_to_plot(args)
+    lo, hi = next((low, high) for low, high in args.pt_bins if low == jet_pt_bin)
+    fig, axs = build_sf_canvas(flavours, xlabel=f"{args.tagger} PCBT interval [%]", logx=False)
+    references = {flav: plotting_PCBTSF_pt(flav, axs, args, (lo, hi)) for flav in flavours}
+    _legend(axs, args, flavours, references).set_title(
+        f"{args.tagger} · " + rf"Jet $p_{{\mathrm{{T}}}}$ {lo}–{hi} GeV")
+    _save(fig, args, f"PCBT_PTBIN{jet_pt_bin}_{args.reco_alg}", f"scale_factor_pcbt_{jet_pt_bin}", flavours)
+
+
+def plotting_PCBTSF_pt(flav, axs, args, pt_bin):
+    wps = list(args.working_points)
+    filename = str(fit_paths.resolve_fit_result_file(args))
+    points = [resolve_sf_point(args, flav, wp, pt_bin[0], pt_bin[1], f"SF{flav}_pcbt{wp}_{pt_bin[0]}_{pt_bin[1]}",
+                               filename, fit_name=args.fit_name) for wp in wps]
+    sfs, errs = [float(v) for v, _ in points], [abs(float(e)) for _, e in points]
+    x_positions = np.arange(len(wps))
+    ax = axs[FLAV_AXIS[flav]]
+    kind = _reference(args)
+    ref_x, values, errors = [], [], []
+    if kind == "truth":
+        truths = [_truth_points(args, flav, str(wp), [pt_bin]) for wp in wps]
+        ref_x, values, errors = list(x_positions), [v[0] for v, _ in truths], [e[0] for _, e in truths]
+    elif kind == "cdi":
+        # categorical axis: only CDI intervals with the fit's own pT bin (a different native interval is not shown)
+        for x, wp in zip(x_positions, wps):
+            entries, value, error = _cdi_points(args, flav, str(wp), [pt_bin])
+            if entries and tuple(entries[0][2:]) == tuple(pt_bin):
+                ref_x.append(x)
+                values.append(value[0])
+                errors.append(error[0])
+    reference = None
+    draw_sf_points(ax, x_positions + (FIT_OFFSET if ref_x else 0.0), sfs, yerr=errs, **sf_errorbar_kwargs(flav))
+    if ref_x:
+        ref_x = np.asarray(ref_x) + REFERENCE_OFFSET      # categorical axis: beside the fit, not behind it
+        ax.errorbar(ref_x, values, yerr=errors if args.plotting.show_reference_uncertainty else None,
+                    **reference_errorbar_kwargs())
+        reference = (ref_x, values, errors)
+    ax.set_xticks(x_positions)
+    ax.set_xticklabels([PCBT_WP_LABELS.get(int(wp), str(wp)).replace("-", "–") for wp in wps])
+    _finish_axis(ax, args, flav, x_positions, sfs, errs, reference, set_x=False)
+    return reference
 
 
 def get_plot_values(WP, flav, args, jet_pt_bins):
-    """return SF vs Pt for give flavour with their uncertainty"""
-    SFs = []
-    errSFs = []
-    Pts = []
-    errPts = []
-    for i in range(len(jet_pt_bins) - 1):
-        if args.doPCBT is True:
-            if args.fitasimov is True:
-                filename = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_Asimov/Fits/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_Asimov.txt"
-            elif args.fitherwig is True:
-                filename = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_altMC/Fits/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}_altMC.txt"
-            else:
-                filename = f"{args.fit_dir}/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}/Fits/SIM_CAL_GN2v01_PCBT_{args.reco_alg}_{args.fit_name}.txt"
-            result = extract_SF(filename, args, flav, i, i + 1, jet_pt_bins, str(WP))
-        else:
-            filename = f"{args.fit_dir}/SIM_CAL_GN2v01{WP}/Fits/SIM_CAL_GN2v01{WP}.txt"
-            result = extract_SF(filename, args, flav, i, i + 1, jet_pt_bins)
-        if result is not None:
-            mean, error = result
-            SFs.append(mean)
-            errSFs.append(error)
-            Pts.append((jet_pt_bins[i] + jet_pt_bins[i + 1]) / 2)
-            errPts.append((jet_pt_bins[i + 1] - jet_pt_bins[i]) / 2)
-        else:
-            fail("value not found in the file.")
-    return SFs, errSFs, Pts, errPts
+    """Fitted (or fixed) SF and error of one exclusive interval in every fit pT bin."""
+    filename = str(fit_paths.resolve_fit_result_file(args))
+    sfs, errs = [], []
+    for lo, hi in zip(jet_pt_bins[:-1], jet_pt_bins[1:]):
+        sf, err = resolve_sf_point(args, flav, WP, lo, hi, f"SF{flav}_pcbt{WP}_{lo}_{hi}", filename,
+                                   fit_name=args.fit_name)
+        sfs.append(float(sf))
+        errs.append(abs(float(err)))
+    return sfs, errs
 
 
-def get_effMC_H7_values(WP, flav, args, jet_pt_bins):
-    """return Herwig7 effMC for ttbar_herwig7 file"""
-    eff_MC = []
-    for i in range(len(jet_pt_bins) - 1):
-        if args.doPCBT is True:
-            result = extract_effMC_H7(args, flav, i, i + 1, jet_pt_bins, str(WP))
-        # else:
-        #    result = extract_effMC_H7(filename, flav, i, i + 1, jet_pt_bins)
-        if result is not None:
-            eff_MC.append(result)
-        else:
-            warn("eff_MC value NOT found")
-    return eff_MC
-
-
-def get_effMC_values(WP, flav, args, jet_pt_bins):
-    """return effMC as extracted from workspace"""
-    eff_MC = []
-    for i in range(len(jet_pt_bins) - 1):
-        if args.doPCBT is True:
-            result = extract_effMC_PCBT(args, flav, i, i + 1, jet_pt_bins, str(WP))
-        else:
-            filename = f"{args.fit_dir}/SIM_CAL_GN2v01{WP}/RooStats/SIM_CAL_GN2v01{WP}.xml"
-            result = extract_effMC(filename, flav, i, i + 1, jet_pt_bins)
-        if result is not None:
-            eff_MC.append(result)
-        else:
-            warn("eff_MC value NOT found")
-    return eff_MC
-
-
-def extract_effMC_H7(args, flavour, i, j, jet_pt_bins, wp):
-    """read H7 effMC for PCBT from input file
-    for a given flavour and pt range"""
-    # not sure if I like this as I would like to make sure the effMC is the same as in the fit
-    # ideally one should check that the effmc from this method and in the workspace are the same
-    effmc = effmc_utils.get_mc_eff_pt_sim(
-        flavour, args, wp, jet_pt_bins[i], jet_pt_bins[j]
-    )
-    return float(effmc)
-
-
-def extract_effMC_PCBT(args, flavour, i, j, jet_pt_bins, wp):
-    """read effMC for PCBT from input file
-    for a given flavour and pt range"""
-    # not sure if I like this as I would like to make sure the effMC is the same as in the fit
-    # ideally one should check that the effmc from this method and in the workspace are the same
-    effmc, _ = effmc_utils.get_mc_eff_pt_sim(
-        flavour, args, wp, jet_pt_bins[i], jet_pt_bins[j]
-    )
-    return float(effmc)
-
-
-def extract_effMC(filename, flavour, i, j, jet_pt_bins):
-    """read effMC from workspace
-    for a given flavour and pt range"""
-    file = open(filename, "r")
-    for line in file:
-        if line.startswith('<Function Name="AntiSF'):
-            elements = line.split("=")
-            if elements[1].startswith(
-                f'"AntiSF{flavour}_{jet_pt_bins[i]}_{jet_pt_bins[j]}'
-            ):
-                numerator = elements[2].split("/")[1]
-                numerator = numerator.replace("(1-", "")
-                numerator = numerator.replace(')" Dependents', "")
-                return float(numerator)
-    return None
-
-
-def CDI_pt_bins(pTcdi_list):
-    """takes the pt bin from the cdi txt file
-    and converts it to plotting format"""
-
-    Pts = []
-    errPts = []
-    for i in range(len(pTcdi_list) - 1):
-        Pts.append((pTcdi_list[i] + pTcdi_list[i + 1]) / 2)
-        errPts.append((pTcdi_list[i + 1] - pTcdi_list[i]) / 2)
-    return Pts, errPts
+def save_figure_cumulative(WP, args, jet_pt_bins):
+    """Cumulative working-point SFs (every tagged interval at least as tight as WP), fit covariance propagated; in
+    MC-to-MC fits with the cumulative generator-truth efficiency ratio. Data fits have no cumulative reference here:
+    the CDI files hold exclusive intervals without correlations."""
+    flavours = _flavours_to_plot(args)
+    fig, axs = build_sf_canvas(flavours, xlabel=r"Jet $p_{\mathrm{T}}$ [GeV]", pt_edges=jet_pt_bins)
+    references = {}
+    intervals = TAGGED[TAGGED.index(str(WP)):]
+    for flav in flavours:
+        by_wp = {wp: get_plot_values(int(wp), flav, args, jet_pt_bins)[0] for wp in args.working_points}
+        values, errors = [], []
+        for index, (lo, hi) in enumerate(zip(jet_pt_bins[:-1], jet_pt_bins[1:])):
+            value, error = fitted_cumulative_sf(args, flav, (lo, hi), WP, {wp: by_wp[wp][index] for wp in by_wp})
+            values.append(value)
+            errors.append(error)
+        ax = axs[FLAV_AXIS[flav]]
+        pts = dodge(jet_pt_bins, 0.0)
+        draw_sf_points(ax, pts, values, yerr=errors, xerr=bin_extent(pts, jet_pt_bins), **sf_errorbar_kwargs(flav))
+        references[flav] = _draw_reference(ax, args, flav, intervals, jet_pt_bins)
+        _finish_axis(ax, args, flav, pts, values, errors, references[flav])
+    _legend(axs, args, flavours, references).set_title(f"{args.tagger} cumulative WP {WP}")
+    _save(fig, args, f"Cumulative_{args.reco_alg}", f"scale_factor_cumulative_wp{WP}", flavours)
 
 
 if __name__ == "__main__":
