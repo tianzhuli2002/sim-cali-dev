@@ -1,175 +1,113 @@
-# Running the simultaneous calibration
+# Simultaneous flavour-tagging calibration
 
-This repository contains all the necessary code to create the simultaneous calibration histograms using FastFrames, and derive the GN2 scale factors by fitting MC to data with TRexFitter.
+This repository implements the simultaneous calibration of bottom, charm and
+light jets for GN2v01 pseudo-continuous b-tagging (PCBT) in Run-3 data.
+Three regions are combined in one TRExFitter likelihood:
 
-This code was run using the UChicago ATLAS Facilities, so slight changes might be necessary to run it somewhere else, e.g. on lxplus.
+| Region | Probe | Main sensitivity |
+|---|---|---|
+| b-enhanced | Leptonic-top b jet in single-electron ttbar events | b |
+| l/c-enhanced | Ordered hadronic-W jet pair in single-muon ttbar events | c, light |
+| Light-enhanced | Leading jet in Z(→ll)+jets events | light |
 
-## Building the custom frame
+The ttbar reconstruction uses HyPER without flavour-tagging information.
+In the b-enhanced region both hadronic-W jets must fail the 90% WP.
+The fit uses secondary-vertex mass and auxiliary discriminants within the
+PCBT intervals. It shares 60 tagged SFs (three flavours, five tagged
+intervals and four pT bins, with edges at 20, 40, 60, 140 and 400 GeV).
+The untagged (100–90) SFs follow from probability conservation, using
+population-specific efficiencies. Normalisation factors describe the
+flavour composition.
 
-This repository is a custom FastFrames class, it should be located at the same level as the FastFrames code. 
+The nominal data fit uses Powheg+Pythia8 ttbar and Sherpa Z+jets conditional
+shapes with MadGraph+Pythia8 parent yields.
 
-```
-mkdir SimCalibFrame
-```
-
-Inside the main directory, create the build and install directories.
-
-```
-mkdir build install
-```
-
-You can now clone the repository
-
-```
-git clone ssh://git@gitlab.cern.ch:7999/dbaronmo/myanalysis-fastframes.git
-```
-
-Now you need to compile the code. For the cmake step, you need to tell the code where you want to install the library, so that ROOT can find it during run time and also where you installed `FastFrames`.
+## Repository structure and setup
 
 ```
-cd build
-cmake -DCMAKE_PREFIX_PATH=~/Path/to/your/fastframes/install -DCMAKE_INSTALL_PREFIX=../install ../
+FastFramesConfig/, Root/   FastFrames configurations and custom frame: event selection, multidimensional "parents"
+Postprocess/               merging, projection into fit inputs, generator-template mapping, input diagnostics
+Fit/                       settings INIs -> TRExFitter configuration -> fit -> SFs, NFs, figures
 ```
 
-Now, compile and install the code:
-```
-make
-make install
-```
+Three configurations divide the work:
 
-Finally, you need to export `LD_LIBRARY_PATH` to tell ROOT where to look for the library by running:
-```
-source setup.sh
-```
+| File | Describes | Used by |
+|---|---|---|
+| `Postprocess/configs/postprocess.yml` | the input production: FastFrames outputs, merged samples, projections; its `output_root` is the input collection | `runPostprocessing.py` |
+| `Postprocess/configs/diagnostics.yml` | which input-level figures to make: samples, generator comparisons, categories, plot requests | `runDiagnostics.py` |
+| `Fit/settings/<target>/<topology>/.../*.ini` | one statistical model: samples, regions, SF/NF policies, fit directory | `genconfig`, `runfit`, `plotfit`, `plotsf`, ... |
 
-## Creating the histograms
+The input diagnostics and the fits both read the input collection; neither needs the other.
 
-To merge empty files and remove them using FastFrames, go to your FastFrames directory and run (only run this command once):
-```
-python3 python/merge_empty_grid_files.py --root_files_folder <path to the folder with ROOT files>
-```
+FastFrames (C++), ROOT with PyROOT, TRExFitter and Python 3 with NumPy, SciPy, Matplotlib and PyYAML. With
+`/cvmfs/atlas.cern.ch`, `Fit/setup.sh` sets up StatAnalysis 0.8.0 and a virtual environment for the Fit package.
 
-Create your metadata files using:
-```
-python3 python/produce_metadata_files.py --root_files_folder <path_to_root_files_folder> --output_path <path_to_output_folder>
-```
+After cloning, initialise the CDI submodule:
 
-Before creating your histograms, make sure you have the correct paths in `SimCalibFrame/FastFramesConfig/sim_calib_config.yml`.
-
-In particular, set `output_path_histograms` to `/your/histograms/path/all` and create an `all` and a `splitByPt` directories in `/your/histogram/path`:
-```
-cd /your/histogram/path
-mkdir all splitByPt
-```
-
-You can now submit your histograms jobs in `FastFrames/python` using a command similar to:
-```
-python3 batch_submit.py --config /path/to/batch_submit.yml
-```
-The details on how to write your batch submission config can be found in the [FastFrames documentation](https://atlas-project-topreconstruction.web.cern.ch/fastframesdocumentation/latest/documentation/distributed_computing/).
-
-If the jobs are held because of a lack of memory, split them using the `split_n_jobs` argument, then merge the resulting files.
-
-## Postprocessing the histograms
-
-In `SimCalibFrame/Fit/settings.ini`, set the `input_dir` parameter to `/your/histograms/path/all`.
-
-Then, go to the `SimCalibFrame/Postprocess` directory and setup the environment you need by running:
-``` bash
-setupATLAS
-asetup StatAnalysis <latest version>
-```
-
-You can then merge your histograms ROOT files into a single file per physics process by running:
-```
-python3 runPostprocessing.py --jobs 1
-```
-, it will create a HTCondor job for every file to be created.
-
-To create the histograms TRexFitter uses in the fit, you need to split the SV mass (and average SV mass histograms) by pT range. If you want to modify the pT bins, change the values in `PostProcess/PostprocessingCpp/RunPtSplit.cpp`, else just run 
-```
-python3 runPostprocessing.py --jobs 4-true
-```
-
-Read the `Postprocessing/README.md` for further information about this section.
-
-## Fitting
-
-The next step is to derive the scale factors with the simultaneous fit. There are three main configuration available: Asimov fit, alternative MC fit, data fit. Read the `Fit/README.md` for more information about this section.
-
-### Setup
-
-This setup was experimented on Chicago, slight changes might be necessary in other platforms.
-
-Go to your `Fit` directory, and run:
 ```bash
-source setup.sh
-pip install -e .
+git submodule update --init Fit/comb_CDI
 ```
 
-### Asimov fit 
+## Running the calibration
 
-To run the Asimov fit, i.e. fitting Pythia ttbar + backgrounds to itself, set the `fitAsimov` parameter in your `Fit/settings.ini` file to `true`. You should also ensure that every `fix_<parameter>` variable is set to false and that all the paths are set as you want them.
+Set the production paths in the FastFrames YAML files and in
+`Postprocess/configs/postprocess.yml`. Each step can be run separately.
+Plotting does not rerun the fit.
 
-You can then create the TRexFitter configuration file by running:
-```
-genconfig --settings_file settings.ini 
-```
-
-To be in the right environment to run TRexFitter, open a new terminal, go to your `Fit` repository, and run: 
-```
-source setup_trex.sh
-```
-
-You can then create the histograms, the workspace and run the fit to derive the SFs:
-```
-trex-fitter hwf <yourTRexFitterConfig>
-```
-
-### Alternative MC fit
-
-To run the alternative MC fit, i.e. fit Pythia ttbar + backgrounds to Herwig ttbar + backgrounds, set the `fitHerwig` parameter to `true`.
-
-You can then create the TRexFitter configuration file by running:
-```
-genconfig --settings_file settings.ini 
-```
-
-To be in the right environment to run TRexFitter, open a new terminal, go to your `Fit` repository, and run: 
-```
-source setup_trex.sh
-```
-
-Create the TRexFitter histograms:
-```
-trex-fitter h <yourTRexFitterConfig>
-```
-
-To have the Herwig histograms behave like pseudodata (integer number of events, Poissonian uncertainty), run `Fit/trexHist_altMCToData.sh` from your `Fit` directory:
 ```bash
-bash trexHist_altMCToData.sh
+FASTFRAMES=/path/to/FastFrames/install          # FastFrames installation
+METADATA=/path/to/metadata                      # FastFrames metadata, one directory per topology (ttbar/, zll/)
+HISTOS=/path/to/fastframes                      # histogram output = samples.<topology>.source_dir of the Postprocess YAML
+
+# FastFrames: build the custom frame, then fill the histograms of both topologies
+cmake -S . -B build -DCMAKE_PREFIX_PATH=$FASTFRAMES -DCMAKE_INSTALL_PREFIX=install
+cmake --build build -j && cmake --install build
+python3 FastFrames.py --config FastFramesConfig/TtbarSingleLeptonCalibration.yml --step h \
+    -i $METADATA/ttbar --output_path_histograms $HISTOS/ttbar
+python3 FastFrames.py --config FastFramesConfig/ZllCalibration.yml --step h \
+    -i $METADATA/zll --output_path_histograms $HISTOS/zll
+
+# Postprocess (from the repository root): merge the shards, project the fit inputs, map generator templates
+source Postprocess/setup.sh
+for topology in ttbar zll; do
+  python3 Postprocess/runPostprocessing.py merge $topology --local
+  python3 Postprocess/runPostprocessing.py make-inputs $topology
+done
+python3 Postprocess/runPostprocessing.py map-templates zll --yields Zll_Z_jets_MadGraph --templates Zll_Z_jets_Sherpa --period run3
+python3 Postprocess/runPostprocessing.py map-templates zll --yields Zll_Z_jets_Powheg_Pythia --templates Zll_Z_jets_MadGraph --period run3
+python3 Postprocess/runPostprocessing.py map-templates ttbar --yields ttbar_nonallhad --templates ttbar_nonallhad_Herwig \
+    --period run3 --fallback yields
+
+# Input diagnostics (Postprocess/configs/diagnostics.yml), in the Fit environment (ROOT and the plotting package)
+source Fit/setup.sh
+python3 Postprocess/runDiagnostics.py
+
+# Fit (from Fit/); the inputs are the output_root of Postprocess/configs/postprocess.yml unless the INI sets them
+cd Fit
+export ROOT_SETUP=/path/to/thisroot.sh TREX_BIN=/path/to/trex-fitter TREX_RUNTIME=/path/to/TRExFitter
+S=settings/data/combined/tt-PP8__Z-ShxMG/combined.ini     # nominal calibration
+runfit    --settings "$S"                                   # native fit
+plotfit   --settings "$S"                                   # SFs, NFs, correlations, fitted distributions
 ```
 
-You can now create the workspace and derive the SFs in the fit:
-```
-trex-fitter wf <yourTRexFitterConfig>
-```
+`runfit` generates the configuration and runs the fit.
+`plotfit` makes the standard figures from the fit result.
+Alternatively, `genconfig --settings "$S" --fit-plot` runs both.
 
-### Data fit
+[Postprocess/README.md](Postprocess/README.md) covers the input production and input diagnostics,
+[Fit/README.md](Fit/README.md) the fit and figure commands, and [Fit/settings/README.md](Fit/settings/README.md)
+the calibration settings and models.
 
-To run the MC to data fit, set the `fitAsimov` and `fitHerwig` parameters in your `Fit/settings.ini` file to `false`.
+## Limitations
 
-You can then create the TRexFitter configuration file by running:
-```
-genconfig --settings_file settings.ini 
-```
+No experimental or modelling systematic uncertainties yet. The MC-to-MC closure of the loose charm SFs (90–85, 85–77,
+77–70) at 140–400 GeV is about +7.5 % (C1) to +10 % (C2), and some tight light SFs are weakly constrained.
 
-To be in the right environment to run TRexFitter, open a new terminal, go to your `Fit` repository, and run: 
-```
-source setup_trex.sh
-```
+`tests/run_nominal_regression.sh` compiles the Python sources, runs the tests in `tests/` and resolves every
+maintained settings file with `genconfig --dry-run` (set `POSTPROCESS_ROOT`).
 
-You can then create the histograms, the workspace and run the fit to derive the SFs:
-```
-trex-fitter hwf <yourTRexFitterConfig>
-```
+## Further documentation
+
+- [Physics and histogram conventions](docs/physics_contract.md)
+- [Troubleshooting](docs/troubleshooting.md)

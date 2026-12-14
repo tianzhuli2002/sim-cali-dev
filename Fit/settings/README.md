@@ -1,0 +1,169 @@
+# Calibration settings
+
+Each INI defines a complete fit: samples, regions, pT binning, SFs,
+normalisation factors (NFs) and conditional responses.
+
+To inspect a model before running it:
+
+```bash
+genconfig --settings path/to/settings.ini --explain
+```
+
+To make a variation, copy the closest settings file and edit it.
+Settings files are independent and do not inherit from one another.
+
+## Models and scenarios
+
+Files are `<data|mc-mc>/<topology>/<scenario>/<model>.ini`. The `_CDI` configurations are simpler reference models.
+
+| Model | Floating SFs | Fixed SFs (data / mc-mc) | Light 65-0 |
+|---|---|---|---|
+| `ttbar_CDI`, `ttbar` | b, c | l = CDI / truth | as l |
+| `zll_CDI`, `zll` | l | b, c = CDI / truth | tied to 70-65 |
+| `zll_flip_CDI` (GN2Flip) | b, l | c = 1 | free |
+| `combined_CDI` | b, c, l | none | fixed to 1 |
+| `combined` | b, c, l | none | free |
+
+- `combined` (developed): bLep in the electron channel with the WAnti90 selection (both hadronic-W jets fail the 90 %
+  WP); SV mass in three bins (no SV, 0-2, 2-6 GeV) in 90-85 ... 70-65; 100-90 in four m_lb children; 65-0 in three
+  raw-D_b children (< 3.5, 3.5-6, >= 6). W probes in the muon channel: 10 W1/W2 pT cells x 36 ordered PCBT pairs,
+  65-0 x 100-90 and 100-90 x 65-0 split at raw D_b 6. Z+jets: 90-85 ... 70-65 split at CvsLight 0.90; 65-0 in three
+  D_b/CvsLight children; one bin each for 100-90 and 65-0. Bottom D_b response and light m_lb tilt.
+- `ttbar` is the ttbar part of `combined` with light SFs fixed and one SV bin in 85-77, 77-70, 70-65; `zll` is the Z
+  part without the bottom response, which only bLep can measure.
+- Simple models: bLep as above but without m_lb tilt, four bottom NFs, charm NFs fixed; no W bb/cb rates; Z+jets with
+  the three SV bins (no SV, 0-3, 3-6 GeV) in every interval and no CvsLight/D_b children.
+- The direct Z fits do not reproduce the light CDI, which uses the negative-tag method on 20, 50, 100, 150, 300 GeV.
+  `zll_flip_CDI` uses that grid; there is no GN2Flip CDI and its charm SF is fixed to 1 by convention.
+
+A collision-data SF is relative to the tagging efficiencies of the physical parent yields: Powheg+Pythia8 (PP8) for
+ttbar, MadGraph+Pythia8 (MG) for Z+jets. Scenario names give `templates x yields` where they differ.
+
+| Scenario | ttbar | Z+jets |
+|---|---|---|
+| `data/combined/tt-PP8__Z-ShxMG` (nominal), `data/zll/Z-ShxMG` | PP8 | MG yields x Sherpa templates |
+| `data/combined/tt-PP8__Z-MG`, `data/zll/Z-MG` | PP8 | MG |
+| `data/combined/tt-PH7xPP8__Z-ShxMG`, `tt-PH7xPP8__Z-MG` | PP8 yields x Herwig7 templates | as above |
+| `data/ttbar/PP8`, `data/ttbar/PH7` | PP8; PP8 yields x Herwig7 templates | |
+| `mc-mc/*/ShMix_to_PP8`, `mc-mc/combined/tt-ShMix_to_PP8__*` | Sherpa SL + PP8 DL -> PP8 | |
+| `mc-mc/zll/Sh_to_MG`, `mc-mc/combined/*__Z-Sh_to_MG` (C1) | | Sherpa -> MG |
+| `mc-mc/zll/Sh_to_MGxPP8`, `mc-mc/combined/*__Z-Sh_to_MGxPP8` (C2) | | Sherpa -> PP8 yields x MG templates |
+
+C1 and C2 share the same ttbar transfer. MC-to-MC pseudo-data (`target = alt_mc`) are the Asimov expectation of the
+alternative signal plus the nominal backgrounds, built by `runfit`; the truth SF is eff(alternative yield owner) /
+eff(nominal yield owner) of the pooled fitted probes.
+
+## Settings syntax and parameter policies
+
+Unknown sections or keys, and settings that do not apply to the topology, are errors. An optional subdivision or
+response is enabled by writing its section. Lists are comma separated. PCBT intervals: `100-90` (untagged), `90-85`,
+`85-77`, `77-70`, `70-65`, `65-0`; an ordered W pair is `W1 x W2` (W1 = harder W jet). Units: pT and m_lb in GeV, SV
+mass in MeV. Paths in an INI are relative to the INI; command-line paths to the working directory.
+
+| Policy | Meaning |
+|---|---|
+| `float` | free parameter |
+| `fixed`, `fixed:<value>` | constant at 1 or the value |
+| `gaussian:<p>%` | free with a Gaussian constraint of relative width p around 1 (TREx `Tau` = 1/width) |
+| `cdi` | SF constant at the CDI value (`target = data`) |
+| `truth` | SF constant at the generator truth (`target = alt_mc`) |
+
+## Configuration reference
+
+| Section | Keys |
+|---|---|
+| `[fit]` | `name`; `target` = `data` / `alt_mc`; `topology` = `ttbar` / `zll` / `combined`; `tagger` = `GN2v01` / `GN2Flip`; `run_period` (`run3`); `mcstat_threshold` (0 = one MC-stat gamma per bin) |
+| `[paths]` | `postprocess_root` (inputs `<root>/splitByPt/<stem>_<run_period>.root`; optional: default the inputs recorded by an existing fit in `output_root`, else `output_root` of `Postprocess/configs/postprocess.yml`; `--postprocess-root` overrides), `output_root` (fit directory, relative to the INI; `--output-root` overrides) |
+| `[binning]` | `pt`: the physical grid of every SF, AntiSF, region and NF group |
+| `[ttbar_samples]`, `[zll_samples]` | `nominal`, or `yields` + `templates` for a mapped nominal; `backgrounds`; `data` (`target = data`) or `alternative` (`target = alt_mc`) |
+| `[scale_factors]` | `b`, `c`, `l` policies; `l_65` = `tie_to_70` / `fixed`; `bounds` (0.1, 3.0) |
+| `[regions.blep]` | `selection` = `WAnti90` / `base`; `sv_mass_edges` (first bin `-1000, 0` = no SV); `sv_mass_inclusive` |
+| `[regions.blep.mlb_split]` | `parents = 100-90`; `edges` (inputs: 0, 60, 100, 150, inf) |
+| `[regions.blep.db_split]` | `parents = 65-0`; `thresholds` (3.5, 6) |
+| `[regions.wprobe]` | `sv_mass_edges` of the encoded W-pair SV observable |
+| `[regions.wprobe.db_split]` | `parents` (65-0 x 100-90, 100-90 x 65-0); `thresholds` (6) |
+| `[regions.zll]` | `sv_mass_edges`; `sv_mass_inclusive` |
+| `[regions.zll.cvslight_split]` | `parents`; `thresholds` (0.90) |
+| `[regions.zll.db_split]` | `parents = 65-0`; `thresholds` (3.5); `low_cvslight_threshold` (0.90) |
+| `[normalisation.blep]` | `bottom`, `charm`, `light` policies; `<flavour>_pt_bins`; `bounds` (0.3, 2.0) |
+| `[normalisation.wprobe]` | `lcl`, `lb`, `bl` (per pT cell); `bb`, `cb` (global, optional); `bounds` |
+| `[normalisation.zll]` | `bottom`, `charm`, `light`; `<flavour>_pt_bins`; `bounds` |
+| `[response.bottom_db]` | `z_transfer` = policy or `none`; `w_transfer` = policy |
+| `[response.blep_mlb]` | `light_tilt` = `float` / `gaussian:<p>%` |
+| `[cdi]` | `base_dir` (the `Fit/comb_CDI` submodule), `b_file`, `c_file`, `l_file` |
+| `[plotting]` | `reference` (`auto`: `truth` for `alt_mc`, `cdi` for data with `[cdi]`, else `none`), `formats`, `flavours`, `show_reference_uncertainty`, `correlation_profile`, `correlation_annotation_threshold`, `lumi_label` |
+| `[trex]` | `NumCPU`, `DebugLevel`, `RatioYmin/Ymax`, `LegendNColumns`, `CorrelationThreshold`, `RankingMaxNP`, `PlotOptions` only |
+
+The W-pair SV observable (FastFrames `averageLightJetsSVMass`) is -1000 when neither jet has an SV, the mean SV mass
+(< 10 GeV) when both have one, 10 GeV + the SV mass when only W1 has one and 20 GeV + the SV mass when only W2 has one.
+The edges -1000, 0, 10000, 26000 MeV therefore count no-SV, two-SV and one-SV pairs; pairs of two tagged jets have
+one bin over the same range.
+
+## Binning, regions and samples
+
+The pT grid must exist in the inputs: histogram names carry the pT edges and `genconfig` checks every histogram and
+`Binning` edge. Postprocess provides 20, 40, 60, 140, 400 GeV for every population and 20, 50, 100, 150, 300 GeV for
+Z+jets. The subdivision thresholds above are the ones the inputs provide; other values fail.
+
+A subdivision replaces its PCBT parent by children of the same flavour x pT x PCBT parent: it adds observations, never
+SFs. The developed combined fit has 472 regions (44 bLep, 380 W pairs, 48 Z). Region names: `B_ENHANCED_PASSPCBT<k>_<pt>`
+(with `__Db<L,M,H>` for D_b children, `B_ENHANCED_SPLIT_PCBT100_mLB_<a>_<b>_<pt>` for m_lb children),
+`CL_ENHANCED_PCBT<k1>_PCBT<k2>_<W1><W2>` (with `_GN2<lt,ge>6`), `Zll_PASSPCBT<k>_<pt>`, `Zll_SCORE_<interval>_C_<low,high>_t0p90_<pt>`
+and `Zll_HIER3_<child>_<pt>`; `<k>` is the upper WP of the interval (100 for 100-90).
+
+The TREx sample `Type` matters: TREx repairs empty and negative bins of non-SIGNAL MC samples. bLep b templates and
+Z light templates are SIGNAL (except an unsplit 100-90 region).
+
+A mapped nominal (`yields` + `templates`) reads the product `<templates>Shape_<yields>Yield` made by
+`runPostprocessing.py map-templates`: physical parent yields and efficiencies from the yield owner, conditional shapes
+inside each parent from the template owner. `genconfig` checks its provenance record and prints the `map-templates`
+command when it is missing. The Sherpa-mix nominal `ttbar_nonallhad_SherpaSL_PPy8DL` (Sherpa SL 700809/700810 + PP8 DL
+601230) is an ordinary nominal: its dilepton part takes the same SFs and NFs as every ttbar template.
+
+## Fit parameterisation
+
+| Kind | Name | Attached to |
+|---|---|---|
+| Physical SF | `SF<f>_pcbt<k>_<lo>_<hi>` | every probe of flavour f, pT bin and tagged interval; `SquaredSF...` for a W pair of two such probes |
+| AntiSF | `AntiSF<f>_<population>_<lo>_<hi>` | the 100-90 probes of `blep`, `w1`, `w2` or `zll` |
+| NF | `Norm_bLep_*`, `Norm_W_*`, `Norm_Zll_*` | flavour (pair) yields, in pT groups that may be coarser than the SF grid |
+| Response | `RbZ`, `RbW`, `dZ`, `dW`, `Tmlb_lt` | redistribution inside one parent; no SF changes |
+
+An AntiSF keeps the probabilities of its population summed to one, `AntiSF = (1 - sum_k eff_k SF_k) / eff_100-90`, with
+the nominal efficiencies of that population's own templates: bLep, W1, W2 and Z share SFs but not efficiencies.
+
+W composition (rows W1, columns W2, per pT cell): ll, lc, cl -> `Norm_W_lcl`; lb -> `Norm_W_lb`; bl -> `Norm_W_bl`;
+bb -> global `Norm_W_bb`; cb and bc -> global `Norm_W_cb`; cc has no NF. Z+jets: `Norm_Zll_{l,c,b}` per pT group.
+
+`[response.bottom_db]`: per pT bin, `RbZ` and `RbW` correct P(D_b < 3.5 | b, 65-0) and P(D_b < 6 | b, 65-0). With the
+nominal bottom yields L, M, H of the bLep children:
+
+    bLep   L x RbZ,   M x [RbW (1 + L/M) - RbZ L/M],   H x [1 - (RbW - 1)(L + M)/H]
+    Z      D_b < 3.5 children x RbZ dZ,   D_b >= 3.5 child x [1 - (RbZ dZ - 1) low/high]
+    W      GN2lt6 x RbW dW,   GN2ge6 x [1 - (RbW dW - 1) lt/ge]   (pairs with a bottom 65-0 jet)
+
+Each parent keeps its yield. `RbZ`, `RbW` are bounded to 0.3-3, `dZ`, `dW` to 0.5-1.5; `w_transfer = fixed` means no
+`dW`. `[response.blep_mlb]`: `Tmlb_lt_<pt>` (0.5-1.5) tilts the light bLep 100-90 templates linearly over the m_lb
+children, keeping their total.
+
+## CDI and MC-to-MC references
+
+- `cdi` and CDI comparisons read `[cdi]`. A fit bin without an identical CDI bin takes the CDI bin at the same grid
+  position (light 20-40/40-60/60-140/140-400 -> 20-50/50-100/100-150/150-300, charm 140-400 -> 140-250): a
+  positional assignment, not a measurement in the fit bin. The CDI uncertainty is the quadrature sum of all components.
+- `truth` and the MC-to-MC references of `plotsf` and `plotnftruth` use the pooled generator efficiencies and yield
+  ratios of the yield owners; the m_lb tilt has no generator reference. Data fits are compared with the nominal value.
+
+## Limitations
+
+- Statistical uncertainties only (data, MC statistics via gammas, the configured NF/response constraints); no
+  experimental or modelling systematics.
+- MC-to-MC closure of the loose charm SFs (90-85, 85-77, 77-70) at 140-400 GeV is about +7.5 % (C1) to +10 % (C2);
+  some tight light SFs are weakly constrained.
+- The mapped template owner's own MC-statistical uncertainty is not propagated (the yield owner's parent sumw2 is
+  distributed over the bins).
+- The Z D_b children of the available Z MC inputs come from an earlier joint pass; rebuilding them needs the joint
+  parent `ZllCalibrationGN2NominalPtJointTruth`, which the current FastFrames configuration books.
+- Response factors conserve each parent but can turn a template negative at extreme parameter values: check the
+  accepted minimum. The MC-to-MC `combined_CDI` C1 closure does not pass the acceptance check (a tight charm SF at its
+  bound); C2 does.
