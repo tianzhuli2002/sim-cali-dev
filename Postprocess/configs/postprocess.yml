@@ -1,0 +1,296 @@
+output_root: /path/to/postprocess/output
+execution:
+  hadd_jobs: 4
+  request_memory: 16GB
+  condor_jobs_dir: ~/hadd_jobs/sim_cali
+  condor_logs_dir: ~/hadd_logs/sim_cali
+  hadd_setup: ../production/hadd_setup.sh
+binning:
+  calibration_pt:
+  - 20
+  - 40
+  - 60
+  - 140
+  - 400
+  zll_native_pt:
+  - 20
+  - 50
+  - 100
+  - 150
+  - 300
+samples:
+  ttbar:
+    # FastFrames output directories (one per production). Run-3 data, nominal Powheg+Py8 ttbar and backgrounds come
+    # from the production with the mc23d/2023 electron-trigger list (per-output source_dir); Run 2 and the ttbar
+    # generator alternatives from the default source_dir.
+    source_dir: /path/to/fastframes/ttbar
+    output_dir: all
+    outputs:
+      data_run2.root:
+        inputs:
+        - data_2015.root
+        - data_2016.root
+        - data_2017.root
+        - data_2018.root
+      ttbar_nonallhad_run2.root:
+        inputs:
+        - ttbar_nonallhad_2016.root
+        - ttbar_nonallhad_2017.root
+        - ttbar_nonallhad_2018.root
+      ttbar_nonallhad_Herwig_run2.root:
+        inputs:
+        - ttbar_nonallhad_Herwig_2016.root
+        - ttbar_nonallhad_Herwig_2017.root
+        - ttbar_nonallhad_Herwig_2018.root
+      W_jets_Sherpa_run2.root:
+        inputs:
+        - W_jets_Sherpa_2016.root
+        - W_jets_Sherpa_2017.root
+        - W_jets_Sherpa_2018.root
+      Z_jets_Sherpa_run2.root:
+        inputs:
+        - Z_jets_Sherpa_2016.root
+        - Z_jets_Sherpa_2017.root
+        - Z_jets_Sherpa_2018.root
+      single_top_run2.root:
+        inputs:
+        - single_top_2016.root
+        - single_top_2017.root
+        - single_top_2018.root
+      diboson_run2.root:
+        inputs:
+        - diboson_2016.root
+        - diboson_2017.root
+        - diboson_2018.root
+      data_run3.root:
+        source_dir: /path/to/fastframes/ttbar_run3
+        inputs:
+        - data_2022.root
+        - data_2023.root
+        - data_2024.root
+      ttbar_nonallhad_run3.root:
+        source_dir: /path/to/fastframes/ttbar_run3
+        inputs:
+        - ttbar_nonallhad_2022.root
+        - ttbar_nonallhad_2023.root
+        - ttbar_nonallhad_2024.root
+      ttbar_nonallhad_Herwig_run3.root:
+        inputs:
+        - ttbar_nonallhad_Herwig_2022.root
+        - ttbar_nonallhad_Herwig_2023.root
+        - ttbar_nonallhad_Herwig_2024.root
+      ttbar_nonallhad_Sherpa_run3.root:
+        inputs:
+        - ttbar_nonallhad_Sherpa_2022.root
+        - ttbar_nonallhad_Sherpa_2023.root
+        - ttbar_nonallhad_Sherpa_2024.root
+      ttbar_nonallhad_SherpaSL_PPy8DL_run3.root:
+        # MC-to-MC nominal: Sherpa single-lepton (ttbar_nonallhad_Sherpa, 700809/700810) plus Powheg+Pythia8
+        # dilepton (601230) ttbar. Every FastFrames output is normalised per DSID, so the merge is their sum.
+        inputs:
+        - ttbar_nonallhad_Sherpa_2022.root
+        - ttbar_nonallhad_Sherpa_2023.root
+        - ttbar_nonallhad_Sherpa_2024.root
+        - ttbar_dilep_PPy8_2022.root
+        - ttbar_dilep_PPy8_2023.root
+        - ttbar_dilep_PPy8_2024.root
+      W_jets_Sherpa_run3.root:
+        source_dir: /path/to/fastframes/ttbar_run3
+        inputs:
+        - W_jets_Sherpa_2022.root
+        - W_jets_Sherpa_2023.root
+        - W_jets_Sherpa_2024.root
+      Z_jets_Sherpa_run3.root:
+        source_dir: /path/to/fastframes/ttbar_run3
+        inputs:
+        - Z_jets_Sherpa_2022.root
+        - Z_jets_Sherpa_2023.root
+        - Z_jets_Sherpa_2024.root
+      single_top_run3.root:
+        source_dir: /path/to/fastframes/ttbar_run3
+        inputs:
+        - single_top_2022.root
+        - single_top_2023.root
+        - single_top_2024.root
+      diboson_run3.root:
+        source_dir: /path/to/fastframes/ttbar_run3
+        inputs:
+        - diboson_2022.root
+        - diboson_2023.root
+        - diboson_2024.root
+  zll:
+    source_dir: /path/to/fastframes/zll
+    output_dir: all
+    outputs:
+      Zll_data_run2.root:
+        inputs:
+        - Zll_data_2015.root
+        - Zll_data_2016.root
+        - Zll_data_2017.root
+        - Zll_data_2018.root
+      Zll_Z_jets_Sherpa_run2.root:
+        inputs:
+        - Zll_Z_jets_Sherpa_2016.root
+        - Zll_Z_jets_Sherpa_2017.root
+        - Zll_Z_jets_Sherpa_2018.root
+      Zll_Z_jets_MadGraph_run2.root:
+        inputs:
+        - Zll_Z_jets_MadGraph_2016.root
+        - Zll_Z_jets_MadGraph_2017.root
+        - Zll_Z_jets_MadGraph_2018.root
+      Zll_VBS_run2.root:
+        inputs:
+        - Zll_VBS_2016.root
+        - Zll_VBS_2017.root
+        - Zll_VBS_2018.root
+      Zll_W_jets_Sherpa_run2.root:
+        inputs:
+        - Zll_W_jets_Sherpa_2016.root
+        - Zll_W_jets_Sherpa_2017.root
+        - Zll_W_jets_Sherpa_2018.root
+      Zll_ttbar_run2.root:
+        inputs:
+        - Zll_ttbar_2016.root
+        - Zll_ttbar_2017.root
+        - Zll_ttbar_2018.root
+      Zll_single_top_run2.root:
+        inputs:
+        - Zll_single_top_2016.root
+        - Zll_single_top_2017.root
+        - Zll_single_top_2018.root
+      Zll_WZ_run2.root:
+        inputs:
+        - Zll_WZ_2016.root
+        - Zll_WZ_2017.root
+        - Zll_WZ_2018.root
+      Zll_ZZ_run2.root:
+        inputs:
+        - Zll_ZZ_2016.root
+        - Zll_ZZ_2017.root
+        - Zll_ZZ_2018.root
+      Zll_data_run3.root:
+        inputs:
+        - Zll_data_2022.root
+        - Zll_data_2023.root
+        - Zll_data_2024.root
+      Zll_Z_jets_Sherpa_run3.root:
+        inputs:
+        - Zll_Z_jets_Sherpa_2022.root
+        - Zll_Z_jets_Sherpa_2023.root
+        - Zll_Z_jets_Sherpa_2024.root
+      Zll_Z_jets_MadGraph_run3.root:
+        inputs:
+        - Zll_Z_jets_MadGraph_2022.root
+        - Zll_Z_jets_MadGraph_2023.root
+        - Zll_Z_jets_MadGraph_2024.root
+      Zll_Z_jets_Powheg_Pythia_run3.root:
+        # Own ntuple production and FastFrames metadata (run with --samples and -i), hence its own directory.
+        source_dir: /path/to/fastframes/zll_powheg
+        inputs:
+        - Zll_Z_jets_Powheg_Pythia_run3.root
+      Zll_VBS_run3.root:
+        inputs:
+        - Zll_VBS_2022.root
+        - Zll_VBS_2023.root
+        - Zll_VBS_2024.root
+      Zll_W_jets_Sherpa_run3.root:
+        inputs:
+        - Zll_W_jets_Sherpa_2022.root
+        - Zll_W_jets_Sherpa_2023.root
+        - Zll_W_jets_Sherpa_2024.root
+      Zll_ttbar_run3.root:
+        inputs:
+        - Zll_ttbar_2022.root
+        - Zll_ttbar_2023.root
+        - Zll_ttbar_2024.root
+      Zll_single_top_run3.root:
+        inputs:
+        - Zll_single_top_2022.root
+        - Zll_single_top_2023.root
+        - Zll_single_top_2024.root
+      Zll_WZ_run3.root:
+        inputs:
+        - Zll_WZ_2022.root
+        - Zll_WZ_2023.root
+        - Zll_WZ_2024.root
+      Zll_ZZ_run3.root:
+        inputs:
+        - Zll_ZZ_2022.root
+        - Zll_ZZ_2023.root
+        - Zll_ZZ_2024.root
+projections:
+  ttbar:
+    input_dir: all
+    output_dir: splitByPt
+    data_files:
+    - data_run2.root
+    - data_run3.root
+    derived_selections:
+    - base
+    - WAnti90
+    raw_gn2_pairs:
+    - 65x100
+    - 100x65
+    blep_db_files:
+    - data_run3.root
+    - ttbar_nonallhad_run3.root
+    - ttbar_nonallhad_Herwig_run3.root
+    - ttbar_nonallhad_Sherpa_run3.root
+    - ttbar_nonallhad_SherpaSL_PPy8DL_run3.root
+    - W_jets_Sherpa_run3.root
+    - Z_jets_Sherpa_run3.root
+    - single_top_run3.root
+    - diboson_run3.root
+    blep_wmax_partitions:
+    - - '90'
+    pt_schemes:
+      common: calibration_pt
+  zll:
+    input_dir: all
+    output_dir: splitByPt
+    data_files:
+    - Zll_data_run2.root
+    - Zll_data_run3.root
+    nominal_only_files:
+    - Zll_Z_jets_Powheg_Pythia_run3.root
+    joint_hier3:
+      # A complete GN2v01 Run-3 product requires the same joint parent for every MC source.
+      parent_files:
+      - Zll_Z_jets_Powheg_Pythia_run3.root
+      - Zll_Z_jets_Sherpa_run3.root
+      - Zll_Z_jets_MadGraph_run3.root
+      - Zll_VBS_run3.root
+      - Zll_W_jets_Sherpa_run3.root
+      - Zll_ttbar_run3.root
+      - Zll_ZZ_run3.root
+      - Zll_WZ_run3.root
+      - Zll_single_top_run3.root
+      data_parent_files:
+      - Zll_data_run2.root
+      - Zll_data_run3.root
+    score_splits:
+      c_vs_light:
+        parents:
+        - 100-90
+        - 90-85
+        - 85-77
+        - 77-70
+        - 70-65
+        variants:
+        - name: binary_t0p90
+          parents:
+          - 100-90
+          - 90-85
+          - 85-77
+          - 77-70
+          - 70-65
+          mode: binary
+          edges:
+          - 0.9
+          invalid: omit_if_zero
+        pt_schemes:
+        - native
+        - common
+    pt_schemes:
+      common: calibration_pt
+      native: zll_native_pt
