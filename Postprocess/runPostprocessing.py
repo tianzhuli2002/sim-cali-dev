@@ -50,7 +50,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--yields", help="map-templates: source of the flavour x pT x PCBT parent yields")
     parser.add_argument("--templates", help="map-templates: source of the conditional templates inside each parent")
     parser.add_argument("--fallback", choices=("yields",), help="ttbar map-templates: retain yield-owner templates for unsupported parents")
-    parser.add_argument("--period", choices=("run3", "run2"), help="map-templates: run period (default: run3)")
+    parser.add_argument("--period", choices=("run3", "run2"),
+                        help="merge, make-inputs: only this run period (default: all); map-templates: the run "
+                             "period of the mapped product (default: run3)")
     return parser
 
 
@@ -90,8 +92,8 @@ def main(argv: list[str] | None = None) -> int:
                 raise ConfigError("map-templates requires different yield and template sources")
             if args.fallback and topology != "ttbar":
                 raise ConfigError("--fallback applies only to map-templates ttbar")
-        elif args.yields or args.templates or args.period or args.fallback:
-            raise ConfigError("--yields, --templates, --period and --fallback apply only to map-templates")
+        elif args.yields or args.templates or args.fallback:
+            raise ConfigError("--yields, --templates and --fallback apply only to map-templates")
         if args.only and job.name not in {"merge", "make-inputs"}:
             raise ConfigError(
                 "--only is supported by merge and make-inputs"
@@ -125,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
                 workers=args.workers,
                 yields=args.yields,
                 templates=args.templates,
-                period=args.period or "run3",
+                period=args.period,
                 fallback=args.fallback or "strict",
             ),
         )

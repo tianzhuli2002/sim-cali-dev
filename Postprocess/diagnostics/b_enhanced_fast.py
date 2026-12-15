@@ -43,7 +43,6 @@ GROUP_NAMES = (
     "W_cc", "W_lb", "W_bl", "W_cb", "W_bc", "W_bb",
 )
 W_PAIRS = ("ll", "lc", "cl", "cc", "lb", "bl", "cb", "bc", "bb")
-GROUP_INDEX = {name: index for index, name in enumerate(GROUP_NAMES)}
 SCORE_VARIABLES = ("bHad", "w_min", "w_max")
 SCORE_EDGES = np.array(
     (
@@ -91,13 +90,6 @@ SCAN_SHAPE = (5, 3, 3, SCORE_BINS, SCORE_BINS, SCORE_BINS)
 def _rss_bytes() -> int:
     value = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return int(value * (1024 if os.uname().sysname != "Darwin" else 1))
-
-
-def _json_equal(left: str, expected: dict) -> bool:
-    try:
-        return json.loads(left) == expected
-    except (TypeError, json.JSONDecodeError):
-        return False
 
 
 def _compile_aggregator():
@@ -548,11 +540,6 @@ def _upper_count(threshold: float) -> int:
     return int(matches[0])
 
 
-def _prefix_threshold(array: np.ndarray, thresholds: np.ndarray, axis: int) -> np.ndarray:
-    cumulative = np.cumsum(array, axis=axis, dtype=np.float64)
-    return np.stack([np.take(cumulative, _upper_count(float(value)) - 1, axis=axis) if _upper_count(float(value)) > 0 else np.zeros(cumulative.shape[:axis] + cumulative.shape[axis + 1:], dtype=np.float64) for value in thresholds])
-
-
 def _scan_products(
     total_nom_w: np.ndarray, total_nom_w2: np.ndarray,
     total_alt_w: np.ndarray, total_alt_w2: np.ndarray,
@@ -913,23 +900,6 @@ def _publish_directory(staged: Path, final: Path) -> None:
             shutil.rmtree(final)
         if moved and previous.exists() and not final.exists():
             os.replace(previous, final)
-        raise
-
-
-def _stage_tables(output: Path, tables: dict[str, list[dict]], npz_paths: list[Path] | None = None) -> Path:
-    staged = output / f".tables.tmp-{os.getpid()}"
-    if staged.exists():
-        shutil.rmtree(staged)
-    staged.mkdir(parents=True)
-    try:
-        for name, rows in tables.items():
-            _write_csv(staged / name, rows)
-        if npz_paths:
-            for path in npz_paths:
-                shutil.copy2(path, staged / path.name)
-        return staged
-    except Exception:
-        shutil.rmtree(staged)
         raise
 
 

@@ -8,12 +8,12 @@ import re
 from typing import Any
 
 import yaml
+from sample_naming import RUN_PERIODS, SOURCE_REGISTRY, split_name
 from selection_catalogue import (
     require_blep_parent,
     require_blep_score,
     require_blep_score_edge,
     ZLL_PCBT_BY_LABEL,
-    ZLL_PHYSICAL_TAGGERS,
     require_raw_gn2_parent_pair,
     require_wprobe_score,
     require_wprobe_score_parent_pair,
@@ -57,6 +57,20 @@ JOB_NAMES = {
     "b_enhanced_diagnostics",
     "probe_diagnostics",
 }
+
+
+def select_files(names, *, period: str | None = None, only: str | None = None, what: str) -> tuple[str, ...]:
+    """The configured files of one run period (None: every period), or just `only` (--only)."""
+    selected = tuple(name for name in names if period is None or split_name(name)[1] == period)
+    if only is not None:
+        if only not in names:
+            raise ConfigError(f"--only {only!r} is not an exact configured {what}")
+        if only not in selected:
+            raise ConfigError(f"--only {only!r} is a {split_name(only)[1]} file, not {period}")
+        return (only,)
+    if not selected:
+        raise ConfigError(f"no configured {what} for {period}")
+    return selected
 
 
 def _mapping(value: Any, key_path: str) -> dict[str, Any]:
@@ -211,21 +225,6 @@ class PostprocessContext:
     def merged_dir_for(self, topology: str) -> Path:
         return self.resolve_output_path(self.merge_settings(topology)["output_dir"])
 
-    @property
-    def merged_dir(self) -> Path:
-        configured = {
-            self.resolve_output_path(settings["output_dir"])
-            for settings in self.data["samples"].values()
-        }
-        if not configured:
-            raise ConfigError("samples: no merged directory is configured")
-        if len(configured) != 1:
-            raise ConfigError(
-                "samples output_dir must be shared by diagnostics; "
-                f"got {sorted(map(str, configured))}"
-            )
-        return configured.pop()
-
     def split_settings(self, topology: str) -> dict[str, Any]:
         return self.job_settings("split", topology)
 
@@ -354,9 +353,6 @@ class PostprocessContext:
             )
         return tuple(projections)
 
-    def resolve_merged_file(self, value: str | Path) -> Path:
-        path = Path(value).expanduser()
-        return path if path.is_absolute() else self.merged_dir / path
 
 def _finite_values(value: Any, key_path: str) -> tuple[float, ...]:
     if not isinstance(value, list) or not value:
@@ -680,24 +676,23 @@ def _validate_merge(topology: str, raw: Any) -> None:
         if not isinstance(output, str) or not output.endswith(".root"):
             raise ConfigError(f"{path}.outputs: output names must end in .root")
         entry = _mapping(raw_output, output_path)
-        _reject_unknown(entry, {"source_dir", "output_dir", "inputs", "datasets"}, output_path)
-        has_inputs = "inputs" in entry
-        has_datasets = "datasets" in entry
-        if has_inputs == has_datasets:
-            raise ConfigError(f"{output_path}: provide exactly one of inputs or datasets")
-        if has_inputs:
-            _strings(entry["inputs"], f"{output_path}.inputs")
-        else:
-            datasets = _mapping(entry["datasets"], f"{output_path}.datasets")
-            _reject_unknown(datasets, {"prefix", "dsids", "periods"}, f"{output_path}.datasets")
-            if not isinstance(datasets.get("prefix"), str) or not datasets["prefix"]:
-                raise ConfigError(f"{output_path}.datasets.prefix: required")
-            dsids = datasets.get("dsids")
-            if not isinstance(dsids, list) or not dsids:
-                raise ConfigError(f"{output_path}.datasets.dsids: non-empty list required")
-            if len({str(value) for value in dsids}) != len(dsids):
-                raise ConfigError(f"{output_path}.datasets.dsids: duplicate value")
-            _strings(datasets.get("periods"), f"{output_path}.datasets.periods")
+        _reject_unknown(entry, {"source_dir", "output_dir", "inputs"}, output_path)
+        inputs = _strings(entry.get("inputs"), f"{output_path}.inputs")
+        # The output is <stem>_<period>.root of a registered stem with a product for that period; every input is a
+        # FastFrames sample <stem>_<year> of the same period, of the stem itself or of one of its components.
+        try:
+            stem, period = split_name(output)
+            if period not in RUN_PERIODS or not output.endswith(f"_{period}.root"):
+                raise ValueError(f"{output}: expected <stem>_<run2|run3>.root")
+            source = SOURCE_REGISTRY.get(stem)
+            if source is None or source.topology != topology or period not in source.periods:
+                raise ValueError(f"{output}: {stem} has no {period} {topology} product in sample_naming.SOURCE_REGISTRY")
+            for name in inputs:
+                input_stem, input_period = split_name(name)
+                if input_period != period or input_stem not in (stem, *source.components):
+                    raise ValueError(f"input {name} is not a {period} sample of {stem}")
+        except ValueError as error:
+            raise ConfigError(f"{output_path}: {error}") from None
 
 
 def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict[str, Any]) -> None:
@@ -932,18 +927,16 @@ def _validate_diagnostic_job(
     name: str,
     topology: str,
     raw: Any,
-    jobs: dict[str, Any],
     binning: dict[str, Any],
 ) -> None:
     allowed = {
         "b_enhanced_diagnostics": {
             "input_dir", "nominal", "alternative", "data", "backgrounds", "pt_binning",
-            "scans", "output_dir", "formats",
+            "scans", "output_dir",
         },
         "probe_diagnostics": {
             "input_dir", "nominal", "alternative", "data", "backgrounds",
             "diagnostic_selections", "scores", "thresholds", "output_dir",
-            "physical_tagger",
         },
     }
     path = f"jobs.{name}.{topology}"
@@ -952,7 +945,7 @@ def _validate_diagnostic_job(
     if name == "b_enhanced_diagnostics":
         required = {
             "input_dir", "nominal", "alternative", "data", "backgrounds", "pt_binning",
-            "scans", "output_dir", "formats",
+            "scans", "output_dir",
         }
         missing = sorted(key for key in required if key not in entry)
         if missing:
@@ -963,22 +956,15 @@ def _validate_diagnostic_job(
         if entry["pt_binning"] not in binning:
             raise ConfigError(f"{path}.pt_binning: unknown binning reference {entry['pt_binning']!r}")
         _strings(entry["backgrounds"], f"{path}.backgrounds")
-        formats = _strings(entry["formats"], f"{path}.formats")
-        unsupported = sorted(set(formats) - {"pdf", "png"})
-        if unsupported:
-            raise ConfigError(f"{path}.formats: unsupported format(s) {unsupported}")
         scans = _mapping(entry["scans"], f"{path}.scans")
-        expected = {"bhad_range", "min_w_range", "max_w_range", "mult3"}
+        expected = {"bhad_range", "min_w_range", "max_w_range"}
         _reject_unknown(scans, expected, f"{path}.scans")
         if set(scans) != expected:
-            raise ConfigError(
-                f"{path}.scans: bhad_range, min_w_range, max_w_range and mult3 are required"
-            )
+            raise ConfigError(f"{path}.scans: bhad_range, min_w_range and max_w_range are required")
         for key in ("bhad_range", "min_w_range", "max_w_range"):
             values = _finite_values(scans[key], f"{path}.scans.{key}")
             if len(values) != 2 or values[1] <= values[0]:
                 raise ConfigError(f"{path}.scans.{key}: expected [low, high] with high > low")
-        _finite_values(scans["mult3"], f"{path}.scans.mult3")
         return
     if name == "probe_diagnostics":
         required = {
@@ -1009,11 +995,6 @@ def _validate_diagnostic_job(
         if not set(scores) <= allowed_scores:
             raise ConfigError(f"{path}.scores: unsupported score")
         if topology == "zll":
-            physical_tagger = entry.get("physical_tagger", "GN2Flip")
-            if physical_tagger not in ZLL_PHYSICAL_TAGGERS:
-                raise ConfigError(
-                    f"{path}.physical_tagger: expected one of {ZLL_PHYSICAL_TAGGERS}"
-                )
             thresholds = _mapping(entry["thresholds"], f"{path}.thresholds")
             if set(thresholds) != set(scores):
                 raise ConfigError(f"{path}.thresholds must define exactly the requested scores")
@@ -1109,7 +1090,7 @@ def _context_from_data(
             elif name == "split":
                 _validate_split(topology, raw, jobs, binning)
             else:
-                _validate_diagnostic_job(name, topology, raw, jobs, binning)
+                _validate_diagnostic_job(name, topology, raw, binning)
 
     return PostprocessContext(
         config_path=config_path,

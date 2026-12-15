@@ -10,7 +10,6 @@ from pathlib import Path
 import numpy as np
 from matplotlib.colors import Normalize
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
 
 from diagnostics.plot_style import (
     ALTERNATIVE_COLOUR,
@@ -20,7 +19,6 @@ from diagnostics.plot_style import (
     SELECTION_ORDER,
     STAT_COLOUR,
     annotate_bars,
-    compact_yield,
     plt,
     save_figure,
     selection_colour,
@@ -209,8 +207,6 @@ def _w_rejection_rows(selection_rows: list[dict]) -> list[dict]:
         })
     return output
 
-
-W_MISASSIGNMENT_DIAGNOSTICS_V2 = True
 
 _MISASSIGNMENT_ROLES = (
     ("nominal_ttbar", "Nominal", "o", False),

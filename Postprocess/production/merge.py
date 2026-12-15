@@ -10,7 +10,7 @@ import shlex
 import subprocess
 
 from production.hadd import atomic_hadd_shell_lines, run_hadd_atomic
-from production.context import ConfigError, PostprocessContext
+from production.context import ConfigError, PostprocessContext, select_files
 
 
 class MergeState(str, Enum):
@@ -175,17 +175,6 @@ def resolve_logical_input(
     return resolved
 
 
-def _logical_names(settings: dict) -> tuple[str, ...]:
-    if "inputs" in settings:
-        return tuple(settings["inputs"])
-    datasets = settings["datasets"]
-    return tuple(
-        f"{datasets['prefix']}.{dsid}.{period}.root"
-        for dsid in datasets["dsids"]
-        for period in datasets["periods"]
-    )
-
-
 def _validate_paths_concurrently(paths: set[Path], workers: int = 12) -> dict[Path, str]:
     errors: dict[Path, str] = {}
     with ThreadPoolExecutor(max_workers=min(workers, max(len(paths), 1))) as pool:
@@ -207,6 +196,7 @@ def build_merge_plan(
     topology: str,
     only: str | None = None,
     *,
+    period: str | None = None,
     validate_root: bool = True,
     resume: bool = False,
     force: bool = False,
@@ -214,13 +204,8 @@ def build_merge_plan(
     if resume and force:
         raise ConfigError("--resume and --force are mutually exclusive")
     settings = context.merge_settings(topology)
-    outputs = settings["outputs"]
-    if only is not None:
-        if only not in outputs:
-            raise ConfigError(
-                f"--only {only!r} is not an exact configured merge output for {topology}"
-            )
-        outputs = {only: outputs[only]}
+    names = select_files(settings["outputs"], period=period, only=only, what=f"{topology} merge output")
+    outputs = {name: settings["outputs"][name] for name in names}
 
     inventories: dict[Path, SourceInventory] = {}
     provisional: list[MergePlan] = []
@@ -230,13 +215,15 @@ def build_merge_plan(
         ).expanduser()
         output_dir = output_settings.get("output_dir", settings["output_dir"])
         target = context.resolve_output_path(output_dir) / output
-        names = _logical_names(output_settings)
+        names = tuple(output_settings["inputs"])
         resolved: list[LogicalInput] = []
         errors: list[str] = []
         if not source_dir.is_dir():
             errors.append(f"configured source directory does not exist: {source_dir}")
         else:
-            inventory = inventories.setdefault(source_dir, build_source_inventory(source_dir))
+            if source_dir not in inventories:          # scan each source directory once
+                inventories[source_dir] = build_source_inventory(source_dir)
+            inventory = inventories[source_dir]
             for name in names:
                 try:
                     item = _resolve_from_inventory(inventory, name)
@@ -437,7 +424,7 @@ def run_merge(context: PostprocessContext, topology: str, options) -> None:
     # Dry-run is a real preflight: inventories, sizes, and ROOT headers are
     # checked exactly as they are for execution.
     plans = build_merge_plan(
-        context, topology, options.only, validate_root=True,
+        context, topology, options.only, period=options.period, validate_root=True,
         resume=options.resume, force=options.force,
     )
     print_merge_plan(

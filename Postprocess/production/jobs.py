@@ -35,7 +35,7 @@ class RunOptions:
     rebuild_cache: bool = False
     yields: str | None = None
     templates: str | None = None
-    period: str = "run3"
+    period: str | None = None             # None: every period (map-templates: run3)
     fallback: str = "strict"
     selections: tuple[str, ...] = ()
 

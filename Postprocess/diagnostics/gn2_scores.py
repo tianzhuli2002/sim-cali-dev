@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-import math
 from types import MappingProxyType
 
 from diagnostics.schemas import SCORE_DEFINITIONS
@@ -59,69 +58,3 @@ SCORE_REGISTRY = MappingProxyType({
 })
 
 
-def score_value(
-    name: str, *, pb: float = 0.0, pc: float, plight: float | None = None,
-    pu: float | None = None, ptau: float = 0.0,
-) -> float | None:
-    if name not in SCORE_REGISTRY:
-        raise KeyError(f"Unknown GN2 score definition: {name}")
-    if plight is None:
-        if pu is None:
-            raise ValueError("plight or pu is required")
-        plight = pu + ptau
-    values = (pb, pc, plight) + (() if pu is None else (pu,))
-    if not all(math.isfinite(value) for value in values):
-        return None
-    if any(value < 0.0 or value > 1.0 for value in values):
-        return None
-    if name == "pc":
-        return pc
-    if name == "cvsb":
-        denominator = pb + pc
-        return pc / denominator if denominator > 0.0 else None
-    if name == "log_c_over_b":
-        return math.log(pc / pb) if pb > 0.0 and pc > 0.0 else None
-    if name == "c_vs_light":
-        denominator = pc + plight
-        return pc / denominator if denominator > 0.0 else None
-    if name == "c_vs_u":
-        if pu is None:
-            raise ValueError("c_vs_u requires pu")
-        denominator = pc + pu
-        return pc / denominator if denominator > 0.0 else None
-    if name == "log_c_over_light":
-        return math.log(pc / plight) if pc > 0.0 and plight > 0.0 else None
-    raise AssertionError(name)
-
-
-def partition_weighted(entries, score: str, threshold: float) -> dict:
-    """Partition entries without histogram subtraction, preserving Sumw2 exactly.
-
-    Each entry is a mapping containing pb, pc, plight, weight and optional
-    sumw2 (default weight**2).  Invalid entries are returned separately.
-    """
-    if not math.isfinite(float(threshold)):
-        raise ValueError(f"Non-finite score threshold: {threshold}")
-    totals = {
-        key: {"sumw": 0.0, "sumw2": 0.0, "count": 0}
-        for key in ("low", "high", "invalid")
-    }
-    for entry in entries:
-        weight = float(entry["weight"])
-        variance = float(entry.get("sumw2", weight * weight))
-        if not math.isfinite(weight) or not math.isfinite(variance) or variance < 0.0:
-            raise ValueError(f"Invalid weighted score entry: {entry}")
-        value = score_value(
-            score, pb=float(entry["pb"]), pc=float(entry["pc"]),
-            plight=float(entry["plight"]),
-        )
-        category = "invalid" if value is None else "low" if value < threshold else "high"
-        totals[category]["sumw"] += weight
-        totals[category]["sumw2"] += variance
-        totals[category]["count"] += 1
-    totals["valid_parent"] = {
-        "sumw": totals["low"]["sumw"] + totals["high"]["sumw"],
-        "sumw2": totals["low"]["sumw2"] + totals["high"]["sumw2"],
-        "count": totals["low"]["count"] + totals["high"]["count"],
-    }
-    return totals

@@ -1,3 +1,10 @@
+# Postprocess production of the calibration inputs (runPostprocessing.py).
+#
+#   samples      merge: FastFrames outputs -> <output_root>/all/<stem>_<run2|run3>.root
+#   projections  make-inputs: all/ -> <output_root>/splitByPt/ (fit inputs and conditional children)
+#
+# Paths marked /path/to/ are site specific (or use --output-root). Relative output directories are below output_root;
+# hadd_setup is relative to this file.
 output_root: /path/to/postprocess/output
 execution:
   hadd_jobs: 4
@@ -5,19 +12,12 @@ execution:
   condor_jobs_dir: ~/hadd_jobs/sim_cali
   condor_logs_dir: ~/hadd_logs/sim_cali
   hadd_setup: ../production/hadd_setup.sh
+
+# Physical pT grids [GeV] of the projected histograms.
 binning:
-  calibration_pt:
-  - 20
-  - 40
-  - 60
-  - 140
-  - 400
-  zll_native_pt:
-  - 20
-  - 50
-  - 100
-  - 150
-  - 300
+  calibration_pt: [20, 40, 60, 140, 400]
+  zll_native_pt: [20, 50, 100, 150, 300]
+
 samples:
   ttbar:
     # FastFrames output directories (one per production). Run-3 data, nominal Powheg+Py8 ttbar and backgrounds come
@@ -218,6 +218,7 @@ samples:
         - Zll_ZZ_2022.root
         - Zll_ZZ_2023.root
         - Zll_ZZ_2024.root
+
 projections:
   ttbar:
     input_dir: all
@@ -225,12 +226,8 @@ projections:
     data_files:
     - data_run2.root
     - data_run3.root
-    derived_selections:
-    - base
-    - WAnti90
-    raw_gn2_pairs:
-    - 65x100
-    - 100x65
+    derived_selections: [base, WAnti90]
+    raw_gn2_pairs: [65x100, 100x65]
     blep_db_files:
     - data_run3.root
     - ttbar_nonallhad_run3.root
@@ -270,27 +267,14 @@ projections:
       - Zll_data_run3.root
     score_splits:
       c_vs_light:
-        parents:
-        - 100-90
-        - 90-85
-        - 85-77
-        - 77-70
-        - 70-65
+        parents: [100-90, 90-85, 85-77, 77-70, 70-65]
         variants:
         - name: binary_t0p90
-          parents:
-          - 100-90
-          - 90-85
-          - 85-77
-          - 77-70
-          - 70-65
+          parents: [100-90, 90-85, 85-77, 77-70, 70-65]
           mode: binary
-          edges:
-          - 0.9
+          edges: [0.9]
           invalid: omit_if_zero
-        pt_schemes:
-        - native
-        - common
+        pt_schemes: [native, common]
     pt_schemes:
       common: calibration_pt
       native: zll_native_pt

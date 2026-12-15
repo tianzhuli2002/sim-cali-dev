@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 import re
 import uuid
+from sample_naming import split_name
 from template_mapping import MappedTemplate, STATISTICS
 
 SV = re.compile(
@@ -368,11 +369,15 @@ def _parent_contract(topology):
 
 
 def _zll_capability_drops(yield_stem, template_stem):
-    limited = "Zll_Z_jets_Powheg_Pythia"
+    """(template, yield) histogram-name fragments to omit when only one owner has GN2Flip information
+    (sample_naming.SOURCE_REGISTRY gn2flip: Powheg+Pythia8 Z+jets books the GN2v01 parents only)."""
+    from sample_naming import SOURCE_REGISTRY
+
     unsupported = ("_GN2Flip_", "_pcbt65_raw_gn2")
-    if yield_stem == limited and template_stem != limited:
+    yields_flip, templates_flip = (SOURCE_REGISTRY[stem].gn2flip for stem in (yield_stem, template_stem))
+    if templates_flip and not yields_flip:
         return unsupported, ()
-    if template_stem == limited and yield_stem != limited:
+    if yields_flip and not templates_flip:
         return (), unsupported
     return (), ()
 
@@ -500,9 +505,7 @@ def validate_mapped_file(
                 )
         if topology == "zll":
             expected_template_drop, expected_yield_drop = _zll_capability_drops(
-                Path(provenance["yields"]).name.removesuffix("_run3.root").removesuffix("_run2.root"),
-                Path(provenance["templates"]).name.removesuffix("_run3.root").removesuffix("_run2.root"),
-            )
+                split_name(Path(provenance["yields"]).name)[0], split_name(Path(provenance["templates"]).name)[0])
             if tuple(drop_regions) != expected_template_drop:
                 raise ValueError(f"Mapped Zll template capability filter differs in {mapped}")
             if tuple(yield_drop_regions) != expected_yield_drop:
@@ -953,21 +956,25 @@ def map_file(
 
 def run_mapping(context, topology, options):
     """Map conditional templates onto explicit physical yield-owner parents."""
-    from sample_naming import SOURCE_REGISTRY
+    from sample_naming import SOURCE_REGISTRY, merged_name
 
+    period = options.period or "run3"
     contract = MappedTemplate(options.yields, options.templates)
-    if SOURCE_REGISTRY[options.yields].topology != topology:
-        raise ValueError(
-            f"Yield owner {options.yields} does not belong to {topology}"
-        )
-    if SOURCE_REGISTRY[options.templates].topology != topology:
-        raise ValueError(
-            f"Template owner {options.templates} does not belong to {topology}"
-        )
+    for role, stem in (("Yield", options.yields), ("Template", options.templates)):
+        source = SOURCE_REGISTRY[stem]
+        if source.topology != topology:
+            raise ValueError(f"{role} owner {stem} does not belong to {topology}")
+        if period not in source.periods:
+            raise ValueError(f"{role} owner {stem} has no {period} product")
     folder = context.split_output_dir(topology)
-    shape = folder / f"{contract.templates}_{options.period}.root"
-    yields = folder / f"{contract.yields}_{options.period}.root"
-    out = folder / f"{contract.stem}_{options.period}.root"
+    shape = folder / merged_name(contract.templates, period)
+    yields = folder / merged_name(contract.yields, period)
+    out = folder / merged_name(contract.stem, period)
+    missing = [str(path) for path in (shape, yields) if not path.is_file()]
+    if missing:
+        print("Missing owner input(s) (run make-inputs first): " + ", ".join(missing))
+        if not options.dry_run:
+            raise FileNotFoundError("map-templates needs both owners in splitByPt/: " + ", ".join(missing))
     # Powheg+Pythia8 Zll production has GN2v01 support only. Preserve this
     # registered source capability explicitly when the shape owner has the
     # extra Flip and raw-score parents.
@@ -993,7 +1000,7 @@ def run_mapping(context, topology, options):
         if options.resume:
             try:
                 print(validate_mapped_file(
-                    shape, yields, out, topology=topology, period=options.period, fallback=options.fallback
+                    shape, yields, out, topology=topology, period=period, fallback=options.fallback
                 ))
                 print(f"Resume: keeping validated mapped input {out}")
                 return
@@ -1005,7 +1012,7 @@ def run_mapping(context, topology, options):
                 "or --force to replace it"
             )
     print(map_file(
-        shape, yields, out, topology=topology, period=options.period,
+        shape, yields, out, topology=topology, period=period,
         mapping_contract=contract,
         overwrite=options.force, drop_regions=drop_regions,
         fallback=options.fallback,

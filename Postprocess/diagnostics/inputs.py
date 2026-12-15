@@ -43,11 +43,16 @@ REQUEST_KEYS = {
 COMMON_KEYS = {"kind", "enabled", "populations", "comparisons"}
 SELECT_KEYS = {"blep": {"pt", "pcbt", "child", "flavours"}, "zll": {"pt", "pcbt", "child", "flavours"},
                "wprobe": {"w1_pt", "w2_pt", "w1_pcbt", "w2_pcbt", "child", "pairs"}}
-STATUSES = ("SUCCESS", "NOT_REQUESTED", "UNAVAILABLE_SOURCE", "INVALID_CONFIGURATION", "EXECUTION_ERROR")
+STATUSES = ("SUCCESS", "NOT_REQUESTED", "NOT_APPLICABLE", "UNAVAILABLE_SOURCE", "INVALID_CONFIGURATION",
+            "EXECUTION_ERROR")
 
 
 class ConfigError(ValueError):
     """A mistake in the diagnostics configuration."""
+
+
+class NotApplicable(Exception):
+    """A request that does not apply to the selected fit settings (the reason is recorded and printed)."""
 
 
 @dataclass(frozen=True)
@@ -124,6 +129,13 @@ def _topology_of(stem):
     raise ConfigError(f"{stem}: unknown sample (sample_naming.SOURCE_REGISTRY or a mapped product)")
 
 
+def output_below(path, inputs):
+    """The YAML output_root, relative to the input collection `inputs` unless absolute."""
+    with Path(path).open() as stream:
+        out = Path(str((yaml.safe_load(stream) or {}).get("output_root", "diagnostics"))).expanduser()
+    return out if out.is_absolute() else Path(inputs) / out
+
+
 def load(path, *, output_root=None, inputs=None):
     """Read and check one diagnostics YAML (every name, selection and option) before any ROOT file is opened."""
     path = Path(path).expanduser().resolve()
@@ -168,7 +180,7 @@ def load(path, *, output_root=None, inputs=None):
         backgrounds = tuple(_list(entry.get("backgrounds"), f"{where}.backgrounds"))
         for stem in backgrounds:
             src = SOURCE_REGISTRY.get(stem)
-            if src is None or src.topology != topology or src.fit_primary:
+            if src is None or src.topology != topology or src.role != "background":
                 raise ConfigError(f"{where}.backgrounds: {stem} is not a {topology} background sample")
         samples[topology] = dict(data=DATA[topology], nominal=entry["nominal"], backgrounds=backgrounds)
     try:
@@ -330,14 +342,21 @@ def units(config, request):
     pops = lambda topology: tuple(p for p in request.populations if TOPOLOGY[p] == topology)
     if config.settings is not None:                     # exact fit-input mode: the settings' own layout
         s = config.settings
-        if request.kind == "templates" or request.comparisons and request.kind == "efficiencies":
-            if s.fit_target != "alt_mc":
-                return []
+        populations = tuple(p for p in request.populations if (s.ttbar if TOPOLOGY[p] == "ttbar" else s.zll))
+        if not populations:
+            raise NotApplicable(f"the fit has no {' or '.join(request.populations)} regions")
+        if request.kind == "templates" or request.comparisons:
+            # Generator comparisons: in settings mode the nominal against the alternative of an MC-to-MC fit.
+            if s.fit_target != "alt_mc" or request.kind == "controls":
+                raise NotApplicable("generator comparison: with --settings only for an MC-to-MC fit (its nominal vs "
+                                    "alternative); run without --settings for the diagnostics.yml comparisons")
             return [Unit(request, Path(request.name) / p, s, (p,), "settings nominal vs alternative")
-                    for p in request.populations if (s.ttbar if TOPOLOGY[p] == "ttbar" else s.zll)]
+                    for p in populations]
         if request.kind == "controls":                 # merged files per topology: one missing file stops one
-            return [Unit(request, Path(request.name), s, pops(t), "settings") for t in tops]
-        return [Unit(request, Path(request.name), s, request.populations, "settings")]
+            tops = list(dict.fromkeys(TOPOLOGY[p] for p in populations))
+            return [Unit(request, Path(request.name), s, tuple(p for p in populations if TOPOLOGY[p] == t),
+                         "settings") for t in tops]
+        return [Unit(request, Path(request.name), s, populations, "settings")]
     out = []
     if not request.comparisons:
         nominal = [layout(config, t, config.samples[t]["nominal"]) for t in tops]
@@ -563,6 +582,11 @@ def run(config, names=None, families=None, redraw=False, dry_run=False):
         request = Request(request.name, request.kind, populations, request.comparisons, request.options)
         try:
             todo = units(config, request)
+        except NotApplicable as reason:
+            rows.append(dict(request=name, kind=request.kind, unit=name, populations=" ".join(populations),
+                             samples="", output="", status="NOT_APPLICABLE", reason=str(reason), seconds=""))
+            print(f"{name}: not applicable: {reason}")
+            continue
         except (ConfigError, SettingsError) as error:
             rows.append(dict(request=name, kind=request.kind, unit=name, populations=" ".join(populations),
                              samples="", output="", status="INVALID_CONFIGURATION", reason=str(error), seconds=""))
@@ -655,9 +679,15 @@ def main(argv=None, default_config=None):
     try:
         config = load(args.config, output_root=args.output_root, inputs=args.inputs)
         if args.settings:
+            # The fit settings give the input collection; the output is below it (or --output-root), per fit.
             config.settings = read_settings(args.settings, postprocess_root=args.inputs)
             config.inputs = Path(config.settings.postprocess_root)
+            if args.output_root is None:
+                config.output_root = output_below(config.path, config.inputs)
             config.output_root = config.output_root / config.settings.fit_name
+        if not config.inputs.is_dir():
+            raise ConfigError(f"input collection {config.inputs} does not exist: pass --inputs DIR (or --settings with "
+                              "its postprocess_root), or set output_root in the Postprocess configuration")
         unknown = sorted(set(args.plots or ()) - set(config.plots))
         if unknown:
             raise ConfigError(f"--plots {unknown[0]}: not a request of {config.path} ({', '.join(config.plots)})")

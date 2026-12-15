@@ -22,7 +22,6 @@ from selection_catalogue import (
 )
 
 
-PT_LABELS = tuple(f"{low}_{high}" for low, high in ZLL_NATIVE_PT_INTERVALS)
 TRUTH_LABELS = {0: "light", 1: "charm", 2: "bottom"}
 
 

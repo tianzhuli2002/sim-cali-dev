@@ -12,7 +12,7 @@ import time
 import traceback
 from typing import Any
 
-from production.context import ConfigError, PostprocessContext, PtScheme
+from production.context import ConfigError, PostprocessContext, PtScheme, select_files
 
 
 def split_schemes_for(topology: str, context: PostprocessContext) -> tuple[PtScheme, ...]:
@@ -33,15 +33,12 @@ def describe_split(
     topology: str,
     only: str | None = None,
     *,
+    period: str | None = None,
     resume: bool = False,
     force: bool = False,
     inspect_existing: bool = False,
 ) -> dict[str, Any]:
-    names = context.split_files(topology)
-    if only is not None:
-        if only not in names:
-            raise ConfigError(f"--only {only!r} is not an exact configured split input for {topology}")
-        names = (only,)
+    names = select_files(context.split_files(topology), period=period, only=only, what=f"{topology} make-inputs input")
     if resume and force:
         raise ConfigError("--resume and --force are mutually exclusive")
     source_directory, output_directory = _resolved_directories(context, topology)
@@ -97,6 +94,7 @@ def describe_split(
     return {
         "job": "make-inputs",
         "topology": topology,
+        "period": period or "all",
         "source_directory": str(source_directory),
         "output_directory": str(output_directory),
         "policy": {
@@ -727,6 +725,7 @@ def run_split(
     topology: str,
     only: str | None = None,
     *,
+    period: str | None = None,
     resume: bool = False,
     force: bool = False,
     workers: int = 1,
@@ -736,13 +735,7 @@ def run_split(
         raise ConfigError("--resume and --force are mutually exclusive")
     if isinstance(workers, bool) or not isinstance(workers, int) or workers < 1:
         raise ConfigError("--workers must be at least 1")
-    names = context.split_files(topology)
-    if only is not None:
-        if only not in names:
-            raise ConfigError(
-                f"--only {only!r} is not an exact configured split input for {topology}"
-            )
-        names = (only,)
+    names = select_files(context.split_files(topology), period=period, only=only, what=f"{topology} make-inputs input")
 
     source_directory, output_directory = _resolved_directories(context, topology)
     configured_sources = [source_directory / name for name in names]
@@ -878,6 +871,7 @@ def run_make_inputs(context: PostprocessContext, topology: str, options) -> None
         context,
         topology,
         options.only,
+        period=options.period,
         resume=options.resume,
         force=options.force,
         inspect_existing=options.dry_run and options.resume,
@@ -900,6 +894,7 @@ def run_make_inputs(context: PostprocessContext, topology: str, options) -> None
         context,
         topology,
         options.only,
+        period=options.period,
         resume=options.resume,
         force=options.force,
         workers=options.workers,

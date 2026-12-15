@@ -166,12 +166,6 @@ WPROBE_ORIGIN = DiagnosticSchema(
     False, ("nominal", "alternative"), "W-pair flavour and exact-origin matrix",
 )
 
-PROBABILITY_STATUS_LABELS = MappingProxyType({
-    0: "valid", 1: "invalid_bLep_index", 2: "missing_probability_entry",
-    3: "nonfinite_probability", 4: "out_of_range_probability", 5: "zero_or_invalid_sum",
-})
-BLEP_TRUTH_FLAVOURS = MappingProxyType({0: "light", 1: "c", 2: "b"})
-W_HADRON_CONE_FLAVOURS = MappingProxyType({4: "c", 5: "b"})
 W_PRIMARY_ORIGINS = MappingProxyType({
     0: "both_W_daughters", 1: "one_W_daughter", 2: "leptonic_top_b_in_W",
     3: "hadronic_top_b_in_W", 4: "additional_b_in_W", 5: "additional_c_in_W",
@@ -196,19 +190,6 @@ CANDIDATE_CUTS = MappingProxyType({
     "pc": (0.2, 0.4, 0.6, 0.8), "cvsb": (0.2, 0.4, 0.6, 0.8),
     "log_c_over_b": (-2.0, 0.0, 2.0), "c_vs_light": (0.2, 0.4, 0.6, 0.8),
 })
-OUTPUT_STEMS = MappingProxyType({key: f"blep_{key}" for key in SCORE_VARIABLES})
-
-SAMPLE_ROLE_CAPABILITIES = MappingProxyType({
-    "data": frozenset({"reconstructed"}),
-    "nominal": frozenset({"reconstructed", "truth_flavour", "exact_origin"}),
-    "alternative": frozenset({"reconstructed", "truth_flavour", "exact_origin"}),
-    "background": frozenset({"reconstructed"}),
-    "zll_nominal": frozenset({"zll_reconstructed", "zll_truth_flavour"}),
-    "zll_alternative": frozenset({"zll_reconstructed", "zll_truth_flavour"}),
-    "zll_data": frozenset({"zll_reconstructed"}),
-    "zll_background": frozenset({"zll_reconstructed"}),
-})
-
 ZLL_PT_AXIS = "jet_Zll_probe_pt_interval"
 ZLL_PCBT_AXIS = "jet_Zll_probe_GN2_pcbt_rank"
 ZLL_STATUS_AXIS = "jet_Zll_probe_GN2_probability_status"
@@ -304,40 +285,3 @@ ZLL_GN2_SCORE_TRUTH = MappingProxyType({
 })
 
 
-def all_schemas() -> tuple[DiagnosticSchema, ...]:
-    return (
-        BLEP_GN2_RAW_RECO, BLEP_GN2_RAW_TRUTH, BLEP_GN2_MONITOR_RECO,
-        *BLEP_GN2_SCORE_RECO.values(), *BLEP_GN2_SCORE_TRUTH.values(),
-        WPROBE_ORIGIN,
-        ZLL_GN2_RAW_RECO, ZLL_GN2_RAW_TRUTH, ZLL_GN2_MONITOR_RECO,
-        *ZLL_GN2_SCORE_RECO.values(), *ZLL_GN2_SCORE_TRUTH.values(),
-    )
-
-
-def schemas_for_sample_role(role: str) -> tuple[DiagnosticSchema, ...]:
-    """Return only diagnostic parents that the physical sample role can fill."""
-    try:
-        capabilities = SAMPLE_ROLE_CAPABILITIES[role]
-    except KeyError as exc:
-        raise ValueError(
-            f"Unknown diagnostic sample role {role!r}; expected "
-            + ", ".join(SAMPLE_ROLE_CAPABILITIES)
-        ) from exc
-
-    selected = []
-    for schema in all_schemas():
-        required = (
-            "exact_origin" if schema is WPROBE_ORIGIN else
-            "zll_truth_flavour" if schema.key.startswith("ZLL_") and schema.truth_capable else
-            "zll_reconstructed" if schema.key.startswith("ZLL_") else
-            "truth_flavour" if schema.truth_capable else
-            "reconstructed"
-        )
-        if required in capabilities:
-            if role not in schema.valid_samples:
-                raise RuntimeError(
-                    f"Schema {schema.key} capability {required!r} is inconsistent "
-                    f"with valid sample roles {schema.valid_samples}"
-                )
-            selected.append(schema)
-    return tuple(selected)

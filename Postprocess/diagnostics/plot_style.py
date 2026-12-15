@@ -55,9 +55,6 @@ NOMINAL_COLOUR = "#2468A2"
 ALTERNATIVE_COLOUR = "#E67E22"
 DATA_COLOUR = "#202124"
 STAT_COLOUR = "#9EC1D9"
-GRID_COLOUR = "#B8BEC6"
-
-
 def selection_label(token: str) -> str:
     return SELECTION_LABELS.get(str(token), str(token))
 

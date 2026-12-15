@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from array import array
-import argparse
 import csv
 import math
 from pathlib import Path
@@ -24,7 +23,6 @@ from selection_catalogue import DIAGNOSTIC_SELECTIONS, diagnostic_selection
 
 
 RAW_SCORES = frozenset(("pb", "pc", "plight"))
-SUPPORTED_CUTS = frozenset((*RAW_SCORES, *BLEP_GN2_SCORE_RECO))
 DEFAULT_BLEP_SCORES = tuple(CANDIDATE_CUTS)
 
 
@@ -307,96 +305,6 @@ def iter_cells(path: Path, score: str = "pc", *, truth: bool, selection: str = "
         source.Close()
 
 
-def _flavour(value: float) -> str:
-    code = round(value)
-    return "b" if code == 2 else "c" if code == 1 else "light" if code == 0 else "other"
-
-
-def exact_cut_yields(path: Path, score: str, threshold: float, *, truth: bool = False,
-                     selection: str = "Base") -> dict[str, WeightedYield]:
-    """Return direct low/high/invalid sums; no histogram complement is formed."""
-    if score not in SUPPORTED_CUTS:
-        raise KeyError(f"Unknown bLep score {score}")
-    result = {name: WeightedYield() for name in ("low", "high", "invalid", "all")}
-    axis = _score_axis(score, truth)
-    status = _status_axis(score, truth)
-    for values, weight, variance in iter_cells(path, score, truth=truth, selection=selection):
-        result["all"].add(weight, variance)
-        lower = SCORE_REGISTRY[score].plotting_limits[0] if score in SCORE_REGISTRY else 0.0
-        valid = round(values[status]) == 0 and values[axis] >= lower
-        category = "invalid" if not valid else "low" if values[axis] < threshold else "high"
-        result[category].add(weight, variance)
-    for field in ("sumw", "sumw2"):
-        partition = sum(getattr(result[name], field) for name in ("low", "high", "invalid"))
-        parent = getattr(result["all"], field)
-        if not math.isclose(partition, parent, rel_tol=1e-10, abs_tol=1e-8):
-            raise RuntimeError(
-                f"bLep score partition {field} does not close for {path}, {score}={threshold}: "
-                f"parts={partition}, parent={parent}"
-            )
-    return result
-
-
-def project_sv_mass(path: Path, score: str, threshold: float, output: Path,
-                    *, selection: str = "Base") -> dict:
-    """Write independent low/high SV-mass projections and prove Sumw/Sumw2 closure."""
-    import ROOT
-    source, parent, key, schema = _open_parent(path, score, truth=False)
-    selected = diagnostic_selection(selection)
-    score_axis = parent.GetAxis(_score_axis(score))
-    status_axis = parent.GetAxis(_status_axis(score))
-    rank_axis = parent.GetAxis(schema.axis_index("w_rank"))
-    first_rank = int(rank_axis.FindFixBin(min(selected.ranks)))
-    last_rank = int(rank_axis.FindFixBin(max(selected.ranks)))
-    rank_axis.SetRange(first_rank, last_rank)
-    valid_status_bin = int(status_axis.FindFixBin(0.0))
-    cut_bin = int(score_axis.FindFixBin(threshold))
-    if float(score_axis.GetBinLowEdge(cut_bin)) != threshold:
-        source.Close()
-        raise ValueError(f"Cut {threshold} is not an exact {score} axis boundary in {key}")
-    output.parent.mkdir(parents=True, exist_ok=True)
-    destination = ROOT.TFile.Open(str(output), "RECREATE")
-    if not destination or destination.IsZombie():
-        source.Close()
-        raise RuntimeError(f"Cannot create {output}")
-    projections = {}
-    try:
-        status_axis.SetRange(valid_status_bin, valid_status_bin)
-        for label, first, last in (
-            ("low", 1, cut_bin - 1),
-            ("high", cut_bin, score_axis.GetNbins()),
-        ):
-            score_axis.SetRange(first, last)
-            histogram = parent.Projection(0)
-            histogram.SetDirectory(destination)
-            histogram.SetName(f"blep_sv_mass_{selection}_{score}_{label}")
-            histogram.Write()
-            total = variance = 0.0
-            for index in range(histogram.GetNbinsX() + 2):
-                total += float(histogram.GetBinContent(index))
-                variance += float(histogram.GetBinError(index)) ** 2
-            projections[label] = {"sumw": total, "sumw2": variance}
-            histogram.Delete()
-        score_axis.SetRange(1, score_axis.GetNbins())
-        parent_projection = parent.Projection(0)
-        total = variance = 0.0
-        for index in range(parent_projection.GetNbinsX() + 2):
-            total += float(parent_projection.GetBinContent(index))
-            variance += float(parent_projection.GetBinError(index)) ** 2
-        projections["parent"] = {"sumw": total, "sumw2": variance}
-        parent_projection.Delete()
-        for field in ("sumw", "sumw2"):
-            combined = projections["low"][field] + projections["high"][field]
-            if not math.isclose(combined, projections["parent"][field], rel_tol=1e-10, abs_tol=1e-8):
-                raise RuntimeError(f"SV projection {field} closure failed for {score}={threshold}")
-        destination.Write()
-    finally:
-        destination.Close()
-        parent.Delete()
-        source.Close()
-    return projections
-
-
 def _write_csv(path: Path, rows: list[dict]) -> None:
     if not rows:
         raise RuntimeError(f"Refusing to write empty diagnostic table {path}")
@@ -405,23 +313,6 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
-
-
-def _one_dimensional(path: Path, variable: str):
-    import ROOT
-    region = "Electron_basic_final_HyPER_B"
-    key = f"NOSYS/{region}/{variable}_{region}"
-    source = ROOT.TFile.Open(str(path), "READ")
-    if not source or source.IsZombie():
-        raise RuntimeError(f"Cannot open GN2 monitoring input {path}")
-    histogram = source.Get(key)
-    if not histogram or not histogram.InheritsFrom("TH1"):
-        source.Close()
-        raise RuntimeError(f"Missing GN2 monitoring histogram {key} in {path}")
-    values = [float(histogram.GetBinCenter(i)) for i in range(1, histogram.GetNbinsX() + 1)]
-    weights = [float(histogram.GetBinContent(i)) for i in range(1, histogram.GetNbinsX() + 1)]
-    source.Close()
-    return values, weights
 
 
 def _monitor_values(path: Path, role: str, selection: str):
@@ -641,26 +532,3 @@ def build_diagnostics(nominal: Path, alternative: Path, output_dir: Path,
         closure_rows.append(row)
     _write_csv(output_dir / "blep_selection_closure.csv", closure_rows)
     return reports
-
-
-def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--nominal", type=Path, required=True)
-    parser.add_argument("--alternative", type=Path, required=True)
-    parser.add_argument("--data", type=Path)
-    parser.add_argument("--background", type=Path, action="append", default=[])
-    parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--selection", action="append", choices=tuple(DIAGNOSTIC_SELECTIONS))
-    parser.add_argument("--score", action="append", choices=DEFAULT_BLEP_SCORES)
-    args = parser.parse_args(argv)
-    print(build_diagnostics(
-        args.nominal, args.alternative, args.output_dir,
-        tuple(args.selection) if args.selection else tuple(DIAGNOSTIC_SELECTIONS),
-        data=args.data, backgrounds=tuple(args.background),
-        scores=tuple(args.score) if args.score else DEFAULT_BLEP_SCORES,
-    ))
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

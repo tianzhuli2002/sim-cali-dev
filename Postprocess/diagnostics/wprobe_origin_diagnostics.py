@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from array import array
-import argparse
 import csv
 from dataclasses import dataclass
 import math
@@ -746,18 +745,3 @@ def build(nominal: Path, alternative: Path, output_dir: Path,
         "rank_origin": rank_report,
         "sv_state": sv_state,
     }
-
-
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--nominal", type=Path, required=True)
-    parser.add_argument("--alternative", type=Path, required=True)
-    parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--factorisation-residuals", type=Path)
-    args = parser.parse_args(argv)
-    print(build(args.nominal, args.alternative, args.output_dir, args.factorisation_residuals))
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
