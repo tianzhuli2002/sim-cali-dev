@@ -13,7 +13,7 @@ import argparse
 import configparser
 import math
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from types import MappingProxyType
 
@@ -32,6 +32,8 @@ WPROBE_DB_THRESHOLD = 6
 WPROBE_DB_PARENTS = (("65", "100"), ("100", "65"))
 ZLL_DB_THRESHOLD = 3.5
 ZLL_CVSLIGHT_THRESHOLD = 0.9
+# Figure families of `plotdistributions fit --figures` ([plotting] distribution_figures selects those of plotfit).
+DISTRIBUTION_FIGURES = ("stages", "paired", "grids", "aggregates", "integrated", "export", "quality", "composition")
 TREX_KEYS = ("NumCPU", "DebugLevel", "RatioYmin", "RatioYmax", "LegendNColumns", "CorrelationThreshold",
              "RankingMaxNP", "PlotOptions")
 
@@ -140,13 +142,19 @@ class Cdi:
 
 @dataclass(frozen=True)
 class Plotting:
+    """[plotting]: what plotfit draws and how. Presentation only: none of it enters the fit configuration."""
+
     reference: str                      # truth | cdi | none: the reference drawn by plotsf (and plotsfcompare auto)
     formats: tuple[str, ...]
-    flavours: tuple[str, ...]
+    flavours: tuple[str, ...]           # SF figures
     show_reference_uncertainty: bool
     correlation_profile: str
     correlation_annotation_threshold: float
-    lumi_label: str | None
+    scale_factors: bool                 # the tools plotfit runs: plotsf, plotcorr, plotnftruth, plotdistributions
+    correlations: bool
+    normalisation_factors: bool
+    distributions: bool
+    distribution_figures: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -396,11 +404,16 @@ ZLL_SECTIONS = ("zll_samples", "regions.zll", "regions.zll.cvslight_split", "reg
                 "normalisation.zll")
 
 
-def _sources(r, section, topology, target, tagger):
+def _sources(r, section, topology, target, tagger, run):
     """[ttbar_samples] / [zll_samples]: nominal or yields + templates, backgrounds, and data or alternative."""
-    primary = tuple(s for s, src in SOURCE_REGISTRY.items() if src.topology == topology and src.fit_primary)
-    backgrounds_allowed = tuple(s for s, src in SOURCE_REGISTRY.items()
-                                if src.topology == topology and not src.fit_primary and not _is_component(s))
+    of_role = lambda role: tuple(s for s, src in SOURCE_REGISTRY.items() if src.topology == topology and src.role == role)
+    primary, backgrounds_allowed = of_role("primary"), of_role("background")
+
+    def available(key, value):
+        periods = SOURCE_REGISTRY[value].periods
+        if run not in periods:
+            merged = f"Postprocess merges it for {', '.join(periods)}" if periods else "not merged by Postprocess"
+            raise SettingsError(f"[{section}] {key} = {value}: no {run} product ({merged})")
 
     def primary_source(key, value):
         if is_mapped_primary_stem(value, topology):
@@ -411,8 +424,9 @@ def _sources(r, section, topology, target, tagger):
         if SOURCE_REGISTRY[value].components and key != "nominal":
             raise SettingsError(f"[{section}] {key} = {value}: a materialized composite (Sherpa SL + Pythia8 DL) is "
                                 "only a closure nominal; use it as nominal")
-        if tagger == "GN2Flip" and value == "Zll_Z_jets_Powheg_Pythia":
+        if tagger == "GN2Flip" and not SOURCE_REGISTRY[value].gn2flip:
             raise SettingsError(f"[{section}] {key} = {value}: this source supplies GN2v01 templates only")
+        available(key, value)
         return value
 
     mapped_nominal = mapped_alternative = None
@@ -435,6 +449,8 @@ def _sources(r, section, topology, target, tagger):
     if unknown:
         raise SettingsError(f"[{section}] backgrounds: {', '.join(unknown)} unknown; choose from "
                             + ", ".join(backgrounds_allowed))
+    for background in backgrounds:
+        available("backgrounds", background)
     data = alternative = None
     if target == "data":
         data = r.choice(section, "data", ("data",) if topology == "ttbar" else ("Zll_data",))
@@ -447,10 +463,6 @@ def _sources(r, section, topology, target, tagger):
         else:
             alternative = primary_source("alternative", alternative)
     return Sources(nominal, backgrounds, data, alternative, mapped_nominal, mapped_alternative)
-
-
-def _is_component(stem):
-    return any(stem in src.components for src in SOURCE_REGISTRY.values())
 
 
 def _light_65(r, target, light):
@@ -648,18 +660,41 @@ def _plotting(r, target):
         raise SettingsError("[plotting] reference = truth needs [fit] target = alt_mc")
     if reference == "cdi" and (target != "data" or not r.has("cdi")):
         raise SettingsError("[plotting] reference = cdi needs [fit] target = data and a [cdi] section")
-    formats = r.words(s, "formats", "pdf, png")
-    if not set(formats) <= {"pdf", "png"}:
-        raise SettingsError("[plotting] formats: pdf and/or png")
+    try:
+        formats = parse_formats(r.get(s, "formats", "pdf, png"))
+    except ValueError as error:
+        raise SettingsError(f"[plotting] {error}") from None
     flavours = r.words(s, "flavours", "b, c, l")
     if not set(flavours) <= set(FLAVOURS):
         raise SettingsError("[plotting] flavours: some of b, c, l")
     threshold = r.number(s, "correlation_annotation_threshold", "0.30")
     if not 0 <= threshold <= 1:
         raise SettingsError("[plotting] correlation_annotation_threshold must be in [0, 1]")
+    try:
+        figures = parse_figures(r.get(s, "distribution_figures", "integrated, quality"))
+    except ValueError as error:
+        raise SettingsError(f"[plotting] distribution_figures: {error}") from None
     return Plotting(reference, formats, flavours, r.boolean(s, "show_reference_uncertainty", "true"),
                     r.choice(s, "correlation_profile", ("compact", "standard", "full"), "standard"), threshold,
-                    r.get(s, "lumi_label") if r.has(s, "lumi_label") else None)
+                    r.boolean(s, "scale_factors", "true"), r.boolean(s, "correlations", "true"),
+                    r.boolean(s, "normalisation_factors", "true"), r.boolean(s, "distributions", "true"), figures)
+
+
+def parse_figures(raw: str) -> tuple[str, ...]:
+    """Figure families of plotdistributions fit (comma-separated)."""
+    figures = tuple(item.strip() for item in raw.split(",") if item.strip())
+    if not figures or not set(figures) <= set(DISTRIBUTION_FIGURES) or len(set(figures)) != len(figures):
+        raise ValueError(f"{raw}: distinct values from {', '.join(DISTRIBUTION_FIGURES)}")
+    return figures
+
+
+def parse_formats(raw) -> tuple[str, ...]:
+    """Figure formats from a comma-separated string or a sequence: distinct values from pdf, png."""
+    items = raw.split(",") if isinstance(raw, str) else list(raw)
+    formats = tuple(str(item).strip().lstrip(".").lower() for item in items if str(item).strip())
+    if not formats or not set(formats) <= {"pdf", "png"} or len(set(formats)) != len(formats):
+        raise ValueError(f"formats = {raw}: distinct values from pdf, png")
+    return formats
 
 
 def read_settings(path, *, postprocess_root=None, output_root=None, verbose=False) -> Settings:
@@ -699,8 +734,8 @@ def _read(r, postprocess_override, output_override, verbose):
     if any(not isinstance(edge, int) for edge in pt):
         raise SettingsError("[binning] pt: whole GeV edges (they name the projected histograms)")
 
-    ttbar = _sources(r, "ttbar_samples", "ttbar", target, tagger) if has_tt else None
-    zll = _sources(r, "zll_samples", "zll", target, tagger) if has_z else None
+    ttbar = _sources(r, "ttbar_samples", "ttbar", target, tagger, run) if has_tt else None
+    zll = _sources(r, "zll_samples", "zll", target, tagger, run) if has_z else None
     sf = MappingProxyType({f: r.policy("scale_factors", f, target, allowed=("float", "fixed", "gaussian", "cdi",
                                                                              "truth")) for f in FLAVOURS})
     sf_bounds = r.bounds("scale_factors", "0.1, 3.0")
@@ -792,6 +827,13 @@ def add_arguments(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     parser.add_argument("--output-root", help="write to this fit directory instead of [paths] output_root")
     parser.add_argument("--verbose", action="store_true")
     return parser
+
+
+def with_formats(settings, raw):
+    """The settings with a --formats override of [plotting] formats (None keeps them)."""
+    if raw is None:
+        return settings
+    return replace(settings, plotting=replace(settings.plotting, formats=parse_formats(raw)))
 
 
 def from_arguments(args) -> Settings:

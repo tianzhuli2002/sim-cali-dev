@@ -366,7 +366,7 @@ def units(config, request):
 # ------------------------------------------------------------------------------------------------ execution
 def _model(unit):
     from config_tools.model import build_model
-    from plot_tools.distributions import settings_blocks
+    from config_tools.trex_config import settings_blocks
 
     model = build_model(unit.layout)
     blocks = settings_blocks(unit.layout, model)
@@ -383,7 +383,7 @@ def _routes(model, names):
 
 
 def selected_regions(model, population, select):
-    from plot_tools.distributions import representative_regions
+    from config_tools.model import representative_regions
 
     if select == "representative":
         return representative_regions(model, population)

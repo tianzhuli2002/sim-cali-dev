@@ -509,6 +509,7 @@ def main(argv=None):
     parser.add_argument("--output-dir", type=Path, help="output of --compare")
     args = parser.parse_args(argv)
     settings = settings_module.from_arguments(args)
+    formats = settings_module.parse_formats(args.formats) if args.formats else settings.plotting.formats
     if args.compare:
         paths = [path.strip() for path in args.compare.split(",")]
         roots = args.compare_output_roots.split(",") if args.compare_output_roots else [None] * len(paths)
@@ -520,11 +521,9 @@ def main(argv=None):
             [s.fit_name for s in [settings, *others]]
         if len(labels) != 1 + len(others) or not args.output_dir:
             parser.error("--compare needs --output-dir and one label per fit")
-        formats = [item.strip() for item in args.formats.split(",")] if args.formats else settings.plotting.formats
         compare([settings, *others], labels, args.output_dir, formats)
         return 0
     output = fit_paths.resolve_trex_output_dir(settings) / "NormFactorTruth"
-    formats = [item.strip() for item in args.formats.split(",")] if args.formats else settings.plotting.formats
     if args.from_csv:
         rows = read_rows(args.from_csv)
         output.mkdir(parents=True, exist_ok=True)

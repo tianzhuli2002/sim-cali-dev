@@ -644,8 +644,7 @@ def main(argv=None) -> int:
         parameters, matrix = selected_correlation_matrix(settings_args)
     else:
         parameters, matrix = load_correlation_matrix(directory, namespace.matrix_name)
-    configured_formats = ",".join(settings_args.plotting.formats) if settings_args is not None else "pdf,png"
-    formats = parse_formats(namespace.formats or configured_formats)
+    formats = parse_formats(namespace.formats or (settings_args.plotting.formats if settings_args else "pdf,png"))
     profile = namespace.profile or (settings_args.plotting.correlation_profile if settings_args is not None else "standard")
     annotate_threshold = (
         namespace.annotate_threshold

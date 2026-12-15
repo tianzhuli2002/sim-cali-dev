@@ -18,9 +18,9 @@ import numpy as np
 
 from config_tools import fit_paths, settings as settings_module
 from config_tools.efficiency import check_mapped_product
-from config_tools.model import build_model
+from config_tools.model import build_model, representative_regions
 from template_mapping import MappedTemplate
-from config_tools.trex_config import parse_config, region_blocks, render, sample_blocks
+from config_tools.trex_config import parse_config
 from . import scientific_style as ss
 from . import distribution_style as st
 from .distribution_render import (Distribution, log_scale, prefit_line, read_numbers, save_comparison, save_grid,
@@ -900,35 +900,6 @@ def plot_conditional(args, config_model, regions, samples, settings, job):
         args.observable, args.view, args.compare_label, settings.plotting.formats)
 
 
-def representative_regions(model, family):
-    """Representative unsplit SV and conditional regions at one configured pT cell."""
-    regions = [region for region in model.regions if region.family == family]
-    if not regions:
-        raise ValueError(f"The settings have no {family} regions")
-    pt_cells = list(dict.fromkeys(region.pt for region in regions))
-    cell = pt_cells[min(1, len(pt_cells) - 1)]
-    selected = []
-    for region in regions:
-        if region.pt != cell:
-            continue
-        if family == "wprobe":
-            include = region.child is not None or region.pcbt == ("100", "100")
-        elif family == "blep":
-            include = region.child is not None or region.pcbt in (("90",), ("100",))
-        else:
-            include = region.pcbt in (("90",), ("100",), ("65",))
-        if include:
-            selected.append(region.name)
-    return selected
-
-
-def settings_blocks(settings, model):
-    """The Job (name, HistoPath), Region and Sample blocks of the settings' fit as genconfig writes them, built in
-    memory (rendered and parsed like the generated config): no generated config and no ROOT input are needed."""
-    job = {"Job": getattr(settings, "fit_tag", "inputs"), "HistoPath": settings.split_dir}
-    return parse_config(render([job, *region_blocks(settings, model), *sample_blocks(model)]))
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest="mode", required=True)
@@ -957,8 +928,7 @@ def main(argv=None):
                               "(no workspace, no ROOT)")
     numbers.add_argument("companions", nargs="+", type=Path, help="numbers/*.csv files or directories of them")
     numbers.add_argument("--output", required=True, type=Path)
-    numbers.add_argument("--formats", type=lambda value: tuple(v.strip() for v in value.split(",")),
-                         default=("pdf", "png"))
+    numbers.add_argument("--formats", type=settings_module.parse_formats, default=("pdf", "png"))
     numbers.add_argument("--log", choices=("auto", "yes", "no"), default="auto",
                          help="logarithmic y axis: as saved (auto), always, never")
     for command in (fit, numbers):
@@ -989,6 +959,7 @@ def main(argv=None):
     conditional.add_argument("--workspace", type=Path)
     conditional.add_argument("--result", type=Path)
     for command in (fit, conditional):
+        command.add_argument("--formats", help="override [plotting] formats")
         command.add_argument("--compare", metavar="SETTINGS",
                              help="also draw the postfit prediction of a second fit of the same observations (e.g. "
                                   "with the SFs fixed to the CDI) beside prefit and postfit, in compare/ (same "
@@ -1002,14 +973,13 @@ def main(argv=None):
     if args.mode == "numbers":
         args.overlay = args.overlay or ["prefit"]
         return plot_numbers(args)
-    if not set(args.figures if args.mode == "fit" else ()) <= {"stages", "paired", "grids", "aggregates", "integrated",
-                                                                "export", "quality", "composition"}:
+    if not set(args.figures if args.mode == "fit" else ()) <= set(settings_module.DISTRIBUTION_FIGURES):
         parser.error(f"--figures: unknown family in {args.figures}")
     if args.mode == "fit":
         args.overlay = args.overlay or ["prefit"] + (["compare"] if args.compare else [])
         if not set(args.overlay) <= {"prefit", "postfit", "sf_only", "compare"}:
             parser.error(f"--overlay: unknown state in {args.overlay}")
-    settings = settings_module.from_arguments(args)
+    settings = settings_module.with_formats(settings_module.from_arguments(args), args.formats)
     model = build_model(settings)
     # the workspace's generated config must match the settings
     origin = args.config = args.config or fit_paths.resolve_generated_config(settings)
@@ -1043,7 +1013,7 @@ def main(argv=None):
 
 def fitted_routes(origin, blocks, model, selected, layout):
     """{region: {sample: Sample}} of the selected regions and the Job block, after checking that the config blocks
-    (generated, or settings_blocks) route exactly the model's samples and inputs."""
+    (generated, or trex_config.settings_blocks) route exactly the model's samples and inputs."""
     samples = {name: {} for name in selected}
     actual = {b["Sample"]: b for b in blocks if b["_kind"] == "Sample" and b["Type"] != "DATA"}
     for sample in model.mc():

@@ -110,6 +110,13 @@ def build_config(settings: Settings) -> tuple[str, dict]:
     return render(blocks), summary
 
 
+def settings_blocks(settings, model):
+    """The Job (name, HistoPath), Region and Sample blocks of the settings' fit as genconfig writes them, built in
+    memory (rendered and parsed like the generated config): no generated config and no ROOT input are needed."""
+    job = {"Job": getattr(settings, "fit_tag", "inputs"), "HistoPath": settings.split_dir}
+    return parse_config(render([job, *region_blocks(settings, model), *sample_blocks(model)]))
+
+
 def parse_config(text: str) -> list[dict]:
     """The blocks of a generated config, each a dict with `_kind` (Job, Fit, Region, Sample, NormFactor)."""
     blocks = []

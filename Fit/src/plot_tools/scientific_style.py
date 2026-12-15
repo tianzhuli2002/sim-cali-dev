@@ -17,6 +17,8 @@ import matplotlib as mpl
 from matplotlib.lines import Line2D
 import numpy as np
 
+from config_tools.settings import parse_formats  # noqa: F401  (the figure formats of every tool)
+
 STYLE = "sim-cali calibration figures"
 
 INK, CAPTION, SPINE, GUIDE = "#303640", "#4A505A", "#505862", "#777777"
@@ -274,15 +276,6 @@ def note(ax, text: str, *, x: float = 0.03, y: float = 0.96, **kw):
     """Short selection line inside the axes, upper left."""
     kw = {"fontsize": 11.5, "color": CAPTION, "va": "top", "ha": "left", "linespacing": 1.3, **kw}
     return ax.text(x, y, text, transform=ax.transAxes, zorder=9, **kw)
-
-
-def parse_formats(raw) -> list[str]:
-    """Output formats from a comma-separated string or a sequence: pdf and/or png."""
-    items = raw.split(",") if isinstance(raw, str) else list(raw)
-    formats = [str(item).strip().lstrip(".").lower() for item in items if str(item).strip()]
-    if not formats or not set(formats) <= {"pdf", "png"} or len(set(formats)) != len(formats):
-        raise ValueError("formats: distinct values from pdf, png")
-    return formats
 
 
 def save(fig, stem, formats=("pdf", "png"), *, dpi: int = 300, close: bool = True, tight: bool = False) -> list[Path]:

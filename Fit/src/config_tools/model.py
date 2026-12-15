@@ -348,3 +348,25 @@ def build_model(settings: Settings) -> Model:
     if len(names) != len(set(names)):
         raise RuntimeError("duplicate generated region or sample name")
     return Model(tuple(regions), tuple(samples))
+
+
+def representative_regions(model, family):
+    """Representative unsplit SV and conditional regions at one configured pT cell."""
+    regions = [region for region in model.regions if region.family == family]
+    if not regions:
+        raise ValueError(f"The settings have no {family} regions")
+    pt_cells = list(dict.fromkeys(region.pt for region in regions))
+    cell = pt_cells[min(1, len(pt_cells) - 1)]
+    selected = []
+    for region in regions:
+        if region.pt != cell:
+            continue
+        if family == "wprobe":
+            include = region.child is not None or region.pcbt == ("100", "100")
+        elif family == "blep":
+            include = region.child is not None or region.pcbt in (("90",), ("100",))
+        else:
+            include = region.pcbt in (("90",), ("100",), ("65",))
+        if include:
+            selected.append(region.name)
+    return selected

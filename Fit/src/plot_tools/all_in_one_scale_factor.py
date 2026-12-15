@@ -19,7 +19,6 @@ Multi-fit comparisons, reference ratios and the compact summaries: `plotsfcompar
 """
 
 import argparse
-from dataclasses import replace
 
 import numpy as np
 
@@ -151,10 +150,7 @@ def main(argv=None):
     apply_sf_style()
     args = settings_module.from_arguments(namespace)
     if namespace.formats is not None:
-        formats = tuple(item.strip() for item in namespace.formats.split(","))
-        if not set(formats) <= {"pdf", "png"} or len(set(formats)) != len(formats):
-            parser.error("--formats requires distinct comma-separated values from pdf,png")
-        args = replace(args, plotting=replace(args.plotting, formats=formats))
+        args = settings_module.with_formats(args, namespace.formats)
 
     fit_result(args)        # refuse a missing or unaccepted fit before drawing anything
     edges = list(args.pt_edges)
