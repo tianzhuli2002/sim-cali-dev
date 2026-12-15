@@ -23,10 +23,7 @@ public:
                                                 const std::string& truth,
                                                 const std::shared_ptr<Sample>& sample,
                                                 const UniqueSampleID& sampleID);
-                                                                                  
 
 };
 
-// Backward-compatible alias for older configs that still request "MyFrame".
-using MyFrame = TtbarSingleLeptonCalibrationFrame;
 

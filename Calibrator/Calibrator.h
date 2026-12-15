@@ -24,7 +24,6 @@ class ChannelFrame {
 
   virtual ~ChannelFrame() { m_Calibrator = nullptr; }
 
-
   virtual ROOT::RDF::RNode defineVariables(ROOT::RDF::RNode mainNode,
                                            const std::shared_ptr<Sample>& sample,
                                            const UniqueSampleID& id) = 0;
@@ -37,11 +36,7 @@ class ChannelFrame {
                                                 const std::string& truth,
                                                 const std::shared_ptr<Sample>& sample,
                                                 const UniqueSampleID& sampleID) = 0;
-  
-//   virtual ROOT::RDF::RNode defineVariablesNtupleTruth(ROOT::RDF::RNode node,
-//                                                       const std::string& treeName,
-//                                                       const std::shared_ptr<Sample>& sample,
-//                                                       const UniqueSampleID& sampleID) = 0;
+
 
   Calibrator* m_Calibrator;
 };
@@ -79,14 +74,7 @@ public:
                                                 {
                                                   return m_channelFrame->defineVariablesTruth(node, truth, sample, sampleID);
                                                 }
-  
-//   virtual ROOT::RDF::RNode defineVariablesNtupleTruth(ROOT::RDF::RNode node,
-//                                                       const std::string& treeName,
-//                                                       const std::shared_ptr<Sample>& sample,
-//                                                       const UniqueSampleID& sampleID) override
-//                                                       {
-//                                                         return m_channelFrame->defineVariablesNtupleTruth(node, treeName, sample, sampleID);
-//                                                       }
+
 
   void classFactory();
     

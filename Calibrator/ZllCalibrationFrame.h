@@ -23,6 +23,5 @@ public:
                                                 const std::string& truth,
                                                 const std::shared_ptr<Sample>& sample,
                                                 const UniqueSampleID& sampleID);
-                                                                                  
 
 };

@@ -11,12 +11,8 @@
 #include "FastFrames/MainFrame.h"
 #include "Math/VectorUtil.h"
 #include "ROOT/RVec.hxx"
-//#include "FastFrames/DefineHelpers.h"
-
 
 using TLV = ROOT::Math::PtEtaPhiEVector;
-//using TLV = ROOT::Math::LorentzVector<ROOT::Math::PtEtaPhiE4D<double>>;
-//using sorted_particle_1sel = ROOT::VecOps::RVec<TLV>;
 // Variables used in both channels
 namespace CommonVariables {
 
@@ -157,7 +153,6 @@ namespace CommonVariables {
                     int w1Index,
                     int w2Index);
 
-    
     /**
      * @brief Template functor class to get the value of a variable at a particular index that is stored in a column.
      * @param referenceValue The value to return if the index is out of range
@@ -418,16 +413,12 @@ namespace CommonVariables {
         const ROOT::VecOps::RVec<float>& ptV,
         const ROOT::VecOps::RVec<char>& selection);
 
-
     std::string regionName(
         const ROOT::VecOps::RVec<TLV>& sorted_elTLV,
         const ROOT::VecOps::RVec<TLV>& sorted_muTLV,
         const ROOT::VecOps::RVec<float>& sorted_elCharge,
         const ROOT::VecOps::RVec<float>& sorted_muCharge);        
         
-    // ROOT::VecOps::RVec<float> pTSortedContainer(
-    //     const ROOT::VecOps::RVec<float>& values,
-    //     const ROOT::VecOps::RVec<char>& selection)    
 
     float mll(
         const ROOT::VecOps::RVec<TLV>& sorted_elTLV,
@@ -500,7 +491,6 @@ namespace CommonVariables {
         private:
         float m_scale;
     };
-    
 
 }
 
@@ -531,7 +521,6 @@ namespace MultipleVariables {
                                         {baseVariableName, indicesContainerName});   
         }
     }
-
 
     void addKinematics(MainFrame* mainFrame,
                        ROOT::RDF::RNode& mainNode,

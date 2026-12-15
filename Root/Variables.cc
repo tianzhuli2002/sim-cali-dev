@@ -712,8 +712,6 @@ float mZjet1(
     return zjetSystem.M() / 1000.0f;
 }
 
-
-    
 std::pair<std::vector<ROOT::Math::PtEtaPhiEVector>, std::vector<float>>  sortedPassedVectorandFloat(
     const std::vector<ROOT::Math::PtEtaPhiEVector>& tlv,
     const std::vector<char>& passedSelection,
@@ -733,19 +731,16 @@ std::pair<std::vector<ROOT::Math::PtEtaPhiEVector>, std::vector<float>>  sortedP
         }
     }
 
-
     std::vector<std::pair<ROOT::Math::PtEtaPhiEVector, float>> combined;
     for (size_t i = 0; i < selectedTLVs.size(); ++i) {
         combined.emplace_back(selectedTLVs[i], selectedCharges[i]);
     }
-
 
     std::sort(combined.begin(), combined.end(),
               [](const std::pair<ROOT::Math::PtEtaPhiEVector, float>& a,
                  const std::pair<ROOT::Math::PtEtaPhiEVector, float>& b) {
                   return a.first.pt() > b.first.pt();
               });
-
 
     std::vector<ROOT::Math::PtEtaPhiEVector> sortedTLVs;
     std::vector<float> sortedCharges;
@@ -756,8 +751,6 @@ std::pair<std::vector<ROOT::Math::PtEtaPhiEVector>, std::vector<float>>  sortedP
 
     return {sortedTLVs, sortedCharges};
 }
-
-
 
 bool passes_ee(
     const std::vector<ROOT::Math::PtEtaPhiEVector>& electrons,
@@ -785,7 +778,6 @@ bool passes_ee(
     return false;
 }
 
-
 std::size_t sortedPassedIndex(const std::vector<float>& pt,
                                              const std::vector<float>& eta,
                                              const std::vector<char>& selection) {
@@ -796,10 +788,8 @@ std::size_t sortedPassedIndex(const std::vector<float>& pt,
     throw std::invalid_argument("Vectors have different sizes");
   }
 
-
   std::vector<std::pair<float, std::size_t>> forSorting;
   forSorting.reserve(size);
-
 
   for (std::size_t i = 0; i < size; ++i) {
     if (selection[i] && std::abs(eta[i]) < 2.5 && pt[i] >= 20000) {
@@ -808,10 +798,8 @@ std::size_t sortedPassedIndex(const std::vector<float>& pt,
   }
 
   if (forSorting.empty()) {
-    // LOG(WARNING) << "No valid jets found! Returning 0.";
     return -1;
   }
-
 
   std::sort(forSorting.begin(), forSorting.end(),
             [](const auto& lhs, const auto& rhs) {
@@ -820,7 +808,6 @@ std::size_t sortedPassedIndex(const std::vector<float>& pt,
               // the jet with the lower original input index is leading.
               return lhs.second < rhs.second;
             });
-
 
   return forSorting.front().second;
 }
@@ -846,9 +833,6 @@ std::size_t acceptedLeadingIndexFromOrder(
   }
   return static_cast<std::size_t>(-1);
 }
-
-
-
 
 } // namespace CommonVariables
 

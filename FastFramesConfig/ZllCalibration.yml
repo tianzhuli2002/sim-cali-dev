@@ -1,298 +1,45 @@
+# Z+jets light-enhanced calibration population (custom frame ZllCalibrationFrame): Z -> ee/mumu events with the
+# leading jet as the probe. Every region has the same selection (Zll_pass_calibration); they differ only in the booked
+# axes. Region names are the ROOT directories read by Postprocess and the diagnostics. Truth regions add the
+# truth-flavour axis and are not booked for data (see the data samples).
 general:
   debug_level: INFO
   # Site-specific: set these, or override them with FastFrames.py -i <metadata dir> --output_path_histograms <dir>.
-  input_filelist_path: "/path/to/metadata/zll/filelist.txt"
-  input_sumweights_path: "/path/to/metadata/zll/sum_of_weights.txt"
-  output_path_histograms: "/path/to/fastframes/zll"
-  output_path_ntuples: "/path/to/fastframes/zll/ntuples"
-  default_sumweights: "NOSYS"
-  default_event_weights: "weight_mc_NOSYS * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS
-    * weight_leptonSF_tight_NOSYS * globalTriggerEffSF_NOSYS"
-  #"weight_mc_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS * weight_jvt_effSF_NOSYS" 
-  #"weight_mc_NOSYS * globalTriggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_beamspot_NOSYS * weight_leptonSF_tight_NOSYS"
-  default_reco_tree_name: "reco"
+  input_filelist_path: /path/to/metadata/zll/filelist.txt
+  input_sumweights_path: /path/to/metadata/zll/sum_of_weights.txt
+  output_path_histograms: /path/to/fastframes/zll
+  output_path_ntuples: /path/to/fastframes/zll/ntuples
+  custom_frame_name: Calibrator
+  custom_options:
+    class_name: ZllCalibrationFrame
+  default_reco_tree_name: reco
+  default_sumweights: NOSYS
+  default_event_weights: weight_mc_NOSYS * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS * weight_leptonSF_tight_NOSYS
+    * globalTriggerEffSF_NOSYS
   xsection_files:
-  - files:
-    - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc16.txt
-    campaigns:
-    - mc20a
-    - mc20d
-    - mc20e
-  - files:
-    - /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc23.txt
-    campaigns:
-    - mc23a
-    - mc23d 
-    - mc23e
-  luminosity: # Luminosity for the campaigns
+  - files: [/cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc16.txt]
+    campaigns: [mc20a, mc20d, mc20e]
+  - files: [/cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc23.txt]
+    campaigns: [mc23a, mc23d, mc23e]
+  luminosity:   # pb^-1
     mc20a: 36646.74
     mc20d: 44630.6
     mc20e: 58791.6
     mc23a: 29294.4
     mc23d: 26661.0
     mc23e: 107900.0
-  #custom_frame_name: "ZllCalibrationFrame"
-  custom_frame_name: "Calibrator"
-  custom_options:
-    class_name: "ZllCalibrationFrame"
-  automatic_systematics: False
-  nominal_only: True
-  use_region_subfolders: True
-  create_tlorentz_vectors_for: ["jet", "el", "mu"]
+  automatic_systematics: false
+  nominal_only: true
+  use_region_subfolders: true
+  create_tlorentz_vectors_for: [jet, el, mu]
   number_of_cpus: 8
   split_processing_per_unique_samples: true
-  skip_empty_files: True
-  #config_define_after_custom_class : True
-# cutflows:
-#   - name: CutflowZllElectronBasic
-#     variables_to_track:
-#       - passed_OSll
-#       - passed_single_lepton_triggers
-#       - passed_triggerMatch
-#       - passed_Zll
-#       - nJets
-#     selections:
-#       - selection: pass_OSll_NOSYS
-#         title: "pass_OSll"
-#         associated_var: passed_OSll
-#       - selection: SingleLepton_pass_triggers_NOSYS
-#         title: "pass_single_lepton_triggers"
-#         associated_var: passed_single_lepton_triggers
-#       - selection: globalTriggerMatch_NOSYS
-#         title: "pass_trigger_match"
-#         associated_var: passed_triggerMatch
-#       - selection: Zll_pass_basic_NOSYS
-#         title: "pass_Zll"
-#         associated_var: passed_Zll
-#       - selection: nJets_good_NOSYS >= 1
-#         title: "pass_nj"
-#         associated_var: nJets
-
-#   - name: CutflowZll
-#     variables_to_track:
-#       - jet1_SV_mass
-#       - jet2_SV_mass
-#       - jet3_SV_mass
-#       - jet4_SV_mass
-#       - jet1_pt
-#       - jet2_pt
-#       - jet3_pt
-#       - jet4_pt
-#       - jet1_eta
-#       - jet2_eta
-#       - jet3_eta
-#       - jet4_eta
-#       - jet1_phi
-#       - jet2_phi
-#       - jet3_phi
-#       - jet4_phi
-#       - jet1_GN2Score
-#       - jet2_GN2Score
-#       - jet3_GN2Score
-#       - jet4_GN2Score
-#       - met_met
-#       - met_phi
-#       - el1_pt
-#       - el1_eta
-#       - el1_phi
-#       #- el1_transMass
-#       - el2_pt
-#       - el2_eta
-#       - el2_phi
-#       #- el2_transMass
-#     selections:
-#       - selection: Zll_pass_basic_NOSYS
-#         title: "ejets"
-#         associated_var: passed_Zll
-#       # - selection: Electron_pass_transverseMass_NOSYS
-#       #   title: "mtl"
-#       #   associated_var: el1_transMass && el2_transMass
-#       - selection: Zll_pass_dilepton_mass_NOSYS
-#         title: "dilepton_mass"
-#         associated_var: el1_pt
-#       - selection: Zll_pass_Zpt_NOSYS
-#         title: "Zpt"
-#         associated_var: el1_pt #&& el2_pt
-#       # - selection: Electron_pass_bhadtag_NOSYS
-#       #   title: "bhadtag"
-  
+  skip_empty_files: true
 
 regions:
-- name: ZllCalibrationGN2FlipParent
-  selection: Zll_pass_calibration_NOSYS
-  variables:
-  - name: jet1_SV_mass
-    title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
-    definition: jet_Zll_probe_SV_mass_NOSYS
-    type: float
-    binning:
-      bin_edges:
-      - -1000
-      - 0
-      - 250
-      - 500
-      - 750
-      - 1000
-      - 1250
-      - 1500
-      - 1750
-      - 2000
-      - 2250
-      - 2500
-      - 2750
-      - 3000
-      - 3250
-      - 3500
-      - 3750
-      - 4000
-      - 4250
-      - 4500
-      - 4750
-      - 5000
-      - 5250
-      - 5500
-      - 5750
-      - 6000
-  - name: jet1_pt
-    title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
-    definition: jet_Zll_probe_pt_NOSYS
-    type: float
-    binning:
-      min: 20
-      max: 500
-      number_of_bins: 96
-  - name: jet1_abs_eta
-    title: Absolute pseudorapidity jet1;|#eta| jet1 ;Events
-    definition: jet_Zll_probe_abs_eta_NOSYS
-    type: float
-    binning:
-      min: 0
-      max: 2.5
-      number_of_bins: 50
-  - name: jet_Zll_probe_GN2Flip_pcbt_rank
-    title: Zll probe GN2Flip PCBT interval;GN2Flip PCBT interval rank;Events
-    definition: jet_Zll_probe_GN2Flip_pcbt_rank
-    type: int
-    binning:
-      min: 0.5
-      max: 6.5
-      number_of_bins: 6
-  - name: jet_Zll_probe_GN2_c_vs_light
-    title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
-    definition: jet_Zll_probe_GN2_c_vs_light
-    type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 50
-  - name: jet_Zll_probe_GN2_probability_status
-    title: Zll probe GN2 probability status;status code;Events
-    definition: jet_Zll_probe_GN2_probability_status
-    type: int
-    binning:
-      min: -0.5
-      max: 5.5
-      number_of_bins: 6
-  histograms_nd:
-  - variables:
-    - jet1_SV_mass
-    - jet1_pt
-    - jet1_abs_eta
-    - jet_Zll_probe_GN2Flip_pcbt_rank
-    - jet_Zll_probe_GN2_c_vs_light
-    - jet_Zll_probe_GN2_probability_status
-- name: ZllCalibrationGN2FlipTruthParent
-  selection: Zll_pass_calibration_NOSYS && Common_isMC_NOSYS
-  variables:
-  - name: jet1_SV_mass
-    title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
-    definition: jet_Zll_probe_SV_mass_NOSYS
-    type: float
-    binning:
-      bin_edges:
-      - -1000
-      - 0
-      - 250
-      - 500
-      - 750
-      - 1000
-      - 1250
-      - 1500
-      - 1750
-      - 2000
-      - 2250
-      - 2500
-      - 2750
-      - 3000
-      - 3250
-      - 3500
-      - 3750
-      - 4000
-      - 4250
-      - 4500
-      - 4750
-      - 5000
-      - 5250
-      - 5500
-      - 5750
-      - 6000
-  - name: jet1_pt
-    title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
-    definition: jet_Zll_probe_pt_NOSYS
-    type: float
-    binning:
-      min: 20
-      max: 500
-      number_of_bins: 96
-  - name: jet1_abs_eta
-    title: Absolute pseudorapidity jet1;|#eta| jet1 ;Events
-    definition: jet_Zll_probe_abs_eta_NOSYS
-    type: float
-    binning:
-      min: 0
-      max: 2.5
-      number_of_bins: 50
-  - name: jet_Zll_probe_GN2Flip_pcbt_rank
-    title: Zll probe GN2Flip PCBT interval;GN2Flip PCBT interval rank;Events
-    definition: jet_Zll_probe_GN2Flip_pcbt_rank
-    type: int
-    binning:
-      min: 0.5
-      max: 6.5
-      number_of_bins: 6
-  - name: jet_Zll_calibration_fit_flavour
-    title: Zll probe fit flavour;0=light,1=charm,2=bottom;Events
-    definition: jet_Zll_probe_fit_flavour
-    type: int
-    binning:
-      min: -0.5
-      max: 2.5
-      number_of_bins: 3
-  - name: jet_Zll_probe_GN2_c_vs_light
-    title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
-    definition: jet_Zll_probe_GN2_c_vs_light
-    type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 50
-  - name: jet_Zll_probe_GN2_probability_status
-    title: Zll probe GN2 probability status;status code;Events
-    definition: jet_Zll_probe_GN2_probability_status
-    type: int
-    binning:
-      min: -0.5
-      max: 5.5
-      number_of_bins: 6
-  histograms_nd:
-  - variables:
-    - jet1_SV_mass
-    - jet1_pt
-    - jet1_abs_eta
-    - jet_Zll_probe_GN2Flip_pcbt_rank
-    - jet_Zll_probe_GN2_c_vs_light
-    - jet_Zll_probe_GN2_probability_status
-    - jet_Zll_calibration_fit_flavour
+# Fit parents (Postprocess/projections/zll.py). Tagger: GN2v01 and GN2Flip PCBT ranks (direct-tag and GN2Flip
+# fits). GN2NominalPt: GN2v01 only, so that sources without GN2Flip information (Powheg+Pythia8) can book it.
+# GN2NominalPtJoint: adds the raw D_b of the probe for the 65-0 D_b/CvsLight children.
 - name: ZllCalibrationTaggerReco
   # Probe-jet source shared by the GN2v01 and GN2Flip calibrations (data and MC).
   # Every axis is evaluated for the selected probe jet. The tagger (GN2v01 or
@@ -305,73 +52,33 @@ regions:
     definition: jet_Zll_probe_SV_mass_NOSYS
     type: float
     binning:
-      bin_edges:
-      - -1000
-      - 0
-      - 250
-      - 500
-      - 750
-      - 1000
-      - 1250
-      - 1500
-      - 1750
-      - 2000
-      - 2250
-      - 2500
-      - 2750
-      - 3000
-      - 3250
-      - 3500
-      - 3750
-      - 4000
-      - 4250
-      - 4500
-      - 4750
-      - 5000
-      - 5250
-      - 5500
-      - 5750
-      - 6000
+      bin_edges: [-1000, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750,
+                  4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000]
   - name: jet1_pt
     title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
     definition: jet_Zll_probe_pt_NOSYS
     type: float
-    binning:
-      min: 20
-      max: 500
-      number_of_bins: 96
+    binning: {min: 20, max: 500, number_of_bins: 96}
   - name: jet_Zll_probe_GN2Flip_pcbt_rank
     title: Zll probe GN2Flip PCBT interval;GN2Flip PCBT interval rank;Events
     definition: jet_Zll_probe_GN2Flip_pcbt_rank
     type: int
-    binning:
-      min: 0.5
-      max: 6.5
-      number_of_bins: 6
+    binning: {min: 0.5, max: 6.5, number_of_bins: 6}
   - name: jet_Zll_probe_GN2_pcbt_rank
     title: Zll probe nominal GN2v01 PCBT interval;nominal GN2v01 PCBT interval rank;Events
     definition: jet_Zll_probe_GN2_pcbt_rank
     type: int
-    binning:
-      min: 0.5
-      max: 6.5
-      number_of_bins: 6
+    binning: {min: 0.5, max: 6.5, number_of_bins: 6}
   - name: jet_Zll_probe_GN2_c_vs_light
     title: Zll probe GN2v01 p_c/(p_c+p_light);GN2v01 c vs light;Events
     definition: jet_Zll_probe_GN2_c_vs_light
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 50
+    binning: {min: 0, max: 1, number_of_bins: 50}
   - name: jet_Zll_probe_GN2_probability_status
     title: Zll probe GN2v01 probability status;status code;Events
     definition: jet_Zll_probe_GN2_probability_status
     type: int
-    binning:
-      min: -0.5
-      max: 5.5
-      number_of_bins: 6
+    binning: {min: -0.5, max: 5.5, number_of_bins: 6}
   histograms_nd:
   - variables:
     - jet1_SV_mass
@@ -390,81 +97,38 @@ regions:
     definition: jet_Zll_probe_SV_mass_NOSYS
     type: float
     binning:
-      bin_edges:
-      - -1000
-      - 0
-      - 250
-      - 500
-      - 750
-      - 1000
-      - 1250
-      - 1500
-      - 1750
-      - 2000
-      - 2250
-      - 2500
-      - 2750
-      - 3000
-      - 3250
-      - 3500
-      - 3750
-      - 4000
-      - 4250
-      - 4500
-      - 4750
-      - 5000
-      - 5250
-      - 5500
-      - 5750
-      - 6000
+      bin_edges: [-1000, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750,
+                  4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000]
   - name: jet1_pt
     title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
     definition: jet_Zll_probe_pt_NOSYS
     type: float
-    binning:
-      min: 20
-      max: 500
-      number_of_bins: 96
+    binning: {min: 20, max: 500, number_of_bins: 96}
   - name: jet_Zll_probe_GN2Flip_pcbt_rank
     title: Zll probe GN2Flip PCBT interval;GN2Flip PCBT interval rank;Events
     definition: jet_Zll_probe_GN2Flip_pcbt_rank
     type: int
-    binning:
-      min: 0.5
-      max: 6.5
-      number_of_bins: 6
+    binning: {min: 0.5, max: 6.5, number_of_bins: 6}
   - name: jet_Zll_probe_GN2_pcbt_rank
     title: Zll probe nominal GN2v01 PCBT interval;nominal GN2v01 PCBT interval rank;Events
     definition: jet_Zll_probe_GN2_pcbt_rank
     type: int
-    binning:
-      min: 0.5
-      max: 6.5
-      number_of_bins: 6
+    binning: {min: 0.5, max: 6.5, number_of_bins: 6}
   - name: jet_Zll_probe_GN2_c_vs_light
     title: Zll probe GN2v01 p_c/(p_c+p_light);GN2v01 c vs light;Events
     definition: jet_Zll_probe_GN2_c_vs_light
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 50
+    binning: {min: 0, max: 1, number_of_bins: 50}
   - name: jet_Zll_probe_GN2_probability_status
     title: Zll probe GN2v01 probability status;status code;Events
     definition: jet_Zll_probe_GN2_probability_status
     type: int
-    binning:
-      min: -0.5
-      max: 5.5
-      number_of_bins: 6
+    binning: {min: -0.5, max: 5.5, number_of_bins: 6}
   - name: jet_Zll_probe_fit_flavour
     title: Zll probe fit flavour;0=light,1=charm,2=bottom;Events
     definition: jet_Zll_probe_fit_flavour
     type: int
-    binning:
-      min: -0.5
-      max: 2.5
-      number_of_bins: 3
+    binning: {min: -0.5, max: 2.5, number_of_bins: 3}
   histograms_nd:
   - variables:
     - jet1_SV_mass
@@ -484,65 +148,28 @@ regions:
     definition: jet_Zll_probe_SV_mass_NOSYS
     type: float
     binning:
-      bin_edges:
-      - -1000
-      - 0
-      - 250
-      - 500
-      - 750
-      - 1000
-      - 1250
-      - 1500
-      - 1750
-      - 2000
-      - 2250
-      - 2500
-      - 2750
-      - 3000
-      - 3250
-      - 3500
-      - 3750
-      - 4000
-      - 4250
-      - 4500
-      - 4750
-      - 5000
-      - 5250
-      - 5500
-      - 5750
-      - 6000
+      bin_edges: [-1000, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750,
+                  4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000]
   - name: jet1_pt
     title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
     definition: jet_Zll_probe_pt_NOSYS
     type: float
-    binning:
-      min: 20
-      max: 500
-      number_of_bins: 96
+    binning: {min: 20, max: 500, number_of_bins: 96}
   - name: jet_Zll_probe_GN2_pcbt_rank
     title: Zll probe nominal GN2v01 PCBT interval;nominal GN2v01 PCBT interval rank;Events
     definition: jet_Zll_probe_GN2_pcbt_rank
     type: int
-    binning:
-      min: 0.5
-      max: 6.5
-      number_of_bins: 6
+    binning: {min: 0.5, max: 6.5, number_of_bins: 6}
   - name: jet_Zll_probe_GN2_c_vs_light
     title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
     definition: jet_Zll_probe_GN2_c_vs_light
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 50
+    binning: {min: 0, max: 1, number_of_bins: 50}
   - name: jet_Zll_probe_GN2_probability_status
     title: Zll probe GN2 probability status;status code;Events
     definition: jet_Zll_probe_GN2_probability_status
     type: int
-    binning:
-      min: -0.5
-      max: 5.5
-      number_of_bins: 6
+    binning: {min: -0.5, max: 5.5, number_of_bins: 6}
   histograms_nd:
   - variables:
     - jet1_SV_mass
@@ -559,73 +186,33 @@ regions:
     definition: jet_Zll_probe_SV_mass_NOSYS
     type: float
     binning:
-      bin_edges:
-      - -1000
-      - 0
-      - 250
-      - 500
-      - 750
-      - 1000
-      - 1250
-      - 1500
-      - 1750
-      - 2000
-      - 2250
-      - 2500
-      - 2750
-      - 3000
-      - 3250
-      - 3500
-      - 3750
-      - 4000
-      - 4250
-      - 4500
-      - 4750
-      - 5000
-      - 5250
-      - 5500
-      - 5750
-      - 6000
+      bin_edges: [-1000, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750,
+                  4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000]
   - name: jet1_pt
     title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
     definition: jet_Zll_probe_pt_NOSYS
     type: float
-    binning:
-      min: 20
-      max: 500
-      number_of_bins: 96
+    binning: {min: 20, max: 500, number_of_bins: 96}
   - name: jet_Zll_probe_GN2_pcbt_rank
     title: Zll probe nominal GN2v01 PCBT interval;nominal GN2v01 PCBT interval rank;Events
     definition: jet_Zll_probe_GN2_pcbt_rank
     type: int
-    binning:
-      min: 0.5
-      max: 6.5
-      number_of_bins: 6
+    binning: {min: 0.5, max: 6.5, number_of_bins: 6}
   - name: jet_Zll_probe_GN2_c_vs_light
     title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
     definition: jet_Zll_probe_GN2_c_vs_light
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 50
+    binning: {min: 0, max: 1, number_of_bins: 50}
   - name: jet_Zll_probe_GN2_probability_status
     title: Zll probe GN2 probability status;status code;Events
     definition: jet_Zll_probe_GN2_probability_status
     type: int
-    binning:
-      min: -0.5
-      max: 5.5
-      number_of_bins: 6
+    binning: {min: -0.5, max: 5.5, number_of_bins: 6}
   - name: jet_Zll_probe_fit_flavour
     title: Zll probe fit flavour;0=light,1=charm,2=bottom;Events
     definition: jet_Zll_probe_fit_flavour
     type: int
-    binning:
-      min: -0.5
-      max: 2.5
-      number_of_bins: 3
+    binning: {min: -0.5, max: 2.5, number_of_bins: 3}
   histograms_nd:
   - variables:
     - jet1_SV_mass
@@ -644,81 +231,38 @@ regions:
     definition: jet_Zll_probe_SV_mass_NOSYS
     type: float
     binning:
-      bin_edges:
-      - -1000
-      - 0
-      - 250
-      - 500
-      - 750
-      - 1000
-      - 1250
-      - 1500
-      - 1750
-      - 2000
-      - 2250
-      - 2500
-      - 2750
-      - 3000
-      - 3250
-      - 3500
-      - 3750
-      - 4000
-      - 4250
-      - 4500
-      - 4750
-      - 5000
-      - 5250
-      - 5500
-      - 5750
-      - 6000
+      bin_edges: [-1000, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750,
+                  4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000]
   - name: jet1_pt
     title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
     definition: jet_Zll_probe_pt_NOSYS
     type: float
-    binning:
-      min: 20
-      max: 500
-      number_of_bins: 96
+    binning: {min: 20, max: 500, number_of_bins: 96}
   - name: jet_Zll_probe_GN2_pcbt_rank
     title: Zll probe nominal GN2v01 PCBT interval;nominal GN2v01 PCBT interval rank;Events
     definition: jet_Zll_probe_GN2_pcbt_rank
     type: int
-    binning:
-      min: 0.5
-      max: 6.5
-      number_of_bins: 6
+    binning: {min: 0.5, max: 6.5, number_of_bins: 6}
   - name: jet_Zll_probe_GN2_b_discriminant
     title: Zll probe nominal GN2v01 raw b-discriminant;GN2v01 raw b-discriminant;Events
     definition: jet_Zll_probe_GN2_b_discriminant
     type: float
-    binning:
-      min: -30
-      max: 30
-      number_of_bins: 600
+    binning: {min: -30, max: 30, number_of_bins: 600}
   - name: jet_Zll_probe_GN2_c_vs_light
     title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
     definition: jet_Zll_probe_GN2_c_vs_light
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 50
+    binning: {min: 0, max: 1, number_of_bins: 50}
   - name: jet_Zll_probe_GN2_probability_status
     title: Zll probe GN2v01 probability status;status code;Events
     definition: jet_Zll_probe_GN2_probability_status
     type: int
-    binning:
-      min: -0.5
-      max: 5.5
-      number_of_bins: 6
+    binning: {min: -0.5, max: 5.5, number_of_bins: 6}
   - name: jet_Zll_probe_fit_flavour
     title: Zll probe fit flavour;0=light,1=charm,2=bottom;Events
     definition: jet_Zll_probe_fit_flavour
     type: int
-    binning:
-      min: -0.5
-      max: 2.5
-      number_of_bins: 3
+    binning: {min: -0.5, max: 2.5, number_of_bins: 3}
   histograms_nd:
   - variables:
     - jet1_SV_mass
@@ -738,73 +282,33 @@ regions:
     definition: jet_Zll_probe_SV_mass_NOSYS
     type: float
     binning:
-      bin_edges:
-      - -1000
-      - 0
-      - 250
-      - 500
-      - 750
-      - 1000
-      - 1250
-      - 1500
-      - 1750
-      - 2000
-      - 2250
-      - 2500
-      - 2750
-      - 3000
-      - 3250
-      - 3500
-      - 3750
-      - 4000
-      - 4250
-      - 4500
-      - 4750
-      - 5000
-      - 5250
-      - 5500
-      - 5750
-      - 6000
+      bin_edges: [-1000, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750,
+                  4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000]
   - name: jet1_pt
     title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
     definition: jet_Zll_probe_pt_NOSYS
     type: float
-    binning:
-      min: 20
-      max: 500
-      number_of_bins: 96
+    binning: {min: 20, max: 500, number_of_bins: 96}
   - name: jet_Zll_probe_GN2_pcbt_rank
     title: Zll probe nominal GN2v01 PCBT interval;nominal GN2v01 PCBT interval rank;Events
     definition: jet_Zll_probe_GN2_pcbt_rank
     type: int
-    binning:
-      min: 0.5
-      max: 6.5
-      number_of_bins: 6
+    binning: {min: 0.5, max: 6.5, number_of_bins: 6}
   - name: jet_Zll_probe_GN2_b_discriminant
     title: Zll probe nominal GN2v01 raw b-discriminant;GN2v01 raw b-discriminant;Events
     definition: jet_Zll_probe_GN2_b_discriminant
     type: float
-    binning:
-      min: -30
-      max: 30
-      number_of_bins: 600
+    binning: {min: -30, max: 30, number_of_bins: 600}
   - name: jet_Zll_probe_GN2_c_vs_light
     title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
     definition: jet_Zll_probe_GN2_c_vs_light
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 50
+    binning: {min: 0, max: 1, number_of_bins: 50}
   - name: jet_Zll_probe_GN2_probability_status
     title: Zll probe GN2v01 probability status;status code;Events
     definition: jet_Zll_probe_GN2_probability_status
     type: int
-    binning:
-      min: -0.5
-      max: 5.5
-      number_of_bins: 6
+    binning: {min: -0.5, max: 5.5, number_of_bins: 6}
   histograms_nd:
   - variables:
     - jet1_SV_mass
@@ -813,6 +317,8 @@ regions:
     - jet_Zll_probe_GN2_b_discriminant
     - jet_Zll_probe_GN2_c_vs_light
     - jet_Zll_probe_GN2_probability_status
+
+# Specialised study: GN2v01 class probabilities of the probe (Postprocess/diagnostics/zll_probe_diagnostics.py).
 - name: Zll_basic_final_GN2DiagnosticsReco
   selection: Zll_pass_calibration_NOSYS
   variables:
@@ -821,129 +327,68 @@ regions:
     definition: jet_Zll_probe_SV_mass_NOSYS
     type: float
     binning:
-      bin_edges:
-      - -1000
-      - 0
-      - 250
-      - 500
-      - 750
-      - 1000
-      - 1250
-      - 1500
-      - 1750
-      - 2000
-      - 2250
-      - 2500
-      - 2750
-      - 3000
-      - 3250
-      - 3500
-      - 3750
-      - 4000
-      - 4250
-      - 4500
-      - 4750
-      - 5000
-      - 5250
-      - 5500
-      - 5750
-      - 6000
+      bin_edges: [-1000, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750,
+                  4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000]
   - name: jet_Zll_probe_pt_interval
     title: Zll probe native pT interval;native pT interval;Events
     definition: jet_Zll_probe_pt_interval
     type: int
-    binning:
-      min: 0.5
-      max: 4.5
-      number_of_bins: 4
+    binning: {min: 0.5, max: 4.5, number_of_bins: 4}
   - name: jet_Zll_probe_GN2_pcbt_rank
     title: Zll probe PCBT interval;PCBT interval rank;Events
     definition: jet_Zll_probe_GN2_pcbt_rank
     type: int
-    binning:
-      min: 0.5
-      max: 6.5
-      number_of_bins: 6
+    binning: {min: 0.5, max: 6.5, number_of_bins: 6}
   - name: jet_Zll_probe_GN2_pb
     title: Zll probe GN2 p_b;p_b;Events
     definition: jet_Zll_probe_GN2_pb
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 25
+    binning: {min: 0, max: 1, number_of_bins: 25}
   - name: jet_Zll_probe_GN2_pc
     title: Zll probe GN2 p_c;p_c;Events
     definition: jet_Zll_probe_GN2_pc
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 25
+    binning: {min: 0, max: 1, number_of_bins: 25}
   - name: jet_Zll_probe_GN2_pu
     title: Zll probe GN2 p_u;p_u;Events
     definition: jet_Zll_probe_GN2_pu
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 25
+    binning: {min: 0, max: 1, number_of_bins: 25}
   - name: jet_Zll_probe_GN2_ptau
     title: Zll probe GN2 p_tau;p_tau;Events
     definition: jet_Zll_probe_GN2_ptau
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 25
+    binning: {min: 0, max: 1, number_of_bins: 25}
   - name: jet_Zll_probe_GN2_probability_status
     title: Zll probe GN2 probability status;status code;Events
     definition: jet_Zll_probe_GN2_probability_status
     type: int
-    binning:
-      min: -0.5
-      max: 5.5
-      number_of_bins: 6
+    binning: {min: -0.5, max: 5.5, number_of_bins: 6}
   - name: jet_Zll_probe_GN2_plight
     title: Zll probe derived p_light = p_u + p_tau;p_light;Events
     definition: jet_Zll_probe_GN2_plight
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 25
+    binning: {min: 0, max: 1, number_of_bins: 25}
   - name: jet_Zll_probe_GN2_probability_sum
     title: Zll probe GN2 probability sum;p_b+p_c+p_u+p_tau;Events
     definition: jet_Zll_probe_GN2_probability_sum
     type: float
-    binning:
-      min: 0
-      max: 2
-      number_of_bins: 50
+    binning: {min: 0, max: 2, number_of_bins: 50}
   - name: jet_Zll_probe_GN2_c_vs_u
     title: Zll probe p_c/(p_c+p_u);c vs u;Events
     definition: jet_Zll_probe_GN2_c_vs_u
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 50
+    binning: {min: 0, max: 1, number_of_bins: 50}
   - name: jet_Zll_probe_GN2_c_vs_light
     title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
     definition: jet_Zll_probe_GN2_c_vs_light
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 50
+    binning: {min: 0, max: 1, number_of_bins: 50}
   - name: jet_Zll_probe_GN2_log_c_over_light
     title: Zll probe log(p_c/p_light), p_light=p_u+p_tau;log c over light;Events
     definition: jet_Zll_probe_GN2_log_c_over_light
     type: float
-    binning:
-      min: -12
-      max: 12
-      number_of_bins: 96
+    binning: {min: -12, max: 12, number_of_bins: 96}
   histograms_nd:
   - variables:
     - jet1_SV_mass
@@ -992,121 +437,63 @@ regions:
     definition: jet_Zll_probe_SV_mass_NOSYS
     type: float
     binning:
-      bin_edges:
-      - -1000
-      - 0
-      - 250
-      - 500
-      - 750
-      - 1000
-      - 1250
-      - 1500
-      - 1750
-      - 2000
-      - 2250
-      - 2500
-      - 2750
-      - 3000
-      - 3250
-      - 3500
-      - 3750
-      - 4000
-      - 4250
-      - 4500
-      - 4750
-      - 5000
-      - 5250
-      - 5500
-      - 5750
-      - 6000
+      bin_edges: [-1000, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750,
+                  4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000]
   - name: jet_Zll_probe_pt_interval
     title: Zll probe native pT interval;native pT interval;Events
     definition: jet_Zll_probe_pt_interval
     type: int
-    binning:
-      min: 0.5
-      max: 4.5
-      number_of_bins: 4
+    binning: {min: 0.5, max: 4.5, number_of_bins: 4}
   - name: jet_Zll_probe_GN2_pcbt_rank
     title: Zll probe PCBT interval;PCBT interval rank;Events
     definition: jet_Zll_probe_GN2_pcbt_rank
     type: int
-    binning:
-      min: 0.5
-      max: 6.5
-      number_of_bins: 6
+    binning: {min: 0.5, max: 6.5, number_of_bins: 6}
   - name: jet_Zll_probe_GN2_pb
     title: Zll probe GN2 p_b;p_b;Events
     definition: jet_Zll_probe_GN2_pb
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 25
+    binning: {min: 0, max: 1, number_of_bins: 25}
   - name: jet_Zll_probe_GN2_pc
     title: Zll probe GN2 p_c;p_c;Events
     definition: jet_Zll_probe_GN2_pc
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 25
+    binning: {min: 0, max: 1, number_of_bins: 25}
   - name: jet_Zll_probe_GN2_pu
     title: Zll probe GN2 p_u;p_u;Events
     definition: jet_Zll_probe_GN2_pu
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 25
+    binning: {min: 0, max: 1, number_of_bins: 25}
   - name: jet_Zll_probe_GN2_ptau
     title: Zll probe GN2 p_tau;p_tau;Events
     definition: jet_Zll_probe_GN2_ptau
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 25
+    binning: {min: 0, max: 1, number_of_bins: 25}
   - name: jet_Zll_probe_GN2_probability_status
     title: Zll probe GN2 probability status;status code;Events
     definition: jet_Zll_probe_GN2_probability_status
     type: int
-    binning:
-      min: -0.5
-      max: 5.5
-      number_of_bins: 6
+    binning: {min: -0.5, max: 5.5, number_of_bins: 6}
   - name: jet_Zll_probe_fit_flavour
     title: Zll probe fit flavour;0=light,1=charm,2=bottom;Events
     definition: jet_Zll_probe_fit_flavour
     type: int
-    binning:
-      min: -0.5
-      max: 2.5
-      number_of_bins: 3
+    binning: {min: -0.5, max: 2.5, number_of_bins: 3}
   - name: jet_Zll_probe_GN2_c_vs_u
     title: Zll probe p_c/(p_c+p_u);c vs u;Events
     definition: jet_Zll_probe_GN2_c_vs_u
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 50
+    binning: {min: 0, max: 1, number_of_bins: 50}
   - name: jet_Zll_probe_GN2_c_vs_light
     title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
     definition: jet_Zll_probe_GN2_c_vs_light
     type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 50
+    binning: {min: 0, max: 1, number_of_bins: 50}
   - name: jet_Zll_probe_GN2_log_c_over_light
     title: Zll probe log(p_c/p_light), p_light=p_u+p_tau;log c over light;Events
     definition: jet_Zll_probe_GN2_log_c_over_light
     type: float
-    binning:
-      min: -12
-      max: 12
-      number_of_bins: 96
+    binning: {min: -12, max: 12, number_of_bins: 96}
   histograms_nd:
   - variables:
     - jet1_SV_mass
@@ -1146,321 +533,75 @@ regions:
     - jet_Zll_probe_GN2_log_c_over_light
     - jet_Zll_probe_GN2_probability_status
     - jet_Zll_probe_fit_flavour
+
+# Data/MC controls of the Z+jets selection (input diagnostics).
 - name: ZllCalibrationControlDiagnostics
-  # Control plots use precisely the same event population as the calibration
-  # parents.  They are reco-only so the same region is safe for data and MC.
   selection: Zll_pass_calibration_NOSYS
   variables:
   - name: zll_control_mll
     title: Dilepton invariant mass;m_{ll} [GeV];Events
     definition: ZMass_NOSYS
     type: double
-    binning:
-      min: 70
-      max: 110
-      number_of_bins: 80
+    binning: {min: 70, max: 110, number_of_bins: 80}
   - name: zll_control_zpt
     title: Z boson transverse momentum;p_{T}(Z) [GeV];Events
     definition: ZPt_NOSYS
     type: double
-    binning:
-      min: 0
-      max: 500
-      number_of_bins: 100
+    binning: {min: 0, max: 500, number_of_bins: 100}
   - name: zll_control_lepton1_pt
     title: Leading selected lepton transverse momentum;p_{T}(l_{1}) [GeV];Events
     definition: Lepton1Pt_NOSYS
     type: double
-    binning:
-      min: 0
-      max: 500
-      number_of_bins: 100
+    binning: {min: 0, max: 500, number_of_bins: 100}
   - name: zll_control_lepton2_pt
     title: Subleading selected lepton transverse momentum;p_{T}(l_{2}) [GeV];Events
     definition: Lepton2Pt_NOSYS
     type: double
-    binning:
-      min: 0
-      max: 500
-      number_of_bins: 100
+    binning: {min: 0, max: 500, number_of_bins: 100}
   - name: zll_control_lepton1_eta
     title: Leading selected lepton pseudorapidity;#eta(l_{1});Events
     definition: Lepton1Eta_NOSYS
     type: double
-    binning:
-      min: -3
-      max: 3
-      number_of_bins: 60
+    binning: {min: -3, max: 3, number_of_bins: 60}
   - name: zll_control_lepton2_eta
     title: Subleading selected lepton pseudorapidity;#eta(l_{2});Events
     definition: Lepton2Eta_NOSYS
     type: double
-    binning:
-      min: -3
-      max: 3
-      number_of_bins: 60
+    binning: {min: -3, max: 3, number_of_bins: 60}
   - name: zll_control_probe_pt
     title: Calibration probe transverse momentum;p_{T}(probe) [GeV];Events
     definition: jet_Zll_probe_pt_NOSYS
     type: float
-    binning:
-      min: 0
-      max: 500
-      number_of_bins: 100
+    binning: {min: 0, max: 500, number_of_bins: 100}
   - name: zll_control_probe_abs_eta
     title: Calibration probe absolute pseudorapidity;|#eta|(probe);Events
     definition: jet_Zll_probe_abs_eta_NOSYS
     type: float
-    binning:
-      min: 0
-      max: 2.5
-      number_of_bins: 50
+    binning: {min: 0, max: 2.5, number_of_bins: 50}
   - name: zll_control_njets
     title: Selected jet multiplicity;N_{jets};Events
     definition: nJets_good_NOSYS
     type: int
-    binning:
-      min: 0
-      max: 12
-      number_of_bins: 12
+    binning: {min: 0, max: 12, number_of_bins: 12}
   - name: zll_control_probe_sv_mass
     title: Calibration probe secondary-vertex mass;SV mass [MeV];Events
     definition: jet_Zll_probe_SV_mass_NOSYS
     type: float
     binning:
-      bin_edges:
-      - -1000
-      - 0
-      - 250
-      - 500
-      - 750
-      - 1000
-      - 1500
-      - 2000
-      - 2500
-      - 3000
-      - 4000
-      - 5000
-      - 6000
+      bin_edges: [-1000, 0, 250, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000]
   - name: zll_control_pcbt_rank
     title: GN2Flip exclusive PCBT interval;PCBT interval rank;Events
     definition: jet_Zll_probe_GN2Flip_pcbt_rank
     type: int
-    binning:
-      min: 0.5
-      max: 6.5
-      number_of_bins: 6
-  - name: zll_control_channel
-    title: Same-flavour channel;0=ee, 1=#mu#mu;Events
-    definition: Zll_selected_channel_NOSYS
-    type: int
-    binning:
-      min: -0.5
-      max: 1.5
-      number_of_bins: 2
-  - name: zll_control_tight_category
-    title: Tightness of selected loose leptons;0=both tight, 1=one tight, 2=both loose;Events
-    definition: Zll_selected_tight_category_NOSYS
-    type: int
-    binning:
-      min: -0.5
-      max: 2.5
-      number_of_bins: 3
-  - name: zll_control_probe_identity
-    title: Canonical/independent accepted-probe identity;1=identical;Events
-    definition: Zll_probe_index_matches_leading_NOSYS
-    type: int
-    binning:
-      min: -0.5
-      max: 1.5
-      number_of_bins: 2
-  - name: zll_control_trigger_match
-    title: Input trigger-match audit;1=matched, -1=unavailable;Events
-    definition: Zll_trigger_match_audit_NOSYS
-    type: int
-    binning:
-      min: -1.5
-      max: 1.5
-      number_of_bins: 3
-  - name: zll_control_trigger_available
-    title: Trigger-match branch availability;1=available, 0=unavailable;Events
-    definition: Zll_trigger_match_available_NOSYS
-    type: int
-    binning:
-      min: -0.5
-      max: 1.5
-      number_of_bins: 2
-  histograms_2d:
-  - x: zll_control_mll
-    y: zll_control_tight_category
-  - x: zll_control_zpt
-    y: zll_control_tight_category
-  - x: zll_control_probe_pt
-    y: zll_control_tight_category
-  - x: zll_control_pcbt_rank
-    y: zll_control_tight_category
-  - x: zll_control_mll
-    y: zll_control_channel
-  - x: zll_control_probe_pt
-    y: zll_control_pcbt_rank
-  histograms_nd:
-  - variables: [zll_control_mll]
-  - variables: [zll_control_zpt]
-  - variables: [zll_control_lepton1_pt]
-  - variables: [zll_control_lepton2_pt]
-  - variables: [zll_control_lepton1_eta]
-  - variables: [zll_control_lepton2_eta]
-  - variables: [zll_control_probe_pt]
-  - variables: [zll_control_probe_abs_eta]
-  - variables: [zll_control_njets]
-  - variables: [zll_control_probe_sv_mass]
-  - variables: [zll_control_pcbt_rank]
-  - variables: [zll_control_channel]
-  - variables: [zll_control_tight_category]
-  - variables: [zll_control_probe_identity]
-  - variables: [zll_control_trigger_match]
-  - variables: [zll_control_trigger_available]
-- name: ZllCalibrationAuxScoreDiagnosticsReco
-  # Auxiliary GN2v01 score studies use the same frozen calibration population
-  # as the GN2Flip fit parent.  This region is diagnostic-only.
-  selection: Zll_pass_calibration_NOSYS
-  variables:
-  - name: zll_aux_probe_sv_mass
-    title: Calibration probe secondary-vertex mass;SV mass [MeV];Events
-    definition: jet_Zll_probe_SV_mass_NOSYS
-    type: float
-    binning:
-      bin_edges:
-      - -1000
-      - 0
-      - 250
-      - 500
-      - 750
-      - 1000
-      - 1500
-      - 2000
-      - 2500
-      - 3000
-      - 4000
-      - 5000
-      - 6000
-  - name: zll_aux_probe_pt_interval
-    title: Calibration probe native pT interval;native pT interval;Events
-    definition: jet_Zll_probe_pt_interval
-    type: int
-    binning:
-      min: 0.5
-      max: 4.5
-      number_of_bins: 4
-  - name: zll_aux_gn2flip_pcbt_rank
-    title: GN2Flip exclusive PCBT interval;GN2Flip PCBT interval rank;Events
-    definition: jet_Zll_probe_GN2Flip_pcbt_rank
-    type: int
-    binning:
-      min: 0.5
-      max: 6.5
-      number_of_bins: 6
-  - name: zll_aux_gn2v01_c_vs_light
-    title: GN2v01 c vs light score;p_{c}/(p_{c}+p_{light});Events
-    definition: jet_Zll_probe_GN2_c_vs_light
-    type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 50
-  - name: zll_aux_gn2v01_probability_status
-    title: GN2v01 probability validity;status code;Events
-    definition: jet_Zll_probe_GN2_probability_status
-    type: int
-    binning:
-      min: -0.5
-      max: 5.5
-      number_of_bins: 6
-  histograms_nd:
-  - variables:
-    - zll_aux_probe_sv_mass
-    - zll_aux_probe_pt_interval
-    - zll_aux_gn2flip_pcbt_rank
-    - zll_aux_gn2v01_c_vs_light
-    - zll_aux_gn2v01_probability_status
-- name: ZllCalibrationAuxScoreDiagnosticsTruth
-  selection: Zll_pass_calibration_NOSYS && Common_isMC_NOSYS
-  variables:
-  - name: zll_aux_probe_sv_mass
-    title: Calibration probe secondary-vertex mass;SV mass [MeV];Events
-    definition: jet_Zll_probe_SV_mass_NOSYS
-    type: float
-    binning:
-      bin_edges:
-      - -1000
-      - 0
-      - 250
-      - 500
-      - 750
-      - 1000
-      - 1500
-      - 2000
-      - 2500
-      - 3000
-      - 4000
-      - 5000
-      - 6000
-  - name: zll_aux_probe_pt_interval
-    title: Calibration probe native pT interval;native pT interval;Events
-    definition: jet_Zll_probe_pt_interval
-    type: int
-    binning:
-      min: 0.5
-      max: 4.5
-      number_of_bins: 4
-  - name: zll_aux_gn2flip_pcbt_rank
-    title: GN2Flip exclusive PCBT interval;GN2Flip PCBT interval rank;Events
-    definition: jet_Zll_probe_GN2Flip_pcbt_rank
-    type: int
-    binning:
-      min: 0.5
-      max: 6.5
-      number_of_bins: 6
-  - name: zll_aux_gn2v01_c_vs_light
-    title: GN2v01 c vs light score;p_{c}/(p_{c}+p_{light});Events
-    definition: jet_Zll_probe_GN2_c_vs_light
-    type: float
-    binning:
-      min: 0
-      max: 1
-      number_of_bins: 50
-  - name: zll_aux_gn2v01_probability_status
-    title: GN2v01 probability validity;status code;Events
-    definition: jet_Zll_probe_GN2_probability_status
-    type: int
-    binning:
-      min: -0.5
-      max: 5.5
-      number_of_bins: 6
-  - name: zll_aux_fit_flavour
-    title: Probe truth flavour;0=light,1=charm,2=bottom;Events
-    definition: jet_Zll_probe_fit_flavour
-    type: int
-    binning:
-      min: -0.5
-      max: 2.5
-      number_of_bins: 3
-  histograms_nd:
-  - variables:
-    - zll_aux_probe_sv_mass
-    - zll_aux_probe_pt_interval
-    - zll_aux_gn2flip_pcbt_rank
-    - zll_aux_gn2v01_c_vs_light
-    - zll_aux_gn2v01_probability_status
-    - zll_aux_fit_flavour
+    binning: {min: 0.5, max: 6.5, number_of_bins: 6}
+
 samples:
+# Collision data
 - name: Zll_data_2015
-  dsids:
-  - 0
-  campaigns:
-  - '2015'
+  dsids: [0]
+  campaigns: ['2015']
   simulation_type: data
-  exclude_variables:
+  exclude_variables: &data_excluded_variables
   - jet1_Flavour
   - jet2_Flavour
   - jet3_Flavour
@@ -1474,889 +615,332 @@ samples:
   - jvtSF
   - pileupSF
   - beamspotSF
-  exclude_regions:
+  exclude_regions: &data_excluded_regions
   - ^ZllCalibrationTaggerTruth$
   - ^ZllCalibrationGN2NominalPtTruth$
-  - ^ZllCalibrationGN2FlipTruthParent$
   - ^Zll_basic_final_GN2DiagnosticsTruth$
-  - ^ZllCalibrationAuxScoreDiagnosticsTruth$
   - ^ZllCalibrationGN2NominalPtJointTruth$
 - name: Zll_data_2016
-  dsids:
-  - 0
-  campaigns:
-  - '2016'
+  dsids: [0]
+  campaigns: ['2016']
   simulation_type: data
-  exclude_variables:
-  - jet1_Flavour
-  - jet2_Flavour
-  - jet3_Flavour
-  - jet4_Flavour
-  - totalLepSF
-  - recoSF
-  - idSF
-  - ttvaSF
-  - isolSF
-  - triggerSF
-  - jvtSF
-  - pileupSF
-  - beamspotSF
-  exclude_regions:
-  - ^ZllCalibrationTaggerTruth$
-  - ^ZllCalibrationGN2NominalPtTruth$
-  - ^ZllCalibrationGN2FlipTruthParent$
-  - ^Zll_basic_final_GN2DiagnosticsTruth$
-  - ^ZllCalibrationAuxScoreDiagnosticsTruth$
-  - ^ZllCalibrationGN2NominalPtJointTruth$
+  exclude_variables: *data_excluded_variables
+  exclude_regions: *data_excluded_regions
 - name: Zll_data_2017
-  dsids:
-  - 0
-  campaigns:
-  - '2017'
+  dsids: [0]
+  campaigns: ['2017']
   simulation_type: data
-  exclude_variables:
-  - jet1_Flavour
-  - jet2_Flavour
-  - jet3_Flavour
-  - jet4_Flavour
-  - totalLepSF
-  - recoSF
-  - idSF
-  - ttvaSF
-  - isolSF
-  - triggerSF
-  - jvtSF
-  - pileupSF
-  - beamspotSF
-  exclude_regions:
-  - ^ZllCalibrationTaggerTruth$
-  - ^ZllCalibrationGN2NominalPtTruth$
-  - ^ZllCalibrationGN2FlipTruthParent$
-  - ^Zll_basic_final_GN2DiagnosticsTruth$
-  - ^ZllCalibrationAuxScoreDiagnosticsTruth$
-  - ^ZllCalibrationGN2NominalPtJointTruth$
+  exclude_variables: *data_excluded_variables
+  exclude_regions: *data_excluded_regions
 - name: Zll_data_2018
-  dsids:
-  - 0
-  campaigns:
-  - '2018'
+  dsids: [0]
+  campaigns: ['2018']
   simulation_type: data
-  exclude_variables:
-  - jet1_Flavour
-  - jet2_Flavour
-  - jet3_Flavour
-  - jet4_Flavour
-  - totalLepSF
-  - recoSF
-  - idSF
-  - ttvaSF
-  - isolSF
-  - triggerSF
-  - jvtSF
-  - pileupSF
-  - beamspotSF
-  exclude_regions:
-  - ^ZllCalibrationTaggerTruth$
-  - ^ZllCalibrationGN2NominalPtTruth$
-  - ^ZllCalibrationGN2FlipTruthParent$
-  - ^Zll_basic_final_GN2DiagnosticsTruth$
-  - ^ZllCalibrationAuxScoreDiagnosticsTruth$
-  - ^ZllCalibrationGN2NominalPtJointTruth$
+  exclude_variables: *data_excluded_variables
+  exclude_regions: *data_excluded_regions
 - name: Zll_data_2022
-  dsids:
-  - 0
-  campaigns:
-  - '2022'
+  dsids: [0]
+  campaigns: ['2022']
   simulation_type: data
-  exclude_variables:
-  - jet1_Flavour
-  - jet2_Flavour
-  - jet3_Flavour
-  - jet4_Flavour
-  - totalLepSF
-  - recoSF
-  - idSF
-  - ttvaSF
-  - isolSF
-  - triggerSF
-  - jvtSF
-  - pileupSF
-  - beamspotSF
-  exclude_regions:
-  - ^ZllCalibrationTaggerTruth$
-  - ^ZllCalibrationGN2NominalPtTruth$
-  - ^ZllCalibrationGN2FlipTruthParent$
-  - ^Zll_basic_final_GN2DiagnosticsTruth$
-  - ^ZllCalibrationAuxScoreDiagnosticsTruth$
-  - ^ZllCalibrationGN2NominalPtJointTruth$
+  exclude_variables: *data_excluded_variables
+  exclude_regions: *data_excluded_regions
 - name: Zll_data_2023
-  dsids:
-  - 0
-  campaigns:
-  - '2023'
+  dsids: [0]
+  campaigns: ['2023']
   simulation_type: data
-  exclude_variables:
-  - jet1_Flavour
-  - jet2_Flavour
-  - jet3_Flavour
-  - jet4_Flavour
-  - totalLepSF
-  - recoSF
-  - idSF
-  - ttvaSF
-  - isolSF
-  - triggerSF
-  - jvtSF
-  - pileupSF
-  - beamspotSF
-  exclude_regions:
-  - ^ZllCalibrationTaggerTruth$
-  - ^ZllCalibrationGN2NominalPtTruth$
-  - ^ZllCalibrationGN2FlipTruthParent$
-  - ^Zll_basic_final_GN2DiagnosticsTruth$
-  - ^ZllCalibrationAuxScoreDiagnosticsTruth$
-  - ^ZllCalibrationGN2NominalPtJointTruth$
+  exclude_variables: *data_excluded_variables
+  exclude_regions: *data_excluded_regions
 - name: Zll_data_2024
-  dsids:
-  - 0
-  campaigns:
-  - '2024'
+  dsids: [0]
+  campaigns: ['2024']
   simulation_type: data
-  exclude_variables:
-  - jet1_Flavour
-  - jet2_Flavour
-  - jet3_Flavour
-  - jet4_Flavour
-  - totalLepSF
-  - recoSF
-  - idSF
-  - ttvaSF
-  - isolSF
-  - triggerSF
-  - jvtSF
-  - pileupSF
-  - beamspotSF
-  exclude_regions:
-  - ^ZllCalibrationTaggerTruth$
-  - ^ZllCalibrationGN2NominalPtTruth$
-  - ^ZllCalibrationGN2FlipTruthParent$
-  - ^Zll_basic_final_GN2DiagnosticsTruth$
-  - ^ZllCalibrationAuxScoreDiagnosticsTruth$
-  - ^ZllCalibrationGN2NominalPtJointTruth$
-- name: Zll_W_jets_Sherpa_2016
-  dsids:
-  - 700338
-  - 700339
-  - 700340
-  - 700341
-  - 700342
-  - 700343
-  - 700344
-  - 700345
-  - 700346
-  - 700347
-  - 700348
-  - 700349
-  campaigns:
-  - mc20a
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  exclude_variables: *data_excluded_variables
+  exclude_regions: *data_excluded_regions
+# Z+jets generators: Sherpa, MadGraph+Pythia8 and Powheg+Pythia8. The Powheg+Pythia8 sample has its own
+# production and no GN2Flip branches: it books the GN2v01 truth parents only (nominal_only_files in Postprocess).
 - name: Zll_Z_jets_Sherpa_2016
-  dsids:
-  - 700335
-  - 700336
-  - 700337
-  - 700320
-  - 700321
-  - 700322
-  - 700323
-  - 700324
-  - 700325
-  - 700792
-  - 700793
-  - 700794
-  campaigns:
-  - mc20a
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_Z_jets_MadGraph_2016
-  dsids:
-  - 506193
-  - 506194
-  - 506195
-  - 506196
-  - 506197
-  - 506198
-  - 512198
-  - 512199
-  - 512200
-  campaigns:
-  - mc20a
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_WZ_2016
-  dsids:
-  - 701105
-  - 701115
-  - 701120
-  campaigns:
-  - mc20a
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_WW_2016
-  dsids:
-  - 701125
-  campaigns:
-  - mc20a
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_ZZ_2016
-  dsids:
-  - 701085
-  - 701090
-  campaigns:
-  - mc20a
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_VBS_2016
-  dsids:
-  - 701040
-  - 701045
-  - 701050
-  - 701055
-  - 701060
-  - 701065
-  campaigns:
-  - mc20a
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_single_top_2016
-  dsids:
-  - 601352
-  - 601355
-  - 410644
-  - 410645
-  - 410658
-  - 410659
-  campaigns:
-  - mc20a
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_ttbar_2016
-  dsids:
-  - 410470
-  campaigns:
-  - mc20a
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_W_jets_Sherpa_2017
-  dsids:
-  - 700338
-  - 700339
-  - 700340
-  - 700341
-  - 700342
-  - 700343
-  - 700344
-  - 700345
-  - 700346
-  - 700347
-  - 700348
-  - 700349
-  campaigns:
-  - mc20d
+  dsids: [700335, 700336, 700337, 700320, 700321, 700322, 700323, 700324, 700325, 700792, 700793, 700794]
+  campaigns: [mc20a]
   simulation_type: fullsim
   selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_Z_jets_Sherpa_2017
-  dsids:
-  - 700335
-  - 700336
-  - 700337
-  - 700320
-  - 700321
-  - 700322
-  - 700323
-  - 700324
-  - 700325
-  - 700792
-  - 700793
-  - 700794
-  campaigns:
-  - mc20d
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_Z_jets_MadGraph_2017
-  dsids:
-  - 506193
-  - 506194
-  - 506195
-  - 506196
-  - 506197
-  - 506198
-  - 512198
-  - 512199
-  - 512200
-  campaigns:
-  - mc20d
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_WZ_2017
-  dsids:
-  - 701105
-  - 701115
-  - 701120
-  campaigns:
-  - mc20d
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_WW_2017
-  dsids:
-  - 701125
-  campaigns:
-  - mc20d
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_ZZ_2017
-  dsids:
-  - 701085
-  - 701090
-  campaigns:
-  - mc20d
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_VBS_2017
-  dsids:
-  - 701040
-  - 701045
-  - 701050
-  - 701055
-  - 701060
-  - 701065
-  campaigns:
-  - mc20d
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_single_top_2017
-  dsids:
-  - 601352
-  - 601355
-  - 410644
-  - 410645
-  - 410658
-  - 410659
-  campaigns:
-  - mc20d
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_ttbar_2017
-  dsids:
-  - 410470
-  campaigns:
-  - mc20d
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_W_jets_Sherpa_2018
-  dsids:
-  - 700338
-  - 700339
-  - 700340
-  - 700341
-  - 700342
-  - 700343
-  - 700344
-  - 700345
-  - 700346
-  - 700347
-  - 700348
-  - 700349
-  campaigns:
-  - mc20e
+  dsids: [700335, 700336, 700337, 700320, 700321, 700322, 700323, 700324, 700325, 700792, 700793, 700794]
+  campaigns: [mc20d]
   simulation_type: fullsim
   selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_Z_jets_Sherpa_2018
-  dsids:
-  - 700335
-  - 700336
-  - 700337
-  - 700320
-  - 700321
-  - 700322
-  - 700323
-  - 700324
-  - 700325
-  - 700792
-  - 700793
-  - 700794
-  campaigns:
-  - mc20e
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_Z_jets_MadGraph_2018
-  dsids:
-  - 506193
-  - 506194
-  - 506195
-  - 506196
-  - 506197
-  - 506198
-  - 512198
-  - 512199
-  - 512200
-  campaigns:
-  - mc20e
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_WZ_2018
-  dsids:
-  - 701105
-  - 701115
-  - 701120
-  campaigns:
-  - mc20e
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_WW_2018
-  dsids:
-  - 701125
-  campaigns:
-  - mc20e
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_ZZ_2018
-  dsids:
-  - 701085
-  - 701090
-  campaigns:
-  - mc20e
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_VBS_2018
-  dsids:
-  - 701040
-  - 701045
-  - 701050
-  - 701055
-  - 701060
-  - 701065
-  campaigns:
-  - mc20e
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_single_top_2018
-  dsids:
-  - 601352
-  - 601355
-  - 410644
-  - 410645
-  - 410658
-  - 410659
-  campaigns:
-  - mc20e
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_ttbar_2018
-  dsids:
-  - 410470
-  campaigns:
-  - mc20e
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_W_jets_Sherpa_2022
-  dsids:
-  - 700777
-  - 700778
-  - 700779
-  - 700780
-  - 700781
-  - 700782
-  - 700783
-  - 700784
-  - 700785
-  campaigns:
-  - mc23a
+  dsids: [700335, 700336, 700337, 700320, 700321, 700322, 700323, 700324, 700325, 700792, 700793, 700794]
+  campaigns: [mc20e]
   simulation_type: fullsim
   selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_Z_jets_Sherpa_2022
-  dsids:
-  - 700795
-  - 700796
-  - 700797
-  - 700786
-  - 700787
-  - 700788
-  - 700789
-  - 700790
-  - 700791
-  - 700792
-  - 700793
-  - 700794
-  campaigns:
-  - mc23a
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_Z_jets_MadGraph_2022
-  dsids:
-  - 558480
-  - 558481
-  - 558482
-  - 558483
-  - 558484
-  - 558485
-  - 558486
-  - 558487
-  - 558488
-  - 558489
-  - 558490
-  - 558491
-  - 558492
-  - 558493
-  - 558494
-  - 558495
-  - 558496
-  - 558497
-  - 558498
-  - 558499
-  - 558500
-  - 558501
-  - 558502
-  - 558503
-  - 558504
-  - 558505
-  - 558506
-  - 558507
-  - 558508
-  - 558509
-  campaigns:
-  - mc23a
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_WZ_2022
-  dsids:
-  - 701105
-  - 701110
-  - 701115
-  - 701120
-  campaigns:
-  - mc23a
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_WW_2022
-  dsids:
-  - 701125
-  campaigns:
-  - mc23a
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_ZZ_2022
-  dsids:
-  - 701085
-  - 701090
-  - 701095
-  - 701100
-  campaigns:
-  - mc23a
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_VBS_2022
-  dsids:
-  - 701040
-  - 701045
-  - 701050
-  - 701055
-  - 701060
-  - 701065
-  campaigns:
-  - mc23a
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_single_top_2022
-  dsids:
-  - 601352
-  - 601355
-  - 601348
-  - 601349
-  - 601350
-  - 601351
-  campaigns:
-  - mc23a
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_ttbar_2022
-  dsids:
-  - 601230
-  - 601229
-  campaigns:
-  - mc23a
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_W_jets_Sherpa_2023
-  dsids:
-  - 700777
-  - 700778
-  - 700779
-  - 700780
-  - 700781
-  - 700782
-  - 700783
-  - 700784
-  - 700785
-  campaigns:
-  - mc23d
+  dsids: [700795, 700796, 700797, 700786, 700787, 700788, 700789, 700790, 700791, 700792, 700793, 700794]
+  campaigns: [mc23a]
   simulation_type: fullsim
   selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_Z_jets_Sherpa_2023
-  dsids:
-  - 700795
-  - 700796
-  - 700797
-  - 700786
-  - 700787
-  - 700788
-  - 700789
-  - 700790
-  - 700791
-  - 700792
-  - 700793
-  - 700794
-  campaigns:
-  - mc23d
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_Z_jets_MadGraph_2023
-  dsids:
-  - 558480
-  - 558481
-  - 558482
-  - 558483
-  - 558484
-  - 558485
-  - 558486
-  - 558487
-  - 558488
-  - 558489
-  - 558490
-  - 558491
-  - 558492
-  - 558493
-  - 558494
-  - 558495
-  - 558496
-  - 558497
-  - 558498
-  - 558499
-  - 558500
-  - 558501
-  - 558502
-  - 558503
-  - 558504
-  - 558505
-  - 558506
-  - 558507
-  - 558508
-  - 558509
-  campaigns:
-  - mc23d
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_WZ_2023
-  dsids:
-  - 701105
-  - 701110
-  - 701115
-  - 701120
-  campaigns:
-  - mc23d
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_WW_2023
-  dsids:
-  - 701125
-  campaigns:
-  - mc23d
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_ZZ_2023
-  dsids:
-  - 701085
-  - 701090
-  - 701095
-  - 701100
-  campaigns:
-  - mc23d
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_VBS_2023
-  dsids:
-  - 701040
-  - 701045
-  - 701050
-  - 701055
-  - 701060
-  - 701065
-  campaigns:
-  - mc23d
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_single_top_2023
-  dsids:
-  - 601352
-  - 601355
-  - 601348
-  - 601349
-  - 601350
-  - 601351
-  campaigns:
-  - mc23d
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_ttbar_2023
-  dsids:
-  - 601230
-  - 601229
-  campaigns:
-  - mc23d
-  simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_W_jets_Sherpa_2024
-  dsids:
-  - 700777
-  - 700778
-  - 700779
-  - 700780
-  - 700781
-  - 700782
-  - 700783
-  - 700784
-  - 700785
-  campaigns:
-  - mc23e
+  dsids: [700795, 700796, 700797, 700786, 700787, 700788, 700789, 700790, 700791, 700792, 700793, 700794]
+  campaigns: [mc23d]
   simulation_type: fullsim
   selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_Z_jets_Sherpa_2024
-  dsids:
-  - 700795
-  - 700796
-  - 700797
-  - 700786
-  - 700787
-  - 700788
-  - 700789
-  - 700790
-  - 700791
-  - 700792
-  - 700793
-  - 700794
-  campaigns:
-  - mc23e
+  dsids: [700795, 700796, 700797, 700786, 700787, 700788, 700789, 700790, 700791, 700792, 700793, 700794]
+  campaigns: [mc23e]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_Z_jets_MadGraph_2016
+  dsids: [506193, 506194, 506195, 506196, 506197, 506198, 512198, 512199, 512200]
+  campaigns: [mc20a]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_Z_jets_MadGraph_2017
+  dsids: [506193, 506194, 506195, 506196, 506197, 506198, 512198, 512199, 512200]
+  campaigns: [mc20d]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_Z_jets_MadGraph_2018
+  dsids: [506193, 506194, 506195, 506196, 506197, 506198, 512198, 512199, 512200]
+  campaigns: [mc20e]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_Z_jets_MadGraph_2022
+  dsids: [558480, 558481, 558482, 558483, 558484, 558485, 558486, 558487, 558488, 558489, 558490, 558491, 558492,
+          558493, 558494, 558495, 558496, 558497, 558498, 558499, 558500, 558501, 558502, 558503, 558504, 558505,
+          558506, 558507, 558508, 558509]
+  campaigns: [mc23a]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_Z_jets_MadGraph_2023
+  dsids: [558480, 558481, 558482, 558483, 558484, 558485, 558486, 558487, 558488, 558489, 558490, 558491, 558492,
+          558493, 558494, 558495, 558496, 558497, 558498, 558499, 558500, 558501, 558502, 558503, 558504, 558505,
+          558506, 558507, 558508, 558509]
+  campaigns: [mc23d]
   simulation_type: fullsim
   selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_Z_jets_MadGraph_2024
-  dsids:
-  - 558480
-  - 558481
-  - 558482
-  - 558483
-  - 558484
-  - 558485
-  - 558486
-  - 558487
-  - 558488
-  - 558489
-  - 558490
-  - 558491
-  - 558492
-  - 558493
-  - 558494
-  - 558495
-  - 558496
-  - 558497
-  - 558498
-  - 558499
-  - 558500
-  - 558501
-  - 558502
-  - 558503
-  - 558504
-  - 558505
-  - 558506
-  - 558507
-  - 558508
-  - 558509
-  campaigns:
-  - mc23e
+  dsids: [558480, 558481, 558482, 558483, 558484, 558485, 558486, 558487, 558488, 558489, 558490, 558491, 558492,
+          558493, 558494, 558495, 558496, 558497, 558498, 558499, 558500, 558501, 558502, 558503, 558504, 558505,
+          558506, 558507, 558508, 558509]
+  campaigns: [mc23e]
   simulation_type: fullsim
   selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-# Powheg+Pythia8 Z+jets yields for generator closures. Postprocess reads only the GN2v01 truth parents
-# (nominal_only_files); its input ntuples have no GN2Flip branches.
 - name: Zll_Z_jets_Powheg_Pythia_run3
-  dsids:
-  - 601189
-  - 601190
-  campaigns:
-  - mc23a
-  - mc23d
-  - mc23e
+  dsids: [601189, 601190]
+  campaigns: [mc23a, mc23d, mc23e]
   simulation_type: fullsim
   regions:
   - ZllCalibrationGN2NominalPtTruth
   - ZllCalibrationGN2NominalPtJointTruth
   selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_WZ_2024
-  dsids:
-  - 701105
-  - 701110
-  - 701115
-  - 701120
-  campaigns:
-  - mc23e
+# Backgrounds
+- name: Zll_VBS_2016
+  dsids: [701040, 701045, 701050, 701055, 701060, 701065]
+  campaigns: [mc20a]
   simulation_type: fullsim
   selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_WW_2024
-  dsids:
-  - 701125
-  campaigns:
-  - mc23e
+- name: Zll_VBS_2017
+  dsids: [701040, 701045, 701050, 701055, 701060, 701065]
+  campaigns: [mc20d]
   simulation_type: fullsim
   selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_ZZ_2024
-  dsids:
-  - 701085
-  - 701090
-  - 701095
-  - 701100
-  campaigns:
-  - mc23e
+- name: Zll_VBS_2018
+  dsids: [701040, 701045, 701050, 701055, 701060, 701065]
+  campaigns: [mc20e]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_VBS_2022
+  dsids: [701040, 701045, 701050, 701055, 701060, 701065]
+  campaigns: [mc23a]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_VBS_2023
+  dsids: [701040, 701045, 701050, 701055, 701060, 701065]
+  campaigns: [mc23d]
   simulation_type: fullsim
   selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_VBS_2024
-  dsids:
-  - 701040
-  - 701045
-  - 701050
-  - 701055
-  - 701060
-  - 701065
-  campaigns:
-  - mc23e
+  dsids: [701040, 701045, 701050, 701055, 701060, 701065]
+  campaigns: [mc23e]
   simulation_type: fullsim
   selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
-- name: Zll_single_top_2024
-  dsids:
-  - 601352
-  - 601355
-  - 601348
-  - 601349
-  - 601350
-  - 601351
-  campaigns:
-  - mc23e
+- name: Zll_W_jets_Sherpa_2016
+  dsids: [700338, 700339, 700340, 700341, 700342, 700343, 700344, 700345, 700346, 700347, 700348, 700349]
+  campaigns: [mc20a]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_W_jets_Sherpa_2017
+  dsids: [700338, 700339, 700340, 700341, 700342, 700343, 700344, 700345, 700346, 700347, 700348, 700349]
+  campaigns: [mc20d]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_W_jets_Sherpa_2018
+  dsids: [700338, 700339, 700340, 700341, 700342, 700343, 700344, 700345, 700346, 700347, 700348, 700349]
+  campaigns: [mc20e]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_W_jets_Sherpa_2022
+  dsids: [700777, 700778, 700779, 700780, 700781, 700782, 700783, 700784, 700785]
+  campaigns: [mc23a]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_W_jets_Sherpa_2023
+  dsids: [700777, 700778, 700779, 700780, 700781, 700782, 700783, 700784, 700785]
+  campaigns: [mc23d]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_W_jets_Sherpa_2024
+  dsids: [700777, 700778, 700779, 700780, 700781, 700782, 700783, 700784, 700785]
+  campaigns: [mc23e]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_ttbar_2016
+  dsids: [410470]
+  campaigns: [mc20a]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_ttbar_2017
+  dsids: [410470]
+  campaigns: [mc20d]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_ttbar_2018
+  dsids: [410470]
+  campaigns: [mc20e]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_ttbar_2022
+  dsids: [601230, 601229]
+  campaigns: [mc23a]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_ttbar_2023
+  dsids: [601230, 601229]
+  campaigns: [mc23d]
   simulation_type: fullsim
   selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
 - name: Zll_ttbar_2024
-  dsids:
-  - 601230
-  - 601229
-  campaigns:
-  - mc23e
+  dsids: [601230, 601229]
+  campaigns: [mc23e]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_single_top_2016
+  dsids: [601352, 601355, 410644, 410645, 410658, 410659]
+  campaigns: [mc20a]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_single_top_2017
+  dsids: [601352, 601355, 410644, 410645, 410658, 410659]
+  campaigns: [mc20d]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_single_top_2018
+  dsids: [601352, 601355, 410644, 410645, 410658, 410659]
+  campaigns: [mc20e]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_single_top_2022
+  dsids: [601352, 601355, 601348, 601349, 601350, 601351]
+  campaigns: [mc23a]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_single_top_2023
+  dsids: [601352, 601355, 601348, 601349, 601350, 601351]
+  campaigns: [mc23d]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_single_top_2024
+  dsids: [601352, 601355, 601348, 601349, 601350, 601351]
+  campaigns: [mc23e]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_WZ_2016
+  dsids: [701105, 701115, 701120]
+  campaigns: [mc20a]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_WZ_2017
+  dsids: [701105, 701115, 701120]
+  campaigns: [mc20d]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_WZ_2018
+  dsids: [701105, 701115, 701120]
+  campaigns: [mc20e]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_WZ_2022
+  dsids: [701105, 701110, 701115, 701120]
+  campaigns: [mc23a]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_WZ_2023
+  dsids: [701105, 701110, 701115, 701120]
+  campaigns: [mc23d]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_WZ_2024
+  dsids: [701105, 701110, 701115, 701120]
+  campaigns: [mc23e]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_ZZ_2016
+  dsids: [701085, 701090]
+  campaigns: [mc20a]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_ZZ_2017
+  dsids: [701085, 701090]
+  campaigns: [mc20d]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_ZZ_2018
+  dsids: [701085, 701090]
+  campaigns: [mc20e]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_ZZ_2022
+  dsids: [701085, 701090, 701095, 701100]
+  campaigns: [mc23a]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_ZZ_2023
+  dsids: [701085, 701090, 701095, 701100]
+  campaigns: [mc23d]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_ZZ_2024
+  dsids: [701085, 701090, 701095, 701100]
+  campaigns: [mc23e]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+# WW (701125): negligible in the Z+jets selection; not in the maintained background inventory and not merged.
+- name: Zll_WW_2016
+  dsids: [701125]
+  campaigns: [mc20a]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_WW_2017
+  dsids: [701125]
+  campaigns: [mc20d]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_WW_2018
+  dsids: [701125]
+  campaigns: [mc20e]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_WW_2022
+  dsids: [701125]
+  campaigns: [mc23a]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_WW_2023
+  dsids: [701125]
+  campaigns: [mc23d]
+  simulation_type: fullsim
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+- name: Zll_WW_2024
+  dsids: [701125]
+  campaigns: [mc23e]
   simulation_type: fullsim
   selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)

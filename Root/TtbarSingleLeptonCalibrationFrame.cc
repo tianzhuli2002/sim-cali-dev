@@ -10,14 +10,6 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
                                               const std::shared_ptr<Sample>& sample,
                                               const UniqueSampleID& id) {
 
-  // You can also use the UniqueSampleID object to apply a custom define
-  // based on the sample:
-  //   id.dsid() returns sample DSID
-  //   id.campaign() returns sample campaign
-  //   id.simulation() return simulation flavour
-  // You can use it in your functions to apply only per sample define
-
-  // Add all the variables needed for the analysisx
   LOG(INFO) << "You are running custom class: TtbarSingleLeptonCalibrationFrame"<<std::endl;
 
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -120,7 +112,6 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
   ////////////////////////////////////////////////////////////// Transverse mass of leptons ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-
   LOG(INFO) << "Adding variable: el_transMass_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "el_transMass_NOSYS",
@@ -136,7 +127,6 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Pt indices ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 
   LOG(INFO) << "Adding variable: jets_ptOrderIndex_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
@@ -155,8 +145,6 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
                                          "mu_ptOrderIndex_NOSYS",
                                          CommonVariables::indexPtOrderedGoodTwoSelec,
                                          {"mu_pt_NOSYS", "mu_select_tight_NOSYS",mu_OR_flag});
-
-
 
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Jet HyPER indices ////////////////////////////////////////////////////
@@ -232,7 +220,6 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Electron + Muon kinematics ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 
   LOG(INFO) << "Adding variable: el1_pt_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
@@ -409,7 +396,6 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
       colNames.push_back(jetTruthFlavour);
     }
   }
-
 
   LOG(INFO) << "Adding variable: jet_GN2v01_b_discriminant_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
@@ -624,8 +610,6 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
   MultipleVariables::addVariableForNObjectsOrderedPt<float>(m_Calibrator,mainNode,"jet_phi","jets_ptOrderIndex_NOSYS",4.f,1.0f,4);
   MultipleVariables::addVariableForNObjectsOrderedPt<float>(m_Calibrator,mainNode,jetGN2Score,"jets_ptOrderIndex_NOSYS",-30.f,1.0f,4);
 
-
-
   LOG(INFO) << "Adding variable: jet_bHad_HyPER_SVMass_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "jet_bHad_HyPER_SVMass_NOSYS",
@@ -649,8 +633,6 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
                                          "jet_W2_HyPER_SVMass_NOSYS",
                                          ElectronVariables::SVFromIndexStoredInColumn<float,int>(-1000.f,1.0f),
                                          {jet_SVMass, "W2_indexHyPER_NOSYS"});
-
-
 
   if (hasColumn("jet_TruthFlavour")) {
     LOG(INFO) << "Adding variable: jet1_Flavour_NOSYS\n";
@@ -727,8 +709,6 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
       CommonVariables::orderedFitFlavourPairCategory,
       {"jet_W1_HyPER_Flavour_NOSYS", "jet_W2_HyPER_Flavour_NOSYS"});
 
-
-
   MultipleVariables::addKinematics(m_Calibrator, mainNode, "jet_bHad_HyPER",
                         "bHad_indexHyPER_NOSYS",
                         "jet_pt_NOSYS", "jet_eta", "jet_phi");
@@ -744,8 +724,6 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
   MultipleVariables::addKinematics(m_Calibrator, mainNode, "jet_W2_HyPER",
                         "W2_indexHyPER_NOSYS",
                         "jet_pt_NOSYS", "jet_eta", "jet_phi");
-
-
 
   LOG(INFO) << "Adding variable: jet_bHad_HyPER_GN2_score_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
@@ -924,14 +902,6 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
                                          CommonVariables::invariantMassLeptonProbeFromIndex,
                                          {"jet_TLV_NOSYS","mu_TLV_NOSYS","el_TLV_NOSYS","pass_mujets_NOSYS","pass_ejets_NOSYS","bLep_indexHyPER_NOSYS"});
 
-
-
-  // LOG(INFO) << "Adding variable: nJets_bTagGN277_NOSYS\n";
-  // mainNode = m_Calibrator->systematicDefine(mainNode,
-  //                                        "nJets_bTagGN277_NOSYS",
-  //                                        CommonVariables::nBJets,
-  //                                        {"jets_ptOrderIndex_NOSYS", "jet_GN2v01_FixedCutBEff_77_select"});
-
   const bool isTtbarSL = id.dsid() == 601229 || id.dsid() == 410470 || id.dsid() == 601414 ||
                          id.dsid() == 411233 || id.dsid() == 411234 || id.dsid() == 411235 ||
                          id.dsid() == 411236 || id.dsid() == 411237 || id.dsid() == 411238 ||
@@ -1039,8 +1009,6 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
                                          "Common_pass_met_NOSYS",
                                          CommonCuts::met,
                                          {"met_met_NOSYS"});
-  
-
 
   LOG(INFO) << "Adding variable: Common_pass_hyper_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
@@ -1048,12 +1016,6 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
                                          CommonCuts::hyperScore,
                                          {"hyper_TtbarLJets_Classification_Score_NOSYS"});
 
-  //   LOG(INFO) << "Adding variable: Common_pass_nbjets_NOSYS\n";
-  // mainNode = m_Calibrator->systematicDefine(mainNode,
-  //                                        "Common_pass_nbjets_NOSYS",
-  //                                        CommonCuts::isEqual<int,2>,
-  //                                         {"nJets_bTagDl1d77_NOSYS"});
-        
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Define the electron selection cuts ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1116,7 +1078,6 @@ mainNode = m_Calibrator->systematicDefine(
       "trigPassed_HLT_e60_lhmedium_nod0"
     }
   );
-  
 
   LOG(INFO) << "Adding variable: Muon_pass_triggers_NOSYS\n";
 
@@ -1151,17 +1112,9 @@ mainNode = m_Calibrator->systematicDefine(
                                          ElectronSelection::electronPt,
                                          {"el_pt_NOSYS", "el_ptOrderIndex_NOSYS"});
 
-
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////// Define the muon selection cuts ////////////////////////////////////////////////////
   //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-  // LOG(INFO) << "Adding variable: Muon_pass_triggers_NOSYS\n";
-  // mainNode = m_Calibrator->systematicDefine(mainNode,
-  //                                        "Muon_pass_triggers_NOSYS",
-  //                                        MuonSelection::triggers,
-  //                                        {"trigPassed_HLT_mu24_ivarmedium_L1MU14FCH", "trigPassed_HLT_mu50_L1MU14FCH",
-  //                                        "trigPassed_HLT_mu50","trigPassed_HLT_mu26_ivarmedium"});
 
   LOG(INFO) << "Adding variable: Muon_pass_basic_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
@@ -1180,7 +1133,6 @@ mainNode = m_Calibrator->systematicDefine(
                                          "Muon_pass_pt_NOSYS",
                                          MuonSelection::muonPt,
                                          {"mu_pt_NOSYS", "mu_ptOrderIndex_NOSYS"});
-
 
   auto defineIndexedTag = [&](const std::string& name,
                               const std::string& algorithm,
@@ -1202,6 +1154,28 @@ mainNode = m_Calibrator->systematicDefine(
   defineIndexedTag("Muon_pass_bhadtag77_HyPER_NOSYS", "jet_GN2v01_FixedCutBEff_77_select", "bHad_indexHyPER_NOSYS");
   defineIndexedTag("Muon_pass_bleptag85_HyPER_NOSYS", "jet_GN2v01_FixedCutBEff_85_select", "bLep_indexHyPER_NOSYS");
   defineIndexedTag("Muon_pass_bhadtag85_HyPER_NOSYS", "jet_GN2v01_FixedCutBEff_85_select", "bHad_indexHyPER_NOSYS");
+
+  // The event selections of the two populations (the region selections of the FastFrames configuration).
+  // b-enhanced (electron channel): the HyPER hadronic-top b jet passes the 65% WP.
+  LOG(INFO) << "Adding variable: Blep_pass_baseline_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(
+      mainNode, "Blep_pass_baseline_NOSYS",
+      [](bool basic, bool transverseMass, bool met, bool leptonPt, bool hyper, bool hadronicTopB65) {
+        return basic && transverseMass && met && leptonPt && hyper && hadronicTopB65;
+      },
+      {"Electron_pass_basic_NOSYS", "Electron_pass_transverseMass_NOSYS", "Common_pass_met_NOSYS",
+       "Electron_pass_pt_NOSYS", "Common_pass_hyper_NOSYS", "Electron_pass_bhadtag_HyPER_NOSYS"});
+  // l/c-enhanced W probes (muon channel): the HyPER leptonic-top b jet passes the 85% WP and the hadronic-top b jet
+  // the 77% WP.
+  LOG(INFO) << "Adding variable: Wprobe_pass_baseline_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(
+      mainNode, "Wprobe_pass_baseline_NOSYS",
+      [](bool basic, bool transverseMass, bool met, bool leptonPt, bool hyper, bool leptonicTopB85,
+         bool hadronicTopB77) {
+        return basic && transverseMass && met && leptonPt && hyper && leptonicTopB85 && hadronicTopB77;
+      },
+      {"Muon_pass_basic_NOSYS", "Muon_pass_transverseMass_NOSYS", "Common_pass_met_NOSYS", "Muon_pass_pt_NOSYS",
+       "Common_pass_hyper_NOSYS", "Muon_pass_bleptag85_HyPER_NOSYS", "Muon_pass_bhadtag77_HyPER_NOSYS"});
 
   if (!id.isData()){
     LOG(INFO) << "Adding variable: Electron_pass_HyPER_lFlavour_NOSYS\n";
@@ -1353,5 +1327,3 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariablesTruth(ROOT::R
 
   return node;
 }
-
-// Custom functions and variables
