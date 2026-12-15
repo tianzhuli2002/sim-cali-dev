@@ -10,7 +10,8 @@ genconfig --settings path/to/settings.ini --explain
 ```
 
 To make a variation, copy the closest settings file and edit it.
-Settings files are independent and do not inherit from one another.
+Settings files are independent and do not inherit from one another. Every maintained INI shows the optional
+`postprocess_root` (commented out) and the `[plotting]` defaults.
 
 ## Models and scenarios
 
@@ -35,6 +36,8 @@ Files are `<data|mc-mc>/<topology>/<scenario>/<model>.ini`. The `_CDI` configura
   the three SV bins (no SV, 0-3, 3-6 GeV) in every interval and no CvsLight/D_b children.
 - The direct Z fits do not reproduce the light CDI, which uses the negative-tag method on 20, 50, 100, 150, 300 GeV.
   `zll_flip_CDI` uses that grid; there is no GN2Flip CDI and its charm SF is fixed to 1 by convention.
+- The MC-to-MC `combined_CDI` fit with the Sherpa -> MadGraph Z+jets transfer (C1) does not pass the `runfit`
+  acceptance check (a tight charm SF at its bound); the C2 version does.
 
 A collision-data SF is relative to the tagging efficiencies of the physical parent yields: Powheg+Pythia8 (PP8) for
 ttbar, MadGraph+Pythia8 (MG) for Z+jets. Scenario names give `templates x yields` where they differ.
@@ -72,8 +75,8 @@ mass in MeV. Paths in an INI are relative to the INI; command-line paths to the 
 
 | Section | Keys |
 |---|---|
-| `[fit]` | `name`; `target` = `data` / `alt_mc`; `topology` = `ttbar` / `zll` / `combined`; `tagger` = `GN2v01` / `GN2Flip`; `run_period` (`run3`); `mcstat_threshold` (0 = one MC-stat gamma per bin) |
-| `[paths]` | `postprocess_root` (inputs `<root>/splitByPt/<stem>_<run_period>.root`; optional: default the inputs recorded by an existing fit in `output_root`, else `output_root` of `Postprocess/configs/postprocess.yml`; `--postprocess-root` overrides), `output_root` (fit directory, relative to the INI; `--output-root` overrides) |
+| `[fit]` | `name`; `target` = `data` / `alt_mc`; `topology` = `ttbar` / `zll` / `combined`; `tagger` = `GN2v01` / `GN2Flip`; `run_period` = `run3` (default) / `run2`; `mcstat_threshold` (0 = one MC-stat gamma per bin) |
+| `[paths]` | `postprocess_root` (inputs `<root>/splitByPt/<stem>_<run_period>.root`; optional, in order: `--postprocess-root`, this key, the inputs recorded by an existing fit in `output_root`, the `output_root` of `Postprocess/configs/postprocess.yml`), `output_root` (fit directory; `--output-root` overrides) |
 | `[binning]` | `pt`: the physical grid of every SF, AntiSF, region and NF group |
 | `[ttbar_samples]`, `[zll_samples]` | `nominal`, or `yields` + `templates` for a mapped nominal; `backgrounds`; `data` (`target = data`) or `alternative` (`target = alt_mc`) |
 | `[scale_factors]` | `b`, `c`, `l` policies; `l_65` = `tie_to_70` / `fixed`; `bounds` (0.1, 3.0) |
@@ -91,7 +94,7 @@ mass in MeV. Paths in an INI are relative to the INI; command-line paths to the 
 | `[response.bottom_db]` | `z_transfer` = policy or `none`; `w_transfer` = policy |
 | `[response.blep_mlb]` | `light_tilt` = `float` / `gaussian:<p>%` |
 | `[cdi]` | `base_dir` (the `Fit/comb_CDI` submodule), `b_file`, `c_file`, `l_file` |
-| `[plotting]` | `reference` (`auto`: `truth` for `alt_mc`, `cdi` for data with `[cdi]`, else `none`), `formats`, `flavours`, `show_reference_uncertainty`, `correlation_profile`, `correlation_annotation_threshold`, `lumi_label` |
+| `[plotting]` | standard figures of `plotfit`: `scale_factors`, `correlations`, `normalisation_factors`, `distributions` (`true`/`false`), `distribution_figures` (`plotdistributions fit --figures` families; `integrated, quality`); presentation: `reference` (`auto`: `truth` for `alt_mc`, `cdi` for data with `[cdi]`, else `none`; or `truth`, `cdi`, `none` where applicable), `formats` (`pdf, png`), `flavours` (SF figures), `show_reference_uncertainty`, `correlation_profile` (`compact`/`standard`/`full`), `correlation_annotation_threshold` (0.30). Figures only: not part of the fit configuration |
 | `[trex]` | `NumCPU`, `DebugLevel`, `RatioYmin/Ymax`, `LegendNColumns`, `CorrelationThreshold`, `RankingMaxNP`, `PlotOptions` only |
 
 The W-pair SV observable (FastFrames `averageLightJetsSVMass`) is -1000 when neither jet has an SV, the mean SV mass
@@ -116,8 +119,10 @@ Z light templates are SIGNAL (except an unsplit 100-90 region).
 
 A mapped nominal (`yields` + `templates`) reads the product `<templates>Shape_<yields>Yield` made by
 `runPostprocessing.py map-templates`: physical parent yields and efficiencies from the yield owner, conditional shapes
-inside each parent from the template owner. `genconfig` checks its provenance record and prints the `map-templates`
-command when it is missing. The Sherpa-mix nominal `ttbar_nonallhad_SherpaSL_PPy8DL` (Sherpa SL 700809/700810 + PP8 DL
+inside each parent from the template owner. The yield owner's parent MC statistics are shared over the bins; the
+template owner's own MC statistics are not propagated. `genconfig` checks its provenance record and prints the
+`map-templates` command when it is missing. A source without a product for the `run_period` (for example the
+Powheg+Pythia8 Z+jets or Sherpa ttbar samples in Run 2) is a settings error. The Sherpa-mix nominal `ttbar_nonallhad_SherpaSL_PPy8DL` (Sherpa SL 700809/700810 + PP8 DL
 601230) is an ordinary nominal: its dilepton part takes the same SFs and NFs as every ttbar template.
 
 ## Fit parameterisation
@@ -142,8 +147,8 @@ nominal bottom yields L, M, H of the bLep children:
     Z      D_b < 3.5 children x RbZ dZ,   D_b >= 3.5 child x [1 - (RbZ dZ - 1) low/high]
     W      GN2lt6 x RbW dW,   GN2ge6 x [1 - (RbW dW - 1) lt/ge]   (pairs with a bottom 65-0 jet)
 
-Each parent keeps its yield. `RbZ`, `RbW` are bounded to 0.3-3, `dZ`, `dW` to 0.5-1.5; `w_transfer = fixed` means no
-`dW`. `[response.blep_mlb]`: `Tmlb_lt_<pt>` (0.5-1.5) tilts the light bLep 100-90 templates linearly over the m_lb
+Each parent keeps its yield, but a response can turn a template negative at extreme parameter values: check the
+accepted minimum. `RbZ`, `RbW` are bounded to 0.3-3, `dZ`, `dW` to 0.5-1.5; `w_transfer = fixed` means no `dW`. `[response.blep_mlb]`: `Tmlb_lt_<pt>` (0.5-1.5) tilts the light bLep 100-90 templates linearly over the m_lb
 children, keeping their total.
 
 ## CDI and MC-to-MC references
@@ -153,17 +158,3 @@ children, keeping their total.
   positional assignment, not a measurement in the fit bin. The CDI uncertainty is the quadrature sum of all components.
 - `truth` and the MC-to-MC references of `plotsf` and `plotnftruth` use the pooled generator efficiencies and yield
   ratios of the yield owners; the m_lb tilt has no generator reference. Data fits are compared with the nominal value.
-
-## Limitations
-
-- Statistical uncertainties only (data, MC statistics via gammas, the configured NF/response constraints); no
-  experimental or modelling systematics.
-- MC-to-MC closure of the loose charm SFs (90-85, 85-77, 77-70) at 140-400 GeV is about +7.5 % (C1) to +10 % (C2);
-  some tight light SFs are weakly constrained.
-- The mapped template owner's own MC-statistical uncertainty is not propagated (the yield owner's parent sumw2 is
-  distributed over the bins).
-- The Z D_b children of the available Z MC inputs come from an earlier joint pass; rebuilding them needs the joint
-  parent `ZllCalibrationGN2NominalPtJointTruth`, which the current FastFrames configuration books.
-- Response factors conserve each parent but can turn a template negative at extreme parameter values: check the
-  accepted minimum. The MC-to-MC `combined_CDI` C1 closure does not pass the acceptance check (a tight charm SF at its
-  bound); C2 does.

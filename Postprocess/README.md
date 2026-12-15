@@ -6,8 +6,8 @@ where needed. The same input collection can be used by several fits.
 
 | Command | Purpose |
 |---|---|
-| `runPostprocessing.py` | Merge, prepare fit inputs and map generator templates |
-| `runDiagnostics.py` | Plot input controls, composition, efficiencies and templates |
+| `runPostprocessing.py` | merge the FastFrames outputs, prepare the fit inputs, map generator templates |
+| `runDiagnostics.py` | input diagnostics: checks of one fit's inputs, generator comparisons, specialised studies |
 
 Run the production commands from the repository root:
 
@@ -15,8 +15,9 @@ Run the production commands from the repository root:
 source Postprocess/setup.sh
 ```
 
-The input diagnostics use the Fit environment (see below). Shared selections
-and sample definitions are in `selection_catalogue.py` and `sample_naming.py`.
+The input diagnostics use the Fit environment (see below). Shared selections and sample definitions are in
+`selection_catalogue.py` and `sample_naming.py`; `sample_naming.SOURCE_REGISTRY` lists every sample stem with its
+role (primary, background, data, component, validation), its generator and the run periods with a merged product.
 
 ## Configuration and output
 
@@ -24,7 +25,11 @@ and sample definitions are in `selection_catalogue.py` and `sample_naming.py`.
 and pass `--config FILE`):
 
 - `output_root`; `samples.<topology>.source_dir` (FastFrames output directory, overridable per output) and, for every
-  merged file, its list of FastFrames inputs (`outputs:`), Run 2 and Run 3;
+  merged file `<stem>_<run2|run3>.root`, its FastFrames inputs (`outputs:`). The inputs must be samples
+  `<stem>_<year>` of the same run period, of the stem itself or of its components (the Sherpa-mix nominal); stems
+  and periods are checked against `sample_naming.SOURCE_REGISTRY`. The Run-3 data, nominal ttbar and ttbar
+  backgrounds have their own `source_dir` (in the reference production they were made separately, with the 2023
+  electron-trigger list);
 - `binning`: the physical pT grids (`calibration_pt` 20, 40, 60, 140, 400 GeV for every population, `zll_native_pt`
   20, 50, 100, 150, 300 GeV for Z+jets);
 - `projections`: which merged files are projected, the bLep selections (`base`, `WAnti90`), the W raw-GN2 pairs, the
@@ -48,11 +53,15 @@ Fit reads only `splitByPt/`; the selection controls and the studies of the diagn
 
 ```bash
 python3 Postprocess/runPostprocessing.py --list-jobs
-python3 Postprocess/runPostprocessing.py merge ttbar --local            # without --local: one HTCondor job per output
-python3 Postprocess/runPostprocessing.py merge zll --local
-python3 Postprocess/runPostprocessing.py make-inputs ttbar              # or --only data_run3.root, one file at a time
-python3 Postprocess/runPostprocessing.py make-inputs zll
+python3 Postprocess/runPostprocessing.py merge ttbar --period run3 --local   # without --local: one HTCondor job per output
+python3 Postprocess/runPostprocessing.py merge zll --period run3 --local
+python3 Postprocess/runPostprocessing.py make-inputs ttbar --period run3     # or --only data_run3.root
+python3 Postprocess/runPostprocessing.py make-inputs zll --period run3
 ```
+
+`--period run2|run3` restricts `merge` and `make-inputs` to the files of one run period (the period is read from the
+file name); without it every configured file is processed, and a missing input of either period is an error.
+`--only FILE` must name a file of the selected period.
 
 `merge` hadds the FastFrames shards of each configured output. `make-inputs` projects the compact multidimensional
 parents into `splitByPt/<sample>_<period>.root`: every fitted histogram and its conditional children (bLep m_lb and
@@ -68,14 +77,14 @@ Both FastFrames configurations book them for every sample. `make-inputs` stops o
 
 ## Generator-template mapping
 
-The mappings below are used by the supplied settings. Run `make-inputs`
-for both generators before mapping them:
+The mappings below are used by the supplied settings (`--period` defaults to `run3`). Run `make-inputs` for both
+generators before mapping them; `--dry-run` names the inputs and reports missing owners:
 
 ```bash
-python3 Postprocess/runPostprocessing.py map-templates zll --yields Zll_Z_jets_MadGraph --templates Zll_Z_jets_Sherpa --period run3
-python3 Postprocess/runPostprocessing.py map-templates zll --yields Zll_Z_jets_Powheg_Pythia --templates Zll_Z_jets_MadGraph --period run3
+python3 Postprocess/runPostprocessing.py map-templates zll --yields Zll_Z_jets_MadGraph --templates Zll_Z_jets_Sherpa
+python3 Postprocess/runPostprocessing.py map-templates zll --yields Zll_Z_jets_Powheg_Pythia --templates Zll_Z_jets_MadGraph
 python3 Postprocess/runPostprocessing.py map-templates ttbar --yields ttbar_nonallhad --templates ttbar_nonallhad_Herwig \
-    --period run3 --fallback yields
+    --fallback yields
 ```
 
 They write `Zll_Z_jets_SherpaShape_MadGraphYield`, `Zll_Z_jets_MadGraphShape_PowhegPythiaYield` and
@@ -113,26 +122,49 @@ with `--output-root <new root>`.
 
 ## Input diagnostics
 
-`configs/diagnostics.yml` says which input-level figures to make; no fit settings, TREx configuration or fit is
-involved. Run it in the Fit environment (`source Fit/setup.sh`, which provides ROOT and the plotting package):
+`runDiagnostics.py` makes input-level figures; no TREx configuration or fit is needed. Run it in the Fit environment
+(`source Fit/setup.sh`, which provides ROOT and the plotting package). It serves three purposes.
+
+**Checks of the inputs of one fit.** With `--settings INI` the figures use exactly the samples, categories and pT bins
+of that fit and its input collection:
 
 ```bash
-python3 Postprocess/runDiagnostics.py                                  # every request of configs/diagnostics.yml
-python3 Postprocess/runDiagnostics.py --plots composition              # one request (repeatable)
+python3 Postprocess/runDiagnostics.py --settings "$S"                         # every applicable request
+python3 Postprocess/runDiagnostics.py --settings "$S" --plots composition --family wprobe
+python3 Postprocess/runDiagnostics.py --settings "$S" --dry-run               # the resolved plan only
+```
+
+The output goes to `<input collection>/diagnostics/<fit name>/` (`--output-root DIR` overrides). For a data fit the
+requests are the selection controls (Data/MC), the flavour composition and the PCBT efficiencies. For an MC-to-MC fit
+the generator requests compare its nominal with its alternative (truth SFs and templates). A request that does not
+apply to the fit, such as a generator comparison for a data fit, is listed as `NOT_APPLICABLE` with the reason.
+
+**Generator comparisons.** Without `--settings`, `configs/diagnostics.yml` defines the samples, categories and the
+named generator comparisons, independently of any fit:
+
+```bash
+python3 Postprocess/runDiagnostics.py                                  # every enabled request of configs/diagnostics.yml
+python3 Postprocess/runDiagnostics.py --plots truth_scale_factors      # one request (repeatable)
 python3 Postprocess/runDiagnostics.py --family wprobe                  # one population (repeatable)
 python3 Postprocess/runDiagnostics.py --plots generator_templates --redraw   # re-render from the saved numbers
 python3 Postprocess/runDiagnostics.py --config my_diagnostics.yml --dry-run  # check a configuration, list the units
 ```
 
-The diagnostics configuration has five sections. `postprocess_config` names the production configuration, whose `output_root` is the input
-collection read (`--inputs DIR` reads another one); `output_root` is the figure directory (relative to the input
-collection; `--output-root DIR` overrides). `samples` gives the nominal prediction of each topology (main process,
-backgrounds, data) by the names of `sample_naming.SOURCE_REGISTRY`; a mapped product is named by its stem
-(`Zll_Z_jets_SherpaShape_MadGraphYield`: MadGraph yields, Sherpa conditional shapes). `regions` gives the categories
-of each population with the keys of the `[regions.*]` sections of a fit settings INI (same checks: the subdivision
-thresholds are those of the projected inputs). `comparisons` names main-process generator comparisons: a reference
-and alternatives of one topology; the backgrounds stay those of `samples` and every ratio is to the reference.
-`plots` lists named requests, each one `kind`:
+**Specialised studies.** `runDiagnostics.py <study> <topology>` runs one study of the `studies` section on the merged
+files (`--list-jobs`): `probe-diagnostics ttbar|zll` (continuous GN2 scores and score partitions of the probes,
+nominal vs alternative vs data; bLep candidate ranking and W-probe origin) and `b-enh-diagnostics ttbar` (b-enhanced
+selection scans, flavour composition and the check that the fixed-WP rank and raw-score W anti-tag selections agree).
+
+### The diagnostics configuration
+
+`postprocess_config` names the production configuration, whose `output_root` is the input collection read (`--inputs
+DIR` reads another one); `output_root` is the figure directory (relative to the input collection; `--output-root DIR`
+overrides). `samples` gives the nominal prediction of each topology (main process, backgrounds, data) by the names of
+`sample_naming.SOURCE_REGISTRY`; a mapped product is named by its stem (`Zll_Z_jets_SherpaShape_MadGraphYield`:
+MadGraph yields, Sherpa conditional shapes). `regions` gives the categories of each population with the keys of the
+`[regions.*]` sections of a fit settings INI (the subdivision thresholds are those of the projected inputs).
+`comparisons` names main-process generator comparisons: a reference and alternatives of one topology; the backgrounds
+stay those of `samples` and every ratio is to the reference. `plots` lists named requests, each of one `kind`:
 
 | kind | Figures (in `<output_root>/<request>/...`) | Reads |
 |---|---|---|
@@ -141,35 +173,20 @@ and alternatives of one topology; the backgrounds stay those of `samples` and ev
 | `efficiencies` | exclusive and cumulative PCBT efficiencies; with `comparisons`, the alternative's and the truth SF eff(alternative) / eff(reference) per population | `splitByPt/` |
 | `templates` | per region and truth class (b, c, light; ordered W pairs): yields and unit-area shapes of reference and alternative with their ratio, the unit-area responses (No SV included), the conditional children as categories (`views:`, `scale:`, `select:`) | `splitByPt/` |
 
-Every request takes `populations` (blep, wprobe, zll) and `comparisons` (for `controls` and `composition`: one set of
-figures per sample with that sample as main process). `select` for `templates` is `representative` (one pT cell, the
-SV-binned and subdivided parents), `all`, or exact bins of the configured grid: `pt`, `pcbt`, `child`, `flavours` for
-b-enhanced and Z+jets; `w1_pt`, `w2_pt`, `w1_pcbt`, `w2_pcbt`, `child` and `pairs` (ordered W1, W2 flavours) for W
-probes. A selection that the inputs cannot provide (a pT range that is not a bin, a jet flavour for W pairs) is a
-configuration error. Example, charm SV templates at high pT:
-
-```yaml
-  high_pt_charm:
-    kind: templates
-    populations: [blep, zll]
-    comparisons: [ttbar_generators, zll_generators]
-    select: {pt: [140, 400], pcbt: [85-77], flavours: [c]}
-    views: [yield, shape]
-```
+Every request takes `populations` (blep, wprobe, zll), `comparisons` (for `controls` and `composition`: one set of
+figures per sample with that sample as main process) and `enabled: false`. `select` for `templates` is
+`representative` (one pT cell, the SV-binned and subdivided parents), `all`, or exact bins of the configured grid:
+`pt`, `pcbt`, `child`, `flavours` for b-enhanced and Z+jets; `w1_pt`, `w2_pt`, `w1_pcbt`, `w2_pcbt`, `child` and
+`pairs` (ordered W1, W2 flavours) for W probes. A selection that the inputs cannot provide (a pT range that is not a
+bin, a jet flavour for W pairs) is a configuration error. The `high_pt_charm` request is a targeted example of such a
+selection (charm SV templates at 140–400 GeV).
 
 A request runs as independent units (one sample layout each). A missing input file or histogram stops only its unit;
-`<output_root>/execution.csv` lists every unit with SUCCESS, NOT_REQUESTED, UNAVAILABLE_SOURCE (the missing file or
-histogram), INVALID_CONFIGURATION or EXECUTION_ERROR. The exit code is 0 when everything requested was made, 1 when
-inputs were missing, 2 on configuration or execution errors. Every figure has its numbers beside it (CSV, with a JSON
-of what a redraw needs); `--redraw` re-renders the selected requests from them with the current `formats` and `scale`
-without opening a ROOT file. A new selection or sample needs a new extraction: each extraction records what its
-numbers depend on (input collection, samples, pT grid, region subdivisions, `select`, `variables`) in
+`<output_root>/execution.csv` (`plan.csv` for `--dry-run`) lists every unit with SUCCESS, NOT_REQUESTED,
+NOT_APPLICABLE, UNAVAILABLE_SOURCE (the missing file or histogram), INVALID_CONFIGURATION or EXECUTION_ERROR. The exit
+code is 0 when everything requested was made, 1 when inputs were missing, 2 on configuration or execution errors.
+Every figure has its numbers beside it (CSV, with a JSON of what a redraw needs); `--redraw` re-renders the selected
+requests from them with the current `formats` and `scale` without opening a ROOT file. Each extraction records what
+its numbers depend on (input collection, samples, pT grid, region subdivisions, `select`, `variables`) in
 `extraction_<topology>.json`, and `--redraw` refuses a unit whose current definition differs. The template response
 small multiples are not redrawn.
-
-`--settings INI` makes the same figures for the exact inputs of one fit (its samples, categories and, for MC-to-MC
-settings, its alternative and pseudo-data) instead of `samples`, `regions` and `comparisons`.
-
-`runDiagnostics.py <study> <topology>` runs one study of the `studies` section on the merged files (`--list-jobs`):
-`probe-diagnostics` (continuous GN2 scores and score partitions of the probes, nominal vs alternative vs data; bLep
-candidate ranking and W-probe origin) and `b-enh-diagnostics` (b-enhanced selection scans).

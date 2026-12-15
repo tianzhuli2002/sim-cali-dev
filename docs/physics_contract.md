@@ -1,58 +1,78 @@
 # Physics and histogram conventions
 
-The fit combines ttbar single-lepton b-enhanced and W-jet regions with Zll regions. Shared
-SFb, SFc, and SFl parameters are constrained by channel-owned normalization parameters.
-Infrastructure changes must not alter region definitions, sample composition, or the fit
-policy without a separate physics review.
+The fit combines the single-lepton ttbar b-enhanced and W-probe populations with the Z+jets population. The SFs are
+shared; the NFs and conditional responses belong to one population. Changes to the infrastructure must not alter the
+event selections, the sample composition or the fit policies without a separate physics review.
+
+## Populations and FastFrames regions
+
+The populations are defined by named selections of the custom frames:
+
+| Population | Selection (custom frame) | Content |
+|---|---|---|
+| `blep` | `Blep_pass_baseline` (TtbarSingleLeptonCalibrationFrame) | one tight electron, 4-5 jets, trigger and match, mT(W) > 40 GeV, MET > 30 GeV, electron pT > 30 GeV, valid HyPER reconstruction, HyPER hadronic-top b jet at the 65% WP |
+| `wprobe` | `Wprobe_pass_baseline` (TtbarSingleLeptonCalibrationFrame) | the same with one tight muon, the HyPER leptonic-top b jet at the 85% WP and the hadronic-top b jet at the 77% WP |
+| `zll` | `Zll_pass_calibration` (ZllCalibrationFrame) | same-flavour lepton pair, 81 < m_ll < 101 GeV, Z pT > 50 GeV, leading probe jet with pT ≥ 20 GeV |
+
+WAnti90 is not an event selection in FastFrames. The b-enhanced parents carry the fixed-WP rank of the more b-like
+hadronic-W jet, `max_W_HyPER_GN2_WP_rank`: -1 for an invalid W assignment, 0 when both W jets fail WP90, and 1, 2, 3
+when the more b-like jet passes WP90, WP85 or WP77 (and fails the next tighter WP). Postprocess selects rank 0, so the
+baseline (`base`) and WAnti90 inputs are projections of the same histograms.
+
+The FastFrames region names are the ROOT directories read by Postprocess and the diagnostics, and are kept stable so
+that existing productions stay readable. Truth regions add the truth-flavour axes and are booked for MC only.
+
+| Population | Region (Reco / Truth) | Used for |
+|---|---|---|
+| `blep` | `ElectronCalibrationParent` / `ElectronCalibrationTruthParent` | fit inputs (SV mass, m_lb, raw-D_b children, W-jet rank), conditional plots |
+| `blep` | `ElectronCalibrationControlDiagnosticsReco` | Data/MC selection controls |
+| `blep` | `Electron_basic_final_HyPER_B_WVetoDiagnostics`, `..._BGN2Probabilities{Reco,Truth}`, `..._BQualityDiagnostics{Reco,Truth}` | b-enhanced selection and probe studies |
+| `wprobe` | `MuonCalibrationParent` / `MuonCalibrationTruthParent` | fit inputs (ordered W1/W2 pT, PCBT, encoded SV mass) |
+| `wprobe` | `MuonCalibrationRawGN2Parent` / `MuonCalibrationRawGN2TruthParent` | raw-D_b children of the W pairs, conditional plots |
+| `wprobe` | `MuonCalibrationControlDiagnostics` | Data/MC selection controls |
+| `wprobe` | `Muon_basic_final_HyPER_WOriginDiagnostics` | W-probe origin study |
+| `zll` | `ZllCalibrationTagger{Reco,Truth}` | direct-tag and GN2Flip fit inputs |
+| `zll` | `ZllCalibrationGN2NominalPt{Reco,Truth}` | GN2v01 fit inputs of every source (also those without GN2Flip information) |
+| `zll` | `ZllCalibrationGN2NominalPtJoint{Reco,Truth}` | raw D_b x CvsLight children of 65-0, conditional plots |
+| `zll` | `Zll_basic_final_GN2Diagnostics{Reco,Truth}` | GN2 score study |
+| `zll` | `ZllCalibrationControlDiagnostics` | Data/MC selection controls |
 
 ## pT intervals
 
-Every production interval is half-open: `[low, high)`. Requested edges must coincide with
-actual ROOT axis edges within the configured tight tolerance. pT underflow and overflow
-are excluded. An output with a finite label, such as `140to400`, may not contain overflow.
-An explicitly configured open interval (`overflow: include_final`) must be labelled
-`toinf`. It means `[low,+inf)` and includes every remaining regular bin and ROOT overflow,
-independent of the parent-axis maximum.
+Every production interval is half-open, `[low, high)`. Requested edges must coincide with ROOT axis edges, and pT
+underflow and overflow are excluded: an output labelled with a finite interval such as `140to400` contains no
+overflow. An explicitly configured open interval (`overflow: include_final`) is labelled `toinf`, means `[low, +inf)`
+and includes every remaining bin and the ROOT overflow.
 
-The preferred parent pT axis is 20--500 GeV with 96 uniform 5 GeV bins. Historical
-20--300/56 and 20--400/76 parents are accepted only when every requested edge exists on
-that axis. A request beyond the visible axis is an error.
+The parent pT axis is 20–500 GeV with 96 bins of 5 GeV. Older 20–300/56 and 20–400/76 parents are accepted when every
+requested edge exists on that axis; a request beyond the axis is an error.
 
-Secondary variables such as mLB, GN2, and MZJ have their own flow policy. Their overflow
-choices do not change the pT policy.
+Secondary observables (m_lb, GN2 scores, SV mass) have their own flow treatment. The SV-mass underflow is the physical
+no-SV category and is included; the SV-mass overflow is excluded.
 
-SV-mass yield extraction includes the observable underflow because it is the physical
-no-reconstructed-SV category, and excludes SV-mass overflow. This observable-axis policy
-is separate from the strict pT-axis policy.
+## SFs and normalisation
 
-## SF and normalisation contract
+The 90–85, 85–77, 77–70, 70–65 and 65–0 PCBT intervals and the 100–90 interval are mutually exclusive. The 100–90 SF
+is derived, `AntiSF = (1 - sum_k eff_k SF_k) / eff_100-90`, with the efficiencies of each population; the efficiencies
+must sum to one and the 100–90 efficiency must be positive.
 
-The 90/85/77/70/65 PCBT categories and the WP100 fail category are mutually exclusive.
-`AntiSF = (1 - sum(eff_i * SF_i)) / eff_fail`; efficiencies must close to one, the fail
-efficiency must be positive, and WP100 is derived rather than a fundamental SF parameter.
-
-`Norm_W_lcl/lb/bl_<ptW1>_<ptW2>` parameters are common rates across the corresponding
-PCBT migration categories. Generated-config validation rejects duplicate NormFactors,
-PCBT-specific `Norm_W` names, unresolved samples, and a `Norm_W` attached to fewer than
+`Norm_W_lcl/lb/bl_<ptW1>_<ptW2>` are common rates across the PCBT categories of one W-pair pT cell. The generated
+configuration is checked for duplicate NormFactors, unresolved samples and `Norm_W` parameters attached to fewer than
 two regions.
 
 ## Working points and references
 
-The settings file is authoritative for tagger and PCBT working points. GN2v01 and GN2Flip
-are distinct fit identities. Truth references are alternative-MC / nominal-MC efficiency
-ratios evaluated with the same strict pT interval contract. CDI references require a
-declared production mapping; inspection heuristics are not a substitute for that mapping.
+The settings file fixes the tagger and the PCBT intervals; GN2v01 and GN2Flip fits are distinct. Truth references are
+alternative / nominal MC efficiency ratios with the same pT intervals. A CDI reference with a different pT interval is
+a positional correspondence, not a measurement in the fit bin (see the settings README).
 
-Residuals are `SF_fit - SF_ref`. Relative residuals are `SF_fit / SF_ref - 1`. Pulls use
-the quadrature sum of fit and reference errors. When a truth reference has no uncertainty,
-the pull denominator is the fit uncertainty and the output records this fact.
+Residuals are `SF_fit - SF_ref`, relative residuals `SF_fit / SF_ref - 1`. Pulls use the quadrature sum of the fit and
+reference errors; a truth reference without an uncertainty uses the fit error alone, and the output records this.
 
 ## Generator-template mapping
 
-Mapped templates take their parent yields and tagging efficiencies from
-one generator and their conditional shapes from another. The SFs are
-relative to the generator supplying the parent yields. The independent
-MC statistics of the conditional-template owner are not propagated.
+Mapped templates take their parent yields, and so their tagging efficiencies, from one generator and their
+conditional shapes from another: N(child) = Y(parent) x P(child | parent). The SFs are relative to the generator that
+supplies the parent yields. The MC statistics of the conditional-template owner are not propagated.
 
-See the [settings reference](../Fit/settings/README.md) for the current
-SF, normalisation and response parameterisations.
+See the [settings reference](../Fit/settings/README.md) for the SF, normalisation and response parameterisations.

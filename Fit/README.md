@@ -7,7 +7,7 @@ for the available models and their parameters.
 |---|---|
 | `genconfig` | Generate or inspect a TRExFitter configuration |
 | `runfit` | Generate the configuration and run the fit |
-| `plotfit` | Make the standard figures from a completed fit |
+| `plotfit` | Make the standard figures of a completed fit (selected in `[plotting]`) |
 | `plotsf` | Plot the scale factors of one fit |
 | `plotsfcompare` | Compare fits and references |
 
@@ -32,6 +32,8 @@ command takes `--settings INI`; the INI gives the fit directory and its inputs:
   `output_root` of `Postprocess/configs/postprocess.yml`.
 
 `--output-root DIR` and `--postprocess-root DIR` override them for one command (relative to the working directory).
+A custom input collection (another Postprocess YAML or `--output-root` of `runPostprocessing.py`) therefore needs
+`[paths] postprocess_root` or `--postprocess-root`.
 An existing fit is always plotted with the inputs it was made from: a different `--postprocess-root` or `[paths]
 postprocess_root` for it is an error, as is a missing input file; nothing falls back to another collection. A site
 copy of an INI with absolute `[paths]` (and `[cdi] base_dir`) makes every command configuration-only. A fit
@@ -79,17 +81,27 @@ marker exists, or `FAILED` with its log (and, when redirected, the end of the lo
 target, settings, output directory, fit status, covariance quality, EDM, elapsed time and acceptance.
 
 SF, AntiSF, NF and correlation outputs and all postfit bands use the covariance of this result (HESSE at the minimum:
-symmetric, local errors). The likelihood includes TREx's Gaussian NormFactor constraints (`Tau`), built at fit time;
-a likelihood rebuilt from the workspace must add them.
+symmetric, local errors). The uncertainties are statistical: data, the MC statistics (one gamma per bin with
+`mcstat_threshold = 0`) and the configured NF and response constraints; there are no experimental or modelling
+systematics. The likelihood includes TREx's Gaussian NormFactor constraints (`Tau`), built at fit time; a likelihood
+rebuilt from the workspace must add them. In the large collision-data likelihood, equivalent minima reached along
+different Minuit paths (same NLL, values within 1e-3 sigma) can give HESSE errors differing by a few per cent.
 
 ## Plotting and comparisons
 
-All figure commands read the accepted fit (never refit) and write PDF and PNG; all except `plotsf` also write the
-drawn numbers (CSV, or `numbers/` companions). For a table of fitted SFs and references use `plotsfcompare`
-(`tables/`). `plotfit` (run by `--fit-plot`; `plotdiagnostics` is its former name) makes the standard set: `plotsf`,
-`plotcorr`, `plotnftruth` and, per population, `plotdistributions fit --figures integrated,quality`. Input-level
-figures (selection controls, composition, efficiencies, generator template comparisons) need no fit and are made by
-`Postprocess/runDiagnostics.py` ([../Postprocess/README.md](../Postprocess/README.md)).
+All figure commands read the accepted fit (never refit) and write the `[plotting] formats` (PDF and PNG; `--formats`
+overrides); all except `plotsf` also write the drawn numbers (CSV, or `numbers/` companions). For a table of fitted SFs
+and references use `plotsfcompare` (`tables/`). Input-level figures (selection controls, composition, efficiencies,
+generator template comparisons) need no fit and are made by `Postprocess/runDiagnostics.py`
+([../Postprocess/README.md](../Postprocess/README.md)).
+
+`plotfit` (also run by `genconfig --fit-plot`) makes the standard figures selected in `[plotting]`: `plotsf`
+(`scale_factors`), `plotcorr` (`correlations`), `plotnftruth` (`normalisation_factors`) and, per population,
+`plotdistributions fit --figures <distribution_figures>` (`distributions`; default `integrated, quality`). Each tool
+runs once. `--skip-sf`, `--skip-corr`, `--skip-nftruth` and `--skip-distributions` turn a tool off for one run;
+`--formats`, `--corr-profile` and `--distribution-figures` override the INI; `--dry-run` prints the resolved commands.
+A tool switched off in `[plotting]` can still be run on its own (`plotsf --settings "$S"`). The `[plotting]` keys only
+affect figures: they are not part of the TREx configuration, so changing them never makes `runfit` refit.
 
 ### Scale factors
 
@@ -163,12 +175,3 @@ continuous bLep D_b, per-jet SV masses of two-SV W pairs.
 | `plot_tools/selection_controls.py`, `input_composition.py`, `input_templates.py` | input diagnostics (`Postprocess/runDiagnostics.py`): controls, composition, efficiencies, generator template comparisons |
 | `plot_tools/sf_*.py`, `all_in_one_scale_factor.py` | `plotsf`, `plotsfcompare` |
 | `plot_tools/normfactor_truth.py`, `correlation*.py`, `scientific_style.py` | `plotnftruth`, `plotcorr`, shared style |
-
-## Limitations
-
-Statistical uncertainties only; no experimental or modelling systematics. The MC-to-MC closure of the loose charm SFs
-at 140-400 GeV is not satisfactory (about +7.5 % in C1, +10 % in C2). `combined_CDI` MC-to-MC Sherpa -> MadGraph is not
-accepted (tight charm SF at its bound). The flip-tag light benchmark exceeds the generator truth by 0.02-0.05 in 90-85
-and 85-77 above 50 GeV. In the collision-data fit, equivalent minima (same NLL, values within 1e-3 sigma) reached along
-different Minuit paths give HESSE errors that differ by up to a few per cent for some SFs and NFs (MC-to-MC fits:
-< 0.1 %). Only Run 3 is validated.

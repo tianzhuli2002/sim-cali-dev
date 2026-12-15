@@ -7,12 +7,25 @@ Check the FastFrames input directories and `output_root` in
 Postprocess environment, inspect the merge plan:
 
 ```bash
-python3 Postprocess/runPostprocessing.py merge ttbar --dry-run
+python3 Postprocess/runPostprocessing.py merge ttbar --period run3 --dry-run
 ```
 
-Use `zll` for Z+jets. Check `samples.<topology>.source_dir` and the explicit
-input lists under `outputs`. For a missing fit input, check the file or
-histogram named by `genconfig` and the `[paths]` section of the settings.
+Use `zll` for Z+jets. Check `samples.<topology>.source_dir` and the input lists under `outputs`. Without `--period`
+the files of both run periods are required. For a missing fit input, check the file or histogram named by `genconfig`
+and the `[paths]` section of the settings: a fit reads `postprocess_root` (or `--postprocess-root`), else the
+`output_root` of `Postprocess/configs/postprocess.yml`.
+
+## A sample has no product for the run period
+
+`genconfig` and `map-templates` refuse a source without a merged product for the requested period (for example the
+Powheg+Pythia8 Z+jets or Sherpa ttbar samples in Run 2). The available periods are listed in
+`sample_naming.SOURCE_REGISTRY`; a new product needs its merge output in `Postprocess/configs/postprocess.yml` and
+its period in the registry.
+
+## An input diagnostic is NOT_APPLICABLE
+
+With `--settings`, generator comparisons are made only for MC-to-MC settings (nominal vs alternative), and requests
+for populations outside the fit are skipped. Run without `--settings` for the comparisons of `diagnostics.yml`.
 
 ## `hadd` failed
 
