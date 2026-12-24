@@ -5,7 +5,8 @@ shifts (0.05 = +5 %) for every tagged SF (flavours b, c, l; PCBT 90, 85, 77, 70,
 component. Written under <trex output>/exportsf/:
 
   <flavour>_<fit name>.txt           CDI text format that config_tools.cdi.cdi_records parses: central_value(SF, stat%)
-                                     and one sys(<component>, <signed %>) per component, for the exclusive intervals
+                                     and one sys(<component>, <signed %>) per component (usys for names ending in
+                                     _MCstat or _stat: uncorrelated per bin), for the exclusive intervals
                                      and the derived 100-90 AntiSF
   <fit name>_uncertainties.csv       SF, stat, signed absolute component shifts and total per (flavour, PCBT, pT)
   <fit name>_covariance.csv          C_tot = C_stat + sum_c v_c v_c^T of the tagged SFs, v_c,k = SF_k shift_c,k
@@ -36,6 +37,11 @@ ANALYSIS = {"b": "simultaneous_ttbar_Zll,bottom", "c": "simultaneous_ttbar_Zll,c
             "l": "simultaneous_ttbar_Zll,light"}   # this simultaneous b/c/light calibration, not the official single-flavour methods
 ETA = "0<abseta<2.5"
 FORBIDDEN_IN_COMPONENT = set(",()%\n\r")      # the CDI sys(...) syntax of cdi_records
+UNCORRELATED_SUFFIXES = ("_MCstat", "_stat")    # components written as usys(...): independent per bin (e.g. MC statistics)
+
+
+def uncorrelated(component) -> bool:
+    return component.endswith(UNCORRELATED_SUFFIXES)
 
 
 def read_generator_table(path, expected_sfs) -> tuple[list[str], dict]:
@@ -97,11 +103,12 @@ def antisf_component_shift(antisf, sf_values, deltas) -> float:
 
 
 def total_covariance(stat_covariance, sf_values, component_shifts) -> np.ndarray:
-    """C_tot = C_stat + sum_c v_c v_c^T with v_c,k = SF_k delta_c,k (rows: SFs; component_shifts: component -> deltas)."""
+    """C_tot = C_stat + sum_c v_c v_c^T with v_c,k = SF_k delta_c,k for correlated components, and + diag(v_c^2) for
+    uncorrelated ones (names ending in UNCORRELATED_SUFFIXES).  component_shifts: component -> deltas (rows: SFs)."""
     total = np.array(stat_covariance, dtype=float)
-    for deltas in component_shifts.values():
+    for component, deltas in component_shifts.items():
         v = np.asarray(sf_values, dtype=float) * np.asarray(deltas, dtype=float)
-        total += np.outer(v, v)
+        total += np.diag(v * v) if uncorrelated(component) else np.outer(v, v)
     return total
 
 
@@ -119,7 +126,7 @@ def write_cdi(path, flavour, tagger, rows, components) -> None:
         lines.append(f"    bin({row['pt'][0]}<pt<{row['pt'][1]},{ETA},{_PCBT_DESCRIPTOR[row['pcbt']]})")
         lines.append("    {")
         lines.append(f"        central_value({row['sf']:.12g},{100.0 * row['stat'] / row['sf']:.12g})")
-        lines += [f"        sys({c},{_percent(row['shifts'][c])})" for c in components]
+        lines += [f"        {'usys' if uncorrelated(c) else 'sys'}({c},{_percent(row['shifts'][c])})" for c in components]
         lines += ["    }", ""]
     lines.append("}")
     Path(path).write_text("\n".join(lines) + "\n")

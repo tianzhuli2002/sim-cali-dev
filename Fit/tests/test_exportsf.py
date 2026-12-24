@@ -117,3 +117,17 @@ def test_missing_column_fails(tmp_path):
     path.write_text("sf,component\nSFb_pcbt90_20_40,genA\n")
     with pytest.raises(ValueError, match="columns must be exactly"):
         read_generator_table(path, EXPECTED)
+
+
+def test_uncorrelated_component_is_usys_and_diagonal(tmp_path):
+    """A component named *_MCstat is written as usys and enters the covariance as a diagonal term only."""
+    from workflow_tools.export_sf import total_covariance, uncorrelated, write_cdi
+    assert uncorrelated("gen_MCstat") and uncorrelated("x_stat") and not uncorrelated("gen")
+    cov = total_covariance(np.zeros((2, 2)), [1.0, 2.0], {"gen": [0.1, 0.1], "gen_MCstat": [0.05, 0.05]})
+    v = np.array([0.1, 0.2]); m = np.array([0.05, 0.1])
+    assert np.allclose(cov, np.outer(v, v) + np.diag(m * m), rtol=0, atol=1e-15)
+    rows = [{"pcbt": "85", "pt": (20, 40), "sf": 1.0, "stat": 0.01, "shifts": {"gen": 0.1, "gen_MCstat": 0.05}}]
+    path = tmp_path / "c_x.txt"
+    write_cdi(path, "c", "GN2v01", rows, ["gen", "gen_MCstat"])
+    text = path.read_text()
+    assert "usys(gen_MCstat," in text and "    sys(gen," in text
