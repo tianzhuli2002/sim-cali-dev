@@ -32,7 +32,8 @@ from config_tools.settings import FLAVOURS, TAGGED, UNTAGGED
 from messages import info
 from plot_tools.sf_result_lookup import fit_result, fitted_antisf, resolve_sf_point
 
-ANALYSIS = {"b": "ttbar_PDF,bottom", "c": "ttbarC,charm", "l": "negative_tag_Zjet,light"}   # as the official CDI files
+ANALYSIS = {"b": "simultaneous_ttbar_Zll,bottom", "c": "simultaneous_ttbar_Zll,charm",
+            "l": "simultaneous_ttbar_Zll,light"}   # this simultaneous b/c/light calibration, not the official single-flavour methods
 ETA = "0<abseta<2.5"
 FORBIDDEN_IN_COMPONENT = set(",()%\n\r")      # the CDI sys(...) syntax of cdi_records
 
