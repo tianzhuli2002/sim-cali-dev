@@ -177,14 +177,14 @@ def collect(args, shifts, components):
             anti_value, anti_stat = fitted_antisf(args, flavour, pt, sf_values)
             anti_shifts = {}
             for c in components:
-                deltas = {k: shifts[(sf_name(flavour, k, pt), c)] for k in TAGGED}
+                bin_deltas = {k: shifts[(sf_name(flavour, k, pt), c)] for k in TAGGED}   # not `deltas` (outer per-component lists)
                 if uncorrelated(c):
                     # independent per tagged bin: quadrature of the single-bin propagations (unsigned)
-                    anti_shifts[c] = math.sqrt(sum(antisf_component_shift(antisf, sf_values, {j: (deltas[k] if j == k else 0.0)
+                    anti_shifts[c] = math.sqrt(sum(antisf_component_shift(antisf, sf_values, {j: (bin_deltas[k] if j == k else 0.0)
                                                                                               for j in TAGGED}) ** 2
                                                    for k in TAGGED))
                 else:
-                    anti_shifts[c] = antisf_component_shift(antisf, sf_values, deltas)
+                    anti_shifts[c] = antisf_component_shift(antisf, sf_values, bin_deltas)
             rows.append({"flavour": flavour, "pcbt": UNTAGGED, "pt": pt, "sf": anti_value, "stat": anti_stat,
                          "shifts": anti_shifts})
             for pcbt in TAGGED:
