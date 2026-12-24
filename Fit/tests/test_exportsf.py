@@ -131,3 +131,22 @@ def test_uncorrelated_component_is_usys_and_diagonal(tmp_path):
     write_cdi(path, "c", "GN2v01", rows, ["gen", "gen_MCstat"])
     text = path.read_text()
     assert "usys(gen_MCstat," in text and "    sys(gen," in text
+
+
+def test_antisf_uncorrelated_component_is_quadrature():
+    """For a per-bin-independent component, the AntiSF shift is the quadrature of the single-bin propagations."""
+    from workflow_tools.export_sf import antisf_component_shift
+    from config_tools.settings import TAGGED
+
+    class Toy:
+        flavour, pt = "c", (20, 40)
+        eff = {k: 0.05 * (i + 1) for i, k in enumerate(TAGGED)}
+        e0 = 1 - sum(eff.values())
+
+        def evaluate(self, sf, sf_errors=None):
+            return ((1 - sum(self.eff[k] * sf[k] for k in TAGGED)) / self.e0,)
+
+    toy = Toy(); sf = {k: 1.0 for k in TAGGED}; d = {k: 0.02 for k in TAGGED}
+    single = [antisf_component_shift(toy, sf, {j: (d[k] if j == k else 0.0) for j in TAGGED}) for k in TAGGED]
+    analytic = math.sqrt(sum((toy.eff[k] * d[k] / toy.e0) ** 2 for k in TAGGED))
+    assert abs(math.sqrt(sum(x * x for x in single)) - analytic) < 1e-12

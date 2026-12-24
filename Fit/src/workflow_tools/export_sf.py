@@ -11,9 +11,9 @@ component. Written under <trex output>/exportsf/:
   <fit name>_uncertainties.csv       SF, stat, signed absolute component shifts and total per (flavour, PCBT, pT)
   <fit name>_covariance.csv          C_tot = C_stat + sum_c v_c v_c^T of the tagged SFs, v_c,k = SF_k shift_c,k
 
-The 100-90 AntiSF stat is the fit-covariance propagation of plotsf (fitted_antisf). Its component shift is exact:
-the AntiSF re-evaluated with every tagged SF of the flavour and pT multiplied by (1 + shift), minus the nominal AntiSF,
-relative to the nominal. A component is fully correlated across SFs; components are independent.
+The 100-90 AntiSF stat is the fit-covariance propagation of plotsf (fitted_antisf). Its shift for a correlated component is
+exact: the AntiSF re-evaluated with every tagged SF of the flavour and pT multiplied by (1 + shift), minus the nominal AntiSF,
+relative to the nominal; for an uncorrelated component it is the quadrature of the single-bin re-evaluations. A component is fully correlated across SFs; components are independent.
 """
 
 from __future__ import annotations
@@ -175,9 +175,16 @@ def collect(args, shifts, components):
             sf_values = {k: v[0] for k, v in point.items()}
             antisf = efficiencies(args).antisf(flavour, pt)
             anti_value, anti_stat = fitted_antisf(args, flavour, pt, sf_values)
-            anti_shifts = {c: antisf_component_shift(antisf, sf_values,
-                                                     {k: shifts[(sf_name(flavour, k, pt), c)] for k in TAGGED})
-                           for c in components}
+            anti_shifts = {}
+            for c in components:
+                deltas = {k: shifts[(sf_name(flavour, k, pt), c)] for k in TAGGED}
+                if uncorrelated(c):
+                    # independent per tagged bin: quadrature of the single-bin propagations (unsigned)
+                    anti_shifts[c] = math.sqrt(sum(antisf_component_shift(antisf, sf_values, {j: (deltas[k] if j == k else 0.0)
+                                                                                              for j in TAGGED}) ** 2
+                                                   for k in TAGGED))
+                else:
+                    anti_shifts[c] = antisf_component_shift(antisf, sf_values, deltas)
             rows.append({"flavour": flavour, "pcbt": UNTAGGED, "pt": pt, "sf": anti_value, "stat": anti_stat,
                          "shifts": anti_shifts})
             for pcbt in TAGGED:
