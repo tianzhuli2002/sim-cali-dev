@@ -94,6 +94,7 @@ mass in MeV. Paths in an INI are relative to the INI; command-line paths to the 
 | `[response.bottom_db]` | `z_transfer` = policy or `none`; `w_transfer` = policy |
 | `[response.blep_mlb]` | `light_tilt` = `float` / `gaussian:<p>%` |
 | `[cdi]` | `base_dir` (the `Fit/comb_CDI` submodule), `b_file`, `c_file`, `l_file` |
+| `[systematics]` | `generator_modelling` = CSV (`sf,component,shift`; path relative to the INI) of externally derived signed relative SF shifts, read by `exportsf` only (not part of the fit) |
 | `[plotting]` | standard figures of `plotfit`: `scale_factors`, `correlations`, `normalisation_factors`, `distributions` (`true`/`false`), `distribution_figures` (`plotdistributions fit --figures` families; `integrated, quality`); presentation: `reference` (`auto`: `truth` for `alt_mc`, `cdi` for data with `[cdi]`, else `none`; or `truth`, `cdi`, `none` where applicable), `formats` (`pdf, png`), `flavours` (SF figures), `show_reference_uncertainty`, `correlation_profile` (`compact`/`standard`/`full`), `correlation_annotation_threshold` (0.30). Figures only: not part of the fit configuration |
 | `[trex]` | `NumCPU`, `DebugLevel`, `RatioYmin/Ymax`, `LegendNColumns`, `CorrelationThreshold`, `RankingMaxNP`, `PlotOptions` only |
 

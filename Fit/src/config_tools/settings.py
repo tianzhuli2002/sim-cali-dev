@@ -224,6 +224,7 @@ class Settings(InputLayout):
     plotting: Plotting
     trex: MappingProxyType
     verbose: bool = False
+    generator_modelling: str | None = None   # [systematics] generator_modelling: CSV read by exportsf only
 
     @property
     def config_dir(self) -> str:
@@ -395,7 +396,7 @@ SECTIONS = {
     "fit", "paths", "binning", "ttbar_samples", "zll_samples", "scale_factors", "regions.blep",
     "regions.blep.mlb_split", "regions.blep.db_split", "regions.wprobe", "regions.wprobe.db_split", "regions.zll",
     "regions.zll.cvslight_split", "regions.zll.db_split", "normalisation.blep", "normalisation.wprobe",
-    "normalisation.zll", "response.bottom_db", "response.blep_mlb", "cdi", "plotting", "trex",
+    "normalisation.zll", "response.bottom_db", "response.blep_mlb", "cdi", "systematics", "plotting", "trex",
 }
 TTBAR_SECTIONS = ("ttbar_samples", "regions.blep", "regions.blep.mlb_split", "regions.blep.db_split",
                   "regions.wprobe", "regions.wprobe.db_split", "normalisation.blep", "normalisation.wprobe",
@@ -759,6 +760,7 @@ def _read(r, postprocess_override, output_override, verbose):
         wrong = [f for f in FLAVOURS if other in os.path.join(cdi.base_dir, cdi.files[f]).upper()]
         if wrong:
             raise SettingsError(f"[cdi] {', '.join(f + '_file' for f in wrong)}: a {other} CDI for a {run} fit")
+    generator_modelling = r.path_value("systematics", "generator_modelling") if r.has("systematics") else None
     trex = MappingProxyType({key: r.get("trex", key) for key in TREX_KEYS if r.has("trex", key)})
     if r.has("trex"):
         extra = sorted(set(r.config["trex"]) - {k.lower() for k in TREX_KEYS})
@@ -786,7 +788,7 @@ def _read(r, postprocess_override, output_override, verbose):
         pt_edges=pt, ttbar=ttbar, zll=zll, scale_factors=sf, light_65=light_65, sf_bounds=sf_bounds, blep=blep,
         wprobe=wprobe,
         zll_regions=zll_regions, norms=norms, bottom_response=bottom, mlb_tilt=tilt, cdi=cdi, plotting=plotting,
-        trex=trex, verbose=verbose,
+        trex=trex, verbose=verbose, generator_modelling=generator_modelling,
     )
 
 

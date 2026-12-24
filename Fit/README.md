@@ -10,6 +10,7 @@ for the available models and their parameters.
 | `plotfit` | Make the standard figures of a completed fit (selected in `[plotting]`) |
 | `plotsf` | Plot the scale factors of one fit |
 | `plotsfcompare` | Compare fits and references |
+| `exportsf` | Export the fitted SFs in the CDI text format with the generator-modelling systematic of `[systematics]` |
 
 The plotting commands read existing fit results; they do not rerun the fit.
 
@@ -103,6 +104,17 @@ runs once. `--skip-sf`, `--skip-corr`, `--skip-nftruth` and `--skip-distribution
 A tool switched off in `[plotting]` can still be run on its own (`plotsf --settings "$S"`). The `[plotting]` keys only
 affect figures: they are not part of the TREx configuration, so changing them never makes `runfit` refit.
 
+### Exporting scale factors with a generator-modelling systematic
+
+`exportsf --settings S.ini` reads the accepted fit and the CSV of `[systematics] generator_modelling` (columns
+`sf,component,shift`; `shift` is the signed relative shift, 0.05 = +5 %; every tagged SF of the fit needs a row for
+every component, a missing row is an error). It writes, under `<trex output>/exportsf/`: `<flavour>_<fit name>.txt`
+(CDI text format: `central_value(SF, stat%)` and one `sys(<component>, <shift>%)` per component, exclusive intervals
+and the derived 100-90 AntiSF, whose component shifts re-evaluate the AntiSF with every tagged SF of that flavour and
+pT scaled by (1 + shift)); `<fit name>_uncertainties.csv`; and `<fit name>_covariance.csv` (tagged SFs,
+C_stat + sum_c v_c v_c^T with v_c = SF * shift, each component fully correlated across SFs, components independent).
+The fit is not changed.
+
 ### Scale factors
 
 `plotsf` draws the SFs of one fit vs pT per PCBT interval (exclusive, derived 100-90, cumulative)
@@ -170,6 +182,7 @@ continuous bLep D_b, per-jet SV masses of two-SV W pairs.
 |---|---|
 | `config_tools/` | settings parser, fitted model, efficiencies and AntiSF coefficients, NormFactors, config rendering, `genconfig`, CDI |
 | `workflow_tools/run_fit.py`, `plot_fit.py` | `runfit`, `plotfit` |
+| `workflow_tools/export_sf.py` | `exportsf` |
 | `root_tools/trex_pseudodata.py`, `workspace_model.py` | MC-to-MC Asimov pseudo-data; workspace yields and gradients (NormFactors, formula factors, MC-stat gammas; other structures are refused) |
 | `plot_tools/distributions.py`, `distribution_render.py`, `fit_projection.py`, `conditional.py` | `plotdistributions` |
 | `plot_tools/selection_controls.py`, `input_composition.py`, `input_templates.py` | input diagnostics (`Postprocess/runDiagnostics.py`): controls, composition, efficiencies, generator template comparisons |

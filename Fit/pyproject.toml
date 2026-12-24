@@ -29,4 +29,9 @@ trexpseudodata = "root_tools.trex_pseudodata:main"
 runfit = "workflow_tools.run_fit:main"
 plotnftruth = "plot_tools.normfactor_truth:main"
 plotfit = "workflow_tools.plot_fit:main"
+exportsf = "workflow_tools.export_sf:main"
 plotdistributions = "plot_tools.distributions:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["src", ".."]
+testpaths = ["tests"]
