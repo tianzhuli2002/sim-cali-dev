@@ -610,6 +610,8 @@ def _norms(r, target, pt, has_tt, has_z):
         for k in ("bb", "cb"):          # global bb and cb+bc rates exist only when listed
             if r.has(s, k):
                 policies[k] = r.policy(s, k, target)
+        if r.has(s, "charm"):           # charm abundance of the cl and of the lc pairs relative to ll, per W1 pT bin
+            policies["charm"] = r.policy(s, "charm", target)
         wprobe = MappingProxyType(policies)
         bounds["wprobe"] = r.bounds(s, "0.3, 2.0")
     if has_z:

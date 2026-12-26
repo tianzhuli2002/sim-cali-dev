@@ -89,7 +89,7 @@ mass in MeV. Paths in an INI are relative to the INI; command-line paths to the 
 | `[regions.zll.cvslight_split]` | `parents`; `thresholds` (0.90) |
 | `[regions.zll.db_split]` | `parents = 65-0`; `thresholds` (3.5); `low_cvslight_threshold` (0.90) |
 | `[normalisation.blep]` | `bottom`, `charm`, `light` policies; `<flavour>_pt_bins`; `bounds` (0.3, 2.0) |
-| `[normalisation.wprobe]` | `lcl`, `lb`, `bl` (per pT cell); `bb`, `cb` (global, optional); `bounds` |
+| `[normalisation.wprobe]` | `lcl`, `lb`, `bl` (per pT cell); `bb`, `cb` (global, optional); `charm` (optional: abundance of the cl and of the lc pairs relative to ll, one factor each per W1 pT bin; without it both are the simulated ones); `bounds` |
 | `[normalisation.zll]` | `bottom`, `charm`, `light`; `<flavour>_pt_bins`; `bounds` |
 | `[response.bottom_db]` | `z_transfer` = policy or `none`; `w_transfer` = policy |
 | `[response.blep_mlb]` | `light_tilt` = `float` / `gaussian:<p>%` |

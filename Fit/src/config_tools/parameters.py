@@ -158,6 +158,11 @@ def wprobe_norm_blocks(settings: Settings, model: Model) -> list[dict]:
         blocks.append(_norm(f"Norm_W_lcl_{tag(w1, w2)}", pick(("ll", "lc", "cl"), [(w1, w2)]), norms["lcl"], bounds))
         for pair in ("lb", "bl"):
             blocks.append(_norm(f"Norm_W_{pair}_{tag(w1, w2)}", pick((pair,), [(w1, w2)]), norms[pair], bounds))
+    if "charm" in norms:
+        for lead in dict.fromkeys(w1 for w1, _ in cells):
+            for pair in ("cl", "lc"):
+                blocks.append(_norm(f"Norm_W_charm_{pair}_{lead[0]}_{lead[1]}", pick((pair,), [c for c in cells if c[0] == lead]),
+                                    norms["charm"], bounds))
     if "bb" in norms:
         blocks.append(_norm("Norm_W_bb", pick(("bb",)), norms["bb"], bounds))
     if "cb" in norms:

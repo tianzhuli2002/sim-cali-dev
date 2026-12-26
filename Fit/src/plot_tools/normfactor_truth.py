@@ -102,8 +102,21 @@ def _conditional(settings, histograms, low, high):
 def _yield_references(settings, histograms, attachments):
     """Generator-truth reference of every yield NF: the alternative / nominal yield ratio of its attached samples."""
     points = {}
+    free_charm = any(name.startswith("Norm_W_charm_") for name in attachments)
+    light_pairs = [s for name, samples in attachments.items() if name.startswith("Norm_W_lcl_")
+                   for s in samples if s.flavours == "ll"]
     for name, samples in attachments.items():
-        if name.startswith(("Norm_W_lcl_", "Norm_W_cb")):
+        if name.startswith("Norm_W_charm_"):
+            # Abundance relative to ll in the same W1 pT bin (all W2 pT bins).
+            lead = samples[0].region.pt[0]
+            reference = [s for s in light_pairs if s.region.pt[0] == lead]
+            points[name] = _ratio(_rate(settings, histograms, samples), _rate(settings, histograms, reference)), \
+                "yield ratio relative to ll"
+            continue
+        if name.startswith("Norm_W_lcl_") and free_charm:
+            samples = [s for s in samples if s.flavours == "ll"]     # the cl and lc rates have their own factors
+            definition = "ll yield ratio"
+        elif name.startswith(("Norm_W_lcl_", "Norm_W_cb")):
             definition = "pooled yield ratio"
         elif name.startswith("Norm_Zll_"):
             definition = "full fitted flavour yield ratio"

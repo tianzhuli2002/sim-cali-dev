@@ -57,6 +57,12 @@ def describe_normfactor(name: str) -> NormFactorDescription:
         category, lead_low, lead_high, sub_low, sub_high = match.groups()
         return NormFactorDescription(name, "muon_wprobe", f"Norm_W_{category}", category, "direct_pair",
                                      int(lead_low), int(lead_high), int(sub_low), int(sub_high))
+    match = re.fullmatch(r"Norm_W_charm_(cl|lc)_(\d+)_(\d+)", name)
+    if match:
+        # Abundance of the cl (lc) pairs relative to ll, on top of the shared Norm_W_lcl; one factor per W1 pT bin.
+        pair, low, high = match.groups()
+        return NormFactorDescription(name, "muon_wprobe", f"Norm_W_charm_{pair}", pair, "pair_abundance",
+                                     int(low), int(high), subcategory="all W2 pT bins")
     if name == "Norm_W_bb":
         # Global W bb-pair rate: every PCBT pair and W1/W2 pT cell.
         return NormFactorDescription(name, "muon_wprobe", "Norm_W_bb", "bb",
