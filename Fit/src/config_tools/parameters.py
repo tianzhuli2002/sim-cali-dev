@@ -147,26 +147,29 @@ def scale_factor_blocks(settings: Settings, model: Model, eff) -> list[dict]:
 
 def wprobe_norm_blocks(settings: Settings, model: Model) -> list[dict]:
     norms, bounds = settings.norms.wprobe, settings.norms.bounds["wprobe"]
-    by_cell = defaultdict(list)                     # (pair, W1 pT, W2 pT) -> sample names
+    by_cell = defaultdict(list)                     # (lepton, pair, W1 pT, W2 pT) -> sample names
     for sample in model.mc("wprobe"):
-        by_cell[(sample.flavours, *sample.region.pt)].append(sample.name)
+        by_cell[(sample.region.lepton, sample.flavours, *sample.region.pt)].append(sample.name)
     cells = w_cells(settings)
     tag = lambda w1, w2: f"{w1[0]}_{w1[1]}_{w2[0]}_{w2[1]}"
-    pick = lambda pairs, selected=cells: [n for w1, w2 in selected for pair in pairs for n in by_cell[(pair, w1, w2)]]
+    pick = lambda lepton, pairs, selected=cells: [n for w1, w2 in selected for pair in pairs
+                                                  for n in by_cell[(lepton, pair, w1, w2)]]
     blocks = []
-    for w1, w2 in cells:
-        blocks.append(_norm(f"Norm_W_lcl_{tag(w1, w2)}", pick(("ll", "lc", "cl"), [(w1, w2)]), norms["lcl"], bounds))
-        for pair in ("lb", "bl"):
-            blocks.append(_norm(f"Norm_W_{pair}_{tag(w1, w2)}", pick((pair,), [(w1, w2)]), norms[pair], bounds))
-    if "charm" in norms:
+    for lepton in settings.wprobe.leptons:          # every lepton channel has its own rates
+        w = {"muon": "Norm_W", "electron": "Norm_We"}[lepton]
+        for w1, w2 in cells:
+            blocks.append(_norm(f"{w}_lcl_{tag(w1, w2)}", pick(lepton, ("ll", "lc", "cl"), [(w1, w2)]), norms["lcl"], bounds))
+            for pair in ("lb", "bl"):
+                blocks.append(_norm(f"{w}_{pair}_{tag(w1, w2)}", pick(lepton, (pair,), [(w1, w2)]), norms[pair], bounds))
+        if "bb" in norms:
+            blocks.append(_norm(f"{w}_bb", pick(lepton, ("bb",)), norms["bb"], bounds))
+        if "cb" in norms:
+            blocks.append(_norm(f"{w}_cb", pick(lepton, ("cb", "bc")), norms["cb"], bounds))
+    if "charm" in norms:                            # a property of the W pairs: common to the lepton channels
         for lead in dict.fromkeys(w1 for w1, _ in cells):
             for pair in ("cl", "lc"):
-                blocks.append(_norm(f"Norm_W_charm_{pair}_{lead[0]}_{lead[1]}", pick((pair,), [c for c in cells if c[0] == lead]),
-                                    norms["charm"], bounds))
-    if "bb" in norms:
-        blocks.append(_norm("Norm_W_bb", pick(("bb",)), norms["bb"], bounds))
-    if "cb" in norms:
-        blocks.append(_norm("Norm_W_cb", pick(("cb", "bc")), norms["cb"], bounds))
+                names = [n for lepton in settings.wprobe.leptons for n in pick(lepton, (pair,), [c for c in cells if c[0] == lead])]
+                blocks.append(_norm(f"Norm_W_charm_{pair}_{lead[0]}_{lead[1]}", names, norms["charm"], bounds))
     return blocks
 
 
@@ -250,10 +253,10 @@ def bottom_response_blocks(settings: Settings, model: Model, histograms) -> list
         if tight.flavour == "b":
             (w1, w2), (k1, k2) = sample.region.pt, sample.region.pcbt
             key = (k1, k2, sample.flavours[0], sample.flavours[1], f"{w1[0]}{w1[1]}", f"{w2[0]}{w2[1]}",
-                   f"{tight.pt[0]}_{tight.pt[1]}")
+                   f"{tight.pt[0]}_{tight.pt[1]}", sample.region.lepton)
             cells[key][sample.region.child[3:5]] = sample
     w_lt, w_blocks = {tag: [] for tag in pts}, []
-    for index, (key, pair) in enumerate(sorted(cells.items())):
+    for index, (key, pair) in enumerate(sorted(cells.items(), key=lambda item: (item[0][7] != "muon", item[0]))):
         lt, ge = histograms.fitted_yield(pair["lt"]), histograms.fitted_yield(pair["ge"])
         if lt <= 0 or ge <= 0:
             continue            # nothing to move or to compensate with: the pair keeps its MC split

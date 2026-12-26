@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import re
 
 
@@ -57,6 +57,10 @@ def describe_normfactor(name: str) -> NormFactorDescription:
         category, lead_low, lead_high, sub_low, sub_high = match.groups()
         return NormFactorDescription(name, "muon_wprobe", f"Norm_W_{category}", category, "direct_pair",
                                      int(lead_low), int(lead_high), int(sub_low), int(sub_high))
+    if name.startswith("Norm_We_"):
+        # The same rate in the electron channel of the W probes.
+        muon = describe_normfactor(name.replace("Norm_We_", "Norm_W_", 1))
+        return replace(muon, name=name, topology="electron_wprobe", family=muon.family.replace("Norm_W_", "Norm_We_", 1))
     match = re.fullmatch(r"Norm_W_charm_(cl|lc)_(\d+)_(\d+)", name)
     if match:
         # Abundance of the cl (lc) pairs relative to ll, on top of the shared Norm_W_lcl; one factor per W1 pT bin.

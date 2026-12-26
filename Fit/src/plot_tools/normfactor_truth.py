@@ -103,7 +103,7 @@ def _yield_references(settings, histograms, attachments):
     """Generator-truth reference of every yield NF: the alternative / nominal yield ratio of its attached samples."""
     points = {}
     free_charm = any(name.startswith("Norm_W_charm_") for name in attachments)
-    light_pairs = [s for name, samples in attachments.items() if name.startswith("Norm_W_lcl_")
+    light_pairs = [s for name, samples in attachments.items() if name.startswith(("Norm_W_lcl_", "Norm_We_lcl_"))
                    for s in samples if s.flavours == "ll"]
     for name, samples in attachments.items():
         if name.startswith("Norm_W_charm_"):
@@ -113,10 +113,10 @@ def _yield_references(settings, histograms, attachments):
             points[name] = _ratio(_rate(settings, histograms, samples), _rate(settings, histograms, reference)), \
                 "yield ratio relative to ll"
             continue
-        if name.startswith("Norm_W_lcl_") and free_charm:
+        if name.startswith(("Norm_W_lcl_", "Norm_We_lcl_")) and free_charm:
             samples = [s for s in samples if s.flavours == "ll"]     # the cl and lc rates have their own factors
             definition = "ll yield ratio"
-        elif name.startswith(("Norm_W_lcl_", "Norm_W_cb")):
+        elif name.startswith(("Norm_W_lcl_", "Norm_We_lcl_", "Norm_W_cb", "Norm_We_cb")):
             definition = "pooled yield ratio"
         elif name.startswith("Norm_Zll_"):
             definition = "full fitted flavour yield ratio"
@@ -130,7 +130,7 @@ def _response_references(settings, model, histograms, attachments):
     points = {}
     bottom = [s for s in model.mc("blep") if s.flavours == "b"]
     z_high = [s for s in model.mc("zll") if s.flavours == "b" and s.region.child == ZLL_DB_CHILDREN[0]]
-    w_high = {(s.region.pt, s.region.pcbt, s.flavours): s for s in model.mc("wprobe")
+    w_high = {(s.region.pt, s.region.pcbt, s.flavours, s.region.lepton): s for s in model.mc("wprobe")
               if s.region.child == "GN2ge6"}
     for name, samples in attachments.items():
         description = describe_normfactor(name)
@@ -151,7 +151,7 @@ def _response_references(settings, model, histograms, attachments):
             if receiving == "Z":
                 high = [s for s in z_high if s.region.pt == pt]
             else:
-                high = [w_high[s.region.pt, s.region.pcbt, s.flavours] for s in samples]
+                high = [w_high[s.region.pt, s.region.pcbt, s.flavours, s.region.lepton] for s in samples]
             receiving_point = _conditional(settings, histograms, samples, high)
             point = _ratio(receiving_point, point) if point is not None and receiving_point is not None else None
             definition = f"{receiving} conditional fraction ratio divided by bLep ratio"

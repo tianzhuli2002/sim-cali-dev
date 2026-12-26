@@ -48,6 +48,7 @@ class Region:
     pcbt: tuple[str, ...]           # (interval,) or (W1, W2)
     child: str | None = None        # subdivision inside the PCBT parent (D_b, m_lb or CvsLight child)
     log_scale: bool = False
+    lepton: str = "muon"            # W pairs: lepton channel, with its own rates and no all-untagged electron region
 
 
 @dataclass(frozen=True)
@@ -138,7 +139,7 @@ def mc_parent_histogram(settings, sample):
     region = sample.region
     flavour = "_" + sample.flavours
     if region.family == "wprobe":
-        return wprobe_parent_histogram(region.pt, region.pcbt, flavour)
+        return wprobe_parent_histogram(region.pt, region.pcbt, flavour, region.lepton)
     if region.family == "blep":
         # The bLep 100–90 WAnti90 parent is stored as an exhaustive m_lb
         # partition. Each component contributes its physical moments once.
@@ -214,7 +215,10 @@ def region_sample(region: Region, flavour: str) -> str:
     return f"{name}_pass_pcbt{k}_{lo}_{hi}" if k != UNTAGGED else f"{name}_fail_{lo}_{hi}"
 
 
-# --- W probes: muon channel, ordered HyPER W1 (harder) and W2 jets -------------------------------------------------
+# --- W probes: ordered HyPER W1 (harder) and W2 jets; muon channel, optionally also the electron channel ------------
+
+WPROBE_DIRECTORY = {"muon": f"Muon_basic_final_{RECO}_B", "electron": f"ElectronW_basic_final_{RECO}_B"}
+WPROBE_TOKEN = {"muon": "", "electron": "EL_"}  # in region names; lower case in sample names
 
 
 def w_cells(settings: Settings):
@@ -223,11 +227,11 @@ def w_cells(settings: Settings):
     return [(bins[i], bins[j]) for i in range(len(bins)) for j in range(i + 1)]
 
 
-def wprobe_parent_histogram(pt, pcbt, flavours):
+def wprobe_parent_histogram(pt, pcbt, flavours, lepton="muon"):
     """SV route for the ordered joint W parent."""
     (lo1, hi1), (lo2, hi2) = pt
     k1, k2 = pcbt
-    directory = f"Muon_basic_final_{RECO}_B_PCBTWP{k1}_PCBTWP{k2}{flavours}"
+    directory = f"{WPROBE_DIRECTORY[lepton]}_PCBTWP{k1}_PCBTWP{k2}{flavours}"
     return (f"pTSplits/{directory}/jet_bLep_SV_mass_ptW1_{lo1}to{hi1}"
             f"_ptW2_{lo2}to{hi2}_{directory}")
 
@@ -238,33 +242,38 @@ def _wprobe(settings: Settings):
     edges = cfg.sv_mass_edges
     observed_pairs = tuple("_" + pair for pair in W_PAIRS) if settings.ttbar.mapped_alternative else ("",)
     regions, samples = [], []
-    for w1_pt, w2_pt in w_cells(settings):
-        pts = f"_ptW1_{w1_pt[0]}to{w1_pt[1]}_ptW2_{w2_pt[0]}to{w2_pt[1]}"
-        for k1 in PCBT:
-            for k2 in PCBT:
-                untagged = UNTAGGED in (k1, k2)
-                directory = f"Muon_basic_final_{RECO}_B_PCBTWP{k1}_PCBTWP{k2}"
-                variable = "mean(SV Mass) [a.u.]" if untagged else "Event yield"
-                binning = edges if untagged else (edges[0], edges[-1])
-                if (k1, k2) in cfg.db_parents:
-                    for child in WPROBE_DB_CHILDREN:
-                        name = (f"CL_ENHANCED_PCBT{k1}_PCBT{k2}_GN2{child}6_{_pt(w1_pt)}_{_pt(w2_pt)}")
-                        label = (f"c/l-enh. PCBT{k1}/PCBT{k2} GN2{child}6, W1 [{w1_pt[0]}-{w1_pt[1]}] GeV, "
-                                 f"W2 [{w2_pt[0]}-{w2_pt[1]}] GeV")
-                        region = Region(name, label, variable, binning, "wprobe", (w1_pt, w2_pt), (k1, k2),
-                                        f"GN2{child}6")
-                        histogram = lambda p, c=child: (f"pTSplits/{directory}{p}/average_SV_mass_Wjets_{RECO}"
-                                                        f"{pts}_GN2_{c}6_{directory}{p}")
-                        _w_samples(samples, region, histogram, mc_files, data_files, observed_pairs,
-                                   f"clenh_PCBT{k1}_PCBT{k2}_GN2{child}6", f" PCBT{k1}/PCBT{k2} GN2{child}6")
-                        regions.append(region)
-                    continue
-                cell = f"{_compact(w1_pt)}_{_compact(w2_pt)}"
-                region = Region(f"CL_ENHANCED_PCBT{k1}_PCBT{k2}_{cell}", f"c/l-enh. {k1}_{k2}_{cell}", variable,
-                                binning, "wprobe", (w1_pt, w2_pt), (k1, k2), log_scale=True)
-                histogram = lambda p: wprobe_parent_histogram((w1_pt, w2_pt), (k1, k2), p)
-                _w_samples(samples, region, histogram, mc_files, data_files, observed_pairs, f"clenh_PCBT{k1}_PCBT{k2}", "")
-                regions.append(region)
+    for lepton in cfg.leptons:
+        token = WPROBE_TOKEN[lepton]
+        for w1_pt, w2_pt in w_cells(settings):
+            pts = f"_ptW1_{w1_pt[0]}to{w1_pt[1]}_ptW2_{w2_pt[0]}to{w2_pt[1]}"
+            for k1 in PCBT:
+                for k2 in PCBT:
+                    if lepton == "electron" and k1 == k2 == UNTAGGED:
+                        continue        # these electron events are the WAnti90 b-enhanced population
+                    untagged = UNTAGGED in (k1, k2)
+                    directory = f"{WPROBE_DIRECTORY[lepton]}_PCBTWP{k1}_PCBTWP{k2}"
+                    variable = "mean(SV Mass) [a.u.]" if untagged else "Event yield"
+                    binning = edges if untagged else (edges[0], edges[-1])
+                    prefix = f"clenh_{token.lower()}PCBT{k1}_PCBT{k2}"
+                    if (k1, k2) in cfg.db_parents:
+                        for child in WPROBE_DB_CHILDREN:
+                            name = (f"CL_ENHANCED_{token}PCBT{k1}_PCBT{k2}_GN2{child}6_{_pt(w1_pt)}_{_pt(w2_pt)}")
+                            label = (f"c/l-enh. {token}PCBT{k1}/PCBT{k2} GN2{child}6, W1 [{w1_pt[0]}-{w1_pt[1]}] GeV, "
+                                     f"W2 [{w2_pt[0]}-{w2_pt[1]}] GeV")
+                            region = Region(name, label, variable, binning, "wprobe", (w1_pt, w2_pt), (k1, k2),
+                                            f"GN2{child}6", lepton=lepton)
+                            histogram = lambda p, c=child: (f"pTSplits/{directory}{p}/average_SV_mass_Wjets_{RECO}"
+                                                            f"{pts}_GN2_{c}6_{directory}{p}")
+                            _w_samples(samples, region, histogram, mc_files, data_files, observed_pairs,
+                                       f"{prefix}_GN2{child}6", f" PCBT{k1}/PCBT{k2} GN2{child}6")
+                            regions.append(region)
+                        continue
+                    cell = f"{_compact(w1_pt)}_{_compact(w2_pt)}"
+                    region = Region(f"CL_ENHANCED_{token}PCBT{k1}_PCBT{k2}_{cell}", f"c/l-enh. {token}{k1}_{k2}_{cell}",
+                                    variable, binning, "wprobe", (w1_pt, w2_pt), (k1, k2), log_scale=True, lepton=lepton)
+                    histogram = lambda p: wprobe_parent_histogram((w1_pt, w2_pt), (k1, k2), p, lepton)
+                    _w_samples(samples, region, histogram, mc_files, data_files, observed_pairs, prefix, "")
+                    regions.append(region)
     return regions, samples
 
 

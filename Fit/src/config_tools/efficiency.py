@@ -102,8 +102,8 @@ def tagging_counts(settings: Settings, model: Model, histograms: Histograms, pop
     seen_parents = set()
     for sample in model.mc():
         matches = [p for p in sample.probes if p.population in populations and p.flavour == flavour and p.pt == pt]
-        if not matches:
-            continue
+        if not matches or sample.region.lepton != "muon":
+            continue        # the electron W pairs miss the all-untagged events: the muon pairs define the efficiencies
         found = True
         files = source_files(settings, sample, source, physical=physical)
         paths = sample.histograms

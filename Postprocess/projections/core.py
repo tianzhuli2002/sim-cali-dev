@@ -24,18 +24,14 @@ def _read_parent(root_file, region: str, variables: tuple[str, ...]):
         )
     return parent
 
-# FastFrames region prefix of the W-pair parents of each lepton channel ([projections.ttbar] wprobe_leptons).
-WPROBE_REGION = {"muon": "MuonCalibration", "electron": "ElectronWprobe"}
+# W pairs of each lepton channel: prefix of the FastFrames parents and of the projected regions.
+WPROBE_PARENT = {"muon": "MuonCalibration", "electron": "ElectronWprobe"}
+WPROBE_REGION = {"muon": "Muon_basic_final_HyPER_B", "electron": "ElectronW_basic_final_HyPER_B"}
 
 
-def _read_wprobe_parent(root_file, parent: str, variables: tuple[str, ...], leptons: tuple[str, ...]):
-    """The W-pair parent (Parent, TruthParent, RawGN2Parent, RawGN2TruthParent) summed over the lepton channels."""
-    total = _read_parent(root_file, WPROBE_REGION[leptons[0]] + parent, variables)
-    for lepton in leptons[1:]:
-        other = _read_parent(root_file, WPROBE_REGION[lepton] + parent, variables)
-        total.Add(other)
-        other.Delete()
-    return total
+def _read_wprobe_parent(root_file, parent: str, variables: tuple[str, ...], lepton: str):
+    """The W-pair parent (Parent, TruthParent, RawGN2Parent, RawGN2TruthParent) of one lepton channel."""
+    return _read_parent(root_file, WPROBE_PARENT[lepton] + parent, variables)
 
 def _matching_edge_bin(axis, value: float, *, upper: bool) -> int:
     """Resolve an exact configured axis edge, allowing only FP representation noise."""

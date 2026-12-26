@@ -83,7 +83,7 @@ mass in MeV. Paths in an INI are relative to the INI; command-line paths to the 
 | `[regions.blep]` | `selection` = `WAnti90` / `base`; `sv_mass_edges` (first bin `-1000, 0` = no SV); `sv_mass_inclusive` |
 | `[regions.blep.mlb_split]` | `parents = 100-90`; `edges` (inputs: 0, 60, 100, 150, inf) |
 | `[regions.blep.db_split]` | `parents = 65-0`; `thresholds` (3.5, 6) |
-| `[regions.wprobe]` | `sv_mass_edges` of the encoded W-pair SV observable |
+| `[regions.wprobe]` | `sv_mass_edges` of the encoded W-pair SV observable; `leptons` = `muon` (default) or `muon, electron`: the electron pairs get their own regions (no all-untagged one) and rates `Norm_We_*`, and share the SFs, the AntiSF efficiencies of the muon pairs and the `charm` factors |
 | `[regions.wprobe.db_split]` | `parents` (65-0 x 100-90, 100-90 x 65-0); `thresholds` (6) |
 | `[regions.zll]` | `sv_mass_edges`; `sv_mass_inclusive` |
 | `[regions.zll.cvslight_split]` | `parents`; `thresholds` (0.90) |
