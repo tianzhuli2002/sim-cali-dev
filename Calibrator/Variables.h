@@ -532,6 +532,33 @@ namespace MultipleVariables {
 
 }
 
+// tt dilepton variables
+namespace DileptonVariables {
+
+    // The tight leptons of both flavours with pT >= 25 GeV (four-momenta in MeV), ordered in pT.
+    struct Lepton {
+        TLV p4;
+        float charge;
+    };
+    std::vector<Lepton> tightLeptons(const std::vector<TLV>& electrons, const std::vector<char>& electronTight,
+                                     const std::vector<float>& electronCharge, const std::vector<TLV>& muons,
+                                     const std::vector<char>& muonTight, const std::vector<float>& muonCharge);
+    float chargeProduct(const std::vector<Lepton>& leptons);      // 0 unless there are exactly two leptons
+    float leadingPt(const std::vector<Lepton>& leptons);          // MeV; -1 without leptons
+    float dileptonMass(const std::vector<Lepton>& leptons);       // GeV; -1 unless there are exactly two leptons
+    // Jet index of the probe of rank `probeRank` (0 leading, 1 second jet): valid (>= 0) only for two jets of
+    // which the other one is tagged.
+    class probeIndex {
+        public:
+        explicit probeIndex(std::size_t probeRank) : m_probeRank(probeRank) {}
+        int operator()(const std::vector<std::size_t>& jetPtOrder, const std::vector<char>& tagged) const;
+        private:
+        std::size_t m_probeRank;
+    };
+    float minLeptonJetMass(const std::vector<TLV>& jets, const std::vector<Lepton>& leptons, int jetIndex);  // GeV; -1 without probe
+
+}
+
 // Muon channel variables
 namespace MuonVariables {
 

@@ -32,6 +32,16 @@ namespace ElectronSelection {
     bool electronPt(const std::vector<float>& ptVec, const std::vector<std::size_t>& ptIndex);  // > 30 GeV
 }
 
+// tt dilepton: exactly two opposite-charge tight leptons (pT > 25 GeV, leading > 27 GeV) and two good jets.
+namespace DileptonSelection {
+    // Two tight leptons, two good jets, a trigger of either single-lepton list and the trigger match.
+    bool basic(int numberOfElectrons, int numberOfMuons, int numberOfJets, bool electronTriggered,
+               bool muonTriggered, bool triggerMatched);
+    // Opposite charge, leading pT > 27 GeV, m_ll > 15 GeV; same flavour also |m_ll - 91.2| > 15 GeV and MET > 40 GeV.
+    bool kinematics(int numberOfElectrons, int numberOfMuons, float chargeProduct, float leadingPt, float mll,
+                    float met);   // leadingPt and met in MeV, mll in GeV
+}
+
 namespace MuonSelection {
     // Single-muon triggers: the OR of the four chains of the campaign's list.
     bool triggers(const bool& T1_2022, const bool& T2_2022, const bool& T1_2018, const bool& T2_2018);

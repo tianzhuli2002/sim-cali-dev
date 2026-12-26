@@ -1,5 +1,7 @@
 #include "Calibrator/SelectionCuts.h"
 
+#include <cmath>
+
 namespace CommonCuts {
     bool selectedByAlgorithmFromIndexStoredInColumn(const std::vector<char>& algorithm, int index) {
         if (index < 0 || algorithm.size() <= static_cast<std::size_t>(index)) return false;
@@ -46,6 +48,21 @@ namespace ElectronSelection {
     bool electronPt(const std::vector<float>& ptVec, const std::vector<std::size_t>& ptIndex) {
         if (ptIndex.empty()) return false;
         return CommonCuts::greaterThan(ptVec, ptIndex[0], 30000);   // MeV
+    }
+}
+
+namespace DileptonSelection {
+    bool basic(int numberOfElectrons, int numberOfMuons, int numberOfJets, bool electronTriggered,
+               bool muonTriggered, bool triggerMatched) {
+        return numberOfElectrons + numberOfMuons == 2 && numberOfJets == 2
+               && (electronTriggered || muonTriggered) && triggerMatched;
+    }
+
+    bool kinematics(int numberOfElectrons, int numberOfMuons, float chargeProduct, float leadingPt, float mll,
+                    float met) {
+        if (!(chargeProduct < 0) || !(leadingPt > 27000) || !(mll > 15)) return false;
+        if (numberOfElectrons == 1 && numberOfMuons == 1) return true;
+        return std::abs(mll - 91.2f) > 15 && met > 40000;
     }
 }
 

@@ -876,6 +876,59 @@ void addKinematics(MainFrame* mainFrame, ROOT::RDF::RNode& mainNode,
 } // namespace MultipleVariables
 
 // ----------------------------------------------------
+// DileptonVariables
+// ----------------------------------------------------
+
+namespace DileptonVariables {
+
+std::vector<Lepton> tightLeptons(const std::vector<TLV>& electrons, const std::vector<char>& electronTight,
+                                 const std::vector<float>& electronCharge, const std::vector<TLV>& muons,
+                                 const std::vector<char>& muonTight, const std::vector<float>& muonCharge){
+    std::vector<Lepton> leptons;
+    const auto add = [&leptons](const std::vector<TLV>& p4, const std::vector<char>& tight,
+                                const std::vector<float>& charge){
+        if (p4.size() != tight.size() || p4.size() != charge.size()) {
+            throw std::runtime_error("Lepton four-momentum, selection and charge vectors differ in size");
+        }
+        for (std::size_t i = 0; i < p4.size(); ++i){
+            if (tight[i] && p4[i].Pt() >= 25000) leptons.push_back({p4[i], charge[i]});
+        }
+    };
+    add(electrons, electronTight, electronCharge);
+    add(muons, muonTight, muonCharge);
+    std::stable_sort(leptons.begin(), leptons.end(),
+                     [](const Lepton& a, const Lepton& b){ return a.p4.Pt() > b.p4.Pt(); });
+    return leptons;
+}
+
+float chargeProduct(const std::vector<Lepton>& leptons){
+    return leptons.size() == 2 ? leptons[0].charge * leptons[1].charge : 0.0f;
+}
+
+float leadingPt(const std::vector<Lepton>& leptons){
+    return leptons.empty() ? -1.0f : static_cast<float>(leptons[0].p4.Pt());
+}
+
+float dileptonMass(const std::vector<Lepton>& leptons){
+    return leptons.size() == 2 ? static_cast<float>((leptons[0].p4 + leptons[1].p4).M() / 1000.0) : -1.0f;
+}
+
+int probeIndex::operator()(const std::vector<std::size_t>& jetPtOrder, const std::vector<char>& tagged) const {
+    if (jetPtOrder.size() != 2) return -1;
+    const std::size_t probe = jetPtOrder[m_probeRank];
+    const std::size_t other = jetPtOrder[1 - m_probeRank];
+    return tagged.at(other) ? static_cast<int>(probe) : -1;
+}
+
+float minLeptonJetMass(const std::vector<TLV>& jets, const std::vector<Lepton>& leptons, int jetIndex){
+    if (jetIndex < 0 || leptons.size() != 2) return -1.0f;
+    const TLV& jet = jets.at(static_cast<std::size_t>(jetIndex));
+    return static_cast<float>(std::min((jet + leptons[0].p4).M(), (jet + leptons[1].p4).M()) / 1000.0);
+}
+
+} // namespace DileptonVariables
+
+// ----------------------------------------------------
 // MuonVariables
 // ----------------------------------------------------
 
