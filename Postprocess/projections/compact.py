@@ -12,6 +12,7 @@ from projections.core import (
     _projected_snapshot,
     _range,
     _read_parent,
+    _read_wprobe_parent,
     _reset,
     _sum_snapshots,
     _validate_flavours,
@@ -79,7 +80,8 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                             wprobe_score_splits=(),
                             blep_score_splits=(),
                             nominal_only: bool = False,
-                            blep_db: bool = False) -> dict:
+                            blep_db: bool = False,
+                            wprobe_leptons: tuple[str, ...] = ("muon",)) -> dict:
     """Project one explicit data or MC compact-parent contract."""
     import ROOT
 
@@ -98,9 +100,10 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                 source, destination, schemes[0].edges, is_data,
                 raw_pair_tokens=raw_gn2_pairs,
                 score_splits=wprobe_score_splits,
+                leptons=wprobe_leptons,
             )
             result = {
-                "w_core": _ttbar_w(source, destination, schemes[0].edges, is_data),
+                "w_core": _ttbar_w(source, destination, schemes[0].edges, is_data, wprobe_leptons),
                 "w_raw_gn2": auxiliary["raw_gn2"],
                 "w_score": auxiliary["score"],
                 "electron": _ttbar_electron(
@@ -121,7 +124,7 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                 )
             if not is_data:
                 result["w_efficiency_inputs"] = _ttbar_w_efficiency_inputs(
-                    source, destination
+                    source, destination, wprobe_leptons
                 )
         elif topology == "zll":
             if nominal_only and is_data:
@@ -179,16 +182,12 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
         source.Close()
 
 def _validate_wprobe_score_children(source, output, edges, is_data: bool,
-                                    score_splits=()) -> int:
+                                    score_splits=(), *, leptons) -> int:
     """Check each configured W score partition against independent source projections."""
     if not score_splits:
         return 0
-    parent_region = (
-        "MuonCalibrationRawGN2Parent" if is_data
-        else "MuonCalibrationRawGN2TruthParent"
-    )
     variables = W_CHARM_VARIABLES + (() if is_data else ("jet_W_HyPER_ordered_fit_flavour",))
-    parent = _read_parent(source, parent_region, variables)
+    parent = _read_wprobe_parent(source, "RawGN2Parent" if is_data else "RawGN2TruthParent", variables, leptons)
     expected_paths = set()
     category_markers = set()
     checks = 0
@@ -469,7 +468,7 @@ def _validate_ttbar(source, output, edges, is_data: bool,
                     raw_pair_tokens: tuple[str, ...] | None = None,
                     wprobe_score_splits=(),
                     blep_score_splits=(), blep_wmax_partitions=(),
-                    *, blep_db: bool = False) -> dict[str, int]:
+                    *, blep_db: bool = False, leptons) -> dict[str, int]:
     from selection_catalogue import require_raw_gn2_parent_pair, require_selection
 
     if selection_tokens is None:
@@ -486,12 +485,11 @@ def _validate_ttbar(source, output, edges, is_data: bool,
     raw_pairs = tuple(
         require_raw_gn2_parent_pair(token) for token in raw_pair_tokens
     )
-    core_region = "MuonCalibrationParent" if is_data else "MuonCalibrationTruthParent"
     core_variables = (
         "average_SV_mass_Wjets_HyPER", "jet_W1_HyPER_pt", "jet_W2_HyPER_pt",
         "jet_W1_HyPER_PCBT_rank", "jet_W2_HyPER_PCBT_rank",
     ) + (() if is_data else ("jet_W_HyPER_ordered_fit_flavour",))
-    core = _read_parent(source, core_region, core_variables)
+    core = _read_wprobe_parent(source, "Parent" if is_data else "TruthParent", core_variables, leptons)
     checks = 0
     try:
         for w1_index, (low1, high1) in enumerate(zip(edges, edges[1:])):
@@ -525,9 +523,8 @@ def _validate_ttbar(source, output, edges, is_data: bool,
     finally:
         core.Delete()
 
-    raw_region = "MuonCalibrationRawGN2Parent" if is_data else "MuonCalibrationRawGN2TruthParent"
     raw_variables = W_CHARM_VARIABLES + (() if is_data else ("jet_W_HyPER_ordered_fit_flavour",))
-    raw = _read_parent(source, raw_region, raw_variables)
+    raw = _read_wprobe_parent(source, "RawGN2Parent" if is_data else "RawGN2TruthParent", raw_variables, leptons)
     try:
         for pair in raw_pairs:
             wp1, wp2 = pair.split("x")
@@ -571,7 +568,7 @@ def _validate_ttbar(source, output, edges, is_data: bool,
         raw.Delete()
 
     score_checks = _validate_wprobe_score_children(
-        source, output, edges, is_data, wprobe_score_splits,
+        source, output, edges, is_data, wprobe_score_splits, leptons=leptons,
     )
 
     electron_region = "ElectronCalibrationParent" if is_data else "ElectronCalibrationTruthParent"
@@ -1017,7 +1014,8 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
                             wprobe_score_splits=(),
                             blep_score_splits=(), blep_wmax_partitions=(),
                             nominal_only: bool = False,
-                            blep_db: bool = False) -> dict[str, int]:
+                            blep_db: bool = False,
+                            wprobe_leptons: tuple[str, ...] = ("muon",)) -> dict[str, int]:
     import ROOT
 
     source = ROOT.TFile.Open(str(source_path), "READ")
@@ -1031,6 +1029,7 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
                 raw_gn2_pairs,
                 wprobe_score_splits,
                 blep_score_splits, blep_wmax_partitions, blep_db=blep_db,
+                leptons=wprobe_leptons,
             )
         if topology == "zll":
             if nominal_only:

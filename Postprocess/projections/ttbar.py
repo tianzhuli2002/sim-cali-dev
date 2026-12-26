@@ -8,6 +8,7 @@ from projections.core import (
     _projection_nd,
     _range,
     _read_parent,
+    _read_wprobe_parent,
     _reset,
     _score_state,
     _assert_exact_zero,
@@ -203,15 +204,14 @@ def _ttbar_blep_score_reduced_parent(parent, low, high, is_data: bool, score: st
         axes["flavour"] = 6
     return reduced, axes
 
-def _ttbar_w_efficiency_inputs(source, destination) -> int:
+def _ttbar_w_efficiency_inputs(source, destination, leptons) -> int:
     """Project exact W1/W2 efficiency marginals from two reduced source views."""
-    region = "MuonCalibrationTruthParent"
     variables = (
         "average_SV_mass_Wjets_HyPER", "jet_W1_HyPER_pt", "jet_W2_HyPER_pt",
         "jet_W1_HyPER_PCBT_rank", "jet_W2_HyPER_PCBT_rank",
         "jet_W_HyPER_ordered_fit_flavour",
     )
-    parent = _read_parent(source, region, variables)
+    parent = _read_wprobe_parent(source, "TruthParent", variables, leptons)
     written = 0
     try:
         for jet in ("W1", "W2"):
@@ -252,13 +252,12 @@ def _ttbar_w_efficiency_inputs(source, destination) -> int:
         parent.Delete()
     return written
 
-def _ttbar_w(source, destination, edges, is_data: bool) -> int:
-    region = "MuonCalibrationParent" if is_data else "MuonCalibrationTruthParent"
+def _ttbar_w(source, destination, edges, is_data: bool, leptons) -> int:
     variables = (
         "average_SV_mass_Wjets_HyPER", "jet_W1_HyPER_pt", "jet_W2_HyPER_pt",
         "jet_W1_HyPER_PCBT_rank", "jet_W2_HyPER_PCBT_rank",
     ) + (() if is_data else ("jet_W_HyPER_ordered_fit_flavour",))
-    parent = _read_parent(source, region, variables)
+    parent = _read_wprobe_parent(source, "Parent" if is_data else "TruthParent", variables, leptons)
     written = 0
     try:
         flavours = ((None, None),) if is_data else (
@@ -445,7 +444,7 @@ def _apply_blep_score_category_selection(parent, selection, axis_map) -> None:
 
 def _ttbar_w_auxiliary(source, destination, edges, is_data: bool,
                         raw_pair_tokens: tuple[str, ...] | None = None,
-                        score_splits=()) -> dict[str, int]:
+                        score_splits=(), *, leptons) -> dict[str, int]:
     """Publish all configured raw-GN2 and W-score children from one rich-parent pass."""
     from selection_catalogue import (
         require_raw_gn2_parent_pair,
@@ -465,9 +464,8 @@ def _ttbar_w_auxiliary(source, destination, edges, is_data: bool,
     if not raw_pairs and not score_splits:
         return {"raw_gn2": 0, "score": 0, "source_reductions": 0}
 
-    region = "MuonCalibrationRawGN2Parent" if is_data else "MuonCalibrationRawGN2TruthParent"
     variables = W_CHARM_VARIABLES + (() if is_data else ("jet_W_HyPER_ordered_fit_flavour",))
-    parent = _read_parent(source, region, variables)
+    parent = _read_wprobe_parent(source, "RawGN2Parent" if is_data else "RawGN2TruthParent", variables, leptons)
     raw_written = 0
     score_written = 0
     source_reductions = 0

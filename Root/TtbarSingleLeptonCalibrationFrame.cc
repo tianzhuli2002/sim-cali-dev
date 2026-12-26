@@ -1176,22 +1176,19 @@ mainNode = m_Calibrator->systematicDefine(
       },
       {"Muon_pass_basic_NOSYS", "Muon_pass_transverseMass_NOSYS", "Common_pass_met_NOSYS", "Muon_pass_pt_NOSYS",
        "Common_pass_hyper_NOSYS", "Muon_pass_bleptag85_HyPER_NOSYS", "Muon_pass_bhadtag77_HyPER_NOSYS"});
-  // l/c-enhanced W probes in both lepton channels. The electron events pass the same requirements; those of the WAnti90
-  // b-enhanced selection (hadronic-top b jet at the 65% WP and both W jets failing the 90% WP) are removed, so no event
-  // enters the fit twice.
-  LOG(INFO) << "Adding variable: Wprobe_leptons_pass_baseline_NOSYS\n";
+  // The same W probes in the electron channel. The events of the WAnti90 b-enhanced selection (hadronic-top b jet at the
+  // 65% WP and both W jets failing the 90% WP) are left out, so no event enters the fit twice.
+  LOG(INFO) << "Adding variable: Wprobe_electron_pass_baseline_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(
-      mainNode, "Wprobe_leptons_pass_baseline_NOSYS",
-      [](bool muonWprobe, bool basic, bool transverseMass, bool met, bool leptonPt, bool hyper, bool leptonicTopB85,
-         bool hadronicTopB77, bool bEnhanced, int maxWRank) {
-        const bool electronWprobe = basic && transverseMass && met && leptonPt && hyper && leptonicTopB85
-                                    && hadronicTopB77 && !(bEnhanced && maxWRank == 0);
-        return muonWprobe || electronWprobe;
+      mainNode, "Wprobe_electron_pass_baseline_NOSYS",
+      [](bool basic, bool transverseMass, bool met, bool leptonPt, bool hyper, bool leptonicTopB85, bool hadronicTopB77,
+         bool bEnhanced, int maxWRank) {
+        return basic && transverseMass && met && leptonPt && hyper && leptonicTopB85 && hadronicTopB77
+               && !(bEnhanced && maxWRank == 0);
       },
-      {"Wprobe_pass_baseline_NOSYS", "Electron_pass_basic_NOSYS", "Electron_pass_transverseMass_NOSYS",
-       "Common_pass_met_NOSYS", "Electron_pass_pt_NOSYS", "Common_pass_hyper_NOSYS",
-       "Muon_pass_bleptag85_HyPER_NOSYS", "Muon_pass_bhadtag77_HyPER_NOSYS", "Blep_pass_baseline_NOSYS",
-       "max_W_HyPER_GN2_WP_rank_NOSYS"});
+      {"Electron_pass_basic_NOSYS", "Electron_pass_transverseMass_NOSYS", "Common_pass_met_NOSYS",
+       "Electron_pass_pt_NOSYS", "Common_pass_hyper_NOSYS", "Muon_pass_bleptag85_HyPER_NOSYS",
+       "Muon_pass_bhadtag77_HyPER_NOSYS", "Blep_pass_baseline_NOSYS", "max_W_HyPER_GN2_WP_rank_NOSYS"});
 
   if (!id.isData()){
     LOG(INFO) << "Adding variable: Electron_pass_HyPER_lFlavour_NOSYS\n";

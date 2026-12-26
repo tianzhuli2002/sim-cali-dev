@@ -120,6 +120,7 @@ def describe_split(
         ],
         "derived_selections": list(selections),
         "raw_gn2_pairs": list(raw_gn2_pairs),
+        "wprobe_leptons": list(context.split_wprobe_leptons(topology)),
         "wprobe_score_splits": [
             {
                 "name": split.name,
@@ -369,6 +370,7 @@ def _generation_worker(
             blep_score_splits=blep_score_splits,
             nominal_only=nominal_only,
             blep_db=filename in context.split_settings(topology).get("blep_db_files", ()),
+            wprobe_leptons=context.split_wprobe_leptons(topology),
         )
 
         # The D_b x CvsLight children of the 65-0 probes are projected from the joint parent of every MC source
@@ -445,6 +447,7 @@ def _validation_worker(
     joint_hier3: dict | None = None,
     nominal_only_files: tuple = (),
     blep_db_files: tuple = (),
+    wprobe_leptons: tuple[str, ...] = ("muon",),
 ) -> None:
     """Validate one generated file in a fresh isolated ROOT process."""
     started = time.monotonic()
@@ -487,6 +490,7 @@ def _validation_worker(
             blep_score_splits, blep_wmax_partitions,
             nominal_only=Path(source).name in nominal_only_files,
             blep_db=Path(source).name in blep_db_files,
+            wprobe_leptons=wprobe_leptons,
         )
 
         if blep_wmax_partitions:
@@ -861,6 +865,7 @@ def _check_split(context, topology, schemes, source, output):
                 tuple(tuple(map(str, entry)) for entry in settings.get("blep_wmax_partitions", ())),
                 joint, tuple(settings.get("nominal_only_files", ())),
                 tuple(settings.get("blep_db_files", ())),
+                context.split_wprobe_leptons(topology),
             ),
         )
 

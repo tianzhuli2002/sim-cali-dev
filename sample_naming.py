@@ -38,6 +38,10 @@ SOURCE_REGISTRY = {
     "data": PhysicsSource("ttbar", "", "collision data", "data"),
     "ttbar_nonallhad": PhysicsSource("ttbar", "Pythia8", "Powheg+Pythia8 non-all-hadronic ttbar (nominal)", "primary"),
     "ttbar_nonallhad_Herwig": PhysicsSource("ttbar", "Herwig", "Powheg+Herwig7 non-all-hadronic ttbar", "primary"),
+    "ttbar_nonallhad_hdamp": PhysicsSource("ttbar", "Pythia8 hdamp", "Powheg+Pythia8 non-all-hadronic ttbar, hdamp = 517.5 GeV",
+                                           "primary", periods=("run3",)),
+    "ttbar_nonallhad_pThard1": PhysicsSource("ttbar", "Pythia8 pThard", "Powheg+Pythia8 non-all-hadronic ttbar, pThard = 1",
+                                             "primary", periods=("run3",)),
     "ttbar_nonallhad_Sherpa": PhysicsSource("ttbar", "Sherpa", "Sherpa single-lepton ttbar (700809/700810)", "primary",
                                             periods=("run3",)),
     # The MC-to-MC nominal: the materialised sum of its components, fitted as one ordinary nominal (its Pythia8

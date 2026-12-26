@@ -33,6 +33,7 @@ and pass `--config FILE`):
 - `binning`: the physical pT grids (`calibration_pt` 20, 40, 60, 140, 400 GeV for every population, `zll_native_pt`
   20, 50, 100, 150, 300 GeV for Z+jets);
 - `projections`: which merged files are projected, the bLep selections (`base`, `WAnti90`), the W raw-GN2 pairs, the
+  lepton channels of the W probes (`wprobe_leptons`: `muon`, `electron` or both, summed), the
   bLep D_b and W-max inputs, the Z CvsLight and joint D_b x CvsLight ("HIER3") parents, and the pT schemes;
 - `execution`: HTCondor merge settings.
 

@@ -283,6 +283,10 @@ class PostprocessContext:
             )
         )
 
+    def split_wprobe_leptons(self, topology: str) -> tuple[str, ...]:
+        """Lepton channels whose W pairs are summed into the W-probe fit inputs."""
+        return tuple(self.split_settings(topology).get("wprobe_leptons", ("muon",)))
+
     def split_wprobe_score_splits(self, topology: str) -> tuple[WProbeScoreSplit, ...]:
         if topology != "ttbar":
             return ()
@@ -708,6 +712,7 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
             "data_files",
             "derived_selections",
             "raw_gn2_pairs",
+            "wprobe_leptons",
             "wprobe_score_splits",
             "blep_score_splits",
             "blep_db_files",
@@ -721,6 +726,12 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
     for key in ("input_dir", "output_dir"):
         if not isinstance(value.get(key), str) or not value[key]:
             raise ConfigError(f"{path}.{key}: required")
+    if "wprobe_leptons" in value:
+        from projections.core import WPROBE_REGION
+        leptons = value["wprobe_leptons"]
+        if (topology != "ttbar" or not isinstance(leptons, list) or not leptons or len(set(leptons)) != len(leptons)
+                or not set(leptons) <= set(WPROBE_REGION)):
+            raise ConfigError(f"{path}.wprobe_leptons: expected a list of unique ttbar channels from {sorted(WPROBE_REGION)}")
     if 'blep_wmax_partitions' in value:
         from projections.ttbar import configured_partitions
         from selection_catalogue import built_wmax_categories
