@@ -323,7 +323,7 @@ def layout(config, topology, nominal, alternative=None):
         tagger=config.tagger, run_period=config.run_period, postprocess_root=str(config.inputs),
         pt_edges=config.pt_edges, ttbar=sources if ttbar else None, zll=None if ttbar else sources,
         blep=config.regions.get("blep") if ttbar else None, wprobe=config.regions.get("wprobe") if ttbar else None,
-        zll_regions=None if ttbar else config.regions.get("zll"))
+        zll_regions=None if ttbar else config.regions.get("zll"), dilepton=None, dilepton_regions=None)
 
 
 def combined(config, layouts):

@@ -19,7 +19,7 @@ RUN2_RUN3 = ("run2", "run3")
 class PhysicsSource:
     """One FastFrames sample stem or materialised composite."""
 
-    topology: str                       # ttbar | zll
+    topology: str                       # ttbar | zll | dilepton
     generator: str
     description: str
     role: str                           # primary | background | data | component | validation
@@ -71,6 +71,17 @@ SOURCE_REGISTRY = {
     "Zll_ZZ": PhysicsSource("zll", "Sherpa", "ZZ background", "background"),
     # Negligible in the Z+jets selection: declared in FastFrames but not merged.
     "Zll_WW": PhysicsSource("zll", "Sherpa", "WW background", "background", periods=()),
+    # tt dilepton b probes (Run 3 only)
+    "Dilepton_data": PhysicsSource("dilepton", "", "collision data", "data", periods=("run3",)),
+    "Dilepton_ttbar_nonallhad": PhysicsSource("dilepton", "Pythia8", "Powheg+Pythia8 non-all-hadronic ttbar (nominal)",
+                                              "primary", periods=("run3",)),
+    "Dilepton_ttbar_nonallhad_Herwig": PhysicsSource("dilepton", "Herwig", "Powheg+Herwig7 non-all-hadronic ttbar",
+                                                     "primary", periods=("run3",)),
+    "Dilepton_single_top": PhysicsSource("dilepton", "Powheg+Pythia8", "single-top background", "background",
+                                         periods=("run3",)),
+    "Dilepton_Z_jets_Sherpa": PhysicsSource("dilepton", "Sherpa", "Z+jets background", "background",
+                                            periods=("run3",)),
+    "Dilepton_diboson": PhysicsSource("dilepton", "Sherpa", "diboson background", "background", periods=("run3",)),
 }
 
 # The shared backgrounds of the single-lepton ttbar populations, in the order used by the fit settings.

@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from projections.dilepton import project_dilepton, validate_dilepton
 from projections.core import (
     _assert_equal,
     _assert_exact_zero_snapshot,
@@ -173,6 +174,10 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                 "zll_direct_common_score": direct_common_result["score_histograms"],
                 "zll_nominal_only": nominal_only,
             }
+        elif topology == "dilepton":
+            if len(schemes) != 1:
+                raise RuntimeError("dilepton compact projection requires one pT scheme")
+            result = {"dilepton": project_dilepton(source, destination, schemes[0].edges, is_data)}
         else:
             raise ValueError(f"Unknown topology {topology!r}")
         destination.Write()
@@ -1068,6 +1073,8 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
                 is_data,
             )
             return result
+        if topology == "dilepton":
+            return validate_dilepton(source, output, schemes[0].edges, is_data)
         raise ValueError(topology)
     finally:
         output.Close()

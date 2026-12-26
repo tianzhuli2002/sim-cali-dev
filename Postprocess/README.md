@@ -60,6 +60,10 @@ python3 Postprocess/runPostprocessing.py make-inputs ttbar --period run3     # o
 python3 Postprocess/runPostprocessing.py make-inputs zll --period run3
 ```
 
+The optional `dilepton` topology (`merge dilepton`, `make-inputs dilepton`; Run 3 only) reads the FastFrames
+outputs of `TtbarDileptonCalibration.yml`, sums the two probe parents and writes `Dilepton_<sample>_run3.root` with
+`pTSplits/Dilepton_passPCBTWP<k>` (`_b`, `_c`, `_l` for MC) per pT bin; 100-90 also split in min m(l, jet) at 150 GeV.
+
 `--period run2|run3` restricts `merge` and `make-inputs` to the files of one run period (the period is read from the
 file name); without it every configured file is processed, and a missing input of either period is an error.
 `--only FILE` must name a file of the selected period.

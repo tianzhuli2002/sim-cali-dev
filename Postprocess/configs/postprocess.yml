@@ -218,6 +218,40 @@ samples:
         - Zll_ZZ_2022.root
         - Zll_ZZ_2023.root
         - Zll_ZZ_2024.root
+  dilepton:
+    source_dir: /path/to/fastframes/dilepton
+    output_dir: all
+    outputs:
+      Dilepton_data_run3.root:
+        inputs:
+        - Dilepton_data_2022.root
+        - Dilepton_data_2023.root
+        - Dilepton_data_2024.root
+      Dilepton_ttbar_nonallhad_run3.root:
+        inputs:
+        - Dilepton_ttbar_nonallhad_2022.root
+        - Dilepton_ttbar_nonallhad_2023.root
+        - Dilepton_ttbar_nonallhad_2024.root
+      Dilepton_ttbar_nonallhad_Herwig_run3.root:
+        inputs:
+        - Dilepton_ttbar_nonallhad_Herwig_2022.root
+        - Dilepton_ttbar_nonallhad_Herwig_2023.root
+        - Dilepton_ttbar_nonallhad_Herwig_2024.root
+      Dilepton_single_top_run3.root:
+        inputs:
+        - Dilepton_single_top_2022.root
+        - Dilepton_single_top_2023.root
+        - Dilepton_single_top_2024.root
+      Dilepton_Z_jets_Sherpa_run3.root:
+        inputs:
+        - Dilepton_Z_jets_Sherpa_2022.root
+        - Dilepton_Z_jets_Sherpa_2023.root
+        - Dilepton_Z_jets_Sherpa_2024.root
+      Dilepton_diboson_run3.root:
+        inputs:
+        - Dilepton_diboson_2022.root
+        - Dilepton_diboson_2023.root
+        - Dilepton_diboson_2024.root
 
 projections:
   ttbar:
@@ -280,3 +314,10 @@ projections:
     pt_schemes:
       common: calibration_pt
       native: zll_native_pt
+  dilepton:
+    input_dir: all
+    output_dir: splitByPt
+    data_files:
+    - Dilepton_data_run3.root
+    pt_schemes:
+      common: calibration_pt

@@ -50,7 +50,7 @@ _UniqueKeyLoader.add_constructor(
 )
 
 
-TOPOLOGIES = {"ttbar", "zll"}
+TOPOLOGIES = {"ttbar", "zll", "dilepton"}
 JOB_NAMES = {
     "merge",
     "split",
@@ -929,6 +929,11 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
                 raise ConfigError(f"{path}.joint_hier3: one target cannot have two HIER3 sources")
     elif "joint_hier3" in value:
         raise ConfigError(f"{path}.joint_hier3: only supported for zll")
+    if topology == "dilepton":
+        if "score_splits" in value:
+            raise ConfigError(f"{path}.score_splits: only supported for zll")
+        if tuple(schemes) != ("common",):
+            raise ConfigError(f"{path}.pt_schemes: dilepton requires exactly the common probe-pT scheme")
     for name, reference in schemes.items():
         if not isinstance(name, str) or not name:
             raise ConfigError(f"{path}.pt_schemes: non-empty names required")
