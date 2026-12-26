@@ -113,6 +113,12 @@ class ZllRegions:
 
 
 @dataclass(frozen=True)
+class DileptonRegions:
+    sv_mass_edges: tuple
+    mlb_edges: tuple                 # 100-90 split in min m(lepton, jet)
+
+
+@dataclass(frozen=True)
 class Norm:
     """One normalisation family: its policy and its pT groups (merged physical bins)."""
 
@@ -125,7 +131,8 @@ class Normalisations:
     blep: MappingProxyType | None       # bottom/charm/light -> Norm
     wprobe: MappingProxyType | None     # lcl/lb/bl/bb/cb -> Policy
     zll: MappingProxyType | None        # bottom/charm/light -> Norm
-    bounds: MappingProxyType            # blep/wprobe/zll -> (min, max)
+    dilepton: MappingProxyType | None   # bottom/charm/light -> Norm
+    bounds: MappingProxyType            # blep/wprobe/zll/dilepton -> (min, max)
 
 
 @dataclass(frozen=True)
@@ -178,6 +185,8 @@ class InputLayout:
     blep: BlepRegions | None
     wprobe: WprobeRegions | None
     zll_regions: ZllRegions | None
+    dilepton: Sources | None            # tt dilepton b probes: optional, enabled by [regions.dilepton]
+    dilepton_regions: DileptonRegions | None
 
     reco_alg = RECO
     working_points = TAGGED
@@ -189,6 +198,10 @@ class InputLayout:
     @property
     def has_zll(self) -> bool:
         return self.zll is not None
+
+    @property
+    def has_dilepton(self) -> bool:
+        return self.dilepton is not None
 
     @property
     def is_run2(self) -> bool:
@@ -397,16 +410,18 @@ SECTIONS = {
     "regions.blep.mlb_split", "regions.blep.db_split", "regions.wprobe", "regions.wprobe.db_split", "regions.zll",
     "regions.zll.cvslight_split", "regions.zll.db_split", "normalisation.blep", "normalisation.wprobe",
     "normalisation.zll", "response.bottom_db", "response.blep_mlb", "cdi", "systematics", "plotting", "trex",
+    "dilepton_samples", "regions.dilepton", "normalisation.dilepton",
 }
 TTBAR_SECTIONS = ("ttbar_samples", "regions.blep", "regions.blep.mlb_split", "regions.blep.db_split",
                   "regions.wprobe", "regions.wprobe.db_split", "normalisation.blep", "normalisation.wprobe",
-                  "response.bottom_db", "response.blep_mlb")
+                  "response.bottom_db", "response.blep_mlb", "dilepton_samples", "regions.dilepton",
+                  "normalisation.dilepton")
 ZLL_SECTIONS = ("zll_samples", "regions.zll", "regions.zll.cvslight_split", "regions.zll.db_split",
                 "normalisation.zll")
 
 
 def _sources(r, section, topology, target, tagger, run):
-    """[ttbar_samples] / [zll_samples]: nominal or yields + templates, backgrounds, and data or alternative."""
+    """[ttbar_samples] / [zll_samples] / [dilepton_samples]: nominal or yields + templates, backgrounds, and data or alternative."""
     of_role = lambda role: tuple(s for s, src in SOURCE_REGISTRY.items() if src.topology == topology and src.role == role)
     primary, backgrounds_allowed = of_role("primary"), of_role("background")
 
@@ -454,7 +469,7 @@ def _sources(r, section, topology, target, tagger, run):
         available("backgrounds", background)
     data = alternative = None
     if target == "data":
-        data = r.choice(section, "data", ("data",) if topology == "ttbar" else ("Zll_data",))
+        data = r.choice(section, "data", ({"ttbar": "data", "zll": "Zll_data", "dilepton": "Dilepton_data"}[topology],))
     if target == "alt_mc":
         alternative = r.get(section, "alternative")
         mapped_alternative = MappedTemplate.from_stem(alternative, topology)
@@ -574,6 +589,14 @@ def _zll_regions(r, tagger):
     return ZllRegions(edges, inclusive, cvslight, db)
 
 
+def _dilepton(r):
+    section = "regions.dilepton"
+    edges = _sv_edges(r, section, "-1000, 0, 2000, 6000")
+    mlb = r.edges(section, "mlb_edges", allow_inf=True)
+    if mlb != (0, 150, math.inf):
+        raise SettingsError(f"[{section}] mlb_edges: the inputs split 100-90 only at 150 GeV (0, 150, inf)")
+    return DileptonRegions(edges, mlb)
+
 
 def read_regions(origin, regions, tagger="GN2v01"):
     """(BlepRegions, WprobeRegions, ZllRegions) of a mapping {population: {key: value, <split>: {key: value}}} with
@@ -596,9 +619,9 @@ def read_regions(origin, regions, tagger="GN2v01"):
         raise SettingsError(f"{origin}: {error}") from None
     return layout
 
-def _norms(r, target, pt, has_tt, has_z):
+def _norms(r, target, pt, has_tt, has_z, has_dilepton):
     bounds = {}
-    blep = wprobe = zll = None
+    blep = wprobe = zll = dilepton = None
     if has_tt:
         s = "normalisation.blep"
         blep = MappingProxyType({f: Norm(r.policy(s, f, target, "float"), r.group(s, f + "_pt_bins", pt))
@@ -619,7 +642,12 @@ def _norms(r, target, pt, has_tt, has_z):
         zll = MappingProxyType({f: Norm(r.policy(s, f, target, "float"), r.group(s, f + "_pt_bins", pt))
                                 for f in ("light", "charm", "bottom")})
         bounds["zll"] = r.bounds(s, "0.3, 2.0")
-    return Normalisations(blep, wprobe, zll, MappingProxyType(bounds))
+    if has_dilepton:
+        s = "normalisation.dilepton"
+        dilepton = MappingProxyType({f: Norm(r.policy(s, f, target, "float"), r.group(s, f + "_pt_bins", pt))
+                                     for f in ("bottom", "charm", "light")})
+        bounds["dilepton"] = r.bounds(s, "0.3, 2.0")
+    return Normalisations(blep, wprobe, zll, dilepton, MappingProxyType(bounds))
 
 
 def _response(r, target, has_tt, has_z, blep, wprobe, zll_regions):
@@ -733,12 +761,18 @@ def _read(r, postprocess_override, output_override, verbose):
     if has_tt and tagger != "GN2v01":
         raise SettingsError("[fit] tagger = GN2Flip: the ttbar regions are GN2v01 only; GN2Flip is a Z-only reference")
 
+    has_dilepton = r.has("regions.dilepton")
+    for section in ("dilepton_samples", "normalisation.dilepton"):
+        if r.has(section) and not has_dilepton:
+            raise SettingsError(f"[{section}] needs [regions.dilepton]")
+
     pt = r.edges("binning", "pt")
     if any(not isinstance(edge, int) for edge in pt):
         raise SettingsError("[binning] pt: whole GeV edges (they name the projected histograms)")
 
     ttbar = _sources(r, "ttbar_samples", "ttbar", target, tagger, run) if has_tt else None
     zll = _sources(r, "zll_samples", "zll", target, tagger, run) if has_z else None
+    dilepton = _sources(r, "dilepton_samples", "dilepton", target, tagger, run) if has_dilepton else None
     sf = MappingProxyType({f: r.policy("scale_factors", f, target, allowed=("float", "fixed", "gaussian", "cdi",
                                                                              "truth")) for f in FLAVOURS})
     sf_bounds = r.bounds("scale_factors", "0.1, 3.0")
@@ -747,7 +781,8 @@ def _read(r, postprocess_override, output_override, verbose):
     blep = _blep(r) if has_tt else None
     wprobe = _wprobe(r) if has_tt else None
     zll_regions = _zll_regions(r, tagger) if has_z else None
-    norms = _norms(r, target, pt, has_tt, has_z)
+    dilepton_regions = _dilepton(r) if has_dilepton else None
+    norms = _norms(r, target, pt, has_tt, has_z, has_dilepton)
     bottom, tilt = _response(r, target, has_tt, has_z, blep, wprobe, zll_regions)
 
     cdi = None
@@ -789,7 +824,7 @@ def _read(r, postprocess_override, output_override, verbose):
         run_period=run, mcstat_threshold=mcstat, postprocess_root=postprocess_root, output_root=output_root,
         pt_edges=pt, ttbar=ttbar, zll=zll, scale_factors=sf, light_65=light_65, sf_bounds=sf_bounds, blep=blep,
         wprobe=wprobe,
-        zll_regions=zll_regions, norms=norms, bottom_response=bottom, mlb_tilt=tilt, cdi=cdi, plotting=plotting,
+        zll_regions=zll_regions, dilepton=dilepton, dilepton_regions=dilepton_regions, norms=norms, bottom_response=bottom, mlb_tilt=tilt, cdi=cdi, plotting=plotting,
         trex=trex, verbose=verbose, generator_modelling=generator_modelling,
     )
 

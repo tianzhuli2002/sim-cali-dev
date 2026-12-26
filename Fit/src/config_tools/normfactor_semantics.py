@@ -24,6 +24,7 @@ class NormFactorDescription:
 _BLEP = re.compile(r"^Norm_bLep_([bcl])_(\d+)_(\d+)(?:_(.+))?$")
 _W_DIRECT = re.compile(r"^Norm_W_([bcl]{2}|lcl)_(\d+)_(\d+)_(\d+)_(\d+)$")
 _ZLL_DIRECT = re.compile(r"^Norm_Zll_([bcl])_(\d+)_(\d+)(?:_(.+))?$")
+_DILEPTON_DIRECT = re.compile(r"^Norm_Dilepton_([bcl])_(\d+)_(\d+)$")
 _SCALE_FACTOR = re.compile(r"^SF([bcl])_pcbt(\d+)_(\d+)_(\d+)$")
 
 
@@ -52,6 +53,11 @@ def describe_normfactor(name: str) -> NormFactorDescription:
         flavour, low, high, subcategory = match.groups()
         return NormFactorDescription(name, "electron_blep", f"Norm_bLep_{flavour}", flavour, "direct_flavour",
                                      int(low), int(high), subcategory=subcategory or "")
+    match = _DILEPTON_DIRECT.fullmatch(name)
+    if match:
+        flavour, low, high = match.groups()
+        return NormFactorDescription(name, "dilepton", f"Norm_Dilepton_{flavour}", flavour, "direct_flavour",
+                                     int(low), int(high))
     match = _W_DIRECT.fullmatch(name)
     if match:
         category, lead_low, lead_high, sub_low, sub_high = match.groups()

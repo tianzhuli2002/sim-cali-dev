@@ -86,7 +86,7 @@ class Histograms:
 
 def source_files(settings: Settings, sample: Sample, source: str, *, physical=False) -> tuple[str, ...]:
     """Nominal or alternative with unchanged backgrounds, using the yield owner for physical parent moments."""
-    sources = settings.zll if sample.region.family == "zll" else settings.ttbar
+    sources = {"zll": settings.zll, "dilepton": settings.dilepton}.get(sample.region.family, settings.ttbar)
     primary = (sources.yield_owner(source) if physical else
                sources.nominal if source == "nominal" else sources.alternative)
     if primary is None:
@@ -245,14 +245,16 @@ def truth_sf(settings, model, histograms, flavour, pcbt, pt, populations=None) -
     (nom, nom_error), (alt, alt_error) = points
     if nom <= 0:
         raise RuntimeError(f"zero nominal {flavour} efficiency at PCBT {pcbt}, pT {pt}")
-    source_groups = ((settings.ttbar, {"blep", "w1", "w2"}), (settings.zll, {"zll"}))
+    source_groups = ((settings.ttbar, {"blep", "w1", "w2"}), (settings.zll, {"zll"}),
+                     (settings.dilepton, {"dilepton"}))
     same_yield_owners = all(sources.yield_owner("nominal") == sources.yield_owner("alt")
                             for sources, group in source_groups if group.intersection(populations))
     return TruthSF(flavour, pcbt, pt, nom, nom_error, alt, alt_error, same_yield_owners)
 
 
 def fit_populations(settings) -> tuple[str, ...]:
-    return (("blep", "w1", "w2") if settings.has_ttbar else ()) + (("zll",) if settings.has_zll else ())
+    return ((("blep", "w1", "w2") if settings.has_ttbar else ()) + (("zll",) if settings.has_zll else ())
+            + (("dilepton",) if settings.has_dilepton else ()))
 
 
 def sf_name(flavour, pcbt, pt) -> str:

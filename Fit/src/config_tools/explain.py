@@ -47,7 +47,7 @@ def explain_text(settings: Settings) -> str:
     pts = _groups(settings.pt_edges)
     lines = [f"Topology: {settings.topology}, target {settings.fit_target}, tagger {settings.tagger} PCBT, "
              f"HyPER, {settings.run_period}", f"Inputs: {settings.split_dir}", "Sources:"]
-    for name, sources in (("ttbar", settings.ttbar), ("Z+jets", settings.zll)):
+    for name, sources in (("ttbar", settings.ttbar), ("Z+jets", settings.zll), ("dilepton", settings.dilepton)):
         if sources:
             lines += _sources(name, sources, settings)
     sf = settings.scale_factors
@@ -92,6 +92,10 @@ def explain_text(settings: Settings) -> str:
             binning = "one SV bin" if "65" in z.sv_mass_inclusive else f"SV mass {_list(z.sv_mass_edges)} MeV"
             lines.append(f"    65-0: {len(ZLL_DB_CHILDREN)} children (D_b >= 3.5; D_b < 3.5 x CvsLight >= / < 0.90), "
                          f"{binning}")
+    if settings.dilepton_regions:
+        d = settings.dilepton_regions
+        lines.append(f"  dilepton (either jet when the other passes WP77), per pT bin: SV mass {_list(d.sv_mass_edges)} MeV "
+                     "in every PCBT interval; 100-90 split at min m(l, jet) 150 GeV")
     n = settings.norms
     lines.append("Normalisations (NFs):")
     if n.blep:
@@ -102,6 +106,9 @@ def explain_text(settings: Settings) -> str:
     if n.zll:
         lines.append("  Z: " + "; ".join(f"{k} {v.policy} in {_groups(v.pt_edges)}"
                                                          for k, v in n.zll.items()))
+    if n.dilepton:
+        lines.append("  dilepton: " + "; ".join(f"{k} {v.policy} in {_groups(v.pt_edges)}"
+                                                 for k, v in n.dilepton.items()))
     lines.append("  bounds " + "; ".join(f"{k} {_list(v)}" for k, v in n.bounds.items()))
     if settings.bottom_response or settings.mlb_tilt:
         lines.append("Conditional responses (redistribute yield inside one parent; no SF changes):")

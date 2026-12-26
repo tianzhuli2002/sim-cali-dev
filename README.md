@@ -8,6 +8,7 @@ pseudo-continuous b-tagging (PCBT). Three populations enter one TRExFitter likel
 | b-enhanced | `blep` | leptonic-top b jet in single-electron ttbar events | b |
 | l/c-enhanced | `wprobe` | ordered hadronic-W jet pair in single-muon ttbar events (W1 = harder jet) | c, light |
 | Light-enhanced | `zll` | leading jet in Z(→ll)+jets events | light |
+| Dilepton (optional, `[regions.dilepton]`) | `dilepton` | either of the two jets of a dilepton ttbar event, the other passing the 77% WP | b |
 
 The ttbar events are reconstructed with HyPER without flavour-tagging information. In the b-enhanced population both
 hadronic-W jets fail the 90% WP (WAnti90). Within each PCBT interval the fit uses the secondary-vertex mass and, in
@@ -70,6 +71,9 @@ python3 FastFrames.py -c FastFramesConfig/TtbarSingleLeptonCalibration.yml --ste
     -i /path/to/metadata/ttbar --output_path_histograms /path/to/fastframes/ttbar
 python3 FastFrames.py -c FastFramesConfig/ZllCalibration.yml --step h \
     -i /path/to/metadata/zll --output_path_histograms /path/to/fastframes/zll
+# only for fits with [regions.dilepton], from dilepton ntuples
+python3 FastFrames.py -c FastFramesConfig/TtbarDileptonCalibration.yml --step h \
+    -i /path/to/metadata/dilepton --output_path_histograms /path/to/fastframes/dilepton
 
 # 2. Postprocess (repository root): merge, project the fit inputs, map generator templates
 source Postprocess/setup.sh

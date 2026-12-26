@@ -31,7 +31,7 @@ ZLL_DB_CHILDREN = ("RAW_HIGH", "RAW_LOW_C_HIGH", "RAW_LOW_C_LOW")   # D_b >= 3.5
 
 @dataclass(frozen=True)
 class Probe:
-    population: str                 # blep | w1 | w2 | zll: the response population of its MC efficiencies
+    population: str                 # blep | w1 | w2 | zll | dilepton: the response population of its MC efficiencies
     flavour: str                    # b | c | l
     pt: tuple[int, int]
     pcbt: str                       # 90, 85, 77, 70, 65 (tagged) or 100 (100-90)
@@ -43,7 +43,7 @@ class Region:
     label: str
     variable: str
     binning: tuple
-    family: str                     # blep | wprobe | zll
+    family: str                     # blep | wprobe | zll | dilepton
     pt: tuple                       # (lo, hi), or ((W1 lo, hi), (W2 lo, hi))
     pcbt: tuple[str, ...]           # (interval,) or (W1, W2)
     child: str | None = None        # subdivision inside the PCBT parent (D_b, m_lb or CvsLight child)
@@ -93,7 +93,7 @@ def _compact(pt) -> str:
 
 
 def _sources(settings: Settings, topology: str):
-    sources = settings.ttbar if topology == "ttbar" else settings.zll
+    sources = {"ttbar": settings.ttbar, "zll": settings.zll, "dilepton": settings.dilepton}[topology]
     return (tuple(map(settings.stem, sources.prediction)),
             tuple(map(settings.stem, sources.observed)))
 
@@ -139,6 +139,10 @@ def mc_parent_histogram(settings, sample):
     flavour = "_" + sample.flavours
     if region.family == "wprobe":
         return wprobe_parent_histogram(region.pt, region.pcbt, flavour)
+    if region.family == "dilepton":
+        # As bLep: the m_lb children of 100-90 are an exhaustive partition of the stored parent.
+        return sample.histograms[0] if region.child else dilepton_sv_histogram(region.pcbt[0], region.pt,
+                                                                              flavour=flavour)
     if region.family == "blep":
         # The bLep 100–90 WAnti90 parent is stored as an exhaustive m_lb
         # partition. Each component contributes its physical moments once.
@@ -198,12 +202,12 @@ def _signal(region: Region, flavour: str, signal_flavour: str) -> bool:
 
 
 def region_sample(region: Region, flavour: str) -> str:
-    """bLep and Zll sample name of one flavour ('data' for data) in one region."""
-    prefix = "Zll_" if region.family == "zll" else ""
+    """bLep, dilepton and Zll sample name of one flavour ('data' for data) in one region."""
+    prefix = {"zll": "Zll_", "dilepton": "Dilepton_"}.get(region.family, "")
     name = f"{prefix}{'data' if flavour == 'data' else FLAVOUR_NAME[flavour]}_jets"
     lo, hi = region.pt
     k = region.pcbt[0]
-    if region.family == "blep":
+    if region.family in ("blep", "dilepton"):
         if k != UNTAGGED:
             return f"{name}_pass_pcbt{k}_{lo}_{hi}" + (f"__{region.child}" if region.child else "")
         return f"{name}_fail_split_{region.child}_{lo}_{hi}" if region.child else f"{name}_fail_{lo}_{hi}"
@@ -336,10 +340,45 @@ def _zll(settings: Settings):
     return regions, samples
 
 
-def build_model(settings: Settings) -> Model:
-    """All fitted regions and samples, in a fixed order: bLep, W probes, Z+jets."""
+# --- tt dilepton: either of the two jets is the probe when the other is tagged ------------------------------------
+
+
+def dilepton_sv_histogram(pcbt, pt, mlb="", flavour="{f}"):
+    """SV-mass route in a dilepton PCBT parent or one m_lb child of 100-90."""
+    lo, hi = pt
+    directory = f"Dilepton_passPCBTWP{pcbt}{flavour}"
+    return f"pTSplits/{directory}/jet_dilepton_SV_mass_pt{lo}to{hi}{mlb}_{directory}"
+
+
+def _dilepton(settings: Settings):
+    cfg = settings.dilepton_regions
+    mc_files, data_files = _sources(settings, "dilepton")
     regions, samples = [], []
-    for enabled, builder in ((settings.has_ttbar, _blep), (settings.has_ttbar, _wprobe), (settings.has_zll, _zll)):
+    observed_flavours = ("_b", "_c", "_l") if settings.dilepton.mapped_alternative else ("",)
+    add = lambda region, histogram, title, data_title: _add_flavours(
+        regions, samples, region, (histogram,), title, data_title, mc_files, data_files, "b", observed_flavours)
+    for pt in settings.pt_bins:
+        lo, hi = pt
+        title = f"{{name}}-jets [{lo}-{hi}] GeV"
+        for k in TAGGED:
+            region = Region(f"DILEPTON_PASSPCBT{k}_{_pt(pt)}", f"dilepton tagged PCBT{k}, [{lo}-{hi}] GeV",
+                            "SV Mass [a.u.]", cfg.sv_mass_edges, "dilepton", pt, (k,))
+            add(region, dilepton_sv_histogram(k, pt), title, f"data [{lo}-{hi}] GeV")
+        for a, b in zip(cfg.mlb_edges, cfg.mlb_edges[1:]):
+            a, b = _edges((a,)), _edges((b,))
+            child = f"mLB_{a}_{b}"
+            region = Region(f"DILEPTON_SPLIT_PCBT100_{child}_{_pt(pt)}", f"dilepton PCBT100 {child}, [{lo}-{hi}] GeV",
+                            "SV Mass [a.u.]", cfg.sv_mass_edges, "dilepton", pt, (UNTAGGED,), child)
+            add(region, dilepton_sv_histogram(UNTAGGED, pt, f"_mLB_{a}to{b}"),
+                f"{{name}}-jets {child} [{lo}-{hi}] GeV", "data")
+    return regions, samples
+
+
+def build_model(settings: Settings) -> Model:
+    """All fitted regions and samples, in a fixed order: bLep, W probes, Z+jets, dilepton."""
+    regions, samples = [], []
+    for enabled, builder in ((settings.has_ttbar, _blep), (settings.has_ttbar, _wprobe), (settings.has_zll, _zll),
+                             (settings.has_dilepton, _dilepton)):
         if enabled:
             r, s = builder(settings)
             regions += r

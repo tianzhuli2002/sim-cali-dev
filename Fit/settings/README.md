@@ -86,11 +86,14 @@ mass in MeV. Paths in an INI are relative to the INI; command-line paths to the 
 | `[regions.wprobe]` | `sv_mass_edges` of the encoded W-pair SV observable |
 | `[regions.wprobe.db_split]` | `parents` (65-0 x 100-90, 100-90 x 65-0); `thresholds` (6) |
 | `[regions.zll]` | `sv_mass_edges`; `sv_mass_inclusive` |
+| `[regions.dilepton]` | optional dilepton population (topology `ttbar` / `combined`): `sv_mass_edges`; `mlb_edges` = 0, 150, inf (100-90, min m(l, jet)). Needs `[dilepton_samples]` |
+| `[dilepton_samples]` | as `[ttbar_samples]`, with the `Dilepton_*` sources (Run 3; no mapped products) |
 | `[regions.zll.cvslight_split]` | `parents`; `thresholds` (0.90) |
 | `[regions.zll.db_split]` | `parents = 65-0`; `thresholds` (3.5); `low_cvslight_threshold` (0.90) |
 | `[normalisation.blep]` | `bottom`, `charm`, `light` policies; `<flavour>_pt_bins`; `bounds` (0.3, 2.0) |
 | `[normalisation.wprobe]` | `lcl`, `lb`, `bl` (per pT cell); `bb`, `cb` (global, optional); `charm` (optional: abundance of the cl and of the lc pairs relative to ll, one factor each per W1 pT bin; without it both are the simulated ones); `bounds` |
 | `[normalisation.zll]` | `bottom`, `charm`, `light`; `<flavour>_pt_bins`; `bounds` |
+| `[normalisation.dilepton]` | `bottom`, `charm`, `light`; `<flavour>_pt_bins`; `bounds` |
 | `[response.bottom_db]` | `z_transfer` = policy or `none`; `w_transfer` = policy |
 | `[response.blep_mlb]` | `light_tilt` = `float` / `gaussian:<p>%` |
 | `[cdi]` | `base_dir` (the `Fit/comb_CDI` submodule), `b_file`, `c_file`, `l_file` |
@@ -113,7 +116,8 @@ A subdivision replaces its PCBT parent by children of the same flavour x pT x PC
 SFs. The developed combined fit has 472 regions (44 bLep, 380 W pairs, 48 Z). Region names: `B_ENHANCED_PASSPCBT<k>_<pt>`
 (with `__Db<L,M,H>` for D_b children, `B_ENHANCED_SPLIT_PCBT100_mLB_<a>_<b>_<pt>` for m_lb children),
 `CL_ENHANCED_PCBT<k1>_PCBT<k2>_<W1><W2>` (with `_GN2<lt,ge>6`), `Zll_PASSPCBT<k>_<pt>`, `Zll_SCORE_<interval>_C_<low,high>_t0p90_<pt>`
-and `Zll_HIER3_<child>_<pt>`; `<k>` is the upper WP of the interval (100 for 100-90).
+and `Zll_HIER3_<child>_<pt>`; a fit with `[regions.dilepton]` adds `DILEPTON_PASSPCBT<k>_<pt>` and
+`DILEPTON_SPLIT_PCBT100_mLB_<a>_<b>_<pt>` (28 regions; dilepton b templates are SIGNAL). `<k>` is the upper WP of the interval (100 for 100-90).
 
 The TREx sample `Type` matters: TREx repairs empty and negative bins of non-SIGNAL MC samples. bLep b templates and
 Z light templates are SIGNAL (except an unsplit 100-90 region).
@@ -131,8 +135,8 @@ Powheg+Pythia8 Z+jets or Sherpa ttbar samples in Run 2) is a settings error. The
 | Kind | Name | Attached to |
 |---|---|---|
 | Physical SF | `SF<f>_pcbt<k>_<lo>_<hi>` | every probe of flavour f, pT bin and tagged interval; `SquaredSF...` for a W pair of two such probes |
-| AntiSF | `AntiSF<f>_<population>_<lo>_<hi>` | the 100-90 probes of `blep`, `w1`, `w2` or `zll` |
-| NF | `Norm_bLep_*`, `Norm_W_*`, `Norm_Zll_*` | flavour (pair) yields, in pT groups that may be coarser than the SF grid |
+| AntiSF | `AntiSF<f>_<population>_<lo>_<hi>` | the 100-90 probes of `blep`, `w1`, `w2`, `zll` or `dilepton` |
+| NF | `Norm_bLep_*`, `Norm_W_*`, `Norm_Zll_*`, `Norm_Dilepton_*` | flavour (pair) yields, in pT groups that may be coarser than the SF grid |
 | Response | `RbZ`, `RbW`, `dZ`, `dW`, `Tmlb_lt` | redistribution inside one parent; no SF changes |
 
 An AntiSF keeps the probabilities of its population summed to one, `AntiSF = (1 - sum_k eff_k SF_k) / eff_100-90`, with

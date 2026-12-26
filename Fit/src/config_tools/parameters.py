@@ -6,7 +6,7 @@ Four kinds of parameter enter the likelihood:
   identity (a W pair with two equal probes gets the squared SF);
 * AntiSFs `AntiSF<f>_<population>_<pt>` of the 100-90 probes, derived per response population from the nominal
   efficiencies of its own fitted templates (efficiency.AntiSF);
-* yield normalisations (NFs) of the bLep flavours, the W flavour pairs and the Z flavours;
+* yield normalisations (NFs) of the bLep flavours, the W flavour pairs, the Z flavours and the dilepton flavours;
 * conditional responses inside one PCBT parent: the bottom D_b response and the light bLep m_lb tilt.
 """
 
@@ -119,7 +119,7 @@ def scale_factor_blocks(settings: Settings, model: Model, eff) -> list[dict]:
         for f in FLAVOURS:
             # As established, an AntiSF of CDI-fixed or fixed SFs is marked Constant (one of truth-fixed SFs is not).
             constant = settings.scale_factors[f].mode in ("cdi", "fixed")
-            for population in ("blep", "zll", "w1", "w2"):
+            for population in ("blep", "zll", "w1", "w2", "dilepton"):
                 samples = untagged.get((f, pt, population))
                 if not samples:
                     continue
@@ -192,6 +192,13 @@ def zll_norm_blocks(settings, model):
     groups = [("Norm_Zll_l", "l", norms["light"]), ("Norm_Zll_c", "c", norms["charm"]),
               ("Norm_Zll_b", "b", norms["bottom"])]
     return _flavour_norms(model, "zll", groups, settings.norms.bounds["zll"])
+
+
+def dilepton_norm_blocks(settings, model):
+    norms = settings.norms.dilepton
+    groups = [(f"Norm_Dilepton_{BLEP_FLAVOUR[key]}", BLEP_FLAVOUR[key], norms[key])
+              for key in ("bottom", "charm", "light")]
+    return _flavour_norms(model, "dilepton", groups, settings.norms.bounds["dilepton"])
 
 
 # --- conditional responses -----------------------------------------------------------------------------------------
@@ -308,6 +315,8 @@ def build_parameters(settings: Settings, model: Model, eff) -> list[dict]:
         blocks += wprobe_norm_blocks(settings, model) + blep_norm_blocks(settings, model)
     if settings.has_zll:
         blocks += zll_norm_blocks(settings, model)
+    if settings.has_dilepton:
+        blocks += dilepton_norm_blocks(settings, model)
     if settings.bottom_response:
         blocks += bottom_response_blocks(settings, model, eff.histograms)
     if settings.mlb_tilt:

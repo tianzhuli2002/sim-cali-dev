@@ -13,6 +13,7 @@ The populations are defined by named selections of the custom frames:
 | `blep` | `Blep_pass_baseline` (TtbarSingleLeptonCalibrationFrame) | one tight electron, 4-5 jets, trigger and match, mT(W) > 40 GeV, MET > 30 GeV, electron pT > 30 GeV, valid HyPER reconstruction, HyPER hadronic-top b jet at the 65% WP |
 | `wprobe` | `Wprobe_pass_baseline` (TtbarSingleLeptonCalibrationFrame) | the same with one tight muon, the HyPER leptonic-top b jet at the 85% WP and the hadronic-top b jet at the 77% WP |
 | `zll` | `Zll_pass_calibration` (ZllCalibrationFrame) | same-flavour lepton pair, 81 < m_ll < 101 GeV, Z pT > 50 GeV, leading probe jet with pT ≥ 20 GeV |
+| `dilepton` (optional) | `Dilepton_pass_probe{1,2}` (TtbarDileptonCalibrationFrame) | exactly two opposite-charge tight leptons (pT ≥ 25 GeV, leading > 27 GeV), m_ll > 15 GeV, same flavour also \|m_ll − 91.2\| > 15 GeV and MET > 40 GeV, electron or muon trigger, exactly two good jets; probe 1 (2) = leading (second) jet when the other passes the 77% WP |
 
 The W-probe fit parents exist for both lepton channels: `MuonCalibration{,RawGN2}{,Truth}Parent` (`wprobe`) and the
 identical `ElectronWprobe{,RawGN2}{,Truth}Parent` (`Wprobe_electron_pass_baseline`: the same requirements with one tight
@@ -36,11 +37,16 @@ that existing productions stay readable. Truth regions add the truth-flavour axe
 | `wprobe` | `MuonCalibrationRawGN2Parent` / `MuonCalibrationRawGN2TruthParent` | raw-D_b children of the W pairs, conditional plots |
 | `wprobe` | `MuonCalibrationControlDiagnostics` | Data/MC selection controls |
 | `wprobe` | `Muon_basic_final_HyPER_WOriginDiagnostics` | W-probe origin study |
+| `dilepton` | `DileptonProbe{1,2}Parent` / `DileptonProbe{1,2}TruthParent` | fit inputs (SV mass, pT, PCBT, m_lb) |
 | `zll` | `ZllCalibrationTagger{Reco,Truth}` | direct-tag and GN2Flip fit inputs |
 | `zll` | `ZllCalibrationGN2NominalPt{Reco,Truth}` | GN2v01 fit inputs of every source (also those without GN2Flip information) |
 | `zll` | `ZllCalibrationGN2NominalPtJoint{Reco,Truth}` | raw D_b x CvsLight children of 65-0, conditional plots |
 | `zll` | `Zll_basic_final_GN2Diagnostics{Reco,Truth}` | GN2 score study |
 | `zll` | `ZllCalibrationControlDiagnostics` | Data/MC selection controls |
+
+The dilepton probes of one event enter the summed histograms as independent entries. Their m_lb is the smaller
+of the two m(lepton, jet). The ntuple selection (not the frame) already requires MET ≥ 10 GeV in all channels and a
+lepton with pT ≥ 28 GeV in the same-flavour channels.
 
 ## pT intervals
 
