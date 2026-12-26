@@ -692,8 +692,10 @@ regions:
 # --------------------------------------------------------------------------------------------------------------------
 # Fit parents (Postprocess/projections/ttbar.py): ordered W1/W2 pT, PCBT intervals and the encoded W-pair SV
 # mass; the RawGN2 parents add the per-jet GN2 scores used for the raw-D_b children and the conditional plots.
+# These four parents take both lepton channels (Wprobe_leptons_pass_baseline: the electron events outside the WAnti90
+# b-enhanced selection); their names are kept because Postprocess reads them.
 - name: MuonCalibrationParent
-  selection: Wprobe_pass_baseline_NOSYS
+  selection: Wprobe_leptons_pass_baseline_NOSYS
   variables:
   - name: average_SV_mass_Wjets_HyPER
     title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
@@ -736,7 +738,7 @@ regions:
     - jet_W1_HyPER_PCBT_rank
     - jet_W2_HyPER_PCBT_rank
 - name: MuonCalibrationTruthParent
-  selection: Wprobe_pass_baseline_NOSYS && Common_isMC_NOSYS
+  selection: Wprobe_leptons_pass_baseline_NOSYS && Common_isMC_NOSYS
   variables:
   - name: average_SV_mass_Wjets_HyPER
     title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
@@ -786,7 +788,7 @@ regions:
     - jet_W2_HyPER_PCBT_rank
     - jet_W_HyPER_ordered_fit_flavour
 - name: MuonCalibrationRawGN2Parent
-  selection: Wprobe_pass_baseline_NOSYS
+  selection: Wprobe_leptons_pass_baseline_NOSYS
   variables:
   - name: average_SV_mass_Wjets_HyPER
     title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
@@ -904,7 +906,7 @@ regions:
     - probe_W_exact1c_vs_ll
     - probe_W_D1c_status
 - name: MuonCalibrationRawGN2TruthParent
-  selection: Wprobe_pass_baseline_NOSYS && Common_isMC_NOSYS
+  selection: Wprobe_leptons_pass_baseline_NOSYS && Common_isMC_NOSYS
   variables:
   - name: average_SV_mass_Wjets_HyPER
     title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
