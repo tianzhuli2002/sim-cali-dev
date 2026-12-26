@@ -284,7 +284,7 @@ class PostprocessContext:
         )
 
     def split_wprobe_leptons(self, topology: str) -> tuple[str, ...]:
-        """Lepton channels whose W pairs are summed into the W-probe fit inputs."""
+        """Lepton channels whose W pairs are projected, each under its own region names."""
         return tuple(self.split_settings(topology).get("wprobe_leptons", ("muon",)))
 
     def split_wprobe_score_splits(self, topology: str) -> tuple[WProbeScoreSplit, ...]:

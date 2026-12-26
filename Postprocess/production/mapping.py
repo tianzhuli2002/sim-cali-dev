@@ -28,10 +28,10 @@ BLEP_DB = re.compile(
     r"^jet_bLep_Db_pt(?P<low>\d+)to(?P<high>\d+)_(?P<region>Electron_basic_final_HyPER_B_WMax2_lt_WP90_passPCBTWP65_Db[LMH])(?P<flavour>_[bcl])?$"
 )
 W_PAIR = re.compile(
-    r"^jet_bLep_SV_mass_ptW1_(?P<low1>\d+)to(?P<high1>\d+)_ptW2_(?P<low2>\d+)to(?P<high2>\d+)_(?P<region>Muon_basic_final_HyPER_B_PCBTWP(?:100|90|85|77|70|65)_PCBTWP(?:100|90|85|77|70|65)(?:_[bcl]{2})?)$"
+    r"^jet_bLep_SV_mass_ptW1_(?P<low1>\d+)to(?P<high1>\d+)_ptW2_(?P<low2>\d+)to(?P<high2>\d+)_(?P<region>(?:Muon|ElectronW)_basic_final_HyPER_B_PCBTWP(?:100|90|85|77|70|65)_PCBTWP(?:100|90|85|77|70|65)(?:_[bcl]{2})?)$"
 )
 W_SCORE = re.compile(
-    r"^average_SV_mass_Wjets_HyPER_ptW1_(?P<low1>\d+)to(?P<high1>\d+)_ptW2_(?P<low2>\d+)to(?P<high2>\d+)_GN2_(?:lt6|ge6)_(?P<region>Muon_basic_final_HyPER_B_PCBTWP(?:100|90|85|77|70|65)_PCBTWP(?:100|90|85|77|70|65)(?:_[bcl]{2})?)$"
+    r"^average_SV_mass_Wjets_HyPER_ptW1_(?P<low1>\d+)to(?P<high1>\d+)_ptW2_(?P<low2>\d+)to(?P<high2>\d+)_GN2_(?:lt6|ge6)_(?P<region>(?:Muon|ElectronW)_basic_final_HyPER_B_PCBTWP(?:100|90|85|77|70|65)_PCBTWP(?:100|90|85|77|70|65)(?:_[bcl]{2})?)$"
 )
 HIER = re.compile(
     r"^jet1_SV_mass_pt(?P<low>\d+)to(?P<high>\d+)_(?:RAW_HIGH|RAW_LOW_C_HIGH|RAW_LOW_C_LOW)(?P<flavour>_[bcl])?$"

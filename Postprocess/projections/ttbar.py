@@ -9,6 +9,7 @@ from projections.core import (
     _range,
     _read_parent,
     _read_wprobe_parent,
+    WPROBE_REGION,
     _reset,
     _score_state,
     _assert_exact_zero,
@@ -204,14 +205,14 @@ def _ttbar_blep_score_reduced_parent(parent, low, high, is_data: bool, score: st
         axes["flavour"] = 6
     return reduced, axes
 
-def _ttbar_w_efficiency_inputs(source, destination, leptons) -> int:
+def _ttbar_w_efficiency_inputs(source, destination) -> int:
     """Project exact W1/W2 efficiency marginals from two reduced source views."""
     variables = (
         "average_SV_mass_Wjets_HyPER", "jet_W1_HyPER_pt", "jet_W2_HyPER_pt",
         "jet_W1_HyPER_PCBT_rank", "jet_W2_HyPER_PCBT_rank",
         "jet_W_HyPER_ordered_fit_flavour",
     )
-    parent = _read_wprobe_parent(source, "TruthParent", variables, leptons)
+    parent = _read_wprobe_parent(source, "TruthParent", variables, "muon")
     written = 0
     try:
         for jet in ("W1", "W2"):
@@ -252,12 +253,12 @@ def _ttbar_w_efficiency_inputs(source, destination, leptons) -> int:
         parent.Delete()
     return written
 
-def _ttbar_w(source, destination, edges, is_data: bool, leptons) -> int:
+def _ttbar_w(source, destination, edges, is_data: bool, lepton: str) -> int:
     variables = (
         "average_SV_mass_Wjets_HyPER", "jet_W1_HyPER_pt", "jet_W2_HyPER_pt",
         "jet_W1_HyPER_PCBT_rank", "jet_W2_HyPER_PCBT_rank",
     ) + (() if is_data else ("jet_W_HyPER_ordered_fit_flavour",))
-    parent = _read_wprobe_parent(source, "Parent" if is_data else "TruthParent", variables, leptons)
+    parent = _read_wprobe_parent(source, "Parent" if is_data else "TruthParent", variables, lepton)
     written = 0
     try:
         flavours = ((None, None),) if is_data else (
@@ -278,7 +279,7 @@ def _ttbar_w(source, destination, edges, is_data: bool, leptons) -> int:
                                 _value(reduced.GetAxis(axes["flavour"]), flavour_code)
                             suffix = "" if flavour is None else f"_{flavour}"
                             child = (
-                                f"Muon_basic_final_HyPER_B_PCBTWP{wp1}_PCBTWP{wp2}{suffix}"
+                                f"{WPROBE_REGION[lepton]}_PCBTWP{wp1}_PCBTWP{wp2}{suffix}"
                             )
                             name = (
                                 f"jet_bLep_SV_mass_ptW1_{low1:g}to{high1:g}"
@@ -444,7 +445,7 @@ def _apply_blep_score_category_selection(parent, selection, axis_map) -> None:
 
 def _ttbar_w_auxiliary(source, destination, edges, is_data: bool,
                         raw_pair_tokens: tuple[str, ...] | None = None,
-                        score_splits=(), *, leptons) -> dict[str, int]:
+                        score_splits=(), *, lepton: str) -> dict[str, int]:
     """Publish all configured raw-GN2 and W-score children from one rich-parent pass."""
     from selection_catalogue import (
         require_raw_gn2_parent_pair,
@@ -465,7 +466,7 @@ def _ttbar_w_auxiliary(source, destination, edges, is_data: bool,
         return {"raw_gn2": 0, "score": 0, "source_reductions": 0}
 
     variables = W_CHARM_VARIABLES + (() if is_data else ("jet_W_HyPER_ordered_fit_flavour",))
-    parent = _read_wprobe_parent(source, "RawGN2Parent" if is_data else "RawGN2TruthParent", variables, leptons)
+    parent = _read_wprobe_parent(source, "RawGN2Parent" if is_data else "RawGN2TruthParent", variables, lepton)
     raw_written = 0
     score_written = 0
     source_reductions = 0
@@ -494,7 +495,7 @@ def _ttbar_w_auxiliary(source, destination, edges, is_data: bool,
                             _score_state(reduced.GetAxis(axes[score_axis_name]), state)
                             suffix = "" if flavour is None else f"_{flavour}"
                             child = (
-                                f"Muon_basic_final_HyPER_B_PCBTWP{wp1}_PCBTWP{wp2}{suffix}"
+                                f"{WPROBE_REGION[lepton]}_PCBTWP{wp1}_PCBTWP{wp2}{suffix}"
                             )
                             output_state = GN2_OUTPUT_STATE[state]
                             name = (
@@ -557,7 +558,7 @@ def _ttbar_w_auxiliary(source, destination, edges, is_data: bool,
                                         projected.Delete()
                                 suffix = "" if flavour is None else f"_{flavour}"
                                 child = (
-                                    f"Muon_basic_final_HyPER_B_PCBTWP{wp1}_PCBTWP{wp2}{suffix}"
+                                    f"{WPROBE_REGION[lepton]}_PCBTWP{wp1}_PCBTWP{wp2}{suffix}"
                                 )
                                 name = (
                                     f"average_SV_mass_Wjets_HyPER_ptW1_{low1:g}to{high1:g}"

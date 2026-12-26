@@ -14,6 +14,7 @@ from projections.core import (
     _range,
     _read_parent,
     _read_wprobe_parent,
+    WPROBE_REGION,
     _reset,
     _sum_snapshots,
     _validate_flavours,
@@ -97,14 +98,18 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
         if topology == "ttbar":
             if len(schemes) != 1:
                 raise RuntimeError("ttbar compact projection requires one pT scheme")
-            auxiliary = _ttbar_w_auxiliary(
-                source, destination, schemes[0].edges, is_data,
-                raw_pair_tokens=raw_gn2_pairs,
-                score_splits=wprobe_score_splits,
-                leptons=wprobe_leptons,
-            )
+            auxiliary = {"raw_gn2": 0, "score": 0}
+            for lepton in wprobe_leptons:
+                written = _ttbar_w_auxiliary(
+                    source, destination, schemes[0].edges, is_data,
+                    raw_pair_tokens=raw_gn2_pairs,
+                    score_splits=wprobe_score_splits,
+                    lepton=lepton,
+                )
+                auxiliary = {key: auxiliary[key] + written[key] for key in auxiliary}
             result = {
-                "w_core": _ttbar_w(source, destination, schemes[0].edges, is_data, wprobe_leptons),
+                "w_core": sum(_ttbar_w(source, destination, schemes[0].edges, is_data, lepton)
+                              for lepton in wprobe_leptons),
                 "w_raw_gn2": auxiliary["raw_gn2"],
                 "w_score": auxiliary["score"],
                 "electron": _ttbar_electron(
@@ -125,7 +130,7 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                 )
             if not is_data:
                 result["w_efficiency_inputs"] = _ttbar_w_efficiency_inputs(
-                    source, destination, wprobe_leptons
+                    source, destination
                 )
         elif topology == "zll":
             if nominal_only and is_data:
@@ -187,12 +192,12 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
         source.Close()
 
 def _validate_wprobe_score_children(source, output, edges, is_data: bool,
-                                    score_splits=(), *, leptons) -> int:
+                                    score_splits=(), *, lepton: str) -> int:
     """Check each configured W score partition against independent source projections."""
     if not score_splits:
         return 0
     variables = W_CHARM_VARIABLES + (() if is_data else ("jet_W_HyPER_ordered_fit_flavour",))
-    parent = _read_wprobe_parent(source, "RawGN2Parent" if is_data else "RawGN2TruthParent", variables, leptons)
+    parent = _read_wprobe_parent(source, "RawGN2Parent" if is_data else "RawGN2TruthParent", variables, lepton)
     expected_paths = set()
     category_markers = set()
     checks = 0
@@ -233,7 +238,7 @@ def _validate_wprobe_score_children(source, output, edges, is_data: bool,
                                 expected = _sum_snapshots(expected)
                                 suffix = "" if flavour is None else f"_{flavour}"
                                 child = (
-                                    f"Muon_basic_final_HyPER_B_PCBTWP{wp1}_PCBTWP{wp2}{suffix}"
+                                    f"{WPROBE_REGION[lepton]}_PCBTWP{wp1}_PCBTWP{wp2}{suffix}"
                                 )
                                 name = (
                                     f"average_SV_mass_Wjets_HyPER_ptW1_{low1:g}to{high1:g}"
@@ -262,7 +267,7 @@ def _validate_wprobe_score_children(source, output, edges, is_data: bool,
                         ):
                             suffix = "" if flavour is None else f"_{flavour}"
                             child = (
-                                f"Muon_basic_final_HyPER_B_PCBTWP{wp1}_PCBTWP{wp2}{suffix}"
+                                f"{WPROBE_REGION[lepton]}_PCBTWP{wp1}_PCBTWP{wp2}{suffix}"
                             )
                             parts = []
                             for category in categories:
@@ -468,33 +473,13 @@ def _validate_blep_score_children(source, output, edges, is_data: bool,
         )
     return checks
 
-def _validate_ttbar(source, output, edges, is_data: bool,
-                    selection_tokens: tuple[str, ...] | None = None,
-                    raw_pair_tokens: tuple[str, ...] | None = None,
-                    wprobe_score_splits=(),
-                    blep_score_splits=(), blep_wmax_partitions=(),
-                    *, blep_db: bool = False, leptons) -> dict[str, int]:
-    from selection_catalogue import require_raw_gn2_parent_pair, require_selection
-
-    if selection_tokens is None:
-        selection_tokens = ("WAnti90",)
-    if len(selection_tokens) != len(set(selection_tokens)):
-        raise RuntimeError(f"Duplicate ttbar derived selections: {selection_tokens}")
-    selections = tuple(
-        require_selection(token, fit_approved=True) for token in selection_tokens
-    )
-    if raw_pair_tokens is None:
-        raw_pair_tokens = tuple(f"{wp1}x{wp2}" for wp1, wp2 in GN2_PAIRS)
-    if len(raw_pair_tokens) != len(set(raw_pair_tokens)):
-        raise RuntimeError(f"Duplicate raw-GN2 parent pairs: {raw_pair_tokens}")
-    raw_pairs = tuple(
-        require_raw_gn2_parent_pair(token) for token in raw_pair_tokens
-    )
+def _validate_ttbar_w(source, output, edges, is_data: bool, raw_pairs, wprobe_score_splits, lepton: str) -> tuple[int, int]:
+    """W-pair closures of one lepton channel: PCBT partition, raw-GN2 children and configured scores."""
     core_variables = (
         "average_SV_mass_Wjets_HyPER", "jet_W1_HyPER_pt", "jet_W2_HyPER_pt",
         "jet_W1_HyPER_PCBT_rank", "jet_W2_HyPER_PCBT_rank",
     ) + (() if is_data else ("jet_W_HyPER_ordered_fit_flavour",))
-    core = _read_wprobe_parent(source, "Parent" if is_data else "TruthParent", core_variables, leptons)
+    core = _read_wprobe_parent(source, "Parent" if is_data else "TruthParent", core_variables, lepton)
     checks = 0
     try:
         for w1_index, (low1, high1) in enumerate(zip(edges, edges[1:])):
@@ -513,7 +498,7 @@ def _validate_ttbar(source, output, edges, is_data: bool,
                 parts = []
                 for wp1 in PCBT_RANK:
                     for wp2 in PCBT_RANK:
-                        region = f"Muon_basic_final_HyPER_B_PCBTWP{wp1}_PCBTWP{wp2}"
+                        region = f"{WPROBE_REGION[lepton]}_PCBTWP{wp1}_PCBTWP{wp2}"
                         stem = (
                             f"jet_bLep_SV_mass_ptW1_{low1:g}to{high1:g}"
                             f"_ptW2_{low2:g}to{high2:g}"
@@ -529,7 +514,7 @@ def _validate_ttbar(source, output, edges, is_data: bool,
         core.Delete()
 
     raw_variables = W_CHARM_VARIABLES + (() if is_data else ("jet_W_HyPER_ordered_fit_flavour",))
-    raw = _read_wprobe_parent(source, "RawGN2Parent" if is_data else "RawGN2TruthParent", raw_variables, leptons)
+    raw = _read_wprobe_parent(source, "RawGN2Parent" if is_data else "RawGN2TruthParent", raw_variables, lepton)
     try:
         for pair in raw_pairs:
             wp1, wp2 = pair.split("x")
@@ -542,7 +527,7 @@ def _validate_ttbar(source, output, edges, is_data: bool,
                     _value(raw.GetAxis(3), PCBT_RANK[wp1])
                     _value(raw.GetAxis(4), PCBT_RANK[wp2])
                     expected = _projected_snapshot(raw)
-                    region = f"Muon_basic_final_HyPER_B_PCBTWP{wp1}_PCBTWP{wp2}"
+                    region = f"{WPROBE_REGION[lepton]}_PCBTWP{wp1}_PCBTWP{wp2}"
                     pieces = []
                     for state in ("GN2lt6", "GN2ge6"):
                         name = (
@@ -573,8 +558,37 @@ def _validate_ttbar(source, output, edges, is_data: bool,
         raw.Delete()
 
     score_checks = _validate_wprobe_score_children(
-        source, output, edges, is_data, wprobe_score_splits, leptons=leptons,
+        source, output, edges, is_data, wprobe_score_splits, lepton=lepton,
     )
+    return checks, score_checks
+
+def _validate_ttbar(source, output, edges, is_data: bool,
+                    selection_tokens: tuple[str, ...] | None = None,
+                    raw_pair_tokens: tuple[str, ...] | None = None,
+                    wprobe_score_splits=(),
+                    blep_score_splits=(), blep_wmax_partitions=(),
+                    *, blep_db: bool = False, leptons) -> dict[str, int]:
+    from selection_catalogue import require_raw_gn2_parent_pair, require_selection
+
+    if selection_tokens is None:
+        selection_tokens = ("WAnti90",)
+    if len(selection_tokens) != len(set(selection_tokens)):
+        raise RuntimeError(f"Duplicate ttbar derived selections: {selection_tokens}")
+    selections = tuple(
+        require_selection(token, fit_approved=True) for token in selection_tokens
+    )
+    if raw_pair_tokens is None:
+        raw_pair_tokens = tuple(f"{wp1}x{wp2}" for wp1, wp2 in GN2_PAIRS)
+    if len(raw_pair_tokens) != len(set(raw_pair_tokens)):
+        raise RuntimeError(f"Duplicate raw-GN2 parent pairs: {raw_pair_tokens}")
+    raw_pairs = tuple(
+        require_raw_gn2_parent_pair(token) for token in raw_pair_tokens
+    )
+    checks = score_checks = 0
+    for lepton in leptons:
+        w_checks, w_score_checks = _validate_ttbar_w(source, output, edges, is_data, raw_pairs, wprobe_score_splits, lepton)
+        checks += w_checks
+        score_checks += w_score_checks
 
     electron_region = "ElectronCalibrationParent" if is_data else "ElectronCalibrationTruthParent"
     electron_variables = (

@@ -102,6 +102,7 @@ class BlepRegions:
 class WprobeRegions:
     sv_mass_edges: tuple             # pairs with a 100-90 jet; all-tagged pairs use one bin over the same range
     db_parents: tuple[tuple[str, str], ...]   # ordered (W1, W2) PCBT pairs split at raw D_b 6 on the 65-0 jet
+    leptons: tuple[str, ...] = ("muon",)      # fitted lepton channels; muon also defines the tagging efficiencies
 
 
 @dataclass(frozen=True)
@@ -559,7 +560,10 @@ def _wprobe(r):
             pairs.append(codes)
         parents = tuple(pairs)
         _thresholds(r, s, (WPROBE_DB_THRESHOLD,))
-    return WprobeRegions(edges, parents)
+    leptons = tuple(r.words(section, "leptons")) if r.has(section, "leptons") else ("muon",)
+    if leptons not in (("muon",), ("muon", "electron")):
+        raise SettingsError(f"[{section}] leptons: choose muon, or muon, electron")
+    return WprobeRegions(edges, parents, leptons)
 
 
 def _zll_regions(r, tagger):

@@ -18,7 +18,10 @@ The populations are defined by named selections of the custom frames:
 The W-probe fit parents exist for both lepton channels: `MuonCalibration{,RawGN2}{,Truth}Parent` (`wprobe`) and the
 identical `ElectronWprobe{,RawGN2}{,Truth}Parent` (`Wprobe_electron_pass_baseline`: the same requirements with one tight
 electron, without the events of the WAnti90 b-enhanced selection). `projections.ttbar.wprobe_leptons` of Postprocess
-chooses which are summed into the fit inputs; the reference is `[muon]`.
+chooses which are projected (`Muon_basic_final_*`, `ElectronW_basic_final_*`); the reference is `[muon]`. The channels are
+never added: data / prediction differ by about 7 %, and the all-untagged electron pairs left by the veto have the
+hadronic-top b jet in 77-65 only. The fit gives the electron pairs their own regions and rates and no all-untagged
+region ([regions.wprobe] leptons).
 
 WAnti90 is not an event selection in FastFrames. The b-enhanced parents carry the fixed-WP rank of the more b-like
 hadronic-W jet, `max_W_HyPER_GN2_WP_rank`: -1 for an invalid W assignment, 0 when both W jets fail WP90, and 1, 2, 3

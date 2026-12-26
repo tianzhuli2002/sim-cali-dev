@@ -72,9 +72,11 @@ def explain_text(settings: Settings) -> str:
             lines.append(f"    100-90: SV mass {_list(b.sv_mass_edges)} MeV")
     if settings.wprobe:
         w = settings.wprobe
-        lines.append(f"  W probes (muon, ordered W1/W2, {len(settings.pt_bins) * (len(settings.pt_bins) + 1) // 2} pT "
+        lines.append(f"  W probes ({_list(w.leptons)}, ordered W1/W2, {len(settings.pt_bins) * (len(settings.pt_bins) + 1) // 2} pT "
                      f"cells x {len(TAGGED + (UNTAGGED,)) ** 2} PCBT pairs): mean SV mass {_list(w.sv_mass_edges)} MeV "
                      "for pairs with a 100-90 jet, one bin for tagged pairs")
+        if "electron" in w.leptons:
+            lines.append("    electron: no all-untagged region, own rates, tagging efficiencies of the muon channel")
         if w.db_parents:
             lines.append("    raw-D_b children at 6 of the 65-0 jet in "
                          + _list(f"{INTERVAL_LABEL[a]} x {INTERVAL_LABEL[c]}" for a, c in w.db_parents))
