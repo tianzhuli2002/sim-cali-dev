@@ -19,7 +19,7 @@ RUN2_RUN3 = ("run2", "run3")
 class PhysicsSource:
     """One FastFrames sample stem or materialised composite."""
 
-    topology: str                       # ttbar | zll | dilepton
+    topology: str                       # ttbar | zll | dilepton | wc
     generator: str
     description: str
     role: str                           # primary | background | data | component | validation
@@ -82,6 +82,20 @@ SOURCE_REGISTRY = {
     "Dilepton_Z_jets_Sherpa": PhysicsSource("dilepton", "Sherpa", "Z+jets background", "background",
                                             periods=("run3",)),
     "Dilepton_diboson": PhysicsSource("dilepton", "Sherpa", "diboson background", "background", periods=("run3",)),
+    # W+c (soft muon in the probe jet; Run 3 only)
+    "Wc_data": PhysicsSource("wc", "", "collision data", "data", periods=("run3",)),
+    "Wc_W_jets_Sherpa": PhysicsSource("wc", "Sherpa", "Sherpa W+jets", "primary", periods=("run3",)),
+    "Wc_W_jets_MadGraph": PhysicsSource("wc", "MadGraph", "MadGraph+Pythia8 FxFx W+jets (mc23a, mc23d)", "primary",
+                                        periods=("run3",)),
+    "Wc_ttbar_nonallhad": PhysicsSource("wc", "Pythia8", "Powheg+Pythia8 non-all-hadronic ttbar", "primary",
+                                        periods=("run3",)),
+    "Wc_ttbar_nonallhad_Herwig": PhysicsSource("wc", "Herwig", "Powheg+Herwig7 non-all-hadronic ttbar", "primary",
+                                               periods=("run3",)),
+    "Wc_ttbar_nonallhad_Sherpa": PhysicsSource("wc", "Sherpa", "Sherpa non-all-hadronic ttbar", "primary",
+                                               periods=("run3",)),
+    "Wc_single_top": PhysicsSource("wc", "Powheg+Pythia8", "single-top background", "background", periods=("run3",)),
+    "Wc_Z_jets_Sherpa": PhysicsSource("wc", "Sherpa", "Z+jets background", "background", periods=("run3",)),
+    "Wc_diboson": PhysicsSource("wc", "Sherpa", "diboson background", "background", periods=("run3",)),
 }
 
 # The shared backgrounds of the single-lepton ttbar populations, in the order used by the fit settings.

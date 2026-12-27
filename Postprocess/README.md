@@ -64,6 +64,11 @@ The optional `dilepton` topology (`merge dilepton`, `make-inputs dilepton`; Run 
 outputs of `TtbarDileptonCalibration.yml`, sums the two probe parents and writes `Dilepton_<sample>_run3.root` with
 `pTSplits/Dilepton_passPCBTWP<k>` (`_b`, `_c`, `_l` for MC) per pT bin; 100-90 also split in min m(l, jet) at 150 GeV.
 
+The W+c topology `wc` (`merge wc`, `make-inputs wc`; Run 3 only) reads the FastFrames outputs of
+`WcSoftMuonCalibration.yml`, applies the event selection `projections.wc.selection` and writes
+`Wc_<sample>_run3.root` with `pTSplits/Wc_{OS,SS}_passPCBTWP<k>` (`_b`, `_c`, `_l` for MC) per pT bin, checked against
+the parent after the same selection. No fit reads them yet.
+
 `--period run2|run3` restricts `merge` and `make-inputs` to the files of one run period (the period is read from the
 file name); without it every configured file is processed, and a missing input of either period is an error.
 `--only FILE` must name a file of the selected period.

@@ -19,7 +19,10 @@ the flavour composition. The uncertainties are statistical: data, MC statistics 
 constraints.
 
 The nominal collision-data fit uses Powheg+Pythia8 ttbar and, for Z+jets, MadGraph+Pythia8 parent yields with Sherpa
-conditional shapes. The maintained settings are for Run 3. Run-2 samples and merged products are configured in
+conditional shapes. The maintained settings are for Run 3.
+
+A further population, W+c (a soft muon inside the probe jet, FastFrames `WcSoftMuonCalibration.yml`, Postprocess
+topology `wc`, Run 3 only), has fit inputs but is not part of any fit yet. Run-2 samples and merged products are configured in
 FastFrames and Postprocess, but no Run-2 calibration is set up.
 
 The work extends the existing simultaneous calibration of this repository (Simon Della Santa).
@@ -74,6 +77,10 @@ python3 FastFrames.py -c FastFramesConfig/ZllCalibration.yml --step h \
 # only for fits with [regions.dilepton], from dilepton ntuples
 python3 FastFrames.py -c FastFramesConfig/TtbarDileptonCalibration.yml --step h \
     -i /path/to/metadata/dilepton --output_path_histograms /path/to/fastframes/dilepton
+
+# W+c inputs, from WcSoftMuon ntuples (not used by any fit yet)
+python3 FastFrames.py -c FastFramesConfig/WcSoftMuonCalibration.yml --step h \
+    -i /path/to/metadata/wc --output_path_histograms /path/to/fastframes/wc
 
 # 2. Postprocess (repository root): merge, project the fit inputs, map generator templates
 source Postprocess/setup.sh

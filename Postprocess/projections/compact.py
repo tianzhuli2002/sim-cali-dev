@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 
 from projections.dilepton import project_dilepton, validate_dilepton
+from projections.wc import project_wc, validate_wc
 from projections.core import (
     _assert_equal,
     _assert_exact_zero_snapshot,
@@ -83,7 +84,8 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                             blep_score_splits=(),
                             nominal_only: bool = False,
                             blep_db: bool = False,
-                            wprobe_leptons: tuple[str, ...] = ("muon",)) -> dict:
+                            wprobe_leptons: tuple[str, ...] = ("muon",),
+                            wc_selection: dict | None = None) -> dict:
     """Project one explicit data or MC compact-parent contract."""
     import ROOT
 
@@ -183,6 +185,8 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
             if len(schemes) != 1:
                 raise RuntimeError("dilepton compact projection requires one pT scheme")
             result = {"dilepton": project_dilepton(source, destination, schemes[0].edges, is_data)}
+        elif topology == "wc":
+            result = {"wc": project_wc(source, destination, schemes[0].edges, wc_selection, is_data)}
         else:
             raise ValueError(f"Unknown topology {topology!r}")
         destination.Write()
@@ -1034,7 +1038,8 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
                             blep_score_splits=(), blep_wmax_partitions=(),
                             nominal_only: bool = False,
                             blep_db: bool = False,
-                            wprobe_leptons: tuple[str, ...] = ("muon",)) -> dict[str, int]:
+                            wprobe_leptons: tuple[str, ...] = ("muon",),
+                            wc_selection: dict | None = None) -> dict[str, int]:
     import ROOT
 
     source = ROOT.TFile.Open(str(source_path), "READ")
@@ -1089,6 +1094,8 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
             return result
         if topology == "dilepton":
             return validate_dilepton(source, output, schemes[0].edges, is_data)
+        if topology == "wc":
+            return validate_wc(source, output, schemes[0].edges, wc_selection, is_data)
         raise ValueError(topology)
     finally:
         output.Close()

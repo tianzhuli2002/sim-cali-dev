@@ -50,7 +50,7 @@ _UniqueKeyLoader.add_constructor(
 )
 
 
-TOPOLOGIES = {"ttbar", "zll", "dilepton"}
+TOPOLOGIES = {"ttbar", "zll", "dilepton", "wc"}
 JOB_NAMES = {
     "merge",
     "split",
@@ -699,6 +699,23 @@ def _validate_merge(topology: str, raw: Any) -> None:
             raise ConfigError(f"{output_path}: {error}") from None
 
 
+def _validate_wc_selection(raw: Any, path: str) -> None:
+    """The W+c event selection applied by make-inputs; every value is required."""
+    value = _mapping(raw, path)
+    keys = {"mt_min", "max_jets", "max_jets_high_pt", "high_pt", "veto_other_tags"}
+    _reject_unknown(value, keys, path)
+    if set(value) != keys:
+        raise ConfigError(f"{path}: missing required settings {sorted(keys - set(value))}")
+    for key in ("mt_min", "high_pt"):
+        if type(value[key]) not in (int, float) or not math.isfinite(value[key]):
+            raise ConfigError(f"{path}.{key}: finite number required")
+    for key in ("max_jets", "max_jets_high_pt"):
+        if type(value[key]) is not int or not 1 <= value[key] <= 3:
+            raise ConfigError(f"{path}.{key}: integer from 1 to 3 (the parent's last bin is 4 or more jets)")
+    if type(value["veto_other_tags"]) is not bool:
+        raise ConfigError(f"{path}.veto_other_tags: true or false required")
+
+
 def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict[str, Any]) -> None:
     path = f"projections.{topology}"
     value = _mapping(raw, path)
@@ -720,6 +737,7 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
             "score_splits",
             "joint_hier3",
             "nominal_only_files",
+            "selection",
         },
         path,
     )
@@ -929,6 +947,14 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
                 raise ConfigError(f"{path}.joint_hier3: one target cannot have two HIER3 sources")
     elif "joint_hier3" in value:
         raise ConfigError(f"{path}.joint_hier3: only supported for zll")
+    if topology == "wc":
+        if "score_splits" in value:
+            raise ConfigError(f"{path}.score_splits: only supported for zll")
+        if tuple(schemes) != ("common",):
+            raise ConfigError(f"{path}.pt_schemes: wc requires exactly the common probe-pT scheme")
+        _validate_wc_selection(value.get("selection"), f"{path}.selection")
+    elif "selection" in value:
+        raise ConfigError(f"{path}.selection: only supported for wc")
     if topology == "dilepton":
         if "score_splits" in value:
             raise ConfigError(f"{path}.score_splits: only supported for zll")

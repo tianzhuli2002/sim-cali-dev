@@ -14,6 +14,14 @@ The populations are defined by named selections of the custom frames:
 | `wprobe` | `Wprobe_pass_baseline` (TtbarSingleLeptonCalibrationFrame) | the same with one tight muon, the HyPER leptonic-top b jet at the 85% WP and the hadronic-top b jet at the 77% WP |
 | `zll` | `Zll_pass_calibration` (ZllCalibrationFrame) | same-flavour lepton pair, 81 < m_ll < 101 GeV, Z pT > 50 GeV, leading probe jet with pT ≥ 20 GeV |
 | `dilepton` (optional) | `Dilepton_pass_probe{1,2}` (TtbarDileptonCalibrationFrame) | exactly two opposite-charge tight leptons (pT ≥ 25 GeV, leading > 27 GeV), m_ll > 15 GeV, same flavour also \|m_ll − 91.2\| > 15 GeV and MET > 40 GeV, electron or muon trigger, exactly two good jets; probe 1 (2) = leading (second) jet when the other passes the 77% WP |
+| `wc` (not fitted yet) | `Wc_pass_reco` (WcSoftMuonCalibrationFrame) | exactly one tight lepton (`pass_mujets` or `pass_ejets`), trigger match, lepton pT > 27 GeV; probe = the jet of the leading medium soft muon within dR < 0.4; pT(soft muon)/pT(probe) < 0.6; muon channel also m(lepton, soft muon) outside 3.1 ± 0.3, 9.8 ± 1.0 and 91 ± 12 GeV |
+
+The W+c parents `WcParent` (data and MC) and `WcTruthParent` (MC) keep mT, MET, the jet multiplicity (4 = 4 or more)
+and the number of other jets passing the 85% point (1 = 1 or more) as axes. Postprocess applies `projections.wc.selection`
+(mT > 60 GeV, at most 2 jets, 3 for probes from 140 GeV, no other tagged jet) and splits in the charge of lepton and soft
+muon (OS, SS), summing the electron and muon channels. The MC weight includes the soft-muon reconstruction x TTVA scale
+factor. The soft-muon origin axis is 1 for a soft muon with a charm-hadron ancestor (J/psi included) and no bottom
+ancestor, 2 with a bottom ancestor, 0 otherwise. Probe pT above 400 GeV is excluded.
 
 The W-probe fit parents exist for both lepton channels: `MuonCalibration{,RawGN2}{,Truth}Parent` (`wprobe`) and the
 identical `ElectronWprobe{,RawGN2}{,Truth}Parent` (`Wprobe_electron_pass_baseline`: the same requirements with one tight

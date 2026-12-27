@@ -252,6 +252,54 @@ samples:
         - Dilepton_diboson_2022.root
         - Dilepton_diboson_2023.root
         - Dilepton_diboson_2024.root
+  wc:
+    source_dir: /path/to/fastframes/wc
+    output_dir: all
+    outputs:
+      Wc_data_run3.root:
+        inputs:
+        - Wc_data_2022.root
+        - Wc_data_2023.root
+        - Wc_data_2024.root
+      Wc_W_jets_Sherpa_run3.root:
+        inputs:
+        - Wc_W_jets_Sherpa_2022.root
+        - Wc_W_jets_Sherpa_2023.root
+        - Wc_W_jets_Sherpa_2024.root
+      Wc_W_jets_MadGraph_run3.root:
+        inputs:
+        - Wc_W_jets_MadGraph_2022.root
+        - Wc_W_jets_MadGraph_2023.root
+      Wc_ttbar_nonallhad_run3.root:
+        inputs:
+        - Wc_ttbar_nonallhad_2022.root
+        - Wc_ttbar_nonallhad_2023.root
+        - Wc_ttbar_nonallhad_2024.root
+      Wc_ttbar_nonallhad_Herwig_run3.root:
+        inputs:
+        - Wc_ttbar_nonallhad_Herwig_2022.root
+        - Wc_ttbar_nonallhad_Herwig_2023.root
+        - Wc_ttbar_nonallhad_Herwig_2024.root
+      Wc_ttbar_nonallhad_Sherpa_run3.root:
+        inputs:
+        - Wc_ttbar_nonallhad_Sherpa_2022.root
+        - Wc_ttbar_nonallhad_Sherpa_2023.root
+        - Wc_ttbar_nonallhad_Sherpa_2024.root
+      Wc_single_top_run3.root:
+        inputs:
+        - Wc_single_top_2022.root
+        - Wc_single_top_2023.root
+        - Wc_single_top_2024.root
+      Wc_Z_jets_Sherpa_run3.root:
+        inputs:
+        - Wc_Z_jets_Sherpa_2022.root
+        - Wc_Z_jets_Sherpa_2023.root
+        - Wc_Z_jets_Sherpa_2024.root
+      Wc_diboson_run3.root:
+        inputs:
+        - Wc_diboson_2022.root
+        - Wc_diboson_2023.root
+        - Wc_diboson_2024.root
 
 projections:
   ttbar:
@@ -321,5 +369,20 @@ projections:
     output_dir: splitByPt
     data_files:
     - Dilepton_data_run3.root
+    pt_schemes:
+      common: calibration_pt
+  wc:
+    input_dir: all
+    output_dir: splitByPt
+    data_files:
+    - Wc_data_run3.root
+    # Event selection on the parent's axes (W+c, OS and SS alike): mT > mt_min, at most max_jets jets
+    # (max_jets_high_pt for probes of pT >= high_pt GeV) and, with veto_other_tags, no other jet passing the 85 % point.
+    selection:
+      mt_min: 60
+      max_jets: 2
+      max_jets_high_pt: 3
+      high_pt: 140
+      veto_other_tags: true
     pt_schemes:
       common: calibration_pt

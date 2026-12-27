@@ -32,7 +32,7 @@ def build_parser() -> argparse.ArgumentParser:
         )
     )
     parser.add_argument("job", nargs="?", help="Job name; use --list-jobs.")
-    parser.add_argument("topology", nargs="?", help="ttbar, zll or dilepton")
+    parser.add_argument("topology", nargs="?", help="ttbar, zll, dilepton or wc")
     parser.add_argument("--config", default=str(DEFAULT_CONFIG), help="Postprocess YAML configuration.")
     parser.add_argument(
         "--output-root",

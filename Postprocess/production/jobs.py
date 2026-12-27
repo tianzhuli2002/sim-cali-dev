@@ -42,11 +42,11 @@ class RunOptions:
 
 PRODUCTION_JOBS = {spec.name: spec for spec in (
     JobSpec("map-templates", None, "Preserve topology-specific physical parent yields and conditional templates; atomic output.", frozenset({"ttbar", "zll"}), run_mapping),
-    JobSpec("merge", "merge", "Read configured FastFrames shards; write all/ ROOT files; modifies ROOT; no truth required.", frozenset({"ttbar", "zll", "dilepton"}), run_merge),
-    JobSpec("make-inputs", "split", "Read all/; atomically write splitByPt/ ROOT files; modifies ROOT; no truth required.", frozenset({"ttbar", "zll", "dilepton"}), run_make_inputs),
+    JobSpec("merge", "merge", "Read configured FastFrames shards; write all/ ROOT files; modifies ROOT; no truth required.", frozenset({"ttbar", "zll", "dilepton", "wc"}), run_merge),
+    JobSpec("make-inputs", "split", "Read all/; atomically write splitByPt/ ROOT files; modifies ROOT; no truth required.", frozenset({"ttbar", "zll", "dilepton", "wc"}), run_make_inputs),
 ) }
 
-TOPOLOGIES = {"ttbar", "zll", "dilepton"}
+TOPOLOGIES = {"ttbar", "zll", "dilepton", "wc"}
 
 
 def resolve_production_job(value: str) -> JobSpec:
@@ -58,7 +58,7 @@ def resolve_production_job(value: str) -> JobSpec:
 def resolve_topology(value: str) -> str:
     key = value.lower()
     if key not in TOPOLOGIES:
-        raise ConfigError(f"unknown topology {value!r}; expected ttbar, zll or dilepton")
+        raise ConfigError(f"unknown topology {value!r}; expected ttbar, zll, dilepton or wc")
     return key
 
 
