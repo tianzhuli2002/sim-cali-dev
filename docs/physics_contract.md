@@ -14,7 +14,7 @@ The populations are defined by named selections of the custom frames:
 | `wprobe` | `Wprobe_pass_baseline` (TtbarSingleLeptonCalibrationFrame) | the same with one tight muon, the HyPER leptonic-top b jet at the 85% WP and the hadronic-top b jet at the 77% WP |
 | `zll` | `Zll_pass_calibration` (ZllCalibrationFrame) | same-flavour lepton pair, 81 < m_ll < 101 GeV, Z pT > 50 GeV, leading probe jet with pT ≥ 20 GeV |
 | `dilepton` (optional) | `Dilepton_pass_probe{1,2}` (TtbarDileptonCalibrationFrame) | exactly two opposite-charge tight leptons (pT ≥ 25 GeV, leading > 27 GeV), m_ll > 15 GeV, same flavour also \|m_ll − 91.2\| > 15 GeV and MET > 40 GeV, electron or muon trigger, exactly two good jets; probe 1 (2) = leading (second) jet when the other passes the 77% WP |
-| `wc` (not fitted yet) | `Wc_pass_reco` (WcSoftMuonCalibrationFrame) | exactly one tight lepton (`pass_mujets` or `pass_ejets`), trigger match, lepton pT > 27 GeV; probe = the jet of the leading medium soft muon within dR < 0.4; pT(soft muon)/pT(probe) < 0.6; muon channel also m(lepton, soft muon) outside 3.1 ± 0.3, 9.8 ± 1.0 and 91 ± 12 GeV |
+| `wc` (optional) | `Wc_pass_reco` (WcSoftMuonCalibrationFrame) | exactly one tight lepton (`pass_mujets` or `pass_ejets`), trigger match, lepton pT > 27 GeV; probe = the jet of the leading medium soft muon within dR < 0.4; pT(soft muon)/pT(probe) < 0.6; muon channel also m(lepton, soft muon) outside 3.1 ± 0.3, 9.8 ± 1.0 and 91 ± 12 GeV |
 
 The W+c parents `WcParent` (data and MC) and `WcTruthParent` (MC) keep mT, MET, the jet multiplicity (4 = 4 or more)
 and the number of other jets passing the 85% point (1 = 1 or more) as axes. Postprocess applies `projections.wc.selection`
@@ -59,6 +59,9 @@ that existing productions stay readable. Truth regions add the truth-flavour axe
 The dilepton probes of one event enter the summed histograms as independent entries. Their m_lb is the smaller
 of the two m(lepton, jet). The ntuple selection (not the frame) already requires MET ≥ 10 GeV in all channels and a
 lepton with pT ≥ 28 GeV in the same-flavour channels.
+
+In the fit ([regions.wc], optional) the W+c charm SFs are the shared `SFc` times `T_Wc`; W+c charm is normalised
+separately for OS and SS, bottom and light (with tau) by one rate each for both signs.
 
 ## pT intervals
 

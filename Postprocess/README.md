@@ -67,7 +67,7 @@ outputs of `TtbarDileptonCalibration.yml`, sums the two probe parents and writes
 The W+c topology `wc` (`merge wc`, `make-inputs wc`; Run 3 only) reads the FastFrames outputs of
 `WcSoftMuonCalibration.yml`, applies the event selection `projections.wc.selection` and writes
 `Wc_<sample>_run3.root` with `pTSplits/Wc_{OS,SS}_passPCBTWP<k>` (`_b`, `_c`, `_l` for MC) per pT bin, checked against
-the parent after the same selection. No fit reads them yet.
+the parent after the same selection. A fit reads them with `[regions.wc]`.
 
 `--period run2|run3` restricts `merge` and `make-inputs` to the files of one run period (the period is read from the
 file name); without it every configured file is processed, and a missing input of either period is an error.

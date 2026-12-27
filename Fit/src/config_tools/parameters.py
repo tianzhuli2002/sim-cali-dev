@@ -6,7 +6,8 @@ Four kinds of parameter enter the likelihood:
   identity (a W pair with two equal probes gets the squared SF);
 * AntiSFs `AntiSF<f>_<population>_<pt>` of the 100-90 probes, derived per response population from the nominal
   efficiencies of its own fitted templates (efficiency.AntiSF);
-* yield normalisations (NFs) of the bLep flavours, the W flavour pairs, the Z flavours and the dilepton flavours;
+* yield normalisations (NFs) of the bLep flavours, the W flavour pairs, the Z flavours, the dilepton flavours and the
+  W+c flavours (with the transfer factor T_Wc of the tagged W+c charm);
 * conditional responses inside one PCBT parent: the bottom D_b response and the light bLep m_lb tilt.
 """
 
@@ -15,7 +16,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from .efficiency import is_tied, sf_name
-from .model import BLEP_DB_CHILDREN, ZLL_DB_CHILDREN, Model, w_cells
+from .model import BLEP_DB_CHILDREN, WC_SIGNS, ZLL_DB_CHILDREN, Model, w_cells
 from .settings import FLAVOURS, TAGGED, UNTAGGED, Policy, Settings
 
 EXPRESSION_RANGE = {"Nominal": 1.0, "Min": 0.0, "Max": 1000.0}
@@ -119,14 +120,17 @@ def scale_factor_blocks(settings: Settings, model: Model, eff) -> list[dict]:
         for f in FLAVOURS:
             # As established, an AntiSF of CDI-fixed or fixed SFs is marked Constant (one of truth-fixed SFs is not).
             constant = settings.scale_factors[f].mode in ("cdi", "fixed")
-            for population in ("blep", "zll", "w1", "w2", "dilepton"):
+            for population in ("blep", "zll", "w1", "w2", "dilepton", "wc"):
                 samples = untagged.get((f, pt, population))
                 if not samples:
                     continue
                 block = {"NormFactor": f"AntiSF{f}_{population}_{pt[0]}_{pt[1]}", "Nominal": 1, "Min": low,
                          "Max": high, "Samples": _join(samples),
                          "Expression": eff.antisf(f, pt, (population,)).expression()}
-                if constant:
+                transfer = population == "wc" and f == "c"
+                if transfer:
+                    block["Expression"] = eff.antisf(f, pt, (population,)).expression(f"T_Wc_{pt[0]}_{pt[1]}")
+                if constant and not (transfer and settings.norms.wc["transfer"].mode != "fixed"):
                     block.pop("Nominal")
                     block["Constant"] = "TRUE"
                 blocks.append(block)
@@ -202,6 +206,27 @@ def dilepton_norm_blocks(settings, model):
     groups = [(f"Norm_Dilepton_{BLEP_FLAVOUR[key]}", BLEP_FLAVOUR[key], norms[key])
               for key in ("bottom", "charm", "light")]
     return _flavour_norms(model, "dilepton", groups, settings.norms.bounds["dilepton"])
+
+
+def wc_norm_blocks(settings, model):
+    """W+c rates per probe pT bin: charm separately for OS and SS, bottom and light (with tau) common to both, and
+    T_Wc (charm jets with a soft muon against all charm jets) on the tagged charm; the charm AntiSF contains T_Wc."""
+    norms, bounds = settings.norms.wc, settings.norms.bounds["wc"]
+    samples = model.mc("wc")
+    blocks = []
+    for pt in settings.wc_regions.pt_bins:
+        tag = f"{pt[0]}_{pt[1]}"
+        here = [s for s in samples if s.region.pt == pt]
+        charm = [s for s in here if s.probes[0].flavour == "c"]
+        for sign in WC_SIGNS:
+            blocks.append(_norm(f"Norm_Wc_c_{sign}_{tag}", [s.name for s in charm if s.region.sign == sign],
+                                norms["charm"], bounds))
+        for flavour, key in (("b", "bottom"), ("l", "light")):
+            blocks.append(_norm(f"Norm_Wc_{flavour}_{tag}", [s.name for s in here if s.probes[0].flavour == flavour],
+                                norms[key], bounds))
+        blocks.append(_norm(f"T_Wc_{tag}", [s.name for s in charm if s.probes[0].pcbt != UNTAGGED],
+                            norms["transfer"], bounds))
+    return blocks
 
 
 # --- conditional responses -----------------------------------------------------------------------------------------
@@ -320,6 +345,8 @@ def build_parameters(settings: Settings, model: Model, eff) -> list[dict]:
         blocks += zll_norm_blocks(settings, model)
     if settings.has_dilepton:
         blocks += dilepton_norm_blocks(settings, model)
+    if settings.has_wc:
+        blocks += wc_norm_blocks(settings, model)
     if settings.bottom_response:
         blocks += bottom_response_blocks(settings, model, eff.histograms)
     if settings.mlb_tilt:

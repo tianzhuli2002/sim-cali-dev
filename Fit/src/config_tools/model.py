@@ -27,11 +27,12 @@ BLEP_DB_ROOT = f"Electron_basic_final_{RECO}_B_WMax2_lt_WP90"   # the D_b childr
 WPROBE_DB_CHILDREN = ("lt", "ge")               # raw D_b of the 65-0 jet below / above 6
 ZLL_CVSLIGHT_CHILDREN = ("low", "high")          # CvsLight below / above 0.90
 ZLL_DB_CHILDREN = ("RAW_HIGH", "RAW_LOW_C_HIGH", "RAW_LOW_C_LOW")   # D_b >= 3.5; D_b < 3.5 x CvsLight high / low
+WC_SIGNS = ("OS", "SS")                          # lepton x soft-muon charge of the W+c probe
 
 
 @dataclass(frozen=True)
 class Probe:
-    population: str                 # blep | w1 | w2 | zll | dilepton: the response population of its MC efficiencies
+    population: str                 # blep | w1 | w2 | zll | dilepton | wc: the response population of its MC efficiencies
     flavour: str                    # b | c | l
     pt: tuple[int, int]
     pcbt: str                       # 90, 85, 77, 70, 65 (tagged) or 100 (100-90)
@@ -43,12 +44,13 @@ class Region:
     label: str
     variable: str
     binning: tuple
-    family: str                     # blep | wprobe | zll | dilepton
+    family: str                     # blep | wprobe | zll | dilepton | wc
     pt: tuple                       # (lo, hi), or ((W1 lo, hi), (W2 lo, hi))
     pcbt: tuple[str, ...]           # (interval,) or (W1, W2)
     child: str | None = None        # subdivision inside the PCBT parent (D_b, m_lb or CvsLight child)
     log_scale: bool = False
     lepton: str = "muon"            # W pairs: lepton channel, with its own rates and no all-untagged electron region
+    sign: str | None = None         # W+c: lepton x soft-muon charge, OS or SS
 
 
 @dataclass(frozen=True)
@@ -94,7 +96,8 @@ def _compact(pt) -> str:
 
 
 def _sources(settings: Settings, topology: str):
-    sources = {"ttbar": settings.ttbar, "zll": settings.zll, "dilepton": settings.dilepton}[topology]
+    sources = {"ttbar": settings.ttbar, "zll": settings.zll, "dilepton": settings.dilepton,
+               "wc": settings.wc}[topology]
     return (tuple(map(settings.stem, sources.prediction)),
             tuple(map(settings.stem, sources.observed)))
 
@@ -140,6 +143,8 @@ def mc_parent_histogram(settings, sample):
     flavour = "_" + sample.flavours
     if region.family == "wprobe":
         return wprobe_parent_histogram(region.pt, region.pcbt, flavour, region.lepton)
+    if region.family == "wc":
+        return sample.histograms[0]
     if region.family == "dilepton":
         # As bLep: the m_lb children of 100-90 are an exhaustive partition of the stored parent.
         return sample.histograms[0] if region.child else dilepton_sv_histogram(region.pcbt[0], region.pt,
@@ -203,12 +208,12 @@ def _signal(region: Region, flavour: str, signal_flavour: str) -> bool:
 
 
 def region_sample(region: Region, flavour: str) -> str:
-    """bLep, dilepton and Zll sample name of one flavour ('data' for data) in one region."""
-    prefix = {"zll": "Zll_", "dilepton": "Dilepton_"}.get(region.family, "")
+    """bLep, dilepton, W+c and Zll sample name of one flavour ('data' for data) in one region."""
+    prefix = {"zll": "Zll_", "dilepton": "Dilepton_", "wc": f"Wc_{region.sign}_"}.get(region.family, "")
     name = f"{prefix}{'data' if flavour == 'data' else FLAVOUR_NAME[flavour]}_jets"
     lo, hi = region.pt
     k = region.pcbt[0]
-    if region.family in ("blep", "dilepton"):
+    if region.family in ("blep", "dilepton", "wc"):
         if k != UNTAGGED:
             return f"{name}_pass_pcbt{k}_{lo}_{hi}" + (f"__{region.child}" if region.child else "")
         return f"{name}_fail_split_{region.child}_{lo}_{hi}" if region.child else f"{name}_fail_{lo}_{hi}"
@@ -383,11 +388,37 @@ def _dilepton(settings: Settings):
     return regions, samples
 
 
+# --- W+c: the jet with the soft muon, opposite and same sign of lepton and muon ------------------------------------
+
+
+def wc_sv_histogram(sign, pcbt, pt, flavour="{f}"):
+    """SV-mass route of one W+c charge sign and PCBT interval."""
+    lo, hi = pt
+    directory = f"Wc_{sign}_passPCBTWP{pcbt}{flavour}"
+    return f"pTSplits/{directory}/jet_Wc_SV_mass_pt{lo}to{hi}_{directory}"
+
+
+def _wc(settings: Settings):
+    cfg = settings.wc_regions
+    mc_files, data_files = _sources(settings, "wc")
+    regions, samples = [], []
+    for pt in cfg.pt_bins:
+        lo, hi = pt
+        for sign in WC_SIGNS:
+            for k in PCBT:
+                region = Region(f"WC_{sign}_PASSPCBT{k}_{_pt(pt)}", f"W+c {sign} PCBT {INTERVAL_LABEL[k]}, [{lo}-{hi}] GeV",
+                                "SV Mass [a.u.]", cfg.sv_mass_edges, "wc", pt, (k,), log_scale=k == UNTAGGED, sign=sign)
+                _add_flavours(regions, samples, region, (wc_sv_histogram(sign, k, pt),),
+                              f"{{name}}-jets {sign} [{lo}-{hi}] GeV", f"data {sign} [{lo}-{hi}] GeV", mc_files,
+                              data_files, "c", ("",))
+    return regions, samples
+
+
 def build_model(settings: Settings) -> Model:
-    """All fitted regions and samples, in a fixed order: bLep, W probes, Z+jets, dilepton."""
+    """All fitted regions and samples, in a fixed order: bLep, W probes, Z+jets, dilepton, W+c."""
     regions, samples = [], []
     for enabled, builder in ((settings.has_ttbar, _blep), (settings.has_ttbar, _wprobe), (settings.has_zll, _zll),
-                             (settings.has_dilepton, _dilepton)):
+                             (settings.has_dilepton, _dilepton), (settings.has_wc, _wc)):
         if enabled:
             r, s = builder(settings)
             regions += r

@@ -102,7 +102,8 @@ generator template comparisons) need no fit and are made by `Postprocess/runDiag
 runs once. `--skip-sf`, `--skip-corr`, `--skip-nftruth` and `--skip-distributions` turn a tool off for one run;
 `--formats`, `--corr-profile` and `--distribution-figures` override the INI; `--dry-run` prints the resolved commands.
 `plotdistributions` and `plotnftruth` have no dilepton population yet: for a fit with `[regions.dilepton]` use
-`plotfit --skip-distributions`; `plotnftruth` leaves the `Norm_Dilepton_*` NFs out.
+`plotfit --skip-distributions`; `plotnftruth` leaves the `Norm_Dilepton_*` NFs out. The same holds for `[regions.wc]`
+(`Norm_Wc_*`, `T_Wc_*`).
 A tool switched off in `[plotting]` can still be run on its own (`plotsf --settings "$S"`). The `[plotting]` keys only
 affect figures: they are not part of the TREx configuration, so changing them never makes `runfit` refit.
 

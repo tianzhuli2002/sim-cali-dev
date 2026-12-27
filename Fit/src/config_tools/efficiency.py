@@ -86,7 +86,8 @@ class Histograms:
 
 def source_files(settings: Settings, sample: Sample, source: str, *, physical=False) -> tuple[str, ...]:
     """Nominal or alternative with unchanged backgrounds, using the yield owner for physical parent moments."""
-    sources = {"zll": settings.zll, "dilepton": settings.dilepton}.get(sample.region.family, settings.ttbar)
+    sources = {"zll": settings.zll, "dilepton": settings.dilepton,
+               "wc": settings.wc}.get(sample.region.family, settings.ttbar)
     primary = (sources.yield_owner(source) if physical else
                sources.nominal if source == "nominal" else sources.alternative)
     if primary is None:
@@ -140,9 +141,12 @@ class AntiSF:
     def parameters(self):
         return list(dict.fromkeys(self.names[k] for k in TAGGED))
 
-    def expression(self) -> str:
-        terms = "".join(f"-({self.names[k]}*{self.efficiencies[k]:.17g})" for k in TAGGED)
-        return f"(1{terms})/({self.untagged_efficiency:.17g}):{','.join(self.parameters())}"
+    def expression(self, transfer: str | None = None) -> str:
+        """`transfer`: a factor of the tagged yields only (W+c charm, T_Wc), so that the effective SFs are T x SF."""
+        factor = f"{transfer}*" if transfer else ""
+        terms = "".join(f"-({factor}{self.names[k]}*{self.efficiencies[k]:.17g})" for k in TAGGED)
+        parameters = self.parameters() + ([transfer] if transfer else [])
+        return f"(1{terms})/({self.untagged_efficiency:.17g}):{','.join(parameters)}"
 
     def evaluate(self, sf_values, sf_errors=None, sf_covariance=None) -> tuple[float, float]:
         """AntiSF and its uncertainty from SF values (keyed by interval) with diagonal errors (keyed by interval) or a
@@ -246,7 +250,7 @@ def truth_sf(settings, model, histograms, flavour, pcbt, pt, populations=None) -
     if nom <= 0:
         raise RuntimeError(f"zero nominal {flavour} efficiency at PCBT {pcbt}, pT {pt}")
     source_groups = ((settings.ttbar, {"blep", "w1", "w2"}), (settings.zll, {"zll"}),
-                     (settings.dilepton, {"dilepton"}))
+                     (settings.dilepton, {"dilepton"}), (settings.wc, {"wc"}))
     same_yield_owners = all(sources.yield_owner("nominal") == sources.yield_owner("alt")
                             for sources, group in source_groups if group.intersection(populations))
     return TruthSF(flavour, pcbt, pt, nom, nom_error, alt, alt_error, same_yield_owners)
@@ -254,7 +258,7 @@ def truth_sf(settings, model, histograms, flavour, pcbt, pt, populations=None) -
 
 def fit_populations(settings) -> tuple[str, ...]:
     return ((("blep", "w1", "w2") if settings.has_ttbar else ()) + (("zll",) if settings.has_zll else ())
-            + (("dilepton",) if settings.has_dilepton else ()))
+            + (("dilepton",) if settings.has_dilepton else ()) + (("wc",) if settings.has_wc else ()))
 
 
 def sf_name(flavour, pcbt, pt) -> str:

@@ -25,6 +25,7 @@ _BLEP = re.compile(r"^Norm_bLep_([bcl])_(\d+)_(\d+)(?:_(.+))?$")
 _W_DIRECT = re.compile(r"^Norm_W_([bcl]{2}|lcl)_(\d+)_(\d+)_(\d+)_(\d+)$")
 _ZLL_DIRECT = re.compile(r"^Norm_Zll_([bcl])_(\d+)_(\d+)(?:_(.+))?$")
 _DILEPTON_DIRECT = re.compile(r"^Norm_Dilepton_([bcl])_(\d+)_(\d+)$")
+_WC = re.compile(r"^(Norm_Wc_c_(?:OS|SS)|Norm_Wc_[bl]|T_Wc)_(\d+)_(\d+)$")
 _SCALE_FACTOR = re.compile(r"^SF([bcl])_pcbt(\d+)_(\d+)_(\d+)$")
 
 
@@ -58,6 +59,15 @@ def describe_normfactor(name: str) -> NormFactorDescription:
         flavour, low, high = match.groups()
         return NormFactorDescription(name, "dilepton", f"Norm_Dilepton_{flavour}", flavour, "direct_flavour",
                                      int(low), int(high))
+    match = _WC.fullmatch(name)
+    if match:
+        family, low, high = match.groups()
+        if family == "T_Wc":
+            return NormFactorDescription(name, "wc", family, "c", "transfer", int(low), int(high),
+                                         subcategory="tagged W+c charm")
+        flavour, _, sign = family.removeprefix("Norm_Wc_").partition("_")
+        return NormFactorDescription(name, "wc", family, flavour, "direct_flavour", int(low), int(high),
+                                     subcategory=sign or "OS and SS")
     match = _W_DIRECT.fullmatch(name)
     if match:
         category, lead_low, lead_high, sub_low, sub_high = match.groups()

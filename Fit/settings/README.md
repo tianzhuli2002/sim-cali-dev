@@ -88,12 +88,15 @@ mass in MeV. Paths in an INI are relative to the INI; command-line paths to the 
 | `[regions.zll]` | `sv_mass_edges`; `sv_mass_inclusive` |
 | `[regions.dilepton]` | optional dilepton population (topology `ttbar` / `combined`): `sv_mass_edges`; `mlb_edges` = 0, 150, inf (100-90, min m(l, jet)). Needs `[dilepton_samples]` |
 | `[dilepton_samples]` | as `[ttbar_samples]`, with the `Dilepton_*` sources (Run 3; no mapped products) |
+| `[regions.wc]` | optional W+c population (any topology): `sv_mass_edges` (default -1000, 0, 3000, 6000); `pt` = consecutive `[binning]` pT bins (default 60, 140, 400). Needs `[wc_samples]` |
+| `[wc_samples]` | as `[ttbar_samples]`, with the `Wc_*` sources (Run 3; no mapped products). `backgrounds` also takes a `Wc_ttbar*` source; at most one `Wc_ttbar*` and one `Wc_W_jets*` source in total |
 | `[regions.zll.cvslight_split]` | `parents`; `thresholds` (0.90) |
 | `[regions.zll.db_split]` | `parents = 65-0`; `thresholds` (3.5); `low_cvslight_threshold` (0.90) |
 | `[normalisation.blep]` | `bottom`, `charm`, `light` policies; `<flavour>_pt_bins`; `bounds` (0.3, 2.0) |
 | `[normalisation.wprobe]` | `lcl`, `lb`, `bl` (per pT cell); `bb`, `cb` (global, optional); `charm` (optional: abundance of the cl and of the lc pairs relative to ll, one factor each per W1 pT bin; without it both are the simulated ones); `bounds` |
 | `[normalisation.zll]` | `bottom`, `charm`, `light`; `<flavour>_pt_bins`; `bounds` |
 | `[normalisation.dilepton]` | `bottom`, `charm`, `light`; `<flavour>_pt_bins`; `bounds` |
+| `[normalisation.wc]` | `charm` (one factor per sign and pT bin), `bottom`, `light` (per pT bin, common to OS and SS), all `float` by default; `transfer` = `T_Wc` per pT bin, default `gaussian:5%`; `bounds` (0.3, 2.0). With floating charm SFs a `float` transfer is degenerate with them |
 | `[response.bottom_db]` | `z_transfer` = policy or `none`; `w_transfer` = policy |
 | `[response.blep_mlb]` | `light_tilt` = `float` / `gaussian:<p>%` |
 | `[cdi]` | `base_dir` (the `Fit/comb_CDI` submodule), `b_file`, `c_file`, `l_file` |
@@ -135,9 +138,14 @@ Powheg+Pythia8 Z+jets or Sherpa ttbar samples in Run 2) is a settings error. The
 | Kind | Name | Attached to |
 |---|---|---|
 | Physical SF | `SF<f>_pcbt<k>_<lo>_<hi>` | every probe of flavour f, pT bin and tagged interval; `SquaredSF...` for a W pair of two such probes |
-| AntiSF | `AntiSF<f>_<population>_<lo>_<hi>` | the 100-90 probes of `blep`, `w1`, `w2`, `zll` or `dilepton` |
-| NF | `Norm_bLep_*`, `Norm_W_*`, `Norm_Zll_*`, `Norm_Dilepton_*` | flavour (pair) yields, in pT groups that may be coarser than the SF grid |
+| AntiSF | `AntiSF<f>_<population>_<lo>_<hi>` | the 100-90 probes of `blep`, `w1`, `w2`, `zll`, `dilepton` or `wc` |
+| NF | `Norm_bLep_*`, `Norm_W_*`, `Norm_Zll_*`, `Norm_Dilepton_*`, `Norm_Wc_*` | flavour (pair) yields, in pT groups that may be coarser than the SF grid |
 | Response | `RbZ`, `RbW`, `dZ`, `dW`, `Tmlb_lt` | redistribution inside one parent; no SF changes |
+
+The W+c population has one region per charge sign (OS, SS), pT bin and PCBT interval (`WC_<sign>_PASSPCBT<k>_<pt>`);
+its charm templates are SIGNAL except in 100-90. `T_Wc_<pt>` (charm jets with a soft muon against all charm jets)
+multiplies the tagged W+c charm, and `AntiSFc_wc_<pt>` contains it: the unitarity of the effective factors `T x SFc`,
+with the charm efficiencies of OS + SS together.
 
 An AntiSF keeps the probabilities of its population summed to one, `AntiSF = (1 - sum_k eff_k SF_k) / eff_100-90`, with
 the nominal efficiencies of that population's own templates: bLep, W1, W2 and Z share SFs but not efficiencies.
