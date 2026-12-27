@@ -46,6 +46,7 @@ that existing productions stay readable. Truth regions add the truth-flavour axe
 | `zll` | `ZllCalibrationGN2NominalPtJoint{Reco,Truth}` | raw D_b x CvsLight children of 65-0, conditional plots |
 | `zll` | `Zll_basic_final_GN2Diagnostics{Reco,Truth}` | GN2 score study |
 | `zll` | `ZllCalibrationControlDiagnostics` | Data/MC selection controls |
+| `zll` | `ZllBalanceParent` / `ZllBalanceTruthParent` | Z pT and jet-Z balance as axes, selection `Zll_pass_inclusive` (no Z pT requirement); not fit inputs |
 
 The dilepton probes of one event enter the summed histograms as independent entries. Their m_lb is the smaller
 of the two m(lepton, jet). The ntuple selection (not the frame) already requires MET ≥ 10 GeV in all channels and a

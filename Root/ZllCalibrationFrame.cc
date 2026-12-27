@@ -952,16 +952,39 @@ mainNode = m_Calibrator->systematicDefine(
       "jet_Zll_probe_SV_mass_NOSYS",
       CommonVariables::svMassFromIndexStoredInColumn(),
       {"jet_SV1_masssvx", "jet_Zll_probe_index_NOSYS"});
+  // Lepton pair, mass window and probe without a Z pT requirement (balance studies);
+  // the calibration population adds Z pT > 50 GeV.
   mainNode = mainNode.Define(
-      "Zll_pass_calibration_NOSYS",
-      [](bool passEE, bool passMu, double mass, int probeIndex,
-         float probePt, double zPt) {
+      "Zll_pass_inclusive_NOSYS",
+      [](bool passEE, bool passMu, double mass, int probeIndex, float probePt) {
         const bool validProbe = probeIndex >= 0;
         return (passEE || passMu) && mass > 81.0 && mass < 101.0 &&
-               validProbe && probePt >= 20.0 && zPt > 50.0;
+               validProbe && probePt >= 20.0;
       },
       {"pass_ee_NOSYS", "pass_mumu_NOSYS", "ZMass_NOSYS",
-       "jet_Zll_probe_index_NOSYS", "jet_Zll_probe_pt_NOSYS", "ZPt_NOSYS"});
+       "jet_Zll_probe_index_NOSYS", "jet_Zll_probe_pt_NOSYS"});
+  mainNode = mainNode.Define(
+      "Zll_pass_calibration_NOSYS",
+      [](bool passInclusive, double zPt) { return passInclusive && zPt > 50.0; },
+      {"Zll_pass_inclusive_NOSYS", "ZPt_NOSYS"});
+  // |delta phi| between the lepton pair and the probe, in [0, pi]; -1 without a pair or probe.
+  mainNode = mainNode.Define(
+      "Zll_probe_dphi_NOSYS",
+      [](const std::vector<ROOT::Math::PtEtaPhiEVector>& leptonPair,
+         const std::vector<float>& jetPhi, int probeIndex) {
+        if (leptonPair.size() < 2 || probeIndex < 0) return -1.;
+        const double zPhi = (leptonPair.at(0) + leptonPair.at(1)).Phi();
+        return std::abs(std::remainder(jetPhi.at(probeIndex) - zPhi, 2. * M_PI));
+      },
+      {"LeptonPair_NOSYS", "jet_phi", "jet_Zll_probe_index_NOSYS"});
+  // pT(probe) / pT(ll); -1 without a pair or probe.
+  mainNode = mainNode.Define(
+      "Zll_probe_balance_NOSYS",
+      [](float probePt, double zPt, int probeIndex) {
+        if (zPt <= 0. || probeIndex < 0) return -1.;
+        return probePt / zPt;
+      },
+      {"jet_Zll_probe_pt_NOSYS", "ZPt_NOSYS", "jet_Zll_probe_index_NOSYS"});
   mainNode = mainNode.Define(
       "Zll_selected_channel_NOSYS", selectedChannel,
       {"el_TLV_NOSYS", "el_select_loose_NOSYS", "el_charge",

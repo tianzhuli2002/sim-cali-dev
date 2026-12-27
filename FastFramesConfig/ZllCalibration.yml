@@ -1,6 +1,7 @@
 # Z+jets light-enhanced calibration population (custom frame ZllCalibrationFrame): Z -> ee/mumu events with the
-# leading jet as the probe. Every region has the same selection (Zll_pass_calibration); they differ only in the booked
-# axes. Region names are the ROOT directories read by Postprocess and the diagnostics. Truth regions add the
+# leading jet as the probe. The regions have the same selection (Zll_pass_calibration) and differ only in the booked
+# axes, except ZllBalance*Parent, which drop the Z pT > 50 GeV requirement (Zll_pass_inclusive). Region names are the
+# ROOT directories read by Postprocess and the diagnostics. Truth regions add the
 # truth-flavour axis and are not booked for data (see the data samples).
 general:
   debug_level: INFO
@@ -595,6 +596,135 @@ regions:
     type: int
     binning: {min: 0.5, max: 6.5, number_of_bins: 6}
 
+# Z pT and jet-Z balance as axes: the calibration selection without pT(ll) > 50 GeV. Separate joint parents so that
+# the cut can be tested with full statistics; not fit inputs.
+- name: ZllBalanceParent
+  selection: Zll_pass_inclusive_NOSYS
+  variables:
+  - name: jet1_SV_mass
+    title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
+    definition: jet_Zll_probe_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1000, 0, 3000, 6000]
+  - name: jet1_pt
+    title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
+    definition: jet_Zll_probe_pt_NOSYS
+    type: float
+    binning:
+      bin_edges: [20, 25, 30, 40, 60, 100, 140, 400]
+  - name: jet_Zll_probe_GN2_pcbt_rank
+    title: Zll probe nominal GN2v01 PCBT interval;nominal GN2v01 PCBT interval rank;Events
+    definition: jet_Zll_probe_GN2_pcbt_rank
+    type: int
+    binning: {min: 0.5, max: 6.5, number_of_bins: 6}
+  - name: jet_Zll_probe_GN2_c_vs_light
+    title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
+    definition: jet_Zll_probe_GN2_c_vs_light
+    type: float
+    binning:
+      bin_edges: [0, 0.1, 0.3, 0.5, 0.7, 0.9, 1]
+  - name: zll_control_zpt
+    title: Z boson transverse momentum;p_{T}(Z) [GeV];Events
+    definition: ZPt_NOSYS
+    type: double
+    binning:
+      bin_edges: [0, 30, 50, 80, 7000]
+  - name: zll_probe_dphi
+    title: Azimuthal separation of Z and probe;|#Delta#phi(ll, probe)|;Events
+    definition: Zll_probe_dphi_NOSYS
+    type: double
+    binning:
+      bin_edges: [0, 2.0, 2.8, 3.15]
+  - name: zll_probe_balance
+    title: Probe to Z transverse momentum ratio;p_{T}(probe)/p_{T}(ll);Events
+    definition: Zll_probe_balance_NOSYS
+    type: double
+    binning:
+      bin_edges: [0, 0.4, 0.7, 1.5, 1000]
+  - name: zll_mu
+    title: Mean interactions per crossing;<#mu>;Events
+    definition: averageInteractionsPerCrossing
+    type: float
+    binning:
+      bin_edges: [0, 40, 55, 200]
+  histograms_nd:
+  - variables:
+    - jet1_SV_mass
+    - jet1_pt
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_c_vs_light
+    - zll_control_zpt
+    - zll_probe_dphi
+    - zll_probe_balance
+    - zll_mu
+- name: ZllBalanceTruthParent
+  selection: Zll_pass_inclusive_NOSYS && Common_isMC_NOSYS
+  variables:
+  - name: jet1_SV_mass
+    title: Secondary vertex mass jet1;SV mass jet1 [MeV];Events
+    definition: jet_Zll_probe_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1000, 0, 3000, 6000]
+  - name: jet1_pt
+    title: Transverse momentum jet1;p_{T} jet1 [GeV];Events
+    definition: jet_Zll_probe_pt_NOSYS
+    type: float
+    binning:
+      bin_edges: [20, 25, 30, 40, 60, 100, 140, 400]
+  - name: jet_Zll_probe_GN2_pcbt_rank
+    title: Zll probe nominal GN2v01 PCBT interval;nominal GN2v01 PCBT interval rank;Events
+    definition: jet_Zll_probe_GN2_pcbt_rank
+    type: int
+    binning: {min: 0.5, max: 6.5, number_of_bins: 6}
+  - name: jet_Zll_probe_GN2_c_vs_light
+    title: Zll probe p_c/(p_c+p_light), p_light=p_u+p_tau;c vs light;Events
+    definition: jet_Zll_probe_GN2_c_vs_light
+    type: float
+    binning:
+      bin_edges: [0, 0.1, 0.3, 0.5, 0.7, 0.9, 1]
+  - name: zll_control_zpt
+    title: Z boson transverse momentum;p_{T}(Z) [GeV];Events
+    definition: ZPt_NOSYS
+    type: double
+    binning:
+      bin_edges: [0, 30, 50, 80, 7000]
+  - name: zll_probe_dphi
+    title: Azimuthal separation of Z and probe;|#Delta#phi(ll, probe)|;Events
+    definition: Zll_probe_dphi_NOSYS
+    type: double
+    binning:
+      bin_edges: [0, 2.0, 2.8, 3.15]
+  - name: zll_probe_balance
+    title: Probe to Z transverse momentum ratio;p_{T}(probe)/p_{T}(ll);Events
+    definition: Zll_probe_balance_NOSYS
+    type: double
+    binning:
+      bin_edges: [0, 0.4, 0.7, 1.5, 1000]
+  - name: zll_mu
+    title: Mean interactions per crossing;<#mu>;Events
+    definition: averageInteractionsPerCrossing
+    type: float
+    binning:
+      bin_edges: [0, 40, 55, 200]
+  - name: jet_Zll_probe_fit_flavour
+    title: Zll probe fit flavour;0=light,1=charm,2=bottom;Events
+    definition: jet_Zll_probe_fit_flavour
+    type: int
+    binning: {min: -0.5, max: 2.5, number_of_bins: 3}
+  histograms_nd:
+  - variables:
+    - jet1_SV_mass
+    - jet1_pt
+    - jet_Zll_probe_GN2_pcbt_rank
+    - jet_Zll_probe_GN2_c_vs_light
+    - zll_control_zpt
+    - zll_probe_dphi
+    - zll_probe_balance
+    - zll_mu
+    - jet_Zll_probe_fit_flavour
+
 samples:
 # Collision data
 - name: Zll_data_2015
@@ -620,6 +750,7 @@ samples:
   - ^ZllCalibrationGN2NominalPtTruth$
   - ^Zll_basic_final_GN2DiagnosticsTruth$
   - ^ZllCalibrationGN2NominalPtJointTruth$
+  - ^ZllBalanceTruthParent$
 - name: Zll_data_2016
   dsids: [0]
   campaigns: ['2016']
@@ -662,68 +793,68 @@ samples:
   dsids: [700335, 700336, 700337, 700320, 700321, 700322, 700323, 700324, 700325, 700792, 700793, 700794]
   campaigns: [mc20a]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_Z_jets_Sherpa_2017
   dsids: [700335, 700336, 700337, 700320, 700321, 700322, 700323, 700324, 700325, 700792, 700793, 700794]
   campaigns: [mc20d]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_Z_jets_Sherpa_2018
   dsids: [700335, 700336, 700337, 700320, 700321, 700322, 700323, 700324, 700325, 700792, 700793, 700794]
   campaigns: [mc20e]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_Z_jets_Sherpa_2022
   dsids: [700795, 700796, 700797, 700786, 700787, 700788, 700789, 700790, 700791, 700792, 700793, 700794]
   campaigns: [mc23a]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_Z_jets_Sherpa_2023
   dsids: [700795, 700796, 700797, 700786, 700787, 700788, 700789, 700790, 700791, 700792, 700793, 700794]
   campaigns: [mc23d]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_Z_jets_Sherpa_2024
   dsids: [700795, 700796, 700797, 700786, 700787, 700788, 700789, 700790, 700791, 700792, 700793, 700794]
   campaigns: [mc23e]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_Z_jets_MadGraph_2016
   dsids: [506193, 506194, 506195, 506196, 506197, 506198, 512198, 512199, 512200]
   campaigns: [mc20a]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_Z_jets_MadGraph_2017
   dsids: [506193, 506194, 506195, 506196, 506197, 506198, 512198, 512199, 512200]
   campaigns: [mc20d]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_Z_jets_MadGraph_2018
   dsids: [506193, 506194, 506195, 506196, 506197, 506198, 512198, 512199, 512200]
   campaigns: [mc20e]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_Z_jets_MadGraph_2022
   dsids: [558480, 558481, 558482, 558483, 558484, 558485, 558486, 558487, 558488, 558489, 558490, 558491, 558492,
           558493, 558494, 558495, 558496, 558497, 558498, 558499, 558500, 558501, 558502, 558503, 558504, 558505,
           558506, 558507, 558508, 558509]
   campaigns: [mc23a]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_Z_jets_MadGraph_2023
   dsids: [558480, 558481, 558482, 558483, 558484, 558485, 558486, 558487, 558488, 558489, 558490, 558491, 558492,
           558493, 558494, 558495, 558496, 558497, 558498, 558499, 558500, 558501, 558502, 558503, 558504, 558505,
           558506, 558507, 558508, 558509]
   campaigns: [mc23d]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_Z_jets_MadGraph_2024
   dsids: [558480, 558481, 558482, 558483, 558484, 558485, 558486, 558487, 558488, 558489, 558490, 558491, 558492,
           558493, 558494, 558495, 558496, 558497, 558498, 558499, 558500, 558501, 558502, 558503, 558504, 558505,
           558506, 558507, 558508, 558509]
   campaigns: [mc23e]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_Z_jets_Powheg_Pythia_run3
   dsids: [601189, 601190]
   campaigns: [mc23a, mc23d, mc23e]
@@ -731,216 +862,217 @@ samples:
   regions:
   - ZllCalibrationGN2NominalPtTruth
   - ZllCalibrationGN2NominalPtJointTruth
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  - ZllBalanceTruthParent
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 # Backgrounds
 - name: Zll_VBS_2016
   dsids: [701040, 701045, 701050, 701055, 701060, 701065]
   campaigns: [mc20a]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_VBS_2017
   dsids: [701040, 701045, 701050, 701055, 701060, 701065]
   campaigns: [mc20d]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_VBS_2018
   dsids: [701040, 701045, 701050, 701055, 701060, 701065]
   campaigns: [mc20e]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_VBS_2022
   dsids: [701040, 701045, 701050, 701055, 701060, 701065]
   campaigns: [mc23a]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_VBS_2023
   dsids: [701040, 701045, 701050, 701055, 701060, 701065]
   campaigns: [mc23d]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_VBS_2024
   dsids: [701040, 701045, 701050, 701055, 701060, 701065]
   campaigns: [mc23e]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_W_jets_Sherpa_2016
   dsids: [700338, 700339, 700340, 700341, 700342, 700343, 700344, 700345, 700346, 700347, 700348, 700349]
   campaigns: [mc20a]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_W_jets_Sherpa_2017
   dsids: [700338, 700339, 700340, 700341, 700342, 700343, 700344, 700345, 700346, 700347, 700348, 700349]
   campaigns: [mc20d]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_W_jets_Sherpa_2018
   dsids: [700338, 700339, 700340, 700341, 700342, 700343, 700344, 700345, 700346, 700347, 700348, 700349]
   campaigns: [mc20e]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_W_jets_Sherpa_2022
   dsids: [700777, 700778, 700779, 700780, 700781, 700782, 700783, 700784, 700785]
   campaigns: [mc23a]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_W_jets_Sherpa_2023
   dsids: [700777, 700778, 700779, 700780, 700781, 700782, 700783, 700784, 700785]
   campaigns: [mc23d]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_W_jets_Sherpa_2024
   dsids: [700777, 700778, 700779, 700780, 700781, 700782, 700783, 700784, 700785]
   campaigns: [mc23e]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_ttbar_2016
   dsids: [410470]
   campaigns: [mc20a]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_ttbar_2017
   dsids: [410470]
   campaigns: [mc20d]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_ttbar_2018
   dsids: [410470]
   campaigns: [mc20e]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_ttbar_2022
   dsids: [601230, 601229]
   campaigns: [mc23a]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_ttbar_2023
   dsids: [601230, 601229]
   campaigns: [mc23d]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_ttbar_2024
   dsids: [601230, 601229]
   campaigns: [mc23e]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_single_top_2016
   dsids: [601352, 601355, 410644, 410645, 410658, 410659]
   campaigns: [mc20a]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_single_top_2017
   dsids: [601352, 601355, 410644, 410645, 410658, 410659]
   campaigns: [mc20d]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_single_top_2018
   dsids: [601352, 601355, 410644, 410645, 410658, 410659]
   campaigns: [mc20e]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_single_top_2022
   dsids: [601352, 601355, 601348, 601349, 601350, 601351]
   campaigns: [mc23a]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_single_top_2023
   dsids: [601352, 601355, 601348, 601349, 601350, 601351]
   campaigns: [mc23d]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_single_top_2024
   dsids: [601352, 601355, 601348, 601349, 601350, 601351]
   campaigns: [mc23e]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_WZ_2016
   dsids: [701105, 701115, 701120]
   campaigns: [mc20a]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_WZ_2017
   dsids: [701105, 701115, 701120]
   campaigns: [mc20d]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_WZ_2018
   dsids: [701105, 701115, 701120]
   campaigns: [mc20e]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_WZ_2022
   dsids: [701105, 701110, 701115, 701120]
   campaigns: [mc23a]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_WZ_2023
   dsids: [701105, 701110, 701115, 701120]
   campaigns: [mc23d]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_WZ_2024
   dsids: [701105, 701110, 701115, 701120]
   campaigns: [mc23e]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_ZZ_2016
   dsids: [701085, 701090]
   campaigns: [mc20a]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_ZZ_2017
   dsids: [701085, 701090]
   campaigns: [mc20d]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_ZZ_2018
   dsids: [701085, 701090]
   campaigns: [mc20e]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_ZZ_2022
   dsids: [701085, 701090, 701095, 701100]
   campaigns: [mc23a]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_ZZ_2023
   dsids: [701085, 701090, 701095, 701100]
   campaigns: [mc23d]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_ZZ_2024
   dsids: [701085, 701090, 701095, 701100]
   campaigns: [mc23e]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 # WW (701125): negligible in the Z+jets selection; not in the maintained background inventory and not merged.
 - name: Zll_WW_2016
   dsids: [701125]
   campaigns: [mc20a]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_WW_2017
   dsids: [701125]
   campaigns: [mc20d]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_WW_2018
   dsids: [701125]
   campaigns: [mc20e]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_WW_2022
   dsids: [701125]
   campaigns: [mc23a]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_WW_2023
   dsids: [701125]
   campaigns: [mc23d]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
 - name: Zll_WW_2024
   dsids: [701125]
   campaigns: [mc23e]
   simulation_type: fullsim
-  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20) && (ZPt_NOSYS>50)
+  selection_suffix: (pass_ee_NOSYS ==1 || pass_mumu_NOSYS ==1) && (ZMass_NOSYS>81 && ZMass_NOSYS<101) && (LeadingJet_index_NOSYS !=-1) && (leading_jet_pt_NOSYS>=20)
