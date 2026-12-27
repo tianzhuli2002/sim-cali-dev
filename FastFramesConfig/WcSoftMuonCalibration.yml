@@ -158,11 +158,11 @@ regions:
     definition: Wc_nother_tag85_axis_NOSYS
     type: int
     binning: {min: -0.5, max: 1.5, number_of_bins: 2}
-  - name: Wc_probe_fit_flavour
-    title: Wc probe fit flavour;0=light,1=charm,2=bottom;Events
-    definition: Wc_probe_fit_flavour_NOSYS
+  - name: Wc_probe_truth_category
+    title: Wc probe truth category;0=light,1=single charm,2=bottom,3=double charm;Events
+    definition: Wc_probe_truth_category_NOSYS
     type: int
-    binning: {min: -0.5, max: 2.5, number_of_bins: 3}
+    binning: {min: -0.5, max: 3.5, number_of_bins: 4}
   - name: Wc_softmu_origin
     title: Soft muon origin;0=other,1=charm,2=bottom;Events
     definition: Wc_softmu_origin_NOSYS
@@ -180,7 +180,7 @@ regions:
     - Wc_MET
     - Wc_njets_axis
     - Wc_nother_tag85_axis
-    - Wc_probe_fit_flavour
+    - Wc_probe_truth_category
     - Wc_softmu_origin
 
 samples:

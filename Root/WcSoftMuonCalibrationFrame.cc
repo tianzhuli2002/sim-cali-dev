@@ -158,11 +158,15 @@ ROOT::RDF::RNode WcSoftMuonCalibrationFrame::defineVariables(ROOT::RDF::RNode ma
           return i < 0 ? 1.f : reco.at(i) * ttva.at(i);
         },
         {"softmu_reco_effSF_softmedium_NOSYS", "softmu_TTVA_effSF_softmedium_NOSYS", "Wc_softmu_index_NOSYS"});
-    mainNode = mainNode.Define("Wc_probe_fit_flavour_NOSYS",
-        [](const std::vector<int>& flavour, int i) {
-          return i < 0 ? -1 : CommonVariables::fitFlavourCategory(flavour.at(i));
+    // Fit flavour of the probe (0 light with tau, 1 charm, 2 bottom), with double charm (charm label and extended
+    // label 44: two charm hadrons) as its own category 3.
+    mainNode = mainNode.Define("Wc_probe_truth_category_NOSYS",
+        [](const std::vector<int>& flavour, const std::vector<int>& extended, int i) {
+          if (i < 0) return -1;
+          if (flavour.at(i) == 4 && extended.at(i) == 44) return 3;
+          return CommonVariables::fitFlavourCategory(flavour.at(i));
         },
-        {"jet_TruthFlavour", "Wc_probe_index_NOSYS"});
+        {"jet_TruthFlavour", "jet_TruthFlavourExtended", "Wc_probe_index_NOSYS"});
     // 0 other, 1 charm hadron without bottom ancestor, 2 bottom ancestor.
     mainNode = mainNode.Define("Wc_softmu_origin_NOSYS",
         [](const std::vector<int>& charm, const std::vector<int>& bottom, int i) {

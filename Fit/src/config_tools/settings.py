@@ -143,7 +143,7 @@ class Normalisations:
     wprobe: MappingProxyType | None     # lcl/lb/bl/bb/cb -> Policy
     zll: MappingProxyType | None        # bottom/charm/light -> Norm
     dilepton: MappingProxyType | None   # bottom/charm/light -> Norm
-    wc: MappingProxyType | None         # charm/bottom/light/transfer -> Policy
+    wc: MappingProxyType | None         # charm/double_charm/bottom/light/transfer -> Policy
     bounds: MappingProxyType            # blep/wprobe/zll/dilepton/wc -> (min, max)
 
 
@@ -689,9 +689,10 @@ def _norms(r, target, pt, has_tt, has_z, has_dilepton, has_wc):
         bounds["dilepton"] = r.bounds(s, "0.3, 2.0")
     if has_wc:
         s = "normalisation.wc"
-        # charm per sign and pT bin; bottom and light per pT bin (common to OS and SS); transfer = T_Wc per pT bin
+        # single charm per sign and pT bin; double charm, bottom and light per pT bin (common to OS and SS);
+        # transfer = T_Wc per pT bin
         wc = MappingProxyType({k: r.policy(s, k, target, "gaussian:5%" if k == "transfer" else "float")
-                               for k in ("charm", "bottom", "light", "transfer")})
+                               for k in ("charm", "double_charm", "bottom", "light", "transfer")})
         bounds["wc"] = r.bounds(s, "0.3, 2.0")
     return Normalisations(blep, wprobe, zll, dilepton, wc, MappingProxyType(bounds))
 

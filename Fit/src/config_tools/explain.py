@@ -117,8 +117,9 @@ def explain_text(settings: Settings) -> str:
         lines.append("  dilepton: " + "; ".join(f"{k} {v.policy} in {_groups(v.pt_edges)}"
                                                  for k, v in n.dilepton.items()))
     if n.wc:
-        lines.append(f"  W+c, per pT bin: charm (OS and SS separately) {n.wc['charm']}; bottom {n.wc['bottom']}, light "
-                     f"{n.wc['light']} (common to OS and SS); transfer T_Wc of the tagged charm {n.wc['transfer']}")
+        lines.append(f"  W+c, per pT bin: single charm (OS and SS separately) {n.wc['charm']}; double charm "
+                     f"{n.wc['double_charm']}, bottom {n.wc['bottom']}, light {n.wc['light']} (common to OS and SS); "
+                     f"transfer T_Wc of the tagged charm {n.wc['transfer']}")
     lines.append("  bounds " + "; ".join(f"{k} {_list(v)}" for k, v in n.bounds.items()))
     if settings.bottom_response or settings.mlb_tilt:
         lines.append("Conditional responses (redistribute yield inside one parent; no SF changes):")

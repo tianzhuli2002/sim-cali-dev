@@ -1,5 +1,5 @@
 """W+c probes: the soft-muon jet of WcParent (data) or WcTruthParent (MC) after the event selection of
-projections.wc.selection, split in lepton x soft-muon charge (OS, SS), pT, PCBT interval and flavour. The electron and
+projections.wc.selection, split in lepton x soft-muon charge (OS, SS), pT, PCBT interval and flavour (cc: double charm; c: single charm only). The electron and
 muon channels are summed.
 """
 
@@ -20,11 +20,11 @@ from projections.core import (
 )
 
 PCBT_RANK = {"100": 1, "90": 2, "85": 3, "77": 4, "70": 5, "65": 6}
-FLAVOURS = ("l", "c", "b")                       # truth-axis order
+FLAVOURS = ("l", "c", "b", "cc")                 # truth-category order
 SIGNS = {"OS": 1, "SS": -1}
 VARIABLES = ("Wc_probe_SV_mass", "Wc_probe_pt", "Wc_probe_GN2_pcbt_rank", "Wc_probe_GN2_c_vs_light", "Wc_sign",
              "Wc_channel", "Wc_mT", "Wc_MET", "Wc_njets_axis", "Wc_nother_tag85_axis")
-TRUTH_VARIABLES = ("Wc_probe_fit_flavour", "Wc_softmu_origin")
+TRUTH_VARIABLES = ("Wc_probe_truth_category", "Wc_softmu_origin")
 AXIS = {"sv": 0, "pt": 1, "rank": 2, "sign": 4, "mt": 6, "njets": 8, "ntag": 9, "flavour": 10}
 
 
@@ -66,7 +66,7 @@ def _select(parent, selection, low, high, sign, wp, flavour_code, is_data: bool)
         _value(parent.GetAxis(AXIS["flavour"]), flavour_code)
     elif not is_data:
         axis = parent.GetAxis(AXIS["flavour"])
-        axis.SetRange(_value_bin(axis, 0), _value_bin(axis, 2))
+        axis.SetRange(_value_bin(axis, 0), _value_bin(axis, len(FLAVOURS) - 1))
     histogram = _projection(parent)
     _reset(parent)
     return histogram

@@ -1,7 +1,7 @@
 """MC tagging efficiencies of the fitted templates: AntiSF coefficients, generator truth SFs and input checks.
 
 Efficiencies are counted from the probe identities of the fitted samples (`model.Probe`): a W-pair template counts
-once for its W1 jet and once for its W2 jet. A response population (bLep, W1, W2, Z, dilepton, W+c OS, W+c SS) has its own
+once for its W1 jet and once for its W2 jet. A response population (bLep, W1, W2, Z, dilepton, W+c per sign for single and double charm) has its own
 efficiencies; the shared SF of a pooled truth reference uses the union of fit_populations (without W+c). Integrals cover the no-SV underflow
 and all regular bins (`Integral(0, nbins)`), as TREx reads them.
 """
@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 from template_mapping import STATISTICS
 
-from .model import PCBT, Model, Sample, mc_parent_histogram
+from .model import PCBT, WC_POPULATIONS, Model, Sample, mc_parent_histogram
 from .settings import TAGGED, UNTAGGED, Settings
 
 
@@ -250,7 +250,7 @@ def truth_sf(settings, model, histograms, flavour, pcbt, pt, populations=None) -
     if nom <= 0:
         raise RuntimeError(f"zero nominal {flavour} efficiency at PCBT {pcbt}, pT {pt}")
     source_groups = ((settings.ttbar, {"blep", "w1", "w2"}), (settings.zll, {"zll"}),
-                     (settings.dilepton, {"dilepton"}), (settings.wc, {"wc_OS", "wc_SS"}))
+                     (settings.dilepton, {"dilepton"}), (settings.wc, set(WC_POPULATIONS)))
     same_yield_owners = all(sources.yield_owner("nominal") == sources.yield_owner("alt")
                             for sources, group in source_groups if group.intersection(populations))
     return TruthSF(flavour, pcbt, pt, nom, nom_error, alt, alt_error, same_yield_owners)

@@ -16,7 +16,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from .efficiency import is_tied, sf_name
-from .model import BLEP_DB_CHILDREN, WC_SIGNS, ZLL_DB_CHILDREN, Model, w_cells
+from .model import BLEP_DB_CHILDREN, WC_POPULATIONS, WC_SIGNS, ZLL_DB_CHILDREN, Model, w_cells
 from .settings import FLAVOURS, TAGGED, UNTAGGED, Policy, Settings
 
 EXPRESSION_RANGE = {"Nominal": 1.0, "Min": 0.0, "Max": 1000.0}
@@ -120,7 +120,7 @@ def scale_factor_blocks(settings: Settings, model: Model, eff) -> list[dict]:
         for f in FLAVOURS:
             # As established, an AntiSF of CDI-fixed or fixed SFs is marked Constant (one of truth-fixed SFs is not).
             constant = settings.scale_factors[f].mode in ("cdi", "fixed")
-            for population in ("blep", "zll", "w1", "w2", "dilepton", *(f"wc_{sign}" for sign in WC_SIGNS)):
+            for population in ("blep", "zll", "w1", "w2", "dilepton", *WC_POPULATIONS):
                 samples = untagged.get((f, pt, population))
                 if not samples:
                     continue
@@ -208,18 +208,21 @@ def dilepton_norm_blocks(settings, model):
 
 
 def wc_norm_blocks(settings, model):
-    """W+c rates per probe pT bin: charm separately for OS and SS, bottom and light (with tau) common to both, and
-    T_Wc (charm jets with a soft muon against all charm jets) on the tagged charm; the charm AntiSF contains T_Wc."""
+    """W+c rates per probe pT bin: single charm separately for OS and SS; double charm, bottom and light (with tau)
+    common to both; and T_Wc (charm jets with a soft muon against all charm jets) on the tagged single and double
+    charm, whose AntiSFs contain it."""
     norms, bounds = settings.norms.wc, settings.norms.bounds["wc"]
     samples = model.mc("wc")
     blocks = []
     for pt in settings.wc_regions.pt_bins:
         tag = f"{pt[0]}_{pt[1]}"
         here = [s for s in samples if s.region.pt == pt]
-        charm = [s for s in here if s.probes[0].flavour == "c"]
+        charm = [s for s in here if s.probes[0].flavour == "c"]        # single and double charm
         for sign in WC_SIGNS:
-            blocks.append(_norm(f"Norm_Wc_c_{sign}_{tag}", [s.name for s in charm if s.region.sign == sign],
-                                norms["charm"], bounds))
+            blocks.append(_norm(f"Norm_Wc_c_{sign}_{tag}", [s.name for s in charm
+                                if s.probes[0].population == f"wc_{sign}"], norms["charm"], bounds))
+        blocks.append(_norm(f"Norm_Wc_cc_{tag}", [s.name for s in charm if s.probes[0].population.endswith("_cc")],
+                            norms["double_charm"], bounds))
         for flavour, key in (("b", "bottom"), ("l", "light")):
             blocks.append(_norm(f"Norm_Wc_{flavour}_{tag}", [s.name for s in here if s.probes[0].flavour == flavour],
                                 norms[key], bounds))

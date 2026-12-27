@@ -20,7 +20,8 @@ The W+c parents `WcParent` (data and MC) and `WcTruthParent` (MC) keep mT, MET, 
 and the number of other jets passing the 85% point (1 = 1 or more) as axes. Postprocess applies `projections.wc.selection`
 (mT > 60 GeV, at most 2 jets, 3 for probes from 140 GeV, no other tagged jet) and splits in the charge of lepton and soft
 muon (OS, SS), summing the electron and muon channels. The MC weight includes the soft-muon reconstruction x TTVA scale
-factor. The soft-muon origin axis is 1 for a soft muon with a charm-hadron ancestor (J/psi included) and no bottom
+factor. `WcTruthParent` has the truth category of the probe as an axis (0 light with tau, 1 single charm, 2 bottom,
+3 double charm = charm label with extended label 44). The soft-muon origin axis is 1 for a soft muon with a charm-hadron ancestor (J/psi included) and no bottom
 ancestor, 2 with a bottom ancestor, 0 otherwise. Probe pT above 400 GeV is excluded.
 
 The W-probe fit parents exist for both lepton channels: `MuonCalibration{,RawGN2}{,Truth}Parent` (`wprobe`) and the
@@ -61,8 +62,9 @@ of the two m(lepton, jet). The ntuple selection (not the frame) already requires
 lepton with pT ≥ 28 GeV in the same-flavour channels.
 
 In the fit ([regions.wc], optional) the W+c charm SFs are the shared `SFc` times `T_Wc`; W+c charm is normalised
-separately for OS and SS, bottom and light (with tau) by one rate each for both signs. The 100-90 factors use the
-efficiencies of their own sign, and W+c does not enter the pooled efficiencies (its jets all contain a muon).
+separately for OS and SS; double charm (charm label, extended label 44: two charm hadrons), bottom and light (with
+tau) by one rate each for both signs, double charm with the same `SFc x T_Wc`. The 100-90 factors use the
+efficiencies of their own sign and component, and W+c does not enter the pooled efficiencies (its jets all contain a muon).
 
 ## pT intervals
 

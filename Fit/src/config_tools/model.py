@@ -17,8 +17,8 @@ from selection_catalogue import BASE_ROOT_REGION, require_selection
 from .settings import TAGGED, UNTAGGED, INTERVAL_LABEL, RECO, Settings
 
 PCBT = (*TAGGED, UNTAGGED)                       # FastFrames histogram order 90, 85, 77, 70, 65, 100
-FLAVOUR_NAME = {"b": "b", "c": "c", "l": "light"}
-FLAVOUR_STYLE = {"b": 41, "c": 38, "l": 50}
+FLAVOUR_NAME = {"b": "b", "c": "c", "l": "light", "cc": "cc"}    # cc: double charm (W+c only)
+FLAVOUR_STYLE = {"b": 41, "c": 38, "l": 50, "cc": 30}
 W_PAIRS = ("bb", "cc", "cb", "bc", "lb", "bl", "ll", "lc", "cl")
 W_PAIR_STYLE = {"bb": (41, None), "cc": (38, None), "cb": (30, "bc+cb"), "bc": (30, "bc+cb"), "lb": (29, "bl+lb"),
                 "bl": (29, "bl+lb"), "ll": (45, None), "lc": (40, "lc+cl"), "cl": (39, "lc+cl")}
@@ -28,11 +28,13 @@ WPROBE_DB_CHILDREN = ("lt", "ge")               # raw D_b of the 65-0 jet below 
 ZLL_CVSLIGHT_CHILDREN = ("low", "high")          # CvsLight below / above 0.90
 ZLL_DB_CHILDREN = ("RAW_HIGH", "RAW_LOW_C_HIGH", "RAW_LOW_C_LOW")   # D_b >= 3.5; D_b < 3.5 x CvsLight high / low
 WC_SIGNS = ("OS", "SS")                          # lepton x soft-muon charge of the W+c probe
+# Efficiency populations of the W+c probes: per sign, single charm (with b and light) and double charm (_cc)
+WC_POPULATIONS = tuple(f"wc_{sign}{component}" for sign in WC_SIGNS for component in ("", "_cc"))
 
 
 @dataclass(frozen=True)
 class Probe:
-    population: str                 # blep | w1 | w2 | zll | dilepton | wc_OS | wc_SS: response population of its MC efficiencies
+    population: str                 # blep | w1 | w2 | zll | dilepton | one of WC_POPULATIONS: response population of its MC efficiencies
     flavour: str                    # b | c | l
     pt: tuple[int, int]
     pcbt: str                       # 90, 85, 77, 70, 65 (tagged) or 100 (100-90)
@@ -106,20 +108,24 @@ def _sources(settings: Settings, topology: str):
 
 
 def _add_flavours(regions, samples, region, histograms, title, data_title, mc_files, data_files,
-                  signal_flavour, observed_flavours):
-    """One bLep or Z region with its b, c and light templates and its data.
+                  signal_flavour, observed_flavours, flavours=("b", "c", "l")):
+    """One bLep, Z, dilepton or W+c region with its flavour templates and its data.
 
-    `histograms` are path templates in which {f} is the flavour suffix (`_b`, `_c`, `_l`, empty for data); `title`
-    has {name} for the flavour name.
+    `histograms` are path templates in which {f} is the flavour suffix (`_b`, `_c`, `_l`, `_cc`, empty for data);
+    `title` has {name} for the flavour name. The `cc` template (double charm, W+c only) holds probes of flavour c in
+    a population of their own.
     """
     regions.append(region)
-    for flavour in ("b", "c", "l"):
+    for flavour in flavours:
+        true_flavour = "c" if flavour == "cc" else flavour
+        population = region.family
+        if region.sign:
+            population = f"{region.family}_{region.sign}" + ("_cc" if flavour == "cc" else "")
         samples.append(Sample(
             region_sample(region, flavour), region, mc_files, tuple(h.format(f="_" + flavour) for h in histograms),
             title.format(name=FLAVOUR_NAME[flavour]),
-            (Probe(f"{region.family}_{region.sign}" if region.sign else region.family, flavour, region.pt,
-                   region.pcbt[0]),),
-            _signal(region, flavour, signal_flavour), FLAVOUR_STYLE[flavour]))
+            (Probe(population, true_flavour, region.pt, region.pcbt[0]),),
+            _signal(region, true_flavour, signal_flavour), FLAVOUR_STYLE[flavour]))
     if data_files:
         # Mapped observations use the sum of their physical flavour templates.
         # Legacy Zll products retain an independently scaled inclusive view.
@@ -411,7 +417,7 @@ def _wc(settings: Settings):
                                 "SV Mass [a.u.]", cfg.sv_mass_edges, "wc", pt, (k,), log_scale=k == UNTAGGED, sign=sign)
                 _add_flavours(regions, samples, region, (wc_sv_histogram(sign, k, pt),),
                               f"{{name}}-jets {sign} [{lo}-{hi}] GeV", f"data {sign} [{lo}-{hi}] GeV", mc_files,
-                              data_files, "c", ("",))
+                              data_files, "c", ("",), ("b", "c", "cc", "l"))
     return regions, samples
 
 

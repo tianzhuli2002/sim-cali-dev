@@ -37,7 +37,11 @@ def test_wc_population(tmp_path):
     assert model.regions[:len(without.regions)] == without.regions
     assert model.samples[:len(without.samples)] == without.samples
     assert len(model.regions) - len(without.regions) == 2 * 2 * 6
-    assert {p.population for s in model.mc("wc") for p in s.probes} == {"wc_OS", "wc_SS"}
+    assert {p.population for s in model.mc("wc") for p in s.probes} == {"wc_OS", "wc_SS", "wc_OS_cc", "wc_SS_cc"}
+    double = next(s for s in model.samples if s.name == "Wc_OS_cc_jets_pass_pcbt90_60_140")
+    directory = "Wc_OS_passPCBTWP90_cc"
+    assert double.histograms == (f"pTSplits/{directory}/jet_Wc_SV_mass_pt60to140_{directory}",)
+    assert double.probes[0].flavour == "c" and double.signal
 
     sample = next(s for s in model.samples if s.name == "Wc_SS_c_jets_fail_140_400")
     directory = "Wc_SS_passPCBTWP100_c"
@@ -49,11 +53,14 @@ def test_wc_population(tmp_path):
 
     blocks = {b["NormFactor"]: b for b in wc_norm_blocks(fit, model)}
     assert sorted(blocks) == sorted(f"{prefix}_{p}" for p in ("60_140", "140_400")
-                                    for prefix in ("Norm_Wc_c_OS", "Norm_Wc_c_SS", "Norm_Wc_b", "Norm_Wc_l", "T_Wc"))
+                                    for prefix in ("Norm_Wc_c_OS", "Norm_Wc_c_SS", "Norm_Wc_cc", "Norm_Wc_b", "Norm_Wc_l", "T_Wc"))
     attached = lambda name: blocks[name]["Samples"].split(", ")
     assert all("_OS_c_" in s for s in attached("Norm_Wc_c_OS_60_140")) and len(attached("Norm_Wc_c_OS_60_140")) == 6
     assert {s.split("_")[1] for s in attached("Norm_Wc_b_60_140")} == {"OS", "SS"}
-    assert len(attached("T_Wc_60_140")) == 10 and not any("fail" in s for s in attached("T_Wc_60_140"))
+    assert {s.split("_")[1] for s in attached("Norm_Wc_cc_60_140")} == {"OS", "SS"}
+    assert all("_cc_" in s for s in attached("Norm_Wc_cc_60_140")) and len(attached("Norm_Wc_cc_60_140")) == 12
+    assert len(attached("T_Wc_60_140")) == 20 and not any("fail" in s for s in attached("T_Wc_60_140"))
+    assert sum("_cc_" in s for s in attached("T_Wc_60_140")) == 10
     assert blocks["T_Wc_60_140"]["Tau"] == pytest.approx(20.0)
     for name in blocks:
         assert describe_normfactor(name).topology == "wc"
@@ -82,11 +89,12 @@ def test_antisf_of_each_sign_uses_its_own_efficiencies(tmp_path):
     histograms = CountingHistograms()
     eff = type("Eff", (), {"antisf": lambda self, f, pt, populations: antisf(fit, model, histograms, populations, f, pt)})()
     blocks = {b["NormFactor"]: b for b in scale_factor_blocks(fit, model, eff)}
-    for flavour in "bcl":
-        os_, ss = (blocks[f"AntiSF{flavour}_wc_{sign}_60_140"] for sign in ("OS", "SS"))
+    for flavour, component in (("b", ""), ("c", ""), ("c", "_cc"), ("l", "")):
+        os_, ss = (blocks[f"AntiSF{flavour}_wc_{sign}{component}_60_140"] for sign in ("OS", "SS"))
         assert os_["Expression"] != ss["Expression"]
-        assert all("_OS_" in s for s in os_["Samples"].split(", "))
+        assert all("_OS_" in s and ("_cc_" in s) == bool(component) for s in os_["Samples"].split(", "))
         assert ("T_Wc_60_140" in os_["Expression"]) == (flavour == "c")
+    assert blocks["AntiSFc_wc_OS_60_140"]["Expression"] != blocks["AntiSFc_wc_OS_cc_60_140"]["Expression"]
     assert "AntiSFc_wc_60_140" not in blocks
 
 
