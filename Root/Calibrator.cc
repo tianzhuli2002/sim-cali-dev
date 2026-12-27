@@ -2,6 +2,7 @@
 #include "Calibrator/ZllCalibrationFrame.h"
 #include "Calibrator/TtbarSingleLeptonCalibrationFrame.h"
 #include "Calibrator/TtbarDileptonCalibrationFrame.h"
+#include "Calibrator/WcSoftMuonCalibrationFrame.h"
 
 void Calibrator::classFactory(){
     const std::string className = m_config->customOptions().getOption<std::string>("class_name","");
@@ -18,6 +19,8 @@ void Calibrator::classFactory(){
       m_channelFrame = std::make_unique<TtbarSingleLeptonCalibrationFrame>(this);
     } else if (className == "TtbarDileptonCalibrationFrame") {
       m_channelFrame = std::make_unique<TtbarDileptonCalibrationFrame>(this);
+    } else if (className == "WcSoftMuonCalibrationFrame") {
+      m_channelFrame = std::make_unique<WcSoftMuonCalibrationFrame>(this);
     } else {
       LOG(ERROR) << "Invalid class name provided";
       throw std::invalid_argument("");

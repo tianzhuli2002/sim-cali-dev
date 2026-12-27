@@ -1,0 +1,293 @@
+# W+c population (custom frame WcSoftMuonCalibrationFrame), WcSoftMuon ntuples: exactly one tight lepton and a
+# medium soft muon inside a jet; that jet is the probe. Both regions use Wc_pass_reco; mT, MET, jet multiplicity and
+# other tags are axes, cut in Postprocess (projections.wc). Run 3 only.
+general:
+  debug_level: INFO
+  # Site-specific: set these, or override them with FastFrames.py -i <metadata dir> --output_path_histograms <dir>.
+  input_filelist_path: /path/to/metadata/wc/filelist.txt
+  input_sumweights_path: /path/to/metadata/wc/sum_of_weights.txt
+  output_path_histograms: /path/to/fastframes/wc
+  output_path_ntuples: /path/to/fastframes/wc/ntuples
+  custom_frame_name: Calibrator
+  custom_options:
+    class_name: WcSoftMuonCalibrationFrame
+  default_reco_tree_name: reco
+  default_sumweights: NOSYS
+  default_event_weights: weight_mc_NOSYS * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS * weight_leptonSF_tight_NOSYS
+    * globalTriggerEffSF_NOSYS * Wc_softmu_SF_NOSYS
+  xsection_files:
+  - files: [/cvmfs/atlas.cern.ch/repo/sw/database/GroupData/dev/PMGTools/PMGxsecDB_mc23.txt]
+    campaigns: [mc23a, mc23d, mc23e]
+  luminosity:   # pb^-1
+    mc23a: 29294.4
+    mc23d: 26661.0
+    mc23e: 107900.0
+  automatic_systematics: false
+  nominal_only: true
+  use_region_subfolders: true
+  number_of_cpus: 8
+  split_processing_per_unique_samples: true
+  skip_empty_files: true
+
+regions:
+- name: WcParent
+  selection: Wc_pass_reco_NOSYS
+  variables:
+  - name: Wc_probe_SV_mass
+    title: Wc probe secondary vertex mass;SV mass [MeV];Events
+    definition: Wc_probe_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1000, 0, 3000, 6000]
+  - name: Wc_probe_pt
+    title: Wc probe p_{T};p_{T} [GeV];Events
+    definition: Wc_probe_pt_NOSYS
+    type: float
+    binning:
+      bin_edges: [20, 40, 60, 140, 400]
+  - name: Wc_probe_GN2_pcbt_rank
+    title: Wc probe GN2v01 PCBT interval;rank;Events
+    definition: Wc_probe_GN2_pcbt_rank_NOSYS
+    type: int
+    binning: {min: 0.5, max: 6.5, number_of_bins: 6}
+  - name: Wc_probe_GN2_c_vs_light
+    title: Wc probe p_c/(p_c+p_light);c vs light;Events
+    definition: Wc_probe_GN2_c_vs_light_NOSYS
+    type: float
+    binning:
+      bin_edges: [0, 0.5, 0.9, 1]
+  - name: Wc_sign
+    title: Lepton x soft muon sign;-1 same, +1 opposite;Events
+    definition: Wc_sign_NOSYS
+    type: int
+    binning: {min: -2, max: 2, number_of_bins: 2}
+  - name: Wc_channel
+    title: Lepton channel;0=e, 1=mu;Events
+    definition: Wc_channel_NOSYS
+    type: int
+    binning: {min: -0.5, max: 1.5, number_of_bins: 2}
+  - name: Wc_mT
+    title: Transverse mass;m_{T} [GeV];Events
+    definition: Wc_mT_NOSYS
+    type: float
+    binning:
+      bin_edges: [0, 40, 60, 80, 1000]
+  - name: Wc_MET
+    title: Missing transverse momentum;MET [GeV];Events
+    definition: Wc_MET_NOSYS
+    type: float
+    binning:
+      bin_edges: [0, 35, 10000]
+  - name: Wc_njets_axis
+    title: Jets (4 = 4 or more);jets;Events
+    definition: Wc_njets_axis_NOSYS
+    type: int
+    binning: {min: 0.5, max: 4.5, number_of_bins: 4}
+  - name: Wc_nother_tag85_axis
+    title: Other jets passing 85% (1 = 1 or more);jets;Events
+    definition: Wc_nother_tag85_axis_NOSYS
+    type: int
+    binning: {min: -0.5, max: 1.5, number_of_bins: 2}
+  histograms_nd:
+  - variables:
+    - Wc_probe_SV_mass
+    - Wc_probe_pt
+    - Wc_probe_GN2_pcbt_rank
+    - Wc_probe_GN2_c_vs_light
+    - Wc_sign
+    - Wc_channel
+    - Wc_mT
+    - Wc_MET
+    - Wc_njets_axis
+    - Wc_nother_tag85_axis
+- name: WcTruthParent
+  selection: Wc_pass_reco_NOSYS && Common_isMC_NOSYS
+  variables:
+  - name: Wc_probe_SV_mass
+    title: Wc probe secondary vertex mass;SV mass [MeV];Events
+    definition: Wc_probe_SV_mass_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1000, 0, 3000, 6000]
+  - name: Wc_probe_pt
+    title: Wc probe p_{T};p_{T} [GeV];Events
+    definition: Wc_probe_pt_NOSYS
+    type: float
+    binning:
+      bin_edges: [20, 40, 60, 140, 400]
+  - name: Wc_probe_GN2_pcbt_rank
+    title: Wc probe GN2v01 PCBT interval;rank;Events
+    definition: Wc_probe_GN2_pcbt_rank_NOSYS
+    type: int
+    binning: {min: 0.5, max: 6.5, number_of_bins: 6}
+  - name: Wc_probe_GN2_c_vs_light
+    title: Wc probe p_c/(p_c+p_light);c vs light;Events
+    definition: Wc_probe_GN2_c_vs_light_NOSYS
+    type: float
+    binning:
+      bin_edges: [0, 0.5, 0.9, 1]
+  - name: Wc_sign
+    title: Lepton x soft muon sign;-1 same, +1 opposite;Events
+    definition: Wc_sign_NOSYS
+    type: int
+    binning: {min: -2, max: 2, number_of_bins: 2}
+  - name: Wc_channel
+    title: Lepton channel;0=e, 1=mu;Events
+    definition: Wc_channel_NOSYS
+    type: int
+    binning: {min: -0.5, max: 1.5, number_of_bins: 2}
+  - name: Wc_mT
+    title: Transverse mass;m_{T} [GeV];Events
+    definition: Wc_mT_NOSYS
+    type: float
+    binning:
+      bin_edges: [0, 40, 60, 80, 1000]
+  - name: Wc_MET
+    title: Missing transverse momentum;MET [GeV];Events
+    definition: Wc_MET_NOSYS
+    type: float
+    binning:
+      bin_edges: [0, 35, 10000]
+  - name: Wc_njets_axis
+    title: Jets (4 = 4 or more);jets;Events
+    definition: Wc_njets_axis_NOSYS
+    type: int
+    binning: {min: 0.5, max: 4.5, number_of_bins: 4}
+  - name: Wc_nother_tag85_axis
+    title: Other jets passing 85% (1 = 1 or more);jets;Events
+    definition: Wc_nother_tag85_axis_NOSYS
+    type: int
+    binning: {min: -0.5, max: 1.5, number_of_bins: 2}
+  - name: Wc_probe_fit_flavour
+    title: Wc probe fit flavour;0=light,1=charm,2=bottom;Events
+    definition: Wc_probe_fit_flavour_NOSYS
+    type: int
+    binning: {min: -0.5, max: 2.5, number_of_bins: 3}
+  - name: Wc_softmu_origin
+    title: Soft muon origin;0=other,1=charm,2=bottom;Events
+    definition: Wc_softmu_origin_NOSYS
+    type: int
+    binning: {min: -0.5, max: 2.5, number_of_bins: 3}
+  histograms_nd:
+  - variables:
+    - Wc_probe_SV_mass
+    - Wc_probe_pt
+    - Wc_probe_GN2_pcbt_rank
+    - Wc_probe_GN2_c_vs_light
+    - Wc_sign
+    - Wc_channel
+    - Wc_mT
+    - Wc_MET
+    - Wc_njets_axis
+    - Wc_nother_tag85_axis
+    - Wc_probe_fit_flavour
+    - Wc_softmu_origin
+
+samples:
+- name: Wc_data_2022
+  dsids: [0]
+  campaigns: ['2022']
+  simulation_type: data
+  exclude_regions: [^WcTruthParent$]
+- name: Wc_data_2023
+  dsids: [0]
+  campaigns: ['2023']
+  simulation_type: data
+  exclude_regions: [^WcTruthParent$]
+- name: Wc_data_2024
+  dsids: [0]
+  campaigns: ['2024']
+  simulation_type: data
+  exclude_regions: [^WcTruthParent$]
+- name: Wc_W_jets_Sherpa_2022
+  dsids: [700777, 700778, 700779, 700780, 700781, 700782, 700783, 700784, 700785]
+  campaigns: [mc23a]
+  simulation_type: fullsim
+- name: Wc_W_jets_Sherpa_2023
+  dsids: [700777, 700778, 700779, 700780, 700781, 700782, 700783, 700784, 700785]
+  campaigns: [mc23d]
+  simulation_type: fullsim
+- name: Wc_W_jets_Sherpa_2024
+  dsids: [700777, 700778, 700779, 700780, 700781, 700782, 700783, 700784, 700785]
+  campaigns: [mc23e]
+  simulation_type: fullsim
+- name: Wc_W_jets_MadGraph_2022
+  dsids: [513093, 513094, 513095, 513096, 513097, 513098, 513099, 513100, 513101, 513102, 513103, 513104]
+  campaigns: [mc23a]
+  simulation_type: fullsim
+- name: Wc_W_jets_MadGraph_2023
+  dsids: [513093, 513094, 513095, 513096, 513097, 513098, 513099, 513100, 513101, 513102, 513103, 513104]
+  campaigns: [mc23d]
+  simulation_type: fullsim
+- name: Wc_ttbar_nonallhad_2022
+  dsids: [601229, 601230]
+  campaigns: [mc23a]
+  simulation_type: fullsim
+- name: Wc_ttbar_nonallhad_2023
+  dsids: [601229, 601230]
+  campaigns: [mc23d]
+  simulation_type: fullsim
+- name: Wc_ttbar_nonallhad_2024
+  dsids: [601229, 601230]
+  campaigns: [mc23e]
+  simulation_type: fullsim
+- name: Wc_ttbar_nonallhad_Herwig_2022
+  dsids: [601414, 601415]
+  campaigns: [mc23a]
+  simulation_type: fullsim
+- name: Wc_ttbar_nonallhad_Herwig_2023
+  dsids: [601414, 601415]
+  campaigns: [mc23d]
+  simulation_type: fullsim
+- name: Wc_ttbar_nonallhad_Herwig_2024
+  dsids: [601414, 601415]
+  campaigns: [mc23e]
+  simulation_type: fullsim
+- name: Wc_ttbar_nonallhad_Sherpa_2022
+  dsids: [700808, 700809, 700810]
+  campaigns: [mc23a]
+  simulation_type: fullsim
+- name: Wc_ttbar_nonallhad_Sherpa_2023
+  dsids: [700808, 700809, 700810]
+  campaigns: [mc23d]
+  simulation_type: fullsim
+- name: Wc_ttbar_nonallhad_Sherpa_2024
+  dsids: [700808, 700809, 700810]
+  campaigns: [mc23e]
+  simulation_type: fullsim
+- name: Wc_single_top_2022
+  dsids: [601348, 601349, 601350, 601351, 601352, 601355]
+  campaigns: [mc23a]
+  simulation_type: fullsim
+- name: Wc_single_top_2023
+  dsids: [601348, 601349, 601350, 601351, 601352, 601355]
+  campaigns: [mc23d]
+  simulation_type: fullsim
+- name: Wc_single_top_2024
+  dsids: [601348, 601349, 601350, 601351, 601352, 601355]
+  campaigns: [mc23e]
+  simulation_type: fullsim
+- name: Wc_Z_jets_Sherpa_2022
+  dsids: [700786, 700787, 700788, 700789, 700790, 700791, 700792, 700793, 700794]
+  campaigns: [mc23a]
+  simulation_type: fullsim
+- name: Wc_Z_jets_Sherpa_2023
+  dsids: [700786, 700787, 700788, 700789, 700790, 700791, 700792, 700793, 700794]
+  campaigns: [mc23d]
+  simulation_type: fullsim
+- name: Wc_Z_jets_Sherpa_2024
+  dsids: [700786, 700787, 700788, 700789, 700790, 700791, 700792, 700793, 700794]
+  campaigns: [mc23e]
+  simulation_type: fullsim
+- name: Wc_diboson_2022
+  dsids: [701045, 701050, 701105, 701115, 701120, 701125]
+  campaigns: [mc23a]
+  simulation_type: fullsim
+- name: Wc_diboson_2023
+  dsids: [701045, 701050, 701105, 701115, 701120, 701125]
+  campaigns: [mc23d]
+  simulation_type: fullsim
+- name: Wc_diboson_2024
+  dsids: [701045, 701050, 701105, 701115, 701120, 701125]
+  campaigns: [mc23e]
+  simulation_type: fullsim
