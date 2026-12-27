@@ -1,8 +1,8 @@
 """MC tagging efficiencies of the fitted templates: AntiSF coefficients, generator truth SFs and input checks.
 
 Efficiencies are counted from the probe identities of the fitted samples (`model.Probe`): a W-pair template counts
-once for its W1 jet and once for its W2 jet. A response population (bLep, W1, W2, Z) has its own efficiencies; the
-shared SF of a pooled truth reference uses the union of the fitted populations. Integrals cover the no-SV underflow
+once for its W1 jet and once for its W2 jet. A response population (bLep, W1, W2, Z, dilepton, W+c OS, W+c SS) has its own
+efficiencies; the shared SF of a pooled truth reference uses the union of fit_populations (without W+c). Integrals cover the no-SV underflow
 and all regular bins (`Integral(0, nbins)`), as TREx reads them.
 """
 
@@ -250,15 +250,17 @@ def truth_sf(settings, model, histograms, flavour, pcbt, pt, populations=None) -
     if nom <= 0:
         raise RuntimeError(f"zero nominal {flavour} efficiency at PCBT {pcbt}, pT {pt}")
     source_groups = ((settings.ttbar, {"blep", "w1", "w2"}), (settings.zll, {"zll"}),
-                     (settings.dilepton, {"dilepton"}), (settings.wc, {"wc"}))
+                     (settings.dilepton, {"dilepton"}), (settings.wc, {"wc_OS", "wc_SS"}))
     same_yield_owners = all(sources.yield_owner("nominal") == sources.yield_owner("alt")
                             for sources, group in source_groups if group.intersection(populations))
     return TruthSF(flavour, pcbt, pt, nom, nom_error, alt, alt_error, same_yield_owners)
 
 
 def fit_populations(settings) -> tuple[str, ...]:
+    """The populations of the pooled efficiencies (pooled 100-90 SFs, truth references, plotting, export). The W+c
+    populations are not among them: all their jets contain a muon."""
     return ((("blep", "w1", "w2") if settings.has_ttbar else ()) + (("zll",) if settings.has_zll else ())
-            + (("dilepton",) if settings.has_dilepton else ()) + (("wc",) if settings.has_wc else ()))
+            + (("dilepton",) if settings.has_dilepton else ()))
 
 
 def sf_name(flavour, pcbt, pt) -> str:

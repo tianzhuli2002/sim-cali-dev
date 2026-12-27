@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from config_tools.efficiency import AntiSF, fit_populations
+from config_tools.efficiency import AntiSF, antisf, fit_populations, truth_sf
 from config_tools.model import build_model
 from config_tools.normfactor_semantics import describe_normfactor
-from config_tools.parameters import wc_norm_blocks
+from config_tools.parameters import scale_factor_blocks, wc_norm_blocks
 from config_tools.settings import TAGGED, SettingsError, read_settings
 
 REPO = Path(__file__).resolve().parents[2]
@@ -23,9 +23,9 @@ sv_mass_edges = -1000, 0, 3000, 6000
 """
 
 
-def settings(tmp_path, extra=""):
+def settings(tmp_path, extra="", base=NOMINAL):
     path = tmp_path / "fit.ini"
-    path.write_text(NOMINAL.read_text() + extra)
+    path.write_text(base.read_text() + extra)
     return read_settings(path, postprocess_root=tmp_path, output_root=tmp_path / "out")
 
 
@@ -37,7 +37,7 @@ def test_wc_population(tmp_path):
     assert model.regions[:len(without.regions)] == without.regions
     assert model.samples[:len(without.samples)] == without.samples
     assert len(model.regions) - len(without.regions) == 2 * 2 * 6
-    assert fit_populations(fit)[-1] == "wc"
+    assert {p.population for s in model.mc("wc") for p in s.probes} == {"wc_OS", "wc_SS"}
 
     sample = next(s for s in model.samples if s.name == "Wc_SS_c_jets_fail_140_400")
     directory = "Wc_SS_passPCBTWP100_c"
@@ -68,11 +68,54 @@ def test_charm_antisf_contains_the_transfer_factor():
     assert "T_Wc" not in antisf.expression()
 
 
+class CountingHistograms:
+    """Positive yields that differ between samples, intervals and signs."""
+
+    def integral(self, stem, path):
+        value = 1.0 + sum(map(ord, stem + path)) % 97
+        return value, value
+
+
+def test_antisf_of_each_sign_uses_its_own_efficiencies(tmp_path):
+    fit = settings(tmp_path, SAMPLES + REGIONS)
+    model = build_model(fit)
+    histograms = CountingHistograms()
+    eff = type("Eff", (), {"antisf": lambda self, f, pt, populations: antisf(fit, model, histograms, populations, f, pt)})()
+    blocks = {b["NormFactor"]: b for b in scale_factor_blocks(fit, model, eff)}
+    for flavour in "bcl":
+        os_, ss = (blocks[f"AntiSF{flavour}_wc_{sign}_60_140"] for sign in ("OS", "SS"))
+        assert os_["Expression"] != ss["Expression"]
+        assert all("_OS_" in s for s in os_["Samples"].split(", "))
+        assert ("T_Wc_60_140" in os_["Expression"]) == (flavour == "c")
+    assert "AntiSFc_wc_60_140" not in blocks
+
+
+@pytest.mark.parametrize("base", [NOMINAL, REPO / "Fit/settings/mc-mc/combined/tt-ShMix_to_PP8__Z-Sh_to_MG/combined.ini"])
+def test_pooled_values_do_not_contain_wc(tmp_path, base):
+    extra = SAMPLES + REGIONS
+    if "mc-mc" in str(base):
+        extra = extra.replace("data = Wc_data", "alternative = Wc_W_jets_MadGraph")
+    pooled = []
+    for text in ("", extra):
+        fit = settings(tmp_path, text, base)
+        model, histograms = build_model(fit), CountingHistograms()
+        values = []
+        for flavour in "bcl":
+            for pt in fit.pt_bins:
+                a = antisf(fit, model, histograms, fit_populations(fit), flavour, pt)
+                values.append((a.efficiencies, a.untagged_efficiency))
+                if fit.fit_target == "alt_mc":
+                    values.append(truth_sf(fit, model, histograms, flavour, "90", pt))
+        pooled.append((fit_populations(fit), values))
+    assert pooled[0] == pooled[1]
+
+
 @pytest.mark.parametrize("extra, message", [
     (SAMPLES, r"needs \[regions.wc\]"),
     (REGIONS, "wc_samples"),
     (SAMPLES + REGIONS + "pt = 60, 400\n", r"consecutive \[binning\] pt bins"),
     (SAMPLES.replace("Wc_single_top", "Wc_ttbar_nonallhad_Herwig") + REGIONS, "Wc_ttbar.* twice"),
+    (SAMPLES + REGIONS + "[normalisation.wc]\ntransfer = float\n", "exactly degenerate"),
 ])
 def test_invalid_wc_settings_fail(tmp_path, extra, message):
     with pytest.raises(SettingsError, match=message):

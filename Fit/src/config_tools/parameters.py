@@ -120,16 +120,15 @@ def scale_factor_blocks(settings: Settings, model: Model, eff) -> list[dict]:
         for f in FLAVOURS:
             # As established, an AntiSF of CDI-fixed or fixed SFs is marked Constant (one of truth-fixed SFs is not).
             constant = settings.scale_factors[f].mode in ("cdi", "fixed")
-            for population in ("blep", "zll", "w1", "w2", "dilepton", "wc"):
+            for population in ("blep", "zll", "w1", "w2", "dilepton", *(f"wc_{sign}" for sign in WC_SIGNS)):
                 samples = untagged.get((f, pt, population))
                 if not samples:
                     continue
                 block = {"NormFactor": f"AntiSF{f}_{population}_{pt[0]}_{pt[1]}", "Nominal": 1, "Min": low,
-                         "Max": high, "Samples": _join(samples),
-                         "Expression": eff.antisf(f, pt, (population,)).expression()}
-                transfer = population == "wc" and f == "c"
-                if transfer:
-                    block["Expression"] = eff.antisf(f, pt, (population,)).expression(f"T_Wc_{pt[0]}_{pt[1]}")
+                         "Max": high, "Samples": _join(samples)}
+                transfer = population.startswith("wc_") and f == "c"    # T_Wc is common to OS and SS
+                factor = eff.antisf(f, pt, (population,))
+                block["Expression"] = factor.expression(f"T_Wc_{pt[0]}_{pt[1]}") if transfer else factor.expression()
                 if constant and not (transfer and settings.norms.wc["transfer"].mode != "fixed"):
                     block.pop("Nominal")
                     block["Constant"] = "TRUE"

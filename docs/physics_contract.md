@@ -61,7 +61,8 @@ of the two m(lepton, jet). The ntuple selection (not the frame) already requires
 lepton with pT ≥ 28 GeV in the same-flavour channels.
 
 In the fit ([regions.wc], optional) the W+c charm SFs are the shared `SFc` times `T_Wc`; W+c charm is normalised
-separately for OS and SS, bottom and light (with tau) by one rate each for both signs.
+separately for OS and SS, bottom and light (with tau) by one rate each for both signs. The 100-90 factors use the
+efficiencies of their own sign, and W+c does not enter the pooled efficiencies (its jets all contain a muon).
 
 ## pT intervals
 

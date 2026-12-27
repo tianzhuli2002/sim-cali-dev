@@ -835,6 +835,10 @@ def _read(r, postprocess_override, output_override, verbose):
     dilepton_regions = _dilepton(r) if has_dilepton else None
     wc_regions = _wc(r, pt) if has_wc else None
     norms = _norms(r, target, pt, has_tt, has_z, has_dilepton, has_wc)
+    if has_wc and sf["c"].mode == "float" and norms.wc["transfer"].mode == "float":
+        raise SettingsError("[normalisation.wc] transfer = float with [scale_factors] c = float is exactly degenerate "
+                            "(only the product T_Wc x SFc enters the likelihood): use transfer = gaussian:<percent>% "
+                            "or fixed")
     bottom, tilt = _response(r, target, has_tt, has_z, blep, wprobe, zll_regions)
 
     cdi = None

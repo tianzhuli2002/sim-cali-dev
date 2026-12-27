@@ -32,7 +32,7 @@ WC_SIGNS = ("OS", "SS")                          # lepton x soft-muon charge of 
 
 @dataclass(frozen=True)
 class Probe:
-    population: str                 # blep | w1 | w2 | zll | dilepton | wc: the response population of its MC efficiencies
+    population: str                 # blep | w1 | w2 | zll | dilepton | wc_OS | wc_SS: response population of its MC efficiencies
     flavour: str                    # b | c | l
     pt: tuple[int, int]
     pcbt: str                       # 90, 85, 77, 70, 65 (tagged) or 100 (100-90)
@@ -117,7 +117,8 @@ def _add_flavours(regions, samples, region, histograms, title, data_title, mc_fi
         samples.append(Sample(
             region_sample(region, flavour), region, mc_files, tuple(h.format(f="_" + flavour) for h in histograms),
             title.format(name=FLAVOUR_NAME[flavour]),
-            (Probe(region.family, flavour, region.pt, region.pcbt[0]),),
+            (Probe(f"{region.family}_{region.sign}" if region.sign else region.family, flavour, region.pt,
+                   region.pcbt[0]),),
             _signal(region, flavour, signal_flavour), FLAVOUR_STYLE[flavour]))
     if data_files:
         # Mapped observations use the sum of their physical flavour templates.
