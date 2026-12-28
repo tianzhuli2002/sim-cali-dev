@@ -4,8 +4,8 @@
 
 #include <memory>
 
-// W+c population: exactly one tight lepton and a medium soft muon inside a jet (dR < 0.4). The jet of the leading
-// such soft muon is the probe; Wc_sign is +1 (-1) for opposite (same) charges of lepton and soft muon.
+// W+c population: exactly one tight lepton and a tight soft muon with pT > 6 GeV inside a jet (dR < 0.4). The jet of
+// the leading such soft muon is the probe; Wc_sign is +1 (-1) for opposite (same) charges of lepton and soft muon.
 class WcSoftMuonCalibrationFrame : public ChannelFrame {
 public:
 

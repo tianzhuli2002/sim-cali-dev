@@ -53,8 +53,15 @@ def _restrict(parent, selection, low, high, sign):
 
 
 def _projection(parent):
+    """SV-mass projection; the overflow is added to the last bin, so that no jet leaves the fitted range when the
+    last [regions.wc] sv_mass_edges is the upper edge of the parent axis."""
     histogram = parent.Projection(AXIS["sv"], "E")
     histogram.SetDirectory(0)
+    last = histogram.GetNbinsX()
+    histogram.SetBinContent(last, histogram.GetBinContent(last) + histogram.GetBinContent(last + 1))
+    histogram.SetBinError(last, (histogram.GetBinError(last) ** 2 + histogram.GetBinError(last + 1) ** 2) ** 0.5)
+    histogram.SetBinContent(last + 1, 0.0)
+    histogram.SetBinError(last + 1, 0.0)
     return histogram
 
 

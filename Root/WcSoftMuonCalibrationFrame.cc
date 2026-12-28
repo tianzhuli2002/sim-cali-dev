@@ -35,11 +35,13 @@ WcLepton tightLepton(char passMuJets, char passEJets,
           (muon ? muCharge : elCharge).at(i)};
 }
 
-// Leading medium soft muon within dR < 0.4 of a jet; -1 without one.
-int leadingSoftMuonInJet(const std::vector<float>& pt, const std::vector<char>& medium, const std::vector<float>& dR) {
+// Leading tight soft muon with pT > 6 GeV within dR < 0.4 of a jet; -1 without one.
+int leadingSoftMuonInJet(const std::vector<float>& pt, const std::vector<char>& tight, const std::vector<float>& dR) {
   int leading = -1;
   for (std::size_t i = 0; i < pt.size(); ++i) {
-    if (medium.at(i) && dR.at(i) < 0.4f && (leading < 0 || pt[i] > pt[leading])) leading = static_cast<int>(i);
+    if (tight.at(i) && pt[i] > 6000.f && dR.at(i) < 0.4f && (leading < 0 || pt[i] > pt[leading])) {
+      leading = static_cast<int>(i);
+    }
   }
   return leading;
 }
@@ -65,7 +67,7 @@ ROOT::RDF::RNode WcSoftMuonCalibrationFrame::defineVariables(ROOT::RDF::RNode ma
   mainNode = mainNode.Define("Wc_lepton_pt_NOSYS", [](const WcLepton& l) { return l.pt; }, {"Wc_lepton_NOSYS"});
 
   mainNode = mainNode.Define("Wc_softmu_index_NOSYS", leadingSoftMuonInJet,
-      {"softmu_pt_NOSYS", "softmu_select_softmedium_NOSYS", "softmu_nearestJet_dR_NOSYS"});
+      {"softmu_pt_NOSYS", "softmu_select_softtight_NOSYS", "softmu_nearestJet_dR_NOSYS"});
   mainNode = mainNode.Define("Wc_softmu_pt_NOSYS",
       [](const std::vector<float>& pt, int i) { return atSoftMuon(pt, i) / 1e3; },
       {"softmu_pt_NOSYS", "Wc_softmu_index_NOSYS"});
@@ -157,7 +159,7 @@ ROOT::RDF::RNode WcSoftMuonCalibrationFrame::defineVariables(ROOT::RDF::RNode ma
         [](const std::vector<float>& reco, const std::vector<float>& ttva, int i) {
           return i < 0 ? 1.f : reco.at(i) * ttva.at(i);
         },
-        {"softmu_reco_effSF_softmedium_NOSYS", "softmu_TTVA_effSF_softmedium_NOSYS", "Wc_softmu_index_NOSYS"});
+        {"softmu_reco_effSF_softtight_NOSYS", "softmu_TTVA_effSF_softtight_NOSYS", "Wc_softmu_index_NOSYS"});
     // Fit flavour of the probe (0 light with tau, 1 charm, 2 bottom), with double charm (charm label and extended
     // label 44: two charm hadrons) as its own category 3.
     mainNode = mainNode.Define("Wc_probe_truth_category_NOSYS",

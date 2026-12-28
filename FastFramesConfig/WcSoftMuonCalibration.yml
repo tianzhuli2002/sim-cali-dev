@@ -1,5 +1,5 @@
 # W+c population (custom frame WcSoftMuonCalibrationFrame), WcSoftMuon ntuples: exactly one tight lepton and a
-# medium soft muon inside a jet; that jet is the probe. Both regions use Wc_pass_reco; mT, MET, jet multiplicity and
+# tight soft muon with pT > 6 GeV inside a jet; that jet is the probe. Both regions use Wc_pass_reco; mT, MET, jet multiplicity and
 # other tags are axes, cut in Postprocess (projections.wc). Run 3 only.
 general:
   debug_level: INFO
@@ -38,7 +38,7 @@ regions:
     definition: Wc_probe_SV_mass_NOSYS
     type: float
     binning:
-      bin_edges: [-1000, 0, 3000, 6000]
+      bin_edges: [-1000, 0, 3000, 6000, 10000]
   - name: Wc_probe_pt
     title: Wc probe p_{T};p_{T} [GeV];Events
     definition: Wc_probe_pt_NOSYS
@@ -108,7 +108,7 @@ regions:
     definition: Wc_probe_SV_mass_NOSYS
     type: float
     binning:
-      bin_edges: [-1000, 0, 3000, 6000]
+      bin_edges: [-1000, 0, 3000, 6000, 10000]
   - name: Wc_probe_pt
     title: Wc probe p_{T};p_{T} [GeV];Events
     definition: Wc_probe_pt_NOSYS

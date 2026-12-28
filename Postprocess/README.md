@@ -65,7 +65,8 @@ outputs of `TtbarDileptonCalibration.yml`, sums the two probe parents and writes
 `pTSplits/Dilepton_passPCBTWP<k>` (`_b`, `_c`, `_l` for MC) per pT bin; 100-90 also split in min m(l, jet) at 150 GeV.
 
 The W+c topology `wc` (`merge wc`, `make-inputs wc`; Run 3 only) reads the FastFrames outputs of
-`WcSoftMuonCalibration.yml`, applies the event selection `projections.wc.selection` and writes
+`WcSoftMuonCalibration.yml`, applies the event selection `projections.wc.selection` (the SV-mass overflow is added to
+the last bin) and writes
 `Wc_<sample>_run3.root` with `pTSplits/Wc_{OS,SS}_passPCBTWP<k>` (`_b`, `_c` single charm, `_cc` double charm, `_l` for MC) per pT bin, checked against
 the parent after the same selection. A fit reads them with `[regions.wc]`.
 
