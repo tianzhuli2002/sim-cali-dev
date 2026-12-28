@@ -695,7 +695,7 @@ def _norms(r, target, pt, has_tt, has_z, has_dilepton, wc_regions):
         # single charm and bottom per sign and pT bin; double charm and light per pT bin (common to OS and SS);
         # light_asymmetry = A_Wc_l, the light OS rate at a fixed OS + SS yield; transfer = T_Wc per pT bin
         defaults = {"charm": "float", "double_charm": "gaussian:30%", "bottom": "float", "light": "float",
-                    "light_asymmetry": "gaussian:1.2%", "transfer": "gaussian:3.8%"}
+                    "light_asymmetry": "gaussian:3.2%", "transfer": "gaussian:3.8%"}
         wc = MappingProxyType({k: r.policy(s, k, target, default) for k, default in defaults.items()})
         bounds["wc"] = r.bounds(s, "0.3, 2.0")
         n_pt = len(wc_regions.pt_bins)

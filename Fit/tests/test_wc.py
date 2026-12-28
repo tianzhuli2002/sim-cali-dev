@@ -65,7 +65,7 @@ def test_wc_population(tmp_path):
     assert len(attached("bsub_Wc_l_SS_60_140")) == 6
     assert all(s.startswith("Wc_SS_light_") for s in attached("bsub_Wc_l_SS_60_140"))
     assert blocks["Norm_Wc_cc_60_140"]["Tau"] == pytest.approx(1 / 0.3)
-    assert blocks["A_Wc_l_60_140"]["Tau"] == pytest.approx(1 / 0.012)
+    assert blocks["A_Wc_l_60_140"]["Tau"] == pytest.approx(1 / 0.032)
     assert {s.split("_")[1] for s in attached("Norm_Wc_cc_60_140")} == {"OS", "SS"}
     assert all("_cc_" in s for s in attached("Norm_Wc_cc_60_140")) and len(attached("Norm_Wc_cc_60_140")) == 12
     assert len(attached("T_Wc_60_140")) == 20 and not any("fail" in s for s in attached("T_Wc_60_140"))
@@ -213,7 +213,7 @@ def test_wc_projection_keeps_the_sv_mass_overflow(monkeypatch):
     """The Postprocess projection on a parent with the SV-mass edges of the frame: a jet above 10 GeV stays."""
     import array
 
-    import ROOT
+    ROOT = pytest.importorskip("ROOT")
 
     monkeypatch.syspath_prepend(str(REPO / "Postprocess"))
     from projections.wc import _projection
