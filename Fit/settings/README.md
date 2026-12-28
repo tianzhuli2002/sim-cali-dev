@@ -88,7 +88,7 @@ mass in MeV. Paths in an INI are relative to the INI; command-line paths to the 
 | `[regions.zll]` | `sv_mass_edges`; `sv_mass_inclusive` |
 | `[regions.dilepton]` | optional dilepton population (topology `ttbar` / `combined`): `sv_mass_edges`; `mlb_edges` = 0, 150, inf (100-90, min m(l, jet)). Needs `[dilepton_samples]` |
 | `[dilepton_samples]` | as `[ttbar_samples]`, with the `Dilepton_*` sources (Run 3; no mapped products) |
-| `[regions.wc]` | optional W+c population (any topology): `sv_mass_edges` (default -1000, 0, 3000, 6000); `pt` = consecutive `[binning]` pT bins (default 60, 140, 400). Needs `[wc_samples]` |
+| `[regions.wc]` | optional W+c population (any topology): `sv_mass_edges` (default -1000, 10000: one bin, no SV categories; must start at -1000, the projection adds the SV-mass overflow to its last bin, the upper edge must exist in the inputs); `pt` = consecutive `[binning]` pT bins (default 140, 400). Needs `[wc_samples]` |
 | `[wc_samples]` | as `[ttbar_samples]`, with the `Wc_*` sources (Run 3; no mapped products). `backgrounds` also takes a `Wc_ttbar*` source; at most one `Wc_ttbar*` and one `Wc_W_jets*` source in total |
 | `[regions.zll.cvslight_split]` | `parents`; `thresholds` (0.90) |
 | `[regions.zll.db_split]` | `parents = 65-0`; `thresholds` (3.5); `low_cvslight_threshold` (0.90) |
@@ -96,7 +96,7 @@ mass in MeV. Paths in an INI are relative to the INI; command-line paths to the 
 | `[normalisation.wprobe]` | `lcl`, `lb`, `bl` (per pT cell); `bb`, `cb` (global, optional); `charm` (optional: abundance of the cl and of the lc pairs relative to ll, one factor each per W1 pT bin; without it both are the simulated ones); `bounds` |
 | `[normalisation.zll]` | `bottom`, `charm`, `light`; `<flavour>_pt_bins`; `bounds` |
 | `[normalisation.dilepton]` | `bottom`, `charm`, `light`; `<flavour>_pt_bins`; `bounds` |
-| `[normalisation.wc]` | `charm` (single charm, one factor per sign and pT bin), `double_charm`, `bottom`, `light` (per pT bin, common to OS and SS), all `float` by default; `transfer` = `T_Wc` per pT bin, default `gaussian:5%`; `bounds` (0.3, 2.0). `transfer = float` with `c = float` is an error: only `T_Wc x SFc` enters the likelihood |
+| `[normalisation.wc]` | policies: `charm` (single charm) and `bottom`, one factor per sign and pT bin, default `float`; `double_charm` (default `gaussian:30%`) and `light` (default `float`), per pT bin, common to OS and SS; `light_asymmetry` = `A_Wc_l` per pT bin, default `gaussian:1.2%`; `transfer` = `T_Wc` per pT bin, default `gaussian:3.8%`. `transfer_centre` = one value per W+c pT bin (default 1): nominal value and constraint centre of `T_Wc`, the width is relative to it; `transfer = fixed` holds `T_Wc` at it (no `fixed:<value>`). `bounds` (0.3, 2.0). `transfer = float` with `c = float` is an error: only `T_Wc x SFc` enters the likelihood |
 | `[response.bottom_db]` | `z_transfer` = policy or `none`; `w_transfer` = policy |
 | `[response.blep_mlb]` | `light_tilt` = `float` / `gaussian:<p>%` |
 | `[cdi]` | `base_dir` (the `Fit/comb_CDI` submodule), `b_file`, `c_file`, `l_file` |
@@ -145,11 +145,14 @@ Powheg+Pythia8 Z+jets or Sherpa ttbar samples in Run 2) is a settings error. The
 The W+c population has one region per charge sign (OS, SS), pT bin and PCBT interval (`WC_<sign>_PASSPCBT<k>_<pt>`);
 its charm templates are SIGNAL except in 100-90. Charm has two components with the same `SFc`: single charm
 (`Norm_Wc_c_<sign>_<pt>`, per sign) and double charm, charm label with extended label 44 (`Wc_<sign>_cc_jets_*`,
-`Norm_Wc_cc_<pt>`, common to OS and SS, with its own efficiencies). `T_Wc_<pt>` (charm jets with a soft muon against all charm jets)
+`Norm_Wc_cc_<pt>`, common to OS and SS, with its own efficiencies). Bottom has one rate per sign
+(`Norm_Wc_b_<sign>_<pt>`), light one rate for both (`Norm_Wc_l_<pt>`) and a charge asymmetry: `A_Wc_l_<pt>` on the
+light OS templates and the expression `bsub_Wc_l_SS_<pt>` = `1 - (A_Wc_l - 1) N_OS / N_SS` on the light SS templates
+(yields of the light templates, all PCBT intervals), which keeps the light yield of OS + SS. `T_Wc_<pt>` (charm jets with a soft muon against all charm jets)
 multiplies the tagged W+c charm, single and double. OS and SS, and within each single and double charm, are separate
 efficiency populations: `AntiSF<f>_wc_<sign>[_cc]_<pt>` uses the efficiencies of its own templates, so the yield of
-each component and sign is conserved when the SFs move; the charm ones contain `T_Wc` (unitarity of the effective factors `T x SFc`). SFs, `T_Wc` and the b and light rates are shared by the
-signs. The pooled efficiencies (pooled 100-90 SFs, truth references, plotting, export) do not include W+c, whose jets
+each component and sign is conserved when the SFs move; the charm ones contain `T_Wc` (unitarity of the effective factors `T x SFc`). SFs, `T_Wc`, the double-charm and the light rates are shared
+by the signs. The pooled efficiencies (pooled 100-90 SFs, truth references, plotting, export) do not include W+c, whose jets
 all contain a muon.
 
 An AntiSF keeps the probabilities of its population summed to one, `AntiSF = (1 - sum_k eff_k SF_k) / eff_100-90`, with

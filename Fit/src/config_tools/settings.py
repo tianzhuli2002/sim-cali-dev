@@ -143,7 +143,8 @@ class Normalisations:
     wprobe: MappingProxyType | None     # lcl/lb/bl/bb/cb -> Policy
     zll: MappingProxyType | None        # bottom/charm/light -> Norm
     dilepton: MappingProxyType | None   # bottom/charm/light -> Norm
-    wc: MappingProxyType | None         # charm/double_charm/bottom/light/transfer -> Policy
+    wc: MappingProxyType | None         # charm/double_charm/bottom/light/light_asymmetry/transfer -> Policy
+    wc_transfer_centre: tuple | None    # nominal value of T_Wc per W+c pT bin
     bounds: MappingProxyType            # blep/wprobe/zll/dilepton/wc -> (min, max)
 
 
@@ -630,8 +631,10 @@ def _dilepton(r):
 
 def _wc(r, pt):
     section = "regions.wc"
-    edges = _sv_edges(r, section, "-1000, 0, 3000, 6000")
-    wc_pt = r.edges(section, "pt", "60, 140, 400")
+    edges = r.edges(section, "sv_mass_edges", "-1000, 10000")
+    if edges[0] != -1000:
+        raise SettingsError(f"[{section}] sv_mass_edges must start at -1000 (MeV; a jet without SV has -1000)")
+    wc_pt = r.edges(section, "pt", "140, 400")
     physical = tuple(zip(pt, pt[1:]))
     if any(b not in physical for b in zip(wc_pt, wc_pt[1:])):
         raise SettingsError(f"[{section}] pt: consecutive [binning] pt bins of " + ", ".join(map(str, pt)))
@@ -659,9 +662,9 @@ def read_regions(origin, regions, tagger="GN2v01"):
         raise SettingsError(f"{origin}: {error}") from None
     return layout
 
-def _norms(r, target, pt, has_tt, has_z, has_dilepton, has_wc):
+def _norms(r, target, pt, has_tt, has_z, has_dilepton, wc_regions):
     bounds = {}
-    blep = wprobe = zll = dilepton = wc = None
+    blep = wprobe = zll = dilepton = wc = centre = None
     if has_tt:
         s = "normalisation.blep"
         blep = MappingProxyType({f: Norm(r.policy(s, f, target, "float"), r.group(s, f + "_pt_bins", pt))
@@ -687,14 +690,25 @@ def _norms(r, target, pt, has_tt, has_z, has_dilepton, has_wc):
         dilepton = MappingProxyType({f: Norm(r.policy(s, f, target, "float"), r.group(s, f + "_pt_bins", pt))
                                      for f in ("bottom", "charm", "light")})
         bounds["dilepton"] = r.bounds(s, "0.3, 2.0")
-    if has_wc:
+    if wc_regions:
         s = "normalisation.wc"
-        # single charm per sign and pT bin; double charm, bottom and light per pT bin (common to OS and SS);
-        # transfer = T_Wc per pT bin
-        wc = MappingProxyType({k: r.policy(s, k, target, "gaussian:5%" if k == "transfer" else "float")
-                               for k in ("charm", "double_charm", "bottom", "light", "transfer")})
+        # single charm and bottom per sign and pT bin; double charm and light per pT bin (common to OS and SS);
+        # light_asymmetry = A_Wc_l, the light OS rate at a fixed OS + SS yield; transfer = T_Wc per pT bin
+        defaults = {"charm": "float", "double_charm": "gaussian:30%", "bottom": "float", "light": "float",
+                    "light_asymmetry": "gaussian:1.2%", "transfer": "gaussian:3.8%"}
+        wc = MappingProxyType({k: r.policy(s, k, target, default) for k, default in defaults.items()})
         bounds["wc"] = r.bounds(s, "0.3, 2.0")
-    return Normalisations(blep, wprobe, zll, dilepton, wc, MappingProxyType(bounds))
+        n_pt = len(wc_regions.pt_bins)
+        try:
+            centre = tuple(float(v) for v in r.get(s, "transfer_centre", ", ".join(["1"] * n_pt)).split(","))
+        except ValueError:
+            raise SettingsError(f"[{s}] transfer_centre: give comma-separated numbers") from None
+        low, high = bounds["wc"]
+        if len(centre) != n_pt or not all(low < v < high for v in centre):
+            raise SettingsError(f"[{s}] transfer_centre: one value inside bounds per W+c pT bin ({n_pt})")
+        if wc["transfer"].mode == "fixed" and wc["transfer"].value != 1.0:
+            raise SettingsError(f"[{s}] transfer = fixed holds T_Wc at transfer_centre: give the value there")
+    return Normalisations(blep, wprobe, zll, dilepton, wc, centre, MappingProxyType(bounds))
 
 
 def _response(r, target, has_tt, has_z, blep, wprobe, zll_regions):
@@ -835,7 +849,7 @@ def _read(r, postprocess_override, output_override, verbose):
     zll_regions = _zll_regions(r, tagger) if has_z else None
     dilepton_regions = _dilepton(r) if has_dilepton else None
     wc_regions = _wc(r, pt) if has_wc else None
-    norms = _norms(r, target, pt, has_tt, has_z, has_dilepton, has_wc)
+    norms = _norms(r, target, pt, has_tt, has_z, has_dilepton, wc_regions)
     if has_wc and sf["c"].mode == "float" and norms.wc["transfer"].mode == "float":
         raise SettingsError("[normalisation.wc] transfer = float with [scale_factors] c = float is exactly degenerate "
                             "(only the product T_Wc x SFc enters the likelihood): use transfer = gaussian:<percent>% "

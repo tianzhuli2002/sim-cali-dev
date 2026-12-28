@@ -25,7 +25,7 @@ _BLEP = re.compile(r"^Norm_bLep_([bcl])_(\d+)_(\d+)(?:_(.+))?$")
 _W_DIRECT = re.compile(r"^Norm_W_([bcl]{2}|lcl)_(\d+)_(\d+)_(\d+)_(\d+)$")
 _ZLL_DIRECT = re.compile(r"^Norm_Zll_([bcl])_(\d+)_(\d+)(?:_(.+))?$")
 _DILEPTON_DIRECT = re.compile(r"^Norm_Dilepton_([bcl])_(\d+)_(\d+)$")
-_WC = re.compile(r"^(Norm_Wc_c_(?:OS|SS)|Norm_Wc_(?:cc|b|l)|T_Wc)_(\d+)_(\d+)$")
+_WC = re.compile(r"^(Norm_Wc_(?:c|b)_(?:OS|SS)|Norm_Wc_(?:cc|l)|A_Wc_l|T_Wc)_(\d+)_(\d+)$")
 _SCALE_FACTOR = re.compile(r"^SF([bcl])_pcbt(\d+)_(\d+)_(\d+)$")
 
 
@@ -65,6 +65,9 @@ def describe_normfactor(name: str) -> NormFactorDescription:
         if family == "T_Wc":
             return NormFactorDescription(name, "wc", family, "c", "transfer", int(low), int(high),
                                          subcategory="tagged W+c charm")
+        if family == "A_Wc_l":
+            return NormFactorDescription(name, "wc", family, "l", "charge_asymmetry", int(low), int(high),
+                                         subcategory="OS, compensated in SS")
         flavour, _, sign = family.removeprefix("Norm_Wc_").partition("_")
         return NormFactorDescription(name, "wc", family, flavour, "direct_flavour", int(low), int(high),
                                      subcategory=sign or "OS and SS")

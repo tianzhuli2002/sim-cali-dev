@@ -35,18 +35,20 @@ def _join(names):
     return ", ".join(dict.fromkeys(names))
 
 
-def _norm(name, samples, policy: Policy, bounds) -> dict:
-    """A yield NF: floating (optionally Gaussian-constrained) or fixed."""
+def _norm(name, samples, policy: Policy, bounds, centre=1.0) -> dict:
+    """A yield NF: floating (optionally Gaussian-constrained) or fixed. `centre` is its nominal value and the centre
+    of the constraint, whose width is relative to it (a fixed NF is at policy.value x centre)."""
     if not samples:
         raise RuntimeError(f"{name} attaches to no sample")
     low, high = bounds
     if policy.mode == "fixed":
-        block = {"NormFactor": name, "Nominal": policy.value, "Min": min(low, policy.value),
-                 "Max": max(high, policy.value), "Samples": _join(samples), "Constant": True}
+        value = policy.value * centre
+        block = {"NormFactor": name, "Nominal": value, "Min": min(low, value),
+                 "Max": max(high, value), "Samples": _join(samples), "Constant": True}
     else:
-        block = {"NormFactor": name, "Nominal": 1.0, "Min": low, "Max": high, "Samples": _join(samples)}
+        block = {"NormFactor": name, "Nominal": centre, "Min": low, "Max": high, "Samples": _join(samples)}
         if policy.mode == "gaussian":
-            block["Tau"] = float(policy.tau)
+            block["Tau"] = float(policy.tau) / centre
     return block
 
 
@@ -207,14 +209,15 @@ def dilepton_norm_blocks(settings, model):
     return _flavour_norms(model, "dilepton", groups, settings.norms.bounds["dilepton"])
 
 
-def wc_norm_blocks(settings, model):
-    """W+c rates per probe pT bin: single charm separately for OS and SS; double charm, bottom and light (with tau)
-    common to both; and T_Wc (charm jets with a soft muon against all charm jets) on the tagged single and double
-    charm, whose AntiSFs contain it."""
+def wc_norm_blocks(settings, model, histograms):
+    """W+c rates per probe pT bin: single charm and bottom separately for OS and SS; double charm and light (with tau)
+    common to both; the light charge asymmetry A_Wc_l on the light OS templates, compensated in the light SS templates
+    so that the light yield of OS + SS does not change; and T_Wc (charm jets with a soft muon against all charm jets)
+    on the tagged single and double charm, whose AntiSFs contain it."""
     norms, bounds = settings.norms.wc, settings.norms.bounds["wc"]
     samples = model.mc("wc")
     blocks = []
-    for pt in settings.wc_regions.pt_bins:
+    for pt, centre in zip(settings.wc_regions.pt_bins, settings.norms.wc_transfer_centre):
         tag = f"{pt[0]}_{pt[1]}"
         here = [s for s in samples if s.region.pt == pt]
         charm = [s for s in here if s.probes[0].flavour == "c"]        # single and double charm
@@ -223,11 +226,26 @@ def wc_norm_blocks(settings, model):
                                 if s.probes[0].population == f"wc_{sign}"], norms["charm"], bounds))
         blocks.append(_norm(f"Norm_Wc_cc_{tag}", [s.name for s in charm if s.probes[0].population.endswith("_cc")],
                             norms["double_charm"], bounds))
-        for flavour, key in (("b", "bottom"), ("l", "light")):
-            blocks.append(_norm(f"Norm_Wc_{flavour}_{tag}", [s.name for s in here if s.probes[0].flavour == flavour],
-                                norms[key], bounds))
+        for sign in WC_SIGNS:
+            blocks.append(_norm(f"Norm_Wc_b_{sign}_{tag}", [s.name for s in here if s.probes[0].flavour == "b"
+                                and s.region.sign == sign], norms["bottom"], bounds))
+        light = {sign: [s for s in here if s.probes[0].flavour == "l" and s.region.sign == sign] for sign in WC_SIGNS}
+        blocks.append(_norm(f"Norm_Wc_l_{tag}", [s.name for sign in WC_SIGNS for s in light[sign]],
+                            norms["light"], bounds))
+        # A_Wc_l: template yields of all PCBT intervals, the untagged one included.
+        yields = {sign: sum(histograms.fitted_yield(s) for s in light[sign]) for sign in WC_SIGNS}
+        if min(yields.values()) <= 0:
+            raise RuntimeError(f"W+c light template yields at {tag} are not positive: {yields}")
+        asymmetry, policy = f"A_Wc_l_{tag}", norms["light_asymmetry"]
+        blocks.append(_norm(asymmetry, [s.name for s in light["OS"]], policy, bounds))
+        compensation = _factor(f"bsub_Wc_l_SS_{tag}", [s.name for s in light["SS"]],
+                               expression=f"1-({asymmetry}-1)*({yields['OS'] / yields['SS']:.15g}):{asymmetry}")
+        if policy.mode == "fixed":          # as an AntiSF of fixed SFs
+            compensation.pop("Nominal")
+            compensation["Constant"] = "TRUE"
+        blocks.append(compensation)
         blocks.append(_norm(f"T_Wc_{tag}", [s.name for s in charm if s.probes[0].pcbt != UNTAGGED],
-                            norms["transfer"], bounds))
+                            norms["transfer"], bounds, centre))
     return blocks
 
 
@@ -348,7 +366,7 @@ def build_parameters(settings: Settings, model: Model, eff) -> list[dict]:
     if settings.has_dilepton:
         blocks += dilepton_norm_blocks(settings, model)
     if settings.has_wc:
-        blocks += wc_norm_blocks(settings, model)
+        blocks += wc_norm_blocks(settings, model, eff.histograms)
     if settings.bottom_response:
         blocks += bottom_response_blocks(settings, model, eff.histograms)
     if settings.mlb_tilt:
