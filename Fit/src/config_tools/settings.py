@@ -73,6 +73,12 @@ class Sources:
     alternative: str | None = None
     mapped_nominal: MappedTemplate | None = None
     mapped_alternative: MappedTemplate | None = None
+    alternative_backgrounds: tuple[str, ...] | None = None     # W+c pseudo-data: with alternative_ttbar
+
+    @property
+    def observed_backgrounds(self) -> tuple[str, ...]:
+        """Backgrounds of the pseudo-data: the nominal ones unless the pseudo-data have their own ttbar."""
+        return self.alternative_backgrounds or self.backgrounds
 
     def yield_owner(self, source):
         mapping, stem = ((self.mapped_nominal, self.nominal) if source == "nominal"
@@ -82,7 +88,7 @@ class Sources:
     @property
     def observed(self) -> tuple[str, ...]:
         """Stems that make the observation: data, or the alternative MC with the nominal backgrounds."""
-        return (self.data,) if self.data else (self.alternative, *self.backgrounds)
+        return (self.data,) if self.data else (self.alternative, *self.observed_backgrounds)
 
     @property
     def prediction(self) -> tuple[str, ...]:
@@ -123,6 +129,13 @@ class DileptonRegions:
 class WcRegions:
     sv_mass_edges: tuple
     pt_edges: tuple                  # probe pT: consecutive [binning] pt bins
+    control_region: bool = True      # bottom control region (another tagged jet) beside the signal region
+    leptons: tuple = ("electron", "muon")
+    signs: tuple = ("OS", "SS")
+
+    @property
+    def zones(self):
+        return ("SR", "CR") if self.control_region else ("SR",)
 
     @property
     def pt_bins(self):
@@ -143,8 +156,7 @@ class Normalisations:
     wprobe: MappingProxyType | None     # lcl/lb/bl/bb/cb -> Policy
     zll: MappingProxyType | None        # bottom/charm/light -> Norm
     dilepton: MappingProxyType | None   # bottom/charm/light -> Norm
-    wc: MappingProxyType | None         # charm/double_charm/bottom/light/light_asymmetry/transfer -> Policy
-    wc_transfer_centre: tuple | None    # nominal value of T_Wc per W+c pT bin
+    wc: MappingProxyType | None         # [normalisation.wc] key -> Policy
     bounds: MappingProxyType            # blep/wprobe/zll/dilepton/wc -> (min, max)
 
 
@@ -490,11 +502,6 @@ def _sources(r, section, topology, target, tagger, run):
                             + ", ".join(backgrounds_allowed))
     for background in backgrounds:
         available("backgrounds", background)
-    if topology == "wc":
-        for owner in (nominal, r.get(section, "alternative") if target == "alt_mc" else nominal):
-            for process in ("Wc_ttbar", "Wc_W_jets"):
-                if sum(s.startswith(process) for s in (owner, *backgrounds)) > 1:
-                    raise SettingsError(f"[{section}]: {process}* twice in {', '.join((owner, *backgrounds))}")
     data = alternative = None
     if target == "data":
         data = r.choice(section, "data", ({"ttbar": "data", "zll": "Zll_data", "dilepton": "Dilepton_data", "wc": "Wc_data"}[topology],))
@@ -506,7 +513,23 @@ def _sources(r, section, topology, target, tagger, run):
             primary_source("alternative template owner", mapped_alternative.templates)
         else:
             alternative = primary_source("alternative", alternative)
-    return Sources(nominal, backgrounds, data, alternative, mapped_nominal, mapped_alternative)
+    alternative_backgrounds = None
+    if topology == "wc":
+        if target == "alt_mc":
+            # the pseudo-data have their own ttbar (coherent with the alternative W+jets generator)
+            ttbar = tuple(s for s in primary if s.startswith("Wc_ttbar"))
+            replaced = [b for b in backgrounds if b in ttbar]
+            if len(replaced) == 1:
+                other = r.choice(section, "alternative_ttbar", ttbar)
+                available("alternative_ttbar", other)
+                alternative_backgrounds = tuple(other if b == replaced[0] else b for b in backgrounds)
+        for side in ((nominal, *backgrounds),
+                     *(((alternative, *(alternative_backgrounds or backgrounds)),) if target == "alt_mc" else ())):
+            for process in ("Wc_ttbar", "Wc_W_jets", "Wc_single_top", "Wc_Z_jets", "Wc_diboson"):
+                if sum(s.startswith(process) for s in side) > 1:
+                    raise SettingsError(f"[{section}]: {process}* twice in {', '.join(side)}")
+    return Sources(nominal, backgrounds, data, alternative, mapped_nominal, mapped_alternative,
+                   alternative_backgrounds)
 
 
 def _light_65(r, target, light):
@@ -638,7 +661,15 @@ def _wc(r, pt):
     physical = tuple(zip(pt, pt[1:]))
     if any(b not in physical for b in zip(wc_pt, wc_pt[1:])):
         raise SettingsError(f"[{section}] pt: consecutive [binning] pt bins of " + ", ".join(map(str, pt)))
-    return WcRegions(edges, wc_pt)
+
+    def chosen(key, allowed):
+        values = r.words(section, key, ", ".join(allowed))
+        if not values or not set(values) <= set(allowed):
+            raise SettingsError(f"[{section}] {key}: choose from {', '.join(allowed)}")
+        return tuple(v for v in allowed if v in values)
+
+    return WcRegions(edges, wc_pt, r.boolean(section, "control_region", "true"),
+                     chosen("leptons", ("electron", "muon")), chosen("signs", ("OS", "SS")))
 
 
 def read_regions(origin, regions, tagger="GN2v01"):
@@ -664,7 +695,7 @@ def read_regions(origin, regions, tagger="GN2v01"):
 
 def _norms(r, target, pt, has_tt, has_z, has_dilepton, wc_regions):
     bounds = {}
-    blep = wprobe = zll = dilepton = wc = centre = None
+    blep = wprobe = zll = dilepton = wc = None
     if has_tt:
         s = "normalisation.blep"
         blep = MappingProxyType({f: Norm(r.policy(s, f, target, "float"), r.group(s, f + "_pt_bins", pt))
@@ -692,23 +723,19 @@ def _norms(r, target, pt, has_tt, has_z, has_dilepton, wc_regions):
         bounds["dilepton"] = r.bounds(s, "0.3, 2.0")
     if wc_regions:
         s = "normalisation.wc"
-        # single charm and bottom per sign and pT bin; double charm and light per pT bin (common to OS and SS);
-        # light_asymmetry = A_Wc_l, the light OS rate at a fixed OS + SS yield; transfer = T_Wc per pT bin
+        # per pT bin; see parameters.wc_norm_blocks. A key of an absent region or channel is an unknown key.
         defaults = {"charm": "float", "double_charm": "gaussian:30%", "bottom": "float", "light": "float",
-                    "light_asymmetry": "gaussian:3.2%", "transfer": "gaussian:3.8%"}
+                    "transfer_c": "gaussian:5%", "transfer_b": "gaussian:4%", "transfer_l": "gaussian:10%"}
+        if len(wc_regions.signs) == 2:
+            defaults["light_asymmetry"] = "gaussian:3.2%"
+        if "muon" in wc_regions.leptons:
+            defaults["prompt_muon"] = "gaussian:20%"
+        if wc_regions.control_region:
+            defaults.update(bottom_control_ratio="gaussian:5%", charm_control="gaussian:20%",
+                            light_control="gaussian:20%")
         wc = MappingProxyType({k: r.policy(s, k, target, default) for k, default in defaults.items()})
         bounds["wc"] = r.bounds(s, "0.3, 2.0")
-        n_pt = len(wc_regions.pt_bins)
-        try:
-            centre = tuple(float(v) for v in r.get(s, "transfer_centre", ", ".join(["1"] * n_pt)).split(","))
-        except ValueError:
-            raise SettingsError(f"[{s}] transfer_centre: give comma-separated numbers") from None
-        low, high = bounds["wc"]
-        if len(centre) != n_pt or not all(low < v < high for v in centre):
-            raise SettingsError(f"[{s}] transfer_centre: one value inside bounds per W+c pT bin ({n_pt})")
-        if wc["transfer"].mode == "fixed" and wc["transfer"].value != 1.0:
-            raise SettingsError(f"[{s}] transfer = fixed holds T_Wc at transfer_centre: give the value there")
-    return Normalisations(blep, wprobe, zll, dilepton, wc, centre, MappingProxyType(bounds))
+    return Normalisations(blep, wprobe, zll, dilepton, wc, MappingProxyType(bounds))
 
 
 def _response(r, target, has_tt, has_z, blep, wprobe, zll_regions):
@@ -806,7 +833,7 @@ def _read(r, postprocess_override, output_override, verbose):
     if not name or any(c in name for c in "/\\ ") or name in (".", ".."):
         raise SettingsError("[fit] name must be one word usable as a directory name")
     target = r.choice("fit", "target", ("data", "alt_mc"))
-    topology = r.choice("fit", "topology", ("ttbar", "zll", "combined"))
+    topology = r.choice("fit", "topology", ("ttbar", "zll", "combined", "wc"))
     tagger = r.choice("fit", "tagger", ("GN2v01", "GN2Flip"), "GN2v01")
     run = r.choice("fit", "run_period", ("run3", "run2"), "run3")
     mcstat = r.number("fit", "mcstat_threshold", "0.02")
@@ -830,6 +857,8 @@ def _read(r, postprocess_override, output_override, verbose):
     for section in ("wc_samples", "normalisation.wc"):
         if r.has(section) and not has_wc:
             raise SettingsError(f"[{section}] needs [regions.wc]")
+    if topology == "wc" and not has_wc:
+        raise SettingsError("[fit] topology = wc (the W+c population alone) needs [regions.wc]")
 
     pt = r.edges("binning", "pt")
     if any(not isinstance(edge, int) for edge in pt):
@@ -850,10 +879,11 @@ def _read(r, postprocess_override, output_override, verbose):
     dilepton_regions = _dilepton(r) if has_dilepton else None
     wc_regions = _wc(r, pt) if has_wc else None
     norms = _norms(r, target, pt, has_tt, has_z, has_dilepton, wc_regions)
-    if has_wc and sf["c"].mode == "float" and norms.wc["transfer"].mode == "float":
-        raise SettingsError("[normalisation.wc] transfer = float with [scale_factors] c = float is exactly degenerate "
-                            "(only the product T_Wc x SFc enters the likelihood): use transfer = gaussian:<percent>% "
-                            "or fixed")
+    for f in FLAVOURS if has_wc else ():
+        if sf[f].mode == "float" and norms.wc[f"transfer_{f}"].mode == "float":
+            raise SettingsError(f"[normalisation.wc] transfer_{f} = float with [scale_factors] {f} = float is exactly "
+                                f"degenerate (only the product T_Wc_{f} x SF{f} enters the W+c likelihood): use "
+                                "gaussian:<percent>% or fixed")
     bottom, tilt = _response(r, target, has_tt, has_z, blep, wprobe, zll_regions)
 
     cdi = None

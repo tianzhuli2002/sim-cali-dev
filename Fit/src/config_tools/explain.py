@@ -101,8 +101,9 @@ def explain_text(settings: Settings) -> str:
                      "in every PCBT interval; 100-90 split at min m(l, jet) 150 GeV")
     if settings.wc_regions:
         w = settings.wc_regions
-        lines.append(f"  W+c (jet with a soft muon), OS and SS, pT bins {_groups(w.pt_edges)} GeV: SV mass "
-                     f"{_list(w.sv_mass_edges)} MeV in every PCBT interval")
+        lines.append(f"  W+c (jet with a soft muon), {_list(w.signs)} x {_list(w.leptons)} x "
+                     f"{'signal and bottom control region' if w.control_region else 'signal region only'}, pT bins "
+                     f"{_groups(w.pt_edges)} GeV: SV mass {_list(w.sv_mass_edges)} MeV in every PCBT interval")
     n = settings.norms
     lines.append("Normalisations (NFs):")
     if n.blep:
@@ -117,10 +118,20 @@ def explain_text(settings: Settings) -> str:
         lines.append("  dilepton: " + "; ".join(f"{k} {v.policy} in {_groups(v.pt_edges)}"
                                                  for k, v in n.dilepton.items()))
     if n.wc:
-        lines.append(f"  W+c, per pT bin: single charm {n.wc['charm']} and bottom {n.wc['bottom']} (OS and SS "
-                     f"separately); double charm {n.wc['double_charm']}, light {n.wc['light']} (common to OS and SS); "
-                     f"light charge asymmetry {n.wc['light_asymmetry']}; transfer T_Wc of the tagged charm "
-                     f"{n.wc['transfer']} around {_list(n.wc_transfer_centre)}")
+        w, p = settings.wc_regions, n.wc
+        lines.append("  W+c, per pT bin and lepton channel, signal region: single charm "
+                     f"{p['charm']} per sign; double charm {p['double_charm']}, light {p['light']}"
+                     + (f", prompt muons in light jets (muon channel) {p['prompt_muon']}" if "prompt_muon" in p else "")
+                     + "; common to the signs")
+        if "light_asymmetry" in p:
+            lines.append(f"  W+c light charge asymmetry A_Wc_l {p['light_asymmetry']}, one for both lepton channels, "
+                         "compensated in the SS light templates of each")
+        lines.append(f"  W+c bottom: {p['bottom']} per sign and lepton"
+                     + (f", common to signal and control region up to R_Wc_b {p['bottom_control_ratio']}; control "
+                        f"region: charm {p['charm_control']}, light and prompt {p['light_control']}"
+                        if w.control_region else ""))
+        lines.append(f"  W+c transfer of the tagged yields: T_Wc_c {p['transfer_c']}, T_Wc_b per interval 90-85 ... "
+                     f"70-65 {p['transfer_b']} (none for 65-0), T_Wc_l {p['transfer_l']}")
     lines.append("  bounds " + "; ".join(f"{k} {_list(v)}" for k, v in n.bounds.items()))
     if settings.bottom_response or settings.mlb_tilt:
         lines.append("Conditional responses (redistribute yield inside one parent; no SF changes):")

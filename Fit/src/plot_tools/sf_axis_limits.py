@@ -65,13 +65,13 @@ def _split_errors(values, size: int, *, name: str) -> tuple[list[float], list[fl
 
 
 def _set_padded_xlim(ax, lower: float, upper: float, *, padding_fraction: float) -> None:
-    if upper <= lower:
-        raise ValueError(f"Invalid x range: [{lower}, {upper}]")
-
     edges = getattr(ax, "_sf_pt_edges", None)
     if edges:                       # physical log pT axis of the calibrated bins (sf_plot_style.pt_axis)
-        ax.set_xlim(edges[0] / 1.10, edges[-1] * 1.10)
+        ax.set_xlim(edges[0] / 1.10, edges[-1] * 1.10)     # also a single pT bin (one point, no range of its own)
         return
+
+    if upper <= lower:
+        raise ValueError(f"Invalid x range: [{lower}, {upper}]")
 
     if ax.get_xscale() == "log":
         if lower <= 0:

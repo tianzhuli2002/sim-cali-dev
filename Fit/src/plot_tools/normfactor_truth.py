@@ -14,7 +14,7 @@ from config_tools import fit_paths, settings as settings_module
 from config_tools.efficiency import Efficiencies, source_files, weighted_efficiency
 from config_tools.model import BLEP_DB_CHILDREN, ZLL_DB_CHILDREN, build_model, mc_parent_histogram
 from config_tools.normfactor_semantics import describe_normfactor
-from config_tools.parameters import blep_norm_blocks, bottom_response_blocks, mlb_tilt_blocks, wprobe_norm_blocks, zll_norm_blocks
+from config_tools.parameters import blep_norm_blocks, bottom_response_blocks, mlb_tilt_blocks, wc_norm_blocks, wprobe_norm_blocks, zll_norm_blocks
 from config_tools.trex_config import parse_config
 from plot_tools import scientific_style as ss
 from plot_tools.sf_plot_style import save_figure_formats
@@ -46,7 +46,7 @@ def _product(left, right):
 
 def _files(settings, sample, source, fitted):
     files = source_files(settings, sample, source, physical=not fitted)
-    if fitted or sample.region.family == "zll":
+    if fitted or sample.region.family in ("zll", "wc"):
         return files
     # The ttbar NF reference has always used the primary process alone.
     return files[:1]
@@ -106,6 +106,9 @@ def _yield_references(settings, histograms, attachments):
     light_pairs = [s for name, samples in attachments.items() if name.startswith(("Norm_W_lcl_", "Norm_We_lcl_"))
                    for s in samples if s.flavours == "ll"]
     for name, samples in attachments.items():
+        if name.startswith(("R_Wc_", "A_Wc_", "T_Wc_")):
+            points[name] = None, "no direct generator reference"
+            continue
         if name.startswith("Norm_W_charm_"):
             # Abundance relative to ll in the same W1 pT bin (all W2 pT bins).
             lead = samples[0].region.pt[0]
@@ -118,7 +121,7 @@ def _yield_references(settings, histograms, attachments):
             definition = "ll yield ratio"
         elif name.startswith(("Norm_W_lcl_", "Norm_We_lcl_", "Norm_W_cb", "Norm_We_cb")):
             definition = "pooled yield ratio"
-        elif name.startswith("Norm_Zll_"):
+        elif name.startswith(("Norm_Zll_", "Norm_Wc_")):
             definition = "full fitted flavour yield ratio"
         else:
             definition = "primary yield ratio"
@@ -169,6 +172,8 @@ def _rows(settings, config, result):
             rate_blocks.extend(wprobe_norm_blocks(settings, model) + blep_norm_blocks(settings, model))
         if settings.has_zll:
             rate_blocks.extend(zll_norm_blocks(settings, model))
+        if settings.has_wc:
+            rate_blocks.extend(wc_norm_blocks(settings, model, histograms))
         response_blocks = []
         if settings.bottom_response:
             response_blocks.extend(bottom_response_blocks(settings, model, histograms))

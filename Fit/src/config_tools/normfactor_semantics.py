@@ -25,7 +25,8 @@ _BLEP = re.compile(r"^Norm_bLep_([bcl])_(\d+)_(\d+)(?:_(.+))?$")
 _W_DIRECT = re.compile(r"^Norm_W_([bcl]{2}|lcl)_(\d+)_(\d+)_(\d+)_(\d+)$")
 _ZLL_DIRECT = re.compile(r"^Norm_Zll_([bcl])_(\d+)_(\d+)(?:_(.+))?$")
 _DILEPTON_DIRECT = re.compile(r"^Norm_Dilepton_([bcl])_(\d+)_(\d+)$")
-_WC = re.compile(r"^(Norm_Wc_(?:c|b)_(?:OS|SS)|Norm_Wc_(?:cc|l)|A_Wc_l|T_Wc)_(\d+)_(\d+)$")
+_WC = re.compile(r"^(Norm_Wc_(?:c|b)_(?:OS|SS)_(?:el|mu)|Norm_Wc_(?:cc|l)_(?:el|mu)|Norm_Wc_(?:c|l)_CR_(?:el|mu)"
+                 r"|Norm_Wc_p_mu|R_Wc_b_(?:el|mu)|A_Wc_l|T_Wc_(?:c|l)|T_Wc_b_(?:90|85|77|70))_(\d+)_(\d+)$")
 _SCALE_FACTOR = re.compile(r"^SF([bcl])_pcbt(\d+)_(\d+)_(\d+)$")
 
 
@@ -62,15 +63,22 @@ def describe_normfactor(name: str) -> NormFactorDescription:
     match = _WC.fullmatch(name)
     if match:
         family, low, high = match.groups()
-        if family == "T_Wc":
-            return NormFactorDescription(name, "wc", family, "c", "transfer", int(low), int(high),
-                                         subcategory="tagged W+c charm")
+        pt = int(low), int(high)
+        if family.startswith("T_Wc_"):
+            flavour, _, wp = family.removeprefix("T_Wc_").partition("_")
+            jets = {"c": "single and double charm", "l": "light and prompt muon", "b": "bottom"}[flavour]
+            return NormFactorDescription(name, "wc", family, flavour, "transfer", *pt,
+                                         subcategory=f"tagged W+c {jets}", pcbt_wp=int(wp) if wp else None)
         if family == "A_Wc_l":
-            return NormFactorDescription(name, "wc", family, "l", "charge_asymmetry", int(low), int(high),
+            return NormFactorDescription(name, "wc", family, "l", "charge_asymmetry", *pt,
                                          subcategory="OS, compensated in SS")
-        flavour, _, sign = family.removeprefix("Norm_Wc_").partition("_")
-        return NormFactorDescription(name, "wc", family, flavour, "direct_flavour", int(low), int(high),
-                                     subcategory=sign or "OS and SS")
+        parts = family.split("_")                       # Norm|R, Wc, flavour, [OS|SS|CR|mu], [lepton]
+        flavour = parts[2]
+        if parts[0] == "R":
+            return NormFactorDescription(name, "wc", family, flavour, "control_ratio", *pt,
+                                         subcategory=f"control over signal region, {parts[3]}")
+        return NormFactorDescription(name, "wc", family, flavour, "direct_flavour", *pt,
+                                     subcategory=" ".join(parts[3:]))
     match = _W_DIRECT.fullmatch(name)
     if match:
         category, lead_low, lead_high, sub_low, sub_high = match.groups()

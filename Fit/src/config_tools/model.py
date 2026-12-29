@@ -17,8 +17,9 @@ from selection_catalogue import BASE_ROOT_REGION, require_selection
 from .settings import TAGGED, UNTAGGED, INTERVAL_LABEL, RECO, Settings
 
 PCBT = (*TAGGED, UNTAGGED)                       # FastFrames histogram order 90, 85, 77, 70, 65, 100
-FLAVOUR_NAME = {"b": "b", "c": "c", "l": "light", "cc": "cc"}    # cc: double charm (W+c only)
-FLAVOUR_STYLE = {"b": 41, "c": 38, "l": 50, "cc": 30}
+# cc: double charm; p: light label with a prompt soft muon (both W+c only)
+FLAVOUR_NAME = {"b": "b", "c": "c", "l": "light", "cc": "cc", "p": "prompt"}
+FLAVOUR_STYLE = {"b": 41, "c": 38, "l": 50, "cc": 30, "p": 46}
 W_PAIRS = ("bb", "cc", "cb", "bc", "lb", "bl", "ll", "lc", "cl")
 W_PAIR_STYLE = {"bb": (41, None), "cc": (38, None), "cb": (30, "bc+cb"), "bc": (30, "bc+cb"), "lb": (29, "bl+lb"),
                 "bl": (29, "bl+lb"), "ll": (45, None), "lc": (40, "lc+cl"), "cl": (39, "lc+cl")}
@@ -28,8 +29,26 @@ WPROBE_DB_CHILDREN = ("lt", "ge")               # raw D_b of the 65-0 jet below 
 ZLL_CVSLIGHT_CHILDREN = ("low", "high")          # CvsLight below / above 0.90
 ZLL_DB_CHILDREN = ("RAW_HIGH", "RAW_LOW_C_HIGH", "RAW_LOW_C_LOW")   # D_b >= 3.5; D_b < 3.5 x CvsLight high / low
 WC_SIGNS = ("OS", "SS")                          # lepton x soft-muon charge of the W+c probe
-# Efficiency populations of the W+c probes: per sign, single charm (with b and light) and double charm (_cc)
-WC_POPULATIONS = tuple(f"wc_{sign}{component}" for sign in WC_SIGNS for component in ("", "_cc"))
+WC_LEPTONS = {"electron": "el", "muon": "mu"}    # lepton channel -> token of directories, samples and NFs
+WC_ZONES = ("SR", "CR")                          # no other tagged jet / bottom control region
+WC_COMPONENTS = ("b", "c", "cc", "l", "p")       # templates of one W+c region, in the order of the samples
+
+
+def wc_population(sign, lepton, zone, component):
+    """Efficiency population of W+c probes: per sign, lepton and region; single charm, b and light share the name (their
+    flavour distinguishes them), double charm (_cc) and prompt muons (_p) have their own."""
+    suffix = {"cc": "_cc", "p": "_p"}.get(component, "")
+    return f"wc_{sign}_{WC_LEPTONS[lepton]}_{zone}{suffix}"
+
+
+WC_POPULATIONS = tuple(dict.fromkeys(wc_population(sign, lepton, zone, component) for sign in WC_SIGNS
+                                     for lepton in WC_LEPTONS for zone in WC_ZONES for component in WC_COMPONENTS))
+
+
+def wc_component(sample):
+    """b, c, cc, l or p of one W+c template."""
+    suffix = sample.probes[0].population.rsplit("_", 1)[1]
+    return suffix if suffix in ("cc", "p") else sample.probes[0].flavour
 
 
 @dataclass(frozen=True)
@@ -51,8 +70,9 @@ class Region:
     pcbt: tuple[str, ...]           # (interval,) or (W1, W2)
     child: str | None = None        # subdivision inside the PCBT parent (D_b, m_lb or CvsLight child)
     log_scale: bool = False
-    lepton: str = "muon"            # W pairs: lepton channel, with its own rates and no all-untagged electron region
+    lepton: str = "muon"            # W pairs and W+c: lepton channel, with its own rates
     sign: str | None = None         # W+c: lepton x soft-muon charge, OS or SS
+    zone: str | None = None         # W+c: SR (no other tagged jet) or CR (bottom control region)
 
 
 @dataclass(frozen=True)
@@ -111,16 +131,15 @@ def _add_flavours(regions, samples, region, histograms, title, data_title, mc_fi
                   signal_flavour, observed_flavours, flavours=("b", "c", "l")):
     """One bLep, Z, dilepton or W+c region with its flavour templates and its data.
 
-    `histograms` are path templates in which {f} is the flavour suffix (`_b`, `_c`, `_l`, `_cc`, empty for data);
-    `title` has {name} for the flavour name. The `cc` template (double charm, W+c only) holds probes of flavour c in
-    a population of their own.
+    `histograms` are path templates in which {f} is the flavour suffix (`_b`, `_c`, `_l`, `_cc`, `_p`, empty for data);
+    `title` has {name} for the flavour name. The `cc` (double charm) and `p` (prompt soft muon in a light jet)
+    templates of W+c hold probes of flavour c and l in populations of their own.
     """
     regions.append(region)
     for flavour in flavours:
-        true_flavour = "c" if flavour == "cc" else flavour
-        population = region.family
-        if region.sign:
-            population = f"{region.family}_{region.sign}" + ("_cc" if flavour == "cc" else "")
+        true_flavour = {"cc": "c", "p": "l"}.get(flavour, flavour)
+        population = (wc_population(region.sign, region.lepton, region.zone, flavour) if region.family == "wc"
+                      else region.family)
         samples.append(Sample(
             region_sample(region, flavour), region, mc_files, tuple(h.format(f="_" + flavour) for h in histograms),
             title.format(name=FLAVOUR_NAME[flavour]),
@@ -216,7 +235,9 @@ def _signal(region: Region, flavour: str, signal_flavour: str) -> bool:
 
 def region_sample(region: Region, flavour: str) -> str:
     """bLep, dilepton, W+c and Zll sample name of one flavour ('data' for data) in one region."""
-    prefix = {"zll": "Zll_", "dilepton": "Dilepton_", "wc": f"Wc_{region.sign}_"}.get(region.family, "")
+    prefix = {"zll": "Zll_", "dilepton": "Dilepton_"}.get(region.family, "")
+    if region.family == "wc":
+        prefix = f"Wc_{region.sign}_{WC_LEPTONS[region.lepton]}_{region.zone}_"
     name = f"{prefix}{'data' if flavour == 'data' else FLAVOUR_NAME[flavour]}_jets"
     lo, hi = region.pt
     k = region.pcbt[0]
@@ -395,13 +416,13 @@ def _dilepton(settings: Settings):
     return regions, samples
 
 
-# --- W+c: the jet with the soft muon, opposite and same sign of lepton and muon ------------------------------------
+# --- W+c: the jet with the soft muon; opposite and same sign, electron and muon, signal and bottom control region ----
 
 
-def wc_sv_histogram(sign, pcbt, pt, flavour="{f}"):
-    """SV-mass route of one W+c charge sign and PCBT interval."""
+def wc_sv_histogram(sign, lepton, zone, pcbt, pt, flavour="{f}"):
+    """SV-mass route of one W+c charge sign, lepton channel, region and PCBT interval."""
     lo, hi = pt
-    directory = f"Wc_{sign}_passPCBTWP{pcbt}{flavour}"
+    directory = f"Wc_{sign}_{WC_LEPTONS[lepton]}_{zone}_passPCBTWP{pcbt}{flavour}"
     return f"pTSplits/{directory}/jet_Wc_SV_mass_pt{lo}to{hi}_{directory}"
 
 
@@ -411,13 +432,19 @@ def _wc(settings: Settings):
     regions, samples = [], []
     for pt in cfg.pt_bins:
         lo, hi = pt
-        for sign in WC_SIGNS:
-            for k in PCBT:
-                region = Region(f"WC_{sign}_PASSPCBT{k}_{_pt(pt)}", f"W+c {sign} PCBT {INTERVAL_LABEL[k]}, [{lo}-{hi}] GeV",
-                                "SV Mass [a.u.]", cfg.sv_mass_edges, "wc", pt, (k,), log_scale=k == UNTAGGED, sign=sign)
-                _add_flavours(regions, samples, region, (wc_sv_histogram(sign, k, pt),),
-                              f"{{name}}-jets {sign} [{lo}-{hi}] GeV", f"data {sign} [{lo}-{hi}] GeV", mc_files,
-                              data_files, "c", ("",), ("b", "c", "cc", "l"))
+        for sign in cfg.signs:
+            for lepton in cfg.leptons:
+                for zone in cfg.zones:
+                    for k in PCBT:
+                        token = WC_LEPTONS[lepton]
+                        where = f"{sign} {lepton} {zone}"
+                        region = Region(f"WC_{sign}_{token}_{zone}_PASSPCBT{k}_{_pt(pt)}",
+                                        f"W+c {where} PCBT {INTERVAL_LABEL[k]}, [{lo}-{hi}] GeV", "SV Mass [a.u.]",
+                                        cfg.sv_mass_edges, "wc", pt, (k,), log_scale=k == UNTAGGED, lepton=lepton,
+                                        sign=sign, zone=zone)
+                        _add_flavours(regions, samples, region, (wc_sv_histogram(sign, lepton, zone, k, pt),),
+                                      f"{{name}}-jets {where} [{lo}-{hi}] GeV", f"data {where} [{lo}-{hi}] GeV",
+                                      mc_files, data_files, "c", ("",), WC_COMPONENTS)
     return regions, samples
 
 

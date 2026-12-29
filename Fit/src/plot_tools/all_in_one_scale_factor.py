@@ -49,6 +49,7 @@ from plot_tools.sf_plot_style import (
     sf_errorbar_kwargs,
 )
 from plot_tools.sf_points import selected_flavours
+from config_tools.efficiency import fit_populations
 from plot_tools.sf_result_lookup import fit_result, fitted_antisf, fitted_cumulative_sf, resolve_sf_point
 
 REFERENCE_LABEL = {"truth": "Truth SFs", "cdi": "CDI"}
@@ -161,9 +162,12 @@ def main(argv=None):
                                                                      if args.tagger == "GN2Flip" else ")")), flush=True)
     for wp in args.working_points:
         save_figure(int(wp), args, edges)
-    save_figure(100, args, edges, doAntiSFPlot=True)
-    for wp in args.working_points:
-        save_figure_cumulative(int(wp), args, edges)
+    if fit_populations(args):
+        save_figure(100, args, edges, doAntiSFPlot=True)
+        for wp in args.working_points:
+            save_figure_cumulative(int(wp), args, edges)
+    else:
+        print("[plotsf] W+c alone: no pooled efficiencies, so no 100-90 and no cumulative figures", flush=True)
     for low, _ in args.pt_bins:
         save_figure_PCBT(args, low)
     print(f"[plotsf] Completed: {fit_paths.resolve_trex_output_dir(args)}/SFsPlots", flush=True)

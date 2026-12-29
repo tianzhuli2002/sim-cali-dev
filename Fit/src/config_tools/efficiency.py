@@ -92,7 +92,8 @@ def source_files(settings: Settings, sample: Sample, source: str, *, physical=Fa
                sources.nominal if source == "nominal" else sources.alternative)
     if primary is None:
         raise RuntimeError("truth references need [fit] target = alt_mc and an alternative sample")
-    return tuple(settings.stem(stem) for stem in (primary, *sources.backgrounds))
+    backgrounds = sources.backgrounds if source == "nominal" else sources.observed_backgrounds
+    return tuple(settings.stem(stem) for stem in (primary, *backgrounds))
 
 
 def tagging_counts(settings: Settings, model: Model, histograms: Histograms, populations, flavour, pt,
@@ -103,7 +104,7 @@ def tagging_counts(settings: Settings, model: Model, histograms: Histograms, pop
     seen_parents = set()
     for sample in model.mc():
         matches = [p for p in sample.probes if p.population in populations and p.flavour == flavour and p.pt == pt]
-        if not matches or sample.region.lepton != "muon":
+        if not matches or (sample.region.family == "wprobe" and sample.region.lepton != "muon"):
             continue        # the electron W pairs miss the all-untagged events: the muon pairs define the efficiencies
         found = True
         files = source_files(settings, sample, source, physical=physical)
@@ -141,11 +142,13 @@ class AntiSF:
     def parameters(self):
         return list(dict.fromkeys(self.names[k] for k in TAGGED))
 
-    def expression(self, transfer: str | None = None) -> str:
-        """`transfer`: a factor of the tagged yields only (W+c charm, T_Wc), so that the effective SFs are T x SF."""
-        factor = f"{transfer}*" if transfer else ""
-        terms = "".join(f"-({factor}{self.names[k]}*{self.efficiencies[k]:.17g})" for k in TAGGED)
-        parameters = self.parameters() + ([transfer] if transfer else [])
+    def expression(self, transfer: dict | None = None) -> str:
+        """`transfer`: {tagged interval: factor of the tagged yield} (W+c, T_Wc_*), so that the effective SFs of those
+        intervals are T x SF."""
+        transfer = transfer or {}
+        factor = lambda k: f"{transfer[k]}*" if k in transfer else ""
+        terms = "".join(f"-({factor(k)}{self.names[k]}*{self.efficiencies[k]:.17g})" for k in TAGGED)
+        parameters = self.parameters() + list(dict.fromkeys(transfer[k] for k in TAGGED if k in transfer))
         return f"(1{terms})/({self.untagged_efficiency:.17g}):{','.join(parameters)}"
 
     def evaluate(self, sf_values, sf_errors=None, sf_covariance=None) -> tuple[float, float]:
@@ -252,6 +255,7 @@ def truth_sf(settings, model, histograms, flavour, pcbt, pt, populations=None) -
     source_groups = ((settings.ttbar, {"blep", "w1", "w2"}), (settings.zll, {"zll"}),
                      (settings.dilepton, {"dilepton"}), (settings.wc, set(WC_POPULATIONS)))
     same_yield_owners = all(sources.yield_owner("nominal") == sources.yield_owner("alt")
+                            and sources.observed_backgrounds == sources.backgrounds
                             for sources, group in source_groups if group.intersection(populations))
     return TruthSF(flavour, pcbt, pt, nom, nom_error, alt, alt_error, same_yield_owners)
 

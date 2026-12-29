@@ -77,11 +77,12 @@ class ParameterMeta:
     w2_high: int | None = None
 
 
-REGION_TITLE = {"ttbar_b_enhanced": "b-enhanced", "ttbar_lc_enhanced": "W-probe", "zll": "Z+jets"}
+REGION_TITLE = {"ttbar_b_enhanced": "b-enhanced", "ttbar_lc_enhanced": "W-probe", "zll": "Z+jets", "wc": "W+c"}
 REGION_NORM_KIND = {
     "ttbar_b_enhanced": "Norm_bLep",
     "ttbar_lc_enhanced": "Norm_W",
     "zll": "Norm_Zll",
+    "wc": "Norm_Wc",
 }
 
 _SF = re.compile(r"^(SF[bcl]|SF_[bcl])(?:_)?(?:pcbt|PCBTWP|WP)?(\d+)_(\d+)_(\d+)$", re.I)
@@ -134,6 +135,11 @@ def parse_parameter(name: str) -> ParameterMeta:
             name, kind, flavour=flavour, family=family,
             pt_low=description.pt_low, pt_high=description.pt_high,
         )
+
+    if name.startswith(("Norm_Wc_", "R_Wc_", "A_Wc_", "T_Wc_")):      # W+c rates, ratios and transfers
+        description = describe_normfactor(name)
+        return ParameterMeta(name, "Norm_Wc", flavour=description.category, family=description.family,
+                             pt_low=description.pt_low, pt_high=description.pt_high)
 
     return ParameterMeta(name, "Other")
 
@@ -215,6 +221,8 @@ def parameter_sort_key(name: str):
             2, _norm_w_rank(meta.family), 1,
             meta.pt_low, meta.pt_high, -1, -1, name,
         )
+    if meta.kind == "Norm_Wc":
+        return (3, _flavour_rank(meta.flavour), meta.pt_low, meta.pt_high, name)
     return (99, name)
 
 
@@ -249,7 +257,14 @@ def compact_label(name: str) -> str:
                 f"W2 {meta.w2_low}-{meta.w2_high}"
             )
         return f"$N_W$ {family}\n{meta.pt_low}-{meta.pt_high}"
+    if meta.kind == "Norm_Wc":
+        return f"{_wc_label(meta.family)}\n{meta.pt_low}-{meta.pt_high}"
     return name
+
+
+def _wc_label(family: str) -> str:
+    """'Norm_Wc_c_OS_el' -> 'c OS el', 'R_Wc_b_mu' -> 'R b mu', 'T_Wc_b_90' -> 'T b 90'."""
+    return family.replace("Norm_Wc_", "").replace("_Wc_", " ").replace("_", " ")
 
 
 PT = r"$p_{\mathrm{T}}$"
@@ -276,6 +291,8 @@ def axis_entry(name: str, *, single_flavour: bool = True) -> tuple[str, str]:
         return f"{meta.flavour} NF", _pt_text(meta.pt_low, meta.pt_high)
     if meta.kind == "Norm_Zll":
         return f"{meta.flavour} NF", _pt_text(meta.pt_low, meta.pt_high)
+    if meta.kind == "Norm_Wc":
+        return f"W+c {_pt_text(meta.pt_low, meta.pt_high)}", _wc_label(meta.family)
     if meta.kind == "Norm_W":
         block = W_BLOCK_DISPLAY.get(meta.family, meta.family)
         if meta.w1_low is not None:
@@ -521,7 +538,8 @@ def _plot_standard(
             )
             _write_pairs(matrix, sf, sf, stem.with_suffix(".csv"), threshold)
 
-    for region in ("ttbar_b_enhanced", "ttbar_lc_enhanced", "zll"):
+    wc = ("wc",) if _region_norms(parameters, "wc") else ()
+    for region in ("ttbar_b_enhanced", "ttbar_lc_enhanced", "zll", *wc):
         norms = _region_norms(parameters, region)
         if not norms:
             print(f"Skipping {region}: no {REGION_NORM_KIND[region]} parameters in matrix")

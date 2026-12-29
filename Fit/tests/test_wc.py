@@ -1,26 +1,36 @@
-"""The optional W+c population: settings, regions, probe identities, NormFactors and the charm AntiSF with T_Wc."""
+"""The optional W+c population: settings, regions, sample names, NormFactors, the AntiSFs with the transfer factors
+and the yields they conserve."""
+import random
 from pathlib import Path
 
 import pytest
 
 from config_tools.efficiency import AntiSF, antisf, fit_populations, truth_sf
-from config_tools.model import build_model
+from config_tools.model import WC_POPULATIONS, build_model, wc_component
 from config_tools.normfactor_semantics import describe_normfactor
-from config_tools.parameters import scale_factor_blocks, wc_norm_blocks
-from config_tools.settings import TAGGED, SettingsError, read_settings
+from config_tools.parameters import scale_factor_blocks, wc_norm_blocks, wc_transfers
+from config_tools.settings import TAGGED, UNTAGGED, SettingsError, read_settings
 
 REPO = Path(__file__).resolve().parents[2]
 NOMINAL = REPO / "Fit/settings/data/combined/tt-PP8__Z-ShxMG/combined.ini"
+MCMC = REPO / "Fit/settings/mc-mc/combined/tt-ShMix_to_PP8__Z-Sh_to_MG/combined.ini"
 SAMPLES = """
 [wc_samples]
-nominal = Wc_W_jets_Sherpa
-backgrounds = Wc_ttbar_nonallhad, Wc_single_top
+nominal = Wc_W_jets_Sherpa_toPythia8
+backgrounds = Wc_ttbar_nonallhad, Wc_single_top, Wc_Z_jets_Sherpa, Wc_diboson
 data = Wc_data
 """
+ALT_SAMPLES = SAMPLES.replace("data = Wc_data",
+                              "alternative = Wc_W_jets_Sherpa_toHerwig7\nalternative_ttbar = Wc_ttbar_nonallhad_Herwig")
 REGIONS = """
 [regions.wc]
 pt = 60, 140, 400
 """
+PTS = ((60, 140), (140, 400))
+LEPTONS = ("el", "mu")
+SIGNS = ("OS", "SS")
+ZONES = ("SR", "CR")
+ALL_PCBT = (*TAGGED, UNTAGGED)
 
 
 def settings(tmp_path, extra="", base=NOMINAL):
@@ -29,51 +39,156 @@ def settings(tmp_path, extra="", base=NOMINAL):
     return read_settings(path, postprocess_root=tmp_path, output_root=tmp_path / "out")
 
 
-def test_wc_population(tmp_path):
+class CountingHistograms:
+    """Positive yields that differ between samples, intervals, signs, channels and regions."""
+
+    def integral(self, stem, path):
+        value = 1.0 + random.Random(stem + path).random() * 100
+        return value, value
+
+    def fitted_yield(self, sample):
+        return sum(self.integral(stem, path)[0] for stem in sample.files for path in sample.histograms)
+
+
+def blocks_of(fit, model):
+    histograms = CountingHistograms()
+    eff = type("Eff", (), {"antisf": lambda self, f, pt, populations: antisf(fit, model, histograms, populations, f, pt)})()
+    return scale_factor_blocks(fit, model, eff) + wc_norm_blocks(fit, model, histograms), histograms
+
+
+def attached(block):
+    return block["Samples"].split(", ")
+
+
+def evaluate(blocks, values):
+    """Values of all NormFactors, the dependent ones from their generated expressions."""
+    values = dict(values)
+    for block in blocks:
+        if "Expression" in block and not block["NormFactor"].startswith("SquaredSF"):
+            expression, parameters = block["Expression"].split(":")
+            values[block["NormFactor"]] = eval(expression, {}, {p: values[p] for p in parameters.split(",")})
+    return values
+
+
+def sample_factors(model, blocks, values):
+    """The product of the NormFactors (SFs and AntiSFs included) of every W+c sample."""
+    factor = {s.name: 1.0 for s in model.mc("wc")}
+    for block in blocks:
+        for name in attached(block):
+            if name in factor:
+                factor[name] *= values[block["NormFactor"]]
+    return factor
+
+
+def test_names_regions_and_samples(tmp_path):
     without = build_model(settings(tmp_path))
     fit = settings(tmp_path, SAMPLES + REGIONS)
     model = build_model(fit)
-    assert fit.wc_regions.pt_bins == ((60, 140), (140, 400))
+    w = fit.wc_regions
+    assert (w.pt_bins, w.control_region, w.leptons, w.signs) == (PTS, True, ("electron", "muon"), SIGNS)
     assert model.regions[:len(without.regions)] == without.regions
     assert model.samples[:len(without.samples)] == without.samples
-    assert len(model.regions) - len(without.regions) == 2 * 2 * 6
-    assert {p.population for s in model.mc("wc") for p in s.probes} == {"wc_OS", "wc_SS", "wc_OS_cc", "wc_SS_cc"}
-    double = next(s for s in model.samples if s.name == "Wc_OS_cc_jets_pass_pcbt90_60_140")
-    directory = "Wc_OS_passPCBTWP90_cc"
-    assert double.histograms == (f"pTSplits/{directory}/jet_Wc_SV_mass_pt60to140_{directory}",)
-    assert double.probes[0].flavour == "c" and double.signal
+    regions = [r for r in model.regions if r.family == "wc"]
+    assert len(regions) == 2 * 2 * 2 * 2 * 6
+    assert {r.name for r in regions} == {f"WC_{s}_{l}_{z}_PASSPCBT{k}_{lo}_{hi}" for s in SIGNS for l in LEPTONS
+                                         for z in ZONES for k in ALL_PCBT for lo, hi in PTS}
+    assert len(model.mc("wc")) == 5 * len(regions)
+    assert {p.population for s in model.mc("wc") for p in s.probes} == set(WC_POPULATIONS)
+    assert len(WC_POPULATIONS) == 2 * 2 * 2 * 3
 
-    sample = next(s for s in model.samples if s.name == "Wc_SS_c_jets_fail_140_400")
-    directory = "Wc_SS_passPCBTWP100_c"
+    for component, title, flavour, suffix in (("cc", "cc", "c", "_cc"), ("p", "prompt", "l", "_p"),
+                                              ("b", "b", "b", ""), ("l", "light", "l", "")):
+        sample = next(s for s in model.samples if s.name == f"Wc_OS_mu_SR_{title}_jets_pass_pcbt90_60_140")
+        directory = f"Wc_OS_mu_SR_passPCBTWP90_{component}"
+        assert sample.histograms == (f"pTSplits/{directory}/jet_Wc_SV_mass_pt60to140_{directory}",)
+        assert sample.probes[0].flavour == flavour and wc_component(sample) == component
+        assert sample.probes[0].population == f"wc_OS_mu_SR{suffix}"
+    sample = next(s for s in model.samples if s.name == "Wc_SS_el_CR_c_jets_fail_140_400")
+    directory = "Wc_SS_el_CR_passPCBTWP100_c"
     assert sample.histograms == (f"pTSplits/{directory}/jet_Wc_SV_mass_pt140to400_{directory}",)
     assert not sample.signal
-    assert next(s for s in model.samples if s.name == "Wc_OS_c_jets_pass_pcbt90_60_140").signal
-    data = next(s for s in model.samples if s.name == "Wc_OS_data_jets_pass_pcbt65_60_140")
+    assert next(s for s in model.samples if s.name == "Wc_OS_el_CR_cc_jets_pass_pcbt90_60_140").signal
+    data = next(s for s in model.samples if s.name == "Wc_SS_el_CR_data_jets_pass_pcbt65_60_140")
     assert data.files == ("Wc_data_run3",)
+    directory = "Wc_SS_el_CR_passPCBTWP65"
+    assert data.histograms == (f"pTSplits/{directory}/jet_Wc_SV_mass_pt60to140_{directory}",)
+    assert model.mc("wc")[0].files == tuple(f"{s}_run3" for s in (
+        "Wc_W_jets_Sherpa_toPythia8", "Wc_ttbar_nonallhad", "Wc_single_top", "Wc_Z_jets_Sherpa", "Wc_diboson"))
 
-    blocks = {b["NormFactor"]: b for b in wc_norm_blocks(fit, model, CountingHistograms())}
-    assert sorted(blocks) == sorted(f"{prefix}_{p}" for p in ("60_140", "140_400")
-                                    for prefix in ("Norm_Wc_c_OS", "Norm_Wc_c_SS", "Norm_Wc_cc", "Norm_Wc_b_OS",
-                                                   "Norm_Wc_b_SS", "Norm_Wc_l", "A_Wc_l", "bsub_Wc_l_SS", "T_Wc"))
-    attached = lambda name: blocks[name]["Samples"].split(", ")
-    assert all("_OS_c_" in s for s in attached("Norm_Wc_c_OS_60_140")) and len(attached("Norm_Wc_c_OS_60_140")) == 6
-    for sign in ("OS", "SS"):
-        names = attached(f"Norm_Wc_b_{sign}_60_140")
-        assert len(names) == 6 and all(s.startswith(f"Wc_{sign}_b_") for s in names)
-    assert {s.split("_")[1] for s in attached("Norm_Wc_l_60_140")} == {"OS", "SS"}
-    assert len(attached("A_Wc_l_60_140")) == 6 and all(s.startswith("Wc_OS_light_") for s in attached("A_Wc_l_60_140"))
-    assert len(attached("bsub_Wc_l_SS_60_140")) == 6
-    assert all(s.startswith("Wc_SS_light_") for s in attached("bsub_Wc_l_SS_60_140"))
-    assert blocks["Norm_Wc_cc_60_140"]["Tau"] == pytest.approx(1 / 0.3)
-    assert blocks["A_Wc_l_60_140"]["Tau"] == pytest.approx(1 / 0.032)
-    assert {s.split("_")[1] for s in attached("Norm_Wc_cc_60_140")} == {"OS", "SS"}
-    assert all("_cc_" in s for s in attached("Norm_Wc_cc_60_140")) and len(attached("Norm_Wc_cc_60_140")) == 12
-    assert len(attached("T_Wc_60_140")) == 20 and not any("fail" in s for s in attached("T_Wc_60_140"))
-    assert sum("_cc_" in s for s in attached("T_Wc_60_140")) == 10
-    assert blocks["T_Wc_60_140"]["Tau"] == pytest.approx(1 / 0.038) and blocks["T_Wc_60_140"]["Nominal"] == 1
-    for name, block in blocks.items():
-        if "Expression" not in block:
+
+def expected_norms(leptons=LEPTONS, signs=SIGNS, control=True):
+    names = []
+    for lo, hi in PTS:
+        t = f"{lo}_{hi}"
+        for l in leptons:
+            names += [f"Norm_Wc_c_{s}_{l}_{t}" for s in signs] + [f"Norm_Wc_b_{s}_{l}_{t}" for s in signs]
+            names += [f"Norm_Wc_cc_{l}_{t}", f"Norm_Wc_l_{l}_{t}"]
+            if control:
+                names += [f"R_Wc_b_{l}_{t}", f"Norm_Wc_c_CR_{l}_{t}", f"Norm_Wc_l_CR_{l}_{t}"]
+        if "mu" in leptons:
+            names.append(f"Norm_Wc_p_mu_{t}")
+        if len(signs) == 2:
+            names += [f"A_Wc_l_{t}"] + [f"bsub_Wc_l_SS_{l}_{t}" for l in leptons]
+        names += [f"T_Wc_c_{t}", f"T_Wc_l_{t}"] + [f"T_Wc_b_{k}_{t}" for k in ("90", "85", "77", "70")]
+    return sorted(names)
+
+
+def test_norm_factors(tmp_path):
+    fit = settings(tmp_path, SAMPLES + REGIONS)
+    model = build_model(fit)
+    blocks, _ = blocks_of(fit, model)
+    by_name = {b["NormFactor"]: b for b in blocks}
+    assert sorted(n for n in by_name if not n.startswith(("SF", "AntiSF", "SquaredSF"))) == expected_norms()
+    samples = {s.name: s for s in model.mc("wc")}
+
+    def content(name):
+        chosen = [samples[n] for n in attached(by_name[f"{name}_60_140"])]
+        assert all(s.region.pt == (60, 140) for s in chosen)
+        return {(wc_component(s), s.region.sign, {"electron": "el", "muon": "mu"}[s.region.lepton], s.region.zone,
+                 s.probes[0].pcbt) for s in chosen}
+
+    def pick(components, signs=SIGNS, leptons=LEPTONS, zones=ZONES, pcbt=ALL_PCBT):
+        return {(c, s, l, z, k) for c in components for s in signs for l in leptons for z in zones for k in pcbt}
+
+    assert content("Norm_Wc_c_OS_el") == pick(["c"], ("OS",), ("el",), ("SR",))
+    assert content("Norm_Wc_cc_mu") == pick(["cc"], leptons=("mu",), zones=("SR",))
+    assert content("Norm_Wc_b_SS_mu") == pick(["b"], ("SS",), ("mu",))
+    assert content("R_Wc_b_el") == pick(["b"], leptons=("el",), zones=("CR",))
+    assert content("Norm_Wc_l_el") == pick(["l"], leptons=("el",), zones=("SR",))
+    assert content("Norm_Wc_p_mu") == pick(["p"], leptons=("mu",), zones=("SR",))
+    assert content("Norm_Wc_c_CR_el") == pick(["c", "cc"], leptons=("el",), zones=("CR",))
+    assert content("Norm_Wc_l_CR_mu") == pick(["l", "p"], leptons=("mu",), zones=("CR",))
+    assert content("A_Wc_l") == pick(["l"], ("OS",), zones=("SR",))
+    assert content("bsub_Wc_l_SS_el") == pick(["l"], ("SS",), ("el",), ("SR",))
+    assert content("T_Wc_c") == pick(["c", "cc"], pcbt=TAGGED)
+    assert content("T_Wc_l") == pick(["l", "p"], pcbt=TAGGED)
+    for k in ("90", "85", "77", "70"):
+        assert content(f"T_Wc_b_{k}") == pick(["b"], pcbt=(k,))
+    widths = {"Norm_Wc_cc_el": 0.3, "Norm_Wc_p_mu": 0.2, "R_Wc_b_el": 0.05, "Norm_Wc_c_CR_el": 0.2,
+              "Norm_Wc_l_CR_el": 0.2, "A_Wc_l": 0.032, "T_Wc_c": 0.05, "T_Wc_b_90": 0.04, "T_Wc_l": 0.1}
+    for name, width in widths.items():
+        assert by_name[f"{name}_60_140"]["Tau"] == pytest.approx(1 / width), name
+    for name in ("Norm_Wc_c_OS_el", "Norm_Wc_b_OS_el", "Norm_Wc_l_el"):
+        assert "Tau" not in by_name[f"{name}_60_140"]
+    for name, block in by_name.items():
+        if "Expression" not in block and name.startswith(("Norm_Wc", "R_Wc", "A_Wc", "T_Wc")):
             assert describe_normfactor(name).topology == "wc"
+
+
+@pytest.mark.parametrize("extra, leptons, signs, control", [
+    ("control_region = false\n", LEPTONS, SIGNS, False),
+    ("leptons = electron\n", ("el",), SIGNS, True),
+    ("leptons = muon\n", ("mu",), SIGNS, True),
+    ("signs = OS\n", LEPTONS, ("OS",), True),
+    ("signs = SS\n", LEPTONS, ("SS",), True),
+])
+def test_reduced_models(tmp_path, extra, leptons, signs, control):
+    fit = settings(tmp_path, SAMPLES + REGIONS + extra)
+    model = build_model(fit)
+    blocks, _ = blocks_of(fit, model)
+    assert len([r for r in model.regions if r.family == "wc"]) == 2 * len(signs) * len(leptons) * (1 + control) * 6
+    assert sorted(b["NormFactor"] for b in blocks if not b["NormFactor"].startswith(("SF", "AntiSF", "SquaredSF"))) \
+        == expected_norms(leptons, signs, control)
 
 
 def test_default_wc_binning(tmp_path):
@@ -82,103 +197,90 @@ def test_default_wc_binning(tmp_path):
     assert {r.binning for r in build_model(fit).regions if r.family == "wc"} == {(-1000, 10000)}
 
 
-def test_transfer_centre(tmp_path):
-    extra = SAMPLES + REGIONS + "[normalisation.wc]\ntransfer_centre = 1.06, 1.02\n"
-    fit = settings(tmp_path, extra)
-    blocks = {b["NormFactor"]: b for b in wc_norm_blocks(fit, build_model(fit), CountingHistograms())}
-    for name, centre in (("T_Wc_60_140", 1.06), ("T_Wc_140_400", 1.02)):
-        assert blocks[name]["Nominal"] == centre
-        assert 1 / blocks[name]["Tau"] == pytest.approx(0.038 * centre)     # TREx: Gaussian(Nominal, 1/Tau)
-    fit = settings(tmp_path, extra + "transfer = fixed\n")
-    block = next(b for b in wc_norm_blocks(fit, build_model(fit), CountingHistograms())
-                 if b["NormFactor"] == "T_Wc_60_140")
-    assert block["Constant"] and block["Nominal"] == 1.06
-
-
-def test_light_asymmetry_conserves_the_yields(tmp_path):
-    """Every component and sign: the yield at arbitrary NFs and SFs, evaluated from the generated expressions."""
+def test_every_antisf_uses_its_own_efficiencies_and_transfers(tmp_path):
     fit = settings(tmp_path, SAMPLES + REGIONS)
     model = build_model(fit)
-    histograms = CountingHistograms()
-    eff = type("Eff", (), {"antisf": lambda self, f, pt, populations: antisf(fit, model, histograms, populations, f, pt)})()
-    blocks = scale_factor_blocks(fit, model, eff) + wc_norm_blocks(fit, model, histograms)
-    values = {}
-    for i, block in enumerate(blocks):
-        if "Expression" not in block:
-            values[block["NormFactor"]] = 1.0 if block["NormFactor"].startswith(("Norm_", "T_Wc")) else 1 + 0.001 * (i % 7)
-    values.update({"A_Wc_l_60_140": 1.07, "A_Wc_l_140_400": 0.94, "T_Wc_60_140": 1.06})
-    for block in blocks:
-        if "Expression" in block and not block["NormFactor"].startswith("SquaredSF"):
-            expression, parameters = block["Expression"].split(":")
-            values[block["NormFactor"]] = eval(expression, {}, {p: values[p] for p in parameters.split(",")})
-    factor = {s.name: 1.0 for s in model.mc("wc")}
-    for block in blocks:
-        for name in block["Samples"].split(", "):
-            if name in factor:
-                factor[name] *= values[block["NormFactor"]]
-    totals = {}                                       # (pT, sign, component) -> [nominal, moved]
-    for sample in model.mc("wc"):
-        component = (sample.probes[0].flavour, sample.probes[0].population.endswith("_cc"))
-        nominal = histograms.fitted_yield(sample)
-        entry = totals.setdefault((sample.region.pt, sample.region.sign, component), [0.0, 0.0])
+    blocks, histograms = blocks_of(fit, model)
+    by_name = {b["NormFactor"]: b for b in blocks}
+    rng = random.Random(3)
+    values = evaluate(blocks, {n: rng.uniform(0.8, 1.2) for n, b in by_name.items() if "Expression" not in b})
+    checked = 0
+    for population in WC_POPULATIONS:
+        for flavour in ("b", "c", "l"):
+            for pt in PTS:
+                mine = [s for s in model.mc("wc") if s.probes[0].population == population
+                        and s.probes[0].flavour == flavour and s.region.pt == pt]
+                name = f"AntiSF{flavour}_{population}_{pt[0]}_{pt[1]}"
+                if not mine:
+                    assert name not in by_name
+                    continue
+                yields = {s.probes[0].pcbt: histograms.fitted_yield(s) for s in mine}
+                assert sorted(yields) == sorted(ALL_PCBT)
+                total = sum(yields.values())
+                transfer = wc_transfers(flavour, pt)
+                expected = (1 - sum(yields[k] / total * values[f"SF{flavour}_pcbt{k}_{pt[0]}_{pt[1]}"]
+                                    * values.get(transfer.get(k), 1.0) for k in TAGGED)) / (yields[UNTAGGED] / total)
+                assert values[name] == pytest.approx(expected), name
+                assert attached(by_name[name]) == [s.name for s in mine if s.probes[0].pcbt == UNTAGGED]
+                checked += 1
+    # per sign, lepton, region and pT bin: b, c, cc, l, p
+    assert checked == 2 * 2 * 2 * 2 * 5 == sum(n.startswith("AntiSF") and "_wc_" in n for n in by_name)
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_yields_are_conserved(tmp_path, seed):
+    """Every component, sign, lepton and region at random SFs, T and A_Wc_l, all dependent NormFactors evaluated from
+    the generated expressions (rates at 1); the asymmetry conserves only the SR light yield of OS + SS."""
+    fit = settings(tmp_path, SAMPLES + REGIONS)
+    model = build_model(fit)
+    blocks, histograms = blocks_of(fit, model)
+    rng = random.Random(seed)
+    values = evaluate(blocks, {b["NormFactor"]: rng.uniform(0.8, 1.2)
+                               if b["NormFactor"].startswith(("SF", "T_Wc", "A_Wc")) else 1.0
+                               for b in blocks if "Expression" not in b})
+    factor = sample_factors(model, blocks, values)
+    totals = {}
+    for s in model.mc("wc"):
+        key = (s.region.pt, s.region.sign, s.region.lepton, s.region.zone, wc_component(s))
+        nominal = histograms.fitted_yield(s)
+        entry = totals.setdefault(key, [0.0, 0.0])
         entry[0] += nominal
-        entry[1] += nominal * factor[sample.name]
-    assert len(totals) == 2 * 2 * 4
-    light = ("l", False)
-    for (pt, sign, component), (nominal, moved) in totals.items():
-        if component == light:
+        entry[1] += nominal * factor[s.name]
+    assert len(totals) == 2 * 2 * 2 * 2 * 5
+    for (pt, sign, lepton, zone, component), (nominal, moved) in totals.items():
+        if component == "l" and zone == "SR":
             a = values[f"A_Wc_l_{pt[0]}_{pt[1]}"]
-            if sign == "OS":
-                assert moved == pytest.approx(a * nominal)
-            else:
-                assert moved == pytest.approx(nominal - (a - 1) * totals[pt, "OS", light][0])
+            os_nominal = totals[pt, "OS", lepton, zone, component][0]
+            assert moved == pytest.approx(a * nominal if sign == "OS" else nominal - (a - 1) * os_nominal)
         else:
-            assert moved == pytest.approx(nominal)
-    for pt in fit.wc_regions.pt_bins:
-        assert sum(totals[pt, s, light][1] for s in ("OS", "SS")) == pytest.approx(
-            sum(totals[pt, s, light][0] for s in ("OS", "SS")))
+            assert moved == pytest.approx(nominal), (pt, sign, lepton, zone, component)
 
 
-def test_charm_antisf_contains_the_transfer_factor():
-    antisf = AntiSF("c", (60, 140), {k: 0.1 for k in TAGGED}, 0.5, {k: f"SFc_{k}" for k in TAGGED})
-    expression, parameters = antisf.expression("T_Wc_60_140").split(":")
-    assert parameters == ",".join([*(f"SFc_{k}" for k in TAGGED), "T_Wc_60_140"])
-    values = {**{f"SFc_{k}": 1.1 for k in TAGGED}, "T_Wc_60_140": 1.2}
-    assert eval(expression, {}, values) == pytest.approx((1 - 5 * 0.1 * 1.1 * 1.2) / 0.5)
-    assert "T_Wc" not in antisf.expression()
+def test_antisf_contains_the_transfer_factors():
+    a = AntiSF("b", (60, 140), {k: 0.1 for k in TAGGED}, 0.5, {k: f"SFb_{k}" for k in TAGGED})
+    transfer = wc_transfers("b", (60, 140))
+    assert "65" not in transfer and transfer["90"] == "T_Wc_b_90_60_140"
+    expression, parameters = a.expression(transfer).split(":")
+    assert parameters == ",".join([*(f"SFb_{k}" for k in TAGGED), *(transfer[k] for k in ("90", "85", "77", "70"))])
+    values = {**{f"SFb_{k}": 1.1 for k in TAGGED}, **{n: 1.2 for n in transfer.values()}}
+    assert eval(expression, {}, values) == pytest.approx((1 - 0.1 * 1.1 * (4 * 1.2 + 1)) / 0.5)
+    assert "T_Wc" not in a.expression()
 
 
-class CountingHistograms:
-    """Positive yields that differ between samples, intervals and signs."""
-
-    def integral(self, stem, path):
-        value = 1.0 + sum(map(ord, stem + path)) % 97
-        return value, value
-
-    def fitted_yield(self, sample):
-        return sum(self.integral(stem, path)[0] for stem in sample.files for path in sample.histograms)
-
-
-def test_antisf_of_each_sign_uses_its_own_efficiencies(tmp_path):
-    fit = settings(tmp_path, SAMPLES + REGIONS)
-    model = build_model(fit)
-    histograms = CountingHistograms()
-    eff = type("Eff", (), {"antisf": lambda self, f, pt, populations: antisf(fit, model, histograms, populations, f, pt)})()
-    blocks = {b["NormFactor"]: b for b in scale_factor_blocks(fit, model, eff)}
-    for flavour, component in (("b", ""), ("c", ""), ("c", "_cc"), ("l", "")):
-        os_, ss = (blocks[f"AntiSF{flavour}_wc_{sign}{component}_60_140"] for sign in ("OS", "SS"))
-        assert os_["Expression"] != ss["Expression"]
-        assert all("_OS_" in s and ("_cc_" in s) == bool(component) for s in os_["Samples"].split(", "))
-        assert ("T_Wc_60_140" in os_["Expression"]) == (flavour == "c")
-    assert blocks["AntiSFc_wc_OS_60_140"]["Expression"] != blocks["AntiSFc_wc_OS_cc_60_140"]["Expression"]
-    assert "AntiSFc_wc_60_140" not in blocks
+def test_antisf_is_constant_only_with_fixed_sf_and_transfers(tmp_path):
+    base = tmp_path / "base.ini"
+    base.write_text(NOMINAL.read_text().replace("\nb = float\nc = float\n", "\nb = fixed\nc = float\n", 1))
+    for extra, constant in (("", False), ("[normalisation.wc]\ntransfer_b = fixed\n", True)):
+        fit = settings(tmp_path, SAMPLES + REGIONS + extra, base)
+        assert fit.scale_factors["b"].mode == "fixed"
+        blocks, _ = blocks_of(fit, build_model(fit))
+        block = next(b for b in blocks if b["NormFactor"] == "AntiSFb_wc_OS_mu_SR_60_140")
+        assert ("Constant" in block) == constant
 
 
-@pytest.mark.parametrize("base", [NOMINAL, REPO / "Fit/settings/mc-mc/combined/tt-ShMix_to_PP8__Z-Sh_to_MG/combined.ini"])
+@pytest.mark.parametrize("base", [NOMINAL, MCMC])
 def test_pooled_values_do_not_contain_wc(tmp_path, base):
-    extra = SAMPLES + REGIONS
-    if "mc-mc" in str(base):
-        extra = extra.replace("data = Wc_data", "alternative = Wc_W_jets_MadGraph")
+    extra = (ALT_SAMPLES if base == MCMC else SAMPLES) + REGIONS
     pooled = []
     for text in ("", extra):
         fit = settings(tmp_path, text, base)
@@ -194,19 +296,60 @@ def test_pooled_values_do_not_contain_wc(tmp_path, base):
     assert pooled[0] == pooled[1]
 
 
-@pytest.mark.parametrize("extra, message", [
-    (SAMPLES, r"needs \[regions.wc\]"),
-    (REGIONS, "wc_samples"),
-    (SAMPLES + "[regions.wc]\npt = 60, 400\n", r"consecutive \[binning\] pt bins"),
-    (SAMPLES.replace("Wc_single_top", "Wc_ttbar_nonallhad_Herwig") + REGIONS, "Wc_ttbar.* twice"),
-    (SAMPLES + REGIONS + "[normalisation.wc]\ntransfer = float\n", "exactly degenerate"),
-    (SAMPLES + REGIONS + "[normalisation.wc]\ntransfer = fixed:1.1\n", "transfer_centre"),
-    (SAMPLES + REGIONS + "[normalisation.wc]\ntransfer_centre = 1.06\n", "per W\\+c pT bin"),
-    (SAMPLES + "[regions.wc]\nsv_mass_edges = 0, 10000\n", "must start at -1000"),
+def test_pseudodata_have_their_own_ttbar(tmp_path):
+    fit = settings(tmp_path, ALT_SAMPLES + REGIONS, MCMC)
+    assert fit.wc.observed == ("Wc_W_jets_Sherpa_toHerwig7", "Wc_ttbar_nonallhad_Herwig", "Wc_single_top",
+                               "Wc_Z_jets_Sherpa", "Wc_diboson")
+    assert fit.wc.prediction[:2] == ("Wc_W_jets_Sherpa_toPythia8", "Wc_ttbar_nonallhad")
+    data = next(s for s in build_model(fit).samples if s.name == "Wc_OS_mu_SR_data_jets_fail_60_140")
+    assert data.files == tuple(f"{s}_run3" for s in fit.wc.observed)
+    with pytest.raises(SettingsError, match="alternative_ttbar is required"):
+        settings(tmp_path, ALT_SAMPLES.replace("alternative_ttbar = Wc_ttbar_nonallhad_Herwig", "") + REGIONS, MCMC)
+
+
+@pytest.mark.parametrize("extra, base, message", [
+    (SAMPLES, NOMINAL, r"needs \[regions.wc\]"),
+    (REGIONS, NOMINAL, "wc_samples"),
+    (SAMPLES + "[regions.wc]\npt = 60, 400\n", NOMINAL, r"consecutive \[binning\] pt bins"),
+    # each physical process once, on the nominal and on the pseudo-data side
+    (SAMPLES.replace("Wc_single_top", "Wc_ttbar_nonallhad_Herwig") + REGIONS, NOMINAL, r"Wc_ttbar\* twice"),
+    (SAMPLES.replace("= Wc_W_jets_Sherpa_toPythia8", "= Wc_ttbar_nonallhad_Sherpa") + REGIONS, NOMINAL,
+     r"Wc_ttbar\* twice"),
+    (ALT_SAMPLES.replace("= Wc_W_jets_Sherpa_toHerwig7", "= Wc_ttbar_nonallhad_Sherpa") + REGIONS, MCMC,
+     r"Wc_ttbar\* twice"),
+    (SAMPLES.replace("Wc_single_top", "Wc_W_jets_MadGraph") + REGIONS, NOMINAL, "unknown"),
+    (SAMPLES + "alternative_ttbar = Wc_ttbar_nonallhad\n" + REGIONS, NOMINAL, "alternative_ttbar"),
+    (SAMPLES + REGIONS + "[normalisation.wc]\ntransfer_c = float\n", NOMINAL, "exactly degenerate"),
+    (SAMPLES + REGIONS + "[normalisation.wc]\ntransfer_b = float\n", NOMINAL, "exactly degenerate"),
+    (SAMPLES + REGIONS + "[normalisation.wc]\ntransfer_l = float\n", NOMINAL, "exactly degenerate"),
+    (SAMPLES + REGIONS + "[normalisation.wc]\ntransfer_centre = 1.06\n", NOMINAL, "transfer_centre"),
+    (SAMPLES + REGIONS + "control_region = false\n[normalisation.wc]\ncharm_control = float\n", NOMINAL,
+     "charm_control"),
+    (SAMPLES + REGIONS + "leptons = electron\n[normalisation.wc]\nprompt_muon = float\n", NOMINAL, "prompt_muon"),
+    (SAMPLES + REGIONS + "leptons = tau\n", NOMINAL, "leptons"),
+    (SAMPLES + "[regions.wc]\nsv_mass_edges = 0, 10000\n", NOMINAL, "must start at -1000"),
 ])
-def test_invalid_wc_settings_fail(tmp_path, extra, message):
+def test_invalid_wc_settings_fail(tmp_path, extra, base, message):
     with pytest.raises(SettingsError, match=message):
-        settings(tmp_path, extra)
+        settings(tmp_path, extra, base)
+
+
+@pytest.mark.parametrize("path, combined", [
+    ("data/wc/W-ShxPP8/wc.ini", False),
+    ("data/combined/tt-PP8__Z-ShxMG__Wc/combined.ini", True),
+    ("mc-mc/combined/tt-PP8_to_PH7__Z-ShxMG__Wc/combined.ini", True),
+    ("mc-mc/combined/tt-PP8_to_Sh__Z-ShxMG__Wc/combined.ini", True),
+])
+def test_maintained_wc_settings(tmp_path, path, combined):
+    from config_tools.explain import explain_text
+
+    fit = read_settings(REPO / "Fit/settings" / path, postprocess_root=tmp_path, output_root=tmp_path / "out")
+    text = explain_text(fit)
+    assert "W+c (jet with a soft muon), OS, SS x electron, muon x signal and bottom control region" in text
+    assert "T_Wc_c gaussian:5%" in text
+    regions = build_model(fit).regions
+    assert len([r for r in regions if r.family == "wc"]) == 48
+    assert (len(regions) > 48) == combined
 
 
 def test_wc_projection_keeps_the_sv_mass_overflow(monkeypatch):

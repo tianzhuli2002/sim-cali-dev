@@ -48,7 +48,7 @@ def axis(region):
     return {"edges": edges}, region.get("VariableTitle", "")
 
 
-FAMILY = {"blep": "b-enhanced", "wprobe": "W probes", "zll": "Z+jets"}
+FAMILY = {"blep": "b-enhanced", "wprobe": "W probes", "zll": "Z+jets", "wc": "W+c"}
 # Display names of the primary MC sources; a mapped product is named after its template (shape) owner.
 # (Sherpa ttbar is the Sherpa semileptonic + Powheg+Pythia8 dileptonic sum; the construction stays in the provenance.)
 GENERATOR = {"ttbar_nonallhad": "Powheg+Pythia8", "ttbar_nonallhad_Herwig": "Herwig",
@@ -70,6 +70,16 @@ def generator_label(sources, source="nominal"):
     return GENERATOR[stem]
 
 
+def region_group(region):
+    """The regions one aggregate or grid may combine: a family, for W+c one charge sign, lepton channel and region."""
+    return f"wc_{region.sign}_{region.lepton}_{region.zone}" if region.family == "wc" else region.family
+
+
+def group_title(group):
+    family, *selection = group.split("_")
+    return " ".join([FAMILY[family], *selection])
+
+
 def selection_note(region):
     """Short physical selection of one model region: population, pT, PCBT interval and conditional child."""
     def pt_text(pt):
@@ -79,7 +89,7 @@ def selection_note(region):
         parts = [FAMILY["wprobe"], "W1 " + pt_text(region.pt[0]) + ", W2 " + pt_text(region.pt[1]),
                  "PCBT " + " × ".join(PCBTS[code] for code in region.pcbt)]
     else:
-        parts = [FAMILY[region.family], pt_text(region.pt), "PCBT " + PCBTS[region.pcbt[0]]]
+        parts = [group_title(region_group(region)), pt_text(region.pt), "PCBT " + PCBTS[region.pcbt[0]]]
     child = region.child
     if child and child != "INCL":
         parts.append(child_label(child).replace("\n", ", ")
@@ -172,14 +182,14 @@ def aggregate_definitions(exact):
     by_cell, by_parent = defaultdict(lambda: defaultdict(list)), defaultdict(list)
     for name, (member, _, _) in exact.items():
         if member.family != "wprobe":
-            by_cell[member.family, member.pt][member.pcbt[0]].append(name)
+            by_cell[region_group(member), member.pt][member.pcbt[0]].append(name)
         if member.child and member.child != "INCL":
-            by_parent[member.family, member.pt, member.pcbt].append((member.child, name))
+            by_parent[region_group(member), member.pt, member.pcbt].append((member.child, name))
     out = []
     for (family, pt), parents in by_cell.items():
         if len(parents) > 1:
             categories = [(PCBTS[code], parents[code]) for code in sorted(parents, key=order.get)]
-            out.append((f"{FAMILY[family]} · {pt[0]}–{pt[1]} GeV · PCBT intervals", f"pcbt_{pt[0]}_{pt[1]}", family,
+            out.append((f"{group_title(family)} · {pt[0]}–{pt[1]} GeV · PCBT intervals", f"pcbt_{pt[0]}_{pt[1]}", family,
                         categories))
     for (family, pt, pcbt), children in by_parent.items():
         if len(children) > 1:
@@ -219,7 +229,7 @@ def integrated_aggregate_definitions(exact, bin_labels=None):
     w_proj = {0: defaultdict(list), 1: defaultdict(list)}
     w_states = defaultdict(list)
     for name, (member, bins, _) in exact.items():
-        family = member.family
+        family = region_group(member)
         if family == "wprobe":
             for jet in (0, 1):
                 w_proj[jet][member.pcbt[jet]].append(name)
@@ -239,12 +249,12 @@ def integrated_aggregate_definitions(exact, bin_labels=None):
     out = []
     for family, parents in by_pcbt.items():
         categories = [(PCBTS[code], parents[code]) for code in sorted(parents, key=order.get)]
-        out.append((f"{FAMILY[family]} · {span} · PCBT intervals", "pcbt", family, categories))
+        out.append((f"{group_title(family)} · {span} · PCBT intervals", "pcbt", family, categories))
     for (family, pcbt), children in by_child.items():
         if len(children) > 1:
             names = sorted(children, key=child_order)
             label = " × ".join(PCBTS[code] for code in pcbt)
-            out.append((f"{FAMILY[family]} · {span} · PCBT {label}", f"children_PCBT{'_'.join(pcbt)}", family,
+            out.append((f"{group_title(family)} · {span} · PCBT {label}", f"children_PCBT{'_'.join(pcbt)}", family,
                         [(child_text(c), children[c]) for c in names]))
     tight_untagged = [by_child.get(("wprobe", pair)) for pair in (("65", "100"), ("100", "65"))]
     if all(tight_untagged) and set(tight_untagged[0]) == set(tight_untagged[1]):
@@ -689,7 +699,7 @@ def plot_fit(args, job, regions, samples, settings):
         if draw_overlays and {"stages", "paired"} & figures:          # per-region figures; aggregates below
             overlay(dists, [[b] for b in bins], note, xlabel, args.output / "overlay" / member.family / name)
         if member.family != "wprobe" and len(bins) > 1:
-            cells[member.family, member.pcbt, member.child, xlabel].append((member, rendered))
+            cells[region_group(member), member.pcbt, member.child, xlabel].append((member, rendered))
         numbers(args.output / "numbers" / member.family / f"{name}.csv", dists, [[b] for b in bins], note=note,
                 xlabel=xlabel)
     if "quality" in figures:
@@ -910,7 +920,7 @@ def main(argv=None):
     fit.add_argument("--label", help="Display label for a single region")
     selection = fit.add_mutually_exclusive_group(required=True)
     selection.add_argument("--region", action="append", help="Exact fitted region, repeatable")
-    selection.add_argument("--family", choices=("blep", "wprobe", "zll"),
+    selection.add_argument("--family", choices=("blep", "wprobe", "zll", "wc"),
                            help="Representative fitted regions of one family (every region of it with "
                                 "--figures integrated)")
     fit.add_argument("--config", type=Path, help="explicit generated config for the same settings")

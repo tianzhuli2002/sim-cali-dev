@@ -39,6 +39,14 @@ Files are `<data|mc-mc>/<topology>/<scenario>/<model>.ini`. The `_CDI` configura
 - The MC-to-MC `combined_CDI` fit with the Sherpa -> MadGraph Z+jets transfer (C1) does not pass the `runfit`
   acceptance check (a tight charm SF at its bound); the C2 version does.
 
+The W+c soft-muon probes (140-400 GeV, `[regions.wc]`) have their own settings:
+
+| Settings | Fit |
+|---|---|
+| `data/wc/W-ShxPP8/wc.ini` | W+c alone (`topology = wc`): b and l SFs Gaussian 3 % and 15 %, c free; no 100-90 and cumulative SF figures |
+| `data/combined/tt-PP8__Z-ShxMG__Wc/combined.ini` | the nominal ttbar + Z+jets fit with W+c (W+jets: Sherpa x K to Pythia8) |
+| `mc-mc/combined/tt-PP8_to_PH7__Z-ShxMG__Wc`, `tt-PP8_to_Sh__Z-ShxMG__Wc` | the same model; ttbar and W+c pseudo-data of Herwig7 or Sherpa, Z+jets pseudo-data = the model. Sherpa ttbar in the ttbar regions is the single-lepton sample only |
+
 A collision-data SF is relative to the tagging efficiencies of the physical parent yields: Powheg+Pythia8 (PP8) for
 ttbar, MadGraph+Pythia8 (MG) for Z+jets. Scenario names give `templates x yields` where they differ.
 
@@ -75,7 +83,7 @@ mass in MeV. Paths in an INI are relative to the INI; command-line paths to the 
 
 | Section | Keys |
 |---|---|
-| `[fit]` | `name`; `target` = `data` / `alt_mc`; `topology` = `ttbar` / `zll` / `combined`; `tagger` = `GN2v01` / `GN2Flip`; `run_period` = `run3` (default) / `run2`; `mcstat_threshold` (0 = one MC-stat gamma per bin) |
+| `[fit]` | `name`; `target` = `data` / `alt_mc`; `topology` = `ttbar` / `zll` / `combined` / `wc` (the W+c population alone); `tagger` = `GN2v01` / `GN2Flip`; `run_period` = `run3` (default) / `run2`; `mcstat_threshold` (0 = one MC-stat gamma per bin) |
 | `[paths]` | `postprocess_root` (inputs `<root>/splitByPt/<stem>_<run_period>.root`; optional, in order: `--postprocess-root`, this key, the inputs recorded by an existing fit in `output_root`, the `output_root` of `Postprocess/configs/postprocess.yml`), `output_root` (fit directory; `--output-root` overrides) |
 | `[binning]` | `pt`: the physical grid of every SF, AntiSF, region and NF group |
 | `[ttbar_samples]`, `[zll_samples]` | `nominal`, or `yields` + `templates` for a mapped nominal; `backgrounds`; `data` (`target = data`) or `alternative` (`target = alt_mc`) |
@@ -88,15 +96,15 @@ mass in MeV. Paths in an INI are relative to the INI; command-line paths to the 
 | `[regions.zll]` | `sv_mass_edges`; `sv_mass_inclusive` |
 | `[regions.dilepton]` | optional dilepton population (topology `ttbar` / `combined`): `sv_mass_edges`; `mlb_edges` = 0, 150, inf (100-90, min m(l, jet)). Needs `[dilepton_samples]` |
 | `[dilepton_samples]` | as `[ttbar_samples]`, with the `Dilepton_*` sources (Run 3; no mapped products) |
-| `[regions.wc]` | optional W+c population (any topology): `sv_mass_edges` (default -1000, 10000: one bin, no SV categories; must start at -1000, the projection adds the SV-mass overflow to its last bin, the upper edge must exist in the inputs); `pt` = consecutive `[binning]` pT bins (default 140, 400). Needs `[wc_samples]` |
-| `[wc_samples]` | as `[ttbar_samples]`, with the `Wc_*` sources (Run 3; no mapped products). `backgrounds` also takes a `Wc_ttbar*` source; at most one `Wc_ttbar*` and one `Wc_W_jets*` source in total |
+| `[regions.wc]` | optional W+c population (required for `topology = wc`): `pt` = consecutive `[binning]` pT bins (default 140, 400); `control_region` = `true` (default) / `false`; `leptons` = `electron, muon` (default) or one of them; `signs` = `OS, SS` (default) or one of them; `sv_mass_edges` (default -1000, 10000: one bin; must start at -1000, the projection adds the SV-mass overflow to its last bin). Needs `[wc_samples]` |
+| `[wc_samples]` | as `[ttbar_samples]`, with the `Wc_*` sources (Run 3; no mapped products). `backgrounds` also takes a `Wc_ttbar*` source. `target = alt_mc` with a ttbar background needs `alternative_ttbar`, the `Wc_ttbar*` source of the pseudo-data. Each process (ttbar, W+jets, single top, Z+jets, diboson) at most once on the nominal and on the pseudo-data side |
 | `[regions.zll.cvslight_split]` | `parents`; `thresholds` (0.90) |
 | `[regions.zll.db_split]` | `parents = 65-0`; `thresholds` (3.5); `low_cvslight_threshold` (0.90) |
 | `[normalisation.blep]` | `bottom`, `charm`, `light` policies; `<flavour>_pt_bins`; `bounds` (0.3, 2.0) |
 | `[normalisation.wprobe]` | `lcl`, `lb`, `bl` (per pT cell); `bb`, `cb` (global, optional); `charm` (optional: abundance of the cl and of the lc pairs relative to ll, one factor each per W1 pT bin; without it both are the simulated ones); `bounds` |
 | `[normalisation.zll]` | `bottom`, `charm`, `light`; `<flavour>_pt_bins`; `bounds` |
 | `[normalisation.dilepton]` | `bottom`, `charm`, `light`; `<flavour>_pt_bins`; `bounds` |
-| `[normalisation.wc]` | policies: `charm` (single charm) and `bottom`, one factor per sign and pT bin, default `float`; `double_charm` (default `gaussian:30%`) and `light` (default `float`), per pT bin, common to OS and SS; `light_asymmetry` = `A_Wc_l` per pT bin, default `gaussian:3.2%`; `transfer` = `T_Wc` per pT bin, default `gaussian:3.8%`. `transfer_centre` = one value per W+c pT bin (default 1): nominal value and constraint centre of `T_Wc`, the width is relative to it; `transfer = fixed` holds `T_Wc` at it (no `fixed:<value>`). `bounds` (0.3, 2.0). `transfer = float` with `c = float` is an error: only `T_Wc x SFc` enters the likelihood |
+| `[normalisation.wc]` | per pT bin, see "W+c" below; policy (default): `charm` (`float`), `double_charm` (`gaussian:30%`), `bottom` (`float`), `bottom_control_ratio` (`gaussian:5%`), `light` (`float`), `light_asymmetry` (`gaussian:3.2%`), `prompt_muon` (`gaussian:20%`), `charm_control`, `light_control` (`gaussian:20%`), `transfer_c` (`gaussian:5%`), `transfer_b` (`gaussian:4%`), `transfer_l` (`gaussian:10%`); `bounds` (0.3, 2.0). A key of an absent region, sign or channel is an error. `transfer_<f> = float` with SF `<f> = float` is an error: only `T x SF` enters the W+c likelihood |
 | `[response.bottom_db]` | `z_transfer` = policy or `none`; `w_transfer` = policy |
 | `[response.blep_mlb]` | `light_tilt` = `float` / `gaussian:<p>%` |
 | `[cdi]` | `base_dir` (the `Fit/comb_CDI` submodule), `b_file`, `c_file`, `l_file` |
@@ -138,22 +146,35 @@ Powheg+Pythia8 Z+jets or Sherpa ttbar samples in Run 2) is a settings error. The
 | Kind | Name | Attached to |
 |---|---|---|
 | Physical SF | `SF<f>_pcbt<k>_<lo>_<hi>` | every probe of flavour f, pT bin and tagged interval; `SquaredSF...` for a W pair of two such probes |
-| AntiSF | `AntiSF<f>_<population>_<lo>_<hi>` | the 100-90 probes of `blep`, `w1`, `w2`, `zll`, `dilepton`, `wc_OS`, `wc_SS`, `wc_OS_cc` or `wc_SS_cc` |
-| NF | `Norm_bLep_*`, `Norm_W_*`, `Norm_Zll_*`, `Norm_Dilepton_*`, `Norm_Wc_*` | flavour (pair) yields, in pT groups that may be coarser than the SF grid |
+| AntiSF | `AntiSF<f>_<population>_<lo>_<hi>` | the 100-90 probes of `blep`, `w1`, `w2`, `zll`, `dilepton` or `wc_<sign>_<el,mu>_<SR,CR>` (`_cc` double charm, `_p` prompt muon) |
+| NF | `Norm_bLep_*`, `Norm_W_*`, `Norm_Zll_*`, `Norm_Dilepton_*`, `Norm_Wc_*`, `R_Wc_b_*`, `A_Wc_l_*`, `T_Wc_*` | flavour (pair) yields, in pT groups that may be coarser than the SF grid |
 | Response | `RbZ`, `RbW`, `dZ`, `dW`, `Tmlb_lt` | redistribution inside one parent; no SF changes |
 
-The W+c population has one region per charge sign (OS, SS), pT bin and PCBT interval (`WC_<sign>_PASSPCBT<k>_<pt>`);
-its charm templates are SIGNAL except in 100-90. Charm has two components with the same `SFc`: single charm
-(`Norm_Wc_c_<sign>_<pt>`, per sign) and double charm, charm label with extended label 44 (`Wc_<sign>_cc_jets_*`,
-`Norm_Wc_cc_<pt>`, common to OS and SS, with its own efficiencies). Bottom has one rate per sign
-(`Norm_Wc_b_<sign>_<pt>`), light one rate for both (`Norm_Wc_l_<pt>`) and a charge asymmetry: `A_Wc_l_<pt>` on the
-light OS templates and the expression `bsub_Wc_l_SS_<pt>` = `1 - (A_Wc_l - 1) N_OS / N_SS` on the light SS templates
-(yields of the light templates, all PCBT intervals), which keeps the light yield of OS + SS. `T_Wc_<pt>` (charm jets with a soft muon against all charm jets)
-multiplies the tagged W+c charm, single and double. OS and SS, and within each single and double charm, are separate
-efficiency populations: `AntiSF<f>_wc_<sign>[_cc]_<pt>` uses the efficiencies of its own templates, so the yield of
-each component and sign is conserved when the SFs move; the charm ones contain `T_Wc` (unitarity of the effective factors `T x SFc`). SFs, `T_Wc`, the double-charm and the light rates are shared
-by the signs. The pooled efficiencies (pooled 100-90 SFs, truth references, plotting, export) do not include W+c, whose jets
-all contain a muon.
+### W+c
+
+One region per charge sign, lepton channel (`el`, `mu`), signal (SR, no other tagged jet) or bottom control region
+(CR), pT bin and PCBT interval: `WC_<sign>_<lep>_<SR,CR>_PASSPCBT<k>_<pt>`. Templates `b`, `c`, `cc` (double charm),
+`l` (light and tau) and `p` (light label with a prompt soft muon) in `Wc_<sign>_<lep>_<SR,CR>_passPCBTWP<k>_<flavour>`;
+charm templates are SIGNAL except in 100-90. All rates below are per pT bin (suffix `_<lo>_<hi>` omitted).
+
+| Factor | Attached to | Policy key |
+|---|---|---|
+| `Norm_Wc_c_<sign>_<lep>` | c in SR | `charm` |
+| `Norm_Wc_cc_<lep>` | cc in SR | `double_charm` |
+| `Norm_Wc_b_<sign>_<lep>` | b in SR and CR | `bottom` |
+| `R_Wc_b_<lep>` | b in CR | `bottom_control_ratio` |
+| `Norm_Wc_l_<lep>` | l in SR | `light` |
+| `A_Wc_l`, `bsub_Wc_l_SS_<lep>` | l in SR: OS, and the compensating SS expression `1 - (A - 1) N_OS / N_SS` of each channel | `light_asymmetry` (both signs only) |
+| `Norm_Wc_p_mu` | p in SR, muon channel (electron-channel p has no rate) | `prompt_muon` |
+| `Norm_Wc_c_CR_<lep>`, `Norm_Wc_l_CR_<lep>` | c and cc, l and p in CR | `charm_control`, `light_control` |
+| `T_Wc_c` | tagged c and cc | `transfer_c` |
+| `T_Wc_b_<k>`, k = 90, 85, 77, 70 | tagged b of that interval (none for 65-0) | `transfer_b` |
+| `T_Wc_l` | tagged l and p | `transfer_l` |
+
+Every sign, lepton, region and component (b, c and l share a population name, `cc` and `p` have their own) is an
+efficiency population: its AntiSF uses the efficiencies of its own templates and contains its `T`, so its yield is
+conserved. SFs and `T` are common to sign, lepton and region. The pooled efficiencies (pooled 100-90 SFs, truth
+references, plotting, export) do not include W+c, whose jets all contain a muon.
 
 An AntiSF keeps the probabilities of its population summed to one, `AntiSF = (1 - sum_k eff_k SF_k) / eff_100-90`, with
 the nominal efficiencies of that population's own templates: bLep, W1, W2 and Z share SFs but not efficiencies.

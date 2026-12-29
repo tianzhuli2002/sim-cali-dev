@@ -7,7 +7,7 @@ Four kinds of parameter enter the likelihood:
 * AntiSFs `AntiSF<f>_<population>_<pt>` of the 100-90 probes, derived per response population from the nominal
   efficiencies of its own fitted templates (efficiency.AntiSF);
 * yield normalisations (NFs) of the bLep flavours, the W flavour pairs, the Z flavours, the dilepton flavours and the
-  W+c flavours (with the transfer factor T_Wc of the tagged W+c charm);
+  W+c components (with the transfer factors T_Wc_c, T_Wc_b_<interval>, T_Wc_l of the tagged W+c jets);
 * conditional responses inside one PCBT parent: the bottom D_b response and the light bLep m_lb tilt.
 """
 
@@ -16,7 +16,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from .efficiency import is_tied, sf_name
-from .model import BLEP_DB_CHILDREN, WC_POPULATIONS, WC_SIGNS, ZLL_DB_CHILDREN, Model, w_cells
+from .model import BLEP_DB_CHILDREN, WC_LEPTONS, WC_POPULATIONS, ZLL_DB_CHILDREN, Model, w_cells, wc_component
 from .settings import FLAVOURS, TAGGED, UNTAGGED, Policy, Settings
 
 EXPRESSION_RANGE = {"Nominal": 1.0, "Min": 0.0, "Max": 1000.0}
@@ -64,6 +64,18 @@ def _factor(name, samples, *, expression=None, policy=None, bounds=(0.3, 3.0)) -
     if policy is not None and policy.mode == "gaussian":
         block["Tau"] = f"{policy.tau:.10g}"
     return block
+
+
+WC_BOTTOM_TRANSFERS = ("90", "85", "77", "70")   # none for 65-0, which fixes the bottom normalisation
+
+
+def wc_transfers(flavour, pt) -> dict:
+    """{tagged interval: transfer factor} of the W+c jets of one truth flavour (c: single and double charm; l: light
+    and prompt) in one pT bin."""
+    tag = f"{pt[0]}_{pt[1]}"
+    if flavour == "b":
+        return {k: f"T_Wc_b_{k}_{tag}" for k in WC_BOTTOM_TRANSFERS}
+    return {k: f"T_Wc_{flavour}_{tag}" for k in TAGGED}
 
 
 # --- scale factors and AntiSFs -------------------------------------------------------------------------------------
@@ -128,10 +140,10 @@ def scale_factor_blocks(settings: Settings, model: Model, eff) -> list[dict]:
                     continue
                 block = {"NormFactor": f"AntiSF{f}_{population}_{pt[0]}_{pt[1]}", "Nominal": 1, "Min": low,
                          "Max": high, "Samples": _join(samples)}
-                transfer = population.startswith("wc_") and f == "c"    # T_Wc is common to OS and SS
+                wc = population.startswith("wc_")                       # T_Wc_* are common to sign, lepton, region
                 factor = eff.antisf(f, pt, (population,))
-                block["Expression"] = factor.expression(f"T_Wc_{pt[0]}_{pt[1]}") if transfer else factor.expression()
-                if constant and not (transfer and settings.norms.wc["transfer"].mode != "fixed"):
+                block["Expression"] = factor.expression(wc_transfers(f, pt)) if wc else factor.expression()
+                if constant and not (wc and settings.norms.wc[f"transfer_{f}"].mode != "fixed"):
                     block.pop("Nominal")
                     block["Constant"] = "TRUE"
                 blocks.append(block)
@@ -210,42 +222,68 @@ def dilepton_norm_blocks(settings, model):
 
 
 def wc_norm_blocks(settings, model, histograms):
-    """W+c rates per probe pT bin: single charm and bottom separately for OS and SS; double charm and light (with tau)
-    common to both; the light charge asymmetry A_Wc_l on the light OS templates, compensated in the light SS templates
-    so that the light yield of OS + SS does not change; and T_Wc (charm jets with a soft muon against all charm jets)
-    on the tagged single and double charm, whose AntiSFs contain it."""
+    """W+c rates per probe pT bin; electron (el) and muon (mu) channels have their own.
+
+    Signal region (SR): single charm per sign; double charm, light (with tau) and, muon channel only, prompt muons in
+    light jets, each common to OS and SS. The light charge asymmetry A_Wc_l (one for both channels) scales the light
+    OS templates, compensated in the light SS templates of each channel so that its light yield of OS + SS does not
+    change (only with both signs: with one sign it is the light rate itself).
+    Bottom: one rate per sign for SR and control region (CR), times R_Wc_b in the CR.
+    CR: one rate for charm (single and double) and one for light (with prompt), both signs.
+    Tagged yields: T_Wc_c (single and double charm), T_Wc_b_<interval> (none for 65-0), T_Wc_l (light and prompt);
+    the AntiSF of each population contains them.
+    """
     norms, bounds = settings.norms.wc, settings.norms.bounds["wc"]
+    cfg = settings.wc_regions
     samples = model.mc("wc")
     blocks = []
-    for pt, centre in zip(settings.wc_regions.pt_bins, settings.norms.wc_transfer_centre):
+    for pt in cfg.pt_bins:
         tag = f"{pt[0]}_{pt[1]}"
-        here = [s for s in samples if s.region.pt == pt]
-        charm = [s for s in here if s.probes[0].flavour == "c"]        # single and double charm
-        for sign in WC_SIGNS:
-            blocks.append(_norm(f"Norm_Wc_c_{sign}_{tag}", [s.name for s in charm
-                                if s.probes[0].population == f"wc_{sign}"], norms["charm"], bounds))
-        blocks.append(_norm(f"Norm_Wc_cc_{tag}", [s.name for s in charm if s.probes[0].population.endswith("_cc")],
-                            norms["double_charm"], bounds))
-        for sign in WC_SIGNS:
-            blocks.append(_norm(f"Norm_Wc_b_{sign}_{tag}", [s.name for s in here if s.probes[0].flavour == "b"
-                                and s.region.sign == sign], norms["bottom"], bounds))
-        light = {sign: [s for s in here if s.probes[0].flavour == "l" and s.region.sign == sign] for sign in WC_SIGNS}
-        blocks.append(_norm(f"Norm_Wc_l_{tag}", [s.name for sign in WC_SIGNS for s in light[sign]],
-                            norms["light"], bounds))
-        # A_Wc_l: template yields of all PCBT intervals, the untagged one included.
-        yields = {sign: sum(histograms.fitted_yield(s) for s in light[sign]) for sign in WC_SIGNS}
-        if min(yields.values()) <= 0:
-            raise RuntimeError(f"W+c light template yields at {tag} are not positive: {yields}")
-        asymmetry, policy = f"A_Wc_l_{tag}", norms["light_asymmetry"]
-        blocks.append(_norm(asymmetry, [s.name for s in light["OS"]], policy, bounds))
-        compensation = _factor(f"bsub_Wc_l_SS_{tag}", [s.name for s in light["SS"]],
-                               expression=f"1-({asymmetry}-1)*({yields['OS'] / yields['SS']:.15g}):{asymmetry}")
-        if policy.mode == "fixed":          # as an AntiSF of fixed SFs
-            compensation.pop("Nominal")
-            compensation["Constant"] = "TRUE"
-        blocks.append(compensation)
-        blocks.append(_norm(f"T_Wc_{tag}", [s.name for s in charm if s.probes[0].pcbt != UNTAGGED],
-                            norms["transfer"], bounds, centre))
+
+        def pick(components, zones=("SR", "CR"), signs=cfg.signs, leptons=cfg.leptons, pcbt=(*TAGGED, UNTAGGED)):
+            return [s for s in samples if s.region.pt == pt and wc_component(s) in components
+                    and s.region.zone in zones and s.region.sign in signs and s.region.lepton in leptons
+                    and s.probes[0].pcbt in pcbt]
+
+        def norm(name, key, *components, **where):
+            blocks.append(_norm(f"{name}_{tag}", [s.name for s in pick(components, **where)], norms[key], bounds))
+
+        for lepton in cfg.leptons:
+            token, here = WC_LEPTONS[lepton], (lepton,)
+            for sign in cfg.signs:
+                norm(f"Norm_Wc_c_{sign}_{token}", "charm", "c", zones=("SR",), signs=(sign,), leptons=here)
+            norm(f"Norm_Wc_cc_{token}", "double_charm", "cc", zones=("SR",), leptons=here)
+            for sign in cfg.signs:
+                norm(f"Norm_Wc_b_{sign}_{token}", "bottom", "b", signs=(sign,), leptons=here)
+            if cfg.control_region:
+                norm(f"R_Wc_b_{token}", "bottom_control_ratio", "b", zones=("CR",), leptons=here)
+            norm(f"Norm_Wc_l_{token}", "light", "l", zones=("SR",), leptons=here)
+            if lepton == "muon":
+                norm("Norm_Wc_p_mu", "prompt_muon", "p", zones=("SR",), leptons=here)
+            if cfg.control_region:
+                norm(f"Norm_Wc_c_CR_{token}", "charm_control", "c", "cc", zones=("CR",), leptons=here)
+                norm(f"Norm_Wc_l_CR_{token}", "light_control", "l", "p", zones=("CR",), leptons=here)
+
+        if len(cfg.signs) == 2:
+            asymmetry, policy = f"A_Wc_l_{tag}", norms["light_asymmetry"]
+            norm("A_Wc_l", "light_asymmetry", "l", zones=("SR",), signs=("OS",))
+            for lepton in cfg.leptons:
+                light = {sign: pick(("l",), zones=("SR",), signs=(sign,), leptons=(lepton,)) for sign in cfg.signs}
+                # template yields of all PCBT intervals, the untagged one included
+                yields = {sign: sum(histograms.fitted_yield(s) for s in light[sign]) for sign in cfg.signs}
+                if min(yields.values()) <= 0:
+                    raise RuntimeError(f"W+c {lepton} light template yields at {tag} are not positive: {yields}")
+                compensation = _factor(f"bsub_Wc_l_SS_{WC_LEPTONS[lepton]}_{tag}", [s.name for s in light["SS"]],
+                                       expression=f"1-({asymmetry}-1)*({yields['OS'] / yields['SS']:.15g}):{asymmetry}")
+                if policy.mode == "fixed":          # as an AntiSF of fixed SFs
+                    compensation.pop("Nominal")
+                    compensation["Constant"] = "TRUE"
+                blocks.append(compensation)
+
+        norm("T_Wc_c", "transfer_c", "c", "cc", pcbt=TAGGED)
+        for k in WC_BOTTOM_TRANSFERS:
+            norm(f"T_Wc_b_{k}", "transfer_b", "b", pcbt=(k,))
+        norm("T_Wc_l", "transfer_l", "l", "p", pcbt=TAGGED)
     return blocks
 
 
