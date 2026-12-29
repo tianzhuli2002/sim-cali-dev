@@ -370,3 +370,20 @@ def test_wc_projection_keeps_the_sv_mass_overflow(monkeypatch):
     histogram = _projection(parent)
     assert [histogram.GetBinContent(i) for i in range(6)] == [0, 1, 0, 0, 5, 0]
     assert histogram.GetBinError(4) == pytest.approx(13**0.5)
+
+
+def test_small_negative_wc_yields_are_zero_and_large_ones_fail(monkeypatch):
+    from types import SimpleNamespace
+
+    from config_tools import efficiency
+
+    monkeypatch.setattr(efficiency, "sf_parameter", lambda settings, flavour, k, pt: f"SF{flavour}_{k}")
+    def factor(value, populations):
+        counts = {k: (10.0, 1.0) for k in efficiency.PCBT} | {"65": (value, 0.01)}
+        monkeypatch.setattr(efficiency, "tagging_counts", lambda *args, **kwargs: counts)
+        return efficiency.antisf(SimpleNamespace(), None, None, populations, "l", (140, 400))
+    population = (efficiency.WC_POPULATIONS[0],)
+    assert factor(-0.04, population).efficiencies["65"] == 0.0
+    for value, populations in ((-0.5, population), (-0.04, ("zll",))):
+        with pytest.raises(RuntimeError, match="invalid l tagging yields"):
+            factor(value, populations)

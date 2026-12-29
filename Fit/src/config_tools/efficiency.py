@@ -201,6 +201,10 @@ class AntiSF:
 def antisf(settings, model, histograms, populations, flavour, pt) -> AntiSF:
     counts = tagging_counts(settings, model, histograms, populations, flavour, pt)
     yields = {k: counts[k][0] for k in PCBT}
+    if all(p in WC_POPULATIONS for p in populations):
+        # Sparse W+c cells: a negative yield (generator weights) within two standard deviations of zero is zero, as
+        # TRExFitter makes of that bin.
+        yields = {k: 0.0 if v < 0 and v * v < 4 * counts[k][1] else v for k, v in yields.items()}
     total = sum(yields.values())
     if any(v < 0 for v in yields.values()) or total <= 0 or yields[UNTAGGED] <= 0:
         raise RuntimeError(f"invalid {flavour} tagging yields of {populations} at pT {pt}: {yields}")
