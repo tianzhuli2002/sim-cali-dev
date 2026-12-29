@@ -26,9 +26,9 @@ general:
     mc20a: 36646.74
     mc20d: 44630.6
     mc20e: 58791.6
-    mc23a: 29049.3
-    mc23d: 27766.7
-    mc23e: 109400.0
+    mc23a: 29294.4
+    mc23d: 26661.0
+    mc23e: 107900.0
   automatic_systematics: false
   nominal_only: true
   create_tlorentz_vectors_for: [jet, el, mu]
