@@ -107,17 +107,14 @@ The dilepton probes of one event enter the summed histograms as independent entr
 of the two m(lepton, jet). The ntuple selection (not the frame) already requires MET ≥ 10 GeV in all channels and a
 lepton with pT ≥ 28 GeV in the same-flavour channels.
 
-In the fit ([regions.wc], optional; default 140-400 GeV without SV-mass categories) the W+c charm SFs are the shared
-`SFc` times `T_Wc`, whose nominal value and constraint centre are `transfer_centre` (the difference of the charm
-efficiency to the simulation reference of `SFc`). Single charm and bottom are normalised separately for OS and SS;
-double charm (charm label, extended label 44: two charm hadrons; default constraint 30%) and light (with tau) by one
-rate each for both signs, double charm with the same `SFc x T_Wc`. The light charge asymmetry `A_Wc_l` (default
-constraint 3.2%) scales the light OS templates, and the light SS templates are scaled by
-`1 - (A_Wc_l - 1) N_OS / N_SS` (template yields of all PCBT intervals), so the light yield of OS + SS does not change.
-The 3.2% covers 65% of the W+light asymmetry, 20% of the prompt muons in jets (Z to mumu) and a fake-lepton background
-of 2% of the events with asymmetry 0.3; the last two are assumptions until they are measured in data.
-The 100-90 factors use the efficiencies of their own sign and component, and W+c does not enter the pooled efficiencies
-(its jets all contain a muon).
+In the fit ([regions.wc], optional; default 140-400 GeV, one bin per region) the W+c population shares the SFs of the other
+populations; its rates and transfer factors are listed in the table above. The Sherpa W+jets templates carry the reference
+efficiencies of Pythia 8 (`Wc_W_jets_Sherpa_toPythia8`), so that all SFs refer to one generator. The light charge asymmetry
+`A_Wc_l` scales the light OS templates and the light SS templates by `1 - (A_Wc_l - 1) N_OS / N_SS`, which keeps the light
+yield. Its 3.2% covers 65% of the W+light asymmetry, 20% of the prompt muons in jets and a fake-lepton background of 2% of the
+events with asymmetry 0.3; the last two are assumptions until they are measured in data. The 100-90 factors use the
+efficiencies of their own sign, lepton, region and component; W+c does not enter the pooled efficiencies (its jets all contain
+a muon).
 
 ## pT intervals
 
