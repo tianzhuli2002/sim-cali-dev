@@ -735,7 +735,7 @@ def _validate_wc_factors(raw: Any, path: str, edges: tuple[float, ...]) -> None:
                 raise ConfigError(f"{where}: not a registered wc product of the period of {source}")
             products.append(product)
             if set(_mapping(tables, where)) != {"c", "b", "l"}:
-                raise ConfigError(f"{where}: exactly the flavours c, b and l required (cc uses c, p uses l)")
+                raise ConfigError(f"{where}: exactly the flavours c, b and l required (cc uses c, p is not changed)")
             for flavour, bins in tables.items():
                 if set(_mapping(bins, f"{where}.{flavour}")) != set(intervals):
                     raise ConfigError(f"{where}.{flavour}: exactly the pT bins {intervals} required")
