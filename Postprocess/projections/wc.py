@@ -28,7 +28,7 @@ from projections.core import (
 PCBT_RANK = {"100": 1, "90": 2, "85": 3, "77": 4, "70": 5, "65": 6}
 TAGGED = ("90", "85", "77", "70", "65")          # order of the factor lists: 90-85, 85-77, 77-70, 70-65, 65-0
 FLAVOURS = ("l", "c", "b", "cc", "p")            # truth-category order
-FACTOR_FLAVOUR = {"l": "l", "c": "c", "b": "b", "cc": "c", "p": "l"}
+FACTOR_FLAVOUR = {"l": "l", "c": "c", "b": "b", "cc": "c", "p": None}     # p: unchanged (negligible in W+jets)
 SIGNS = {"OS": 1, "SS": -1}
 LEPTONS = {"el": 0, "mu": 1}
 REGIONS = ("SR", "CR")
@@ -172,7 +172,7 @@ def interval_factors(yields, factors, context: str) -> dict[str, float]:
 
 def write_factor_product(source_path, product_path, edges, factors) -> int:
     """The projections of source_path with the PCBT efficiencies multiplied by factors[flavour][pT bin] (cc uses c, p
-    uses l), contents and errors alike. The inclusive histogram is the sum of the scaled flavours."""
+    is copied), contents and errors alike. The inclusive histogram is the sum of the scaled flavours."""
     import ROOT
 
     source = ROOT.TFile.Open(str(source_path), "READ")
@@ -188,8 +188,9 @@ def write_factor_product(source_path, product_path, edges, factors) -> int:
                 histograms = {wp: _histogram(source, *_names(*channel, wp, flavour)) for wp in PCBT_RANK}
                 yields = {wp: sum(h.GetBinContent(cell) for cell in range(h.GetNcells()))
                           for wp, h in histograms.items()}
-                scale = interval_factors(yields, factors[FACTOR_FLAVOUR[flavour]][f"{low:g}to{high:g}"],
-                                         f"{source_path} {channel} flavour {flavour}")
+                key = FACTOR_FLAVOUR[flavour]
+                scale = dict.fromkeys(PCBT_RANK, 1.0) if key is None else interval_factors(
+                    yields, factors[key][f"{low:g}to{high:g}"], f"{source_path} {channel} flavour {flavour}")
                 for wp, histogram in histograms.items():
                     histogram.Scale(scale[wp])
                     if inclusive[wp] is None:
@@ -232,7 +233,8 @@ def validate_factor_product(source_path, product_path, edges, factors) -> int:
                 _assert_equal(((before,), ()), ((after,), ()), f"{context}: yield")
                 checks += 1
                 factor_100 = sum(new["100"][0]) / sum(old["100"][0]) if sum(old["100"][0]) else 1.0
-                table = factors[FACTOR_FLAVOUR[flavour]][f"{low:g}to{high:g}"]
+                key = FACTOR_FLAVOUR[flavour]
+                table = (1.0,) * len(TAGGED) if key is None else factors[key][f"{low:g}to{high:g}"]
                 for wp, k in (*zip(TAGGED, table), ("100", factor_100)):
                     expected = (tuple(k * v for v in old[wp][0]), tuple(k * k * v for v in old[wp][1]))
                     _assert_equal(expected, new[wp], f"{context}: PCBT {wp} times {k}")

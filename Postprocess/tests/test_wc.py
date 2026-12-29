@@ -195,7 +195,8 @@ class MakeInputs(unittest.TestCase):
             for channel in CHANNELS:
                 sign, lepton, region, pt = channel
                 for flavour in FLAVOURS:
-                    table = factors[product][{"cc": "c", "p": "l"}.get(flavour, flavour)][f"{pt[0]}to{pt[1]}"]
+                    table = ([1.0] * 5 if flavour == "p"
+                             else factors[product][{"cc": "c"}.get(flavour, flavour)][f"{pt[0]}to{pt[1]}"])
                     old = [sum(read(self.out / SOURCE, *channel, wp, flavour)) for wp in PCBT_RANK]
                     new = [sum(read(self.out / product, *channel, wp, flavour)) for wp in PCBT_RANK]
                     self.assertAlmostEqual(sum(new) / sum(old), 1.0, delta=1e-9)

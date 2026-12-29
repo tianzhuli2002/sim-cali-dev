@@ -41,7 +41,7 @@ measured in mc23d Z->ee and Z->mumu (4.8, 4.7% and 12.5, 9.8% of the W+c candida
 full Z selection).
 
 **Reference generator.** make-inputs writes `Wc_W_jets_Sherpa_toPythia8` and `Wc_W_jets_Sherpa_toHerwig7` from the Sherpa
-W+jets projections: for each flavour f (cc uses c, p uses l), probe pT bin and tagged interval k, the template of one
+W+jets projections: for each flavour f (cc uses c, p is not changed), probe pT bin and tagged interval k, the template of one
 sign, lepton and region is multiplied by K(f, pT, k) = eff(target) / eff(Sherpa), and its 100-90 template by
 (1 - sum_k eff_k K_k) / eff_100-90, with the efficiencies of that template, so that its yield is unchanged. Errors scale
 with the factor; the statistical error of K is not propagated. A factor <= 0, or an empty 100-90 template beside filled

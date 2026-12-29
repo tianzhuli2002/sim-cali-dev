@@ -385,7 +385,7 @@ projections:
       veto_rank: 3
       control_rank: 5
     # Sherpa W+jets with the PCBT efficiencies of another generator: K = eff(target) / eff(Sherpa) per flavour, probe
-    # pT bin and tagged interval, listed as 90-85, 85-77, 77-70, 70-65, 65-0 (cc uses c, p uses l; 100-90 follows from
+    # pT bin and tagged interval, listed as 90-85, 85-77, 77-70, 70-65, 65-0 (cc uses c, p is not changed; 100-90 follows from
     # yield conservation). The comment after each list is its statistical error.
     # Source of every number: wplusc_third_topology_2026_12_29 stageB/K_FACTORS.yml, made by stageB/kfactors.py from
     #   c    all charm jets of ttbar W -> cs (Powheg+Pythia8, or Powheg+Herwig7) over Sherpa W+jets, at the pT-eta
