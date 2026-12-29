@@ -20,7 +20,8 @@ void Calibrator::classFactory(){
     } else if (className == "TtbarDileptonCalibrationFrame") {
       m_channelFrame = std::make_unique<TtbarDileptonCalibrationFrame>(this);
     } else if (className == "WcSoftMuonCalibrationFrame") {
-      m_channelFrame = std::make_unique<WcSoftMuonCalibrationFrame>(this);
+      m_channelFrame = std::make_unique<WcSoftMuonCalibrationFrame>(
+          this, m_config->customOptions().getOption<std::string>("wc_z_veto_file", ""));
     } else {
       LOG(ERROR) << "Invalid class name provided";
       throw std::invalid_argument("");

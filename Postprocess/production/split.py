@@ -61,13 +61,15 @@ def describe_split(
     invalid: dict[str, str] = {}
     for source in available:
         output = output_directory / source.name
-        if not output.is_file():
+        outputs = [output, *(output_directory / name for name in context.split_factor_products(topology, source.name))]
+        present = [path for path in outputs if path.is_file()]
+        if not present:
             continue
-        existing.append(output)
-        if output.stat().st_mtime_ns < source.stat().st_mtime_ns:
+        existing.extend(present)
+        if any(path.stat().st_mtime_ns < source.stat().st_mtime_ns for path in present):
             stale.append(output)
             continue
-        if resume and inspect_existing:
+        if resume and inspect_existing and present == outputs:
             try:
                 _check_split(context, topology, schemes, source, output)
             except RuntimeError as exc:
@@ -375,6 +377,12 @@ def _generation_worker(
             wc_selection=context.split_settings(topology).get("selection"),
         )
 
+        for product, factors in context.split_factor_products(topology, filename).items():
+            from projections.wc import write_factor_product
+
+            projection_report[product] = write_factor_product(
+                output_path, output_path.parent / product, schemes[0].edges, factors)
+
         # The D_b x CvsLight children of the 65-0 probes are projected from the joint parent of every MC source
         # (and from the data parent), the same files the validation below re-projects.
         if filename in joint_hier3.get("parent_files", ()):
@@ -451,6 +459,7 @@ def _validation_worker(
     blep_db_files: tuple = (),
     wprobe_leptons: tuple[str, ...] = ("muon",),
     wc_selection: dict | None = None,
+    factor_products: dict | None = None,
 ) -> None:
     """Validate one generated file in a fresh isolated ROOT process."""
     started = time.monotonic()
@@ -528,6 +537,12 @@ def _validation_worker(
             from projections.zll_hier3 import validate_hier3_data_parent
 
             closure["joint_hier3"] = validate_hier3_data_parent(source, output_path, common_pt_bins(schemes))
+
+        for product, factors in (factor_products or {}).items():
+            from projections.wc import validate_factor_product
+
+            closure["closure_checks"] += validate_factor_product(
+                output_path, output_path.parent / product, schemes[0].edges, factors)
 
         _trim_allocator()
 
@@ -648,7 +663,9 @@ def _process_split_source(
     blep_score_splits: tuple = (),
 ) -> Path:
     final = output_directory / source.name
-    replacing = final.exists()
+    # The input's own projections and its generator_factors products (wc), published together.
+    finals = [final, *(output_directory / name for name in context.split_factor_products(topology, source.name))]
+    replacing = any(path.exists() for path in finals)
     if replacing:
         if force:
             print(f"Forcing regeneration of existing input file: {final}")
@@ -659,9 +676,9 @@ def _process_split_source(
             )
         else:
             rebuild_reason = None
-            if not final.is_file() or final.stat().st_size == 0:
+            if any(not path.is_file() or path.stat().st_size == 0 for path in finals):
                 rebuild_reason = "missing or empty output"
-            elif final.stat().st_mtime_ns < source.stat().st_mtime_ns:
+            elif any(path.stat().st_mtime_ns < source.stat().st_mtime_ns for path in finals):
                 rebuild_reason = "output is older than merged source"
             else:
                 try:
@@ -716,13 +733,15 @@ def _process_split_source(
               f"({checked['object_count']} histograms, "
               f"{checked['compact_closure']['closure_checks']} closure checks)")
 
-        if replacing:
-            os.replace(temporary_output, final)
-        else:
-            # The workspace is on the destination filesystem. A concurrent
-            # producer cannot overwrite a file published while we were running.
-            os.link(temporary_output, final)
-        print(f"Published split output atomically: {final}")
+        for published in finals:
+            temporary = generated_directory / published.name
+            if replacing:
+                os.replace(temporary, published)
+            else:
+                # The workspace is on the destination filesystem. A concurrent
+                # producer cannot overwrite a file published while we were running.
+                os.link(temporary, published)
+            print(f"Published split output atomically: {published}")
         return final
     finally:
         shutil.rmtree(workspace, ignore_errors=True)
@@ -871,6 +890,7 @@ def _check_split(context, topology, schemes, source, output):
                 tuple(settings.get("blep_db_files", ())),
                 context.split_wprobe_leptons(topology),
                 settings.get("selection"),
+                context.split_factor_products(topology, source.name),
             ),
         )
 

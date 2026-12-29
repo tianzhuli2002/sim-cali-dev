@@ -65,10 +65,18 @@ outputs of `TtbarDileptonCalibration.yml`, sums the two probe parents and writes
 `pTSplits/Dilepton_passPCBTWP<k>` (`_b`, `_c`, `_l` for MC) per pT bin; 100-90 also split in min m(l, jet) at 150 GeV.
 
 The W+c topology `wc` (`merge wc`, `make-inputs wc`; Run 3 only) reads the FastFrames outputs of
-`WcSoftMuonCalibration.yml`, applies the event selection `projections.wc.selection` (the SV-mass overflow is added to
-the last bin) and writes
-`Wc_<sample>_run3.root` with `pTSplits/Wc_{OS,SS}_passPCBTWP<k>` (`_b`, `_c` single charm, `_cc` double charm, `_l` for MC) per pT bin, checked against
-the parent after the same selection. A fit reads them with `[regions.wc]`.
+`WcSoftMuonCalibration.yml` (data there need the Z veto list, custom option `wc_z_veto_file`), applies
+`projections.wc.selection` (`mt_min`, `max_jets`, `veto_rank` for SR, `control_rank` for CR; the SV-mass overflow is
+added to the last bin) and writes `Wc_<sample>_run3.root` with, per pT bin,
+`pTSplits/Wc_{OS,SS}_{el,mu}_{SR,CR}_passPCBTWP<k>` (MC also `_l`, `_c` single charm, `_b`, `_cc` double charm, `_p`
+light label with a prompt soft muon), checked against the parent after the same selection.
+
+For `Wc_W_jets_Sherpa_run3.root` it also writes `Wc_W_jets_Sherpa_toPythia8_run3.root` and
+`Wc_W_jets_Sherpa_toHerwig7_run3.root`: the same histograms with the tagged intervals multiplied by the factors of
+`projections.wc.generator_factors` and 100-90 adjusted so that every flavour keeps its yield in every sign, lepton,
+region and pT bin (see `docs/physics_contract.md`). The three files are checked before any of them is published. A
+100-90 factor that is <= 0 or undefined stops the job with the channel, flavour and yields; no file of that input is
+published. The definitions are tested by `python3 -m unittest discover -s Postprocess/tests` (needs ROOT).
 
 `--period run2|run3` restricts `merge` and `make-inputs` to the files of one run period (the period is read from the
 file name); without it every configured file is processed, and a missing input of either period is an error.

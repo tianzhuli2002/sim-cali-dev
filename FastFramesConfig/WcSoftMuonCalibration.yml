@@ -1,6 +1,6 @@
 # W+c population (custom frame WcSoftMuonCalibrationFrame), WcSoftMuon ntuples: exactly one tight lepton and a
 # tight soft muon with pT > 6 GeV inside a jet; that jet is the probe. Both regions use Wc_pass_reco; mT, MET, jet multiplicity and
-# other tags are axes, cut in Postprocess (projections.wc). Run 3 only.
+# the highest PCBT rank of the other jets are axes, cut in Postprocess (projections.wc). Run 3 only.
 general:
   debug_level: INFO
   # Site-specific: set these, or override them with FastFrames.py -i <metadata dir> --output_path_histograms <dir>.
@@ -11,6 +11,9 @@ general:
   custom_frame_name: Calibrator
   custom_options:
     class_name: WcSoftMuonCalibrationFrame
+    # Required for data: events of the Z calibration selection, rejected by (runNumber, eventNumber). ROOT file, tree
+    # `events`, branches runNumber/i and eventNumber/l.
+    wc_z_veto_file: /path/to/wc/z_veto.root
   default_reco_tree_name: reco
   default_sumweights: NOSYS
   default_event_weights: weight_mc_NOSYS * weight_pileup_NOSYS * weight_jvt_effSF_NOSYS * weight_leptonSF_tight_NOSYS
@@ -50,12 +53,6 @@ regions:
     definition: Wc_probe_GN2_pcbt_rank_NOSYS
     type: int
     binning: {min: 0.5, max: 6.5, number_of_bins: 6}
-  - name: Wc_probe_GN2_c_vs_light
-    title: Wc probe p_c/(p_c+p_light);c vs light;Events
-    definition: Wc_probe_GN2_c_vs_light_NOSYS
-    type: float
-    binning:
-      bin_edges: [0, 0.5, 0.9, 1]
   - name: Wc_sign
     title: Lepton x soft muon sign;-1 same, +1 opposite;Events
     definition: Wc_sign_NOSYS
@@ -71,7 +68,7 @@ regions:
     definition: Wc_mT_NOSYS
     type: float
     binning:
-      bin_edges: [0, 40, 60, 80, 1000]
+      bin_edges: [0, 30, 60, 80, 1000]
   - name: Wc_MET
     title: Missing transverse momentum;MET [GeV];Events
     definition: Wc_MET_NOSYS
@@ -83,23 +80,22 @@ regions:
     definition: Wc_njets_axis_NOSYS
     type: int
     binning: {min: 0.5, max: 4.5, number_of_bins: 4}
-  - name: Wc_nother_tag85_axis
-    title: Other jets passing 85% (1 = 1 or more);jets;Events
-    definition: Wc_nother_tag85_axis_NOSYS
+  - name: Wc_max_other_rank
+    title: Highest PCBT rank of the other jets (0 = none);rank;Events
+    definition: Wc_max_other_rank_NOSYS
     type: int
-    binning: {min: -0.5, max: 1.5, number_of_bins: 2}
+    binning: {min: -0.5, max: 6.5, number_of_bins: 7}
   histograms_nd:
   - variables:
     - Wc_probe_SV_mass
     - Wc_probe_pt
     - Wc_probe_GN2_pcbt_rank
-    - Wc_probe_GN2_c_vs_light
     - Wc_sign
     - Wc_channel
     - Wc_mT
     - Wc_MET
     - Wc_njets_axis
-    - Wc_nother_tag85_axis
+    - Wc_max_other_rank
 - name: WcTruthParent
   selection: Wc_pass_reco_NOSYS && Common_isMC_NOSYS
   variables:
@@ -120,12 +116,6 @@ regions:
     definition: Wc_probe_GN2_pcbt_rank_NOSYS
     type: int
     binning: {min: 0.5, max: 6.5, number_of_bins: 6}
-  - name: Wc_probe_GN2_c_vs_light
-    title: Wc probe p_c/(p_c+p_light);c vs light;Events
-    definition: Wc_probe_GN2_c_vs_light_NOSYS
-    type: float
-    binning:
-      bin_edges: [0, 0.5, 0.9, 1]
   - name: Wc_sign
     title: Lepton x soft muon sign;-1 same, +1 opposite;Events
     definition: Wc_sign_NOSYS
@@ -141,7 +131,7 @@ regions:
     definition: Wc_mT_NOSYS
     type: float
     binning:
-      bin_edges: [0, 40, 60, 80, 1000]
+      bin_edges: [0, 30, 60, 80, 1000]
   - name: Wc_MET
     title: Missing transverse momentum;MET [GeV];Events
     definition: Wc_MET_NOSYS
@@ -153,16 +143,16 @@ regions:
     definition: Wc_njets_axis_NOSYS
     type: int
     binning: {min: 0.5, max: 4.5, number_of_bins: 4}
-  - name: Wc_nother_tag85_axis
-    title: Other jets passing 85% (1 = 1 or more);jets;Events
-    definition: Wc_nother_tag85_axis_NOSYS
+  - name: Wc_max_other_rank
+    title: Highest PCBT rank of the other jets (0 = none);rank;Events
+    definition: Wc_max_other_rank_NOSYS
     type: int
-    binning: {min: -0.5, max: 1.5, number_of_bins: 2}
+    binning: {min: -0.5, max: 6.5, number_of_bins: 7}
   - name: Wc_probe_truth_category
-    title: Wc probe truth category;0=light,1=single charm,2=bottom,3=double charm;Events
+    title: Wc probe truth category;0=light,1=single charm,2=bottom,3=double charm,4=light label with prompt muon;Events
     definition: Wc_probe_truth_category_NOSYS
     type: int
-    binning: {min: -0.5, max: 3.5, number_of_bins: 4}
+    binning: {min: -0.5, max: 4.5, number_of_bins: 5}
   - name: Wc_softmu_origin
     title: Soft muon origin;0=other,1=charm,2=bottom;Events
     definition: Wc_softmu_origin_NOSYS
@@ -173,13 +163,12 @@ regions:
     - Wc_probe_SV_mass
     - Wc_probe_pt
     - Wc_probe_GN2_pcbt_rank
-    - Wc_probe_GN2_c_vs_light
     - Wc_sign
     - Wc_channel
     - Wc_mT
     - Wc_MET
     - Wc_njets_axis
-    - Wc_nother_tag85_axis
+    - Wc_max_other_rank
     - Wc_probe_truth_category
     - Wc_softmu_origin
 
@@ -267,18 +256,24 @@ samples:
   dsids: [601348, 601349, 601350, 601351, 601352, 601355]
   campaigns: [mc23e]
   simulation_type: fullsim
+# Z veto in simulation: survival of the W+c candidates against the Z calibration selection, by W+c lepton channel
+# (0 electron, 1 muon): 0.952 and 0.890, measured in mc23d with 700786/700787 (4.83 %, 4.72 % removed) and
+# 700789/700790 (12.47 %, 9.77 %) (wplusc_third_topology_2026_12_29 stageA/overlap_z.txt).
 - name: Wc_Z_jets_Sherpa_2022
   dsids: [700786, 700787, 700788, 700789, 700790, 700791, 700792, 700793, 700794]
   campaigns: [mc23a]
   simulation_type: fullsim
+  weight_suffix: "Wc_channel_NOSYS == 0 ? 0.952f : 0.890f"
 - name: Wc_Z_jets_Sherpa_2023
   dsids: [700786, 700787, 700788, 700789, 700790, 700791, 700792, 700793, 700794]
   campaigns: [mc23d]
   simulation_type: fullsim
+  weight_suffix: "Wc_channel_NOSYS == 0 ? 0.952f : 0.890f"
 - name: Wc_Z_jets_Sherpa_2024
   dsids: [700786, 700787, 700788, 700789, 700790, 700791, 700792, 700793, 700794]
   campaigns: [mc23e]
   simulation_type: fullsim
+  weight_suffix: "Wc_channel_NOSYS == 0 ? 0.952f : 0.890f"
 - name: Wc_diboson_2022
   dsids: [701045, 701050, 701105, 701115, 701120, 701125]
   campaigns: [mc23a]

@@ -3,10 +3,17 @@
 #include "FastFrames/UniqueSampleID.h"
 #include "Calibrator/Variables.h"
 
+#include "TFile.h"
+#include "TLeaf.h"
+#include "TTree.h"
+
 #include <algorithm>
 #include <cmath>
+#include <memory>
+#include <set>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -47,6 +54,36 @@ int leadingSoftMuonInJet(const std::vector<float>& pt, const std::vector<char>& 
 }
 
 float atSoftMuon(const std::vector<float>& values, int index) { return index < 0 ? 0.f : values.at(index); }
+
+using EventList = std::set<std::pair<unsigned int, unsigned long long>>;
+
+// Events of the Z calibration selection (custom option wc_z_veto_file): ROOT file with the tree `events` and the
+// branches runNumber/i and eventNumber/l.
+std::shared_ptr<const EventList> readZVetoList(const std::string& path) {
+  if (path.empty()) throw std::runtime_error("W+c data needs the custom option wc_z_veto_file (Z veto event list)");
+  const std::unique_ptr<TFile> file(TFile::Open(path.c_str(), "READ"));
+  if (!file || file->IsZombie()) throw std::runtime_error("Cannot open the W+c Z veto list " + path);
+  TTree* tree = file->Get<TTree>("events");
+  if (!tree) throw std::runtime_error("No tree `events` in the W+c Z veto list " + path);
+  for (const auto& [branch, type] : {std::pair{"runNumber", "UInt_t"}, std::pair{"eventNumber", "ULong64_t"}}) {
+    const TLeaf* leaf = tree->GetLeaf(branch);
+    if (!leaf || std::string(leaf->GetTypeName()) != type) {
+      throw std::runtime_error(std::string("W+c Z veto list ") + path + " needs the branch " + branch + " of type " + type);
+    }
+  }
+  UInt_t run = 0;
+  ULong64_t event = 0;
+  tree->SetBranchAddress("runNumber", &run);
+  tree->SetBranchAddress("eventNumber", &event);
+  auto events = std::make_shared<EventList>();
+  for (Long64_t i = 0; i < tree->GetEntries(); ++i) {
+    if (tree->GetEntry(i) <= 0) throw std::runtime_error("Cannot read the W+c Z veto list " + path);
+    events->emplace(run, event);
+  }
+  tree->ResetBranchAddresses();
+  if (events->empty()) throw std::runtime_error("Empty W+c Z veto list " + path);
+  return events;
+}
 
 }  // namespace
 
@@ -116,42 +153,46 @@ ROOT::RDF::RNode WcSoftMuonCalibrationFrame::defineVariables(ROOT::RDF::RNode ma
   mainNode = mainNode.Define("Wc_probe_GN2_pcbt_rank_NOSYS",
       [](const std::vector<int>& rank, int i) { return i < 0 ? -1 : rank.at(i); },
       {"Wc_jet_GN2v01_quantile_NOSYS", "Wc_probe_index_NOSYS"});
-  for (const auto* probability : {"pc", "pu", "ptau"}) {
-    mainNode = mainNode.Define(std::string("Wc_probe_GN2_") + probability + "_NOSYS",
-        CommonVariables::gn2ProbabilityAtIndex,
-        {std::string("jet_GN2v01_") + probability, "Wc_probe_index_NOSYS"});
-  }
-  mainNode = mainNode.Define("Wc_probe_GN2_plight_NOSYS", CommonVariables::gn2LightProbability,
-      {"Wc_probe_GN2_pu_NOSYS", "Wc_probe_GN2_ptau_NOSYS"});
-  mainNode = mainNode.Define("Wc_probe_GN2_c_vs_light_NOSYS", CommonVariables::gn2CVsLight,
-      {"Wc_probe_GN2_pc_NOSYS", "Wc_probe_GN2_plight_NOSYS"});
-
-  // Jet multiplicity and other jets passing the 85 % point (rank >= 3); *_axis are the booked, saturating values.
+  // Jet multiplicity (the booked value saturates) and the highest PCBT rank among the jets other than the probe:
+  // 1-6 as for the probe (rank k means the jet passes the working point of that interval: 3 = 85 %, 5 = 70 %); 0 when
+  // no other jet has a defined rank (no other jet, or only jets without a finite discriminant).
   mainNode = mainNode.Define("Wc_njets_NOSYS",
       [](const std::vector<float>& pt) { return static_cast<int>(pt.size()); }, {"jet_pt_NOSYS"});
-  mainNode = mainNode.Define("Wc_nother_tag85_NOSYS",
+  mainNode = mainNode.Define("Wc_max_other_rank_NOSYS",
       [](const std::vector<int>& rank, int probe) {
-        int n = 0;
-        for (std::size_t i = 0; i < rank.size(); ++i) n += static_cast<int>(i) != probe && rank[i] >= 3;
-        return n;
+        int highest = 0;
+        for (std::size_t i = 0; i < rank.size(); ++i) {
+          if (static_cast<int>(i) != probe) highest = std::max(highest, rank[i]);
+        }
+        return highest;
       },
       {"Wc_jet_GN2v01_quantile_NOSYS", "Wc_probe_index_NOSYS"});
   mainNode = mainNode.Define("Wc_njets_axis_NOSYS", [](int n) { return std::min(n, 4); }, {"Wc_njets_NOSYS"});
-  mainNode = mainNode.Define("Wc_nother_tag85_axis_NOSYS", [](int n) { return std::min(n, 1); },
-      {"Wc_nother_tag85_NOSYS"});
 
   mainNode = mainNode.Define("Wc_softmu_fraction_NOSYS",
       [](double softPt, float probePt) { return probePt > 0.f ? softPt / probePt : -1.; },
       {"Wc_softmu_pt_NOSYS", "Wc_probe_pt_NOSYS"});
 
+  // Z veto: data events selected by the Z calibration are rejected. Simulation has no list (the measured survival is a
+  // weight of the Z+jets samples in the FastFrames configuration).
+  if (isMC) {
+    mainNode = mainNode.Define("Wc_z_vetoed_NOSYS", []() { return false; });
+  } else {
+    const auto vetoed = readZVetoList(m_zVetoFile);
+    LOG(INFO) << "W+c Z veto: " << vetoed->size() << " events from " << m_zVetoFile << std::endl;
+    mainNode = mainNode.Define("Wc_z_vetoed_NOSYS",
+        [vetoed](unsigned int run, unsigned long long event) { return vetoed->count({run, event}) != 0; },
+        {"runNumber", "eventNumber"});
+  }
+
   mainNode = mainNode.Define("Wc_pass_reco_NOSYS",
-      [](int channel, int softmu, char match, double leptonPt, float probePt, double fraction, double mll) {
+      [](int channel, int softmu, char match, double leptonPt, float probePt, double fraction, double mll, bool vetoed) {
         const bool resonance = std::abs(mll - 3.1) <= 0.3 || std::abs(mll - 9.8) <= 1.0 || std::abs(mll - 91.) <= 12.;
-        return channel >= 0 && softmu >= 0 && match != 0 && leptonPt > 27. && probePt > 0.f && fraction < 0.6
+        return !vetoed && channel >= 0 && softmu >= 0 && match != 0 && leptonPt > 27. && probePt > 0.f && fraction < 0.6
                && !(channel == 1 && resonance);
       },
       {"Wc_channel_NOSYS", "Wc_softmu_index_NOSYS", "globalTriggerMatch_NOSYS", "Wc_lepton_pt_NOSYS",
-       "Wc_probe_pt_NOSYS", "Wc_softmu_fraction_NOSYS", "Wc_mll_NOSYS"});
+       "Wc_probe_pt_NOSYS", "Wc_softmu_fraction_NOSYS", "Wc_mll_NOSYS", "Wc_z_vetoed_NOSYS"});
 
   if (isMC) {
     // Soft-muon efficiency scale factor (reconstruction x TTVA) of the selected soft muon.
@@ -161,14 +202,18 @@ ROOT::RDF::RNode WcSoftMuonCalibrationFrame::defineVariables(ROOT::RDF::RNode ma
         },
         {"softmu_reco_effSF_softtight_NOSYS", "softmu_TTVA_effSF_softtight_NOSYS", "Wc_softmu_index_NOSYS"});
     // Fit flavour of the probe (0 light with tau, 1 charm, 2 bottom), with double charm (charm label and extended
-    // label 44: two charm hadrons) as its own category 3.
+    // label 44: two charm hadrons) as category 3 and a light-labelled jet whose selected soft muon is prompt (IFF
+    // class 4) as category 4.
     mainNode = mainNode.Define("Wc_probe_truth_category_NOSYS",
-        [](const std::vector<int>& flavour, const std::vector<int>& extended, int i) {
+        [](const std::vector<int>& flavour, const std::vector<int>& extended, int i,
+           const std::vector<int>& iff, int softmu) {
           if (i < 0) return -1;
           if (flavour.at(i) == 4 && extended.at(i) == 44) return 3;
-          return CommonVariables::fitFlavourCategory(flavour.at(i));
+          const int category = CommonVariables::fitFlavourCategory(flavour.at(i));
+          return category == 0 && iff.at(softmu) == 4 ? 4 : category;
         },
-        {"jet_TruthFlavour", "jet_TruthFlavourExtended", "Wc_probe_index_NOSYS"});
+        {"jet_TruthFlavour", "jet_TruthFlavourExtended", "Wc_probe_index_NOSYS",
+         "softmu_IFFClass", "Wc_softmu_index_NOSYS"});
     // 0 other, 1 charm hadron without bottom ancestor, 2 bottom ancestor.
     mainNode = mainNode.Define("Wc_softmu_origin_NOSYS",
         [](const std::vector<int>& charm, const std::vector<int>& bottom, int i) {

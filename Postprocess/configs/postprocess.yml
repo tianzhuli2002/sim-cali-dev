@@ -376,13 +376,55 @@ projections:
     output_dir: splitByPt
     data_files:
     - Wc_data_run3.root
-    # Event selection on the parent's axes (W+c, OS and SS alike): mT > mt_min, at most max_jets jets
-    # (max_jets_high_pt for probes of pT >= high_pt GeV) and, with veto_other_tags, no other jet passing the 85 % point.
+    # Event selection on the parent's axes (W+c; both signs, both leptons): mT > mt_min and at most max_jets jets.
+    # SR: no other jet of PCBT rank >= veto_rank (3: the 85 % point). CR: at least one other jet of rank >= control_rank
+    # (5: the 70 % point). Nothing cuts on the probe's own tag.
     selection:
       mt_min: 60
-      max_jets: 2
-      max_jets_high_pt: 3
-      high_pt: 140
-      veto_other_tags: true
+      max_jets: 3
+      veto_rank: 3
+      control_rank: 5
+    # Sherpa W+jets with the PCBT efficiencies of another generator: K = eff(target) / eff(Sherpa) per flavour, probe
+    # pT bin and tagged interval, listed as 90-85, 85-77, 77-70, 70-65, 65-0 (cc uses c, p uses l; 100-90 follows from
+    # yield conservation). The comment after each list is its statistical error.
+    # Source of every number: wplusc_third_topology_2026_12_29 stageB/K_FACTORS.yml, made by stageB/kfactors.py from
+    #   c    all charm jets of ttbar W -> cs (Powheg+Pythia8, or Powheg+Herwig7) over Sherpa W+jets, at the pT-eta
+    #        spectrum of the latter
+    #   b, l Z+jets MadGraph+Pythia8 over Sherpa (inputs of the present fit); toHerwig7: times Powheg+Herwig7 /
+    #        Powheg+Pythia8 of ttbar (b: b-enhanced probes; l: light W1 jets of the muon W pairs)
+    generator_factors:
+      Wc_W_jets_Sherpa_run3.root:
+        Wc_W_jets_Sherpa_toPythia8_run3.root:
+          c:
+            20to40: [1.0567, 1.0606, 1.0493, 1.0586, 1.0605]   # +- 0.0043, 0.0047, 0.0084, 0.0169, 0.0202
+            40to60: [1.0493, 1.0236, 1.0383, 0.9762, 0.9811]   # +- 0.0053, 0.0062, 0.0122, 0.0227, 0.0226
+            60to140: [1.0458, 1.0645, 1.0499, 1.0307, 0.9807]   # +- 0.0034, 0.0044, 0.0079, 0.0154, 0.0143
+            140to400: [1.0496, 1.0629, 1.0416, 1.0269, 1.0223]   # +- 0.0039, 0.0051, 0.0090, 0.0160, 0.0171
+          b:
+            20to40: [0.9726, 1.0026, 1.0319, 1.0385, 1.0152]   # +- 0.0144, 0.0113, 0.0129, 0.0159, 0.0033
+            40to60: [0.9732, 1.0054, 1.0081, 1.0372, 1.0151]   # +- 0.0120, 0.0098, 0.0106, 0.0131, 0.0021
+            60to140: [0.9819, 1.0016, 1.0090, 1.0241, 1.0144]   # +- 0.0072, 0.0060, 0.0062, 0.0073, 0.0011
+            140to400: [1.0014, 1.0093, 1.0168, 1.0219, 1.0089]   # +- 0.0096, 0.0077, 0.0078, 0.0092, 0.0013
+          l:
+            20to40: [0.9152, 0.9384, 0.9622, 1.0460, 0.8316]   # +- 0.0108, 0.0182, 0.0447, 0.0996, 0.0957
+            40to60: [0.8967, 0.8960, 0.8562, 0.7994, 0.9233]   # +- 0.0094, 0.0155, 0.0459, 0.0637, 0.0863
+            60to140: [0.8842, 0.8994, 0.8859, 0.9049, 1.0211]   # +- 0.0046, 0.0079, 0.0156, 0.0279, 0.0429
+            140to400: [0.8934, 0.9126, 0.9333, 0.9524, 0.9692]   # +- 0.0032, 0.0049, 0.0097, 0.0181, 0.0188
+        Wc_W_jets_Sherpa_toHerwig7_run3.root:
+          c:
+            20to40: [1.0601, 1.0587, 1.0223, 1.0000, 0.9700]   # +- 0.0043, 0.0048, 0.0083, 0.0162, 0.0187
+            40to60: [1.0573, 1.0321, 1.0173, 0.9172, 0.8842]   # +- 0.0053, 0.0063, 0.0120, 0.0215, 0.0206
+            60to140: [1.0640, 1.0833, 1.0380, 0.9862, 0.8874]   # +- 0.0035, 0.0045, 0.0079, 0.0149, 0.0132
+            140to400: [1.0749, 1.0661, 1.0166, 0.9506, 0.8931]   # +- 0.0042, 0.0054, 0.0094, 0.0159, 0.0161
+          b:
+            20to40: [1.0036, 1.0043, 1.0286, 1.0194, 0.9976]   # +- 0.0174, 0.0131, 0.0150, 0.0183, 0.0039
+            40to60: [1.0089, 0.9987, 1.0296, 1.0558, 0.9990]   # +- 0.0156, 0.0122, 0.0136, 0.0168, 0.0026
+            60to140: [1.0073, 1.0246, 1.0273, 1.0426, 0.9987]   # +- 0.0102, 0.0083, 0.0087, 0.0103, 0.0014
+            140to400: [1.0459, 1.0584, 1.0464, 1.0826, 0.9859]   # +- 0.0193, 0.0154, 0.0156, 0.0183, 0.0024
+          l:
+            20to40: [0.9503, 0.9747, 0.9893, 1.1283, 0.8457]   # +- 0.0159, 0.0252, 0.0591, 0.1442, 0.1344
+            40to60: [0.9511, 0.9388, 0.8941, 0.9112, 0.9814]   # +- 0.0150, 0.0246, 0.0619, 0.1131, 0.1531
+            60to140: [0.9259, 0.9759, 0.8812, 0.9357, 1.0795]   # +- 0.0112, 0.0197, 0.0378, 0.0817, 0.1074
+            140to400: [0.9289, 0.9324, 0.8665, 0.7426, 0.9401]   # +- 0.0253, 0.0409, 0.0763, 0.1219, 0.1513
     pt_schemes:
       common: calibration_pt

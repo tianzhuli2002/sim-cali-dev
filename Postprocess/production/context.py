@@ -241,6 +241,10 @@ class PostprocessContext:
             return self.merge_output_names(topology)
         return _strings(explicit, f"projections.{topology}.files")
 
+    def split_factor_products(self, topology: str, filename: str) -> dict[str, dict]:
+        """wc: the generator_factors products that make-inputs writes beside the projections of `filename`."""
+        return self.split_settings(topology).get("generator_factors", {}).get(filename, {})
+
     def split_input_dir(self, topology: str) -> Path:
         return self.resolve_output_path(self.split_settings(topology)["input_dir"])
 
@@ -702,18 +706,46 @@ def _validate_merge(topology: str, raw: Any) -> None:
 def _validate_wc_selection(raw: Any, path: str) -> None:
     """The W+c event selection applied by make-inputs; every value is required."""
     value = _mapping(raw, path)
-    keys = {"mt_min", "max_jets", "max_jets_high_pt", "high_pt", "veto_other_tags"}
+    keys = {"mt_min", "max_jets", "veto_rank", "control_rank"}
     _reject_unknown(value, keys, path)
     if set(value) != keys:
         raise ConfigError(f"{path}: missing required settings {sorted(keys - set(value))}")
-    for key in ("mt_min", "high_pt"):
-        if type(value[key]) not in (int, float) or not math.isfinite(value[key]):
-            raise ConfigError(f"{path}.{key}: finite number required")
-    for key in ("max_jets", "max_jets_high_pt"):
-        if type(value[key]) is not int or not 1 <= value[key] <= 3:
-            raise ConfigError(f"{path}.{key}: integer from 1 to 3 (the parent's last bin is 4 or more jets)")
-    if type(value["veto_other_tags"]) is not bool:
-        raise ConfigError(f"{path}.veto_other_tags: true or false required")
+    if type(value["mt_min"]) not in (int, float) or not math.isfinite(value["mt_min"]):
+        raise ConfigError(f"{path}.mt_min: finite number required")
+    if type(value["max_jets"]) is not int or not 1 <= value["max_jets"] <= 3:
+        raise ConfigError(f"{path}.max_jets: integer from 1 to 3 (the parent's last bin is 4 or more jets)")
+    for key in ("veto_rank", "control_rank"):
+        if type(value[key]) is not int or not 1 <= value[key] <= 6:
+            raise ConfigError(f"{path}.{key}: PCBT rank from 1 to 6 required")
+    if value["control_rank"] < value["veto_rank"]:
+        raise ConfigError(f"{path}: control_rank below veto_rank would put events in both SR and CR")
+
+
+def _validate_wc_factors(raw: Any, path: str, edges: tuple[float, ...]) -> None:
+    """generator_factors: {input file: {product file: {c|b|l: {pT bin: five PCBT efficiency factors}}}}."""
+    intervals = [f"{low:g}to{high:g}" for low, high in zip(edges, edges[1:])]
+    products: list[str] = []
+    for source, entries in _mapping(raw, path).items():
+        for product, tables in _mapping(entries, f"{path}.{source}").items():
+            where = f"{path}.{source}.{product}"
+            stem, period = split_name(product)
+            registered = SOURCE_REGISTRY.get(stem)
+            if (registered is None or registered.topology != "wc" or period not in registered.periods
+                    or product != f"{stem}_{period}.root" or period != split_name(source)[1]):
+                raise ConfigError(f"{where}: not a registered wc product of the period of {source}")
+            products.append(product)
+            if set(_mapping(tables, where)) != {"c", "b", "l"}:
+                raise ConfigError(f"{where}: exactly the flavours c, b and l required (cc uses c, p uses l)")
+            for flavour, bins in tables.items():
+                if set(_mapping(bins, f"{where}.{flavour}")) != set(intervals):
+                    raise ConfigError(f"{where}.{flavour}: exactly the pT bins {intervals} required")
+                for interval, values in bins.items():
+                    if (not isinstance(values, list) or len(values) != 5
+                            or any(type(v) not in (int, float) or not math.isfinite(v) or v <= 0 for v in values)):
+                        raise ConfigError(f"{where}.{flavour}.{interval}: five positive factors required "
+                                          "(90-85, 85-77, 77-70, 70-65, 65-0)")
+    if len(set(products)) != len(products):
+        raise ConfigError(f"{path}: each product needs one input")
 
 
 def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict[str, Any]) -> None:
@@ -738,6 +770,7 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
             "joint_hier3",
             "nominal_only_files",
             "selection",
+            "generator_factors",
         },
         path,
     )
@@ -953,8 +986,8 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
         if tuple(schemes) != ("common",):
             raise ConfigError(f"{path}.pt_schemes: wc requires exactly the common probe-pT scheme")
         _validate_wc_selection(value.get("selection"), f"{path}.selection")
-    elif "selection" in value:
-        raise ConfigError(f"{path}.selection: only supported for wc")
+    elif "selection" in value or "generator_factors" in value:
+        raise ConfigError(f"{path}: selection and generator_factors are only supported for wc")
     if topology == "dilepton":
         if "score_splits" in value:
             raise ConfigError(f"{path}.score_splits: only supported for zll")
@@ -965,6 +998,9 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
             raise ConfigError(f"{path}.pt_schemes: non-empty names required")
         if not isinstance(reference, str) or reference not in binning:
             raise ConfigError(f"{path}.pt_schemes.{name}: unknown binning reference {reference!r}")
+    if topology == "wc":
+        edges = tuple(float(edge) for edge in binning[schemes["common"]])
+        _validate_wc_factors(value.get("generator_factors"), f"{path}.generator_factors", edges)
 def _validate_diagnostic_job(
     name: str,
     topology: str,

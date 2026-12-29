@@ -14,16 +14,61 @@ The populations are defined by named selections of the custom frames:
 | `wprobe` | `Wprobe_pass_baseline` (TtbarSingleLeptonCalibrationFrame) | the same with one tight muon, the HyPER leptonic-top b jet at the 85% WP and the hadronic-top b jet at the 77% WP |
 | `zll` | `Zll_pass_calibration` (ZllCalibrationFrame) | same-flavour lepton pair, 81 < m_ll < 101 GeV, Z pT > 50 GeV, leading probe jet with pT ≥ 20 GeV |
 | `dilepton` (optional) | `Dilepton_pass_probe{1,2}` (TtbarDileptonCalibrationFrame) | exactly two opposite-charge tight leptons (pT ≥ 25 GeV, leading > 27 GeV), m_ll > 15 GeV, same flavour also \|m_ll − 91.2\| > 15 GeV and MET > 40 GeV, electron or muon trigger, exactly two good jets; probe 1 (2) = leading (second) jet when the other passes the 77% WP |
-| `wc` (optional) | `Wc_pass_reco` (WcSoftMuonCalibrationFrame) | exactly one tight lepton (`pass_mujets` or `pass_ejets`), trigger match, lepton pT > 27 GeV; probe = the jet of the leading tight soft muon with pT > 6 GeV within dR < 0.4; pT(soft muon)/pT(probe) < 0.6; muon channel also m(lepton, soft muon) outside 3.1 ± 0.3, 9.8 ± 1.0 and 91 ± 12 GeV |
+| `wc` (optional) | `Wc_pass_reco` (WcSoftMuonCalibrationFrame) | exactly one tight lepton (`pass_mujets` or `pass_ejets`), trigger match, lepton pT > 27 GeV; probe = the jet of the leading tight soft muon with pT > 6 GeV within dR < 0.4; pT(soft muon)/pT(probe) < 0.6; muon channel also m(lepton, soft muon) outside 3.1 ± 0.3, 9.8 ± 1.0 and 91 ± 12 GeV; data also not in the Z veto list |
 
-The W+c parents `WcParent` (data and MC) and `WcTruthParent` (MC) keep mT, MET, the jet multiplicity (4 = 4 or more)
-and the number of other jets passing the 85% point (1 = 1 or more) as axes. Postprocess applies `projections.wc.selection`
-(mT > 60 GeV, at most 2 jets, 3 for probes from 140 GeV, no other tagged jet) and splits in the charge of lepton and soft
-muon (OS, SS), summing the electron and muon channels. The MC weight includes the tight soft-muon reconstruction x TTVA scale
-factor. `WcTruthParent` has the truth category of the probe as an axis (0 light with tau, 1 single charm, 2 bottom,
-3 double charm = charm label with extended label 44). The soft-muon origin axis is 1 for a soft muon with a charm-hadron ancestor (J/psi included) and no bottom
-ancestor, 2 with a bottom ancestor, 0 otherwise. Probe pT above 400 GeV is excluded. The SV-mass projection adds the
-overflow (above 10 GeV) to its last bin.
+The W+c parents `WcParent` (data and MC) and `WcTruthParent` (MC) keep mT (edges 0, 30, 60, 80, 1000 GeV), MET, the jet
+multiplicity (4 = 4 or more) and the highest PCBT rank among the jets other than the probe as axes. The rank is 1-6 as
+for the probe (rank 3 or more passes the 85% point, 5 or more the 70% point); 0 means that no other jet has a defined
+rank. Postprocess applies `projections.wc.selection` and splits in the charge of lepton and soft muon (OS, SS), the
+lepton channel (el, mu) and two regions, none of which cuts on the probe's own tag:
+
+| Region | Selection |
+|---|---|
+| SR | mT > 60 GeV, at most 3 jets (every pT bin), no other jet of rank >= 3 |
+| CR | mT > 60 GeV, at most 3 jets, at least one other jet of rank >= 5 |
+
+`WcTruthParent` has the truth category of the probe as an axis: 0 light (with tau), 1 single charm, 2 bottom, 3 double
+charm (charm label with extended label 44), 4 light label with a prompt selected soft muon (IFF class 4). The soft-muon
+origin axis is 1 for a soft muon with a charm-hadron ancestor (J/psi included) and no bottom ancestor, 2 with a bottom
+ancestor, 0 otherwise. Probe pT above 400 GeV is excluded. The SV-mass projection adds the overflow (above 10 GeV) to
+its last bin. The MC weight includes the tight soft-muon reconstruction x TTVA scale factor.
+
+**Orthogonality to the Z population.** Data events of the Z calibration selection are rejected by (runNumber,
+eventNumber): custom option `wc_z_veto_file` of `WcSoftMuonCalibration.yml` (ROOT file, tree `events`, branches
+`runNumber/i`, `eventNumber/l`). Data without the option, a missing file or an empty list are errors. Simulation uses no
+list; the Z+jets sample carries the measured survival as a weight, 0.952 (electron channel) and 0.890 (muon channel),
+measured in mc23d Z->ee and Z->mumu (4.8, 4.7% and 12.5, 9.8% of the W+c candidates of 700786/787 and 700789/790 pass the
+full Z selection).
+
+**Reference generator.** make-inputs writes `Wc_W_jets_Sherpa_toPythia8` and `Wc_W_jets_Sherpa_toHerwig7` from the Sherpa
+W+jets projections: for each flavour f (cc uses c, p uses l), probe pT bin and tagged interval k, the template of one
+sign, lepton and region is multiplied by K(f, pT, k) = eff(target) / eff(Sherpa), and its 100-90 template by
+(1 - sum_k eff_k K_k) / eff_100-90, with the efficiencies of that template, so that its yield is unchanged. Errors scale
+with the factor; the statistical error of K is not propagated. A factor <= 0, or an empty 100-90 template beside filled
+tagged ones, is an error. The K values and their sources are in `Postprocess/configs/postprocess.yml`
+(`projections.wc.generator_factors`).
+
+In the fit ([regions.wc], optional; per probe-pT bin, default 140-400 GeV) the regions are sign x lepton x (SR, CR) x
+PCBT interval, one bin each. `control_region` (default true), `leptons = electron, muon` and `signs = OS, SS` select
+them. Every sign, lepton, region and component (c, cc, b, l, p) is a population with its own AntiSF:
+
+| Factor | Attached to | Policy key (default) |
+|---|---|---|
+| `Norm_Wc_c_<sign>_<lep>` | c in SR | charm (float) |
+| `Norm_Wc_b_<sign>_<lep>` | b in SR and CR | bottom (float) |
+| `R_Wc_b_<lep>` | b in CR | bottom_control_ratio (gaussian: 5%) |
+| `Norm_Wc_l_<lep>` | l in SR | light (float) |
+| `A_Wc_l` (both leptons), with the compensating SS expression per lepton | l in SR | light_asymmetry (gaussian: 3.2%) |
+| `Norm_Wc_cc_<lep>` | cc in SR | double_charm (gaussian: 30%) |
+| `Norm_Wc_p_mu` | p in SR, muon channel (electron p fixed) | prompt_muon (gaussian: 20%) |
+| `Norm_Wc_c_CR_<lep>` (c, cc), `Norm_Wc_l_CR_<lep>` (l, p) | CR | charm_control, light_control (gaussian: 20%) |
+| `T_Wc_c` | c, cc tagged | transfer_c (gaussian: 5%) |
+| `T_Wc_b_<k>`, k = 90, 85, 77, 70 (none for 65-0) | b tagged, per interval | transfer_b (gaussian: 4%) |
+| `T_Wc_l` | l, p tagged | transfer_l (gaussian: 10%) |
+
+All transfer factors enter the AntiSF of their population (unitarity), and W+c does not enter the pooled efficiencies
+(its jets all contain a muon). The primary W+jets source of the nominal fit is `Wc_W_jets_Sherpa_toPythia8`. Each
+physical process (ttbar, W+jets, single top, Z+jets, diboson) may be given by one source only on each side.
 
 The W-probe fit parents exist for both lepton channels: `MuonCalibration{,RawGN2}{,Truth}Parent` (`wprobe`) and the
 identical `ElectronWprobe{,RawGN2}{,Truth}Parent` (`Wprobe_electron_pass_baseline`: the same requirements with one tight

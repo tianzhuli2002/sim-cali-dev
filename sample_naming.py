@@ -85,6 +85,11 @@ SOURCE_REGISTRY = {
     # W+c (soft muon in the probe jet; Run 3 only)
     "Wc_data": PhysicsSource("wc", "", "collision data", "data", periods=("run3",)),
     "Wc_W_jets_Sherpa": PhysicsSource("wc", "Sherpa", "Sherpa W+jets", "primary", periods=("run3",)),
+    # Sherpa W+jets with the PCBT efficiencies of another generator (make-inputs, projections.wc.generator_factors).
+    "Wc_W_jets_Sherpa_toPythia8": PhysicsSource("wc", "Sherpa", "Sherpa W+jets with Pythia8 PCBT efficiencies",
+                                                "primary", periods=("run3",)),
+    "Wc_W_jets_Sherpa_toHerwig7": PhysicsSource("wc", "Sherpa", "Sherpa W+jets with Herwig7 PCBT efficiencies",
+                                                "primary", periods=("run3",)),
     "Wc_W_jets_MadGraph": PhysicsSource("wc", "MadGraph", "MadGraph+Pythia8 FxFx W+jets (mc23a, mc23d)", "primary",
                                         periods=("run3",)),
     "Wc_ttbar_nonallhad": PhysicsSource("wc", "Pythia8", "Powheg+Pythia8 non-all-hadronic ttbar", "primary",
