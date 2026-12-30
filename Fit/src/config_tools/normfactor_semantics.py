@@ -45,6 +45,12 @@ def describe_normfactor(name: str) -> NormFactorDescription:
         category, low, high = match.groups()
         return NormFactorDescription(name, "electron_blep", f"Tmlb_{category}", "l", "migration",
                                      int(low), int(high), subcategory="light m_lb template tilt")
+    match = re.fullmatch(r"K_W_(\d+)_(\d+)", name)
+    if match:
+        # Scale of the correct ll, lc and cl W pairs, all W2 pT bins; the wrong pairs compensate in every cell.
+        low, high = match.groups()
+        return NormFactorDescription(name, "muon_wprobe", "K_W", "correct", "pair_purity", int(low), int(high),
+                                     subcategory="all W2 pT bins")
     match = _SCALE_FACTOR.fullmatch(name)
     if match:
         flavour, wp, low, high = match.groups()

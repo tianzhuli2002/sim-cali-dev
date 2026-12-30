@@ -145,6 +145,15 @@ must sum to one and the 100–90 efficiency must be positive.
 configuration is checked for duplicate NormFactors, unresolved samples and `Norm_W` parameters attached to fewer than
 two regions.
 
+**Correct and wrong W pairs (optional, `[regions.wprobe.mass_split]` + `[response.wpair_purity]`).** The 100-90 x 100-90
+W regions are split in the dijet mass of the two selected jets; the SV-mass bins of each category are those of the
+parent. A pair is `correct` if its two jets are the jets matched (`event_jet_truth_idx`) to the two daughters of one W,
+`wrong` otherwise (unknown matching, dilepton events and all backgrounds included). `K_W_<lo>_<hi>` (one per W1 pT bin,
+free) multiplies the correct ll, lc and cl templates of the cells with that W1 bin; the wrong ll, lc and cl templates of
+each cell are multiplied by `((Nc + Nw) - K Nc) / Nw`, with the nominal yields summed over all regions of the cell, so
+the cell total of ll + lc + cl does not change. The mass categories identify K, which is why both settings are required.
+SFs, AntiSFs, efficiencies and truth references are unchanged (they use the sum of correct and wrong).
+
 ## Working points and references
 
 The settings file fixes the tagger and the PCBT intervals; GN2v01 and GN2Flip fits are distinct. Truth references are

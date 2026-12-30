@@ -109,6 +109,7 @@ class WprobeRegions:
     sv_mass_edges: tuple             # pairs with a 100-90 jet; all-tagged pairs use one bin over the same range
     db_parents: tuple[tuple[str, str], ...]   # ordered (W1, W2) PCBT pairs split at raw D_b 6 on the 65-0 jet
     leptons: tuple[str, ...] = ("muon",)      # fitted lepton channels; muon also defines the tagging efficiencies
+    mass_edges: tuple | None = None           # dijet-mass categories of the 100-90 x 100-90 regions: 0, ..., inf (GeV)
 
 
 @dataclass(frozen=True)
@@ -265,6 +266,7 @@ class Settings(InputLayout):
     norms: Normalisations
     bottom_response: BottomResponse | None
     mlb_tilt: Policy | None
+    wpair_purity: Policy | None          # correct-pair scale K_W_<W1 pT>; with wprobe.mass_edges
     cdi: Cdi | None
     plotting: Plotting
     trex: MappingProxyType
@@ -439,15 +441,16 @@ class _Reader:
 
 SECTIONS = {
     "fit", "paths", "binning", "ttbar_samples", "zll_samples", "scale_factors", "regions.blep",
-    "regions.blep.mlb_split", "regions.blep.db_split", "regions.wprobe", "regions.wprobe.db_split", "regions.zll",
+    "regions.blep.mlb_split", "regions.blep.db_split", "regions.wprobe", "regions.wprobe.db_split",
+    "regions.wprobe.mass_split", "response.wpair_purity", "regions.zll",
     "regions.zll.cvslight_split", "regions.zll.db_split", "normalisation.blep", "normalisation.wprobe",
     "normalisation.zll", "response.bottom_db", "response.blep_mlb", "cdi", "systematics", "plotting", "trex",
     "dilepton_samples", "regions.dilepton", "normalisation.dilepton",
     "wc_samples", "regions.wc", "normalisation.wc",
 }
 TTBAR_SECTIONS = ("ttbar_samples", "regions.blep", "regions.blep.mlb_split", "regions.blep.db_split",
-                  "regions.wprobe", "regions.wprobe.db_split", "normalisation.blep", "normalisation.wprobe",
-                  "response.bottom_db", "response.blep_mlb", "dilepton_samples", "regions.dilepton",
+                  "regions.wprobe", "regions.wprobe.db_split", "regions.wprobe.mass_split", "normalisation.blep",
+                  "normalisation.wprobe", "response.bottom_db", "response.blep_mlb", "response.wpair_purity", "dilepton_samples", "regions.dilepton",
                   "normalisation.dilepton")
 ZLL_SECTIONS = ("zll_samples", "regions.zll", "regions.zll.cvslight_split", "regions.zll.db_split",
                 "normalisation.zll")
@@ -614,7 +617,22 @@ def _wprobe(r):
     leptons = tuple(r.words(section, "leptons")) if r.has(section, "leptons") else ("muon",)
     if leptons not in (("muon",), ("muon", "electron")):
         raise SettingsError(f"[{section}] leptons: choose muon, or muon, electron")
-    return WprobeRegions(edges, parents, leptons)
+    mass = None
+    if r.has("regions.wprobe.mass_split"):
+        s = "regions.wprobe.mass_split"
+        if tuple(tuple(INTERVALS.get(p.strip()) for p in w.split("x")) for w in r.words(s, "parents")) \
+                != ((UNTAGGED, UNTAGGED),):
+            raise SettingsError(f"[{s}] parents = 100-90 x 100-90")
+        try:
+            inner = tuple(float(word) for word in r.words(s, "edges"))
+        except ValueError:
+            raise SettingsError(f"[{s}] edges: give comma-separated numbers") from None
+        if not inner or not all(math.isfinite(v) and v > 0 for v in inner) or any(b <= a for a, b in zip(inner, inner[1:])):
+            raise SettingsError(f"[{s}] edges: increasing positive dijet-mass edges (GeV); 0 and inf are implied")
+        mass = (0, *(int(v) if v.is_integer() else v for v in inner), math.inf)
+        if "electron" in leptons:
+            raise SettingsError(f"[{s}]: not defined for the electron W pairs (they have no 100-90 x 100-90 region)")
+    return WprobeRegions(edges, parents, leptons, mass)
 
 
 def _zll_regions(r, tagger):
@@ -774,7 +792,7 @@ def _norms(r, target, pt, has_tt, has_z, has_dilepton, wc_regions):
 
 
 def _response(r, target, has_tt, has_z, blep, wprobe, zll_regions):
-    bottom = tilt = None
+    bottom = tilt = purity = None
     if r.has("response.bottom_db"):
         s = "response.bottom_db"
         if not has_tt or not blep.db_split:
@@ -800,7 +818,13 @@ def _response(r, target, has_tt, has_z, blep, wprobe, zll_regions):
         if not has_tt or blep.mlb_edges is None:
             raise SettingsError(f"[{s}] tilts the light bLep 100-90 m_lb templates: it needs [regions.blep.mlb_split]")
         tilt = r.policy(s, "light_tilt", target, allowed=("float", "gaussian"))
-    return bottom, tilt
+    split = has_tt and wprobe.mass_edges is not None
+    if r.has("response.wpair_purity") != split:
+        raise SettingsError("[response.wpair_purity] and [regions.wprobe.mass_split] come together: the dijet-mass "
+                            "categories identify the correct-pair scale")
+    if split:
+        purity = r.policy("response.wpair_purity", "scale", target, allowed=("float",))
+    return bottom, tilt, purity
 
 
 def _plotting(r, target):
@@ -919,7 +943,7 @@ def _read(r, postprocess_override, output_override, verbose):
             raise SettingsError(f"[normalisation.wc] transfer_{f} = float with [scale_factors] {f} = float is exactly "
                                 f"degenerate (only the product T_Wc_{f} x SF{f} enters the W+c likelihood): use "
                                 "gaussian:<percent>% or fixed")
-    bottom, tilt = _response(r, target, has_tt, has_z, blep, wprobe, zll_regions)
+    bottom, tilt, purity = _response(r, target, has_tt, has_z, blep, wprobe, zll_regions)
 
     cdi = None
     needs_cdi = any(p.mode == "cdi" for p in sf.values())
@@ -961,7 +985,8 @@ def _read(r, postprocess_override, output_override, verbose):
         pt_edges=pt, ttbar=ttbar, zll=zll, scale_factors=sf, light_65=light_65, sf_bounds=sf_bounds, blep=blep,
         wprobe=wprobe,
         zll_regions=zll_regions, dilepton=dilepton, dilepton_regions=dilepton_regions, wc=wc,
-        wc_regions=wc_regions, norms=norms, bottom_response=bottom, mlb_tilt=tilt, cdi=cdi, plotting=plotting,
+        wc_regions=wc_regions, norms=norms, bottom_response=bottom, mlb_tilt=tilt, wpair_purity=purity, cdi=cdi,
+        plotting=plotting,
         trex=trex, verbose=verbose, generator_modelling=generator_modelling,
     )
 

@@ -21,6 +21,7 @@ PCBT = (*TAGGED, UNTAGGED)                       # FastFrames histogram order 90
 FLAVOUR_NAME = {"b": "b", "c": "c", "l": "light", "cc": "cc", "p": "prompt"}
 FLAVOUR_STYLE = {"b": 41, "c": 38, "l": 50, "cc": 30, "p": 46}
 W_PAIRS = ("bb", "cc", "cb", "bc", "lb", "bl", "ll", "lc", "cl")
+W_PURITY_PAIRS = ("ll", "lc", "cl")          # split into correct and wrong pairs with [response.wpair_purity]
 W_PAIR_STYLE = {"bb": (41, None), "cc": (38, None), "cb": (30, "bc+cb"), "bc": (30, "bc+cb"), "lb": (29, "bl+lb"),
                 "bl": (29, "bl+lb"), "ll": (45, None), "lc": (40, "lc+cl"), "cl": (39, "lc+cl")}
 BLEP_DB_CHILDREN = ("L", "M", "H")              # raw D_b < 3.5, 3.5-6, >= 6 inside 65-0
@@ -86,6 +87,7 @@ class Sample:
     signal: bool = False
     colour: int | None = None
     group: str | None = None
+    pairing: str | None = None      # W probes, ll/lc/cl with purity: correct (both daughters of one W) or wrong
 
     @property
     def is_data(self) -> bool:
@@ -264,13 +266,14 @@ def w_cells(settings: Settings):
     return [(bins[i], bins[j]) for i in range(len(bins)) for j in range(i + 1)]
 
 
-def wprobe_parent_histogram(pt, pcbt, flavours, lepton="muon"):
-    """SV route for the ordered joint W parent."""
+def wprobe_parent_histogram(pt, pcbt, flavours, lepton="muon", child=""):
+    """SV route for the ordered joint W parent, or one of its components: `child` = `_mjj_<a>to<b>` (dijet mass)
+    and/or `_correct` / `_wrong` (pair matching)."""
     (lo1, hi1), (lo2, hi2) = pt
     k1, k2 = pcbt
     directory = f"{WPROBE_DIRECTORY[lepton]}_PCBTWP{k1}_PCBTWP{k2}{flavours}"
     return (f"pTSplits/{directory}/jet_bLep_SV_mass_ptW1_{lo1}to{hi1}"
-            f"_ptW2_{lo2}to{hi2}_{directory}")
+            f"_ptW2_{lo2}to{hi2}{child}_{directory}")
 
 
 def _wprobe(settings: Settings):
@@ -278,6 +281,7 @@ def _wprobe(settings: Settings):
     mc_files, data_files = _sources(settings, "ttbar")
     edges = cfg.sv_mass_edges
     observed_pairs = tuple("_" + pair for pair in W_PAIRS) if settings.ttbar.mapped_alternative else ("",)
+    purity = settings.wpair_purity is not None
     regions, samples = [], []
     for lepton in cfg.leptons:
         token = WPROBE_TOKEN[lepton]
@@ -299,32 +303,48 @@ def _wprobe(settings: Settings):
                                      f"W2 [{w2_pt[0]}-{w2_pt[1]}] GeV")
                             region = Region(name, label, variable, binning, "wprobe", (w1_pt, w2_pt), (k1, k2),
                                             f"GN2{child}6", lepton=lepton)
-                            histogram = lambda p, c=child: (f"pTSplits/{directory}{p}/average_SV_mass_Wjets_{RECO}"
-                                                            f"{pts}_GN2_{c}6_{directory}{p}")
+                            histogram = lambda p, s="", c=child: (f"pTSplits/{directory}{p}/average_SV_mass_Wjets_{RECO}"
+                                                                  f"{pts}_GN2_{c}6{s}_{directory}{p}")
                             _w_samples(samples, region, histogram, mc_files, data_files, observed_pairs,
-                                       f"{prefix}_GN2{child}6", f" PCBT{k1}/PCBT{k2} GN2{child}6")
+                                       f"{prefix}_GN2{child}6", f" PCBT{k1}/PCBT{k2} GN2{child}6", purity)
                             regions.append(region)
                         continue
                     cell = f"{_compact(w1_pt)}_{_compact(w2_pt)}"
-                    region = Region(f"CL_ENHANCED_{token}PCBT{k1}_PCBT{k2}_{cell}", f"c/l-enh. {token}{k1}_{k2}_{cell}",
-                                    variable, binning, "wprobe", (w1_pt, w2_pt), (k1, k2), log_scale=True, lepton=lepton)
-                    histogram = lambda p: wprobe_parent_histogram((w1_pt, w2_pt), (k1, k2), p, lepton)
-                    _w_samples(samples, region, histogram, mc_files, data_files, observed_pairs, prefix, "")
-                    regions.append(region)
+                    name, label = f"CL_ENHANCED_{token}PCBT{k1}_PCBT{k2}", f"c/l-enh. {token}{k1}_{k2}"
+                    # the both-untagged pairs, optionally in dijet-mass categories
+                    masses = [None]
+                    if cfg.mass_edges and k1 == k2 == UNTAGGED:
+                        masses = [(_edges((a,)), _edges((b,))) for a, b in zip(cfg.mass_edges, cfg.mass_edges[1:])]
+                    for mass in masses:
+                        child = f"mjj_{mass[0]}_{mass[1]}" if mass else None
+                        tag, split = (f"_{child}", f"_mjj_{mass[0]}to{mass[1]}") if mass else ("", "")
+                        region = Region(f"{name}{tag}_{cell}", f"{label}{tag}_{cell}", variable, binning, "wprobe",
+                                        (w1_pt, w2_pt), (k1, k2), child, log_scale=True, lepton=lepton)
+                        histogram = lambda p, s="", m=split: wprobe_parent_histogram((w1_pt, w2_pt), (k1, k2), p,
+                                                                                     lepton, m + s)
+                        _w_samples(samples, region, histogram, mc_files, data_files, observed_pairs, prefix + tag,
+                                   f" m(jj) {mass[0]}-{mass[1]} GeV" if mass else "", purity)
+                        regions.append(region)
     return regions, samples
 
 
-def _w_samples(samples, region, histogram, mc_files, data_files, observed_pairs, prefix, title_suffix):
+def _w_samples(samples, region, histogram, mc_files, data_files, observed_pairs, prefix, title_suffix, purity):
     (w1_pt, w2_pt), (k1, k2) = region.pt, region.pcbt
     cell = f"{_compact(w1_pt)}_{_compact(w2_pt)}"
     for pair in W_PAIRS:
         colour, group = W_PAIR_STYLE[pair]
         probes = (Probe("w1", pair[0], w1_pt, k1), Probe("w2", pair[1], w2_pt, k2))
+        if purity and pair in W_PURITY_PAIRS:
+            for match in ("correct", "wrong"):
+                samples.append(Sample(f"{prefix}_{pair}_{match}_{cell}", region, mc_files,
+                                      (histogram("_" + pair, "_" + match),), pair + title_suffix, probes,
+                                      colour=colour, group=group or pair, pairing=match))
+            continue
         samples.append(Sample(f"{prefix}_{pair}_{cell}", region, mc_files, (histogram("_" + pair),),
                               pair + title_suffix, probes, colour=colour, group=group))
     if data_files:
         samples.append(Sample(f"{prefix}_data_{cell}", region, data_files,
-                              tuple(map(histogram, observed_pairs)), "data"))
+                              tuple(histogram(p) for p in observed_pairs), "data"))
 
 
 # --- Z+jets: the leading jet is the probe ------------------------------------------------------------------------

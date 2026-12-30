@@ -161,7 +161,7 @@ HIER3_NAME = {"RAW_HIGH": "H1", "RAW_LOW_C_HIGH": "H2", "RAW_LOW_C_LOW": "H3"}
 
 def child_order(child):
     """Physical order of conditional children: m_lb and D_b ascending, CvsLight high before low, H1-H3."""
-    if child.startswith("mLB_"):
+    if child.startswith(("mLB_", "mjj_")):
         return (0, float(child.split("_")[1]))
     return (1, {"DbL": 0, "DbM": 1, "DbH": 2, "GN2lt6": 0, "GN2ge6": 1, "C_high_t0p90": 0, "C_low_t0p90": 1,
                 "RAW_HIGH": 0, "RAW_LOW_C_HIGH": 1, "RAW_LOW_C_LOW": 2}.get(child, 9), child)
@@ -312,6 +312,8 @@ def grouped_aggregates(definitions, span):
 
 
 def child_label(child):
+    if child.startswith("mjj_"):
+        return "$m_{jj}$ " + child.removeprefix("mjj_").replace("_inf", "+").replace("_", "–") + " GeV"
     return {
         "DbL": "$D_b$ < 3.5",
         "DbM": "3.5 ≤ $D_b$ < 6",

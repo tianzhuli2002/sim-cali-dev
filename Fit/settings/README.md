@@ -93,6 +93,7 @@ mass in MeV. Paths in an INI are relative to the INI; command-line paths to the 
 | `[regions.blep.db_split]` | `parents = 65-0`; `thresholds` (3.5, 6) |
 | `[regions.wprobe]` | `sv_mass_edges` of the encoded W-pair SV observable; `leptons` = `muon` (default) or `muon, electron`: the electron pairs get their own regions (no all-untagged one) and rates `Norm_We_*`, and share the SFs, the AntiSF efficiencies of the muon pairs and the `charm` factors |
 | `[regions.wprobe.db_split]` | `parents` (65-0 x 100-90, 100-90 x 65-0); `thresholds` (6) |
+| `[regions.wprobe.mass_split]` | `parents = 100-90 x 100-90`; `edges` = inner dijet-mass edges in GeV (e.g. 65, 95; 0 and inf are implied). Needs `[response.wpair_purity]`; muon W pairs only |
 | `[regions.zll]` | `sv_mass_edges`; `sv_mass_inclusive` |
 | `[regions.dilepton]` | optional dilepton population (topology `ttbar` / `combined`): `sv_mass_edges`; `mlb_edges` = 0, 150, inf (100-90, min m(l, jet)). Needs `[dilepton_samples]` |
 | `[dilepton_samples]` | as `[ttbar_samples]`, with the `Dilepton_*` sources (Run 3; no mapped products) |
@@ -107,6 +108,7 @@ mass in MeV. Paths in an INI are relative to the INI; command-line paths to the 
 | `[normalisation.wc]` | per pT bin, see "W+c" below; policy (default): `charm` (`float`), `double_charm` (`gaussian:30%`), `bottom` (`float`), `bottom_control_ratio` (`gaussian:5%`), `light` (`float`), `light_asymmetry` (`gaussian:3.2%`), `prompt_muon` (`gaussian:20%`), `charm_control`, `light_control` (`gaussian:20%`), `transfer_c` (`gaussian:5%`) or instead `transfer_c_widths` (per pT bin and interval, see "W+c"), `transfer_b` (`gaussian:4%`), `transfer_l` (`gaussian:10%`); `bounds` (0.3, 2.0). A key of an absent region, sign or channel is an error. `transfer_<f> = float` with SF `<f> = float` is an error: only `T x SF` enters the W+c likelihood |
 | `[response.bottom_db]` | `z_transfer` = policy or `none`; `w_transfer` = policy |
 | `[response.blep_mlb]` | `light_tilt` = `float` / `gaussian:<p>%` |
+| `[response.wpair_purity]` | `scale = float`: one `K_W_<lo>_<hi>` per W1 pT bin. Needs `[regions.wprobe.mass_split]` |
 | `[cdi]` | `base_dir` (the `Fit/comb_CDI` submodule), `b_file`, `c_file`, `l_file` |
 | `[systematics]` | `generator_modelling` = CSV (`sf,component,shift`; path relative to the INI) of externally derived signed relative SF shifts, read by `exportsf` only (not part of the fit) |
 | `[plotting]` | standard figures of `plotfit`: `scale_factors`, `correlations`, `normalisation_factors`, `distributions` (`true`/`false`), `distribution_figures` (`plotdistributions fit --figures` families; `integrated, quality`); presentation: `reference` (`auto`: `truth` for `alt_mc`, `cdi` for data with `[cdi]`, else `none`; or `truth`, `cdi`, `none` where applicable), `formats` (`pdf, png`), `flavours` (SF figures), `show_reference_uncertainty`, `correlation_profile` (`compact`/`standard`/`full`), `correlation_annotation_threshold` (0.30). Figures only: not part of the fit configuration |
@@ -150,6 +152,7 @@ is the Sherpa-only `ttbar_nonallhad_SherpaSL_SherpaDL` (Sherpa SL + Sherpa DL 70
 | AntiSF | `AntiSF<f>_<population>_<lo>_<hi>` | the 100-90 probes of `blep`, `w1`, `w2`, `zll`, `dilepton` or `wc_<sign>_<el,mu>_<SR,CR>` (`_cc` double charm, `_p` prompt muon) |
 | NF | `Norm_bLep_*`, `Norm_W_*`, `Norm_Zll_*`, `Norm_Dilepton_*`, `Norm_Wc_*`, `R_Wc_b_*`, `A_Wc_l_*`, `T_Wc_*` | flavour (pair) yields, in pT groups that may be coarser than the SF grid |
 | Response | `RbZ`, `RbW`, `dZ`, `dW`, `Tmlb_lt` | redistribution inside one parent; no SF changes |
+| Response | `K_W_<lo>_<hi>` | correct W pairs (ll, lc, cl), per W1 pT bin; the wrong pairs compensate per cell |
 
 ### W+c
 
@@ -206,6 +209,16 @@ nominal bottom yields L, M, H of the bLep children:
 Each parent keeps its yield, but a response can turn a template negative at extreme parameter values: check the
 accepted minimum. `RbZ`, `RbW` are bounded to 0.3-3, `dZ`, `dW` to 0.5-1.5; `w_transfer = fixed` means no `dW`. `[response.blep_mlb]`: `Tmlb_lt_<pt>` (0.5-1.5) tilts the light bLep 100-90 templates linearly over the m_lb
 children, keeping their total.
+
+`[regions.wprobe.mass_split]` + `[response.wpair_purity]`: the 100-90 x 100-90 W regions are split into categories of the
+dijet mass of the two selected jets (regions `CL_ENHANCED_PCBT100_PCBT100_mjj_<a>_<b>_<W1><W2>`, same SV bins), and
+in every W region the ll, lc and cl templates are split into `correct` (the two jets are the two true daughters of one
+W) and `wrong` (everything else, unknown matching and dilepton events included; all backgrounds). `K_W_<lo>_<hi>`
+(0.1-3, nominal 1) multiplies the correct templates of every cell with that W1 pT bin; the wrong ll, lc and cl of a cell
+are multiplied by `((Nc + Nw) - K Nc) / Nw` (nominal yields summed over its regions), so their total is unchanged. The
+wrong templates turn negative above `K = 1 + Nw/Nc`: check the accepted value. Inputs: histogram names with
+`_mjj_<a>to<b>` (100-90 x 100-90, data and MC) and `_correct` / `_wrong` (ll, lc, cl, MC), before the directory suffix.
+MC-to-MC pseudo-data and truth SFs use the unsplit parents and only the sum of correct and wrong enters.
 
 ## CDI and MC-to-MC references
 

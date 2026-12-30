@@ -8,7 +8,8 @@ Four kinds of parameter enter the likelihood:
   efficiencies of its own fitted templates (efficiency.AntiSF);
 * yield normalisations (NFs) of the bLep flavours, the W flavour pairs, the Z flavours, the dilepton flavours and the
   W+c components (with the transfer factors T_Wc_c[_<interval>], T_Wc_b_<interval>, T_Wc_l of the tagged W+c jets);
-* conditional responses inside one PCBT parent: the bottom D_b response and the light bLep m_lb tilt.
+* conditional responses inside one PCBT parent: the bottom D_b response and the light bLep m_lb tilt;
+* the scale K_W of the correct W pairs (ll, lc, cl), compensated by the wrong pairs of the same pT cell.
 """
 
 from __future__ import annotations
@@ -401,6 +402,32 @@ def mlb_tilt_blocks(settings: Settings, model: Model, histograms) -> list[dict]:
     return blocks
 
 
+def wpair_purity_blocks(settings: Settings, model: Model, histograms) -> list[dict]:
+    """Scale K_W_<W1 pT> of the correct ll, lc and cl pairs of every W1/W2 pT cell of that W1 bin; the wrong ll, lc
+    and cl pairs of each cell get ((Nc + Nw) - K Nc) / Nw, with the nominal fitted yields Nc, Nw of the correct and
+    wrong templates (backgrounds are in the wrong ones) summed over all regions of the cell: the cell total of
+    ll + lc + cl is conserved.
+    """
+    cells = defaultdict(lambda: {"correct": [], "wrong": []})
+    for sample in model.mc("wprobe"):
+        if sample.pairing:
+            cells[sample.region.pt][sample.pairing].append(sample)
+    blocks = []
+    for lead in dict.fromkeys(w1 for w1, _ in w_cells(settings)):
+        group = [cell for cell in w_cells(settings) if cell[0] == lead]
+        name = f"K_W_{lead[0]}_{lead[1]}"
+        blocks.append(_factor(name, [s.name for cell in group for s in cells[cell]["correct"]],
+                              policy=settings.wpair_purity, bounds=(0.1, 3.0)))
+        for w1, w2 in group:
+            tag = f"{w1[0]}_{w1[1]}_{w2[0]}_{w2[1]}"
+            correct, wrong = (sum(histograms.fitted_yield(s) for s in cells[w1, w2][m]) for m in ("correct", "wrong"))
+            if correct <= 0 or wrong <= 0:
+                raise RuntimeError(f"W-pair cell {tag}: correct yield {correct}, wrong yield {wrong}")
+            blocks.append(_factor(f"bsub_wwrong_{tag}", [s.name for s in cells[w1, w2]["wrong"]],
+                                  expression=f"({correct + wrong:.17g}-{name}*{correct:.17g})/{wrong:.17g}:{name}"))
+    return blocks
+
+
 def _mlb_children(settings):
     from .model import _edges
     edges = settings.blep.mlb_edges
@@ -421,6 +448,8 @@ def build_parameters(settings: Settings, model: Model, eff) -> list[dict]:
         blocks += bottom_response_blocks(settings, model, eff.histograms)
     if settings.mlb_tilt:
         blocks += mlb_tilt_blocks(settings, model, eff.histograms)
+    if settings.wpair_purity:
+        blocks += wpair_purity_blocks(settings, model, eff.histograms)
     names = [b["NormFactor"] for b in blocks]
     if len(names) != len(set(names)):
         raise RuntimeError("duplicate NormFactor name")

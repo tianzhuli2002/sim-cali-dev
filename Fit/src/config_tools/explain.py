@@ -81,6 +81,8 @@ def explain_text(settings: Settings) -> str:
         if w.db_parents:
             lines.append("    raw-D_b children at 6 of the 65-0 jet in "
                          + _list(f"{INTERVAL_LABEL[a]} x {INTERVAL_LABEL[c]}" for a, c in w.db_parents))
+        if w.mass_edges:
+            lines.append(f"    100-90 x 100-90: dijet-mass categories {_groups(w.mass_edges)} GeV, SV mass in each")
     if settings.zll_regions:
         z = settings.zll_regions
         lines.append("  Z+jets (leading jet), per pT bin:")
@@ -138,6 +140,9 @@ def explain_text(settings: Settings) -> str:
         lines.append(f"  W+c transfer of the tagged yields: {charm}, T_Wc_b per interval 90-85 ... "
                      f"70-65 {p['transfer_b']} (none for 65-0), T_Wc_l {p['transfer_l']}")
     lines.append("  bounds " + "; ".join(f"{k} {_list(v)}" for k, v in n.bounds.items()))
+    if settings.wpair_purity:
+        lines.append(f"Correct W pairs (ll, lc, cl): scale K_W {settings.wpair_purity} per W1 pT bin; the wrong pairs of "
+                     "each pT cell compensate (cell total unchanged)")
     if settings.bottom_response or settings.mlb_tilt:
         lines.append("Conditional responses (redistribute yield inside one parent; no SF changes):")
     if settings.bottom_response:
