@@ -394,6 +394,12 @@ namespace CommonVariables {
     float threeJetMass(const FourVectorContainer& jetContainer, const FourVectorContainer& muonContainer, const FourVectorContainer& electronContainer,
                        const char& isMuonEvent, const char& isElectronEvent);
 
+    // Invariant mass [GeV] of two jets of the container; -1 for an unavailable or repeated index.
+    float dijetMassFromIndices(const FourVectorContainer& jetContainer, int indexJet1, int indexJet2);
+    // 1 if the two jets are the jets matched to the two daughters of one W (event_jet_truth_idx entries 1, 2 or
+    // 4, 5), else 0, also without a matching.
+    int wPairCorrect(const std::vector<int>& eventJetTruthIndex, int indexJet1, int indexJet2);
+
     float invariantMassLeptonProbeFromIndex(const FourVectorContainer& jetContainer,
                                             const FourVectorContainer& muonContainer,
                                             const FourVectorContainer& electronContainer,

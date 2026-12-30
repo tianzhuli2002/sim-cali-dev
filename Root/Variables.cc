@@ -517,6 +517,23 @@ float threeJetMass(const FourVectorContainer& jetContainer,
     return threeJetSystem.M() / 1000.0;
 }
 
+float dijetMassFromIndices(const FourVectorContainer& jetContainer, int indexJet1, int indexJet2){
+    const int size = static_cast<int>(jetContainer.size());
+    if (indexJet1 < 0 || indexJet2 < 0 || indexJet1 >= size || indexJet2 >= size || indexJet1 == indexJet2)
+        return -1.0f;
+    return static_cast<float>((jetContainer[indexJet1] + jetContainer[indexJet2]).M()/1000.0);
+}
+
+int wPairCorrect(const std::vector<int>& eventJetTruthIndex, int indexJet1, int indexJet2){
+    if (eventJetTruthIndex.size() <= 5 || indexJet1 < 0 || indexJet2 < 0 || indexJet1 == indexJet2) return 0;
+    const auto matches = [&](std::size_t first, std::size_t second){
+        const int down = eventJetTruthIndex[first];
+        const int up = eventJetTruthIndex[second];
+        return (indexJet1 == down && indexJet2 == up) || (indexJet1 == up && indexJet2 == down);
+    };
+    return matches(1, 2) || matches(4, 5);
+}
+
 float invariantMassLeptonProbeFromIndex(const FourVectorContainer& jetContainer,
                                         const FourVectorContainer& muonContainer,
                                         const FourVectorContainer& electronContainer,

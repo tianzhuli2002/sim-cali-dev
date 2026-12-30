@@ -896,6 +896,12 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
                                          MuonVariables::lightJetsSVState,
                                          {jet_SVMass,"W1_indexHyPER_NOSYS","W2_indexHyPER_NOSYS"});
 
+  LOG(INFO) << "Adding variable: W_HyPER_mjj_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(mainNode,
+                                         "W_HyPER_mjj_NOSYS",
+                                         CommonVariables::dijetMassFromIndices,
+                                         {"jet_TLV_NOSYS","W1_indexHyPER_NOSYS","W2_indexHyPER_NOSYS"});
+
   LOG(INFO) << "Adding variable: jet_bLep_HyPER_m_lb_NOSYS\n";
   mainNode = m_Calibrator->systematicDefine(mainNode,
                                          "jet_bLep_HyPER_m_lb_NOSYS",
@@ -946,6 +952,18 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
     defineMissingInt("parton_truth_up_index_NOSYS");
     defineMissingInt("parton_truth_had_b_index_NOSYS");
     defineMissingInt("parton_truth_lep_b_index_NOSYS");
+  }
+
+  if (!isData) {
+    LOG(INFO) << "Adding variable: W_HyPER_pair_correct_NOSYS\n";
+    if (hasTruthMatchingInput) {
+      mainNode = m_Calibrator->systematicDefine(mainNode,
+                                             "W_HyPER_pair_correct_NOSYS",
+                                             CommonVariables::wPairCorrect,
+                                             {"event_jet_truth_idx","W1_indexHyPER_NOSYS","W2_indexHyPER_NOSYS"});
+    } else {
+      mainNode = m_Calibrator->systematicDefine(mainNode, "W_HyPER_pair_correct_NOSYS", []() { return 0; }, {});
+    }
   }
 
   LOG(INFO) << "Adding exact W-origin diagnostic variables\n";
