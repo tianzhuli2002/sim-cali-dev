@@ -136,7 +136,7 @@ def parse_parameter(name: str) -> ParameterMeta:
             pt_low=description.pt_low, pt_high=description.pt_high,
         )
 
-    if name.startswith(("Norm_Wc_", "R_Wc_", "A_Wc_", "T_Wc_")):      # W+c rates, ratios and transfers
+    if name.startswith(("Norm_Wc_", "R_Wc_", "A_Wc_", "T_Wc_", "TC_Wc_")):      # W+c rates, ratios and transfers
         description = describe_normfactor(name)
         return ParameterMeta(name, "Norm_Wc", flavour=description.category, family=description.family,
                              pt_low=description.pt_low, pt_high=description.pt_high)

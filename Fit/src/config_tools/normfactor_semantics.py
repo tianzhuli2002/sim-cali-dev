@@ -26,7 +26,8 @@ _W_DIRECT = re.compile(r"^Norm_W_([bcl]{2}|lcl)_(\d+)_(\d+)_(\d+)_(\d+)$")
 _ZLL_DIRECT = re.compile(r"^Norm_Zll_([bcl])_(\d+)_(\d+)(?:_(.+))?$")
 _DILEPTON_DIRECT = re.compile(r"^Norm_Dilepton_([bcl])_(\d+)_(\d+)$")
 _WC = re.compile(r"^(Norm_Wc_(?:c|b)_(?:OS|SS)_(?:el|mu)|Norm_Wc_(?:cc|l)_(?:el|mu)|Norm_Wc_(?:c|l)_CR_(?:el|mu)"
-                 r"|Norm_Wc_p_mu|R_Wc_b_(?:el|mu)|A_Wc_l|T_Wc_(?:c|l)|T_Wc_c_(?:90|85|77|70|65)|T_Wc_b_(?:90|85|77|70))_(\d+)_(\d+)$")
+                 r"|Norm_Wc_p_mu|R_Wc_b_(?:el|mu)|A_Wc_l|T_Wc_(?:c|l)|T_Wc_c_(?:90|85|77|70|65)|T_Wc_b_(?:90|85|77|70|65)|TC_Wc_c)"
+                 r"_(\d+)_(\d+)$")
 _SCALE_FACTOR = re.compile(r"^SF([bcl])_pcbt(\d+)_(\d+)_(\d+)$")
 
 
@@ -75,6 +76,9 @@ def describe_normfactor(name: str) -> NormFactorDescription:
             jets = {"c": "single and double charm", "l": "light and prompt muon", "b": "bottom"}[flavour]
             return NormFactorDescription(name, "wc", family, flavour, "transfer", *pt,
                                          subcategory=f"tagged W+c {jets}", pcbt_wp=int(wp) if wp else None)
+        if family == "TC_Wc_c":
+            return NormFactorDescription(name, "wc", family, "c", "transfer", *pt,
+                                         subcategory="tagged W+c single and double charm, common to the intervals")
         if family == "A_Wc_l":
             return NormFactorDescription(name, "wc", family, "l", "charge_asymmetry", *pt,
                                          subcategory="OS, compensated in SS")

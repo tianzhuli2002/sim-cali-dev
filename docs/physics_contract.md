@@ -64,13 +64,21 @@ them. Every sign, lepton, region and component (c, cc, b, l, p) is a population 
 | `Norm_Wc_c_CR_<lep>` (c, cc), `Norm_Wc_l_CR_<lep>` (l, p) | CR | charm_control, light_control (gaussian: 20%) |
 | `T_Wc_c` | c, cc tagged | transfer_c (gaussian: 5%) |
 | `T_Wc_c_<k>`, k = 90, 85, 77, 70, 65 (replaces `T_Wc_c`) | c, cc tagged, per interval | transfer_c_widths |
+| `TC_Wc_c` (on top of `T_Wc_c[_<k>]`) | c, cc tagged | transfer_c_common (absent) |
 | `T_Wc_b_<k>`, k = 90, 85, 77, 70 (none for 65-0) | b tagged, per interval | transfer_b (gaussian: 4%) |
+| `T_Wc_b_<k>`, k = 90, 85, 77, 70, 65 | b tagged, per interval | transfer_b_widths (replaces transfer_b) |
 | `T_Wc_l` | l, p tagged | transfer_l (gaussian: 10%) |
 
 `transfer_c_widths` gives, per W+c pT bin, either five relative widths (one factor per tagged interval 90-85 ... 65-0)
 or one (common to the five). The factors are independent between intervals and pT bins and common to sign, lepton and
 region; nominal 1 with a Gaussian constraint. The widths come from the difference between generators of
 SF_true(soft-muon charm jets) / SF_true(all charm jets), with a floor of 3 %.
+
+`transfer_b_widths` gives five relative widths per W+c pT bin, one factor per tagged interval of bottom, the 65-0 one
+included. The widths come from the difference between Herwig and Sherpa, each against Pythia, of SF_true(soft-muon b
+jets in ttbar) / SF_true(all b jets), with a minimum of 3 % (0.5 % in 65-0). `transfer_c_common = gaussian:<percent>%`
+(only with five charm widths in every pT bin) adds one factor `TC_Wc_c` per pT bin on all tagged c and cc templates,
+coherent between the intervals.
 
 All transfer factors enter the AntiSF of their population (unitarity), and W+c does not enter the pooled efficiencies
 (its jets all contain a muon). The primary W+jets source of the nominal fit is `Wc_W_jets_Sherpa_toPythia8`. Each

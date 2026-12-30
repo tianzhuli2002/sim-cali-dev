@@ -137,8 +137,14 @@ def explain_text(settings: Settings) -> str:
             charm = "T_Wc_c, independent between pT bins, gaussian widths " + "; ".join(
                 f"{lo}-{hi}: " + ("per interval 90-85 ... 65-0 " if len(v) > 1 else "common to the tagged intervals ")
                 + ", ".join(f"{100 * x.sigma:g}%" for x in v) for (lo, hi), v in n.wc_transfer_c_widths.items())
-        lines.append(f"  W+c transfer of the tagged yields: {charm}, T_Wc_b per interval 90-85 ... "
-                     f"70-65 {p['transfer_b']} (none for 65-0), T_Wc_l {p['transfer_l']}")
+        if "transfer_c_common" in p:
+            charm += f"; times TC_Wc_c {p['transfer_c_common']}, common to the tagged intervals, per pT bin"
+        bottom = f"T_Wc_b per interval 90-85 ... 70-65 {p['transfer_b']} (none for 65-0)"
+        if n.wc_transfer_b_widths:
+            bottom = "T_Wc_b per interval 90-85 ... 65-0, gaussian widths " + "; ".join(
+                f"{lo}-{hi}: " + ", ".join(f"{100 * x.sigma:g}%" for x in v)
+                for (lo, hi), v in n.wc_transfer_b_widths.items())
+        lines.append(f"  W+c transfer of the tagged yields: {charm}, {bottom}, T_Wc_l {p['transfer_l']}")
     lines.append("  bounds " + "; ".join(f"{k} {_list(v)}" for k, v in n.bounds.items()))
     if settings.wpair_purity:
         lines.append(f"Correct W pairs (ll, lc, cl): scale K_W {settings.wpair_purity} per W1 pT bin; the wrong pairs of "

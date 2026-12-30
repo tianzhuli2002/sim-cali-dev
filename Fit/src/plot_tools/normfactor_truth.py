@@ -106,7 +106,7 @@ def _yield_references(settings, histograms, attachments):
     light_pairs = [s for name, samples in attachments.items() if name.startswith(("Norm_W_lcl_", "Norm_We_lcl_"))
                    for s in samples if s.flavours == "ll"]
     for name, samples in attachments.items():
-        if name.startswith(("R_Wc_", "A_Wc_", "T_Wc_")):
+        if name.startswith(("R_Wc_", "A_Wc_", "T_Wc_", "TC_Wc_")):
             points[name] = None, "no direct generator reference"
             continue
         if name.startswith("Norm_W_charm_"):

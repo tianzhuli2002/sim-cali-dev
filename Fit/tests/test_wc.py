@@ -364,6 +364,77 @@ def test_charm_transfer_widths(tmp_path, extra):
         assert moved == pytest.approx(nominal), key
 
 
+B_WIDTHS = {(60, 140): (3.8, 3.0, 3.1, 3.2, 0.7), (140, 400): (3.3, 3.4, 3.5, 3.6, 0.5)}
+PRIORS = FIVE + """transfer_c_common = gaussian:3%
+transfer_b_widths =
+    60-140: 3.8, 3.0, 3.1, 3.2, 0.7
+    140-400: 3.3, 3.4, 3.5, 3.6, 0.5
+"""
+
+
+def test_bottom_transfer_widths_and_common_charm_factor(tmp_path):
+    from config_tools.explain import explain_text
+
+    fit = settings(tmp_path, SAMPLES + REGIONS + PRIORS)
+    model = build_model(fit)
+    blocks, histograms = blocks_of(fit, model)
+    by_name = {b["NormFactor"]: b for b in blocks}
+    expected = []
+    for (lo, hi), widths in B_WIDTHS.items():
+        for k, width in zip(TAGGED, widths):
+            expected.append((f"T_Wc_b_{k}_{lo}_{hi}", width, ("b",), (k,), (lo, hi)))
+        expected.append((f"TC_Wc_c_{lo}_{hi}", 3.0, ("c", "cc"), TAGGED, (lo, hi)))
+    for name, width, components, intervals, pt in expected:
+        block = by_name[name]
+        assert (block["Nominal"], block["Min"], block["Max"]) == (1.0, 0.3, 2.0)
+        assert block["Tau"] == pytest.approx(100 / width), name
+        assert attached(block) == [s.name for s in model.mc("wc") if s.region.pt == pt
+                                   and wc_component(s) in components and s.probes[0].pcbt in intervals]
+        assert describe_normfactor(name).topology == "wc"
+    assert sorted(n for n in by_name if n.startswith(("T_Wc_b", "TC_Wc"))) == sorted(e[0] for e in expected)
+    assert "T_Wc_b per interval 90-85 ... 65-0" in explain_text(fit)
+    assert "TC_Wc_c gaussian:3%" in explain_text(fit)
+
+    rng = random.Random(7)
+    values = evaluate(blocks, {n: rng.uniform(0.8, 1.2) if n.startswith(("SF", "T_Wc", "TC_Wc")) else 1.0
+                               for n, b in by_name.items() if "Expression" not in b})
+    factor = sample_factors(model, blocks, values)
+    checked = 0
+    for name, block in by_name.items():
+        flavour = name[len("AntiSF")] if name.startswith("AntiSF") and "_wc_" in name else None
+        if flavour not in ("b", "c"):
+            continue
+        tag = "_".join(name.split("_")[-2:])
+        used = [n for n in block["Expression"].split(":")[1].split(",") if not n.startswith("SF")]
+        if flavour == "b":
+            assert used == [f"T_Wc_b_{k}_{tag}" for k in TAGGED]
+        else:
+            assert used == [*(f"T_Wc_c_{k}_{tag}" for k in TAGGED), f"TC_Wc_c_{tag}"]
+        population = name[len("AntiSFb_"):-len(tag) - 1]
+        mine = [s for s in model.mc("wc") if s.probes[0].population == population
+                and s.probes[0].flavour == flavour and f"{s.region.pt[0]}_{s.region.pt[1]}" == tag]
+        yields = {s.probes[0].pcbt: histograms.fitted_yield(s) for s in mine}
+        total = sum(yields.values())
+        common = values[f"TC_Wc_c_{tag}"] if flavour == "c" else 1.0
+        tagged = sum(yields[k] / total * values[f"SF{flavour}_pcbt{k}_{tag}"] * values[f"T_Wc_{flavour}_{k}_{tag}"]
+                     * common for k in TAGGED)
+        assert values[name] == pytest.approx((1 - tagged) / (yields[UNTAGGED] / total)), name
+        checked += 1
+    # per sign, lepton, region and pT bin: b, c, cc
+    assert checked == 2 * 2 * 2 * 2 * 3
+    totals = {}
+    for s in model.mc("wc"):
+        if wc_component(s) not in ("b", "c", "cc"):
+            continue
+        key = (s.region.pt, s.region.sign, s.region.lepton, s.region.zone, wc_component(s))
+        entry = totals.setdefault(key, [0.0, 0.0])
+        entry[0] += histograms.fitted_yield(s)
+        entry[1] += histograms.fitted_yield(s) * factor[s.name]
+    assert len(totals) == 2 * 2 * 2 * 2 * 3
+    for key, (nominal, moved) in totals.items():
+        assert moved == pytest.approx(nominal), key
+
+
 @pytest.mark.parametrize("extra, base, message", [
     (SAMPLES + REGIONS + FIVE + "transfer_c = gaussian:5%\n", NOMINAL, "not both"),
     (SAMPLES + REGIONS + FIVE.replace("    140-400", "    40-60"), NOMINAL, "each pT bin"),
@@ -372,6 +443,15 @@ def test_charm_transfer_widths(tmp_path, extra):
     (SAMPLES + REGIONS + FIVE.replace(", 5.1", ""), NOMINAL, "5 positive widths"),
     (SAMPLES + REGIONS + FIVE.replace("5.1", "0"), NOMINAL, "5 positive widths"),
     (SAMPLES + REGIONS + FIVE.replace("5.1", "x"), NOMINAL, "widths in %"),
+    (SAMPLES + REGIONS + PRIORS + "transfer_b = gaussian:4%\n", NOMINAL, "transfer_b or transfer_b_widths, not both"),
+    (SAMPLES + REGIONS + PRIORS.replace(", 0.7", ""), NOMINAL, r"transfer_b_widths.*give 5 positive widths"),
+    (SAMPLES + REGIONS + PRIORS.replace("3.3, 3.4, 3.5, 3.6, 0.5", "3.3"), NOMINAL, "5 positive widths"),
+    (SAMPLES + REGIONS + PRIORS.replace("0.7", "-0.7"), NOMINAL, "5 positive widths"),
+    (SAMPLES + REGIONS + PRIORS.rsplit("    140-400", 1)[0], NOMINAL, "no widths for the pT bin 140-400"),
+    (SAMPLES + REGIONS + ONE + "transfer_c_common = gaussian:3%\n", NOMINAL, "needs transfer_c_widths"),
+    (SAMPLES + REGIONS + "[normalisation.wc]\ntransfer_c_common = gaussian:3%\n", NOMINAL,
+     "needs transfer_c_widths"),
+    (SAMPLES + REGIONS + FIVE + "transfer_c_common = float\n", NOMINAL, "choose one of gaussian"),
     (SAMPLES, NOMINAL, r"needs \[regions.wc\]"),
     (REGIONS, NOMINAL, "wc_samples"),
     (SAMPLES + "[regions.wc]\npt = 60, 400\n", NOMINAL, r"consecutive \[binning\] pt bins"),

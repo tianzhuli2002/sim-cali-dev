@@ -7,7 +7,8 @@ Four kinds of parameter enter the likelihood:
 * AntiSFs `AntiSF<f>_<population>_<pt>` of the 100-90 probes, derived per response population from the nominal
   efficiencies of its own fitted templates (efficiency.AntiSF);
 * yield normalisations (NFs) of the bLep flavours, the W flavour pairs, the Z flavours, the dilepton flavours and the
-  W+c components (with the transfer factors T_Wc_c[_<interval>], T_Wc_b_<interval>, T_Wc_l of the tagged W+c jets);
+  W+c components (with the transfer factors T_Wc_c[_<interval>], TC_Wc_c, T_Wc_b_<interval>, T_Wc_l of the tagged W+c
+  jets);
 * conditional responses inside one PCBT parent: the bottom D_b response and the light bLep m_lb tilt;
 * the scale K_W of the correct W pairs (ll, lc, cl), compensated by the wrong pairs of the same pT cell.
 """
@@ -67,16 +68,16 @@ def _factor(name, samples, *, expression=None, policy=None, bounds=(0.3, 3.0)) -
     return block
 
 
-WC_BOTTOM_TRANSFERS = ("90", "85", "77", "70")   # none for 65-0, which fixes the bottom normalisation
+WC_BOTTOM_TRANSFERS = ("90", "85", "77", "70")   # without transfer_b_widths: none for 65-0
 
 
-def wc_transfers(flavour, pt, c_widths=None) -> dict:
+def wc_transfers(flavour, pt, c_widths=None, b_widths=None) -> dict:
     """{tagged interval: transfer factor} of the W+c jets of one truth flavour (c: single and double charm; l: light
     and prompt) in one pT bin. `c_widths`: the transfer_c_widths of the settings; five widths in a pT bin give charm one
-    factor per interval."""
+    factor per interval. `b_widths`: the transfer_b_widths; with them bottom has a factor in 65-0 too."""
     tag = f"{pt[0]}_{pt[1]}"
     if flavour == "b":
-        return {k: f"T_Wc_b_{k}_{tag}" for k in WC_BOTTOM_TRANSFERS}
+        return {k: f"T_Wc_b_{k}_{tag}" for k in (TAGGED if b_widths else WC_BOTTOM_TRANSFERS)}
     if flavour == "c" and c_widths and len(c_widths[pt]) == len(TAGGED):
         return {k: f"T_Wc_c_{k}_{tag}" for k in TAGGED}
     return {k: f"T_Wc_{flavour}_{tag}" for k in TAGGED}
@@ -146,8 +147,14 @@ def scale_factor_blocks(settings: Settings, model: Model, eff) -> list[dict]:
                          "Max": high, "Samples": _join(samples)}
                 wc = population.startswith("wc_")                       # T_Wc_* are common to sign, lepton, region
                 factor = eff.antisf(f, pt, (population,))
-                block["Expression"] = (factor.expression(wc_transfers(f, pt, settings.norms.wc_transfer_c_widths)) if wc
-                                       else factor.expression())
+                if wc:
+                    transfer = wc_transfers(f, pt, settings.norms.wc_transfer_c_widths,
+                                            settings.norms.wc_transfer_b_widths)
+                    common = (f"TC_Wc_c_{pt[0]}_{pt[1]}"
+                              if f == "c" and "transfer_c_common" in settings.norms.wc else None)
+                    block["Expression"] = factor.expression(transfer, common)
+                else:
+                    block["Expression"] = factor.expression()
                 if constant and not (wc and settings.norms.wc[f"transfer_{f}"].mode != "fixed"):
                     block.pop("Nominal")
                     block["Constant"] = "TRUE"
@@ -235,8 +242,9 @@ def wc_norm_blocks(settings, model, histograms):
     change (only with both signs: with one sign it is the light rate itself).
     Bottom: one rate per sign for SR and control region (CR), times R_Wc_b in the CR.
     CR: one rate for charm (single and double) and one for light (with prompt), both signs.
-    Tagged yields: T_Wc_c (single and double charm; with transfer_c_widths of five entries T_Wc_c_<interval>),
-    T_Wc_b_<interval> (none for 65-0), T_Wc_l (light and prompt); the AntiSF of each population contains them.
+    Tagged yields: T_Wc_c (single and double charm; with transfer_c_widths of five entries T_Wc_c_<interval>, and
+    with transfer_c_common TC_Wc_c on top of them), T_Wc_b_<interval> (65-0 only with transfer_b_widths), T_Wc_l (light
+    and prompt); the AntiSF of each population contains them.
     """
     norms, bounds = settings.norms.wc, settings.norms.bounds["wc"]
     cfg = settings.wc_regions
@@ -294,8 +302,15 @@ def wc_norm_blocks(settings, model, histograms):
             for intervals, policy in zip(groups, widths):
                 blocks.append(_norm(names[intervals[0]], [s.name for s in pick(("c", "cc"), pcbt=intervals)],
                                     policy, bounds))
-        for k in WC_BOTTOM_TRANSFERS:
-            norm(f"T_Wc_b_{k}", "transfer_b", "b", pcbt=(k,))
+        if "transfer_c_common" in norms:
+            norm("TC_Wc_c", "transfer_c_common", "c", "cc", pcbt=TAGGED)
+        if norms["transfer_b"].mode != "widths":
+            for k in WC_BOTTOM_TRANSFERS:
+                norm(f"T_Wc_b_{k}", "transfer_b", "b", pcbt=(k,))
+        else:
+            names = wc_transfers("b", pt, b_widths=settings.norms.wc_transfer_b_widths)
+            for k, policy in zip(TAGGED, settings.norms.wc_transfer_b_widths[pt]):
+                blocks.append(_norm(names[k], [s.name for s in pick(("b",), pcbt=(k,))], policy, bounds))
         norm("T_Wc_l", "transfer_l", "l", "p", pcbt=TAGGED)
     return blocks
 

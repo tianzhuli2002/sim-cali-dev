@@ -142,13 +142,15 @@ class AntiSF:
     def parameters(self):
         return list(dict.fromkeys(self.names[k] for k in TAGGED))
 
-    def expression(self, transfer: dict | None = None) -> str:
+    def expression(self, transfer: dict | None = None, common: str | None = None) -> str:
         """`transfer`: {tagged interval: factor of the tagged yield} (W+c, T_Wc_*), so that the effective SFs of those
-        intervals are T x SF."""
+        intervals are T x SF. `common`: a factor on top of `transfer` in all its intervals (TC_Wc_c)."""
         transfer = transfer or {}
-        factor = lambda k: f"{transfer[k]}*" if k in transfer else ""
+        both = f"{common}*" if common else ""
+        factor = lambda k: f"{transfer[k]}*{both}" if k in transfer else ""
         terms = "".join(f"-({factor(k)}{self.names[k]}*{self.efficiencies[k]:.17g})" for k in TAGGED)
         parameters = self.parameters() + list(dict.fromkeys(transfer[k] for k in TAGGED if k in transfer))
+        parameters += [common] if common else []
         return f"(1{terms})/({self.untagged_efficiency:.17g}):{','.join(parameters)}"
 
     def evaluate(self, sf_values, sf_errors=None, sf_covariance=None) -> tuple[float, float]:
