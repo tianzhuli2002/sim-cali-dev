@@ -48,6 +48,10 @@ with the factor; the statistical error of K is not propagated. A factor <= 0, or
 tagged ones, is an error. The K values and their sources are in `Postprocess/configs/postprocess.yml`
 (`projections.wc.generator_factors`).
 
+`Wc_W_jets_PowhegPythia` (Powheg+Pythia8 AZNLO, 601183, 601184, 601186, 601187) is an independent check of these factors:
+its efficiencies are those of Pythia 8 directly, without a factor. It is not a source of the fit; its W+charm rate comes
+from the shower and is not used.
+
 In the fit ([regions.wc], optional; per probe-pT bin, default 140-400 GeV) the regions are sign x lepton x (SR, CR) x
 PCBT interval, one bin each. `control_region` (default true), `leptons = electron, muon` and `signs = OS, SS` select
 them. Every sign, lepton, region and component (c, cc, b, l, p) is a population with its own AntiSF:

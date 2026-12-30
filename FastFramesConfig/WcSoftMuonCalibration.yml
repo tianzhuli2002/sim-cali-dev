@@ -208,6 +208,18 @@ samples:
   dsids: [513093, 513094, 513095, 513096, 513097, 513098, 513099, 513100, 513101, 513102, 513103, 513104]
   campaigns: [mc23d]
   simulation_type: fullsim
+- name: Wc_W_jets_PowhegPythia_2022
+  dsids: [601183, 601184, 601186, 601187]
+  campaigns: [mc23a]
+  simulation_type: fullsim
+- name: Wc_W_jets_PowhegPythia_2023
+  dsids: [601183, 601184, 601186, 601187]
+  campaigns: [mc23d]
+  simulation_type: fullsim
+- name: Wc_W_jets_PowhegPythia_2024
+  dsids: [601183, 601184, 601186, 601187]
+  campaigns: [mc23e]
+  simulation_type: fullsim
 - name: Wc_ttbar_nonallhad_2022
   dsids: [601229, 601230]
   campaigns: [mc23a]

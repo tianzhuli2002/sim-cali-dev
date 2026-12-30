@@ -279,6 +279,11 @@ samples:
         inputs:
         - Wc_W_jets_MadGraph_2022.root
         - Wc_W_jets_MadGraph_2023.root
+      Wc_W_jets_PowhegPythia_run3.root:
+        inputs:
+        - Wc_W_jets_PowhegPythia_2022.root
+        - Wc_W_jets_PowhegPythia_2023.root
+        - Wc_W_jets_PowhegPythia_2024.root
       Wc_ttbar_nonallhad_run3.root:
         inputs:
         - Wc_ttbar_nonallhad_2022.root
