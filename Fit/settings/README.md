@@ -192,8 +192,9 @@ difference between generators of SF_true(soft-muon charm jets) / SF_true(all cha
 
 `transfer_b_widths` replaces `transfer_b` (both together is an error). It is written as `transfer_c_widths`, always with
 five widths, and gives `T_Wc_b_<k>_<low>_<high>` for all five intervals, 65-0 included. The widths are the difference
-between Herwig and Sherpa, each against Pythia, of SF_true(soft-muon b jets in ttbar) / SF_true(all b jets), with a
-minimum of 3 % (0.5 % in 65-0).
+between Herwig and Sherpa, each against Pythia, of SF_true(soft-muon b jets in ttbar) / SF_true(all b jets): the RMS
+of the two deviations beyond their simulation errors, plus 2 % (0.5 % in 65-0) in quadrature, with a minimum of 3 %
+(0.5 % in 65-0).
 
 `transfer_c_common = gaussian:<percent>%` adds one factor `TC_Wc_c_<low>_<high>` per pT bin on all tagged c and cc
 templates, multiplying `T_Wc_c_<k>` also in the AntiSFs (untagged jets compensate). It needs `transfer_c_widths` with

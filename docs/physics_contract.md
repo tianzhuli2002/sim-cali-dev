@@ -76,7 +76,8 @@ SF_true(soft-muon charm jets) / SF_true(all charm jets), with a floor of 3 %.
 
 `transfer_b_widths` gives five relative widths per W+c pT bin, one factor per tagged interval of bottom, the 65-0 one
 included. The widths come from the difference between Herwig and Sherpa, each against Pythia, of SF_true(soft-muon b
-jets in ttbar) / SF_true(all b jets), with a minimum of 3 % (0.5 % in 65-0). `transfer_c_common = gaussian:<percent>%`
+jets in ttbar) / SF_true(all b jets): the RMS of the two deviations beyond their simulation errors, plus 2 % (0.5 % in
+65-0) in quadrature, with a minimum of 3 % (0.5 % in 65-0). `transfer_c_common = gaussian:<percent>%`
 (only with five charm widths in every pT bin) adds one factor `TC_Wc_c` per pT bin on all tagged c and cc templates,
 coherent between the intervals.
 
