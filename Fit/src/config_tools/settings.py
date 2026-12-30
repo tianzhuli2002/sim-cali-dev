@@ -157,6 +157,7 @@ class Normalisations:
     zll: MappingProxyType | None        # bottom/charm/light -> Norm
     dilepton: MappingProxyType | None   # bottom/charm/light -> Norm
     wc: MappingProxyType | None         # [normalisation.wc] key -> Policy
+    wc_transfer_c_widths: MappingProxyType | None   # pT bin -> Policies: five (per tagged interval) or one (common)
     bounds: MappingProxyType            # blep/wprobe/zll/dilepton/wc -> (min, max)
 
 
@@ -693,9 +694,35 @@ def read_regions(origin, regions, tagger="GN2v01"):
         raise SettingsError(f"{origin}: {error}") from None
     return layout
 
+def _transfer_c_widths(r, section, pt_bins):
+    """`transfer_c_widths`: one line `LOW-HIGH: w1, ..., w5` (%, intervals 90-85 ... 65-0) or `LOW-HIGH: w` (common to
+    the five) per W+c pT bin."""
+    key = "transfer_c_widths"
+    expected = {f"{lo}-{hi}": (lo, hi) for lo, hi in pt_bins}
+    widths = {}
+    for line in r.get(section, key).splitlines():
+        label, _, values = line.partition(":")
+        label = label.strip()
+        if label not in expected or expected[label] in widths:
+            raise SettingsError(f"[{section}] {key}: '{line}': give each pT bin of [regions.wc] once: "
+                                + ", ".join(expected))
+        try:
+            sigmas = tuple(float(v) / 100 for v in values.split(","))
+        except ValueError:
+            raise SettingsError(f"[{section}] {key}: '{line}': give comma-separated widths in %") from None
+        if len(sigmas) not in (1, len(TAGGED)) or not all(math.isfinite(v) and v > 0 for v in sigmas):
+            raise SettingsError(f"[{section}] {key}: '{line}': give {len(TAGGED)} positive widths (90-85 ... 65-0) "
+                                "or one common one")
+        widths[expected[label]] = tuple(Policy("gaussian", sigma=v) for v in sigmas)
+    missing = [label for label, pt in expected.items() if pt not in widths]
+    if missing:
+        raise SettingsError(f"[{section}] {key}: no widths for the pT bin {', '.join(missing)}")
+    return MappingProxyType(widths)
+
+
 def _norms(r, target, pt, has_tt, has_z, has_dilepton, wc_regions):
     bounds = {}
-    blep = wprobe = zll = dilepton = wc = None
+    blep = wprobe = zll = dilepton = wc = wc_widths = None
     if has_tt:
         s = "normalisation.blep"
         blep = MappingProxyType({f: Norm(r.policy(s, f, target, "float"), r.group(s, f + "_pt_bins", pt))
@@ -733,9 +760,17 @@ def _norms(r, target, pt, has_tt, has_z, has_dilepton, wc_regions):
         if wc_regions.control_region:
             defaults.update(bottom_control_ratio="gaussian:5%", charm_control="gaussian:20%",
                             light_control="gaussian:20%")
-        wc = MappingProxyType({k: r.policy(s, k, target, default) for k, default in defaults.items()})
+        if r.has(s, "transfer_c_widths"):
+            if r.has(s, "transfer_c"):
+                raise SettingsError(f"[{s}] give transfer_c or transfer_c_widths, not both")
+            del defaults["transfer_c"]
+            wc_widths = _transfer_c_widths(r, s, wc_regions.pt_bins)
+        wc = {k: r.policy(s, k, target, default) for k, default in defaults.items()}
+        if wc_widths:
+            wc["transfer_c"] = Policy("widths")
+        wc = MappingProxyType(wc)
         bounds["wc"] = r.bounds(s, "0.3, 2.0")
-    return Normalisations(blep, wprobe, zll, dilepton, wc, MappingProxyType(bounds))
+    return Normalisations(blep, wprobe, zll, dilepton, wc, wc_widths, MappingProxyType(bounds))
 
 
 def _response(r, target, has_tt, has_z, blep, wprobe, zll_regions):

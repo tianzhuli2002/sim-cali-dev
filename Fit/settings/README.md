@@ -104,7 +104,7 @@ mass in MeV. Paths in an INI are relative to the INI; command-line paths to the 
 | `[normalisation.wprobe]` | `lcl`, `lb`, `bl` (per pT cell); `bb`, `cb` (global, optional); `charm` (optional: abundance of the cl and of the lc pairs relative to ll, one factor each per W1 pT bin; without it both are the simulated ones); `bounds` |
 | `[normalisation.zll]` | `bottom`, `charm`, `light`; `<flavour>_pt_bins`; `bounds` |
 | `[normalisation.dilepton]` | `bottom`, `charm`, `light`; `<flavour>_pt_bins`; `bounds` |
-| `[normalisation.wc]` | per pT bin, see "W+c" below; policy (default): `charm` (`float`), `double_charm` (`gaussian:30%`), `bottom` (`float`), `bottom_control_ratio` (`gaussian:5%`), `light` (`float`), `light_asymmetry` (`gaussian:3.2%`), `prompt_muon` (`gaussian:20%`), `charm_control`, `light_control` (`gaussian:20%`), `transfer_c` (`gaussian:5%`), `transfer_b` (`gaussian:4%`), `transfer_l` (`gaussian:10%`); `bounds` (0.3, 2.0). A key of an absent region, sign or channel is an error. `transfer_<f> = float` with SF `<f> = float` is an error: only `T x SF` enters the W+c likelihood |
+| `[normalisation.wc]` | per pT bin, see "W+c" below; policy (default): `charm` (`float`), `double_charm` (`gaussian:30%`), `bottom` (`float`), `bottom_control_ratio` (`gaussian:5%`), `light` (`float`), `light_asymmetry` (`gaussian:3.2%`), `prompt_muon` (`gaussian:20%`), `charm_control`, `light_control` (`gaussian:20%`), `transfer_c` (`gaussian:5%`) or instead `transfer_c_widths` (per pT bin and interval, see "W+c"), `transfer_b` (`gaussian:4%`), `transfer_l` (`gaussian:10%`); `bounds` (0.3, 2.0). A key of an absent region, sign or channel is an error. `transfer_<f> = float` with SF `<f> = float` is an error: only `T x SF` enters the W+c likelihood |
 | `[response.bottom_db]` | `z_transfer` = policy or `none`; `w_transfer` = policy |
 | `[response.blep_mlb]` | `light_tilt` = `float` / `gaussian:<p>%` |
 | `[cdi]` | `base_dir` (the `Fit/comb_CDI` submodule), `b_file`, `c_file`, `l_file` |
@@ -168,8 +168,21 @@ charm templates are SIGNAL except in 100-90. All rates below are per pT bin (suf
 | `Norm_Wc_p_mu` | p in SR, muon channel (electron-channel p has no rate) | `prompt_muon` |
 | `Norm_Wc_c_CR_<lep>`, `Norm_Wc_l_CR_<lep>` | c and cc, l and p in CR | `charm_control`, `light_control` |
 | `T_Wc_c` | tagged c and cc | `transfer_c` |
+| `T_Wc_c_<k>`, k = 90, 85, 77, 70, 65 | tagged c and cc of that interval | `transfer_c_widths` with five widths (replaces `T_Wc_c`) |
 | `T_Wc_b_<k>`, k = 90, 85, 77, 70 | tagged b of that interval (none for 65-0) | `transfer_b` |
 | `T_Wc_l` | tagged l and p | `transfer_l` |
+
+`transfer_c_widths` replaces `transfer_c` (both together is an error). It lists exactly the pT bins of `[regions.wc]`
+`pt`, one indented line each, with widths in % in the order 90-85, 85-77, 77-70, 70-65, 65-0:
+
+    transfer_c_widths =
+        60-140: 3.0, 3.0, 5.4, 9.0, 9.6
+        140-400: 3.4
+
+Five widths give one factor `T_Wc_c_<k>_<low>_<high>` per interval (nominal 1, Gaussian of that relative width),
+independent between intervals and pT bins; one width gives the single factor `T_Wc_c_<low>_<high>` of that bin. Every
+factor is common to sign, lepton and region and enters the AntiSFs, so the total yield is conserved. The widths are the
+difference between generators of SF_true(soft-muon charm jets) / SF_true(all charm jets), with a floor of 3 %.
 
 Every sign, lepton, region and component (b, c and l share a population name, `cc` and `p` have their own) is an
 efficiency population: its AntiSF uses the efficiencies of its own templates and contains its `T`, so its yield is

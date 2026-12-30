@@ -26,7 +26,7 @@ _W_DIRECT = re.compile(r"^Norm_W_([bcl]{2}|lcl)_(\d+)_(\d+)_(\d+)_(\d+)$")
 _ZLL_DIRECT = re.compile(r"^Norm_Zll_([bcl])_(\d+)_(\d+)(?:_(.+))?$")
 _DILEPTON_DIRECT = re.compile(r"^Norm_Dilepton_([bcl])_(\d+)_(\d+)$")
 _WC = re.compile(r"^(Norm_Wc_(?:c|b)_(?:OS|SS)_(?:el|mu)|Norm_Wc_(?:cc|l)_(?:el|mu)|Norm_Wc_(?:c|l)_CR_(?:el|mu)"
-                 r"|Norm_Wc_p_mu|R_Wc_b_(?:el|mu)|A_Wc_l|T_Wc_(?:c|l)|T_Wc_b_(?:90|85|77|70))_(\d+)_(\d+)$")
+                 r"|Norm_Wc_p_mu|R_Wc_b_(?:el|mu)|A_Wc_l|T_Wc_(?:c|l)|T_Wc_c_(?:90|85|77|70|65)|T_Wc_b_(?:90|85|77|70))_(\d+)_(\d+)$")
 _SCALE_FACTOR = re.compile(r"^SF([bcl])_pcbt(\d+)_(\d+)_(\d+)$")
 
 

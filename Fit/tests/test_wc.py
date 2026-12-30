@@ -307,7 +307,71 @@ def test_pseudodata_have_their_own_ttbar(tmp_path):
         settings(tmp_path, ALT_SAMPLES.replace("alternative_ttbar = Wc_ttbar_nonallhad_Herwig", "") + REGIONS, MCMC)
 
 
+FIVE = """[normalisation.wc]
+transfer_c_widths =
+    60-140: 3.0, 3.2, 14.2, 7.2, 5.1
+    140-400: 4.6, 3.0, 3.0, 6.1, 42.6
+"""
+ONE = "[normalisation.wc]\ntransfer_c_widths =\n    60-140: 3.8\n    140-400: 3.4\n"
+WIDTHS = {FIVE: {(60, 140): (3.0, 3.2, 14.2, 7.2, 5.1), (140, 400): (4.6, 3.0, 3.0, 6.1, 42.6)},
+          ONE: {(60, 140): (3.8,), (140, 400): (3.4,)}}
+
+
+@pytest.mark.parametrize("extra", [FIVE, ONE], ids=["per_interval", "common"])
+def test_charm_transfer_widths(tmp_path, extra):
+    from config_tools.explain import explain_text
+
+    fit = settings(tmp_path, SAMPLES + REGIONS + extra)
+    model = build_model(fit)
+    blocks, histograms = blocks_of(fit, model)
+    by_name = {b["NormFactor"]: b for b in blocks}
+    samples = {s.name: s for s in model.mc("wc")}
+    names = []
+    for (lo, hi), widths in WIDTHS[extra].items():
+        intervals = [(k,) for k in TAGGED] if len(widths) > 1 else [TAGGED]
+        for chosen, width in zip(intervals, widths):
+            name = f"T_Wc_c_{chosen[0]}_{lo}_{hi}" if len(widths) > 1 else f"T_Wc_c_{lo}_{hi}"
+            names.append(name)
+            block = by_name[name]
+            assert (block["Nominal"], block["Min"], block["Max"]) == (1.0, 0.3, 2.0)
+            assert block["Tau"] == pytest.approx(100 / width)
+            assert attached(block) == [s.name for s in model.mc("wc") if s.region.pt == (lo, hi)
+                                       and wc_component(s) in ("c", "cc") and s.probes[0].pcbt in chosen]
+            assert describe_normfactor(name).topology == "wc"
+    assert sorted(n for n in by_name if n.startswith("T_Wc_c")) == sorted(names)
+    assert "independent between pT bins" in explain_text(fit)
+
+    rng = random.Random(5)
+    values = evaluate(blocks, {n: rng.uniform(0.8, 1.2) if n.startswith(("SF", "T_Wc")) else 1.0
+                               for n, b in by_name.items() if "Expression" not in b})
+    factor = sample_factors(model, blocks, values)
+    for name, block in by_name.items():
+        if not name.startswith("AntiSFc_wc_"):
+            continue
+        pt = tuple(int(v) for v in name.split("_")[-2:])
+        used = block["Expression"].split(":")[1].split(",")
+        assert [n for n in used if n.startswith("T_Wc")] == [n for n in names if n.endswith(f"_{pt[0]}_{pt[1]}")]
+    totals = {}
+    for s in samples.values():
+        if wc_component(s) not in ("c", "cc"):
+            continue
+        key = (s.region.pt, s.region.sign, s.region.lepton, s.region.zone, wc_component(s))
+        entry = totals.setdefault(key, [0.0, 0.0])
+        entry[0] += histograms.fitted_yield(s)
+        entry[1] += histograms.fitted_yield(s) * factor[s.name]
+    assert len(totals) == 2 * 2 * 2 * 2 * 2
+    for key, (nominal, moved) in totals.items():
+        assert moved == pytest.approx(nominal), key
+
+
 @pytest.mark.parametrize("extra, base, message", [
+    (SAMPLES + REGIONS + FIVE + "transfer_c = gaussian:5%\n", NOMINAL, "not both"),
+    (SAMPLES + REGIONS + FIVE.replace("    140-400", "    40-60"), NOMINAL, "each pT bin"),
+    (SAMPLES + REGIONS + FIVE.rsplit("    140-400", 1)[0], NOMINAL, "no widths for the pT bin 140-400"),
+    (SAMPLES + REGIONS + FIVE + "    60-140: 3\n", NOMINAL, "each pT bin"),
+    (SAMPLES + REGIONS + FIVE.replace(", 5.1", ""), NOMINAL, "5 positive widths"),
+    (SAMPLES + REGIONS + FIVE.replace("5.1", "0"), NOMINAL, "5 positive widths"),
+    (SAMPLES + REGIONS + FIVE.replace("5.1", "x"), NOMINAL, "widths in %"),
     (SAMPLES, NOMINAL, r"needs \[regions.wc\]"),
     (REGIONS, NOMINAL, "wc_samples"),
     (SAMPLES + "[regions.wc]\npt = 60, 400\n", NOMINAL, r"consecutive \[binning\] pt bins"),

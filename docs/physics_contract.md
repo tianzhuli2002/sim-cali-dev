@@ -63,8 +63,14 @@ them. Every sign, lepton, region and component (c, cc, b, l, p) is a population 
 | `Norm_Wc_p_mu` | p in SR, muon channel (electron p fixed) | prompt_muon (gaussian: 20%) |
 | `Norm_Wc_c_CR_<lep>` (c, cc), `Norm_Wc_l_CR_<lep>` (l, p) | CR | charm_control, light_control (gaussian: 20%) |
 | `T_Wc_c` | c, cc tagged | transfer_c (gaussian: 5%) |
+| `T_Wc_c_<k>`, k = 90, 85, 77, 70, 65 (replaces `T_Wc_c`) | c, cc tagged, per interval | transfer_c_widths |
 | `T_Wc_b_<k>`, k = 90, 85, 77, 70 (none for 65-0) | b tagged, per interval | transfer_b (gaussian: 4%) |
 | `T_Wc_l` | l, p tagged | transfer_l (gaussian: 10%) |
+
+`transfer_c_widths` gives, per W+c pT bin, either five relative widths (one factor per tagged interval 90-85 ... 65-0)
+or one (common to the five). The factors are independent between intervals and pT bins and common to sign, lepton and
+region; nominal 1 with a Gaussian constraint. The widths come from the difference between generators of
+SF_true(soft-muon charm jets) / SF_true(all charm jets), with a floor of 3 %.
 
 All transfer factors enter the AntiSF of their population (unitarity), and W+c does not enter the pooled efficiencies
 (its jets all contain a muon). The primary W+jets source of the nominal fit is `Wc_W_jets_Sherpa_toPythia8`. Each

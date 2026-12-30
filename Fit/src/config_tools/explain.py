@@ -130,7 +130,12 @@ def explain_text(settings: Settings) -> str:
                      + (f", common to signal and control region up to R_Wc_b {p['bottom_control_ratio']}; control "
                         f"region: charm {p['charm_control']}, light and prompt {p['light_control']}"
                         if w.control_region else ""))
-        lines.append(f"  W+c transfer of the tagged yields: T_Wc_c {p['transfer_c']}, T_Wc_b per interval 90-85 ... "
+        charm = f"T_Wc_c {p['transfer_c']}"
+        if n.wc_transfer_c_widths:
+            charm = "T_Wc_c, independent between pT bins, gaussian widths " + "; ".join(
+                f"{lo}-{hi}: " + ("per interval 90-85 ... 65-0 " if len(v) > 1 else "common to the tagged intervals ")
+                + ", ".join(f"{100 * x.sigma:g}%" for x in v) for (lo, hi), v in n.wc_transfer_c_widths.items())
+        lines.append(f"  W+c transfer of the tagged yields: {charm}, T_Wc_b per interval 90-85 ... "
                      f"70-65 {p['transfer_b']} (none for 65-0), T_Wc_l {p['transfer_l']}")
     lines.append("  bounds " + "; ".join(f"{k} {_list(v)}" for k, v in n.bounds.items()))
     if settings.bottom_response or settings.mlb_tilt:
