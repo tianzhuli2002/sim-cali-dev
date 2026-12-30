@@ -323,6 +323,14 @@ projections:
     # b-enhanced events). They must not be added: their data/prediction differ, and the electron channel has almost no
     # all-untagged pairs.
     wprobe_leptons: [muon]
+    # Optional, for fits with [regions.wprobe.mass_split] + [response.wpair_purity]; needs inputs with the
+    # MuonCalibrationMass(Truth)Parent histograms. edges [GeV] as in the fit; correct_pair_files: the files whose
+    # correct W pairs are kept apart (all other files, the backgrounds, count as wrong pairs).
+    # wprobe_mass_split:
+    #   edges: [65, 95]
+    #   correct_pair_files:
+    #   - ttbar_nonallhad_run3.root
+    #   - ttbar_nonallhad_Herwig_run3.root
     blep_db_files:
     - data_run3.root
     - ttbar_nonallhad_run3.root

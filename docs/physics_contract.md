@@ -98,6 +98,7 @@ that existing productions stay readable. Truth regions add the truth-flavour axe
 | `blep` | `ElectronCalibrationControlDiagnosticsReco` | Data/MC selection controls |
 | `blep` | `Electron_basic_final_HyPER_B_WVetoDiagnostics`, `..._BGN2Probabilities{Reco,Truth}`, `..._BQualityDiagnostics{Reco,Truth}` | b-enhanced selection and probe studies |
 | `wprobe` | `MuonCalibrationParent` / `MuonCalibrationTruthParent` | fit inputs (ordered W1/W2 pT, PCBT, encoded SV mass) |
+| `wprobe` | `MuonCalibrationMassParent` / `MuonCalibrationMassTruthParent` | optional fit inputs of `[regions.wprobe.mass_split]`: SV mass, W1/W2 pT and rank, dijet mass of the pair, raw D_b of W1 and W2 (one edge, at 6); truth: flavour pair and correct-pair flag (`W_HyPER_pair_correct`) |
 | `wprobe` | `MuonCalibrationRawGN2Parent` / `MuonCalibrationRawGN2TruthParent` | raw-D_b children of the W pairs, conditional plots |
 | `wprobe` | `MuonCalibrationControlDiagnostics` | Data/MC selection controls |
 | `wprobe` | `Muon_basic_final_HyPER_WOriginDiagnostics` | W-probe origin study |
@@ -151,7 +152,8 @@ parent. A pair is `correct` if its two jets are the jets matched (`event_jet_tru
 `wrong` otherwise (unknown matching, dilepton events and all backgrounds included). `K_W_<lo>_<hi>` (one per W1 pT bin,
 free) multiplies the correct ll, lc and cl templates of the cells with that W1 bin; the wrong ll, lc and cl templates of
 each cell are multiplied by `((Nc + Nw) - K Nc) / Nw`, with the nominal yields summed over all regions of the cell, so
-the cell total of ll + lc + cl does not change. The mass categories identify K, which is why both settings are required.
+the cell total of ll + lc + cl does not change. The backgrounds are part of the wrong templates: Nw includes them, and
+the factor multiplies them too. The wrong templates of a cell turn negative above `K = 1 + Nw / Nc`. The mass categories identify K, which is why both settings are required.
 SFs, AntiSFs, efficiencies and truth references are unchanged (they use the sum of correct and wrong).
 
 ## Working points and references

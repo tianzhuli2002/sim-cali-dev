@@ -51,6 +51,9 @@ from projections.ttbar import (
     _ttbar_blep_score,
     _ttbar_w,
     _ttbar_w_auxiliary,
+    _ttbar_w_pairs,
+    mass_children,
+    W_PURITY_FLAVOURS,
     _ttbar_w_efficiency_inputs,
     _wprobe_score_category_selections,
     BLEP_GN2_SCORE_RECO,
@@ -85,7 +88,8 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                             nominal_only: bool = False,
                             blep_db: bool = False,
                             wprobe_leptons: tuple[str, ...] = ("muon",),
-                            wc_selection: dict | None = None) -> dict:
+                            wc_selection: dict | None = None,
+                            wprobe_mass_split: dict | None = None) -> dict:
     """Project one explicit data or MC compact-parent contract."""
     import ROOT
 
@@ -134,6 +138,13 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                 result["w_efficiency_inputs"] = _ttbar_w_efficiency_inputs(
                     source, destination
                 )
+            if wprobe_mass_split:
+                raw_pairs = tuple(tuple(token.split("x")) for token in
+                                  (raw_gn2_pairs if raw_gn2_pairs is not None else ("x".join(p) for p in GN2_PAIRS)))
+                result["w_pairs"] = sum(_ttbar_w_pairs(
+                    source, destination, schemes[0].edges, is_data, lepton, wprobe_mass_split["edges"],
+                    Path(source_path).name in wprobe_mass_split["correct_pair_files"], raw_pairs)
+                    for lepton in wprobe_leptons)
         elif topology == "zll":
             if nominal_only and is_data:
                 raise RuntimeError("nominal_only Zll projection is MC-only")
@@ -566,12 +577,47 @@ def _validate_ttbar_w(source, output, edges, is_data: bool, raw_pairs, wprobe_sc
     )
     return checks, score_checks
 
+def _validate_ttbar_w_pairs(output, edges, is_data: bool, raw_pairs, lepton: str, mass_edges) -> int:
+    """Mass categories, and correct + wrong, close on the unsplit templates of the W pairs (bin by bin)."""
+    checks = 0
+    flavours = ("",) if is_data else ("", *(f"_{flavour}" for flavour in W_FLAVOURS))
+    for w1_index, (low1, high1) in enumerate(zip(edges, edges[1:])):
+        for low2, high2 in list(zip(edges, edges[1:]))[:w1_index + 1]:
+            pts = f"_ptW1_{low1:g}to{high1:g}_ptW2_{low2:g}to{high2:g}"
+            for wp1 in PCBT_RANK:
+                for wp2 in PCBT_RANK:
+                    for flavour in flavours:
+                        both = wp1 == wp2 == "100"
+                        split = flavour[1:] in W_PURITY_FLAVOURS
+                        if not both and not split:
+                            continue
+                        region = f"{WPROBE_REGION[lepton]}_PCBTWP{wp1}_PCBTWP{wp2}{flavour}"
+                        stems = [f"jet_bLep_SV_mass{pts}"]
+                        if (wp1, wp2) in raw_pairs:
+                            stems += [f"average_SV_mass_Wjets_HyPER{pts}_{state}" for state in
+                                      GN2_OUTPUT_STATE.values()]
+                        for stem in stems:
+                            read = lambda suffix: _output_snapshot(output, region, f"{stem}{suffix}_{region}")
+                            suffixes = [s for _, _, s in mass_children(mass_edges)] if both else [""]
+                            if both:
+                                _assert_equal(read(""), _sum_snapshots([read(s) for s in suffixes]),
+                                              f"W dijet-mass closure {region}/{stem}")
+                                checks += 1
+                            if split and not is_data:
+                                for suffix in suffixes:
+                                    _assert_equal(read(suffix), _sum_snapshots(
+                                        [read(suffix + tag) for tag in ("_correct", "_wrong")]),
+                                        f"W correct + wrong closure {region}/{stem}{suffix}")
+                                    checks += 1
+    return checks
+
+
 def _validate_ttbar(source, output, edges, is_data: bool,
                     selection_tokens: tuple[str, ...] | None = None,
                     raw_pair_tokens: tuple[str, ...] | None = None,
                     wprobe_score_splits=(),
                     blep_score_splits=(), blep_wmax_partitions=(),
-                    *, blep_db: bool = False, leptons) -> dict[str, int]:
+                    *, blep_db: bool = False, leptons, mass_split: dict | None = None) -> dict[str, int]:
     from selection_catalogue import require_raw_gn2_parent_pair, require_selection
 
     if selection_tokens is None:
@@ -593,6 +639,9 @@ def _validate_ttbar(source, output, edges, is_data: bool,
         w_checks, w_score_checks = _validate_ttbar_w(source, output, edges, is_data, raw_pairs, wprobe_score_splits, lepton)
         checks += w_checks
         score_checks += w_score_checks
+        if mass_split:
+            checks += _validate_ttbar_w_pairs(output, edges, is_data, tuple(tuple(p.split("x")) for p in raw_pairs),
+                                              lepton, mass_split["edges"])
 
     electron_region = "ElectronCalibrationParent" if is_data else "ElectronCalibrationTruthParent"
     electron_variables = (
@@ -1039,7 +1088,8 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
                             nominal_only: bool = False,
                             blep_db: bool = False,
                             wprobe_leptons: tuple[str, ...] = ("muon",),
-                            wc_selection: dict | None = None) -> dict[str, int]:
+                            wc_selection: dict | None = None,
+                            wprobe_mass_split: dict | None = None) -> dict[str, int]:
     import ROOT
 
     source = ROOT.TFile.Open(str(source_path), "READ")
@@ -1053,7 +1103,7 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
                 raw_gn2_pairs,
                 wprobe_score_splits,
                 blep_score_splits, blep_wmax_partitions, blep_db=blep_db,
-                leptons=wprobe_leptons,
+                leptons=wprobe_leptons, mass_split=wprobe_mass_split,
             )
         if topology == "zll":
             if nominal_only:

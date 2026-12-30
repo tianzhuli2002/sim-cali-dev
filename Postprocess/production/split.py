@@ -124,6 +124,8 @@ def describe_split(
         **({"selection": context.split_settings(topology)["selection"]} if topology == "wc" else {}),
         "raw_gn2_pairs": list(raw_gn2_pairs),
         "wprobe_leptons": list(context.split_wprobe_leptons(topology)),
+        **({"wprobe_mass_split": context.split_settings(topology)["wprobe_mass_split"]}
+           if "wprobe_mass_split" in context.split_settings(topology) else {}),
         "wprobe_score_splits": [
             {
                 "name": split.name,
@@ -375,6 +377,7 @@ def _generation_worker(
             blep_db=filename in context.split_settings(topology).get("blep_db_files", ()),
             wprobe_leptons=context.split_wprobe_leptons(topology),
             wc_selection=context.split_settings(topology).get("selection"),
+            wprobe_mass_split=context.split_settings(topology).get("wprobe_mass_split"),
         )
 
         for product, factors in context.split_factor_products(topology, filename).items():
@@ -460,6 +463,7 @@ def _validation_worker(
     wprobe_leptons: tuple[str, ...] = ("muon",),
     wc_selection: dict | None = None,
     factor_products: dict | None = None,
+    wprobe_mass_split: dict | None = None,
 ) -> None:
     """Validate one generated file in a fresh isolated ROOT process."""
     started = time.monotonic()
@@ -504,6 +508,7 @@ def _validation_worker(
             blep_db=Path(source).name in blep_db_files,
             wprobe_leptons=wprobe_leptons,
             wc_selection=wc_selection,
+            wprobe_mass_split=wprobe_mass_split,
         )
 
         if blep_wmax_partitions:
@@ -891,6 +896,7 @@ def _check_split(context, topology, schemes, source, output):
                 context.split_wprobe_leptons(topology),
                 settings.get("selection"),
                 context.split_factor_products(topology, source.name),
+                settings.get("wprobe_mass_split"),
             ),
         )
 

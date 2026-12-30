@@ -6,6 +6,7 @@ import math
 
 from projections.core import (
     _projection_nd,
+    _matching_edge_bin,
     _range,
     _read_parent,
     _read_wprobe_parent,
@@ -295,6 +296,106 @@ def _ttbar_w(source, destination, edges, is_data: bool, lepton: str) -> int:
     finally:
         parent.Delete()
     return written
+
+
+W_PURITY_FLAVOURS = ("ll", "lc", "cl")          # split into correct and wrong pairs
+
+# Axes of the MuonCalibrationMass(Truth) parents (electron twins alike): the raw D_b axes have one edge, at 6.
+W_MASS_VARIABLES = (
+    "average_SV_mass_Wjets_HyPER", "jet_W1_HyPER_pt", "jet_W2_HyPER_pt",
+    "jet_W1_HyPER_PCBT_rank", "jet_W2_HyPER_PCBT_rank", "W_HyPER_mjj",
+    "probe_W1_HyPER_GN2", "probe_W2_HyPER_GN2",
+)
+W_MASS_TRUTH_VARIABLES = W_MASS_VARIABLES + ("jet_W_HyPER_ordered_fit_flavour", "W_HyPER_pair_correct")
+
+
+def mass_children(edges):
+    """(low, high or None, name suffix) of the dijet-mass categories of the inner edges [GeV]."""
+    full = (0, *edges, None)
+    return [(low, high, f"_mjj_{low:g}to{'inf' if high is None else f'{high:g}'}")
+            for low, high in zip(full, full[1:])]
+
+
+def _ttbar_w_pairs(source, destination, edges, is_data: bool, lepton: str, mass_edges, matched: bool,
+                   raw_pairs) -> int:
+    """Dijet-mass categories of the 100-90 x 100-90 W pairs and, for MC, the correct and wrong components of the ll, lc
+    and cl pairs of every PCBT pair (and of the raw-D_b children of `raw_pairs`). `matched`: the file's correct pairs
+    are taken from W_HyPER_pair_correct; in any other file (backgrounds) all pairs are wrong.
+    """
+    variables = W_MASS_VARIABLES if is_data else W_MASS_TRUTH_VARIABLES
+    parent = _read_wprobe_parent(source, "MassParent" if is_data else "MassTruthParent", variables, lepton)
+    flavours = ((None, None),) if is_data else ((None, None), *enumerate(W_FLAVOURS))
+    dimensions = (0, 3, 4, 5, 6, 7) + (() if is_data else (8, 9))          # all but the two pT axes
+    sv, rank1_axis, rank2_axis, mass_axis, db1_axis, db2_axis, flavour_axis, correct_axis = range(8)
+    written = 0
+    try:
+        for low1, high1, low2, high2 in _ttbar_pt_cells(edges):
+            _reset(parent)
+            _range(parent.GetAxis(1), low1, high1)
+            _range(parent.GetAxis(2), low2, high2)
+            cell = _projection_nd(parent, dimensions, "ttbar W dijet mass")
+            pts = f"_ptW1_{low1:g}to{high1:g}_ptW2_{low2:g}to{high2:g}"
+            try:
+                for wp1, rank1 in PCBT_RANK.items():
+                    for wp2, rank2 in PCBT_RANK.items():
+                        both = wp1 == wp2 == "100"
+                        for code, flavour in flavours:
+                            matching = flavour in W_PURITY_FLAVOURS
+                            if not both and not matching:
+                                continue
+                            child = (f"{WPROBE_REGION[lepton]}_PCBTWP{wp1}_PCBTWP{wp2}"
+                                     + ("" if flavour is None else f"_{flavour}"))
+                            # (stem, suffix, mass range or None, D_b axis and state or None)
+                            parts = []
+                            if both:
+                                parts = [(f"jet_bLep_SV_mass{pts}", suffix, (low, high), None)
+                                         for low, high, suffix in mass_children(mass_edges)]
+                            else:
+                                parts = [(f"jet_bLep_SV_mass{pts}", "", None, None)]
+                                if (wp1, wp2) in raw_pairs:
+                                    db_axis = db1_axis if wp1 == "65" else db2_axis
+                                    parts += [(f"average_SV_mass_Wjets_HyPER{pts}_{output}", "", None, (db_axis, state))
+                                              for state, output in GN2_OUTPUT_STATE.items()]
+                            for stem, suffix, mass, db in parts:
+                                _reset(cell)
+                                _value(cell.GetAxis(rank1_axis), rank1)
+                                _value(cell.GetAxis(rank2_axis), rank2)
+                                if code is not None:
+                                    _value(cell.GetAxis(flavour_axis), code)
+                                if mass:                # underflow in the first and overflow in the last category
+                                    _mass_range(cell.GetAxis(mass_axis), *mass)
+                                if db:
+                                    _score_state(cell.GetAxis(db[0]), db[1])
+                                histograms = []
+                                if mass:                # the unsplit templates themselves are written by _ttbar_w
+                                    histograms.append((suffix, cell.Projection(sv)))
+                                    histograms[-1][1].SetDirectory(0)
+                                if matching and not is_data:
+                                    for flag, tag in ((1, "_correct"), (0, "_wrong")):
+                                        if matched:
+                                            _value(cell.GetAxis(correct_axis), flag)
+                                        histogram = cell.Projection(sv)
+                                        histogram.SetDirectory(0)
+                                        if not matched and flag == 1:
+                                            histogram.Reset()
+                                        histograms.append((suffix + tag, histogram))
+                                        cell.GetAxis(correct_axis).SetRange(0, 0)
+                                for extension, histogram in histograms:
+                                    _write_histogram(destination, "pTSplits", child, f"{stem}{extension}_{child}",
+                                                     histogram)
+                                    written += 1
+            finally:
+                cell.Delete()
+    finally:
+        _reset(parent)
+        parent.Delete()
+    return written
+
+
+def _mass_range(axis, low, high) -> None:
+    first = 0 if low == 0 else _matching_edge_bin(axis, low, upper=False)
+    last = int(axis.GetNbins()) + 1 if high is None else _matching_edge_bin(axis, high, upper=True)
+    axis.SetRange(first, last)
 
 
 def _wprobe_score_category_selections(score_spec, category_index: int):

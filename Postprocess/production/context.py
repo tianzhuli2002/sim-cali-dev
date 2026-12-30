@@ -748,6 +748,21 @@ def _validate_wc_factors(raw: Any, path: str, edges: tuple[float, ...]) -> None:
         raise ConfigError(f"{path}: each product needs one input")
 
 
+def _validate_wprobe_mass_split(raw, topology: str, path: str, configured_files) -> None:
+    """`edges`: inner dijet-mass edges [GeV] of the W pairs; `correct_pair_files`: the files whose matching flag
+    (correct pair) is used; in the others (backgrounds) every pair is wrong."""
+    value = _mapping(raw, path)
+    _reject_unknown(value, {"edges", "correct_pair_files"}, path)
+    edges, files = value.get("edges"), value.get("correct_pair_files")
+    if (topology != "ttbar" or not isinstance(edges, list) or not edges
+            or any(not isinstance(e, (int, float)) or isinstance(e, bool) or e <= 0 for e in edges)
+            or any(b <= a for a, b in zip(edges, edges[1:]))):
+        raise ConfigError(f"{path}.edges: increasing positive dijet-mass edges [GeV], ttbar only")
+    if (not isinstance(files, list) or not files or len(set(files)) != len(files)
+            or not set(files) <= set(configured_files)):
+        raise ConfigError(f"{path}.correct_pair_files: unique configured ttbar ROOT filenames")
+
+
 def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict[str, Any]) -> None:
     path = f"projections.{topology}"
     value = _mapping(raw, path)
@@ -762,6 +777,7 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
             "derived_selections",
             "raw_gn2_pairs",
             "wprobe_leptons",
+            "wprobe_mass_split",
             "wprobe_score_splits",
             "blep_score_splits",
             "blep_db_files",
@@ -783,6 +799,9 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
         if (topology != "ttbar" or not isinstance(leptons, list) or not leptons or len(set(leptons)) != len(leptons)
                 or not set(leptons) <= set(WPROBE_REGION)):
             raise ConfigError(f"{path}.wprobe_leptons: expected a list of unique ttbar channels from {sorted(WPROBE_REGION)}")
+    if "wprobe_mass_split" in value:
+        _validate_wprobe_mass_split(value["wprobe_mass_split"], topology, f"{path}.wprobe_mass_split",
+                                    tuple(jobs.get("merge", {}).get(topology, {}).get("outputs", value.get("files", ()))))
     if 'blep_wmax_partitions' in value:
         from projections.ttbar import configured_partitions
         from selection_catalogue import built_wmax_categories
