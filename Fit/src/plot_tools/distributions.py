@@ -50,9 +50,11 @@ def axis(region):
 
 FAMILY = {"blep": "b-enhanced", "wprobe": "W probes", "zll": "Z+jets", "wc": "W+c"}
 # Display names of the primary MC sources; a mapped product is named after its template (shape) owner.
-# (Sherpa ttbar is the Sherpa semileptonic + Powheg+Pythia8 dileptonic sum; the construction stays in the provenance.)
+# (Sherpa ttbar is the Sherpa semileptonic sample alone or with a Powheg+Pythia8 or Sherpa dileptonic part; the
+# construction stays in the provenance.)
 GENERATOR = {"ttbar_nonallhad": "Powheg+Pythia8", "ttbar_nonallhad_Herwig": "Herwig",
              "ttbar_nonallhad_Sherpa": "Sherpa", "ttbar_nonallhad_SherpaSL_PPy8DL": "Sherpa",
+             "ttbar_nonallhad_SherpaSL_SherpaDL": "Sherpa",
              "Zll_Z_jets_Sherpa": "Sherpa", "Zll_Z_jets_MadGraph": "MadGraph",
              "Zll_Z_jets_Powheg_Pythia": "Powheg+Pythia8"}
 TEMPLATE_OWNER = {"Sherpa": "Sherpa", "MadGraph": "MadGraph", "Herwig": "Herwig", "Powheg+Pythia8": "Powheg+Pythia8"}

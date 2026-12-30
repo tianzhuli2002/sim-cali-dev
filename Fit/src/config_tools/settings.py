@@ -473,9 +473,9 @@ def _sources(r, section, topology, target, tagger, run):
                                 "nominal with yields and templates")
         if value not in primary:
             raise SettingsError(f"[{section}] {key} = {value}: choose one of {', '.join(primary)}")
-        if SOURCE_REGISTRY[value].components and key != "nominal":
-            raise SettingsError(f"[{section}] {key} = {value}: a materialized composite (Sherpa SL + Pythia8 DL) is "
-                                "only a closure nominal; use it as nominal")
+        if SOURCE_REGISTRY[value].components and key not in ("nominal", "alternative"):
+            raise SettingsError(f"[{section}] {key} = {value}: a materialized composite (Sherpa SL + Pythia8 or Sherpa "
+                                "DL) is only a closure nominal or alternative; not a yields or templates source")
         if tagger == "GN2Flip" and not SOURCE_REGISTRY[value].gn2flip:
             raise SettingsError(f"[{section}] {key} = {value}: this source supplies GN2v01 templates only")
         available(key, value)

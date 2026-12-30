@@ -121,6 +121,8 @@ The MC-to-MC ttbar nominal `ttbar_nonallhad_SherpaSL_PPy8DL` is Sherpa single-le
 Powheg+Pythia8 dilepton (601230) ttbar. `merge ttbar` builds it from the FastFrames samples `ttbar_nonallhad_Sherpa` and
 `ttbar_dilep_PPy8` (601230 alone; the same DSID is also part of `ttbar_nonallhad`). Every FastFrames output is
 normalised per DSID, so the merged file is the sum of the two, and `make-inputs` projects it like any other MC file.
+`ttbar_nonallhad_SherpaSL_SherpaDL` is the Sherpa-only sum, built the same way from `ttbar_nonallhad_Sherpa` and
+`ttbar_dilep_Sherpa` (700808). Both can be the nominal or the alternative (pseudo-data) of a fit.
 
 ## Reusing an input collection
 

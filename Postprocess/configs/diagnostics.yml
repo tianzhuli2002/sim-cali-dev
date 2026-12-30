@@ -49,6 +49,9 @@ comparisons:
   ttbar_generators:                   # Powheg+Pythia8 vs Herwig and vs Sherpa SL + Powheg+Pythia8 DL
     reference: ttbar_nonallhad
     alternatives: [ttbar_nonallhad_Herwig, ttbar_nonallhad_SherpaSL_PPy8DL]
+  ttbar_sherpa_dilepton:              # Powheg+Pythia8 vs Sherpa single-lepton + Sherpa dilepton
+    reference: ttbar_nonallhad
+    alternatives: [ttbar_nonallhad_SherpaSL_SherpaDL]
   ttbar_herwig_shapes:                # same Powheg+Pythia8 yields, Herwig conditional shapes
     reference: ttbar_nonallhad
     alternatives: [ttbar_nonallhad_HerwigShape_PythiaYield]

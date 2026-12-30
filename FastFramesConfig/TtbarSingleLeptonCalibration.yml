@@ -1625,7 +1625,9 @@ samples:
   event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 # Alternative ttbar generators. ttbar_dilep_PPy8 is the Powheg+Pythia8 dilepton part alone (it is also in ttbar_nonallhad):
 # Postprocess adds it to the Sherpa single-lepton sample (700809/700810) to form the MC-to-MC nominal
-# ttbar_nonallhad_SherpaSL_PPy8DL. The Run-2 Sherpa sample has no maintained merged product.
+# ttbar_nonallhad_SherpaSL_PPy8DL. ttbar_dilep_Sherpa is the Sherpa dilepton sample (700808), added to the same
+# single-lepton sample to form ttbar_nonallhad_SherpaSL_SherpaDL. The Run-2 Sherpa sample has no maintained merged
+# product.
 - name: ttbar_nonallhad_Herwig_2016
   dsids: [411233, 411234]
   campaigns: [mc20a]
@@ -1723,6 +1725,21 @@ samples:
   event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
 - name: ttbar_dilep_PPy8_2024
   dsids: [601230]
+  campaigns: [mc23e]
+  simulation_type: fullsim
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+- name: ttbar_dilep_Sherpa_2022
+  dsids: [700808]
+  campaigns: [mc23a]
+  simulation_type: fullsim
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+- name: ttbar_dilep_Sherpa_2023
+  dsids: [700808]
+  campaigns: [mc23d]
+  simulation_type: fullsim
+  event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS
+- name: ttbar_dilep_Sherpa_2024
+  dsids: [700808]
   campaigns: [mc23e]
   simulation_type: fullsim
   event_weights: weight_mc_NOSYS * ttbar_triggerEffSF_NOSYS * weight_jvt_effSF_NOSYS * weight_pileup_NOSYS * weight_leptonSF_tight_NOSYS

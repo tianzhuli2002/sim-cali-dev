@@ -51,6 +51,12 @@ SOURCE_REGISTRY = {
         periods=("run3",), components=("ttbar_nonallhad_Sherpa", "ttbar_dilep_PPy8")),
     "ttbar_dilep_PPy8": PhysicsSource("ttbar", "Pythia8", "Powheg+Pythia8 dilepton ttbar (601230)", "component",
                                       periods=("run3",)),
+    # The Sherpa-only sum of single-lepton and dilepton ttbar.
+    "ttbar_nonallhad_SherpaSL_SherpaDL": PhysicsSource(
+        "ttbar", "Sherpa", "Sherpa single-lepton plus Sherpa dilepton ttbar", "primary",
+        periods=("run3",), components=("ttbar_nonallhad_Sherpa", "ttbar_dilep_Sherpa")),
+    "ttbar_dilep_Sherpa": PhysicsSource("ttbar", "Sherpa", "Sherpa dilepton ttbar (700808)", "component",
+                                        periods=("run3",)),
     "W_jets_Sherpa": PhysicsSource("ttbar", "Sherpa", "W+jets background", "background"),
     "Z_jets_Sherpa": PhysicsSource("ttbar", "Sherpa", "Z+jets background", "background"),
     "single_top": PhysicsSource("ttbar", "Powheg+Pythia8", "single-top background", "background"),

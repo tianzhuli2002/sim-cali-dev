@@ -139,7 +139,8 @@ inside each parent from the template owner. The yield owner's parent MC statisti
 template owner's own MC statistics are not propagated. `genconfig` checks its provenance record and prints the
 `map-templates` command when it is missing. A source without a product for the `run_period` (for example the
 Powheg+Pythia8 Z+jets or Sherpa ttbar samples in Run 2) is a settings error. The Sherpa-mix nominal `ttbar_nonallhad_SherpaSL_PPy8DL` (Sherpa SL 700809/700810 + PP8 DL
-601230) is an ordinary nominal: its dilepton part takes the same SFs and NFs as every ttbar template.
+601230) is an ordinary nominal or alternative: its dilepton part takes the same SFs and NFs as every ttbar template, and so
+is the Sherpa-only `ttbar_nonallhad_SherpaSL_SherpaDL` (Sherpa SL + Sherpa DL 700808).
 
 ## Fit parameterisation
 

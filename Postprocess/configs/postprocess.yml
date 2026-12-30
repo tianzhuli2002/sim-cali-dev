@@ -94,6 +94,15 @@ samples:
         - ttbar_dilep_PPy8_2022.root
         - ttbar_dilep_PPy8_2023.root
         - ttbar_dilep_PPy8_2024.root
+      ttbar_nonallhad_SherpaSL_SherpaDL_run3.root:
+        # Sherpa single-lepton (700809/700810) plus Sherpa dilepton (700808) ttbar, merged like the mix above.
+        inputs:
+        - ttbar_nonallhad_Sherpa_2022.root
+        - ttbar_nonallhad_Sherpa_2023.root
+        - ttbar_nonallhad_Sherpa_2024.root
+        - ttbar_dilep_Sherpa_2022.root
+        - ttbar_dilep_Sherpa_2023.root
+        - ttbar_dilep_Sherpa_2024.root
       W_jets_Sherpa_run3.root:
         source_dir: /path/to/fastframes/ttbar_run3
         inputs:
@@ -320,6 +329,7 @@ projections:
     - ttbar_nonallhad_Herwig_run3.root
     - ttbar_nonallhad_Sherpa_run3.root
     - ttbar_nonallhad_SherpaSL_PPy8DL_run3.root
+    - ttbar_nonallhad_SherpaSL_SherpaDL_run3.root
     - W_jets_Sherpa_run3.root
     - Z_jets_Sherpa_run3.root
     - single_top_run3.root
