@@ -150,3 +150,13 @@ def test_electron_pairs_are_refused(tmp_path):
     base = base.replace("[regions.wprobe]\n", "[regions.wprobe]\nleptons = muon, electron\n")
     with pytest.raises(SettingsError, match="electron"):
         settings(tmp_path, MASS + PURITY, base)
+
+
+@pytest.mark.parametrize("path", ["data/combined/tt-PP8__Z-ShxMG__KW", "mc-mc/combined/tt-PP8_to_PH7__Z-ShxMG__KW",
+                                  "mc-mc/combined/tt-PP8_to_Sh__Z-ShxMG__KW"])
+def test_maintained_purity_settings(tmp_path, path):
+    """The K_W settings are the nominal fit plus the dijet-mass categories: 20 regions more (10 pT cells x 2)."""
+    fit = read_settings(REPO / f"Fit/settings/{path}/combined.ini", postprocess_root=tmp_path, output_root=tmp_path / "out")
+    nominal = read_settings(REPO / "Fit/settings/data/combined/tt-PP8__Z-ShxMG/combined.ini", postprocess_root=tmp_path,
+                            output_root=tmp_path / "out")
+    assert len(build_model(fit).regions) == len(build_model(nominal).regions) + 20

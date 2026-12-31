@@ -490,9 +490,14 @@ def test_maintained_wc_settings(tmp_path, path, combined):
     fit = read_settings(REPO / "Fit/settings" / path, postprocess_root=tmp_path, output_root=tmp_path / "out")
     text = explain_text(fit)
     assert "W+c (jet with a soft muon), OS, SS x electron, muon x signal and bottom control region" in text
-    assert "T_Wc_c gaussian:5%" in text
     regions = build_model(fit).regions
-    assert len([r for r in regions if r.family == "wc"]) == 48
+    if combined:                                    # 20-140 GeV, one transfer factor per tagged interval, correct-pair scale K_W
+        assert [w.sigma for w in fit.norms.wc_transfer_c_widths[20, 40]] == pytest.approx([.03, .032, .142, .072, .14])
+        assert fit.norms.wc_transfer_b_widths[60, 140][-1].sigma == pytest.approx(.05)
+        assert fit.wprobe.mass_edges
+    else:
+        assert "T_Wc_c gaussian:5%" in text
+    assert len([r for r in regions if r.family == "wc"]) == (144 if combined else 48)
     assert (len(regions) > 48) == combined
 
 

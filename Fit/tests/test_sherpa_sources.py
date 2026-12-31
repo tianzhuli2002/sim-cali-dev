@@ -42,8 +42,9 @@ def test_derived_sample_is_the_sum_of_its_components(derived):
 def test_derived_sample_can_be_the_pseudodata(tmp_path, derived):
     base = REPO / "Fit/settings/mc-mc/combined/tt-PP8_to_Sh__Z-ShxMG__Wc/combined.ini"
     text = base.read_text()
-    assert text.count("alternative = ttbar_nonallhad_Sherpa\n") == 1
+    maintained = "alternative = ttbar_nonallhad_SherpaSL_SherpaDL\n"
+    assert text.count(maintained) == 1
     path = tmp_path / "fit.ini"
-    path.write_text(text.replace("alternative = ttbar_nonallhad_Sherpa\n", f"alternative = {derived}\n"))
+    path.write_text(text.replace(maintained, f"alternative = {derived}\n"))
     fit = read_settings(path, postprocess_root=tmp_path, output_root=tmp_path / "out")
     assert derived in fit.ttbar.observed

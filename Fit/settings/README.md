@@ -39,13 +39,21 @@ Files are `<data|mc-mc>/<topology>/<scenario>/<model>.ini`. The `_CDI` configura
 - The MC-to-MC `combined_CDI` fit with the Sherpa -> MadGraph Z+jets transfer (C1) does not pass the `runfit`
   acceptance check (a tight charm SF at its bound); the C2 version does.
 
-The W+c soft-muon probes (140-400 GeV, `[regions.wc]`) have their own settings:
+The correct-pair scale K_W of the W pairs, constrained by the dijet mass of the untagged pairs, has its own settings:
 
 | Settings | Fit |
 |---|---|
-| `data/wc/W-ShxPP8/wc.ini` | W+c alone (`topology = wc`): b and l SFs Gaussian 3 % and 15 %, c free; no 100-90 and cumulative SF figures |
+| `data/combined/tt-PP8__Z-ShxMG__KW/combined.ini` | the nominal ttbar + Z+jets fit with K_W |
+| `mc-mc/combined/tt-PP8_to_PH7__Z-ShxMG__KW`, `tt-PP8_to_Sh__Z-ShxMG__KW` | the same model; pseudo-data Herwig7 ttbar (Z+jets = the model), or Sherpa ttbar (single lepton and dilepton) and Sherpa Z+jets |
+
+The W+c soft-muon probes (`[regions.wc]`) have their own settings. The combined ones use 20-140 GeV, K_W and one transfer
+factor per tagged interval; they are tested on simulation only (the model has no fake-lepton component):
+
+| Settings | Fit |
+|---|---|
+| `data/wc/W-ShxPP8/wc.ini` | W+c alone (`topology = wc`), 140-400 GeV: b and l SFs Gaussian 3 % and 15 %, c free; no 100-90 and cumulative SF figures |
 | `data/combined/tt-PP8__Z-ShxMG__Wc/combined.ini` | the nominal ttbar + Z+jets fit with W+c (W+jets: Sherpa x K to Pythia8) |
-| `mc-mc/combined/tt-PP8_to_PH7__Z-ShxMG__Wc`, `tt-PP8_to_Sh__Z-ShxMG__Wc` | the same model; ttbar and W+c pseudo-data of Herwig7 or Sherpa, Z+jets pseudo-data = the model. Sherpa ttbar in the ttbar regions is the single-lepton sample only |
+| `mc-mc/combined/tt-PP8_to_PH7__Z-ShxMG__Wc`, `tt-PP8_to_Sh__Z-ShxMG__Wc` | the same model; ttbar and W+c pseudo-data of Herwig7 or Sherpa, Z+jets pseudo-data = the model (Herwig7) or Sherpa. Sherpa ttbar in the ttbar regions has its single-lepton and dilepton samples |
 
 A collision-data SF is relative to the tagging efficiencies of the physical parent yields: Powheg+Pythia8 (PP8) for
 ttbar, MadGraph+Pythia8 (MG) for Z+jets. Scenario names give `templates x yields` where they differ.
