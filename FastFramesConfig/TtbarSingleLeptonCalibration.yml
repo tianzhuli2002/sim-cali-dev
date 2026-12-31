@@ -156,6 +156,68 @@ regions:
     - jet_bLep_HyPER_GN2_b_discriminant_child
     - jet_bLep_HyPER_fit_flavour
 
+# Validation of the bottom scale factors: the b-enhanced selection with one muon instead of one electron. In no fit.
+# Its events overlap with the muon W pairs (same muons, other probe jets).
+- name: MuonBottomParent
+  selection: Blep_muon_pass_baseline_NOSYS
+  variables:
+  - name: jet_bLep_HyPER_pt
+    title: Transverse momentum jet from bLep (HyPER);p_{T} jet-bLep [GeV];Events
+    definition: jet_bLep_HyPER_pt_NOSYS
+    type: float
+    binning:
+      bin_edges: [20, 40, 60, 140, 400]
+  - name: jet_bLep_HyPER_GN2_quantile
+    title: bLep GN2v01 PCBT category;bLep PCBT category;Events
+    definition: jet_bLep_HyPER_GN2_quantile_NOSYS
+    type: double
+    binning:
+      bin_edges: [-1.5, -0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5]
+  - name: max_W_HyPER_GN2_WP_rank
+    title: Most b-like W-jet fixed-WP rank;max W GN2 WP rank;Events
+    definition: max_W_HyPER_GN2_WP_rank_NOSYS
+    type: int
+    binning:
+      bin_edges: [-1.5, -0.5, 0.5, 1.5, 2.5, 3.5]
+  histograms_nd:
+  - variables:
+    - jet_bLep_HyPER_pt
+    - jet_bLep_HyPER_GN2_quantile
+    - max_W_HyPER_GN2_WP_rank
+- name: MuonBottomTruthParent
+  selection: Blep_muon_pass_baseline_NOSYS && Common_isMC_NOSYS
+  variables:
+  - name: jet_bLep_HyPER_pt
+    title: Transverse momentum jet from bLep (HyPER);p_{T} jet-bLep [GeV];Events
+    definition: jet_bLep_HyPER_pt_NOSYS
+    type: float
+    binning:
+      bin_edges: [20, 40, 60, 140, 400]
+  - name: jet_bLep_HyPER_GN2_quantile
+    title: bLep GN2v01 PCBT category;bLep PCBT category;Events
+    definition: jet_bLep_HyPER_GN2_quantile_NOSYS
+    type: double
+    binning:
+      bin_edges: [-1.5, -0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5]
+  - name: max_W_HyPER_GN2_WP_rank
+    title: Most b-like W-jet fixed-WP rank;max W GN2 WP rank;Events
+    definition: max_W_HyPER_GN2_WP_rank_NOSYS
+    type: int
+    binning:
+      bin_edges: [-1.5, -0.5, 0.5, 1.5, 2.5, 3.5]
+  - name: jet_bLep_HyPER_fit_flavour
+    title: bLep fit flavour category;bLep fit flavour (light, charm, bottom);Events
+    definition: jet_bLep_HyPER_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5]
+  histograms_nd:
+  - variables:
+    - jet_bLep_HyPER_pt
+    - jet_bLep_HyPER_GN2_quantile
+    - max_W_HyPER_GN2_WP_rank
+    - jet_bLep_HyPER_fit_flavour
+
 # Data/MC controls of the electron parent selection (input diagnostics, plot_tools/selection_controls.py).
 - name: ElectronCalibrationControlDiagnosticsReco
   selection: Blep_pass_baseline_NOSYS

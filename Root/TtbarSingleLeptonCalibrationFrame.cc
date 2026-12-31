@@ -1183,6 +1183,15 @@ mainNode = m_Calibrator->systematicDefine(
       },
       {"Electron_pass_basic_NOSYS", "Electron_pass_transverseMass_NOSYS", "Common_pass_met_NOSYS",
        "Electron_pass_pt_NOSYS", "Common_pass_hyper_NOSYS", "Electron_pass_bhadtag_HyPER_NOSYS"});
+  // The same b-enhanced selection in the muon channel: validation of the bottom scale factors, in no fit.
+  LOG(INFO) << "Adding variable: Blep_muon_pass_baseline_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(
+      mainNode, "Blep_muon_pass_baseline_NOSYS",
+      [](bool basic, bool transverseMass, bool met, bool leptonPt, bool hyper, bool hadronicTopB65) {
+        return basic && transverseMass && met && leptonPt && hyper && hadronicTopB65;
+      },
+      {"Muon_pass_basic_NOSYS", "Muon_pass_transverseMass_NOSYS", "Common_pass_met_NOSYS", "Muon_pass_pt_NOSYS",
+       "Common_pass_hyper_NOSYS", "Muon_pass_bhadtag_HyPER_NOSYS"});
   // l/c-enhanced W probes (muon channel): the HyPER leptonic-top b jet passes the 85% WP and the hadronic-top b jet
   // the 77% WP.
   LOG(INFO) << "Adding variable: Wprobe_pass_baseline_NOSYS\n";

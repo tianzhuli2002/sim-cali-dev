@@ -11,6 +11,7 @@ The populations are defined by named selections of the custom frames:
 | Population | Selection (custom frame) | Content |
 |---|---|---|
 | `blep` | `Blep_pass_baseline` (TtbarSingleLeptonCalibrationFrame) | one tight electron, 4-5 jets, trigger and match, mT(W) > 40 GeV, MET > 30 GeV, electron pT > 30 GeV, valid HyPER reconstruction, HyPER hadronic-top b jet at the 65% WP |
+| validation only | `Blep_muon_pass_baseline` (TtbarSingleLeptonCalibrationFrame) | the `blep` selection with one tight muon; regions `MuonBottomParent` (data and MC) and `MuonBottomTruthParent` (MC): probe pT, PCBT, W-veto rank, flavour. In no fit: more than half of its events are also in `wprobe`, with other probe jets |
 | `wprobe` | `Wprobe_pass_baseline` (TtbarSingleLeptonCalibrationFrame) | the same with one tight muon, the HyPER leptonic-top b jet at the 85% WP and the hadronic-top b jet at the 77% WP |
 | `zll` | `Zll_pass_calibration` (ZllCalibrationFrame) | same-flavour lepton pair, 81 < m_ll < 101 GeV, Z pT > 50 GeV, leading probe jet with pT ≥ 20 GeV |
 | `dilepton` (optional) | `Dilepton_pass_probe{1,2}` (TtbarDileptonCalibrationFrame) | exactly two opposite-charge tight leptons (pT ≥ 25 GeV, leading > 27 GeV), m_ll > 15 GeV, same flavour also \|m_ll − 91.2\| > 15 GeV and MET > 40 GeV, electron or muon trigger, exactly two good jets; probe 1 (2) = leading (second) jet when the other passes the 77% WP |
