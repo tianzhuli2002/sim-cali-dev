@@ -25,6 +25,7 @@ UNTAGGED = "100"
 INTERVALS = {"100-90": "100", "90-85": "90", "85-77": "85", "77-70": "77", "70-65": "70", "65-0": "65"}
 INTERVAL_LABEL = {code: label for label, code in INTERVALS.items()}
 FLAVOURS = ("b", "c", "l")
+LOOSE = ("90", "85", "77")           # loose intervals of the ttbar transfer factors
 RECO = "HyPER"
 # The D_b and CvsLight children exist in the inputs only at these thresholds (fixed input contract).
 BLEP_DB_THRESHOLDS = (3.5, 6)
@@ -164,6 +165,14 @@ class Normalisations:
 
 
 @dataclass(frozen=True)
+class LooseTransfer:
+    """Constrained factors, one per pT bin, on the loose-interval SFs of one flavour in the listed ttbar families."""
+
+    regions: tuple[str, ...]             # wprobe, blep
+    widths: MappingProxyType             # pT bin -> gaussian Policy
+
+
+@dataclass(frozen=True)
 class BottomResponse:
     z_transfer: Policy | None           # None without Z regions
     w_transfer: Policy
@@ -220,6 +229,7 @@ class InputLayout:
 
     reco_alg = RECO
     working_points = TAGGED
+    tau = False                         # [response.tau]: taus are an own part of the ttbar light templates
 
     @property
     def has_ttbar(self) -> bool:
@@ -273,6 +283,9 @@ class Settings(InputLayout):
     trex: MappingProxyType
     verbose: bool = False
     generator_modelling: str | None = None   # [systematics] generator_modelling: CSV read by exportsf only
+    tau: bool = False
+    ttbar_light: LooseTransfer | None = None     # T_tt_l_<pt> on the loose light SFs of ttbar
+    wprobe_bottom: LooseTransfer | None = None   # T_W_b_<pt> on the loose bottom SFs of the W pairs
 
     @property
     def config_dir(self) -> str:
@@ -447,12 +460,12 @@ SECTIONS = {
     "regions.zll.cvslight_split", "regions.zll.db_split", "normalisation.blep", "normalisation.wprobe",
     "normalisation.zll", "response.bottom_db", "response.blep_mlb", "cdi", "systematics", "plotting", "trex",
     "dilepton_samples", "regions.dilepton", "normalisation.dilepton",
-    "wc_samples", "regions.wc", "normalisation.wc",
+    "wc_samples", "regions.wc", "normalisation.wc", "response.tau", "response.ttbar_light", "response.wprobe_bottom",
 }
 TTBAR_SECTIONS = ("ttbar_samples", "regions.blep", "regions.blep.mlb_split", "regions.blep.db_split",
                   "regions.wprobe", "regions.wprobe.db_split", "regions.wprobe.mass_split", "normalisation.blep",
                   "normalisation.wprobe", "response.bottom_db", "response.blep_mlb", "response.wpair_purity", "dilepton_samples", "regions.dilepton",
-                  "normalisation.dilepton")
+                  "normalisation.dilepton", "response.tau", "response.ttbar_light", "response.wprobe_bottom")
 ZLL_SECTIONS = ("zll_samples", "regions.zll", "regions.zll.cvslight_split", "regions.zll.db_split",
                 "normalisation.zll")
 
@@ -839,6 +852,53 @@ def _response(r, target, has_tt, has_z, blep, wprobe, zll_regions):
     return bottom, tilt, purity
 
 
+def _loose_widths(r, section, pt_bins):
+    """`loose = LOW-HIGH: <percent>%, ...`: one gaussian width around 1 for each pT bin."""
+    expected = {f"{lo}-{hi}": (lo, hi) for lo, hi in pt_bins}
+    widths = {}
+    for item in r.words(section, "loose"):
+        label, _, text = item.partition(":")
+        label, text = label.strip(), text.strip()
+        if label not in expected or expected[label] in widths:
+            raise SettingsError(f"[{section}] loose: '{item}': give each pT bin once: " + ", ".join(expected))
+        try:
+            if not text.endswith("%"):
+                raise ValueError
+            sigma = float(text[:-1]) / 100
+        except ValueError:
+            raise SettingsError(f"[{section}] loose: '{item}': write LOW-HIGH: <percent>%") from None
+        if not math.isfinite(sigma) or sigma <= 0:
+            raise SettingsError(f"[{section}] loose: '{item}': the width must be positive")
+        widths[expected[label]] = Policy("gaussian", sigma=sigma)
+    missing = [label for label, pt in expected.items() if pt not in widths]
+    if missing:
+        raise SettingsError(f"[{section}] loose: no width for the pT bin {', '.join(missing)}")
+    return MappingProxyType(widths)
+
+
+def _tau_and_transfers(r, pt_bins, has_tt, has_z, has_dilepton, has_wc):
+    tau, light, bottom = False, None, None
+    if r.has("response.tau"):
+        r.choice("response.tau", "scale", ("fixed",))
+        if has_dilepton or has_wc:
+            raise SettingsError("[response.tau] is defined for the W pairs and the b-enhanced region only: not with "
+                                "[regions.dilepton] or [regions.wc]")
+        tau = True
+    if r.has("response.ttbar_light"):
+        s = "response.ttbar_light"
+        if not tau:
+            raise SettingsError(f"[{s}] needs [response.tau]")
+        if not has_z:
+            raise SettingsError(f"[{s}] leaves the light SF to the Z regions: it needs topology = combined")
+        regions = r.words(s, "regions")
+        if regions not in (("wprobe",), ("wprobe", "blep")):
+            raise SettingsError(f"[{s}] regions: choose wprobe, or wprobe, blep")
+        light = LooseTransfer(regions, _loose_widths(r, s, pt_bins))
+    if r.has("response.wprobe_bottom"):
+        bottom = LooseTransfer(("wprobe",), _loose_widths(r, "response.wprobe_bottom", pt_bins))
+    return tau, light, bottom
+
+
 def _plotting(r, target):
     s = "plotting"
     reference = r.choice(s, "reference", ("auto", "truth", "cdi", "none"), "auto")
@@ -956,6 +1016,8 @@ def _read(r, postprocess_override, output_override, verbose):
                                 f"degenerate (only the product T_Wc_{f} x SF{f} enters the W+c likelihood): use "
                                 "gaussian:<percent>% or fixed")
     bottom, tilt, purity = _response(r, target, has_tt, has_z, blep, wprobe, zll_regions)
+    tau, ttbar_light, wprobe_bottom = _tau_and_transfers(r, tuple(zip(pt, pt[1:])), has_tt, has_z, has_dilepton,
+                                                         has_wc)
 
     cdi = None
     needs_cdi = any(p.mode == "cdi" for p in sf.values())
@@ -999,7 +1061,8 @@ def _read(r, postprocess_override, output_override, verbose):
         zll_regions=zll_regions, dilepton=dilepton, dilepton_regions=dilepton_regions, wc=wc,
         wc_regions=wc_regions, norms=norms, bottom_response=bottom, mlb_tilt=tilt, wpair_purity=purity, cdi=cdi,
         plotting=plotting,
-        trex=trex, verbose=verbose, generator_modelling=generator_modelling,
+        trex=trex, verbose=verbose, generator_modelling=generator_modelling, tau=tau, ttbar_light=ttbar_light,
+        wprobe_bottom=wprobe_bottom,
     )
 
 

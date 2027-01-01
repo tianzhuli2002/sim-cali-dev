@@ -149,6 +149,14 @@ def explain_text(settings: Settings) -> str:
     if settings.wpair_purity:
         lines.append(f"Correct W pairs (ll, lc, cl): scale K_W {settings.wpair_purity} per W1 pT bin; the wrong pairs of "
                      "each pT cell compensate (cell total unchanged)")
+    if settings.tau:
+        lines.append("Hadronic taus: own parts of the ttbar templates with a light leg (W pairs, b-enhanced); no SF on a "
+                     "tau leg, not in the light efficiencies")
+    for transfer, label in ((settings.ttbar_light, "T_tt_l on the loose light SFs of ttbar"),
+                            (settings.wprobe_bottom, "T_W_b on the loose bottom SFs of the W pairs")):
+        if transfer:
+            lines.append(f"Transfer factor {label} ({_list(transfer.regions)}; 90-85, 85-77, 77-70), gaussian widths "
+                         + ", ".join(f"{lo}-{hi}: {100 * p.sigma:g}%" for (lo, hi), p in transfer.widths.items()))
     if settings.bottom_response or settings.mlb_tilt:
         lines.append("Conditional responses (redistribute yield inside one parent; no SF changes):")
     if settings.bottom_response:

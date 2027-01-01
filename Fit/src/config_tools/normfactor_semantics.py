@@ -52,6 +52,13 @@ def describe_normfactor(name: str) -> NormFactorDescription:
         low, high = match.groups()
         return NormFactorDescription(name, "muon_wprobe", "K_W", "correct", "pair_purity", int(low), int(high),
                                      subcategory="all W2 pT bins")
+    match = re.fullmatch(r"(T_tt_l|T_W_b)_(\d+)_(\d+)", name)
+    if match:
+        # Constrained factor on the loose (90-85, 85-77, 77-70) SFs: light of ttbar, or bottom of the W pairs.
+        family, low, high = match.groups()
+        topology, flavour, what = (("global", "l", "loose light SFs of ttbar") if family == "T_tt_l" else
+                                   ("muon_wprobe", "b", "loose bottom SFs of the W pairs"))
+        return NormFactorDescription(name, topology, family, flavour, "transfer", int(low), int(high), subcategory=what)
     match = _SCALE_FACTOR.fullmatch(name)
     if match:
         flavour, wp, low, high = match.groups()

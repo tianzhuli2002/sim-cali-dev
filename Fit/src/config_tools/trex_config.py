@@ -6,7 +6,7 @@ execution keys in `settings.TREX_KEYS`. Everything else follows from the physics
 
 from __future__ import annotations
 
-from .efficiency import Efficiencies, check_inputs, sf_name
+from .efficiency import Efficiencies, check_inputs, drop_empty_tau_parts, sf_name
 from .fit_paths import resolve_trex_output_dir
 from .model import Model, build_model
 from .parameters import build_parameters
@@ -100,6 +100,8 @@ def build_config(settings: Settings) -> tuple[str, dict]:
     eff = Efficiencies(settings, model)
     try:
         checked = check_inputs(settings, model, eff.histograms)
+        if settings.tau:        # the efficiencies keep every part; the fit has no empty tau sample
+            model = drop_empty_tau_parts(model, eff.histograms)
         parameters = build_parameters(settings, model, eff)
     finally:
         eff.close()

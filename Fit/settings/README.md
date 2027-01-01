@@ -117,6 +117,9 @@ mass in MeV. Paths in an INI are relative to the INI; command-line paths to the 
 | `[response.bottom_db]` | `z_transfer` = policy or `none`; `w_transfer` = policy |
 | `[response.blep_mlb]` | `light_tilt` = `float` / `gaussian:<p>%` |
 | `[response.wpair_purity]` | `scale = float`: one `K_W_<lo>_<hi>` per W1 pT bin. Needs `[regions.wprobe.mass_split]` |
+| `[response.tau]` | `scale = fixed` (only value): hadronic taus (truth label 15) are own parts of the ttbar templates with a light leg. Not with `[regions.dilepton]` or `[regions.wc]` |
+| `[response.ttbar_light]` | `regions` = `wprobe` or `wprobe, blep`; `loose` = `20-40: 7.3%, ...`, one gaussian width per pT bin. Needs `[response.tau]` and `topology = combined` |
+| `[response.wprobe_bottom]` | `loose` as above: gaussian widths of the W-pair bottom transfer factors |
 | `[cdi]` | `base_dir` (the `Fit/comb_CDI` submodule), `b_file`, `c_file`, `l_file` |
 | `[systematics]` | `generator_modelling` = CSV (`sf,component,shift`; path relative to the INI) of externally derived signed relative SF shifts, read by `exportsf` only (not part of the fit) |
 | `[plotting]` | standard figures of `plotfit`: `scale_factors`, `correlations`, `normalisation_factors`, `distributions` (`true`/`false`), `distribution_figures` (`plotdistributions fit --figures` families; `integrated, quality`); presentation: `reference` (`auto`: `truth` for `alt_mc`, `cdi` for data with `[cdi]`, else `none`; or `truth`, `cdi`, `none` where applicable), `formats` (`pdf, png`), `flavours` (SF figures), `show_reference_uncertainty`, `correlation_profile` (`compact`/`standard`/`full`), `correlation_annotation_threshold` (0.30). Figures only: not part of the fit configuration |
@@ -161,6 +164,7 @@ is the Sherpa-only `ttbar_nonallhad_SherpaSL_SherpaDL` (Sherpa SL + Sherpa DL 70
 | NF | `Norm_bLep_*`, `Norm_W_*`, `Norm_Zll_*`, `Norm_Dilepton_*`, `Norm_Wc_*`, `R_Wc_b_*`, `A_Wc_l_*`, `T_Wc_*`, `TC_Wc_*` | flavour (pair) yields, in pT groups that may be coarser than the SF grid |
 | Response | `RbZ`, `RbW`, `dZ`, `dW`, `Tmlb_lt` | redistribution inside one parent; no SF changes |
 | Response | `K_W_<lo>_<hi>` | correct W pairs (ll, lc, cl), per W1 pT bin; the wrong pairs compensate per cell |
+| Response | `T_tt_l_<lo>_<hi>`, `T_W_b_<lo>_<hi>` | constrained factors on the loose light SFs of ttbar and the loose bottom SFs of the W pairs |
 
 ### W+c
 
@@ -240,8 +244,24 @@ wrong templates turn negative above `K = 1 + Nw/Nc`: check the accepted value. I
 `_mjj_<a>to<b>` (100-90 x 100-90, data and MC) and `_correct` / `_wrong` (ll, lc, cl, MC), before the directory suffix.
 MC-to-MC pseudo-data and truth SFs use the unsplit parents and only the sum of correct and wrong enters.
 
+`[response.tau]`: "light" means neither b nor c, so it includes hadronic taus. Every ttbar template with a light leg is
+the sum of its parts: W pairs ll, lc, cl, lb, bl (and their `correct` / `wrong` parts) into `_tau0` (no tau), `_tau1`,
+`_tau2` (tau on that jet) and `_tau12`; the b-enhanced light templates into `_tau0` and `_tau`. Inputs: histogram names
+with these suffixes (after `_mjj_...`, `_correct`, `_wrong`; before the directory suffix), also for the unsplit parents
+of the tagging efficiencies. A tau leg has no SF and no AntiSF (factor 1); NFs, `K_W`, tilts and backgrounds act on all
+parts. The light efficiencies of the AntiSFs are those of the real light jets. Tau parts whose templates are zero in
+every bin are not written. The conditional projections of `plotdistributions` are not available.
+
+`[response.ttbar_light]`: `T_tt_l_<pt>` (0.3-3, gaussian around 1) multiplies the light SFs of 90-85, 85-77 and 77-70 in
+the listed ttbar regions, also inside their AntiSFs (yields conserved); the Z regions keep the plain SFs, which define the
+light SF. `[response.wprobe_bottom]`: `T_W_b_<pt>` does the same for the loose bottom SFs of the W pairs. Two equal legs
+take the square (`SquaredT_...`).
+
 ## CDI and MC-to-MC references
 
+- With `[response.tau]` the light truth of the ttbar regions is the efficiency ratio of the real light jets; with
+  `[response.ttbar_light]` the light truth is that of the Z probes alone. Charm and bottom references are unchanged. The
+  alternative enters pseudo-data as the sum of its parts.
 - `cdi` and CDI comparisons read `[cdi]`. A fit bin without an identical CDI bin takes the CDI bin at the same grid
   position (light 20-40/40-60/60-140/140-400 -> 20-50/50-100/100-150/150-300, charm 140-400 -> 140-250): a
   positional assignment, not a measurement in the fit bin. The CDI uncertainty is the quadrature sum of all components.

@@ -103,7 +103,8 @@ def tagging_counts(settings: Settings, model: Model, histograms: Histograms, pop
     found = False
     seen_parents = set()
     for sample in model.mc():
-        matches = [p for p in sample.probes if p.population in populations and p.flavour == flavour and p.pt == pt]
+        matches = [p for p in sample.probes
+                   if p.population in populations and p.flavour == flavour and p.pt == pt and not p.tau]
         if not matches or (sample.region.family == "wprobe" and sample.region.lepton != "muon"):
             continue        # the electron W pairs miss the all-untagged events: the muon pairs define the efficiencies
         found = True
@@ -246,8 +247,11 @@ class TruthSF:
 
 
 def truth_sf(settings, model, histograms, flavour, pcbt, pt, populations=None) -> TruthSF:
-    """Alternative / nominal efficiency of one PCBT interval, pooled over the fitted populations by default."""
-    populations = populations or fit_populations(settings)
+    """Alternative / nominal efficiency of one PCBT interval, pooled over the fitted populations by default.
+
+    With [response.ttbar_light] the default light reference is that of the Z probes, which define the light SF.
+    """
+    populations = populations or (("zll",) if flavour == "l" and settings.ttbar_light else fit_populations(settings))
     points = []
     accepted = (pcbt,) if isinstance(pcbt, str) else tuple(pcbt)   # several intervals: a cumulative working point
     for source in ("nominal", "alt"):
@@ -264,6 +268,20 @@ def truth_sf(settings, model, histograms, flavour, pcbt, pt, populations=None) -
                             and sources.observed_backgrounds == sources.backgrounds
                             for sources, group in source_groups if group.intersection(populations))
     return TruthSF(flavour, pcbt, pt, nom, nom_error, alt, alt_error, same_yield_owners)
+
+
+def drop_empty_tau_parts(model, histograms) -> Model:
+    """The model without the tau parts whose nominal templates are zero in every bin."""
+    def filled(sample):
+        for stem in sample.files:
+            for path in sample.histograms:
+                histogram = histograms.get(stem, path)
+                if any(histogram.GetBinContent(i) for i in range(histogram.GetNbinsX() + 1)):
+                    return True
+        return False
+
+    return Model(model.regions, tuple(s for s in model.samples
+                                      if not any(p.tau for p in s.probes) or filled(s)))
 
 
 def fit_populations(settings) -> tuple[str, ...]:

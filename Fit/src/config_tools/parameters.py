@@ -10,7 +10,11 @@ Four kinds of parameter enter the likelihood:
   W+c components (with the transfer factors T_Wc_c[_<interval>], TC_Wc_c, T_Wc_b_<interval>, T_Wc_l of the tagged W+c
   jets);
 * conditional responses inside one PCBT parent: the bottom D_b response and the light bLep m_lb tilt;
-* the scale K_W of the correct W pairs (ll, lc, cl), compensated by the wrong pairs of the same pT cell.
+* the scale K_W of the correct W pairs (ll, lc, cl), compensated by the wrong pairs of the same pT cell;
+* the constrained transfer factors T_tt_l (loose light SFs of ttbar) and T_W_b (loose bottom SFs of the W pairs),
+  which also enter the AntiSFs of the same populations.
+
+Tau probes ([response.tau]) have no SF and no AntiSF; every other factor of their sample stays.
 """
 
 from __future__ import annotations
@@ -19,7 +23,7 @@ from collections import defaultdict
 
 from .efficiency import is_tied, sf_name
 from .model import BLEP_DB_CHILDREN, WC_LEPTONS, WC_POPULATIONS, ZLL_DB_CHILDREN, Model, w_cells, wc_component
-from .settings import FLAVOURS, TAGGED, UNTAGGED, Policy, Settings
+from .settings import FLAVOURS, LOOSE, TAGGED, UNTAGGED, Policy, Settings
 
 EXPRESSION_RANGE = {"Nominal": 1.0, "Min": 0.0, "Max": 1000.0}
 BLEP_FLAVOUR = {"bottom": "b", "charm": "c", "light": "l"}
@@ -83,6 +87,46 @@ def wc_transfers(flavour, pt, c_widths=None, b_widths=None) -> dict:
     return {k: f"T_Wc_{flavour}_{tag}" for k in TAGGED}
 
 
+# --- transfer factors of the loose SFs in ttbar ---------------------------------------------------------------------
+
+
+LOOSE_TRANSFER_BOUNDS = (0.3, 3.0)
+TRANSFER_FAMILY = {"w1": "wprobe", "w2": "wprobe"}       # response population -> region family
+
+
+def transfer_name(settings, flavour, population, pt):
+    """The transfer factor on the loose SFs of this flavour in this population, or None."""
+    transfer, name = {"l": (settings.ttbar_light, "T_tt_l"), "b": (settings.wprobe_bottom, "T_W_b")}.get(
+        flavour, (None, None))
+    if transfer is None or TRANSFER_FAMILY.get(population, population) not in transfer.regions:
+        return None
+    return f"{name}_{pt[0]}_{pt[1]}"
+
+
+def loose_transfer_blocks(settings, model) -> list[dict]:
+    """T_tt_l and T_W_b, one per pT bin with a gaussian constraint, on every loose tagged probe of their populations.
+    A sample with two such probes of one pT bin takes the square."""
+    single, squared = defaultdict(list), defaultdict(list)
+    for sample in model.mc():
+        names = [transfer_name(settings, p.flavour, p.population, p.pt) for p in sample.probes
+                 if not p.tau and p.pcbt in LOOSE]
+        for name in dict.fromkeys(filter(None, names)):
+            (squared if names.count(name) == 2 else single)[name].append(sample.name)
+    low, high = LOOSE_TRANSFER_BOUNDS
+    blocks = []
+    for transfer, stem in ((settings.ttbar_light, "T_tt_l"), (settings.wprobe_bottom, "T_W_b")):
+        if transfer is None:
+            continue
+        for pt in settings.pt_bins:
+            name = f"{stem}_{pt[0]}_{pt[1]}"
+            blocks.append(_norm(name, single[name], transfer.widths[pt], LOOSE_TRANSFER_BOUNDS))
+            if squared[name]:
+                blocks.append({"NormFactor": f"Squared{name}", "Nominal": 1, "Min": 0.01, "Max": 9.0,
+                               "Expression": f"{name}*{name}: {name}[1,{low},{high}]",
+                               "Samples": _join(squared[name])})
+    return blocks
+
+
 # --- scale factors and AntiSFs -------------------------------------------------------------------------------------
 
 
@@ -106,13 +150,14 @@ def scale_factor_blocks(settings: Settings, model: Model, eff) -> list[dict]:
     # A tied light 65-0 probe takes the 70-65 parameter: key every tagged probe by the parameter it multiplies.
     parameter = lambda p: (p.flavour, p.pt, "70" if is_tied(settings, p.flavour, p.pcbt) else p.pcbt)
     for sample in model.mc():
-        tagged = [parameter(p) for p in sample.probes if p.pcbt != UNTAGGED]
+        probes = [p for p in sample.probes if not p.tau]          # a tau leg has no SF and no AntiSF
+        tagged = [parameter(p) for p in probes if p.pcbt != UNTAGGED]
         if len(tagged) == 2 and tagged[0] == tagged[1]:
             squared[tagged[0]].append(sample.name)
         else:
             for key in dict.fromkeys(tagged):
                 single[key].append(sample.name)
-        for p in sample.probes:
+        for p in probes:
             if p.pcbt == UNTAGGED:
                 untagged[(p.flavour, p.pt, p.population)].append(sample.name)
 
@@ -147,6 +192,7 @@ def scale_factor_blocks(settings: Settings, model: Model, eff) -> list[dict]:
                          "Max": high, "Samples": _join(samples)}
                 wc = population.startswith("wc_")                       # T_Wc_* are common to sign, lepton, region
                 factor = eff.antisf(f, pt, (population,))
+                loose = transfer_name(settings, f, population, pt)
                 if wc:
                     transfer = wc_transfers(f, pt, settings.norms.wc_transfer_c_widths,
                                             settings.norms.wc_transfer_b_widths)
@@ -154,8 +200,9 @@ def scale_factor_blocks(settings: Settings, model: Model, eff) -> list[dict]:
                               if f == "c" and "transfer_c_common" in settings.norms.wc else None)
                     block["Expression"] = factor.expression(transfer, common)
                 else:
-                    block["Expression"] = factor.expression()
-                if constant and not (wc and settings.norms.wc[f"transfer_{f}"].mode != "fixed"):
+                    block["Expression"] = (factor.expression({k: loose for k in LOOSE}) if loose
+                                           else factor.expression())
+                if constant and not loose and not (wc and settings.norms.wc[f"transfer_{f}"].mode != "fixed"):
                     block.pop("Nominal")
                     block["Constant"] = "TRUE"
                 blocks.append(block)
@@ -372,16 +419,16 @@ def bottom_response_blocks(settings: Settings, model: Model, histograms) -> list
             (w1, w2), (k1, k2) = sample.region.pt, sample.region.pcbt
             key = (k1, k2, sample.flavours[0], sample.flavours[1], f"{w1[0]}{w1[1]}", f"{w2[0]}{w2[1]}",
                    f"{tight.pt[0]}_{tight.pt[1]}", sample.region.lepton)
-            cells[key][sample.region.child[3:5]] = sample
+            cells[key].setdefault(sample.region.child[3:5], []).append(sample)       # several parts with tau
     w_lt, w_blocks = {tag: [] for tag in pts}, []
     for index, (key, pair) in enumerate(sorted(cells.items(), key=lambda item: (item[0][7] != "muon", item[0]))):
-        lt, ge = histograms.fitted_yield(pair["lt"]), histograms.fitted_yield(pair["ge"])
+        lt, ge = yields(pair["lt"]), yields(pair["ge"])
         if lt <= 0 or ge <= 0:
             continue            # nothing to move or to compensate with: the pair keeps its MC split
         tag = key[6]
-        w_lt[tag].append(pair["lt"].name)
+        w_lt[tag] += [s.name for s in pair["lt"]]
         transfer = "" if response.w_transfer.mode == "fixed" else f"*dW_{tag}"
-        w_blocks.append(_factor(f"bsub_wge_{index}", [pair["ge"].name],
+        w_blocks.append(_factor(f"bsub_wge_{index}", [s.name for s in pair["ge"]],
                                 expression=f"1-(RbW_{tag}{transfer}-1)*({lt / ge:.15g}):RbW_{tag}"
                                            + (f",dW_{tag}" if transfer else "")))
     for tag in pts:
@@ -465,6 +512,8 @@ def build_parameters(settings: Settings, model: Model, eff) -> list[dict]:
         blocks += mlb_tilt_blocks(settings, model, eff.histograms)
     if settings.wpair_purity:
         blocks += wpair_purity_blocks(settings, model, eff.histograms)
+    if settings.ttbar_light or settings.wprobe_bottom:
+        blocks += loose_transfer_blocks(settings, model)
     names = [b["NormFactor"] for b in blocks]
     if len(names) != len(set(names)):
         raise RuntimeError("duplicate NormFactor name")

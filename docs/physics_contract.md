@@ -170,7 +170,23 @@ the cell total of ll + lc + cl does not change. The backgrounds are part of the 
 the factor multiplies them too. The wrong templates of a cell turn negative above `K = 1 + Nw / Nc`. The mass categories identify K, which is why both settings are required.
 SFs, AntiSFs, efficiencies and truth references are unchanged (they use the sum of correct and wrong).
 
+**Hadronic taus (optional, `[response.tau]`).** The truth flavour "light" means neither b nor c and therefore contains
+jets labelled as hadronic taus (label 15). The ttbar templates with a light leg (W pairs ll, lc, cl, lb, bl and their
+correct / wrong parts; b-enhanced light) are divided into the real-light part and the tau parts (W pairs: jet 1, jet 2,
+both; b-enhanced: the probe). A tau leg gets no SF and no AntiSF: its factor is 1. NFs, `K_W`, tilts and backgrounds stay
+on every part, and the light efficiencies inside the AntiSFs of the W probes and of bLep are those of the real light jets.
+Region yields at nominal are unchanged.
+
+**Transfer factors of ttbar (optional).** `[response.ttbar_light]` multiplies the loose (90-85, 85-77, 77-70) light SFs of
+the listed ttbar regions by `T_tt_l_<pt>`, and `[response.wprobe_bottom]` the loose bottom SFs of the W pairs by
+`T_W_b_<pt>`, each one per pT bin with a Gaussian constraint around 1 and also inside the AntiSFs of the same regions, so
+yields are conserved. With `ttbar_light` the Z regions keep the plain light SF, which is therefore defined by Z+jets; it
+needs `[response.tau]`.
+
 ## Working points and references
+
+With `[response.tau]` the light truth of the ttbar regions is the efficiency ratio of real light jets; with
+`[response.ttbar_light]` the light truth reference is that of the Z probes alone.
 
 The settings file fixes the tagger and the PCBT intervals; GN2v01 and GN2Flip fits are distinct. Truth references are
 alternative / nominal MC efficiency ratios with the same pT intervals. A CDI reference with a different pT interval is
