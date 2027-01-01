@@ -708,6 +708,15 @@ ROOT::RDF::RNode TtbarSingleLeptonCalibrationFrame::defineVariables(ROOT::RDF::R
       mainNode, "jet_W_HyPER_ordered_fit_flavour_NOSYS",
       CommonVariables::orderedFitFlavourPairCategory,
       {"jet_W1_HyPER_Flavour_NOSYS", "jet_W2_HyPER_Flavour_NOSYS"});
+  LOG(INFO) << "Adding variable: jet_W_HyPER_tau_state_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(
+      mainNode, "jet_W_HyPER_tau_state_NOSYS",
+      CommonVariables::wPairTauState,
+      {"jet_W1_HyPER_Flavour_NOSYS", "jet_W2_HyPER_Flavour_NOSYS"});
+  LOG(INFO) << "Adding variable: jet_bLep_HyPER_is_tau_NOSYS\n";
+  mainNode = m_Calibrator->systematicDefine(
+      mainNode, "jet_bLep_HyPER_is_tau_NOSYS",
+      CommonVariables::isTauLabel, {"jet_bLep_HyPER_Flavour_NOSYS"});
 
   MultipleVariables::addKinematics(m_Calibrator, mainNode, "jet_bHad_HyPER",
                         "bHad_indexHyPER_NOSYS",

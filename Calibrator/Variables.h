@@ -399,6 +399,10 @@ namespace CommonVariables {
     // 1 if the two jets are the jets matched to the two daughters of one W (event_jet_truth_idx entries 1, 2 or
     // 4, 5), else 0, also without a matching.
     int wPairCorrect(const std::vector<int>& eventJetTruthIndex, int indexJet1, int indexJet2);
+    // 1 for the truth label of a hadronic tau (15), else 0.
+    int isTauLabel(int hadronConeExclTruthLabel);
+    // Taus among the two W jets (W1 = harder): 0 none, 1 jet W1, 2 jet W2, 3 both.
+    int wPairTauState(int w1HadronConeExclTruthLabel, int w2HadronConeExclTruthLabel);
 
     float invariantMassLeptonProbeFromIndex(const FourVectorContainer& jetContainer,
                                             const FourVectorContainer& muonContainer,

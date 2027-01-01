@@ -524,6 +524,14 @@ float dijetMassFromIndices(const FourVectorContainer& jetContainer, int indexJet
     return static_cast<float>((jetContainer[indexJet1] + jetContainer[indexJet2]).M()/1000.0);
 }
 
+int isTauLabel(int hadronConeExclTruthLabel){
+    return hadronConeExclTruthLabel == 15 ? 1 : 0;
+}
+
+int wPairTauState(int w1HadronConeExclTruthLabel, int w2HadronConeExclTruthLabel){
+    return isTauLabel(w1HadronConeExclTruthLabel) + 2 * isTauLabel(w2HadronConeExclTruthLabel);
+}
+
 int wPairCorrect(const std::vector<int>& eventJetTruthIndex, int indexJet1, int indexJet2){
     if (eventJetTruthIndex.size() <= 5 || indexJet1 < 0 || indexJet2 < 0 || indexJet1 == indexJet2) return 0;
     const auto matches = [&](std::size_t first, std::size_t second){

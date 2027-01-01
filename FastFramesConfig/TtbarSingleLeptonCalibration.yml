@@ -155,6 +155,67 @@ regions:
     - max_W_HyPER_GN2_WP_rank
     - jet_bLep_HyPER_GN2_b_discriminant_child
     - jet_bLep_HyPER_fit_flavour
+# Truth parent of the hadronic-tau parts of the light b-enhanced templates (Postprocess tau_split).
+- name: ElectronCalibrationTauTruthParent
+  selection: Blep_pass_baseline_NOSYS && Common_isMC_NOSYS
+  variables:
+  - name: jet_bLep_HyPER_SV_mass
+    title: Secondary vertex mass jet from top lep (HyPER);SV mass taggedJet [MeV];Events
+    definition: jet_bLep_HyPER_SVMass_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1000, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750,
+                  4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000]
+  - name: jet_bLep_HyPER_pt
+    title: Transverse momentum jet from bLep (HyPER);p_{T} jet-bLep [GeV];Events
+    definition: jet_bLep_HyPER_pt_NOSYS
+    type: float
+    binning: {min: 20, max: 500, number_of_bins: 96}
+  - name: jet_bLep_HyPER_GN2_quantile
+    title: bLep GN2v01 PCBT category;bLep PCBT category;Events
+    definition: jet_bLep_HyPER_GN2_quantile_NOSYS
+    type: double
+    binning:
+      bin_edges: [-1.5, -0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5]
+  - name: max_W_HyPER_GN2_WP_rank
+    title: Most b-like W-jet fixed-WP rank;max W GN2 WP rank;Events
+    definition: max_W_HyPER_GN2_WP_rank_NOSYS
+    type: int
+    binning:
+      bin_edges: [-1.5, -0.5, 0.5, 1.5, 2.5, 3.5]
+  - name: probe_HyPER_m_lb
+    title: Invariant mass lepton and b_{lep} probe;m_{lb} [GeV];Events
+    definition: jet_bLep_HyPER_m_lb_NOSYS
+    type: float
+    binning: {min: 0, max: 500, number_of_bins: 50}
+  - name: jet_bLep_HyPER_fit_flavour
+    title: bLep fit flavour category;bLep fit flavour (light, charm, bottom);Events
+    definition: jet_bLep_HyPER_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5]
+  - name: jet_bLep_HyPER_GN2_b_discriminant_child
+    title: bLep GN2v01 D_b category;invalid (-1000), D_b<3.5, 3.5-6, >=6;Events
+    definition: jet_bLep_HyPER_GN2_b_discriminant_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1001, -999, 3.5, 6, 1000]
+  - name: jet_bLep_HyPER_is_tau
+    title: bLep probe is a hadronic tau;tau;Events
+    definition: jet_bLep_HyPER_is_tau_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5]
+  histograms_nd:
+  - variables:
+    - jet_bLep_HyPER_SV_mass
+    - jet_bLep_HyPER_pt
+    - jet_bLep_HyPER_GN2_quantile
+    - max_W_HyPER_GN2_WP_rank
+    - probe_HyPER_m_lb
+    - jet_bLep_HyPER_fit_flavour
+    - jet_bLep_HyPER_GN2_b_discriminant_child
+    - jet_bLep_HyPER_is_tau
 
 # Validation of the bottom scale factors: the b-enhanced selection with one muon instead of one electron. In no fit.
 # Its events overlap with the muon W pairs (same muons, other probe jets).
@@ -991,6 +1052,92 @@ regions:
     - probe_W2_HyPER_GN2
     - jet_W_HyPER_ordered_fit_flavour
     - W_HyPER_pair_correct
+# Truth parent of the hadronic-tau parts of the light W templates (Postprocess tau_split).
+- name: MuonCalibrationTauTruthParent
+  selection: Wprobe_pass_baseline_NOSYS && Common_isMC_NOSYS
+  variables:
+  - name: average_SV_mass_Wjets_HyPER
+    title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
+    definition: ljets_SV_Mass_average_HyPER_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1000, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750,
+                  4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000, 8000, 10000, 10250, 10500, 10750, 11000,
+                  11250, 11500, 11750, 12000, 12250, 12500, 12750, 13000, 13250, 13500, 13750, 14000, 14250, 14500,
+                  14750, 15000, 15250, 15500, 15750, 16000, 18000, 20000, 20250, 20500, 20750, 21000, 21250, 21500,
+                  21750, 22000, 22250, 22500, 22750, 23000, 23250, 23500, 23750, 24000, 24250, 24500, 24750, 25000,
+                  25250, 25500, 25750, 26000, 28000, 30000]
+  - name: jet_W1_HyPER_pt
+    title: Transverse momentum jet from W1 (HyPER);p_{T} jet-W1 [GeV];Events
+    definition: jet_W1_HyPER_pt_NOSYS
+    type: float
+    binning: {min: 20, max: 500, number_of_bins: 96}
+  - name: jet_W2_HyPER_pt
+    title: Transverse momentum jet from W2 (HyPER);p_{T} jet-W2 [GeV];Events
+    definition: jet_W2_HyPER_pt_NOSYS
+    type: float
+    binning: {min: 20, max: 500, number_of_bins: 96}
+  - name: jet_W1_HyPER_PCBT_rank
+    title: W1 exclusive GN2v01 PCBT rank;W1 PCBT rank;Events
+    definition: jet_W1_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges: [-1.5, -0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5]
+  - name: jet_W2_HyPER_PCBT_rank
+    title: W2 exclusive GN2v01 PCBT rank;W2 PCBT rank;Events
+    definition: jet_W2_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges: [-1.5, -0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5]
+  - name: W_HyPER_mjj
+    title: Dijet mass of the selected W jets (HyPER);m(jj) [GeV];Events
+    definition: W_HyPER_mjj_NOSYS
+    type: float
+    binning:
+      bin_edges: [0, 50, 60, 65, 70, 75, 80, 85, 90, 95, 100, 110, 130, 160, 10000]
+  - name: probe_W1_HyPER_GN2
+    title: W1 probe GN2v01 b-discriminant;GN2 discriminant;Events
+    definition: probe_W1_HyPER_GN2_NOSYS
+    type: double
+    binning:
+      bin_edges: [-15, 6, 15]
+  - name: probe_W2_HyPER_GN2
+    title: W2 probe GN2v01 b-discriminant;GN2 discriminant;Events
+    definition: probe_W2_HyPER_GN2_NOSYS
+    type: double
+    binning:
+      bin_edges: [-15, 6, 15]
+  - name: jet_W_HyPER_ordered_fit_flavour
+    title: Ordered W1/W2 fit flavour;ll,lc,lb,cl,cc,cb,bl,bc,bb;Events
+    definition: jet_W_HyPER_ordered_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5]
+  - name: W_HyPER_pair_correct
+    title: Both selected jets are the daughters of one W;correct pair;Events
+    definition: W_HyPER_pair_correct_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5]
+  - name: jet_W_HyPER_tau_state
+    title: Hadronic taus among the W jets;none, W1, W2, both;Events
+    definition: jet_W_HyPER_tau_state_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5]
+  histograms_nd:
+  - variables:
+    - average_SV_mass_Wjets_HyPER
+    - jet_W1_HyPER_pt
+    - jet_W2_HyPER_pt
+    - jet_W1_HyPER_PCBT_rank
+    - jet_W2_HyPER_PCBT_rank
+    - W_HyPER_mjj
+    - probe_W1_HyPER_GN2
+    - probe_W2_HyPER_GN2
+    - jet_W_HyPER_ordered_fit_flavour
+    - W_HyPER_pair_correct
+    - jet_W_HyPER_tau_state
 - name: MuonCalibrationRawGN2Parent
   selection: Wprobe_pass_baseline_NOSYS
   variables:
@@ -1458,6 +1605,92 @@ regions:
     - probe_W2_HyPER_GN2
     - jet_W_HyPER_ordered_fit_flavour
     - W_HyPER_pair_correct
+# Truth parent of the hadronic-tau parts of the light W templates (Postprocess tau_split).
+- name: ElectronWprobeTauTruthParent
+  selection: Wprobe_electron_pass_baseline_NOSYS && Common_isMC_NOSYS
+  variables:
+  - name: average_SV_mass_Wjets_HyPER
+    title: Average secondary vertex mass Wjets (HyPER);SV mass average Wjets [MeV];Events
+    definition: ljets_SV_Mass_average_HyPER_NOSYS
+    type: float
+    binning:
+      bin_edges: [-1000, 0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750,
+                  4000, 4250, 4500, 4750, 5000, 5250, 5500, 5750, 6000, 8000, 10000, 10250, 10500, 10750, 11000,
+                  11250, 11500, 11750, 12000, 12250, 12500, 12750, 13000, 13250, 13500, 13750, 14000, 14250, 14500,
+                  14750, 15000, 15250, 15500, 15750, 16000, 18000, 20000, 20250, 20500, 20750, 21000, 21250, 21500,
+                  21750, 22000, 22250, 22500, 22750, 23000, 23250, 23500, 23750, 24000, 24250, 24500, 24750, 25000,
+                  25250, 25500, 25750, 26000, 28000, 30000]
+  - name: jet_W1_HyPER_pt
+    title: Transverse momentum jet from W1 (HyPER);p_{T} jet-W1 [GeV];Events
+    definition: jet_W1_HyPER_pt_NOSYS
+    type: float
+    binning: {min: 20, max: 500, number_of_bins: 96}
+  - name: jet_W2_HyPER_pt
+    title: Transverse momentum jet from W2 (HyPER);p_{T} jet-W2 [GeV];Events
+    definition: jet_W2_HyPER_pt_NOSYS
+    type: float
+    binning: {min: 20, max: 500, number_of_bins: 96}
+  - name: jet_W1_HyPER_PCBT_rank
+    title: W1 exclusive GN2v01 PCBT rank;W1 PCBT rank;Events
+    definition: jet_W1_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges: [-1.5, -0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5]
+  - name: jet_W2_HyPER_PCBT_rank
+    title: W2 exclusive GN2v01 PCBT rank;W2 PCBT rank;Events
+    definition: jet_W2_HyPER_PCBT_rank_NOSYS
+    type: double
+    binning:
+      bin_edges: [-1.5, -0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5]
+  - name: W_HyPER_mjj
+    title: Dijet mass of the selected W jets (HyPER);m(jj) [GeV];Events
+    definition: W_HyPER_mjj_NOSYS
+    type: float
+    binning:
+      bin_edges: [0, 50, 60, 65, 70, 75, 80, 85, 90, 95, 100, 110, 130, 160, 10000]
+  - name: probe_W1_HyPER_GN2
+    title: W1 probe GN2v01 b-discriminant;GN2 discriminant;Events
+    definition: probe_W1_HyPER_GN2_NOSYS
+    type: double
+    binning:
+      bin_edges: [-15, 6, 15]
+  - name: probe_W2_HyPER_GN2
+    title: W2 probe GN2v01 b-discriminant;GN2 discriminant;Events
+    definition: probe_W2_HyPER_GN2_NOSYS
+    type: double
+    binning:
+      bin_edges: [-15, 6, 15]
+  - name: jet_W_HyPER_ordered_fit_flavour
+    title: Ordered W1/W2 fit flavour;ll,lc,lb,cl,cc,cb,bl,bc,bb;Events
+    definition: jet_W_HyPER_ordered_fit_flavour_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5]
+  - name: W_HyPER_pair_correct
+    title: Both selected jets are the daughters of one W;correct pair;Events
+    definition: W_HyPER_pair_correct_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5]
+  - name: jet_W_HyPER_tau_state
+    title: Hadronic taus among the W jets;none, W1, W2, both;Events
+    definition: jet_W_HyPER_tau_state_NOSYS
+    type: int
+    binning:
+      bin_edges: [-0.5, 0.5, 1.5, 2.5, 3.5]
+  histograms_nd:
+  - variables:
+    - average_SV_mass_Wjets_HyPER
+    - jet_W1_HyPER_pt
+    - jet_W2_HyPER_pt
+    - jet_W1_HyPER_PCBT_rank
+    - jet_W2_HyPER_PCBT_rank
+    - W_HyPER_mjj
+    - probe_W1_HyPER_GN2
+    - probe_W2_HyPER_GN2
+    - jet_W_HyPER_ordered_fit_flavour
+    - W_HyPER_pair_correct
+    - jet_W_HyPER_tau_state
 - name: ElectronWprobeRawGN2Parent
   selection: Wprobe_electron_pass_baseline_NOSYS
   variables:
