@@ -985,6 +985,14 @@ mainNode = m_Calibrator->systematicDefine(
         return probePt / zPt;
       },
       {"jet_Zll_probe_pt_NOSYS", "ZPt_NOSYS", "jet_Zll_probe_index_NOSYS"});
+  // Calibration selection with a balance requirement in place of the Z pT cut. Optional fit input
+  // (Postprocess projections.zll.balanced_pt_bins).
+  mainNode = mainNode.Define(
+      "Zll_pass_balanced_NOSYS",
+      [](bool passInclusive, double balance, double dphi) {
+        return passInclusive && balance > 0.7 && balance < 1.5 && dphi > 2.8;
+      },
+      {"Zll_pass_inclusive_NOSYS", "Zll_probe_balance_NOSYS", "Zll_probe_dphi_NOSYS"});
   mainNode = mainNode.Define(
       "Zll_selected_channel_NOSYS", selectedChannel,
       {"el_TLV_NOSYS", "el_select_loose_NOSYS", "el_charge",
