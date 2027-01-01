@@ -121,6 +121,14 @@ JOINT_ZLL_AXIS = {
 }
 
 
+def zll_parent_name(name: str, pt_bin, balanced_pt_bins=()) -> str:
+    """The fit parent of one pT bin: its balanced-selection twin for the bins of balanced_pt_bins."""
+    if tuple(pt_bin) not in balanced_pt_bins:
+        return name
+    kind = "Reco" if name.endswith("Reco") else "Truth"
+    return name.removesuffix(kind) + "Balanced" + kind
+
+
 def _shared_zll_reduced_parent(
     parent,
     low: float,
@@ -439,6 +447,7 @@ def _direct_zll(
     is_data: bool,
     score_projections=(),
     scheme_name="native",
+    balanced_pt_bins=(),
 ) -> dict[str, int]:
     """Project direct nominal-GN2v01 Zll templates on one configured pT scheme (native or common)."""
     selected = [scheme for scheme in schemes if scheme.name == scheme_name]
@@ -455,18 +464,20 @@ def _direct_zll(
             f"{tuple(ZLL_NATIVE_PT_INTERVALS)}, got {intervals}"
         )
 
-    parent = _read_parent(
-        source,
-        DIRECT_COMMON_ZLL_RECO_PARENT if is_data else DIRECT_COMMON_ZLL_TRUTH_PARENT,
-        DIRECT_COMMON_ZLL_VARIABLES if is_data else DIRECT_COMMON_ZLL_TRUTH_VARIABLES,
-    )
+    base = DIRECT_COMMON_ZLL_RECO_PARENT if is_data else DIRECT_COMMON_ZLL_TRUTH_PARENT
+    variables = DIRECT_COMMON_ZLL_VARIABLES if is_data else DIRECT_COMMON_ZLL_TRUTH_VARIABLES
+    parents = {}
+    for pt_bin in intervals:
+        parent_name = zll_parent_name(base, pt_bin, balanced_pt_bins)
+        if parent_name not in parents:
+            parents[parent_name] = _read_parent(source, parent_name, variables)
     ordinary_written = 0
     score_written = 0
     sparse_projections = 0
     try:
         for low, high in intervals:
             reduced, axes = _direct_zll_common_reduced_parent(
-                parent, low, high, is_data
+                parents[zll_parent_name(base, (low, high), balanced_pt_bins)], low, high, is_data
             )
             sparse_projections += 1
             try:
@@ -508,7 +519,8 @@ def _direct_zll(
             finally:
                 reduced.Delete()
     finally:
-        parent.Delete()
+        for parent in parents.values():
+            parent.Delete()
 
     return {
         "histograms": ordinary_written,

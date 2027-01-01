@@ -336,6 +336,10 @@ projections:
     #   correct_pair_files:
     #   - ttbar_nonallhad_run3.root
     #   - ttbar_nonallhad_Herwig_run3.root
+    # Optional, for fits with [response.tau]: the hadronic-tau parts of the light templates of every MC file
+    # (_tau0, _tau1, _tau2, _tau12 for W pairs; _tau0, _tau for the b-enhanced probe). Needs inputs with the
+    # *TauTruthParent histograms. The WMax children and score splits have no tau parts.
+    # tau_split: true
     blep_db_files:
     - data_run3.root
     - ttbar_nonallhad_run3.root
@@ -359,6 +363,10 @@ projections:
     - Zll_data_run3.root
     nominal_only_files:
     - Zll_Z_jets_Powheg_Pythia_run3.root
+    # Optional: bins of the common pT grid whose nominal-GN2v01 Z templates (with their CvsLight and 65-0 subdivisions,
+    # data and MC) come from the parents with the balanced selection (0.7 < pT(probe)/pT(ll) < 1.5,
+    # |dphi(ll, probe)| > 2.8, no pT(ll) cut) instead of pT(ll) > 50 GeV. Needs inputs with the *Balanced* parents.
+    # balanced_pt_bins: [[20, 40], [40, 60]]
     joint_hier3:
       # A complete GN2v01 Run-3 product requires the same joint parent for every MC source.
       parent_files:

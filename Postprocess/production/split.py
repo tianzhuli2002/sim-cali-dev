@@ -126,6 +126,9 @@ def describe_split(
         "wprobe_leptons": list(context.split_wprobe_leptons(topology)),
         **({"wprobe_mass_split": context.split_settings(topology)["wprobe_mass_split"]}
            if "wprobe_mass_split" in context.split_settings(topology) else {}),
+        **({"tau_split": True} if context.split_settings(topology).get("tau_split") else {}),
+        **({"balanced_pt_bins": [list(pair) for pair in context.split_balanced_pt_bins(topology)]}
+           if context.split_balanced_pt_bins(topology) else {}),
         "wprobe_score_splits": [
             {
                 "name": split.name,
@@ -378,6 +381,8 @@ def _generation_worker(
             wprobe_leptons=context.split_wprobe_leptons(topology),
             wc_selection=context.split_settings(topology).get("selection"),
             wprobe_mass_split=context.split_settings(topology).get("wprobe_mass_split"),
+            tau_split=context.split_settings(topology).get("tau_split", False),
+            balanced_pt_bins=context.split_balanced_pt_bins(topology),
         )
 
         for product, factors in context.split_factor_products(topology, filename).items():
@@ -395,6 +400,7 @@ def _generation_worker(
                 Path(workspace) / "source" / filename,
                 output_path,
                 common_pt_bins(schemes),
+                context.split_balanced_pt_bins(topology),
             )
         elif context.split_is_data(topology, filename) and filename in joint_hier3.get("data_parent_files", ()):
             from projections.zll_hier3 import project_hier3_data_parent
@@ -403,6 +409,7 @@ def _generation_worker(
                 Path(workspace) / "source" / filename,
                 output_path,
                 common_pt_bins(schemes),
+                context.split_balanced_pt_bins(topology),
             )
 
         from projections.ttbar import configured_partitions, project_blep_wmax
@@ -464,6 +471,8 @@ def _validation_worker(
     wc_selection: dict | None = None,
     factor_products: dict | None = None,
     wprobe_mass_split: dict | None = None,
+    tau_split: bool = False,
+    balanced_pt_bins: tuple = (),
 ) -> None:
     """Validate one generated file in a fresh isolated ROOT process."""
     started = time.monotonic()
@@ -509,6 +518,8 @@ def _validation_worker(
             wprobe_leptons=wprobe_leptons,
             wc_selection=wc_selection,
             wprobe_mass_split=wprobe_mass_split,
+            tau_split=tau_split,
+            balanced_pt_bins=balanced_pt_bins,
         )
 
         if blep_wmax_partitions:
@@ -533,7 +544,7 @@ def _validation_worker(
                 reference = ROOT.TFile.Open(str(reference_path), "RECREATE")
                 reference.mkdir("pTSplits")
                 reference.Close()
-                project_hier3_parent(Path(source), reference_path, common_pt_bins(schemes))
+                project_hier3_parent(Path(source), reference_path, common_pt_bins(schemes), balanced_pt_bins)
                 closure["joint_hier3"] = validate_hier3(reference_path, output_path, common_pt_bins(schemes))
             finally:
                 shutil.rmtree(temporary_hier3, ignore_errors=True)
@@ -541,7 +552,8 @@ def _validation_worker(
               and Path(source).name in joint_hier3.get("data_parent_files", ())):
             from projections.zll_hier3 import validate_hier3_data_parent
 
-            closure["joint_hier3"] = validate_hier3_data_parent(source, output_path, common_pt_bins(schemes))
+            closure["joint_hier3"] = validate_hier3_data_parent(source, output_path, common_pt_bins(schemes),
+                                                                 balanced_pt_bins)
 
         for product, factors in (factor_products or {}).items():
             from projections.wc import validate_factor_product
@@ -897,6 +909,8 @@ def _check_split(context, topology, schemes, source, output):
                 settings.get("selection"),
                 context.split_factor_products(topology, source.name),
                 settings.get("wprobe_mass_split"),
+                settings.get("tau_split", False),
+                context.split_balanced_pt_bins(topology),
             ),
         )
 

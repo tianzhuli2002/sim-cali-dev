@@ -55,6 +55,12 @@ from projections.ttbar import (
     mass_children,
     W_PURITY_FLAVOURS,
     _ttbar_w_efficiency_inputs,
+    _ttbar_w_tau,
+    _ttbar_blep_tau,
+    wprobe_tau_templates,
+    blep_tau_templates,
+    TAU_PARTS,
+    BLEP_TAU_PARTS,
     _wprobe_score_category_selections,
     BLEP_GN2_SCORE_RECO,
     BLEP_GN2_SCORE_TRUTH,
@@ -72,6 +78,7 @@ from projections.zll import (
     SHARED_ZLL_TRUTH_VARIABLES,
     _direct_zll,
     _set_zll_flavour,
+    zll_parent_name,
     _zll,
     _zll_flavours,
     _zll_score_variant_category_range,
@@ -89,7 +96,9 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                             blep_db: bool = False,
                             wprobe_leptons: tuple[str, ...] = ("muon",),
                             wc_selection: dict | None = None,
-                            wprobe_mass_split: dict | None = None) -> dict:
+                            wprobe_mass_split: dict | None = None,
+                            tau_split: bool = False,
+                            balanced_pt_bins: tuple = ()) -> dict:
     """Project one explicit data or MC compact-parent contract."""
     import ROOT
 
@@ -145,6 +154,13 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                     source, destination, schemes[0].edges, is_data, lepton, wprobe_mass_split["edges"],
                     Path(source_path).name in wprobe_mass_split["correct_pair_files"], raw_pairs)
                     for lepton in wprobe_leptons)
+            if tau_split and not is_data:
+                mass_edges, matched, raw_pairs = _tau_inputs(source_path, raw_gn2_pairs, wprobe_mass_split)
+                result["w_tau"] = sum(_ttbar_w_tau(source, destination, schemes[0].edges, lepton, mass_edges,
+                                                   matched, raw_pairs) for lepton in wprobe_leptons)
+                result["electron_tau"] = _ttbar_blep_tau(
+                    source, destination, schemes[0].edges,
+                    ("WAnti90",) if selections is None else selections, blep_db)
         elif topology == "zll":
             if nominal_only and is_data:
                 raise RuntimeError("nominal_only Zll projection is MC-only")
@@ -173,6 +189,7 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
                 is_data,
                 score_projections=score_projections,
                 scheme_name="common",
+                balanced_pt_bins=balanced_pt_bins,
             )
             result = {
                 "zll": {
@@ -205,6 +222,43 @@ def project_compact_parents(source_path: Path, output_path: Path, topology: str,
     finally:
         destination.Close()
         source.Close()
+
+def _tau_inputs(source_path, raw_gn2_pairs, mass_split):
+    """(dijet-mass edges or None, file has matched pairs, raw-D_b PCBT pairs) of the tau projections of one file."""
+    tokens = raw_gn2_pairs if raw_gn2_pairs is not None else ("x".join(pair) for pair in GN2_PAIRS)
+    raw_pairs = tuple(tuple(token.split("x")) for token in tokens)
+    if not mass_split:
+        return None, False, raw_pairs
+    return mass_split["edges"], Path(source_path).name in mass_split["correct_pair_files"], raw_pairs
+
+
+def _validate_ttbar_tau(output, edges, leptons, mass_edges, raw_pairs, selection_tokens, blep_db: bool) -> int:
+    """The tau parts add up to their templates, bin by bin (sum of weights and of squared weights)."""
+    checks = 0
+
+    def closes(directory, stem, parts):
+        _assert_equal(_output_snapshot(output, directory, f"{stem}_{directory}"),
+                      _sum_snapshots([_output_snapshot(output, directory, f"{stem}_{tau}_{directory}")
+                                      for tau in parts]), f"tau closure {directory}/{stem}")
+
+    intervals = tuple(zip(edges, edges[1:]))
+    for lepton in leptons:
+        for w1_index, (low1, high1) in enumerate(intervals):
+            for low2, high2 in intervals[:w1_index + 1]:
+                for _, flavour, directory, stem, extension, _, _, _ in wprobe_tau_templates(
+                        low1, high1, low2, high2, lepton, mass_edges, raw_pairs):
+                    closes(directory, stem + extension, TAU_PARTS[flavour])
+                    checks += 1
+    for low, high in intervals:
+        for _, _, directory, stem, _ in blep_tau_templates(low, high, selection_tokens):
+            closes(directory, stem, BLEP_TAU_PARTS)
+            checks += 1
+        if blep_db:
+            for child in BLEP_DB_CHILDREN:
+                closes(f"{BLEP_DB_REGION}_Db{child}_l", f"jet_bLep_Db_pt{low:g}to{high:g}", BLEP_TAU_PARTS)
+                checks += 1
+    return checks
+
 
 def _validate_wprobe_score_children(source, output, edges, is_data: bool,
                                     score_splits=(), *, lepton: str) -> int:
@@ -851,7 +905,8 @@ def _validate_zll(source, output, schemes, is_data: bool) -> dict[str, int]:
     return {"closure_checks": checks}
 
 
-def _validate_direct_zll(source, output, schemes, is_data: bool, scheme_name="native") -> dict[str, int]:
+def _validate_direct_zll(source, output, schemes, is_data: bool, scheme_name="native",
+                         balanced_pt_bins=()) -> dict[str, int]:
     """Validate direct nominal-GN2 PCBT partitioning on one pT scheme (native or common)."""
     selected = [scheme for scheme in schemes if scheme.name == scheme_name]
     if not selected:
@@ -863,10 +918,15 @@ def _validate_direct_zll(source, output, schemes, is_data: bool, scheme_name="na
     scheme = selected[0]
     region = DIRECT_COMMON_ZLL_RECO_PARENT if is_data else DIRECT_COMMON_ZLL_TRUTH_PARENT
     variables = DIRECT_COMMON_ZLL_VARIABLES if is_data else DIRECT_COMMON_ZLL_TRUTH_VARIABLES
-    parent = _read_parent(source, region, variables)
+    parents = {}
+    for pt_bin in zip(scheme.edges, scheme.edges[1:]):
+        name = zll_parent_name(region, pt_bin, balanced_pt_bins)
+        if name not in parents:
+            parents[name] = _read_parent(source, name, variables)
     checks = 0
     try:
         for low, high in zip(scheme.edges, scheme.edges[1:]):
+            parent = parents[zll_parent_name(region, (low, high), balanced_pt_bins)]
             _reset(parent)
             _range(parent.GetAxis(DIRECT_COMMON_ZLL_AXIS["pt"]), low, high)
             parent.GetAxis(DIRECT_COMMON_ZLL_AXIS["rank"]).SetRange(
@@ -888,7 +948,8 @@ def _validate_direct_zll(source, output, schemes, is_data: bool, scheme_name="na
             )
             checks += 1
     finally:
-        parent.Delete()
+        for parent in parents.values():
+            parent.Delete()
     return {"closure_checks": checks}
 
 
@@ -899,6 +960,7 @@ def _validate_zll_score_children_for_tagger(
     score_projections,
     is_data: bool,
     physical_tagger: str,
+    balanced_pt_bins=(),
 ) -> int:
     """Validate configured c-vs-light children on every requested pT grid."""
     from selection_catalogue import require_zll_pcbt_interval, zll_pcbt_interval_labels
@@ -917,7 +979,16 @@ def _validate_zll_score_children_for_tagger(
         rank_axis = DIRECT_COMMON_ZLL_AXIS["rank"]
     else:
         raise RuntimeError(f"Unsupported Zll physical tagger {physical_tagger!r}")
-    parent = _read_parent(source, region, variables)
+    parents = {}
+
+    def parent_of(pt_bin, scheme_name):
+        # The balanced twins belong to the common-grid GN2v01 templates only, as in the projection.
+        balanced = balanced_pt_bins if physical_tagger == "GN2v01" and scheme_name == "common" else ()
+        name = zll_parent_name(region, pt_bin, balanced)
+        if name not in parents:
+            parents[name] = _read_parent(source, name, variables)
+        return parents[name]
+
     expected_paths = set()
     checks = 0
     try:
@@ -950,6 +1021,7 @@ def _validate_zll_score_children_for_tagger(
                                     f"passPCBTWP{interval.pass_wp}{suffix}"
                                 )
                                 for category_index, category in enumerate(categories):
+                                    parent = parent_of((low, high), scheme.name)
                                     _reset(parent)
                                     _range(parent.GetAxis(axis_map["pt"]), low, high)
                                     _value(parent.GetAxis(rank_axis), interval.rank)
@@ -1032,7 +1104,8 @@ def _validate_zll_score_children_for_tagger(
                                         )
                                 checks += 1
     finally:
-        parent.Delete()
+        for parent in parents.values():
+            parent.Delete()
 
     split = output.GetDirectory("pTSplits")
     actual_paths = set()
@@ -1072,9 +1145,10 @@ def _validate_direct_zll_score_children(
     schemes,
     score_projections,
     is_data: bool,
+    balanced_pt_bins=(),
 ) -> int:
     return _validate_zll_score_children_for_tagger(
-        source, output, schemes, score_projections, is_data, "GN2v01"
+        source, output, schemes, score_projections, is_data, "GN2v01", balanced_pt_bins
     )
 
 
@@ -1089,7 +1163,9 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
                             blep_db: bool = False,
                             wprobe_leptons: tuple[str, ...] = ("muon",),
                             wc_selection: dict | None = None,
-                            wprobe_mass_split: dict | None = None) -> dict[str, int]:
+                            wprobe_mass_split: dict | None = None,
+                            tau_split: bool = False,
+                            balanced_pt_bins: tuple = ()) -> dict[str, int]:
     import ROOT
 
     source = ROOT.TFile.Open(str(source_path), "READ")
@@ -1098,13 +1174,19 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
         raise RuntimeError(f"Cannot open compact projection validation files: {source_path}, {output_path}")
     try:
         if topology == "ttbar":
-            return _validate_ttbar(
+            result = _validate_ttbar(
                 source, output, schemes[0].edges, is_data, selections,
                 raw_gn2_pairs,
                 wprobe_score_splits,
                 blep_score_splits, blep_wmax_partitions, blep_db=blep_db,
                 leptons=wprobe_leptons, mass_split=wprobe_mass_split,
             )
+            if tau_split and not is_data:
+                mass_edges, _, raw_pairs = _tau_inputs(source_path, raw_gn2_pairs, wprobe_mass_split)
+                result["tau_closure_checks"] = _validate_ttbar_tau(
+                    output, schemes[0].edges, wprobe_leptons, mass_edges, raw_pairs,
+                    ("WAnti90",) if selections is None else selections, blep_db)
+            return result
         if topology == "zll":
             if nominal_only:
                 if is_data:
@@ -1114,10 +1196,10 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
                     source, output, schemes, is_data
                 )["closure_checks"]
                 result["closure_checks"] += _validate_direct_zll(
-                    source, output, schemes, is_data, "common"
+                    source, output, schemes, is_data, "common", balanced_pt_bins
                 )["closure_checks"]
                 result["closure_checks"] += _validate_direct_zll_score_children(
-                    source, output, schemes, score_projections, is_data
+                    source, output, schemes, score_projections, is_data, balanced_pt_bins
                 )
                 return result
             result = _validate_zll(source, output, schemes, is_data)
@@ -1125,7 +1207,7 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
                 source, output, schemes, is_data
             )["closure_checks"]
             result["closure_checks"] += _validate_direct_zll(
-                source, output, schemes, is_data, "common"
+                source, output, schemes, is_data, "common", balanced_pt_bins
             )["closure_checks"]
             result["closure_checks"] += _validate_zll_score_children(
                 source,
@@ -1140,6 +1222,7 @@ def validate_compact_output(source_path: Path, output_path: Path, topology: str,
                 schemes,
                 score_projections,
                 is_data,
+                balanced_pt_bins,
             )
             return result
         if topology == "dilepton":

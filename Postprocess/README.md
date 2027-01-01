@@ -35,7 +35,10 @@ and pass `--config FILE`):
 - `projections`: which merged files are projected, the bLep selections (`base`, `WAnti90`), the W raw-GN2 pairs, the
   lepton channels of the W probes (`wprobe_leptons`: `muon`, `electron`, each under its own names), the optional
   `wprobe_mass_split` (dijet-mass categories of the 100-90 x 100-90 pairs, `_mjj_<a>to<b>`, and the `_correct` /
-  `_wrong` components of the ll, lc, cl pairs; correct pairs only from `correct_pair_files`), the
+  `_wrong` components of the ll, lc, cl pairs; correct pairs only from `correct_pair_files`), the optional
+  `tau_split` (hadronic-tau parts `_tau0`, `_tau1`, `_tau2`, `_tau12` of the light W templates and `_tau0`, `_tau` of
+  the light b-enhanced templates), the optional Z `balanced_pt_bins` (bins of the common grid whose GN2v01 templates
+  come from the balanced-selection parents), the
   bLep D_b and W-max inputs, the Z CvsLight and joint D_b x CvsLight ("HIER3") parents, and the pT schemes;
 - `execution`: HTCondor merge settings.
 

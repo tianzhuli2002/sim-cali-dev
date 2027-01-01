@@ -113,6 +113,8 @@ that existing productions stay readable. Truth regions add the truth-flavour axe
 | `blep` | `Electron_basic_final_HyPER_B_WVetoDiagnostics`, `..._BGN2Probabilities{Reco,Truth}`, `..._BQualityDiagnostics{Reco,Truth}` | b-enhanced selection and probe studies |
 | `wprobe` | `MuonCalibrationParent` / `MuonCalibrationTruthParent` | fit inputs (ordered W1/W2 pT, PCBT, encoded SV mass) |
 | `wprobe` | `MuonCalibrationMassParent` / `MuonCalibrationMassTruthParent` | optional fit inputs of `[regions.wprobe.mass_split]`: SV mass, W1/W2 pT and rank, dijet mass of the pair, raw D_b of W1 and W2 (one edge, at 6); truth: flavour pair and correct-pair flag (`W_HyPER_pair_correct`) |
+| `wprobe` | `MuonCalibrationTauTruthParent` | `[response.tau]` inputs (Postprocess `tau_split`): the axes of the mass truth parent and the taus among the two W jets (none, W1, W2, both) |
+| `blep` | `ElectronCalibrationTauTruthParent` | `[response.tau]` inputs: the axes of the bLep truth parents and a tau flag of the probe |
 | `wprobe` | `MuonCalibrationRawGN2Parent` / `MuonCalibrationRawGN2TruthParent` | raw-D_b children of the W pairs, conditional plots |
 | `wprobe` | `MuonCalibrationControlDiagnostics` | Data/MC selection controls |
 | `wprobe` | `Muon_basic_final_HyPER_WOriginDiagnostics` | W-probe origin study |
@@ -120,6 +122,7 @@ that existing productions stay readable. Truth regions add the truth-flavour axe
 | `zll` | `ZllCalibrationTagger{Reco,Truth}` | direct-tag and GN2Flip fit inputs |
 | `zll` | `ZllCalibrationGN2NominalPt{Reco,Truth}` | GN2v01 fit inputs of every source (also those without GN2Flip information) |
 | `zll` | `ZllCalibrationGN2NominalPtJoint{Reco,Truth}` | raw D_b x CvsLight children of 65-0, conditional plots |
+| `zll` | `ZllCalibrationGN2NominalPtBalanced{Reco,Truth}`, `ZllCalibrationGN2NominalPtJointBalanced{Reco,Truth}` | the GN2v01 fit parents with selection `Zll_pass_balanced`: no Z pT requirement, 0.7 < pT(probe)/pT(ll) < 1.5 and abs(dphi(ll, probe)) > 2.8; used only for the pT bins of Postprocess `balanced_pt_bins` (off by default) |
 | `zll` | `Zll_basic_final_GN2Diagnostics{Reco,Truth}` | GN2 score study |
 | `zll` | `ZllCalibrationControlDiagnostics` | Data/MC selection controls |
 | `zll` | `ZllBalanceParent` / `ZllBalanceTruthParent` | Z pT and jet-Z balance as axes, selection `Zll_pass_inclusive` (no Z pT requirement); not fit inputs |

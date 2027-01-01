@@ -398,6 +398,159 @@ def _mass_range(axis, low, high) -> None:
     axis.SetRange(first, last)
 
 
+# Hadronic taus (truth label 15) inside the light templates: the parts of each W-pair flavour with a light leg (tau on
+# W1, on W2, on both; a charm or bottom leg is never a tau) and of the light b-enhanced probe.
+TAU_PARTS = {
+    "ll": ("tau0", "tau1", "tau2", "tau12"),
+    "lc": ("tau0", "tau1"), "lb": ("tau0", "tau1"),
+    "cl": ("tau0", "tau2"), "bl": ("tau0", "tau2"),
+}
+TAU_STATE = {"tau0": 0, "tau1": 1, "tau2": 2, "tau12": 3}          # jet_W_HyPER_tau_state
+BLEP_TAU_PARTS = {"tau0": 0, "tau": 1}                              # jet_bLep_HyPER_is_tau
+W_TAU_VARIABLES = W_MASS_TRUTH_VARIABLES + ("jet_W_HyPER_tau_state",)
+BLEP_TAU_VARIABLES = (
+    "jet_bLep_HyPER_SV_mass", "jet_bLep_HyPER_pt", "jet_bLep_HyPER_GN2_quantile", "max_W_HyPER_GN2_WP_rank",
+    "probe_HyPER_m_lb", "jet_bLep_HyPER_fit_flavour", "jet_bLep_HyPER_GN2_b_discriminant_child",
+    "jet_bLep_HyPER_is_tau",
+)
+
+
+def wprobe_tau_templates(low1, high1, low2, high2, lepton: str, mass_edges, raw_pairs):
+    """Every W-pair template of one pT cell with a light leg that the other projections write, as
+    (PCBT pair, flavour, ROOT directory, stem, extension, dijet-mass range or None, raw-D_b (W, state) or None,
+    correct flag or None). The histogram is {stem}{extension}_{directory}."""
+    pts = f"_ptW1_{low1:g}to{high1:g}_ptW2_{low2:g}to{high2:g}"
+    for wp1 in PCBT_RANK:
+        for wp2 in PCBT_RANK:
+            both = wp1 == wp2 == "100"
+            for flavour in TAU_PARTS:
+                directory = f"{WPROBE_REGION[lepton]}_PCBTWP{wp1}_PCBTWP{wp2}_{flavour}"
+                stems = [(f"jet_bLep_SV_mass{pts}", None)]
+                if (wp1, wp2) in raw_pairs:
+                    jet = "W1" if wp1 == "65" else "W2"
+                    stems += [(f"average_SV_mass_Wjets_HyPER{pts}_{output}", (jet, state))
+                              for state, output in GN2_OUTPUT_STATE.items()]
+                masses = [(suffix, (low, high)) for low, high, suffix in mass_children(mass_edges)] \
+                    if both and mass_edges else []
+                for stem, db in stems:
+                    parts = [("", None, None)] + [(suffix, mass, None) for suffix, mass in masses]
+                    if mass_edges and flavour in W_PURITY_FLAVOURS:       # the 100-90 pairs only in mass categories
+                        parts += [(suffix + tag, mass, flag) for suffix, mass in (masses if both else [("", None)])
+                                  for flag, tag in ((1, "_correct"), (0, "_wrong"))]
+                    for extension, mass, flag in parts:
+                        yield (wp1, wp2), flavour, directory, stem, extension, mass, db, flag
+
+
+def _ttbar_w_tau(source, destination, edges, lepton: str, mass_edges, matched: bool, raw_pairs) -> int:
+    """The tau parts of the light W-pair templates (MC). `matched` as in _ttbar_w_pairs."""
+    parent = _read_wprobe_parent(source, "TauTruthParent", W_TAU_VARIABLES, lepton)
+    dimensions = (0, 3, 4, 5, 6, 7, 8, 9, 10)                              # all but the two pT axes
+    sv, rank1_axis, rank2_axis, mass_axis, db1_axis, db2_axis, flavour_axis, correct_axis, tau_axis = range(9)
+    written = 0
+    try:
+        for low1, high1, low2, high2 in _ttbar_pt_cells(edges):
+            _reset(parent)
+            _range(parent.GetAxis(1), low1, high1)
+            _range(parent.GetAxis(2), low2, high2)
+            cell = _projection_nd(parent, dimensions, "ttbar W tau")
+            try:
+                for (wp1, wp2), flavour, directory, stem, extension, mass, db, flag in wprobe_tau_templates(
+                        low1, high1, low2, high2, lepton, mass_edges, raw_pairs):
+                    for tau in TAU_PARTS[flavour]:
+                        _reset(cell)
+                        _value(cell.GetAxis(rank1_axis), PCBT_RANK[wp1])
+                        _value(cell.GetAxis(rank2_axis), PCBT_RANK[wp2])
+                        _value(cell.GetAxis(flavour_axis), W_FLAVOURS.index(flavour))
+                        _value(cell.GetAxis(tau_axis), TAU_STATE[tau])
+                        if mass:
+                            _mass_range(cell.GetAxis(mass_axis), *mass)
+                        if db:
+                            _score_state(cell.GetAxis(db1_axis if db[0] == "W1" else db2_axis), db[1])
+                        if flag is not None and matched:
+                            _value(cell.GetAxis(correct_axis), flag)
+                        histogram = cell.Projection(sv)
+                        histogram.SetDirectory(0)
+                        if flag == 1 and not matched:                  # backgrounds: every pair is wrong
+                            histogram.Reset()
+                        _write_histogram(destination, "pTSplits", directory,
+                                         f"{stem}{extension}_{tau}_{directory}", histogram)
+                        written += 1
+            finally:
+                cell.Delete()
+    finally:
+        _reset(parent)
+        parent.Delete()
+    return written
+
+
+def blep_tau_templates(low, high, selection_tokens):
+    """(selection, PCBT WP, ROOT directory, stem, m_lb range or None) of the light b-enhanced SV templates."""
+    for token in selection_tokens:
+        region = "Electron_basic_final_HyPER_B" + ("" if token == "base" else f"_{token}")
+        for wp in PCBT_RANK:
+            directory = f"{region}_passPCBTWP{wp}_l"
+            stem = f"jet_bLep_SV_mass_pt{low:g}to{high:g}"
+            if wp == "100":
+                for mlb_low, mlb_high, label in MLB_BINS:
+                    yield token, wp, directory, f"{stem}_mLB_{label}", (mlb_low, mlb_high)
+            else:
+                yield token, wp, directory, stem, None
+
+
+def _ttbar_blep_tau(source, destination, edges, selection_tokens, blep_db: bool) -> int:
+    """The tau and non-tau parts of the light b-enhanced templates (MC), with blep_db also of the raw-D_b children."""
+    import ROOT
+    from selection_catalogue import require_selection
+
+    parent = _read_parent(source, "ElectronCalibrationTauTruthParent", BLEP_TAU_VARIABLES)
+    sv, pt, rank_axis, wmax, mlb, flavour_axis, db_axis, tau_axis = range(8)
+    written = 0
+
+    def select(low, high, rank, tau):
+        _reset(parent)
+        _range(parent.GetAxis(pt), low, high)
+        _value(parent.GetAxis(rank_axis), rank)
+        _value(parent.GetAxis(flavour_axis), ZLL_FLAVOURS.index("l"))
+        _value(parent.GetAxis(tau_axis), BLEP_TAU_PARTS[tau])
+
+    try:
+        for low, high in zip(edges, edges[1:]):
+            for token, wp, directory, stem, mlb_range in blep_tau_templates(low, high, selection_tokens):
+                for tau in BLEP_TAU_PARTS:
+                    select(low, high, PCBT_RANK[wp], tau)
+                    _set_electron_selection_range(parent, require_selection(token, fit_approved=True), wmax)
+                    if mlb_range:
+                        _range(parent.GetAxis(mlb), *mlb_range)
+                    _write_histogram(destination, "pTSplits", directory, f"{stem}_{tau}_{directory}",
+                                     parent.Projection(sv, "E"))
+                    written += 1
+            if not blep_db:
+                continue
+            for tau in BLEP_TAU_PARTS:
+                select(low, high, PCBT_RANK["65"], tau)
+                _value(parent.GetAxis(wmax), 0)
+                projected = parent.Projection(db_axis, "E")
+                projected.SetDirectory(0)
+                try:
+                    for child, source_bin in zip(BLEP_DB_CHILDREN, (2, 3, 4)):
+                        directory = f"{BLEP_DB_REGION}_Db{child}_l"
+                        name = f"jet_bLep_Db_pt{low:g}to{high:g}_{tau}_{directory}"
+                        histogram = ROOT.TH1D(name, name, 1, 0.0, 1.0)
+                        histogram.SetDirectory(0)
+                        ROOT.SetOwnership(histogram, False)
+                        histogram.Sumw2()
+                        histogram.SetBinContent(1, projected.GetBinContent(source_bin))
+                        histogram.SetBinError(1, projected.GetBinError(source_bin))
+                        _write_histogram(destination, "pTSplits", directory, name, histogram)
+                        written += 1
+                finally:
+                    projected.Delete()
+    finally:
+        _reset(parent)
+        parent.Delete()
+    return written
+
+
 def _wprobe_score_category_selections(score_spec, category_index: int):
     """Return exact axis selections for one disjoint W-score category.
 

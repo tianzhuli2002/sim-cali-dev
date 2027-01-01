@@ -287,6 +287,10 @@ class PostprocessContext:
             )
         )
 
+    def split_balanced_pt_bins(self, topology: str) -> tuple[tuple[float, float], ...]:
+        return tuple((float(low), float(high))
+                     for low, high in self.split_settings(topology).get("balanced_pt_bins", ()))
+
     def split_wprobe_leptons(self, topology: str) -> tuple[str, ...]:
         """Lepton channels whose W pairs are projected, each under its own region names."""
         return tuple(self.split_settings(topology).get("wprobe_leptons", ("muon",)))
@@ -763,6 +767,18 @@ def _validate_wprobe_mass_split(raw, topology: str, path: str, configured_files)
         raise ConfigError(f"{path}.correct_pair_files: unique configured ttbar ROOT filenames")
 
 
+def _validate_balanced_pt_bins(raw, topology: str, path: str, schemes, binning) -> None:
+    """The pT bins [GeV] of the common grid whose Z templates come from the balanced-selection parents."""
+    if topology != "zll" or "common" not in schemes:
+        raise ConfigError(f"{path}: zll with pt_schemes.common only")
+    edges = tuple(float(edge) for edge in binning[schemes["common"]])
+    allowed = set(zip(edges, edges[1:]))
+    if (not isinstance(raw, list) or not raw or any(not isinstance(pair, list) or len(pair) != 2 for pair in raw)
+            or any((float(pair[0]), float(pair[1])) not in allowed for pair in raw)
+            or len({(float(pair[0]), float(pair[1])) for pair in raw}) != len(raw)):
+        raise ConfigError(f"{path}: expected unique [low, high] bins of the common pT grid {edges}")
+
+
 def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict[str, Any]) -> None:
     path = f"projections.{topology}"
     value = _mapping(raw, path)
@@ -778,6 +794,8 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
             "raw_gn2_pairs",
             "wprobe_leptons",
             "wprobe_mass_split",
+            "tau_split",
+            "balanced_pt_bins",
             "wprobe_score_splits",
             "blep_score_splits",
             "blep_db_files",
@@ -802,6 +820,11 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
     if "wprobe_mass_split" in value:
         _validate_wprobe_mass_split(value["wprobe_mass_split"], topology, f"{path}.wprobe_mass_split",
                                     tuple(jobs.get("merge", {}).get(topology, {}).get("outputs", value.get("files", ()))))
+    if "tau_split" in value:
+        if topology != "ttbar" or not isinstance(value["tau_split"], bool):
+            raise ConfigError(f"{path}.tau_split: true or false, ttbar only")
+        if value["tau_split"] and (value.get("wprobe_score_splits") or value.get("blep_score_splits")):
+            raise ConfigError(f"{path}.tau_split: the score children have no tau parts")
     if 'blep_wmax_partitions' in value:
         from projections.ttbar import configured_partitions
         from selection_catalogue import built_wmax_categories
@@ -1017,6 +1040,8 @@ def _validate_split(topology: str, raw: Any, jobs: dict[str, Any], binning: dict
             raise ConfigError(f"{path}.pt_schemes: non-empty names required")
         if not isinstance(reference, str) or reference not in binning:
             raise ConfigError(f"{path}.pt_schemes.{name}: unknown binning reference {reference!r}")
+    if "balanced_pt_bins" in value:
+        _validate_balanced_pt_bins(value["balanced_pt_bins"], topology, f"{path}.balanced_pt_bins", schemes, binning)
     if topology == "wc":
         edges = tuple(float(edge) for edge in binning[schemes["common"]])
         _validate_wc_factors(value.get("generator_factors"), f"{path}.generator_factors", edges)

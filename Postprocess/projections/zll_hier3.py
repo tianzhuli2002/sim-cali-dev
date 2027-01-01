@@ -25,6 +25,7 @@ from projections.zll import (
     JOINT_ZLL_RECO_VARIABLES,
     JOINT_ZLL_TRUTH_PARENT,
     JOINT_ZLL_TRUTH_VARIABLES,
+    zll_parent_name,
 )
 
 
@@ -132,6 +133,21 @@ def _configure_joint_category(parent, low: float, high: float, flavour_code,
         raise ValueError(f"Unknown HIER3 category {category!r}")
 
 
+def _read_joint_parents(source, name: str, variables, pt_bins, balanced_pt_bins) -> dict:
+    """{pT bin: joint parent}; the balanced twin for the bins of balanced_pt_bins."""
+    read = {}
+    for pt_bin in pt_bins:
+        parent_name = zll_parent_name(name, pt_bin, balanced_pt_bins)
+        if parent_name not in read:
+            read[parent_name] = _read_parent(source, parent_name, variables)
+    return {tuple(pt_bin): read[zll_parent_name(name, pt_bin, balanced_pt_bins)] for pt_bin in pt_bins}
+
+
+def _delete_parents(parents: dict) -> None:
+    for parent in {id(p): p for p in parents.values()}.values():
+        parent.Delete()
+
+
 def _expected_data_names(pt_bins) -> tuple[str, ...]:
     return tuple(
         f"jet1_SV_mass_pt{low:g}to{high:g}_{category}"
@@ -141,7 +157,7 @@ def _expected_data_names(pt_bins) -> tuple[str, ...]:
 
 
 def project_hier3_data_parent(source_path: str | Path,
-                              output_path: str | Path, pt_bins) -> dict[str, int | str]:
+                              output_path: str | Path, pt_bins, balanced_pt_bins=()) -> dict[str, int | str]:
     """Project the twelve inclusive HIER3 data histograms with exact closure."""
     import ROOT
 
@@ -155,10 +171,12 @@ def project_hier3_data_parent(source_path: str | Path,
         source.Close()
         raise OSError(f"Cannot open standard Zll data split output for HIER3: {output_path}")
 
-    parent = None
+    parents = {}
     projected = {}
     try:
-        parent = _read_parent(source, JOINT_ZLL_RECO_PARENT, JOINT_ZLL_RECO_VARIABLES)
+        parents = _read_joint_parents(source, JOINT_ZLL_RECO_PARENT, JOINT_ZLL_RECO_VARIABLES,
+                                       pt_bins, balanced_pt_bins)
+        parent = next(iter(parents.values()))
         if float(parent.GetSumw2()) < 0.0:
             raise RuntimeError(
                 f"HIER3 data joint parent has no weighted-error storage: "
@@ -188,6 +206,7 @@ def project_hier3_data_parent(source_path: str | Path,
             )
 
         for low, high in pt_bins:
+            parent = parents[(low, high)]
             _reset(parent)
             _range(parent.GetAxis(JOINT_ZLL_RECO_AXIS["pt"]), low, high)
             _value(parent.GetAxis(JOINT_ZLL_RECO_AXIS["rank"]), 6)
@@ -254,14 +273,14 @@ def project_hier3_data_parent(source_path: str | Path,
     finally:
         for histogram in projected.values():
             histogram.Delete()
-        if parent:
-            parent.Delete()
+        if parents:
+            _delete_parents(parents)
         output.Close()
         source.Close()
 
 
 def validate_hier3_data_parent(source_path: str | Path,
-                               output_path: str | Path, pt_bins) -> dict[str, int | str]:
+                               output_path: str | Path, pt_bins, balanced_pt_bins=()) -> dict[str, int | str]:
     """Reproject data categories and validate every saved content and error."""
     import ROOT
 
@@ -274,10 +293,12 @@ def validate_hier3_data_parent(source_path: str | Path,
     if not output or output.IsZombie():
         source.Close()
         raise OSError(f"Cannot open HIER3 data validation output: {output_path}")
-    parent = None
+    parents = {}
     temporary = []
     try:
-        parent = _read_parent(source, JOINT_ZLL_RECO_PARENT, JOINT_ZLL_RECO_VARIABLES)
+        parents = _read_joint_parents(source, JOINT_ZLL_RECO_PARENT, JOINT_ZLL_RECO_VARIABLES,
+                                       pt_bins, balanced_pt_bins)
+        parent = next(iter(parents.values()))
         raw_edge = _matching_edge_bin(parent.GetAxis(JOINT_ZLL_RECO_AXIS["raw_b"]), 3.5, upper=False)
         score_edge = _matching_edge_bin(parent.GetAxis(JOINT_ZLL_RECO_AXIS["score"]), 0.9, upper=False)
         names = _expected_data_names(pt_bins)
@@ -291,6 +312,7 @@ def validate_hier3_data_parent(source_path: str | Path,
                 f"missing={sorted(set(names) - actual)}"
             )
         for low, high in pt_bins:
+            parent = parents[(low, high)]
             categories = []
             for category in CATEGORIES:
                 name = f"jet1_SV_mass_pt{low:g}to{high:g}_{category}"
@@ -321,13 +343,14 @@ def validate_hier3_data_parent(source_path: str | Path,
     finally:
         for histogram in temporary:
             histogram.Delete()
-        if parent:
-            parent.Delete()
+        if parents:
+            _delete_parents(parents)
         output.Close()
         source.Close()
 
 
-def project_hier3_parent(source_path: str | Path, output_path: str | Path, pt_bins) -> dict[str, int | str]:
+def project_hier3_parent(source_path: str | Path, output_path: str | Path, pt_bins,
+                         balanced_pt_bins=()) -> dict[str, int | str]:
     """Build fit-ready HIER3 templates from the nominal-GN2 joint parent."""
     import ROOT
 
@@ -341,13 +364,11 @@ def project_hier3_parent(source_path: str | Path, output_path: str | Path, pt_bi
         source.Close()
         raise OSError(f"Cannot open standard Zll split output for HIER3: {output_path}")
 
-    parent = None
+    parents = {}
     try:
-        parent = _read_parent(
-            source,
-            JOINT_ZLL_TRUTH_PARENT,
-            JOINT_ZLL_TRUTH_VARIABLES,
-        )
+        parents = _read_joint_parents(source, JOINT_ZLL_TRUTH_PARENT, JOINT_ZLL_TRUTH_VARIABLES,
+                                       pt_bins, balanced_pt_bins)
+        parent = next(iter(parents.values()))
         if float(parent.GetSumw2()) < 0.0:
             raise RuntimeError(
                 f"HIER3 joint parent has no weighted-error storage: "
@@ -382,6 +403,7 @@ def project_hier3_parent(source_path: str | Path, output_path: str | Path, pt_bi
         projected_by_name: dict[str, object] = {}
         try:
             for low, high in pt_bins:
+                parent = parents[(low, high)]
                 # PCBT65 is defined from valid nominal-GN2 probabilities.  Do
                 # not silently discard malformed probabilities in that state.
                 _reset(parent)
@@ -496,8 +518,8 @@ def project_hier3_parent(source_path: str | Path, output_path: str | Path, pt_bi
             for _, histogram in projected:
                 histogram.Delete()
     finally:
-        if parent:
-            parent.Delete()
+        if parents:
+            _delete_parents(parents)
         output.Close()
         source.Close()
 
