@@ -274,7 +274,8 @@ def _legend_entries(ax, d: Distribution):
     """Observation first, then the prediction components top-down, then the uncertainty."""
     handles, labels = ax.get_legend_handles_labels()
     order = ([d.data_label] if not d.comparison_curve else [d.data_label, d.nominal_label])
-    order += [st.class_style(key)["label"] for key in reversed(st.class_order(d.components))] + [d.band_label]
+    order += [*dict.fromkeys(st.class_style(key)["label"] for key in reversed(st.class_order(d.components))),
+              d.band_label]
     entries = dict(zip(labels, handles))
     return [entries[label] for label in order if label in entries], [label for label in order if label in entries]
 
@@ -677,7 +678,8 @@ def save_overlay(stacked, lines, note, xlabel, destination, ratio_label="Data / 
         left = {"x": (0.2 + 1.0) / (stacked.edges[-1] + 1.0)}           # the note clears the No SV slot
     ss.note(ax, note, y=0.96 if not groups else 0.90, **left)
     handles, labels = ax.get_legend_handles_labels()
-    order = [stacked.data_label] + [st.class_style(k)["label"] for k in reversed(st.class_order(stacked.components))]
+    order = [stacked.data_label, *dict.fromkeys(st.class_style(k)["label"]
+                                                for k in reversed(st.class_order(stacked.components)))]
     order += [band_label] + [key for line in lines for key in (line["label"], f"{line['label']} unc.")]
     entries = dict(zip(labels, handles))
     for key in reversed(st.class_order(stacked.components)):

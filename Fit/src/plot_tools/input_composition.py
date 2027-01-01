@@ -464,7 +464,7 @@ def jet_marginal(pieces, jet):
     """Flavour marginal of W1 (jet 0) or W2 (jet 1) of ordered-pair pieces {"cb": W1 c, W2 b}: one entry per jet."""
     out = defaultdict(float)
     for pair, values in pieces.items():
-        flavour = "light" if pair[jet] == "l" else pair[jet]
+        flavour = "tau" if pair == "tau" else {"l": "light", "t": "tau"}.get(pair[jet], pair[jet])
         out[flavour] = out[flavour] + values
     return dict(out)
 

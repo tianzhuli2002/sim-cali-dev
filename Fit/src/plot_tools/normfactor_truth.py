@@ -133,8 +133,10 @@ def _response_references(settings, model, histograms, attachments):
     points = {}
     bottom = [s for s in model.mc("blep") if s.flavours == "b"]
     z_high = [s for s in model.mc("zll") if s.flavours == "b" and s.region.child == ZLL_DB_CHILDREN[0]]
-    w_high = {(s.region.pt, s.region.pcbt, s.flavours, s.region.lepton): s for s in model.mc("wprobe")
-              if s.region.child == "GN2ge6"}
+    w_high = defaultdict(list)           # one W-pair template: several samples with tau or pair matching
+    for s in model.mc("wprobe"):
+        if s.region.child == "GN2ge6":
+            w_high[s.region.pt, s.region.pcbt, s.flavours, s.region.lepton].append(s)
     for name, samples in attachments.items():
         description = describe_normfactor(name)
         family = description.family
@@ -154,7 +156,8 @@ def _response_references(settings, model, histograms, attachments):
             if receiving == "Z":
                 high = [s for s in z_high if s.region.pt == pt]
             else:
-                high = [w_high[s.region.pt, s.region.pcbt, s.flavours, s.region.lepton] for s in samples]
+                keys = dict.fromkeys((s.region.pt, s.region.pcbt, s.flavours, s.region.lepton) for s in samples)
+                high = [s for key in keys for s in w_high[key]]
             receiving_point = _conditional(settings, histograms, samples, high)
             point = _ratio(receiving_point, point) if point is not None and receiving_point is not None else None
             definition = f"{receiving} conditional fraction ratio divided by bLep ratio"
@@ -180,6 +183,7 @@ def _rows(settings, config, result):
         if settings.mlb_tilt:
             response_blocks.extend(mlb_tilt_blocks(settings, model, histograms))
         samples = {s.name: s for s in model.mc()}
+        fitted = {b["Sample"] for b in parse_config(config.read_text()) if b["_kind"] == "Sample"}
 
         def attached(blocks):
             return {b["NormFactor"]: [samples[n.strip()] for n in b["Samples"].split(",")]
@@ -198,7 +202,9 @@ def _rows(settings, config, result):
                 if not matches:
                     raise RuntimeError(f"{config}: {name} references an unknown sample or pattern {pattern}")
                 actual.update(matches)
-            if actual != {sample.name for sample in population}:
+            # an empty tau part is not a sample of the fit; the references keep every part
+            expected = {s.name for s in population if s.name in fitted or not any(p.tau for p in s.probes)}
+            if actual != expected:
                 raise RuntimeError(f"{config}: {name} has different sample attachments from the requested settings")
         references = {}
         if settings.fit_target == "alt_mc":

@@ -10,6 +10,10 @@ FONT = dict(title=13.0, axis=15.0, tick=12.0, legend=11.0, note=11.5, ratio=12.0
 
 FLAVOUR_COLOUR = {key: ss.FLAVOUR_COLOUR[key] for key in ("b", "c", "light")}
 FLAVOUR_LABEL = {"b": "b", "c": "c", "light": "l"}
+# Hadronic taus ([response.tau]), one component of their own: "tau" (single probe) or the ordered pair with "t" for
+# every tau leg; all keys share colour and label.
+TAU_COLOUR = "#8C6D46"
+TAU_KEYS = ("tau", "tl", "lt", "tt", "tc", "ct", "tb", "bt")
 FLAVOUR_ORDER = ("light", "c", "b")  # stack order, bottom to top
 
 # W truth pairs (palettes owned by scientific_style): the nine ordered (W1, W2) pairs and the six unordered display
@@ -75,8 +79,19 @@ UNIT_TITLE = {"fraction": "Fraction / bin", "events": "Events / bin", "pairs": "
               "events_unit": "Events / unit"}
 
 
+def merge_tau(pieces: dict) -> dict:
+    """The pieces with every tau key summed into "tau"."""
+    out = {}
+    for key, values in pieces.items():
+        name = "tau" if key in TAU_KEYS else key
+        out[name] = out[name] + values if name in out else values
+    return out
+
+
 def class_style(key: str) -> dict:
     """Fill style of one stacked prediction component (truth flavour, W pair or physics process)."""
+    if key in TAU_KEYS:
+        return dict(color=TAU_COLOUR, label=r"$\tau$")
     if key in FLAVOUR_COLOUR:
         return dict(color=FLAVOUR_COLOUR[key], label=FLAVOUR_LABEL[key])
     if key in PAIR_GROUP_COLOUR:
@@ -90,6 +105,6 @@ def class_style(key: str) -> dict:
 
 def class_order(keys) -> list:
     """Stack order, bottom to top. Physics processes keep the caller's order (it depends on the population)."""
-    order = FLAVOUR_ORDER + ORDERED_PAIR_ORDER + PAIR_GROUP_ORDER
+    order = FLAVOUR_ORDER + ORDERED_PAIR_ORDER + PAIR_GROUP_ORDER + TAU_KEYS          # taus on top
     keys = list(keys)
     return sorted((k for k in keys if k in order), key=order.index) + [k for k in keys if k in PROCESS_STYLE]

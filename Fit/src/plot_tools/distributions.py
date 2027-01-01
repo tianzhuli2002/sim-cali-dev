@@ -17,7 +17,7 @@ import time
 import numpy as np
 
 from config_tools import fit_paths, settings as settings_module
-from config_tools.efficiency import check_mapped_product
+from config_tools.efficiency import Histograms, check_mapped_product, drop_empty_tau_parts
 from config_tools.model import build_model, representative_regions
 from template_mapping import MappedTemplate
 from config_tools.trex_config import parse_config
@@ -104,6 +104,8 @@ def selection_note(region):
 
 def component(sample):
     """Group by the physical flavour class carried by the model's probes."""
+    if any(probe.tau for probe in sample.probes):       # W pairs keep the legs: "t" marks a tau
+        return "tau" if len(sample.probes) == 1 else "".join("t" if p.tau else p.flavour for p in sample.probes)
     return "light" if sample.flavours == "l" else sample.flavours
 
 
@@ -551,7 +553,7 @@ def write_composition(path, title, labels, stages, formats, family, stem):
             return pieces
         return jet_marginal(pieces, 0 if stem.startswith("w1_") else 1)
 
-    pieces = {stage: marginal(d.components) for stage, d in stages.items()}
+    pieces = {stage: st.merge_tau(marginal(d.components)) for stage, d in stages.items()}
     keys = st.class_order({k for p in pieces.values() for k in p})
     fractions = {stage: np.array([[p.get(k, np.zeros(len(labels)))[i] for k in keys] for i in range(len(labels))])
                  for stage, p in pieces.items()}
@@ -995,6 +997,14 @@ def main(argv=None):
             parser.error(f"--overlay: unknown state in {args.overlay}")
     settings = settings_module.with_formats(settings_module.from_arguments(args), args.formats)
     model = build_model(settings)
+    if settings.tau:
+        if args.mode == "conditional":
+            parser.error("conditional: not available with [response.tau] (the parents have no tau axis)")
+        histograms = Histograms(settings.split_dir)
+        try:
+            model = drop_empty_tau_parts(model, histograms)
+        finally:
+            histograms.close()
     # the workspace's generated config must match the settings
     origin = args.config = args.config or fit_paths.resolve_generated_config(settings)
     if not args.config.is_file():
